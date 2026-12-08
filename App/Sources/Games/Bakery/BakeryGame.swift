@@ -24,6 +24,7 @@ struct BakeryGameView: View {
     let exit: () -> Void
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var store = BakeryStore()
+    @State private var parked = false
     @State private var making: Treat?
     @State private var ready: Treat?
     @State private var fromShowcase = false
@@ -39,39 +40,66 @@ struct BakeryGameView: View {
                 order: $order,
                 fromShowcase: $fromShowcase,
                 autoServeTrigger: autoServeTrigger,
-                isActive: making == nil,
+                isActive: making == nil || parked,
+                parkedTreat: parked ? making : nil,
+                resume: { parked = false },
+                discard: {
+                    making = nil
+                    parked = false
+                    saveCounter()
+                },
                 exit: exit
             ) { kind in
                 guard TreatKind.kitchenCases.contains(kind) else { return }
                 BakerySound.shared.play(.plop)
                 Sound.shared.tap()
+                if parked { parked = false; return }
                 startStep = 0
                 fromShowcase = false
                 withAnimation(.easeInOut(duration: 0.35)) { making = Treat(kind: kind) }
             }
-            .opacity(making == nil ? 1 : 0)
-            .allowsHitTesting(making == nil)
+            .opacity(making == nil || parked ? 1 : 0)
+            .allowsHitTesting(making == nil || parked)
 
             if let t = making {
-                KitchenView(treat: Binding(get: { making ?? t }, set: { making = $0 }), order: order, startStep: startStep,
+                KitchenView(treat: Binding(get: { making ?? t }, set: { making = $0 }), order: order, step: $startStep,
                             onDone: { finished in
                                 withAnimation(.easeInOut(duration: 0.35)) {
                                     fromShowcase = false
                                     ready = finished
                                     making = nil
+                                    parked = false
+                                    store.draft = nil
+                                    store.save()
                                     autoServeTrigger += 1
                                 }
                             },
-                            onShop: { withAnimation(.easeInOut(duration: 0.35)) { making = nil } })
+                            onShop: { parked = true; saveCounter() })
+                    .opacity(parked ? 0 : 1)
+                    .allowsHitTesting(!parked)
+                    .accessibilityHidden(parked)
                     .transition(.opacity)
                     .zIndex(2)
             }
         }
-        .onAppear(perform: applyLaunchArguments)
-        .onChange(of: scenePhase) { phase in
-            if phase != .active { store.save() }
+        .onAppear {
+            if let draft = store.draft {
+                making = draft.treat
+                order = draft.order
+                startStep = max(0, min(3, draft.step))
+                parked = true
+            }
+            applyLaunchArguments()
         }
-        .onDisappear { store.save() }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { saveCounter() }
+        }
+        .onDisappear { saveCounter() }
+    }
+
+    private func saveCounter() {
+        store.draft = making.map { BakeryDraft(treat: $0, order: order, step: startStep) }
+        store.save()
     }
 
     /// Simulator screenshot hooks: -bakeryDecorate <cake|cupcake|bungeoppang>, -bakeryServe, -bakeryStep <n>.
@@ -85,7 +113,7 @@ struct BakeryGameView: View {
         }
         if let i = args.firstIndex(of: "-bakeryStep"), i + 2 < args.count,
            let k = TreatKind(rawValue: args[i + 1]), TreatKind.kitchenCases.contains(k), let n = Int(args[i + 2]) {
-            startStep = n
+            startStep = max(0, min(n, 3))
             var t = Treat(kind: k)
             if n > 0 { t = Treat.sample(k, seed: 2); t.toppings = []; if k == .cake || k == .bungeoppang { t.frosting = nil }; if k == .cupcake { t.frostStage = 0 } }
             making = t
@@ -109,6 +137,9 @@ struct ShopView: View {
     @Binding var fromShowcase: Bool
     let autoServeTrigger: Int
     let isActive: Bool
+    let parkedTreat: Treat?
+    let resume: () -> Void
+    let discard: () -> Void
     let exit: () -> Void
     let make: (TreatKind) -> Void
 
@@ -151,7 +182,7 @@ struct ShopView: View {
             if showCase {
                 TreatCase(store: store, close: { withAnimation(.spring(response: 0.4)) { showCase = false } }) { t in
                     withAnimation(.spring(response: 0.4)) { showCase = false }
-                    if phase == .waiting {
+                    if phase == .waiting && parkedTreat == nil {
                         BakerySound.shared.play(.magic)
                         bites = 0
                         treatLift = false
@@ -211,13 +242,16 @@ struct ShopView: View {
                 .position(x: 720, y: 230)
                 .transition(.scale(scale: 0.3).combined(with: .opacity))
                 .onTapGesture { if ready == nil && phase == .waiting { make(wish) } }
-                OrderParts(order: order, treat: phase == .happy ? rated?.treat : ready, item: 60)
+                OrderParts(order: order, treat: phase == .happy ? rated?.treat : ready, item: 60,
+                           choose: phase == .waiting && ready == nil && parkedTreat == nil ? { part in
+                               order.cycle(part)
+                               Sound.shared.tap()
+                           } : nil)
                     .padding(10)
                     .background(Capsule().fill(.white.opacity(0.92)))
                     .overlay(Capsule().stroke(Theme.blush, lineWidth: 4))
                     .position(x: 790, y: 404)
                     .transition(.scale(scale: 0.3).combined(with: .opacity))
-                    .allowsHitTesting(false)
             }
             ZStack {
                 Sprite("cust_\(BakeryPalette.customers[customer])", box: Box.customer)
@@ -255,6 +289,22 @@ struct ShopView: View {
                     .scaleEffect(bob && phase == .waiting ? 1.12 : 1)
                     .position(x: 750, y: 600)
                     .onTapGesture { serve() }
+            } else if let parkedTreat, phase == .waiting {
+                HStack(spacing: 20) {
+                    Button(action: resume) {
+                        TreatView(treat: parkedTreat)
+                            .frame(width: 190, height: 150)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 62))
+                            .overlay(alignment: .bottomTrailing) {
+                                Image(systemName: "play.circle.fill")
+                                    .font(.system(size: 38)).foregroundStyle(Theme.mint)
+                            }
+                    }
+                    .buttonStyle(Squish())
+                    .accessibilityLabel("Continue baking")
+                    ProtectedResetButton(symbol: "trash.fill", size: 52, accessibilityLabel: "Clear counter", action: discard)
+                }
+                .position(x: 510, y: 652)
             } else if phase == .waiting {
                 HStack(spacing: 34) {
                     MakeButton(kind: .cake, wished: wish == .cake) { startMaking(.cake) }

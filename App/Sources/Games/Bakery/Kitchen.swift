@@ -34,11 +34,10 @@ enum BakeStep {
 struct KitchenView: View {
     @Binding var treat: Treat
     let order: BakeryOrder
-    let startStep: Int
+    @Binding var step: Int
     let onDone: (Treat) -> Void
     let onShop: () -> Void
 
-    @State private var step = 0
     @State private var canNext = false
     @State private var pulse = false
     /// The flavor counts as chosen once she picks a bottle (the batter starts out as vanilla).
@@ -63,8 +62,10 @@ struct KitchenView: View {
                 .environment(\.bakeryOrder, order)
             }
         }
+        .onChange(of: canNext) { ready in
+            if ready && steps[step] == .bake { next() }
+        }
         .onAppear {
-            step = max(0, min(startStep, steps.count - 1))
             withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { pulse = true }
         }
     }
@@ -900,10 +901,17 @@ struct FrostStepView: View {
             if treat.frosting == nil { treat.frosting = treat.kind == .cake && treat.freshCreamCrown == true ? 0 : 2 }
             if treat.kind == .cake {
                 samples = FrostStepView.makeSamples(tiers: treat.tiers)
-                if !(treat.swoosh ?? []).isEmpty { full = true; done = true }
             } else if treat.kind == .bungeoppang {
                 samples = FrostStepView.makeBungeoppangSamples()
-                if !(treat.swoosh ?? []).isEmpty { full = true; done = true }
+            }
+            if usesSpatula {
+                strokes = treat.swooshPoints
+                let marks = strokes.flatMap { $0 }
+                covered = Set(samples.indices.filter { i in
+                    marks.contains { hypot(samples[i].x - $0.x, samples[i].y - $0.y) < Self.brush }
+                })
+                full = coverage >= 1 || treat.spreadFinished == true
+                done = full
             }
             if treat.kind == .cupcake && treat.frostStage > 0 { done = true }
             demo()
@@ -1055,6 +1063,7 @@ struct FrostStepView: View {
     }
 
     private func completeSpread() {
+        treat.spreadFinished = true
         full = true
         fullAt = Date()
         fading = true

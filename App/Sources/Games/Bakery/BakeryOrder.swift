@@ -8,7 +8,7 @@ import SwiftUI
 // matching choices in the kitchen wear a little heart badge, and when she serves it the customer gives
 // 1 to 3 stars. It stays gentle: every treat is eaten happily and earns at least one star.
 
-struct BakeryOrder: Equatable {
+struct BakeryOrder: Equatable, Codable {
     var customer: Int
     var kind: TreatKind
     var flavor: Int
@@ -34,6 +34,18 @@ struct BakeryOrder: Equatable {
                            frosting: 2 + r.int(BakeryPalette.frostings.count - 2),
                            cone: BakeryPalette.cones[r.int(BakeryPalette.cones.count)],
                            topping: toppings[r.int(toppings.count)])
+    }
+
+    mutating func cycle(_ part: Part) {
+        switch part {
+        case .kind:
+            let kinds = TreatKind.kitchenCases
+            kind = kinds[((kinds.firstIndex(of: kind) ?? 0) + 1) % kinds.count]
+        case .flavor: flavor = (flavor + 1) % BakeryPalette.flavors.count
+        case .color: frosting = (frosting + 1) % BakeryPalette.frostings.count
+        case .topping:
+            topping = Self.toppings[((Self.toppings.firstIndex(of: topping) ?? 0) + 1) % Self.toppings.count]
+        }
     }
 
     var customerName: String { BakeryPalette.customers[max(0, min(BakeryPalette.customers.count - 1, customer))] }
@@ -143,6 +155,7 @@ struct OrderParts: View {
     /// Parts that are known to be chosen (a flavor isn't "chosen" before she picks one).
     var known: Set<BakeryOrder.Part> = Set(BakeryOrder.Part.allCases)
     var item: CGFloat = 66
+    var choose: ((BakeryOrder.Part) -> Void)?
 
     var body: some View {
         HStack(spacing: item * 0.16) {
@@ -164,6 +177,12 @@ struct OrderParts: View {
                         }
                     }
                     .animation(.spring(response: 0.35, dampingFraction: 0.5), value: ticked(p))
+                    .overlay {
+                        if let choose {
+                            Button { choose(p) } label: { Color.clear.contentShape(Circle()) }
+                                .accessibilityLabel("Change " + String(describing: p))
+                        }
+                    }
             }
         }
     }

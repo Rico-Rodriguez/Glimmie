@@ -4,6 +4,24 @@ import XCTest
 final class BakeryTests: XCTestCase {
     let art = BakeryArt.shared
 
+    func testCounterDraftKeepsTheCustomOrderAndFrosting() throws {
+        var order = BakeryOrder.random(customer: 1, seed: 6)
+        let original = order
+        order.cycle(.flavor)
+        order.cycle(.topping)
+        XCTAssertNotEqual(order.flavor, original.flavor)
+        XCTAssertNotEqual(order.topping, original.topping)
+        var cake = Treat(kind: .cake)
+        cake.swoosh = [[20, 40, 28, 48]]
+        cake.frosting = 3
+        let draft = BakeryDraft(treat: cake, order: order, step: 2)
+        let data = try JSONEncoder().encode(BakerySave(draft: draft, hearts: 2))
+        let resumed = try XCTUnwrap(JSONDecoder().decode(BakerySave.self, from: data).draft)
+        XCTAssertEqual(resumed.treat, cake)
+        XCTAssertEqual(resumed.order, order)
+        XCTAssertEqual(resumed.step, 2)
+    }
+
     func testArtLoads() {
         XCTAssertGreaterThan(art.sprites.count, 100)
         XCTAssertEqual(art.tiers.count, 3)

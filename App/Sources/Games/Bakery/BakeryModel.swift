@@ -118,6 +118,7 @@ struct Treat: Codable, Equatable {
     var toppings: [PlacedTopping] = []
     /// Spatula strokes in the cake frosting, as flat x, y pairs (stage units). nil in older saves.
     var swoosh: [[Int]]?
+    var spreadFinished: Bool?
     /// Bungeoppang filling (`BungeoppangFilling.rawValue`). nil in older saves.
     var filling: Int?
     /// Korean Strawberry Fresh-Cream Cake whipped-cream & sliced-strawberry crown. nil in older saves.
@@ -192,7 +193,14 @@ struct SeededRandom {
 
 // MARK: - Saved things: served treats and hearts
 
+struct BakeryDraft: Codable {
+    var treat: Treat
+    var order: BakeryOrder
+    var step: Int
+}
+
 struct BakerySave: Codable {
+    var draft: BakeryDraft?
     var hearts = 0
     var served: [Treat] = []
     var importedIceCreamHearts: Bool?
@@ -202,6 +210,7 @@ final class BakeryStore: ObservableObject {
     static let game = "bakery"
     static let maxServed = 60
 
+    var draft: BakeryDraft?
     @Published var hearts: Int
     @Published var served: [Treat]
 
@@ -209,6 +218,7 @@ final class BakeryStore: ObservableObject {
         let s = GameStorage.load(BakerySave.self, game: BakeryStore.game, file: "bakery.json") ?? BakerySave()
         hearts = s.hearts
         served = s.served
+        draft = s.draft
     }
 
     /// Serves a treat; the customer's stars go into the heart jar.
@@ -231,7 +241,7 @@ final class BakeryStore: ObservableObject {
     }
 
     func save() {
-        GameStorage.save(BakerySave(hearts: hearts, served: served, importedIceCreamHearts: true), game: BakeryStore.game, file: "bakery.json")
+        GameStorage.save(BakerySave(draft: draft, hearts: hearts, served: served, importedIceCreamHearts: true), game: BakeryStore.game, file: "bakery.json")
     }
 }
 
