@@ -117,7 +117,7 @@ final class VetFX {
             // the stream rinses foam below the shower head
             for i in foam.indices where foam[i].rinsed == nil {
                 let f = foam[i]
-                if abs(f.p.x - tip.x) < 64 * k && f.p.y > tip.y - 30 * k && f.p.y < tip.y + 220 { foam[i].rinsed = t }
+                if VetVisit.showerReaches(f.p, from: tip) { foam[i].rinsed = t }
             }
             for i in smears.indices.reversed() where abs(smears[i].b.x - tip.x) < 50 * k && smears[i].b.y > tip.y - 20 * k {
                 if t - smears[i].born > 0.3 { smears.remove(at: i) }

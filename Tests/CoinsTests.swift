@@ -139,10 +139,10 @@ final class CoinsTests: XCTestCase {
     func testConcurrentPaymentsTrackFlyingCoinsWithoutDroppingEarlierPayment() {
         let c = Coins.shared
         c.earn(3, game: "bakery")
-        let firstAt = c.lastPay!.at
         c.earn(4, game: "bakery")
+        let at = c.lastPay!.at
         XCTAssertEqual(c.activePayments.count, 2)
-        XCTAssertEqual(c.flying(game: "bakery", at: firstAt), 7)
-        XCTAssertTrue(c.isShowerAnimating(game: "bakery", at: firstAt))
+        XCTAssertEqual(c.flying(game: "bakery", at: at), 7)
+        XCTAssertTrue(c.isShowerAnimating(game: "bakery", at: at))
     }
 }

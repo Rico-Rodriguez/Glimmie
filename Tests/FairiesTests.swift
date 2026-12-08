@@ -298,11 +298,14 @@ final class FairiesTests: XCTestCase {
         XCTAssertGreaterThan(sim.swingEnergy, 0)
 
         sim.tapCompact(at: FGeo.chandelierCenter)
-        XCTAssertTrue(sim.isNightMode)
+        XCTAssertFalse(sim.isNightMode, "unowned chandelier must not present an invisible hitbox")
 
         Coins.shared.resetForTests(balance: 80)
+        XCTAssertTrue(Coins.shared.buy("fairies/chandelier", price: 10))
         XCTAssertTrue(Coins.shared.buy("fairies/carousel", price: 14))
         XCTAssertTrue(Coins.shared.buy("fairies/hanbokTea", price: 12))
+        sim.tapCompact(at: FGeo.chandelierCenter)
+        XCTAssertTrue(sim.isNightMode)
         sim.tapCompact(at: FGeo.carouselCenter)
         XCTAssertFalse(sim.isNightMode)
         XCTAssertGreaterThan(sim.carouselBoostTimer, 0)

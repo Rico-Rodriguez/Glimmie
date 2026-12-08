@@ -56,7 +56,7 @@ enum VetAilment: String, CaseIterable, Codable {
 
     var steps: [VetStep] {
         switch self {
-        case .mud: return [VetStep(tool: .sponge, action: .rub(240)), VetStep(tool: .shower, action: .rub(160))]
+        case .mud: return [VetStep(tool: .sponge, action: .rub(240)), VetStep(tool: .shower, action: .hold(0.85))]
         case .thorns: return [VetStep(tool: .tweezers, action: .touch)]
         case .scrape: return [VetStep(tool: .swab, action: .rub(150)), VetStep(tool: .bandage, action: .touch)]
         case .cold: return [VetStep(tool: .thermometer, action: .hold(1.5), anchor: "mouth"),
@@ -255,6 +255,11 @@ struct VetVisit: Codable, Equatable {
     /// How close (in art points) the tool tip must be to a spot: well past her fingertip (`FingerLift.spread`).
     static let reach: CGFloat = 78 * FingerLift.spread
 
+    static func showerReaches(_ point: CGPoint, from nozzle: CGPoint) -> Bool {
+        abs(point.x - nozzle.x) < 64 * FingerLift.spread &&
+            point.y > nozzle.y - 30 * FingerLift.spread && point.y < nozzle.y + 220
+    }
+
     /// The tool tip is at `tip` (patient art coordinates), moved `moved` points and was held `dt`
     /// seconds since the last call. Works on the nearest spot that needs this tool.
     mutating func use(_ tool: VetTool, at tip: CGPoint, moved: CGFloat, dt: Double) -> [Event] {
@@ -263,7 +268,8 @@ struct VetVisit: Codable, Equatable {
         for (i, s) in spots.enumerated() where s.step?.tool == tool {
             let t = s.target
             let d = hypot(t.x - tip.x, t.y - tip.y)
-            if d < VetVisit.reach && d < bestD { best = i; bestD = d }
+            let reaches = tool == .shower ? Self.showerReaches(t, from: tip) : d < Self.reach
+            if reaches && d < bestD { best = i; bestD = d }
         }
         // Allow towel to finish rinsing/drying sudsy mud spots on stage 1, and tissue to wipe runny nose from stage 0.
         if best == nil && tool == .towel {

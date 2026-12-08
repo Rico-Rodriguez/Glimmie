@@ -834,13 +834,16 @@ final class DressUpTests: XCTestCase {
         let k = min(600 / BeautyWorld.handBox.width, 790 / BeautyWorld.handBox.height)
         let ox = (600 - BeautyWorld.handBox.width * k) / 2, oy = (790 - BeautyWorld.handBox.height * k) / 2
         let centerNail = CloseHand.fromNail(2, u: 0, v: 0.5)
-        let stagePt = CGPoint(x: (centerNail.x - BeautyWorld.handBox.minX) * k + ox,
-                              y: (centerNail.y - BeautyWorld.handBox.minY) * k + oy + world.lift)
+        let nailOnStage = CGPoint(x: (centerNail.x - BeautyWorld.handBox.minX) * k + ox,
+                                  y: (centerNail.y - BeautyWorld.handBox.minY) * k + oy)
+        let stagePt = FingerLift.finger(for: nailOnStage, lift: world.lift, top: 0, bottom: 790, width: 600)
         world.press(stagePt)
         world.move(stagePt)
         world.release()
         XCTAssertTrue(world.glitterCoat[2], "glitter polish works on bare nails too")
-        XCTAssertTrue(world.finished().nails[2].glitter)
+        let finished = world.finished()
+        XCTAssertEqual(finished.nails.count, 5)
+        XCTAssertTrue(finished.nails[2].glitter)
         XCTAssertGreaterThanOrEqual(world.load, 0.35, "brush never stalls at zero load")
         XCTAssertTrue(world.canUndo)
 

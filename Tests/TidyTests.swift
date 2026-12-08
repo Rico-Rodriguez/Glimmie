@@ -467,9 +467,13 @@ final class TidyTests: XCTestCase {
             return XCTFail("expected slippers, shelf, and floor")
         }
         bedroom.simulate(seconds: 0.4)
+        for box in bedroom.boxes where !box.isGone && !box.isCollapsing {
+            let blocked = CGPoint(x: box.spec.rect.midX, y: floor.rect.midY)
+            XCTAssertNil(bedroom.bestSurface(for: slip, at: blocked))
+        }
         XCTAssertFalse(bedroom.dropItem(slip.id, at: CGPoint(x: shelf.rect.midX, y: shelf.rect.midY)))
         bedroom.simulate(seconds: 0.5)
-        XCTAssertTrue(bedroom.dropItem(slip.id, at: CGPoint(x: floor.rect.midX + 60, y: floor.rect.midY)))
+        XCTAssertTrue(bedroom.dropItem(slip.id, at: CGPoint(x: floor.rect.midX + 164, y: floor.rect.midY)))
         XCTAssertEqual(slip.surfaceID, floor.id)
         XCTAssertEqual(slip.pos.y, floor.restY - slip.size.height * 0.5, accuracy: 1.0)
     }

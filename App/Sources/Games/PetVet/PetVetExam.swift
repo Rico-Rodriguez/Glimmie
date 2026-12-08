@@ -664,7 +664,7 @@ struct VetExamView: View {
             runAuto(t, targetRoom: p, style: .tap)
             return
         }
-        if t.isPamper || t == .towel || t == .comb || t == .brush || t == .sponge || t == .shower || t == .toothbrush || t == .icepack || t == .stethoscope || t == .thermometer {
+        if t != .bandage && t != .bow {
             runAuto(t, targetRoom: p)
             return
         }
@@ -786,11 +786,7 @@ struct VetExamView: View {
 
         let effectiveDT = auto.running ? (1.0 / 30) * Self.autoHoldBoost : (1.0 / 30)
         let effectiveMoved = auto.running ? rawMoved * Self.autoRubBoost : rawMoved
-        var events = visit.use(t, at: tip, moved: effectiveMoved, dt: effectiveDT)
-        if events.isEmpty && t == .shower {
-            // Water rains down ~95pt below the shower head nozzle.
-            events = visit.use(.shower, at: CGPoint(x: tip.x, y: tip.y + 95), moved: effectiveMoved, dt: effectiveDT)
-        }
+        let events = visit.use(t, at: tip, moved: effectiveMoved, dt: effectiveDT)
         if events.isEmpty {
             play(t, tip: tip, moved: rawMoved, now: now)
         } else {

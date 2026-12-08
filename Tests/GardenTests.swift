@@ -585,6 +585,10 @@ final class GardenTests: XCTestCase {
         sim.pressJamPlunger()
         XCTAssertEqual(sim.activeDraft?.pressProgress ?? 0, 1.0, accuracy: 0.001)
 
+        let press = CGPoint(x: GGeo.Farmstand.craftCenter.x, y: GGeo.Farmstand.plungerTopY + GGeo.Farmstand.plungerTravelY)
+        sim.handBegan(press)
+        sim.handEnded(press, tap: true)
+        XCTAssertEqual(sim.activeDraft?.items, [berry, tomato])
         let stars = sim.serveFarmstandOrder()
         sim.drainEffectsForTesting()
         XCTAssertEqual(stars, 3)

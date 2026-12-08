@@ -532,7 +532,9 @@ final class IceCreamTests: XCTestCase {
             ICScoop(id: 1, flavor: .strawberry, swirl: nil, r: 44, dx: 0, h: 26),
             ICScoop(id: 2, flavor: .chocolate, swirl: nil, r: 42, dx: 2, h: 74)
         ]
-        scoopBuild.sprinkles = [ICStuck(dx: 0, dy: 40, rot: 0, color: 0, onTop: true)]
+        scoopBuild.sprinkles = (0..<6).map { i in
+            ICStuck(dx: CGFloat(i - 2) * 8, dy: 40, rot: 0, color: i, onTop: true)
+        }
         XCTAssertEqual(scoopOrder.stars(for: scoopBuild), 3, "extra creative scoops must not lose stars")
 
         let smoothieOrder = ICOrder(customer: 1, kind: .smoothie, base: .glass, flavors: [ICFruit.mango.rawValue], topping: .straw)

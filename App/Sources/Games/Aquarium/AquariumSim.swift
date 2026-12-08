@@ -2396,6 +2396,7 @@ final class AquariumSim {
     func tapHiddenSpot(_ p: CGPoint) -> Bool {
         for i in hiddenSpots.indices {
             let s = hiddenSpots[i]
+            guard s.pop > 0.25 else { continue }
             guard hypot(s.p.x - p.x, (s.p.y - 16) - p.y) < 42 else { continue }
             hiddenSpots[i].awakeUntil = max(hiddenSpots[i].awakeUntil, time + 3.5)
             hiddenSpots[i].celebrateUntil = time + 1.0
@@ -2432,6 +2433,23 @@ final class AquariumSim {
                 hiddenSpots[i].lastTapCoinAt = time
                 queueCoin(1, from: origin)
             }
+            return true
+        }
+        return false
+    }
+
+    @discardableResult
+    private func peekHiddenSpot(_ p: CGPoint) -> Bool {
+        for i in hiddenSpots.indices {
+            let s = hiddenSpots[i]
+            guard s.pop <= 0.25 else { continue }
+            guard hypot(s.p.x - p.x, (s.p.y - 16) - p.y) < 42 else { continue }
+            hiddenSpots[i].awakeUntil = max(hiddenSpots[i].awakeUntil, time + 4.5)
+            let origin = CGPoint(x: s.p.x, y: s.p.y - 14)
+            for k in 0..<3 {
+                addBubble(CGPoint(x: origin.x + CGFloat(k * 6 - 6), y: origin.y - 4), r: CGFloat.random(in: 2.0...3.6))
+            }
+            AquaSound.shared.play(.bloop, volume: 0.48, gap: 0.12)
             return true
         }
         return false
@@ -3080,6 +3098,7 @@ final class AquariumSim {
         if tapBubbleHoop(p) { return true }
         if tapEgg(p) { return true }
         if tapHiddenSpot(p) { return true }
+        if peekHiddenSpot(p) { return true }
         if hypot(p.x - snail.p.x, p.y - snail.p.y) < 38 {
             snail.hideUntil = time + 2.8
             for k in 0..<3 {

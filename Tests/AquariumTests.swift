@@ -789,6 +789,12 @@ final class AquariumTests: XCTestCase {
         sim.handBegan(spotPos)
         sim.handEnded(spotPos, tap: true)
         XCTAssertEqual(Coins.shared.balance, 1)
+
+        let sleepingPos = CGPoint(x: sim.hiddenSpots[1].p.x, y: sim.hiddenSpots[1].p.y - 16)
+        sim.handBegan(sleepingPos)
+        sim.handEnded(sleepingPos, tap: true)
+        XCTAssertGreaterThan(sim.hiddenSpots[1].awakeUntil, sim.time, "tapping blinking sand eyes wakes the hidden friend without startling glass")
+        XCTAssertEqual(Coins.shared.balance, 1, "peeking a sleeping hidden spot does not pay early")
     }
 
     func testActiveDiscoveryRequiresTapForRareReefBabiesVisitorsAndChestPearl() {

@@ -51,6 +51,14 @@ final class PetVetTests: XCTestCase {
         }
     }
 
+    func testHoldingTheStreamOverMudWorksWithoutRubbing() {
+        var visit = VetVisit(animal: "kitty", spots: [VetSpot(id: 0, ailment: .mud, anchor: "headL")])
+        visit.spots[0].stage = 1
+        let spot = visit.spots[0].target
+        let nozzle = CGPoint(x: spot.x, y: spot.y - 195)
+        XCTAssertTrue(visit.use(.shower, at: nozzle, moved: 0, dt: 1).contains(.allHealed))
+    }
+
     func testEveryAilmentCanBeHealed() {
         for a in VetAilment.allCases {
             var v = VetVisit(animal: "kitty", spots: [VetSpot(id: 0, ailment: a, anchor: a.places[0])])
