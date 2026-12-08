@@ -538,10 +538,10 @@ final class IceCreamTests: XCTestCase {
         let smoothieOrder = ICOrder(customer: 1, kind: .smoothie, base: .glass, flavors: [ICFruit.mango.rawValue], topping: .straw)
         var smoothieBuild = ICBuild()
         smoothieBuild.base = .glass
-        smoothieBuild.fill = 0.7
+        smoothieBuild.layers = [ICLayer(top: 0.7, color: ICFruit.mango.color)]
         smoothieBuild.fruitIn[ICFruit.mango.rawValue] = 0.25
         smoothieBuild.fruitIn[ICFruit.ice.rawValue] = 1.5
-        smoothieBuild.straw = true
+        smoothieBuild.straw = ICStick(dx: 10, h: 14, angle: 0.2)
         XCTAssertEqual(smoothieOrder.stars(for: smoothieBuild), 3, "ice cubes must not dilute smoothie fruit matching")
     }
 }

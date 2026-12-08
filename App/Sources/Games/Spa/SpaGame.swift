@@ -348,6 +348,7 @@ struct SpaView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var sim = SpaSim()
+    @State private var dockPage = 0
     @State private var category: SpaCategory = .fizz
     @State private var carryingID: String?
     @State private var hand = SpaHandState()
@@ -457,6 +458,15 @@ struct SpaView: View {
                 Sound.shared.play(.pop, volume: 0.55)
                 Sound.shared.tap()
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) {
+                    let items = SpaDockItem.items(for: wish.category)
+                    let index = items.firstIndex { item in
+                        switch (wish, item) {
+                        case (.bathBomb, .bomb), (.foamHair, .sponge), (.faceMask, .mask),
+                             (.cucumbers, .cucumbers), (.whaleToy, .toy(.whale)), (.cozyTowel, .towel): return true
+                        default: return false
+                        }
+                    } ?? 0
+                    dockPage = items.count > 6 ? index / 5 : 0
                     category = wish.category
                     sim.selectedCategory = wish.category
                 }
@@ -476,6 +486,16 @@ struct SpaView: View {
                 }
             }
             .buttonStyle(Squish())
+            .overlay(alignment: .bottom) {
+                HStack(spacing: 4) {
+                    ForEach(0..<3) { step in
+                        Circle().fill(step <= wish.routineStep ? Theme.pink : .white)
+                            .frame(width: 10, height: 10)
+                            .overlay(Circle().stroke(Theme.ink.opacity(0.4), lineWidth: 1))
+                    }
+                }
+                .allowsHitTesting(false)
+            }
             .position(SGeo.wishBubbleCenter)
         }
     }
@@ -484,8 +504,10 @@ struct SpaView: View {
 
     private var bottomDock: some View {
         let items = SpaDockItem.items(for: category)
-        let tileSize: CGFloat = items.count >= 8 ? 72 : 76
-        let itemSpacing: CGFloat = items.count >= 8 ? 10 : (items.count >= 7 ? 9 : 14)
+        let paged = items.count > 6
+        let pageCount = (items.count + 4) / 5
+        let page = min(dockPage, max(0, pageCount - 1))
+        let visible = paged ? Array(items.dropFirst(page * 5).prefix(5)) : items
 
         return GameTrayCard(cornerRadius: 34, paddingH: 14, paddingV: 10) {
             HStack(spacing: 12) {
@@ -497,6 +519,7 @@ struct SpaView: View {
                             Sound.shared.play(.pop, volume: 0.55)
                             Sound.shared.tap()
                             withAnimation(.spring(response: 0.28, dampingFraction: 0.72)) {
+                                dockPage = 0
                                 category = tab
                                 sim.selectedCategory = tab
                             }
@@ -529,23 +552,15 @@ struct SpaView: View {
                     .fill(Theme.blush)
                     .frame(width: 3, height: 54)
 
-                Group {
-                    if items.count >= 8 {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: itemSpacing) {
-                                ForEach(items) { item in
-                                    dockTile(item, size: tileSize)
-                                }
-                            }
-                            .padding(.horizontal, 4)
+                HStack(spacing: 12) {
+                    ForEach(visible) { item in dockTile(item, size: 76) }
+                    if paged {
+                        RoundButton(symbol: page == 0 ? "chevron.right" : "chevron.left",
+                                    tint: Theme.lilac, size: 54) {
+                            dockPage = (page + 1) % pageCount
+                            Sound.shared.tap()
                         }
-                        .scrollDisabled(carryingID != nil)
-                    } else {
-                        HStack(spacing: itemSpacing) {
-                            ForEach(items) { item in
-                                dockTile(item, size: tileSize)
-                            }
-                        }
+                        .accessibilityLabel("More spa tools")
                     }
                 }
                 .frame(width: 558, height: 78)

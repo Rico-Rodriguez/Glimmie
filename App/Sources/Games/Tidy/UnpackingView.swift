@@ -118,6 +118,7 @@ struct UnpackingPlayView: View {
     @StateObject private var world: UnpackingWorld
     @State private var touching = false
     @State private var showDone = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showBook = false
     @State private var confirmReset = false
     @State private var resetArmedAt = Date.distantPast
@@ -146,7 +147,7 @@ struct UnpackingPlayView: View {
                 UnpackingRoomBackdrop(roomID: roomID)
             }) {
                 ZStack {
-                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook)) { tl in
+                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
                         Canvas { ctx, _ in
                             let _ = tl.date
                             UnpackingRenderer.draw(world, ctx)

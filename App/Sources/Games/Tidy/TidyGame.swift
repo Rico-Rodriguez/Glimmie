@@ -753,6 +753,7 @@ struct TidyPlayView: View {
     @StateObject private var world: TidyWorld
     @State private var touching = false
     @State private var showDone = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showBook = false
     @State private var confirmReset = false
     @State private var resetArmedAt = Date.distantPast
@@ -794,7 +795,7 @@ struct TidyPlayView: View {
                     .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
                     .allowsHitTesting(false)
 
-                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook)) { tl in
+                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
                         Canvas { ctx, _ in
                             let _ = tl.date
                             TidyRenderer.draw(world, ctx)

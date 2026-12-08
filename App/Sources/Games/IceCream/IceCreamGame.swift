@@ -869,13 +869,12 @@ struct IceCreamView: View {
                     switchStation(to: next)
                 }
                 Spacer(minLength: 12)
-                RoundButton(symbol: "arrow.counterclockwise", tint: Color(hex: 0x46B7B0), size: 58) {
+                ProtectedResetButton(tint: Color(hex: 0x46B7B0), size: 58, accessibilityLabel: "Start over") {
                     Sound.shared.play(.whoosh, volume: 0.6)
                     sim.clearStand()
                     carrying = nil
                     hand.toppingDragging = false
                 }
-                .accessibilityLabel("Start Over")
                 CoinCounter(game: IceSim.gameID, height: GameChromeLayout.buttonSize)
                 heartJar
             }

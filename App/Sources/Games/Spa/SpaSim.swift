@@ -229,6 +229,14 @@ enum SpaWish: String, CaseIterable, Codable {
     case cozyTowel
     case faceMask
 
+    var routineStep: Int {
+        switch self {
+        case .bathBomb, .whaleToy: return 0
+        case .foamHair, .cucumbers, .faceMask: return 1
+        case .cozyTowel: return 2
+        }
+    }
+
     var category: SpaCategory {
         switch self {
         case .bathBomb: return .fizz
@@ -857,13 +865,19 @@ final class SpaSim {
         spawnHearts(at: origin, count: 7)
         pops.append(SPop(p: origin, r: 48, sparkle: true))
         play(.chime, 0.75, gap: 0.2)
-        if !demo {
-            Coins.shared.earn(3, game: SpaSim.gameID, from: origin)
+        switch wish.routineStep {
+        case 0:
+            let pamper: [SpaWish] = [.foamHair, .cucumbers, .faceMask]
+            activeWish = pamper[(wishCompletedCount / 3) % pamper.count]
+        case 1:
+            activeWish = .cozyTowel
+        default:
+            triggerQuickShower()
+            spawnHearts(at: SGeo.fromDoll(SGeo.nose), count: 14)
+            if !demo { Coins.shared.earn(5, game: SpaSim.gameID, from: origin) }
+            activeWish = (wishCompletedCount / 3).isMultiple(of: 2) ? .bathBomb : .whaleToy
         }
-        let all = SpaWish.allCases
-        if let idx = all.firstIndex(of: activeWish) {
-            activeWish = all[(idx + 1) % all.count]
-        }
+        save()
     }
 
     func spawnHearts(at p: CGPoint, count: Int) {

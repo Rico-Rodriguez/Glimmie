@@ -50,6 +50,7 @@ enum MeSubTab: String, CaseIterable, Identifiable {
 }
 
 struct DressUpView: View {
+    @Environment(\.scenePhase) private var scenePhase
     let exit: () -> Void
     @StateObject private var store = LookStore()
     @State private var group = "me"
@@ -254,6 +255,7 @@ struct DressUpView: View {
         .animation(.easeInOut(duration: 0.35), value: store.current.bg)
         .task { await blinkLoop() }
         .onAppear(perform: applyLaunchArguments)
+        .onChange(of: scenePhase) { if $0 != .active { store.flush() } }
         .onDisappear { store.flush() }
     }
 

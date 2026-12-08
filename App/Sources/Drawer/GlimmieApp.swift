@@ -20,9 +20,11 @@ struct RootView: View {
         ZStack {
             if let id = playing, let game = GameRegistry.all.first(where: { $0.id == id }) {
                 game.play {
-                    Coins.shared.markTreasuresSeen(game: id)
                     withAnimation(.easeInOut(duration: 0.35)) { playing = nil }
                 }
+                    .overlay(alignment: .top) {
+                        NewTreasurePreview(game: id).id(id)
+                    }
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     .zIndex(1)
             } else {
@@ -47,5 +49,33 @@ struct RootView: View {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-game"), i + 1 < args.count else { return nil }
         return args[i + 1]
+    }
+}
+
+/// Show the same illustration she just bought when she first opens its game.
+private struct NewTreasurePreview: View {
+    let game: String
+    @State private var treasures: [Treasure] = []
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if !treasures.isEmpty {
+                Image(systemName: "gift.fill").foregroundStyle(Theme.pink)
+                ForEach(treasures) { item in
+                    TreasureArtView(item: item).frame(width: 45, height: 45)
+                }
+            }
+        }
+        .padding(treasures.isEmpty ? 0 : 6)
+        .background(.thinMaterial, in: Capsule())
+        .padding(.top, 88)
+        .allowsHitTesting(false)
+        .task {
+            treasures = Treasures.items(for: game).filter { Coins.shared.isUnseenTreasure($0.id) }
+            guard !treasures.isEmpty else { return }
+            do { try await Task.sleep(nanoseconds: 3_500_000_000) } catch { return }
+            Coins.shared.markTreasuresSeen(game: game)
+            withAnimation { treasures = [] }
+        }
     }
 }

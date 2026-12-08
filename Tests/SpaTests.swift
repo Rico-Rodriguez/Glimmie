@@ -218,7 +218,7 @@ final class SpaTests: XCTestCase {
         XCTAssertLessThan(sim.fog.min() ?? 1, 0.1)
     }
 
-    func testSpaWishCompletionAwardsThreeCoinsAndCycles() {
+    func testSpaRoutineRewardsOnlyTheCompletedWrap() {
         let sim = fresh()
         sim.vol = 130
         sim.activeWish = .bathBomb
@@ -227,8 +227,14 @@ final class SpaTests: XCTestCase {
         sim.dropIn(.bomb(.ocean))
 
         XCTAssertEqual(sim.wishCompletedCount, 1)
-        XCTAssertEqual(Coins.shared.balance, coinsBefore + 3)
-        XCTAssertNotEqual(sim.activeWish, .bathBomb)
+        XCTAssertEqual(Coins.shared.balance, coinsBefore)
+        XCTAssertEqual(sim.activeWish.routineStep, 1)
+        sim.fulfillWish(sim.activeWish)
+        XCTAssertEqual(sim.activeWish, .cozyTowel)
+        sim.toggleSheepTowel()
+        XCTAssertEqual(sim.wishCompletedCount, 3)
+        XCTAssertEqual(Coins.shared.balance, coinsBefore + 5)
+        XCTAssertEqual(sim.activeWish.routineStep, 0)
     }
 
     func testDryTubBathBombDoesNotFizzOrFulfillWishUntilWaterFilled() {
@@ -254,7 +260,7 @@ final class SpaTests: XCTestCase {
         sim.vol = SGeo.maxDepth * 0.6
         run(sim, seconds: 2.0)
         XCTAssertEqual(sim.wishCompletedCount, 1)
-        XCTAssertEqual(Coins.shared.balance, coinsBefore + 3)
+        XCTAssertEqual(Coins.shared.balance, coinsBefore)
         XCTAssertTrue(sim.unlockedFinds.contains(.rainbowBath))
     }
 
@@ -308,7 +314,7 @@ final class SpaTests: XCTestCase {
         XCTAssertTrue(sim.cozyActive)
         XCTAssertTrue(sim.unlockedFinds.contains(.cozyWrap))
         XCTAssertEqual(sim.wishCompletedCount, 1)
-        XCTAssertEqual(Coins.shared.balance, coinsBefore + 3)
+        XCTAssertEqual(Coins.shared.balance, coinsBefore + 5)
 
         // Tapping a rolled sheep-horn bun cycles pastel terry towel tints.
         let leftBun = SGeo.fromDoll(CGPoint(x: 156, y: 214))
