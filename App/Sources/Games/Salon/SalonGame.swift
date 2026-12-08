@@ -18,7 +18,7 @@ enum SalonGame {
     static let entry = GameEntry(
         id: id,
         title: "Salon",
-        tint: Color(hex: 0xC9B6FF),
+        tint: Color(hex: 0xE6AEF8),
         icon: { AnyView(SalonTileIcon()) },
         play: { exit in AnyView(SalonView(exit: exit)) },
         stickers: SalonFind.stickers

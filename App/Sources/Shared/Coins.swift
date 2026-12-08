@@ -26,10 +26,12 @@ final class Coins: ObservableObject {
         var balance: Int
         var owned: [String]
         var earned: Int
+        var unseenTreasures: [String]?
     }
 
     /// One payment on its way to the purse (for the flying coins).
-    struct Payment {
+    struct Payment: Identifiable {
+        let id = UUID()
         let game: String
         let amount: Int
         /// Where the coins hop out from, in the game's 1024 x 834 design space.
@@ -41,8 +43,12 @@ final class Coins: ObservableObject {
     @Published private(set) var balance: Int
     /// Ids ("<game>/<item>") of the extras she has bought.
     @Published private(set) var owned: Set<String>
+    /// Newly bought extras not yet visited inside their game.
+    @Published private(set) var unseenTreasures: Set<String>
     /// Every coin she has ever been paid.
     @Published private(set) var earned: Int
+    /// Active concurrent payments flying into the counter.
+    @Published private(set) var activePayments: [Payment] = []
     /// The latest payment, for the coins that fly into the counter.
     @Published private(set) var lastPay: Payment?
     @Published private(set) var isAnimatingPayment = false
@@ -56,6 +62,7 @@ final class Coins: ObservableObject {
         balance = s?.balance ?? 0
         let savedItems = Set(s?.owned ?? [])
         owned = savedItems.filter { !GameStorage.isRetiredGameRecord($0) }
+        unseenTreasures = Set(s?.unseenTreasures ?? []).intersection(owned)
         earned = s?.earned ?? 0
         demo = ProcessInfo.processInfo.arguments.contains("-coinsDemo")
         if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-coinsDemo"),
@@ -90,18 +97,36 @@ final class Coins: ObservableObject {
     /// She was paid `n` coins in `game`. The coins hop out of `from` and fly into that game's `CoinCounter`.
     func earn(_ n: Int, game: String, from: CGPoint = CGPoint(x: 512, y: 400)) {
         guard n > 0 else { return }
+        let now = Date()
         balance += n
         earned += n
-        let payment = Payment(game: game, amount: n, from: from, at: Date())
+        activePayments.removeAll {
+            let age = now.timeIntervalSince($0.at)
+            return age < 0 || age >= Coins.counterDuration(amount: $0.amount)
+        }
+        let payment = Payment(game: game, amount: n, from: from, at: now)
+        activePayments.append(payment)
         lastPay = payment
         isAnimatingPayment = true
+
+        let maxRemaining = activePayments
+            .map { max(0, Coins.counterDuration(amount: $0.amount) - now.timeIntervalSince($0.at)) }
+            .max() ?? Coins.counterDuration(amount: n)
         settleWorkItem?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            guard let self = self, self.lastPay?.at == payment.at else { return }
-            self.isAnimatingPayment = false
+            guard let self else { return }
+            let t = Date()
+            self.activePayments.removeAll {
+                let age = t.timeIntervalSince($0.at)
+                return age < 0 || age >= Coins.counterDuration(amount: $0.amount)
+            }
+            if self.activePayments.isEmpty {
+                self.isAnimatingPayment = false
+            }
         }
         settleWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Coins.counterDuration(amount: n), execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + maxRemaining, execute: work)
+
         Sound.shared.play(.till, volume: 0.55)
         for i in 0..<n {
             DispatchQueue.main.asyncAfter(deadline: .now() + Coins.land(i)) {
@@ -122,22 +147,31 @@ final class Coins: ObservableObject {
 
     /// Coins still in the air for this game (the counter shows them only once they land).
     func flying(game: String?, at now: Date = Date()) -> Int {
-        guard let p = lastPay, p.game == game || game == nil else { return 0 }
-        let a = now.timeIntervalSince(p.at)
-        guard a >= 0 else { return 0 }
-        return (0..<p.amount).filter { a < Coins.land($0) }.count
+        var total = 0
+        for p in activePayments where game == nil || p.game == game {
+            let a = now.timeIntervalSince(p.at)
+            guard a >= 0 && a < Coins.counterDuration(amount: p.amount) else { continue }
+            total += (0..<p.amount).filter { a < Coins.land($0) }.count
+        }
+        return total
     }
 
     func isAnimating(game: String?, at now: Date = Date()) -> Bool {
-        guard isAnimatingPayment, let p = lastPay, game == nil || p.game == game else { return false }
-        let a = now.timeIntervalSince(p.at)
-        return a >= 0 && a < Coins.counterDuration(amount: p.amount)
+        guard isAnimatingPayment else { return false }
+        return activePayments.contains { p in
+            guard game == nil || p.game == game else { return false }
+            let a = now.timeIntervalSince(p.at)
+            return a >= 0 && a < Coins.counterDuration(amount: p.amount)
+        }
     }
 
     func isShowerAnimating(game: String, at now: Date = Date()) -> Bool {
-        guard isAnimatingPayment, let p = lastPay, p.game == game else { return false }
-        let a = now.timeIntervalSince(p.at)
-        return a >= 0 && a < Coins.showerDuration(amount: p.amount)
+        guard isAnimatingPayment else { return false }
+        return activePayments.contains { p in
+            guard p.game == game else { return false }
+            let a = now.timeIntervalSince(p.at)
+            return a >= 0 && a < Coins.showerDuration(amount: p.amount)
+        }
     }
 
     // MARK: Spending
@@ -146,12 +180,32 @@ final class Coins: ObservableObject {
 
     func canAfford(_ price: Int) -> Bool { balance >= price }
 
+    func hasUnseenTreasure(game: String) -> Bool {
+        unseenTreasures.contains { $0.hasPrefix(game + "/") }
+    }
+
+    func isUnseenTreasure(_ id: String) -> Bool {
+        unseenTreasures.contains(id)
+    }
+
+    func markTreasuresSeen(game: String) {
+        let before = unseenTreasures.count
+        unseenTreasures = unseenTreasures.filter { !$0.hasPrefix(game + "/") }
+        if unseenTreasures.count != before { save() }
+    }
+
+    func hasAffordableUnbought(for game: String? = nil) -> Bool {
+        let items = game.map { Treasures.items(for: $0) } ?? Treasures.all
+        return items.contains { !owned.contains($0.id) && balance >= $0.price }
+    }
+
     /// Buys an extra once. Returns true if she has it now (bought just now or before), false if she hasn't enough.
     @discardableResult
     func buy(_ id: String, price: Int) -> Bool {
         if owned.contains(id) { return true }
         guard spend(price) else { return false }
         owned.insert(id)
+        unseenTreasures.insert(id)
         save()
         return true
     }
@@ -168,7 +222,11 @@ final class Coins: ObservableObject {
 
     private func save() {
         guard !demo else { return }
-        GameStorage.saveAsync(Save(balance: balance, owned: owned.sorted(), earned: earned), game: Coins.folder, file: "purse.json")
+        GameStorage.saveAsync(
+            Save(balance: balance, owned: owned.sorted(), earned: earned, unseenTreasures: unseenTreasures.sorted()),
+            game: Coins.folder,
+            file: "purse.json"
+        )
     }
 
     #if DEBUG
@@ -180,7 +238,9 @@ final class Coins: ObservableObject {
         demo = true
         self.balance = balance
         owned = []
+        unseenTreasures = []
         earned = 0
+        activePayments = []
         lastPay = nil
     }
     #endif
@@ -271,13 +331,14 @@ struct CoinCounter: View {
         }
     }
 
-    /// 0...1 over the 0.3 s after each coin of this game's latest payment lands.
+    /// 0...1 over the 0.3 s after each coin of this game's active payments lands.
     private func landBump(_ now: Date) -> Double {
-        guard let p = coins.lastPay, game == nil || p.game == game else { return 0 }
-        let a = now.timeIntervalSince(p.at)
-        for i in 0..<p.amount {
-            let k = (a - Coins.land(i)) / Coins.bumpDuration
-            if k >= 0 && k < 1 { return k }
+        for p in coins.activePayments.reversed() where game == nil || p.game == game {
+            let a = now.timeIntervalSince(p.at)
+            for i in 0..<p.amount {
+                let k = (a - Coins.land(i)) / Coins.bumpDuration
+                if k >= 0 && k < 1 { return k }
+            }
         }
         return 0
     }
@@ -314,7 +375,7 @@ private struct CoinShowerLayer: ViewModifier {
 
 // MARK: - Coins flying into the purse
 
-/// The coins of the latest payment in `game`: each pops out of the customer with a little spin, arcs up and
+/// The coins of active payments in `game`: each pops out of the customer with a little spin, arcs up and
 /// lands in the counter at `target`.
 struct CoinShower: View {
     let game: String
@@ -330,11 +391,13 @@ struct CoinShower: View {
         let animating = coins.isShowerAnimating(game: game)
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !animating)) { tl in
             ZStack {
-                if animating, let p = coins.lastPay, p.game == game {
-                    let a = tl.date.timeIntervalSince(p.at)
-                    if a >= 0 && a < Coins.showerDuration(amount: p.amount) {
-                        ForEach(0..<p.amount, id: \.self) { i in
-                            coin(i, of: p, age: a)
+                if animating {
+                    ForEach(coins.activePayments.filter { $0.game == game }) { p in
+                        let a = tl.date.timeIntervalSince(p.at)
+                        if a >= 0 && a < Coins.showerDuration(amount: p.amount) {
+                            ForEach(0..<p.amount, id: \.self) { i in
+                                coin(i, of: p, age: a)
+                            }
                         }
                     }
                 }

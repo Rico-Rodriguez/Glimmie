@@ -114,7 +114,10 @@ final class GameStorageTests: XCTestCase {
         XCTAssertFalse(book.isPageComplete(game: "sample", stickers: stickers))
 
         XCTAssertTrue(book.find(game: "sample", id: "two"))
+        XCTAssertEqual(book.lastFind?.id, "one", "queued second sticker must wait for the first toast instead of clobbering it")
         XCTAssertEqual(book.progress(game: "sample", stickers: stickers), StickerBook.PageProgress(found: 2, total: 2))
         XCTAssertTrue(book.isPageComplete(game: "sample", stickers: stickers))
+
+        XCTAssertNil(AutoTool.point(from: .zero, to: CGPoint(x: 100, y: 100), at: AutoTool.tapGlide + AutoTool.tapPress + 0.01, style: .tap))
     }
 }

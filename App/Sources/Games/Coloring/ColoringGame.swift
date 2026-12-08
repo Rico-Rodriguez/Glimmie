@@ -14,7 +14,7 @@ enum ColoringGame {
     static let entry = GameEntry(
         id: ColoringGallery.gameID,
         title: "Coloring",
-        tint: Color(hex: 0xC9B6FF),
+        tint: Color(hex: 0xFFE07D),
         icon: { AnyView(ColoringIcon()) },
         play: { exit in AnyView(ColoringGameView(onExit: exit)) },
         stickers: ColoringFind.stickers

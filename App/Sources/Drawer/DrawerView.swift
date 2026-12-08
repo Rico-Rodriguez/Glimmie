@@ -3,28 +3,36 @@ import SwiftUI
 /// The home screen: a toy drawer with one big tile per game, laid out in rows and columns.
 struct DrawerView: View {
     let open: (String) -> Void
-    @State private var book = false
+    @ObservedObject private var coins = Coins.shared
+    @ObservedObject private var book = StickerBook.shared
+    @ObservedObject private var sound = Sound.shared
+    @State private var bookOpen = false
     @State private var shop = DrawerView.launchShop
 
     var body: some View {
         ZStack {
             DrawerBackground()
             VStack(spacing: 0) {
-                Title()
-                    .padding(.top, 14)
-                    .padding(.bottom, 2)
-                    .frame(maxWidth: .infinity)
-                    .overlay(alignment: .trailing) {
-                        // the sticker book: every game's surprises in one place
-                        HStack(spacing: 16) {
-                            TreasureShopButton { withAnimation(.easeOut(duration: 0.2)) { shop = true } }
-                            if !StickerBook.pages.isEmpty {
-                                StickerBookButton(size: 64) { withAnimation(.easeOut(duration: 0.2)) { book = true } }
-                            }
-                        }
-                        .padding(.trailing, DrawerLayout.sidePadding)
-                        .padding(.top, 10)
+                HStack(spacing: 16) {
+                    SoundMuteButton(muted: sound.muted) {
+                        sound.toggleMuted()
                     }
+                    Spacer()
+                    Title()
+                    Spacer()
+                    HStack(spacing: 16) {
+                        TreasureShopButton(hasAffordable: coins.hasAffordableUnbought()) {
+                            withAnimation(.easeOut(duration: 0.2)) { shop = true }
+                        }
+                        if !StickerBook.pages.isEmpty {
+                            StickerBookButton(size: 64) { withAnimation(.easeOut(duration: 0.2)) { bookOpen = true } }
+                        }
+                    }
+                }
+                .padding(.horizontal, DrawerLayout.sidePadding)
+                .padding(.top, 12)
+                .padding(.bottom, 6)
+
                 GeometryReader { geo in
                     let layout = DrawerLayout.best(count: GameRegistry.all.count, in: geo.size)
                     let gameRows = DrawerLayout.split(GameRegistry.all, columns: layout.columns)
@@ -33,7 +41,13 @@ struct DrawerView: View {
                             ForEach(Array(gameRows.enumerated()), id: \.offset) { _, row in
                                 HStack(spacing: DrawerLayout.columnSpacing) {
                                     ForEach(row) { game in
-                                        GameTile(game: game, size: layout.tile) {
+                                        GameTile(
+                                            game: game,
+                                            size: layout.tile,
+                                            hasNewSticker: book.hasUnseen(game: game.id),
+                                            hasNewTreasure: coins.hasUnseenTreasure(game: game.id),
+                                            isStickerComplete: !game.stickers.isEmpty && book.isPageComplete(game: game.id, stickers: game.stickers)
+                                        ) {
                                             Sound.shared.play(.pop)
                                             Sound.shared.tap()
                                             open(game.id)
@@ -49,13 +63,13 @@ struct DrawerView: View {
                     .bounceOnlyWhenScrolling()
                 }
             }
-            if book {
-                StickerBookView { withAnimation(.easeOut(duration: 0.2)) { book = false } }
+            if bookOpen {
+                StickerBookView(onOpenGame: open) { withAnimation(.easeOut(duration: 0.2)) { bookOpen = false } }
                     .transition(.opacity)
                     .zIndex(2)
             }
             if shop {
-                TreasureShopView { withAnimation(.easeOut(duration: 0.2)) { shop = false } }
+                TreasureShopView(onOpenGame: open) { withAnimation(.easeOut(duration: 0.2)) { shop = false } }
                     .transition(.opacity)
                     .zIndex(3)
             }
@@ -142,7 +156,30 @@ private extension View {
     }
 }
 
+private struct SoundMuteButton: View {
+    let muted: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle().fill(.white)
+                Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    .font(.system(size: 26, weight: .bold))
+                    .foregroundStyle(muted ? Theme.ink.opacity(0.45) : Theme.pink)
+            }
+            .frame(width: 64, height: 64)
+            .overlay(Circle().stroke(.white, lineWidth: 5))
+            .overlay(Circle().stroke((muted ? Theme.ink.opacity(0.18) : Theme.pink.opacity(0.35)), lineWidth: 3))
+            .shadow(color: Theme.ink.opacity(0.2), radius: 6, y: 4)
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel(muted ? "Unmute Sound" : "Mute Sound")
+    }
+}
+
 private struct TreasureShopButton: View {
+    var hasAffordable: Bool = false
     let action: () -> Void
 
     var body: some View {
@@ -162,6 +199,20 @@ private struct TreasureShopButton: View {
                 }
                 .frame(width: 44, height: 44)
                 .overlay(Circle().stroke(.white, lineWidth: 3.5))
+                .overlay(alignment: .topTrailing) {
+                    if hasAffordable {
+                        Circle()
+                            .fill(Theme.lemon)
+                            .frame(width: 16, height: 16)
+                            .overlay(
+                                Image(systemName: "sparkle")
+                                    .font(.system(size: 9, weight: .black))
+                                    .foregroundStyle(.white)
+                            )
+                            .overlay(Circle().stroke(.white, lineWidth: 2))
+                            .offset(x: 4, y: -4)
+                    }
+                }
                 .shadow(color: Theme.ink.opacity(0.24), radius: 5, y: 3)
             }
         }
@@ -187,8 +238,10 @@ private struct GameTile: View {
     let game: GameEntry
     /// Width and height of the square picture, in points.
     let size: CGFloat
+    var hasNewSticker: Bool = false
+    var hasNewTreasure: Bool = false
+    var isStickerComplete: Bool = false
     let tap: () -> Void
-    @State private var bob = false
 
     /// Game icons are drawn for a 300 pt tile, so the picture is built at that size and scaled.
     private static let designSize: CGFloat = 300
@@ -208,7 +261,45 @@ private struct GameTile: View {
                 .scaleEffect(size / Self.designSize)
                 .frame(width: size, height: size)
                 .shadow(color: Theme.ink.opacity(0.22), radius: 12, y: 8)
-                .offset(y: bob ? -3 : 2)
+                .overlay(alignment: .topTrailing) {
+                    if hasNewSticker {
+                        ZStack {
+                            Circle().fill(Theme.lilac)
+                            Image(systemName: "star.fill")
+                                .font(.system(size: 16, weight: .black))
+                                .foregroundStyle(Theme.lemon)
+                        }
+                        .frame(width: 34, height: 34)
+                        .overlay(Circle().stroke(.white, lineWidth: 3))
+                        .shadow(color: Theme.ink.opacity(0.24), radius: 4, y: 2)
+                        .offset(x: 6, y: -6)
+                    } else if isStickerComplete {
+                        ZStack {
+                            Circle().fill(Color(hex: 0xFFF2B2))
+                            Image(systemName: "crown.fill")
+                                .font(.system(size: 15, weight: .black))
+                                .foregroundStyle(Color(hex: 0xE5A015))
+                        }
+                        .frame(width: 32, height: 32)
+                        .overlay(Circle().stroke(.white, lineWidth: 3))
+                        .shadow(color: Theme.ink.opacity(0.22), radius: 4, y: 2)
+                        .offset(x: 6, y: -6)
+                    }
+                }
+                .overlay(alignment: .topLeading) {
+                    if hasNewTreasure {
+                        ZStack {
+                            Circle().fill(Theme.pink)
+                            Image(systemName: "gift.fill")
+                                .font(.system(size: 15, weight: .black))
+                                .foregroundStyle(.white)
+                        }
+                        .frame(width: 34, height: 34)
+                        .overlay(Circle().stroke(.white, lineWidth: 3))
+                        .shadow(color: Theme.ink.opacity(0.24), radius: 4, y: 2)
+                        .offset(x: -6, y: -6)
+                    }
+                }
 
                 Text(game.title)
                     .font(.system(size: min(28, max(20, size * 0.12)), weight: .heavy, design: .rounded))
@@ -220,10 +311,6 @@ private struct GameTile: View {
             }
         }
         .buttonStyle(Squish())
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)
-                .delay(Double(abs(game.id.hashValue % 7)) * 0.15)) { bob = true }
-        }
     }
 }
 

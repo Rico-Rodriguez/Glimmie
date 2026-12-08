@@ -131,5 +131,18 @@ final class CoinsTests: XCTestCase {
         XCTAssertTrue(Coins.shared.buy("dressup/h_moonband", price: 10))
         XCTAssertEqual(DressUpArt.shared.items["h_moonband"]?.category, "hat")
         XCTAssertTrue(DressUpArt.shared.category("hat")?.availableItems.contains("h_moonband") ?? false)
+        XCTAssertTrue(Coins.shared.hasUnseenTreasure(game: "dressup"))
+        Coins.shared.markTreasuresSeen(game: "dressup")
+        XCTAssertFalse(Coins.shared.hasUnseenTreasure(game: "dressup"))
+    }
+
+    func testConcurrentPaymentsTrackFlyingCoinsWithoutDroppingEarlierPayment() {
+        let c = Coins.shared
+        c.earn(3, game: "bakery")
+        let firstAt = c.lastPay!.at
+        c.earn(4, game: "bakery")
+        XCTAssertEqual(c.activePayments.count, 2)
+        XCTAssertEqual(c.flying(game: "bakery", at: firstAt), 7)
+        XCTAssertTrue(c.isShowerAnimating(game: "bakery", at: firstAt))
     }
 }

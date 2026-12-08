@@ -19,7 +19,7 @@ enum TidyGame {
     static let entry = GameEntry(
         id: id,
         title: "Tidy Up",
-        tint: Color(hex: 0xC9B6FF),
+        tint: Color(hex: 0xAEBFFF),
         icon: { AnyView(TidyTileIcon()) },
         play: { exit in AnyView(TidyGameView(exit: exit)) },
         stickers: TidyFind.stickers

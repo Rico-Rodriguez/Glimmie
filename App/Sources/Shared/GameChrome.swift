@@ -468,3 +468,58 @@ struct PictorialWishBubble<Content: View>: View {
         }
     }
 }
+
+/// Safe two-tap reset/delete button: first tap arms with a bright pink pulse for 3s, second tap runs `action`.
+struct ProtectedResetButton: View {
+    var symbol: String = "arrow.counterclockwise"
+    var confirmSymbol: String = "checkmark"
+    var tint: Color = Theme.lilac
+    var confirmTint: Color = Color(hex: 0xF06A8E)
+    var size: CGFloat = GameChromeLayout.buttonSize
+    var requiresConfirm: Bool = true
+    var accessibilityLabel: String = "Reset"
+    let action: () -> Void
+
+    @State private var armed = false
+    @State private var armID = UUID()
+
+    var body: some View {
+        let activeTint = armed ? confirmTint : tint
+        Button {
+            if !requiresConfirm || armed {
+                armed = false
+                Sound.shared.snap()
+                action()
+            } else {
+                Sound.shared.play(.tap, volume: 0.55)
+                Sound.shared.tap()
+                let token = UUID()
+                armID = token
+                withAnimation(.spring(response: 0.26, dampingFraction: 0.65)) {
+                    armed = true
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                    if armID == token {
+                        withAnimation(.easeOut(duration: 0.2)) { armed = false }
+                    }
+                }
+            }
+        } label: {
+            ZStack {
+                Circle().fill(armed ? confirmTint : .white)
+                Image(systemName: armed ? confirmSymbol : symbol)
+                    .font(.system(size: size * 0.4, weight: .bold))
+                    .foregroundStyle(armed ? .white : activeTint)
+            }
+            .frame(width: size, height: size)
+            .overlay(Circle().stroke(armed ? .white : activeTint.opacity(0.35), lineWidth: armed ? 4.5 : 4))
+            .shadow(color: (armed ? confirmTint : Theme.ink).opacity(0.24), radius: armed ? 9 : 6, y: 4)
+            .scaleEffect(armed ? 1.1 : 1)
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel(armed ? "Confirm \(accessibilityLabel)" : accessibilityLabel)
+        .onChange(of: requiresConfirm) { needed in
+            if !needed { armed = false }
+        }
+    }
+}

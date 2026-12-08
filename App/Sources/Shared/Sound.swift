@@ -9,14 +9,23 @@ enum SFX: String, CaseIterable {
     case coin, till
 }
 
-final class Sound {
+final class Sound: ObservableObject {
     static let shared = Sound()
+    static let pauseLoopsNotification = Notification.Name("glimmie.pauseLoops")
+    static var isMuted: Bool { shared.muted }
+    private static let muteDefaultsKey = "glimmie.muted"
     private static let maxPoolSize = 3
+
+    @Published private(set) var muted: Bool
 
     private let queue = DispatchQueue(label: "glimmie.sound", qos: .userInitiated)
     private var players: [SFX: [AVAudioPlayer]] = [:]
     private var missing: Set<SFX> = []
     private var haptics: UIImpactFeedbackGenerator?
+    private var lightHaptics: UIImpactFeedbackGenerator?
+    private var rigidHaptics: UIImpactFeedbackGenerator?
+    private var notifyHaptics: UINotificationFeedbackGenerator?
+    private var interruptionObserver: NSObjectProtocol?
 
     static func url(for s: SFX) -> URL? {
         Bundle.main.url(forResource: s.rawValue, withExtension: "caf")
@@ -24,14 +33,48 @@ final class Sound {
     }
 
     private init() {
+        muted = UserDefaults.standard.bool(forKey: Self.muteDefaultsKey)
         queue.async {
             try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
             try? AVAudioSession.sharedInstance().setActive(true)
         }
+        interruptionObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            guard let info = note.userInfo,
+                  let raw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            switch type {
+            case .began:
+                NotificationCenter.default.post(name: Self.pauseLoopsNotification, object: nil)
+            case .ended:
+                self?.queue.async {
+                    try? AVAudioSession.sharedInstance().setActive(true)
+                }
+            @unknown default:
+                break
+            }
+        }
+    }
+
+    func toggleMuted() {
+        let next = !muted
+        muted = next
+        UserDefaults.standard.set(next, forKey: Self.muteDefaultsKey)
+        if next {
+            NotificationCenter.default.post(name: Self.pauseLoopsNotification, object: nil)
+        } else {
+            play(.pop, volume: 0.65)
+            tap()
+        }
     }
 
     func play(_ s: SFX, volume: Float = 1) {
+        guard !muted else { return }
         queue.async {
+            guard !self.muted else { return }
             guard let p = self.player(for: s) else { return }
             p.volume = volume
             p.currentTime = 0
@@ -61,16 +104,50 @@ final class Sound {
     }
 
     func tap() {
-        if Thread.isMainThread {
-            triggerTap()
-        } else {
-            DispatchQueue.main.async { self.triggerTap() }
+        onMain { self.triggerImpact(.soft) }
+    }
+
+    func pop() {
+        onMain { self.triggerImpact(.light) }
+    }
+
+    func snap() {
+        onMain { self.triggerImpact(.rigid) }
+    }
+
+    func celebrate() {
+        onMain {
+            let gen = self.notifyHaptics ?? UINotificationFeedbackGenerator()
+            if self.notifyHaptics == nil { self.notifyHaptics = gen }
+            gen.notificationOccurred(.success)
+            gen.prepare()
         }
     }
 
-    private func triggerTap() {
-        let gen = haptics ?? UIImpactFeedbackGenerator(style: .soft)
-        if haptics == nil { haptics = gen }
+    private func onMain(_ block: @escaping () -> Void) {
+        if Thread.isMainThread {
+            block()
+        } else {
+            DispatchQueue.main.async(execute: block)
+        }
+    }
+
+    private func triggerImpact(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
+        let gen: UIImpactFeedbackGenerator
+        switch style {
+        case .light:
+            let g = lightHaptics ?? UIImpactFeedbackGenerator(style: .light)
+            if lightHaptics == nil { lightHaptics = g }
+            gen = g
+        case .rigid:
+            let g = rigidHaptics ?? UIImpactFeedbackGenerator(style: .rigid)
+            if rigidHaptics == nil { rigidHaptics = g }
+            gen = g
+        default:
+            let g = haptics ?? UIImpactFeedbackGenerator(style: .soft)
+            if haptics == nil { haptics = g }
+            gen = g
+        }
         gen.impactOccurred()
         gen.prepare()
     }

@@ -47,6 +47,7 @@ final class StickerBook: ObservableObject {
 
     private var toastWorkItem: DispatchWorkItem?
     private var bumpWorkItem: DispatchWorkItem?
+    private var toastQueue: [(game: String, id: String)] = []
 
     private init() {
         let s = GameStorage.load(Save.self, game: StickerBook.folder, file: "stickers.json")
@@ -66,16 +67,24 @@ final class StickerBook: ObservableObject {
     func find(game: String, id: String) -> Bool {
         let k = StickerBook.key(game, id)
         guard !found.contains(k) else { return false }
-        let now = Date()
         found.insert(k)
         unseen.insert(k)
+        if isToastActive {
+            toastQueue.append((game, id))
+        } else {
+            presentFind(game: game, id: id)
+        }
+        save()
+        return true
+    }
+
+    private func presentFind(game: String, id: String) {
+        let now = Date()
         lastFind = (game, id, now)
         isToastActive = true
         isButtonBumping = true
         scheduleFindSettle(at: now)
         Sound.shared.play(.fanfare, volume: 0.5)
-        save()
-        return true
     }
 
     /// Defers `find(game:id:)` to the next main run-loop turn for callers running inside SwiftUI render passes.
@@ -91,7 +100,12 @@ final class StickerBook: ObservableObject {
         toastWorkItem?.cancel()
         let toastWork = DispatchWorkItem { [weak self] in
             guard let self = self, self.lastFind?.at == foundAt else { return }
-            self.isToastActive = false
+            if !self.toastQueue.isEmpty {
+                let next = self.toastQueue.removeFirst()
+                self.presentFind(game: next.game, id: next.id)
+            } else {
+                self.isToastActive = false
+            }
         }
         toastWorkItem = toastWork
         DispatchQueue.main.asyncAfter(deadline: .now() + StickerToast.flight + 0.05, execute: toastWork)
@@ -99,7 +113,9 @@ final class StickerBook: ObservableObject {
         bumpWorkItem?.cancel()
         let bumpWork = DispatchWorkItem { [weak self] in
             guard let self = self, self.lastFind?.at == foundAt else { return }
-            self.isButtonBumping = false
+            if !self.isToastActive {
+                self.isButtonBumping = false
+            }
         }
         bumpWorkItem = bumpWork
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.landingWindow, execute: bumpWork)
@@ -174,6 +190,7 @@ final class StickerBook: ObservableObject {
         toastWorkItem = nil
         bumpWorkItem?.cancel()
         bumpWorkItem = nil
+        toastQueue = []
         isToastActive = false
         isButtonBumping = false
         demo = true
@@ -207,16 +224,16 @@ struct StickerArt: View {
                 .shadow(color: .white, radius: 0, x: 0, y: 2.5)
                 .shadow(color: .white, radius: 0, x: 0, y: -2.5)
                 .shadow(color: Theme.ink.opacity(0.25), radius: 3, y: 2)
-        } else if let tint {
-            LinearGradient(
-                colors: [tint.opacity(0.45), Theme.ink.opacity(0.22)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            .mask { art }
-            .shadow(color: tint.opacity(0.32), radius: 4, y: 1)
         } else {
-            Theme.ink.opacity(0.18).mask { art }
+            let accent = tint ?? Theme.ink
+            art
+                .saturation(0.18)
+                .brightness(0.14)
+                .opacity(0.46)
+                .overlay {
+                    accent.opacity(0.22).mask { art }
+                }
+                .shadow(color: accent.opacity(0.24), radius: 4, y: 1)
         }
     }
 }
@@ -520,6 +537,7 @@ private struct LockedHintBadge: View {
 
 /// The open book: a tab for each game down the side, that game's stickers on the page.
 struct StickerBookView: View {
+    let onOpenGame: ((String) -> Void)?
     let close: () -> Void
     @ObservedObject private var book = StickerBook.shared
     @State private var page: String
@@ -527,7 +545,8 @@ struct StickerBookView: View {
     @State private var highlighted: Set<String> = []
     @State private var shown = false
 
-    init(game: String? = nil, close: @escaping () -> Void) {
+    init(game: String? = nil, onOpenGame: ((String) -> Void)? = nil, close: @escaping () -> Void) {
+        self.onOpenGame = onOpenGame
         self.close = close
         let pages = StickerBook.pages
         let start = game.flatMap { g in pages.first { $0.id == g } } ?? pages.first { StickerBook.shared.hasUnseen(game: $0.id) } ?? pages.first
@@ -602,48 +621,84 @@ struct StickerBookView: View {
 
     private var tabs: some View {
         ScrollViewReader { proxy in
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(spacing: 14) {
-                    ForEach(StickerBook.pages) { g in
-                        let selected = page == g.id
-                        let unseen = book.hasUnseen(game: g.id)
-                        let complete = book.isPageComplete(game: g.id, stickers: g.stickers)
-                        Button {
-                            guard page != g.id else { return }
-                            Sound.shared.play(.flip, volume: 0.6)
-                            openPage(g.id, playSparkleIfComplete: true)
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { page = g.id }
-                        } label: {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 24, style: .continuous).fill(g.tint.gradient)
-                                g.icon().padding(8)
-                            }
-                            .frame(width: 92, height: 92)
-                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .stroke(selected ? Theme.pink : .white, lineWidth: selected ? 6 : 4))
-                            .overlay(alignment: .topTrailing) {
-                                if unseen {
-                                    TabUnseenBadge(active: true)
-                                        .offset(x: 7, y: -7)
-                                }
-                            }
-                            .overlay(alignment: .bottomTrailing) {
-                                if complete {
-                                    TabCompleteBadge()
-                                        .offset(x: 7, y: 7)
-                                }
-                            }
-                            .scaleEffect(selected ? 1.06 : 0.94)
-                            .shadow(color: Theme.ink.opacity(0.2), radius: 5, y: 3)
+            VStack(spacing: 4) {
+                Button {
+                    Sound.shared.tap()
+                    if let first = StickerBook.pages.first {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                            proxy.scrollTo(first.id, anchor: .top)
                         }
-                        .buttonStyle(Squish())
-                        .accessibilityLabel(g.title)
-                        .id(g.id)
                     }
+                } label: {
+                    Image(systemName: "chevron.up")
+                        .font(.system(size: 14, weight: .black))
+                        .foregroundStyle(Theme.ink.opacity(0.55))
+                        .frame(width: 92, height: 22)
+                        .background(Capsule().fill(.white.opacity(0.75)))
                 }
-                .padding(.vertical, 24)
-                .padding(.horizontal, 24)
+                .buttonStyle(Squish())
+                .padding(.top, 10)
+
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 14) {
+                        ForEach(StickerBook.pages) { g in
+                            let selected = page == g.id
+                            let unseen = book.hasUnseen(game: g.id)
+                            let complete = book.isPageComplete(game: g.id, stickers: g.stickers)
+                            Button {
+                                guard page != g.id else { return }
+                                Sound.shared.play(.flip, volume: 0.6)
+                                openPage(g.id, playSparkleIfComplete: true)
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { page = g.id }
+                            } label: {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 24, style: .continuous).fill(g.tint.gradient)
+                                    g.icon().padding(8)
+                                }
+                                .frame(width: 92, height: 92)
+                                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                    .stroke(selected ? Theme.pink : .white, lineWidth: selected ? 6 : 4))
+                                .overlay(alignment: .topTrailing) {
+                                    if unseen {
+                                        TabUnseenBadge(active: true)
+                                            .offset(x: 7, y: -7)
+                                    }
+                                }
+                                .overlay(alignment: .bottomTrailing) {
+                                    if complete {
+                                        TabCompleteBadge()
+                                            .offset(x: 7, y: 7)
+                                    }
+                                }
+                                .scaleEffect(selected ? 1.06 : 0.94)
+                                .shadow(color: Theme.ink.opacity(0.2), radius: 5, y: 3)
+                            }
+                            .buttonStyle(Squish())
+                            .accessibilityLabel(g.title)
+                            .id(g.id)
+                        }
+                    }
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, 24)
+                }
+
+                Button {
+                    Sound.shared.tap()
+                    if let last = StickerBook.pages.last {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                            proxy.scrollTo(last.id, anchor: .bottom)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 14, weight: .black))
+                        .foregroundStyle(Theme.ink.opacity(0.55))
+                        .frame(width: 92, height: 22)
+                        .background(Capsule().fill(.white.opacity(0.75)))
+                }
+                .buttonStyle(Squish())
+                .padding(.bottom, 10)
             }
             .frame(width: 140)
             .frame(maxHeight: .infinity)
@@ -712,15 +767,46 @@ struct StickerBookView: View {
             let cols = stickers.count > 12 ? 5 : 4
             let complete = book.isPageComplete(game: g.id, stickers: stickers)
             VStack(spacing: 16) {
-                if complete {
-                    completionHeader(for: stickers, gameID: g.id)
-                        .padding(.top, 20)
-                        .padding(.horizontal, 30)
-                } else {
-                    starRows(for: stickers, gameID: g.id)
-                        .padding(.top, 26)
-                        .padding(.horizontal, 30)
+                HStack(spacing: 16) {
+                    Spacer(minLength: 0)
+                    if complete {
+                        completionHeader(for: stickers, gameID: g.id)
+                    } else {
+                        starRows(for: stickers, gameID: g.id)
+                    }
+                    Spacer(minLength: 0)
+                    if let onOpenGame {
+                        Button {
+                            Sound.shared.play(.pop, volume: 0.7)
+                            Sound.shared.tap()
+                            close()
+                            onOpenGame(g.id)
+                        } label: {
+                            HStack(spacing: 8) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(g.tint.gradient)
+                                    g.icon().padding(4)
+                                }
+                                .frame(width: 42, height: 42)
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 18, weight: .black))
+                                    .foregroundStyle(Theme.pink)
+                            }
+                            .padding(.leading, 6)
+                            .padding(.trailing, 14)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(.white))
+                            .overlay(Capsule().stroke(Theme.pink.opacity(0.45), lineWidth: 3))
+                            .shadow(color: Theme.ink.opacity(0.15), radius: 4, y: 2)
+                        }
+                        .buttonStyle(Squish())
+                        .accessibilityLabel("Play \(g.title)")
+                    }
                 }
+                .padding(.top, complete ? 18 : 22)
+                .padding(.leading, 30)
+                .padding(.trailing, onOpenGame == nil ? 30 : 54)
+
                 ScrollView(.vertical, showsIndicators: false) {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: cols), spacing: 14) {
                         ForEach(stickers) { s in

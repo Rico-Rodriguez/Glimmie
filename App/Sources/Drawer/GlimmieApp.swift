@@ -13,12 +13,16 @@ struct GlimmieApp: App {
 }
 
 struct RootView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var playing: String? = RootView.launchGame
 
     var body: some View {
         ZStack {
             if let id = playing, let game = GameRegistry.all.first(where: { $0.id == id }) {
-                game.play { withAnimation(.easeInOut(duration: 0.35)) { playing = nil } }
+                game.play {
+                    Coins.shared.markTreasuresSeen(game: id)
+                    withAnimation(.easeInOut(duration: 0.35)) { playing = nil }
+                }
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     .zIndex(1)
             } else {
@@ -29,6 +33,12 @@ struct RootView: View {
         .onAppear {
             GameStorage.removeRetiredGameSaves()
             _ = Sound.shared
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active {
+                NotificationCenter.default.post(name: Sound.pauseLoopsNotification, object: nil)
+                GameStorage.flushAsyncSaves()
+            }
         }
     }
 

@@ -4,8 +4,8 @@ import SwiftUI
 //
 // Opened from the coin purse on the home screen. Each extra sits on a shelf with its price on a tag (a coin and a
 // number) and the game it goes to as a little tile in its corner. A pictorial row of game tiles at the top filters
-// the shelf (or shows all 30). Tap one she can afford and the till rings, the coins leave the purse and it gets a
-// green tick. One she can't afford yet just wiggles its tag. Bought ones stay ticked. Nothing to read.
+// the shelf (or shows all 32). Tap one she can afford and the till rings, the coins leave the purse and it gets a
+// green tick (and a Play badge to jump straight into that game). One she can't afford yet just wiggles its tag.
 
 struct TreasureShopView: View {
     private enum ShopFilter: Hashable {
@@ -13,6 +13,7 @@ struct TreasureShopView: View {
         case game(String)
     }
 
+    let onOpenGame: ((String) -> Void)?
     let close: () -> Void
     @State private var shown = false
     @State private var filter: ShopFilter = .all
@@ -21,6 +22,11 @@ struct TreasureShopView: View {
     @State private var ownedIDs: Set<String> = Coins.shared.owned
     @State private var balance: Int = Coins.shared.balance
 
+    init(onOpenGame: ((String) -> Void)? = nil, close: @escaping () -> Void) {
+        self.onOpenGame = onOpenGame
+        self.close = close
+    }
+
     private let columns = 3
     private let cellHeight: CGFloat = 204
     private static let gamesByID = Dictionary(uniqueKeysWithValues: GameRegistry.all.map { ($0.id, $0) })
@@ -28,7 +34,10 @@ struct TreasureShopView: View {
     private var displayedTreasures: [Treasure] {
         switch filter {
         case .all:
-            return Treasures.all
+            let affordable = Treasures.all.filter { !ownedIDs.contains($0.id) && balance >= $0.price }
+            let locked = Treasures.all.filter { !ownedIDs.contains($0.id) && balance < $0.price }
+            let owned = Treasures.all.filter { ownedIDs.contains($0.id) }
+            return affordable + locked + owned
         case .game(let id):
             return Treasures.items(for: id)
         }
@@ -114,15 +123,52 @@ struct TreasureShopView: View {
     }
 
     private var filterStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 11) {
-                allFilterPill
-                ForEach(GameRegistry.all) { game in
-                    gameFilterPill(game)
+        ScrollViewReader { stripProxy in
+            HStack(spacing: 6) {
+                Button {
+                    Sound.shared.tap()
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                        stripProxy.scrollTo("filter-all", anchor: .leading)
+                    }
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 16, weight: .black))
+                        .foregroundStyle(Theme.pink)
+                        .frame(width: 28, height: 54)
+                        .background(Capsule().fill(.white.opacity(0.75)))
                 }
+                .buttonStyle(Squish())
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 11) {
+                        allFilterPill
+                            .id("filter-all")
+                        ForEach(GameRegistry.all) { game in
+                            gameFilterPill(game)
+                                .id("filter-\(game.id)")
+                        }
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 8)
+                }
+
+                Button {
+                    Sound.shared.tap()
+                    if let last = GameRegistry.all.last {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                            stripProxy.scrollTo("filter-\(last.id)", anchor: .trailing)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 16, weight: .black))
+                        .foregroundStyle(Theme.pink)
+                        .frame(width: 28, height: 54)
+                        .background(Capsule().fill(.white.opacity(0.75)))
+                }
+                .buttonStyle(Squish())
             }
-            .padding(.horizontal, 34)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 22)
         }
     }
 
@@ -251,9 +297,15 @@ struct TreasureShopView: View {
         Sound.shared.tap()
         if ownedIDs.contains(item.id) || coins.owns(item.id) {
             Sound.shared.play(.pop, volume: 0.6)
-            triggerPoke(item.id)
+            if let onOpenGame {
+                close()
+                onOpenGame(item.game)
+            } else {
+                triggerPoke(item.id)
+            }
         } else if coins.buy(item.id, price: item.price) {
             Sound.shared.play(.fanfare, volume: 0.55)
+            Sound.shared.celebrate()
             withAnimation(.spring(response: 0.35, dampingFraction: 0.68)) {
                 ownedIDs.insert(item.id)
                 balance = coins.balance
@@ -305,11 +357,24 @@ struct TreasureShopView: View {
                     }
                     Group {
                         if owned {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 46, weight: .bold))
-                                .foregroundStyle(.white, Color(hex: 0x3CC48A))
-                                .shadow(color: Theme.ink.opacity(0.2), radius: 2, y: 1)
-                                .transition(.scale.combined(with: .opacity))
+                            HStack(spacing: 8) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 40, weight: .bold))
+                                    .foregroundStyle(.white, Color(hex: 0x3CC48A))
+                                    .shadow(color: Theme.ink.opacity(0.2), radius: 2, y: 1)
+                                if onOpenGame != nil {
+                                    ZStack {
+                                        Circle().fill(Theme.pink)
+                                        Image(systemName: "play.fill")
+                                            .font(.system(size: 16, weight: .black))
+                                            .foregroundStyle(.white)
+                                    }
+                                    .frame(width: 34, height: 34)
+                                    .overlay(Circle().stroke(.white, lineWidth: 2.5))
+                                    .shadow(color: Theme.ink.opacity(0.2), radius: 2, y: 1)
+                                }
+                            }
+                            .transition(.scale.combined(with: .opacity))
                         } else {
                             HStack(spacing: 6) {
                                 CoinIcon().frame(width: 34, height: 34)
