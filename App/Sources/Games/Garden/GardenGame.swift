@@ -538,7 +538,7 @@ struct GardenView: View {
                         }
                         .allowsHitTesting(false)
                     }
-                    .frame(width: 30, height: 30)
+                    .frame(width: 46, height: 46)
                     .overlay(Circle().stroke(done ? Color(hex: 0x3CC48A) : Theme.blush, lineWidth: done ? 2.5 : 1.5))
                 }
             }
@@ -617,23 +617,13 @@ struct GardenView: View {
             .buttonStyle(Squish())
             .accessibilityLabel(ui.season.rawValue.capitalized)
 
-            ForEach(Weather.allCases, id: \.self) { w in
-                let active = ui.weather == w
-                RoundButton(symbol: w.symbol, tint: w.tint, size: btnSize) {
-                    Sound.shared.tap()
-                    Sound.shared.play(.pop, volume: 0.6)
-                    sim.setWeather(w)
-                }
-                .overlay(
-                    Circle()
-                        .stroke(Theme.pink, lineWidth: 3.8)
-                        .shadow(color: Theme.pink.opacity(0.55), radius: 6)
-                        .opacity(active ? 1 : 0)
-                )
-                .scaleEffect(active ? 1.05 : 0.96)
-                .animation(.spring(response: 0.3, dampingFraction: 0.65), value: ui.weather)
-                .accessibilityLabel(w.rawValue.capitalized)
+            RoundButton(symbol: ui.weather.symbol, tint: ui.weather.tint, size: btnSize) {
+                let weather = Weather.allCases
+                let index = weather.firstIndex(of: ui.weather) ?? 0
+                sim.setWeather(weather[(index + 1) % weather.count])
+                Sound.shared.tap()
             }
+            .accessibilityLabel("Change weather, currently " + ui.weather.rawValue)
         }
     }
 
@@ -920,6 +910,21 @@ struct GardenView: View {
                     .accessibilityLabel("Return Items")
                 }
 
+                if !ui.isCelebrating {
+                    Button {
+                        cancelActiveStockDrag()
+                        sim.clearDraft()
+                        sim.advanceToNextOrder(previousCustomer: sim.activeOrder?.customer)
+                        sim.save()
+                    } label: {
+                        Image(systemName: "person.2.fill")
+                            .font(.system(size: 27, weight: .bold))
+                            .frame(width: 62, height: 64)
+                            .background(RoundedRectangle(cornerRadius: 18).fill(Theme.mint))
+                    }
+                    .buttonStyle(Squish())
+                    .accessibilityLabel("Next customer")
+                }
                 if hasAccepted {
                     goGrowShortcutTile
                 }
@@ -937,12 +942,9 @@ struct GardenView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .fill(Color(hex: 0xE8F9DF))
-                Canvas { ctx, size in
-                    var g = ctx
-                    g.translateBy(x: size.width / 2, y: size.height / 2)
-                    g.scaleBy(x: 0.62, y: 0.62)
-                    GardenPainter.packet(g, kind: .tulip)
-                }
+                Image(systemName: "leaf.arrow.triangle.circlepath")
+                    .font(.system(size: 32, weight: .bold))
+                    .foregroundStyle(Theme.ink)
                 .allowsHitTesting(false)
             }
             .frame(width: 76, height: 78)

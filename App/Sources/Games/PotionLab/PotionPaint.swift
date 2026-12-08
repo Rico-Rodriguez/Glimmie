@@ -1077,11 +1077,11 @@ enum PotionPainter {
         StorybookArt.shape(g, Path(ellipseIn: CGRect(x: k.x - R, y: k.y - R, width: R * 2, height: R * 2)), hex: dialColor, width: 2.5)
         StorybookArt.highlight(g, in: CGRect(x: k.x - 16, y: k.y - 20, width: 22, height: 12), opacity: 0.38)
 
-        // 3 clear flame indicator pips around top arc: off (left), simmer (top), boil (right).
-        let angles: [Double] = [-.pi * 0.82, -.pi * 0.5, -.pi * 0.18]
+        // The two stops mirror the on/off control.
+        let angles: [Double] = [-.pi * 0.82, -.pi * 0.18]
         for (idx, a) in angles.enumerated() {
             let p = CGPoint(x: k.x + (R + 13) * CGFloat(cos(a)), y: k.y + (R + 13) * CGFloat(sin(a)))
-            let lit = idx <= sim.burner.rawValue && sim.burner != .off
+            let lit = idx == 1 && sim.burner != .off
             let dot = Path(ellipseIn: CGRect(x: p.x - 6, y: p.y - 6, width: 12, height: 12))
             StorybookArt.fillAndStroke(
                 g,
@@ -1093,7 +1093,7 @@ enum PotionPainter {
         }
 
         // Pointer notch pointing directly at the active step.
-        let activeA = angles[sim.burner.rawValue]
+        let activeA = angles[sim.burner == .off ? 0 : 1]
         var pointer = Path()
         pointer.move(to: CGPoint(x: k.x + 8 * CGFloat(cos(activeA)), y: k.y + 8 * CGFloat(sin(activeA))))
         pointer.addLine(to: CGPoint(x: k.x + (R - 5) * CGFloat(cos(activeA)), y: k.y + (R - 5) * CGFloat(sin(activeA))))

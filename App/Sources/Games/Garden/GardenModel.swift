@@ -16,7 +16,7 @@ func gdEase(_ t: CGFloat) -> CGFloat {
 
 func gdClamp(_ t: CGFloat) -> CGFloat { max(0, min(1, t)) }
 
-struct GRGB: Equatable {
+struct GRGB: Equatable, Codable {
     var r: Double
     var g: Double
     var b: Double
@@ -299,7 +299,7 @@ enum HybridKind: String, CaseIterable, Codable, Equatable, Hashable {
         case .starlightRose: return (.tulip, .daisy)
         case .cottonSunflower: return (.lavender, .sunflower)
         case .moonberryTulip: return (.tulip, .strawberry)
-        case .rainbowLavender: return (.sunflower, .lavender)
+        case .rainbowLavender: return (.daisy, .lavender)
         case .crystalPumpkin: return (.pumpkin, .daisy)
         case .sparkleBerryVine: return (.strawberry, .tomato)
         }
@@ -358,31 +358,17 @@ enum HybridKind: String, CaseIterable, Codable, Equatable, Hashable {
 
     static func cross(from donor: PlantKind, onto target: PlantKind) -> HybridKind? {
         guard donor != target else { return nil }
-        switch (donor, target) {
-        case (.tulip, .daisy), (.daisy, .tulip):
-            return .starlightRose
-        case (.lavender, .sunflower):
-            return .cottonSunflower
-        case (.sunflower, .lavender):
-            return .rainbowLavender
-        case (.tulip, .strawberry), (.strawberry, .tulip):
-            return .moonberryTulip
-        case (.pumpkin, .daisy), (.daisy, .pumpkin), (.pumpkin, .tulip), (.tulip, .pumpkin):
-            return .crystalPumpkin
-        case (.strawberry, .tomato), (.tomato, .strawberry):
-            return .sparkleBerryVine
-        default:
-            break
-        }
-        if target == .pumpkin || donor == .pumpkin { return .crystalPumpkin }
-        switch target {
-        case .sunflower: return .cottonSunflower
-        case .lavender: return .rainbowLavender
-        case .strawberry, .tomato: return .sparkleBerryVine
-        case .tulip: return .moonberryTulip
-        case .daisy, .carrot: return .starlightRose
-        case .pumpkin: return .crystalPumpkin
-        }
+        if let recipe = allCases.first(where: {
+            let pair = $0.parents
+            return (pair.0 == donor && pair.1 == target) || (pair.0 == target && pair.1 == donor)
+        }) { return recipe }
+        let plants = [donor, target]
+        if plants.contains(.pumpkin) { return .crystalPumpkin }
+        if plants.contains(.sunflower) { return .cottonSunflower }
+        if plants.contains(.lavender) { return .rainbowLavender }
+        if plants.contains(.strawberry) || plants.contains(.tomato) { return .sparkleBerryVine }
+        if plants.contains(.tulip) { return .moonberryTulip }
+        return .starlightRose
     }
 }
 
@@ -700,6 +686,9 @@ struct GardenSave: Codable, Equatable {
     var caughtFireflies: Int? = nil
     var harvestInventory: [HarvestItem]? = nil
     var farmstandServedCount: Int? = nil
+    var savedDraft: FarmstandDraft? = nil
+    var crownColors: [GRGB]? = nil
+    var sharedProduce: Set<UUID>? = nil
     var activeOrder: FarmstandOrder? = nil
 
     init(
@@ -741,7 +730,7 @@ struct GardenSave: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case plots, soil, wet, weeds, decor, basket, weather, bouquet
         case discoveredHybrids, treehouseStage, picnicFeedCount, season, caughtFireflies
-        case harvestInventory, farmstandServedCount, activeOrder
+        case harvestInventory, farmstandServedCount, activeOrder, savedDraft, crownColors, sharedProduce
     }
 
     init(from decoder: Decoder) throws {
@@ -761,6 +750,9 @@ struct GardenSave: Codable, Equatable {
         caughtFireflies = try c.decodeIfPresent(Int.self, forKey: .caughtFireflies)
         harvestInventory = try c.decodeIfPresent([HarvestItem].self, forKey: .harvestInventory)
         farmstandServedCount = try c.decodeIfPresent(Int.self, forKey: .farmstandServedCount)
+        savedDraft = try c.decodeIfPresent(FarmstandDraft.self, forKey: .savedDraft)
+        crownColors = try c.decodeIfPresent([GRGB].self, forKey: .crownColors)
+        sharedProduce = try c.decodeIfPresent(Set<UUID>.self, forKey: .sharedProduce)
         activeOrder = try c.decodeIfPresent(FarmstandOrder.self, forKey: .activeOrder)
     }
 

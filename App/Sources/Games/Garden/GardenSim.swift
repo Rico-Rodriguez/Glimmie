@@ -394,6 +394,7 @@ final class GardenSim {
     var jarBounce: CGFloat = 0
     var jarBounceV: CGFloat = 0
 
+    private var sharedProduce = Set<UUID>()
     var craftedCrownColors: [GRGB] = []
     var hasCraftedCrown: Bool { !craftedCrownColors.isEmpty }
     var crownBounce: CGFloat = 0
@@ -594,6 +595,8 @@ final class GardenSim {
             decor[idx].water = CGFloat(d.water)
         }
         inventory = s.resolvedInventory(maxCount: GardenSim.maxInventory)
+        craftedCrownColors = s.crownColors ?? []
+        sharedProduce = s.sharedProduce ?? []
         discoveredHybrids = s.discoveredHybrids ?? []
         picnicFeedCount = max(0, s.picnicFeedCount ?? 0)
         farmstandServedCount = max(0, s.farmstandServedCount ?? 0)
@@ -607,7 +610,10 @@ final class GardenSim {
         wind = weather == .wind ? 1 : (weather == .rain ? 0.35 : 0.08)
         cloud = weather == .rain ? 1 : (weather == .wind ? 0.45 : 0.12)
         if let savedOrder = s.activeOrder {
-            farmstandPhase = .crafting(order: savedOrder, draft: GardenSim.initialDraft(for: savedOrder))
+            let draft = s.savedDraft ?? GardenSim.initialDraft(for: savedOrder)
+            let reserved = Set(draft.items.map(\.id))
+            inventory.removeAll { reserved.contains($0.id) }
+            farmstandPhase = .crafting(order: savedOrder, draft: draft)
         } else {
             let fresh = FarmstandOrderGenerator.nextOrder(
                 inventory: inventory,
@@ -627,7 +633,7 @@ final class GardenSim {
         if let dragged = draggedStockItem {
             persistedInventory.append(dragged)
         }
-        return GardenSave(
+        var snapshot = GardenSave(
             plots: plots.map { $0.plant },
             soil: h.map { Double($0) },
             wet: wet.map { Double($0) },
@@ -645,6 +651,10 @@ final class GardenSim {
             farmstandServedCount: farmstandServedCount > 0 ? farmstandServedCount : nil,
             activeOrder: activeOrder
         )
+        snapshot.savedDraft = activeDraft
+        snapshot.crownColors = craftedCrownColors
+        snapshot.sharedProduce = sharedProduce.intersection(persistedInventory.map(\.id))
+        return snapshot
     }
 
     func save() {
@@ -1375,8 +1385,8 @@ final class GardenSim {
             if abs(p.x - GGeo.Farmstand.craftCenter.x) < 82 && p.y > plungerY - 68 && p.y < GGeo.Farmstand.craftCenter.y + 44 {
                 if draft.pressProgress < 0.99 && !draft.items.isEmpty {
                     pressJamPlunger()
-                } else if let lastItem = draft.items.last {
-                    _ = removeDraftItem(id: lastItem.id)
+                } else if !draft.items.isEmpty {
+                    farmstandBellBounceV += 8
                 }
                 return
             }
@@ -2185,7 +2195,7 @@ final class GardenSim {
             return CGPoint(x: x + 28, y: baseY - 92)
         }
         let anchor = head(plot: i) ?? CGPoint(x: x, y: baseY - 56)
-        return CGPoint(x: anchor.x + 22, y: max(116, anchor.y - 24))
+        return CGPoint(x: anchor.x + 38, y: max(116, anchor.y - 38))
     }
 
     private func dispatchVisualBeeFlourish(fromPlot a: Int, ontoPlot b: Int) {
@@ -2267,8 +2277,9 @@ final class GardenSim {
 
     @discardableResult
     func servePicnicSnack(at dropPoint: CGPoint? = nil) -> Bool {
-        guard let idx = inventory.lastIndex(where: \.isEdibleProduce) else { return false }
-        let item = inventory.remove(at: idx)
+        sharedProduce.formIntersection(inventory.map(\.id) + (activeDraft?.items.map(\.id) ?? []))
+        guard let item = inventory.last(where: { $0.isEdibleProduce && !sharedProduce.contains($0.id) }) else { return false }
+        sharedProduce.insert(item.id)
         let plateOffsets: [CGPoint] = [
             CGPoint(x: -42, y: -4),
             CGPoint(x: 2, y: 6),
@@ -2474,11 +2485,7 @@ final class GardenSim {
     func weaveFlowerCrown() -> Bool {
         let flowerIndices = inventory.indices.filter { inventory[$0].isFlower }
         guard flowerIndices.count >= 3 else { return false }
-        let usedIndices = Array(flowerIndices.suffix(3))
-        var used: [HarvestItem] = []
-        for idx in usedIndices.reversed() {
-            used.insert(inventory.remove(at: idx), at: 0)
-        }
+        let used = flowerIndices.suffix(3).map { inventory[$0] }
         var colors: [GRGB] = []
         for item in used {
             colors.append(item.source.displayColor)
@@ -3262,7 +3269,7 @@ final class GardenSim {
         }
         for i in plots.indices {
             guard let orb = pollenOrbPos(plot: i), case .ripe(let ripe) = plots[i].stage else { continue }
-            if hypot(p.x - orb.x, p.y - orb.y) < 30 {
+            if hypot(p.x - orb.x, p.y - orb.y) < 24 {
                 grab = .pollen(fromPlot: i, kind: ripe.kind)
                 pollination = .carrying(donorPlot: i, donorKind: ripe.kind, point: orb, tapMode: false)
                 Sound.shared.play(.sparkle, volume: 0.45)

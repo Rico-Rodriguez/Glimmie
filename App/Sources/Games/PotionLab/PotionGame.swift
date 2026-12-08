@@ -217,7 +217,6 @@ private final class StageHand {
     var active = false
     var grab: StageTouch = .none
     var start = CGPoint.zero
-    var lastCreatureTapAt: Date = .distantPast
 }
 
 // MARK: - Main Potion Lab Screen
@@ -231,6 +230,7 @@ struct PotionLabView: View {
     @State private var hand = StageHand()
     @State private var started = false
     @State private var showStickerBook = false
+    @State private var pinnedRecipe: PotionKind?
     @State private var showSpellbook = false
     @State private var draggedDockKind: PIngredient? = nil
     @State private var bottlePulse = false
@@ -241,7 +241,7 @@ struct PotionLabView: View {
                 PotionBackdropView(moonlit: sim.moonlit)
             } content: {
                 ZStack {
-                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showStickerBook || showSpellbook)) { tl in
+                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active || showStickerBook || showSpellbook)) { tl in
                         Canvas { ctx, _ in
                             sim.step(tl.date)
                             playSounds()
@@ -254,6 +254,23 @@ struct PotionLabView: View {
 
                     creatureControls
                     bottleFillButton
+                    Button {
+                        pinnedRecipe = nil
+                        showSpellbook = true
+                        PotionSound.shared.stopLoops()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: pinnedRecipe == nil ? "heart.fill" : "pin.fill")
+                                .foregroundStyle(Theme.pink)
+                            PotionRecipeCard(kind: pinnedRecipe ?? sim.creatureWish, showBottle: true)
+                                .frame(width: 340)
+                        }
+                        .scaleEffect(0.8)
+                        .frame(width: 306, height: 78)
+                    }
+                    .buttonStyle(Squish())
+                    .position(x: 190, y: 170)
+                    .accessibilityLabel("Choose a brewing recipe")
                     ingredientDock
 
                     GameTopBar(
@@ -270,7 +287,7 @@ struct PotionLabView: View {
                             withAnimation(.easeOut(duration: 0.2)) { showStickerBook = true }
                         },
                         trailing: {
-                            RoundButton(symbol: "sparkles", tint: Theme.lilac, size: GameChromeLayout.buttonSize) {
+                            RoundButton(symbol: "book.fill", tint: Theme.lilac, size: GameChromeLayout.buttonSize) {
                                 Sound.shared.play(.sparkle, volume: 0.65)
                                 Sound.shared.tap()
                                 PotionSound.shared.stopLoops()
@@ -298,7 +315,10 @@ struct PotionLabView: View {
             }
 
             if showSpellbook {
-                PotionSpellbookView {
+                PotionSpellbookView(pin: { kind in
+                    pinnedRecipe = kind
+                    showSpellbook = false
+                }) {
                     Sound.shared.play(.flip, volume: 0.6)
                     withAnimation(.easeOut(duration: 0.2)) { showSpellbook = false }
                 }
@@ -458,6 +478,13 @@ struct PotionLabView: View {
             .accessibilityLabel("Bottle Potion")
             .position(PotionGeometry.bottleFillCenter)
             .transition(.scale.combined(with: .opacity))
+        } else if !sim.ingredients.isEmpty && !sim.draining {
+            RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Theme.lilac, size: 66) {
+                sim.stir(by: 1)
+                sim.save()
+            }
+            .accessibilityLabel("Stir potion")
+            .position(PotionGeometry.bottleFillCenter)
         }
     }
 
@@ -570,14 +597,7 @@ struct PotionLabView: View {
                     sim.toggleDrain()
                 case .creature:
                     if moved < 24 {
-                        let now = Date()
-                        if now.timeIntervalSince(hand.lastCreatureTapAt) < 0.38 {
-                            hand.lastCreatureTapAt = .distantPast
-                            sim.resetCreatureEffects()
-                        } else {
-                            hand.lastCreatureTapAt = now
-                            sim.tapCreature()
-                        }
+                        sim.tapCreature()
                     }
                 case .standBottle(let idx):
                     let dropPos = sim.draggedStandBottle?.pos ?? p
@@ -642,6 +662,7 @@ private extension PIngredient {
 // MARK: - Spoiler-Free Picture Spellbook Overlay (Zero English Prose)
 
 struct PotionSpellbookView: View {
+    let pin: (PotionKind) -> Void
     let close: () -> Void
 
     private let columns = [
@@ -671,7 +692,8 @@ struct PotionSpellbookView: View {
 
                         LazyVGrid(columns: columns, spacing: 12) {
                             ForEach(PotionKind.allCases) { kind in
-                                PotionRecipeCard(kind: kind)
+                                Button { pin(kind) } label: { PotionRecipeCard(kind: kind) }
+                                    .buttonStyle(Squish())
                             }
                         }
                     }
@@ -698,6 +720,7 @@ struct PotionSpellbookView: View {
 
 private struct PotionRecipeCard: View {
     let kind: PotionKind
+    var showBottle = false
 
     var body: some View {
         let found = StickerBook.shared.has(game: PotionSim.gameID, id: kind.rawValue)
@@ -767,7 +790,7 @@ private struct PotionRecipeCard: View {
                 let t = CGFloat(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000))
                 Canvas { ctx, size in
                     let center = CGPoint(x: size.width / 2, y: size.height / 2 + 4)
-                    if found {
+                    if found || showBottle {
                         let bottle = PotionBottle(
                             id: 9,
                             r: kind.color.r,

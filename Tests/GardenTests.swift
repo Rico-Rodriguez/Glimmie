@@ -434,11 +434,12 @@ final class GardenTests: XCTestCase {
         XCTAssertNil(sim.crossBreed(from: .tulip, ontoPlot: 1), "Already-hybrid plot cannot be re-hybridized")
         let remainingPairs: [(PlantKind, PlantKind, HybridKind)] = [
             (.lavender, .sunflower, .cottonSunflower),
-            (.sunflower, .lavender, .rainbowLavender),
+            (.daisy, .lavender, .rainbowLavender),
             (.daisy, .pumpkin, .crystalPumpkin),
             (.tomato, .strawberry, .sparkleBerryVine),
         ]
         for (donor, target, expected) in remainingPairs {
+            XCTAssertEqual(HybridKind.cross(from: target, onto: donor), expected)
             sim.plots[3].stage = .ripe(RipePlant(kind: target, variant: 0, yieldLeft: target.crop))
             XCTAssertEqual(sim.crossBreed(from: donor, ontoPlot: 3), expected)
         }
@@ -759,7 +760,7 @@ final class GardenTests: XCTestCase {
         XCTAssertEqual(owl?.p.y ?? 0, GGeo.fenceTopY, accuracy: 1)
     }
 
-    func testCritterPicnicConsumesRealProduceAndUpgradesTreehouse() throws {
+    func testCritterPicnicSharesProduceOnceAndUpgradesTreehouse() throws {
         let sim = freshSim()
         let produceKinds: [HarvestSource] = [
             .plant(kind: .carrot, variant: 0, isGiant: false),
@@ -784,7 +785,7 @@ final class GardenTests: XCTestCase {
         sim.drainEffectsForTesting()
 
         XCTAssertEqual(sim.picnicFeedCount, 1)
-        XCTAssertEqual(sim.inventory.count, 10)
+        XCTAssertEqual(sim.inventory.count, 11)
         XCTAssertEqual(sim.picnicCritters.count, 1)
         XCTAssertEqual(Coins.shared.balance, coinsBefore + 3)
 
@@ -800,7 +801,7 @@ final class GardenTests: XCTestCase {
         }
         XCTAssertTrue(sim.servePicnicSnack())
         XCTAssertEqual(sim.treehouseStage, GardenSim.maxTreehouseStage)
-        XCTAssertFalse(sim.servePicnicSnack(), "Cannot serve picnic when produce inventory is empty")
+        XCTAssertFalse(sim.servePicnicSnack(), "Each harvest supplies one picnic serving")
 
         let dockRight: CGFloat = 512 + 196
         let picnicLeft = GGeo.picnic.x - GGeo.picnicSize.width / 2
@@ -808,7 +809,7 @@ final class GardenTests: XCTestCase {
         XCTAssertGreaterThan(GGeo.picnic.y - GGeo.picnicSize.height / 2, GGeo.bedBottom + 20)
     }
 
-    func testWeaveFlowerCrownConsumesThreeFlowersAndPlacesOnCritters() {
+    func testWeaveFlowerCrownPreservesThreeFlowersAndPlacesOnCritters() {
         let sim = freshSim()
         sim.inventory = [
             HarvestItem(source: .plant(kind: .tulip, variant: 0, isGiant: false)),
@@ -823,7 +824,8 @@ final class GardenTests: XCTestCase {
         sim.handEnded(vaseTap, tap: true)
         XCTAssertTrue(sim.hasCraftedCrown)
         XCTAssertEqual(sim.craftedCrownColors.count, 5)
-        XCTAssertTrue(sim.inventory.isEmpty, "Weaving a flower crown must consume 3 real flowers")
+        XCTAssertEqual(sim.inventory.count, 3)
+        XCTAssertEqual(GardenSim(save: sim.makeSave()).craftedCrownColors, sim.craftedCrownColors)
 
         var bunny = GVisitor(kind: .bunny, p: CGPoint(x: 420, y: GGeo.yardY + 8), facing: 1)
         bunny.state = .staying

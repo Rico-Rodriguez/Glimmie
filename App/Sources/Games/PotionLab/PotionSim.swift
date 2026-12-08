@@ -99,6 +99,7 @@ final class PotionSim: ObservableObject {
     static let NY = PotionGeometry.NY
 
     /// Published discrete state for declarative SwiftUI controls (never mutated per-frame).
+    @Published private(set) var creatureWish: PotionKind = .love
     @Published var moonlit: Bool = false
     @Published var burner: BurnerLevel = .off
     @Published var creature: LabCreature = .unicorn
@@ -180,7 +181,9 @@ final class PotionSim: ObservableObject {
     }
 
     // MARK: Mixing & Discovery
-    var mixProgress: CGFloat = 1
+    var mixProgress: CGFloat = 1 {
+        didSet { if (oldValue >= 1) != (mixProgress >= 1) { objectWillChange.send() } }
+    }
     var discoveredInBrew: Set<PotionKind> = []
     private(set) var rewardedRecipesInSession: Set<PotionKind> = []
     private(set) var unlockedStickersInSession: Set<String> = []
@@ -208,7 +211,7 @@ final class PotionSim: ObservableObject {
     var harpNotes: [SFX] = []
     private var cueAt: [PotionSFX: Double] = [:]
 
-    var canBottle: Bool { !ingredients.isEmpty && !draining }
+    var canBottle: Bool { !ingredients.isEmpty && !draining && mixProgress >= 1 }
 
     var hiddenStandIndices: Set<Int> {
         var s = Set<Int>()
@@ -262,6 +265,8 @@ final class PotionSim: ObservableObject {
                 }
             }
             ingredients = restored
+            creatureWish = sv.creatureWish ?? .love
+            mixProgress = restored.isEmpty ? 1 : min(1, max(0, sv.mixProgress ?? 0.35))
 
             let savedVol = CGFloat(sv.volume)
             volume = savedVol > 500 ? min(PotionGeometry.capacity * 0.9, savedVol) : PotionGeometry.baseVolume
@@ -284,7 +289,7 @@ final class PotionSim: ObservableObject {
                 }
             }
 
-            if let matched = PotionKind.match(ingredients: ingredients, heat: burner, moonlit: moonlit) {
+            if mixProgress >= 1, let matched = PotionKind.match(ingredients: ingredients, heat: burner, moonlit: moonlit) {
                 rare = matched
                 discoveredInBrew.insert(matched)
                 turn = 1
@@ -310,7 +315,7 @@ final class PotionSim: ObservableObject {
             ingMap[k.rawValue] = count
             legacyDoses[k.rawValue] = Double(count)
         }
-        return PotionSave(
+        var snapshot = PotionSave(
             bottles: stand,
             nextID: nextID,
             volume: Double(volume),
@@ -326,6 +331,9 @@ final class PotionSim: ObservableObject {
             creature: creature.rawValue,
             moonlit: moonlit
         )
+        snapshot.creatureWish = creatureWish
+        snapshot.mixProgress = mixProgress
+        return snapshot
     }
 
     func save() {
@@ -345,6 +353,7 @@ final class PotionSim: ObservableObject {
             volume = PotionGeometry.baseVolume
             updateLiquid()
         }
+        rare = nil
         ingredients[kind, default: 0] += 1
         volume = min(PotionGeometry.capacity * 0.86, volume + 3600)
         updateLiquid()
@@ -576,14 +585,14 @@ final class PotionSim: ObservableObject {
                 Coins.shared.earn(4, game: PotionSim.gameID, from: PotionGeometry.cauldronCenter)
             }
         }
-        bottleCurrentBrew(forcedKind: kind)
+        save()
         return kind
     }
 
     @discardableResult
-    func bottleCurrentBrew(forcedKind: PotionKind? = nil) -> PotionBottle? {
-        let kind = forcedKind ?? rare
-        guard kind != nil || !ingredients.isEmpty else { return nil }
+    func bottleCurrentBrew() -> PotionBottle? {
+        guard canBottle else { return nil }
+        let kind = rare
 
         let bottle = makeBottleFromCurrentBrew(forcedKind: kind)
         if stand.count >= PotionGeometry.standCapacity {
@@ -602,6 +611,11 @@ final class PotionSim: ObservableObject {
         cue(.cork, gap: 0.05)
         if kind == nil { cue(.chime, gap: 0.1) }
         sparkleBurst(at: target, color: bottle.color, n: kind == nil ? 10 : 16)
+        clearCauldronClean()
+        volume = PotionGeometry.baseVolume
+        level = PotionGeometry.level(for: volume)
+        pourArcs.removeAll()
+        updateLiquid()
         save()
         return bottle
     }
@@ -681,6 +695,14 @@ final class PotionSim: ObservableObject {
             spin: -1.4,
             pouringOnCreature: true
         ))
+        if bottle.potion == creatureWish {
+            stand.remove(at: index)
+            let recipes = PotionKind.allCases
+            let current = recipes.firstIndex(of: creatureWish) ?? 0
+            creatureWish = recipes[(current + 1) % recipes.count]
+            if trackRewards { Coins.shared.earn(3, game: PotionSim.gameID, from: overCreature) }
+            save()
+        }
         return applyToCreature(bottle)
     }
 
@@ -738,7 +760,7 @@ final class PotionSim: ObservableObject {
             serveBottle(at: lastIndex)
             return
         }
-        if !ingredients.isEmpty {
+        if canBottle {
             let taste = makeBottleFromCurrentBrew(forcedKind: rare)
             applyToCreature(taste)
             return

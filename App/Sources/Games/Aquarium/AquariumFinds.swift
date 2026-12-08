@@ -247,7 +247,7 @@ extension AquariumSim {
         guard decor.indices.contains(i) else { return }
         let d = decor[i]
         let origin = CGPoint(x: d.x, y: d.y - 44)
-        pearl = (d.id, time + 5.5)
+        pearl = (d.id, time + 10)
         Sound.shared.play(.sparkle, volume: 0.55)
         for k in 0..<8 {
             let a = CGFloat(k) / 8 * 2 * .pi

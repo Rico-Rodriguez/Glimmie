@@ -185,7 +185,7 @@ final class AquariumSim {
     var lastGiftCoinAt: Double = -100
     var lastWishCoinAt: Double = -100
 
-    var clamTapTimes: [Double] = []
+    private var clamNotes = 0
     var ribbonDanceStart: Double = -100
     var ribbonDanceUntil: Double = -100
     var isRibbonDanceActive: Bool { time < ribbonDanceUntil }
@@ -245,6 +245,7 @@ final class AquariumSim {
     }
     var hand: CGPoint?
     private var handStart: Double = 0
+    private var hullGrabOffset = CGPoint.zero
     private var handStartP = CGPoint.zero
     private var handStill: Double = 0
     private var handV = CGVector.zero
@@ -1770,7 +1771,7 @@ final class AquariumSim {
     }
 
     private func openChest(_ d: inout AquaDecor) {
-        d.openUntil = time + 2.2
+        d.openUntil = time + 10
         AquaSound.shared.play(.creak, volume: 0.45)
         for k in 0..<14 {
             addBubble(CGPoint(x: d.x + CGFloat.random(in: -26...26), y: d.y - 40 - CGFloat(k) * 4), r: CGFloat.random(in: 2.5...8))
@@ -2003,13 +2004,7 @@ final class AquariumSim {
                 queueCoin(2, from: chestPearl)
             }
         } else {
-            coaxFloatingGiftForNet()
-            if let gift = floatingGifts.first {
-                target = gift.p
-                _ = collectFloatingGift(atIndex: 0)
-            } else {
-                target = CGPoint(x: 512, y: 372)
-            }
+            target = CGPoint(x: 512, y: 372)
         }
         AquaSound.shared.play(.swish, volume: 0.55)
         AquaSound.shared.play(.bloop, volume: 0.5, gap: 0.1)
@@ -2038,25 +2033,7 @@ final class AquariumSim {
         )
     }
 
-    private func coaxFloatingGiftForNet() {
-        if let shell = decor.first(where: { $0.kind == .shell && !$0.held && !$0.falling }) {
-            spawnFloatingGift(.starShell, at: CGPoint(x: shell.x, y: shell.y - 36))
-            return
-        }
-        if let bubbler = decor.first(where: { $0.kind == .bubbler && !$0.held && !$0.falling }) {
-            spawnFloatingGift(.bubbleGift, at: CGPoint(x: bubbler.x, y: bubbler.y - 44))
-            return
-        }
-        if let chest = decor.first(where: { $0.kind == .chest && !$0.held && !$0.falling }) {
-            spawnFloatingGift(.bubbleGift, at: CGPoint(x: chest.x, y: chest.y - 54))
-            return
-        }
-        if let clam = clams.first {
-            spawnFloatingGift(.starShell, at: CGPoint(x: clam.x, y: clam.y - 32))
-            return
-        }
-        spawnFloatingGift(.bubbleGift, at: CGPoint(x: 512, y: 420))
-    }
+
 
     private func stepQuickAction(_ dt: CGFloat) {
         guard let q = quickAction else { return }
@@ -2194,7 +2171,10 @@ final class AquariumSim {
         if fish.count >= Self.maxFish {
             _ = evictOneOrdinaryFish()
         }
-        let v = AquariumSim.rollVariant((nextID * 5) % max(1, hatched.species.variants))
+        let base = (nextID * 5) % max(1, hatched.species.variants)
+        let firstReefBaby = FishKind.reefBabyCases.contains(hatched.species) &&
+            !fish.contains(where: { $0.kind == hatched.species && $0.variant >= AquaRare.variant })
+        let v = firstReefBaby ? AquaRare.variant + base : AquariumSim.rollVariant(base)
         let spawnY = min(AGeo.sand(hatched.x) - 26, hatched.y - 26)
         let fIdx = spawn(hatched.species, variant: v, at: CGPoint(x: hatched.x, y: spawnY), growthStage: 0, growthBites: 0)
         fish[fIdx].v = CGVector(dx: CGFloat.random(in: -48...48), dy: -92)
@@ -2416,7 +2396,6 @@ final class AquariumSim {
     func tapHiddenSpot(_ p: CGPoint) -> Bool {
         for i in hiddenSpots.indices {
             let s = hiddenSpots[i]
-            guard s.pop > 0.25 else { continue }
             guard hypot(s.p.x - p.x, (s.p.y - 16) - p.y) < 42 else { continue }
             hiddenSpots[i].awakeUntil = max(hiddenSpots[i].awakeUntil, time + 3.5)
             hiddenSpots[i].celebrateUntil = time + 1.0
@@ -2464,7 +2443,7 @@ final class AquariumSim {
     func tapClam(_ p: CGPoint) -> Bool {
         for i in clams.indices {
             let c = clams[i]
-            if hypot(c.x - p.x, (c.y - 12) - p.y) < 32 {
+            if hypot(c.x - p.x, (c.y - 12) - p.y) < 44 {
                 singClam(atIndex: i)
                 return true
             }
@@ -2500,10 +2479,9 @@ final class AquariumSim {
             spawnFloatingGift(.starShell, at: CGPoint(x: origin.x, y: origin.y - 12))
         }
 
-        clamTapTimes.append(time)
-        clamTapTimes.removeAll { time - $0 > 4.0 }
-        if clamTapTimes.count >= 3 && !isRibbonDanceActive {
-            clamTapTimes.removeAll()
+        clamNotes = min(3, clamNotes + 1)
+        if (clamNotes >= 3 || activeWish?.kind == .ribbonDance) && !isRibbonDanceActive {
+            clamNotes = 0
             triggerRibbonDance()
         }
     }
@@ -2938,9 +2916,9 @@ final class AquariumSim {
         if fishAt(p) != nil { return true }
         if hoops.contains(where: { hypot($0.p.x - p.x, $0.p.y - p.y) < $0.radius + 16 }) { return true }
         if eggs.contains(where: { hypot($0.x - p.x, ($0.y - 22) - p.y) < 44 }) { return true }
-        if hiddenSpots.contains(where: { $0.pop > 0.25 && hypot($0.p.x - p.x, ($0.p.y - 16) - p.y) < 42 }) { return true }
+        if hiddenSpots.contains(where: { hypot($0.p.x - p.x, ($0.p.y - 16) - p.y) < 42 }) { return true }
         if hypot(p.x - snail.p.x, p.y - snail.p.y) < 38 { return true }
-        if clams.contains(where: { hypot($0.x - p.x, ($0.y - 12) - p.y) < 32 }) { return true }
+        if clams.contains(where: { hypot($0.x - p.x, ($0.y - 12) - p.y) < 44 }) { return true }
         return false
     }
 
@@ -2951,6 +2929,7 @@ final class AquariumSim {
         handV = .zero
         handStartP = p
         if isOnSubmarineHull(p) {
+            hullGrabOffset = CGPoint(x: submarine.p.x - p.x, y: submarine.p.y - p.y)
             grab = .submarine
         } else if !isForegroundTarget(p), let i = decorAt(p) {
             grab = .maybeDecor(id: decor[i].id)
@@ -2974,7 +2953,7 @@ final class AquariumSim {
         switch grab {
         case .submarine:
             if hypot(p.x - handStartP.x, p.y - handStartP.y) > 4 {
-                steerSubmarineFromFinger(p)
+                steerSubmarine(to: CGPoint(x: p.x + hullGrabOffset.x, y: p.y + hullGrabOffset.y))
             }
         case .maybeDecor(let id):
             if hypot(p.x - handStartP.x, p.y - handStartP.y) > 10, let i = decorIndex(id) {

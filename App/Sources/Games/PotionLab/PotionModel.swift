@@ -213,7 +213,7 @@ enum BurnerLevel: Int, CaseIterable, Codable {
 
     var next: BurnerLevel {
         switch self {
-        case .off: return .simmer
+        case .off: return .boil
         case .simmer: return .boil
         case .boil: return .off
         }
@@ -229,7 +229,6 @@ enum BurnerLevel: Int, CaseIterable, Codable {
 
     static func clamped(_ raw: Int) -> BurnerLevel {
         if raw <= 0 { return .off }
-        if raw == 1 { return .simmer }
         return .boil
     }
 }
@@ -697,6 +696,8 @@ struct PotionSave: Codable {
     var made: Int = 0
     var ingredients: [String: Int] = [:]
     var creature: String = LabCreature.unicorn.rawValue
+    var creatureWish: PotionKind? = nil
+    var mixProgress: CGFloat? = nil
     var moonlit: Bool? = nil
 
     init(
@@ -733,7 +734,7 @@ struct PotionSave: Codable {
 
     enum CodingKeys: String, CodingKey {
         case bottles, nextID, volume, pr, pg, pb, pa, doses, lightsOn, heat, made
-        case ingredients, creature, moonlit
+        case ingredients, creature, moonlit, creatureWish, mixProgress
     }
 
     /// Decodes both redesigned saves and legacy `potionlab.json` saves cleanly.
@@ -750,6 +751,8 @@ struct PotionSave: Codable {
         lightsOn = (try? c.decodeIfPresent(Bool.self, forKey: .lightsOn)) ?? true
         heat = (try? c.decodeIfPresent(Int.self, forKey: .heat)) ?? 0
         made = (try? c.decodeIfPresent(Int.self, forKey: .made)) ?? 0
+        creatureWish = try c.decodeIfPresent(PotionKind.self, forKey: .creatureWish)
+        mixProgress = try c.decodeIfPresent(CGFloat.self, forKey: .mixProgress)
         ingredients = (try? c.decodeIfPresent([String: Int].self, forKey: .ingredients)) ?? [:]
         creature = (try? c.decodeIfPresent(String.self, forKey: .creature)) ?? LabCreature.unicorn.rawValue
         moonlit = try? c.decodeIfPresent(Bool.self, forKey: .moonlit)

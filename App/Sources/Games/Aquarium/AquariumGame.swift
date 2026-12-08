@@ -489,7 +489,7 @@ struct AquariumView: View {
                         Canvas { ctx, size in
                             var g = ctx
                             g.translateBy(x: size.width / 2, y: size.height / 2)
-                            AquaDecorPainter.treatToggleIcon(g, mode: treatMode, time: 0)
+                            AquaDecorPainter.treatToggleIcon(g, mode: treatMode == .pearls ? .flakes : .pearls, time: 0)
                         }
                         .allowsHitTesting(false)
                     }
@@ -498,7 +498,7 @@ struct AquariumView: View {
                     .shadow(color: Theme.ink.opacity(0.14), radius: 4, y: 2)
                 }
                 .buttonStyle(Squish())
-                .accessibilityLabel(treatMode == .pearls ? "Pearl Pellets" : "Rainbow Flakes")
+                .accessibilityLabel(treatMode == .pearls ? "Switch to rainbow flakes" : "Switch to pearl pellets")
 
                 ForEach(AquaSlot.allCases, id: \.rawValue) { slot in
                     let isHidden = hidden == slot.rawValue

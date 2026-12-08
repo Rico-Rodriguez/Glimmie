@@ -729,13 +729,14 @@ final class AquariumTests: XCTestCase {
 
         let hullTouch = CGPoint(x: 300, y: 360)
         let dragFinger = CGPoint(x: 540, y: 490)
+        let hullOrigin = sim.submarine.p
         sim.handBegan(hullTouch)
         XCTAssertTrue(sim.isGrabbingSubmarine)
         sim.handMoved(dragFinger, dt: 1.0 / 60)
-        let expected = sim.liftedSubmarineTarget(for: dragFinger)
+        let expected = CGPoint(x: hullOrigin.x + dragFinger.x - hullTouch.x,
+                               y: hullOrigin.y + dragFinger.y - hullTouch.y)
         XCTAssertEqual(sim.submarine.target.x, expected.x, accuracy: 2.0)
         XCTAssertEqual(sim.submarine.target.y, expected.y, accuracy: 2.0)
-        XCTAssertLessThan(sim.submarine.target.y, dragFinger.y - 40, "FingerLift lifts submarine above finger")
         sim.handEnded(dragFinger, tap: false)
         XCTAssertFalse(sim.isGrabbingSubmarine)
     }
@@ -942,7 +943,7 @@ final class AquariumTests: XCTestCase {
             StickerBook.shared.has(game: AquariumSim.gameID, id: AquaFind.pearl.rawValue),
             "tapping dock net must never steal pearl sticker from a closed chest"
         )
-        XCTAssertEqual(Coins.shared.balance, 2)
+        XCTAssertEqual(Coins.shared.balance, 0)
         XCTAssertEqual(sim.fish.count, 1)
         XCTAssertFalse(sim.fish[0].caught)
 

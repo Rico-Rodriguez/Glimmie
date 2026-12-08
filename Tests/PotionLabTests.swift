@@ -86,12 +86,9 @@ final class PotionLabTests: XCTestCase {
         XCTAssertEqual(sim.rare, .love)
     }
 
-    func testThreeStepBurnerCyclesCleanlyAndBoils() {
+    func testBurnerSwitchesDirectlyBetweenOffAndBoil() {
         let sim = freshSim()
         XCTAssertEqual(sim.burner, .off)
-
-        sim.cycleBurner()
-        XCTAssertEqual(sim.burner, .simmer)
 
         sim.cycleBurner()
         XCTAssertEqual(sim.burner, .boil)
@@ -143,7 +140,8 @@ final class PotionLabTests: XCTestCase {
 
         sim.stir()
         XCTAssertEqual(sim.rare, .love)
-        XCTAssertEqual(sim.stand.last?.potion, .love)
+        XCTAssertEqual(sim.bottleCurrentBrew()?.potion, .love)
+        XCTAssertTrue(sim.ingredients.isEmpty)
         XCTAssertEqual(Coins.shared.balance, 4)
     }
 
@@ -163,7 +161,7 @@ final class PotionLabTests: XCTestCase {
             XCTAssertEqual(sim.rare, kind, "expected recipe for \(kind)")
             XCTAssertTrue(StickerBook.shared.has(game: PotionSim.gameID, id: kind.rawValue), "instant sticker unlock for \(kind)")
             XCTAssertEqual(Coins.shared.balance, 4, "instant 4 Play Coins reward for \(kind)")
-            XCTAssertEqual(sim.stand.last?.potion, kind, "tasting stand receives bottled \(kind)")
+            XCTAssertEqual(sim.bottleCurrentBrew()?.potion, kind, "tasting stand receives bottled \(kind)")
             XCTAssertEqual(sim.stand.last?.bottleShape, kind.shape, "bottle uses specialty shape for \(kind)")
         }
     }
@@ -249,7 +247,12 @@ final class PotionLabTests: XCTestCase {
         XCTAssertNil(sim.rare)
         XCTAssertTrue(sim.canBottle)
 
-        for _ in 0..<7 {
+        for index in 0..<7 {
+            if index > 0 {
+                sim.addIngredient(.fairyRose)
+                XCTAssertNil(sim.bottleCurrentBrew())
+                sim.stir()
+            }
             let bottled = sim.bottleCurrentBrew()
             XCTAssertNotNil(bottled)
         }
@@ -271,6 +274,7 @@ final class PotionLabTests: XCTestCase {
         sim.addIngredient(.bubbleBerry)
         sim.stir()
         run(sim, seconds: 0.6)
+        _ = sim.bottleCurrentBrew()
         let floatEffect = sim.serveBottle(at: 0)
         XCTAssertEqual(floatEffect, .mermaid)
         XCTAssertTrue(sim.hasActiveEffect)
@@ -299,6 +303,7 @@ final class PotionLabTests: XCTestCase {
         frogSim.addIngredient(.mermaidWave)
         frogSim.addIngredient(.bubbleBerry)
         frogSim.stir()
+        _ = frogSim.bottleCurrentBrew()
         let frogEffect = frogSim.serveBottle(at: 0)
         XCTAssertEqual(frogEffect, .mermaid)
         XCTAssertFalse(frogSim.unlockedStickersInSession.contains("floatingUnicorn"))
@@ -349,6 +354,8 @@ final class PotionLabTests: XCTestCase {
         sim.stir()
         run(sim, seconds: 0.6)
 
+        _ = sim.bottleCurrentBrew()
+        sim.addIngredient(.fairyRose)
         let encoded = try JSONEncoder().encode(sim.makeSave())
         let decoded = try JSONDecoder().decode(PotionSave.self, from: encoded)
         let restored = PotionSim(save: decoded)
@@ -357,9 +364,13 @@ final class PotionLabTests: XCTestCase {
         XCTAssertTrue(restored.moonlit)
         XCTAssertEqual(restored.burner, .boil)
         XCTAssertEqual(restored.ingredients[.fairyRose], 1)
-        XCTAssertEqual(restored.ingredients[.starGlitter], 1)
+        XCTAssertNil(restored.ingredients[.starGlitter])
+        XCTAssertFalse(restored.canBottle)
         XCTAssertEqual(restored.stand.count, 1)
         XCTAssertEqual(restored.stand.first?.potion, .love)
+        _ = restored.serveBottle(at: 0)
+        XCTAssertNotEqual(restored.creatureWish, .love)
+        XCTAssertTrue(restored.stand.isEmpty)
 
         // Legacy potionlab.json format without new fields decodes cleanly.
         let legacyJSON = """

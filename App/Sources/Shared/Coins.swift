@@ -61,8 +61,9 @@ final class Coins: ObservableObject {
         let s = GameStorage.load(Save.self, game: Coins.folder, file: "purse.json")
         balance = s?.balance ?? 0
         let savedItems = Set(s?.owned ?? [])
-        owned = savedItems.filter { !GameStorage.isRetiredGameRecord($0) }
-        unseenTreasures = Set(s?.unseenTreasures ?? []).intersection(owned)
+        let availableItems = savedItems.filter { !GameStorage.isRetiredGameRecord($0) }
+        owned = availableItems
+        unseenTreasures = Set(s?.unseenTreasures ?? []).intersection(availableItems)
         earned = s?.earned ?? 0
         demo = ProcessInfo.processInfo.arguments.contains("-coinsDemo")
         if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-coinsDemo"),
