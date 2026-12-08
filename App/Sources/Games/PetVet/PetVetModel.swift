@@ -137,6 +137,41 @@ struct VetSpot: Identifiable, Codable, Equatable {
     let anchor: String
     var stage = 0
     var progress = 0.0
+    var noseWiped = false
+    var tissueProgress = 0.0
+
+    enum CodingKeys: String, CodingKey {
+        case id, ailment, anchor, stage, progress, noseWiped, tissueProgress
+    }
+
+    init(
+        id: Int,
+        ailment: VetAilment,
+        anchor: String,
+        stage: Int = 0,
+        progress: Double = 0.0,
+        noseWiped: Bool = false,
+        tissueProgress: Double = 0.0
+    ) {
+        self.id = id
+        self.ailment = ailment
+        self.anchor = anchor
+        self.stage = stage
+        self.progress = progress
+        self.noseWiped = noseWiped
+        self.tissueProgress = tissueProgress
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        ailment = try c.decode(VetAilment.self, forKey: .ailment)
+        anchor = try c.decode(String.self, forKey: .anchor)
+        stage = (try? c.decodeIfPresent(Int.self, forKey: .stage)) ?? 0
+        progress = (try? c.decodeIfPresent(Double.self, forKey: .progress)) ?? 0
+        noseWiped = (try? c.decodeIfPresent(Bool.self, forKey: .noseWiped)) ?? false
+        tissueProgress = (try? c.decodeIfPresent(Double.self, forKey: .tissueProgress)) ?? 0
+    }
 
     var healed: Bool { stage >= ailment.steps.count }
     var step: VetStep? { healed ? nil : ailment.steps[stage] }
@@ -230,6 +265,27 @@ struct VetVisit: Codable, Equatable {
             let d = hypot(t.x - tip.x, t.y - tip.y)
             if d < VetVisit.reach && d < bestD { best = i; bestD = d }
         }
+        // Allow towel to finish rinsing/drying sudsy mud spots on stage 1, and tissue to wipe runny nose from stage 0.
+        if best == nil && tool == .towel {
+            for (i, s) in spots.enumerated() where s.ailment == .mud && s.stage == 1 && !s.healed {
+                let t = s.target
+                let d = hypot(t.x - tip.x, t.y - tip.y)
+                if d < VetVisit.reach && d < bestD { best = i; bestD = d }
+            }
+        }
+        if best == nil && tool == .tissue {
+            if let i = spots.firstIndex(where: { $0.ailment == .cold && !$0.healed && !$0.noseWiped }) {
+                let d = hypot(VetAnchors.point("nose").x - tip.x, VetAnchors.point("nose").y - tip.y)
+                if d < VetVisit.reach && moved > 0 {
+                    spots[i].tissueProgress += Double(moved / 140)
+                    if spots[i].tissueProgress >= 1 {
+                        spots[i].tissueProgress = 1
+                        spots[i].noseWiped = true
+                    }
+                    return [.working(spot: spots[i].id, tool: .tissue)]
+                }
+            }
+        }
         guard let i = best, let step = spots[i].step else { return [] }
         let gain: Double
         switch step.action {
@@ -247,6 +303,11 @@ struct VetVisit: Codable, Equatable {
             spots[i].stage += 1
             spots[i].progress = 0
             events.append(.stepDone(spot: id, ailment: spots[i].ailment, step: done))
+            if spots[i].ailment == .cold && spots[i].stage == 2 && spots[i].noseWiped {
+                let noseDone = spots[i].stage
+                spots[i].stage += 1
+                events.append(.stepDone(spot: id, ailment: .cold, step: noseDone))
+            }
             if spots[i].healed { events.append(.spotHealed(spot: id, ailment: spots[i].ailment)) }
         }
         if !wasHealed && healed { events.append(.allHealed) }

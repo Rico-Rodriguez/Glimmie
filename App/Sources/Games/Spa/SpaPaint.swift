@@ -234,6 +234,23 @@ enum SpaPainter {
         )
         mg.fill(Path(ellipseIn: CGRect(x: m.minX + 36, y: m.maxY - 88, width: 156, height: 120)), with: .color(hx("#F6CCE0").c(0.45)))
 
+        // Subtle reflection of her hair & bubbles visible as steam clears
+        var ref = mg
+        ref.opacity = 0.34
+        let hairCol = (DressUpArt.shared.hair[safe: sim.look.hair] ?? RGB(hex: "#C98A55")).color
+        let skinCol = (DressUpArt.shared.skin[safe: sim.look.skin] ?? RGB(hex: "#FFDCCB")).color
+        let headRect = CGRect(x: m.midX - 46, y: m.maxY - 122, width: 92, height: 84)
+        ref.fill(Path(ellipseIn: headRect.insetBy(dx: -10, dy: -6)), with: .color(hairCol))
+        ref.fill(Path(ellipseIn: headRect.offsetBy(x: 0, y: 14).insetBy(dx: 8, dy: 8)), with: .color(skinCol))
+        ref.fill(Path(ellipseIn: CGRect(x: m.midX - 58, y: m.maxY - 52, width: 116, height: 60)), with: .color(.white.opacity(0.65)))
+        if sim.totalFoam > 0.2 {
+            for idx in 0..<5 {
+                let bx = m.minX + 46 + CGFloat(idx) * 32
+                let by = m.maxY - 30 - CGFloat(idx % 2) * 14
+                ref.fill(Path(ellipseIn: CGRect(x: bx - 14, y: by - 14, width: 28, height: 28)), with: .color(.white.opacity(0.8)))
+            }
+        }
+
         var shine = Path()
         shine.move(to: CGPoint(x: m.minX + 26, y: m.minY + 136))
         shine.addLine(to: CGPoint(x: m.minX + 106, y: m.minY + 26))
@@ -601,7 +618,10 @@ enum SpaPainter {
             }
         }
 
-        // Jjimjilbang sheep-horn towel hat (양머리) wrapped snugly above her brow
+        // Bouncy silly foam puffs (crowns, bunny ears, bubble beard)
+        drawFoamPuffs(g, sim: sim)
+
+        // Jjimjilbang sheep-horn towel hat (양머리) sits snugly atop foam puffs
         if sim.sheepTowelOn {
             drawSheepTowelHat(g, tint: sim.sheepTowelTint, time: sim.time)
         }
@@ -618,9 +638,6 @@ enum SpaPainter {
             sudBlobs.append((CGPoint(x: s.d.x, y: s.d.y + w), s.r))
         }
         foamBlobs(g, sudBlobs, color: RGB(1, 1, 1))
-
-        // Bouncy silly foam puffs (crowns, bunny ears, bubble beard)
-        drawFoamPuffs(g, sim: sim)
 
         // Water beads on her skin
         for b in sim.beads {
@@ -1211,7 +1228,7 @@ enum SpaPainter {
     }
 
     static func drawHints(_ g: GraphicsContext, sim: SpaSim) {
-        if sim.vol < 8 && !sim.tapOn && sim.tool == nil {
+        if (sim.vol < 8 || sim.needsWaterForBombHint) && !sim.tapOn && sim.tool == nil {
             let u = CGFloat(0.5 + 0.5 * sin(sim.time * 4))
             let r = 50 + 8 * u
             g.stroke(

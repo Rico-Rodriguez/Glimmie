@@ -49,11 +49,20 @@ enum VetSFX: String, CaseIterable {
 final class VetSound {
     static let shared = VetSound()
     private let queue = DispatchQueue(label: "glimmie.petvet.sound", qos: .userInitiated)
+    private let lock = NSLock()
     private var players: [VetSFX: [AVAudioPlayer]] = [:]
     private var last: [String: Date] = [:]
+    private var pauseObserver: NSObjectProtocol?
 
     private init() {
         _ = Sound.shared // sets up the audio session
+        pauseObserver = NotificationCenter.default.addObserver(
+            forName: Sound.pauseLoopsNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.stopAll()
+        }
     }
 
     static func url(for s: VetSFX) -> URL? {
@@ -61,11 +70,16 @@ final class VetSound {
     }
 
     func play(_ s: VetSFX, volume: Float = 0.9, gap: Double = 0) {
+        guard !Sound.isMuted else { return }
         queue.async {
+            guard !Sound.isMuted else { return }
             if gap > 0 {
                 let now = Date()
-                if let t = self.last[s.rawValue], now.timeIntervalSince(t) < gap { return }
-                self.last[s.rawValue] = now
+                self.lock.lock()
+                let tooSoon = self.last[s.rawValue].map { now.timeIntervalSince($0) < gap } ?? false
+                if !tooSoon { self.last[s.rawValue] = now }
+                self.lock.unlock()
+                if tooSoon { return }
             }
             let pool: [AVAudioPlayer]
             if let existing = self.players[s] {
@@ -92,11 +106,24 @@ final class VetSound {
 
     /// A shared effect, throttled.
     func play(_ s: SFX, volume: Float = 0.8, gap: Double) {
+        guard !Sound.isMuted else { return }
         queue.async {
+            guard !Sound.isMuted else { return }
             let now = Date()
-            if let t = self.last["shared." + s.rawValue], now.timeIntervalSince(t) < gap { return }
-            self.last["shared." + s.rawValue] = now
+            self.lock.lock()
+            let tooSoon = self.last["shared." + s.rawValue].map { now.timeIntervalSince($0) < gap } ?? false
+            if !tooSoon { self.last["shared." + s.rawValue] = now }
+            self.lock.unlock()
+            if tooSoon { return }
             Sound.shared.play(s, volume: volume)
+        }
+    }
+
+    func stopAll() {
+        queue.async {
+            for pool in self.players.values {
+                for p in pool where p.isPlaying { p.stop() }
+            }
         }
     }
 }
@@ -145,6 +172,18 @@ final class VetClinic: ObservableObject {
         save.stickers[animal] = stickers(animal).filter { $0.prop.hasPrefix("bow") }
         store()
         return fresh
+    }
+
+    func nextSickAnimal(after current: String) -> String {
+        guard !animals.isEmpty else { return current }
+        let idx = animals.firstIndex(of: current) ?? 0
+        for offset in 1..<animals.count {
+            let candidate = animals[(idx + offset) % animals.count]
+            if !visit(candidate).healed { return candidate }
+        }
+        let next = animals[(idx + 1) % animals.count]
+        _ = startNewVisit(for: next)
+        return next
     }
 
     func update(_ v: VetVisit) { save.visits[v.animal] = v }
@@ -197,9 +236,15 @@ struct PetVetView: View {
     var body: some View {
         ZStack {
             if let p = patient {
-                VetExamView(clinic: clinic, animal: p, onExit: exit, onBack: { go(nil) })
-                    .id(p)
-                    .transition(.opacity.combined(with: .scale(scale: 1.04)))
+                VetExamView(
+                    clinic: clinic,
+                    animal: p,
+                    onExit: exit,
+                    onBack: { go(nil) },
+                    onNextSick: { go(clinic.nextSickAnimal(after: p)) }
+                )
+                .id(p)
+                .transition(.opacity.combined(with: .scale(scale: 1.04)))
             } else {
                 VetLobbyView(clinic: clinic, onExit: exit, onPick: { go($0) })
                     .transition(.opacity)

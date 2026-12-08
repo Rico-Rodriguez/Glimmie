@@ -33,10 +33,12 @@ private struct VetParticle: Identifiable {
 }
 
 struct VetExamView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject var clinic: VetClinic
     let animal: String
     let onExit: () -> Void
     let onBack: () -> Void
+    var onNextSick: (() -> Void)? = nil
 
     static let examTools: [VetTool] = [
         .thermometer, .stethoscope, .syrup, .tissue,
@@ -90,11 +92,12 @@ struct VetExamView: View {
     private let timer = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
     private let stageSize = CGSize(width: GameChromeLayout.width, height: GameChromeLayout.height)
 
-    init(clinic: VetClinic, animal: String, onExit: @escaping () -> Void, onBack: @escaping () -> Void) {
+    init(clinic: VetClinic, animal: String, onExit: @escaping () -> Void, onBack: @escaping () -> Void, onNextSick: (() -> Void)? = nil) {
         self.clinic = clinic
         self.animal = animal
         self.onExit = onExit
         self.onBack = onBack
+        self.onNextSick = onNextSick
         let initialVisit = clinic.visit(animal)
         _visit = State(initialValue: initialVisit)
         _stickers = State(initialValue: clinic.stickers(animal))
@@ -112,7 +115,7 @@ struct VetExamView: View {
                 Canvas { ctx, s in VetDraw.room("exam", size: s, in: ctx) }
             }) {
                 ZStack {
-                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook)) { tl in
+                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
                         Canvas { ctx, _ in draw(ctx, now: tl.date) }
                     }
                     .allowsHitTesting(false)
@@ -137,10 +140,15 @@ struct VetExamView: View {
                         showStickerBook: true,
                         showCoins: true,
                         onExit: {
+                            if auto.running { auto.cancel() }
+                            VetSound.shared.stopAll()
                             save()
                             onExit()
                         },
                         onStickerBook: {
+                            if auto.running { auto.cancel() }
+                            VetSound.shared.stopAll()
+                            save()
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                                 showBook = true
                             }
@@ -150,6 +158,20 @@ struct VetExamView: View {
                         },
                         trailing: {
                             HStack(spacing: 12) {
+                                if visit.healed, let onNextSick {
+                                    RoundButton(
+                                        symbol: "arrow.forward.circle.fill",
+                                        tint: Theme.pink,
+                                        size: GameChromeLayout.buttonSize
+                                    ) {
+                                        Sound.shared.play(.whoosh, volume: 0.6)
+                                        Sound.shared.tap()
+                                        save()
+                                        onNextSick()
+                                    }
+                                    .accessibilityLabel("Next Patient")
+                                    .transition(.scale.combined(with: .opacity))
+                                }
                                 newCheckupButton
                                 lobbyButton
                             }
@@ -189,11 +211,19 @@ struct VetExamView: View {
             }
         }
         .onReceive(timer) { _ in
-            guard !showBook else { return }
+            guard !showBook, scenePhase == .active else { return }
             tick()
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active {
+                if auto.running { auto.cancel() }
+                VetSound.shared.stopAll()
+                save()
+            }
         }
         .onDisappear {
             if auto.running { auto.cancel() }
+            VetSound.shared.stopAll()
             save()
         }
     }
@@ -247,7 +277,7 @@ struct VetExamView: View {
                         peelingOffset = .zero
                         bareTouchActive = false
 
-                        if let idx, stickers.indices.contains(idx) {
+                        if let idx, stickers.indices.contains(idx), hypot(v.translation.width, v.translation.height) >= 18 {
                             peelSticker(at: idx, dragTranslation: v.translation)
                             return
                         }
@@ -287,15 +317,16 @@ struct VetExamView: View {
 
     private var newCheckupButton: some View {
         let healed = visit.healed
-        return RoundButton(
+        return ProtectedResetButton(
             symbol: "bell.fill",
             tint: healed ? Color(hex: 0xF5A623) : Theme.mint,
-            size: GameChromeLayout.buttonSize
+            size: GameChromeLayout.buttonSize,
+            requiresConfirm: !healed,
+            accessibilityLabel: "New Checkup"
         ) {
             startNewCheckup()
         }
         .scaleEffect(healed && bellPulse ? 1.09 : 1)
-        .accessibilityLabel("New Checkup")
     }
 
     private var lobbyButton: some View {
@@ -409,14 +440,8 @@ struct VetExamView: View {
     }
 
     private func orderedTools(_ base: [VetTool], needed: Set<VetTool>, hinted: VetTool?) -> [VetTool] {
-        base.enumerated()
-            .sorted { a, b in
-                let rankA = (a.element == hinted ? 0 : (needed.contains(a.element) ? 1 : 2))
-                let rankB = (b.element == hinted ? 0 : (needed.contains(b.element) ? 1 : 2))
-                if rankA != rankB { return rankA < rankB }
-                return a.offset < b.offset
-            }
-            .map(\.element)
+        // Keep stable shelf positions so muscle memory works while needed tools glow/highlight in place.
+        return base
     }
 
     private var leftExamTray: some View {
@@ -622,7 +647,7 @@ struct VetExamView: View {
             return
         }
 
-        // Pamper tools (plus extra bandages when healed) work wherever tapped on the patient.
+        // Instant-place bows/bandages or free-play tools work smoothly wherever tapped on the patient.
         if t == .treat {
             let mouth = VetArt.shared.animals[animal]?.mouth ?? CGPoint(x: 300, y: 334)
             runAuto(t, targetRoom: layout.toRoom(mouth))
@@ -631,11 +656,15 @@ struct VetExamView: View {
         if t == .bow {
             let onHead = hypot(pt.x - 300, pt.y - 250) < 185
             if onHead {
-                runAuto(t, targetRoom: p)
+                runAuto(t, targetRoom: p, style: .tap)
                 return
             }
         }
-        if t == .spray || t == .feather || (t == .bandage && visit.healed) {
+        if t == .bandage && visit.healed {
+            runAuto(t, targetRoom: p, style: .tap)
+            return
+        }
+        if t.isPamper || t == .towel || t == .comb || t == .brush || t == .sponge || t == .shower || t == .toothbrush || t == .icepack || t == .stethoscope || t == .thermometer {
             runAuto(t, targetRoom: p)
             return
         }
@@ -645,11 +674,13 @@ struct VetExamView: View {
         tickle()
     }
 
-    private func runAuto(_ t: VetTool, targetRoom: CGPoint) {
+    private func runAuto(_ t: VetTool, targetRoom: CGPoint, style: AutoTool.Style? = nil) {
         let f = FingerLift.finger(for: targetRoom, lift: VetExamView.tipLift(t), bottom: stageSize.height, width: stageSize.width)
+        let resolvedStyle: AutoTool.Style = style ?? ((t == .tweezers || t == .syrup || t == .wrap || t == .bandage) ? .tap : .rub)
         auto.run(
             from: CGPoint(x: f.x + 70, y: f.y + 90),
             to: f,
+            style: resolvedStyle,
             step: { q in drag(t, q) },
             end: { q in drop(t, q) }
         )
@@ -673,8 +704,18 @@ struct VetExamView: View {
             react(.wow, 1.0)
             clinic.unlock(.bowStylist)
         } else if t == .bandage && onBody && !usedThisDrag {
-            addSticker(VetSticker(prop: "bandage", x: tip.x, y: tip.y, scale: 0.7, rotation: Double.random(in: -30...30)))
-            react(.giggle, 0.8)
+            let overUncleanedScrape = visit.spots.contains {
+                $0.ailment == .scrape && !$0.healed && $0.stage == 0 && hypot($0.target.x - tip.x, $0.target.y - tip.y) < VetVisit.reach
+            }
+            if overUncleanedScrape {
+                hintTool = .swab
+                hintToolUntil = Date().addingTimeInterval(2.5)
+                Sound.shared.play(.boing, volume: 0.42)
+                react(.oh, 0.5)
+            } else {
+                addSticker(VetSticker(prop: "bandage", x: tip.x, y: tip.y, scale: 0.7, rotation: Double.random(in: -30...30)))
+                react(.giggle, 0.8)
+            }
         } else {
             Sound.shared.play(.flip, volume: 0.4)
         }
@@ -745,7 +786,11 @@ struct VetExamView: View {
 
         let effectiveDT = auto.running ? (1.0 / 30) * Self.autoHoldBoost : (1.0 / 30)
         let effectiveMoved = auto.running ? rawMoved * Self.autoRubBoost : rawMoved
-        let events = visit.use(t, at: tip, moved: effectiveMoved, dt: effectiveDT)
+        var events = visit.use(t, at: tip, moved: effectiveMoved, dt: effectiveDT)
+        if events.isEmpty && t == .shower {
+            // Water rains down ~95pt below the shower head nozzle.
+            events = visit.use(.shower, at: CGPoint(x: tip.x, y: tip.y + 95), moved: effectiveMoved, dt: effectiveDT)
+        }
         if events.isEmpty {
             play(t, tip: tip, moved: rawMoved, now: now)
         } else {
@@ -1256,9 +1301,11 @@ struct VetExamView: View {
 
     private func drawFaceTop(_ c: GraphicsContext, a: VetAnimal, t: Double) {
         if visit.has(.cold) {
-            let n = VetAnchors.point("nose")
-            let bob = CGFloat(sin(t * 2.2)) * 4
-            VetDraw.prop("drip", at: CGPoint(x: n.x + 16, y: n.y + 24 + bob), scale: 0.7 + 0.08 * CGFloat(sin(t * 2.2)), in: c)
+            if visit.spots.contains(where: { $0.ailment == .cold && !$0.healed && !$0.noseWiped }) {
+                let n = VetAnchors.point("nose")
+                let bob = CGFloat(sin(t * 2.2)) * 4
+                VetDraw.prop("drip", at: CGPoint(x: n.x + 16, y: n.y + 24 + bob), scale: 0.7 + 0.08 * CGFloat(sin(t * 2.2)), in: c)
+            }
             VetDraw.prop("chill", at: CGPoint(x: 300, y: 262), scale: 1, opacity: 0.6 + 0.3 * sin(t * 4), in: c)
         }
         for s in visit.spots where s.ailment == .toothache && s.stage == 1 && s.progress > 0.05 {

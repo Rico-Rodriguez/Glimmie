@@ -248,6 +248,14 @@ struct SpaToySave: Codable, Equatable {
     var facing: Double
 }
 
+struct SpaFoamPuffSave: Codable, Equatable {
+    var x: Double
+    var y: Double
+    var radius: Double
+    var color: UInt32
+    var seed: Int
+}
+
 struct SpaSave: Codable, Equatable {
     var vol: Double
     var warm: Double
@@ -262,12 +270,18 @@ struct SpaSave: Codable, Equatable {
     var activeWish: SpaWish
     var wishCompletedCount: Int
     var selectedCategory: SpaCategory
+    var waterTintHex: [UInt32]?
+    var waterTintAlpha: [Double]?
+    var foamTintHex: [UInt32]?
+    var foamPuffs: [SpaFoamPuffSave]?
+    var starsPopped: Int?
 
     enum CodingKeys: String, CodingKey {
         case vol, warm, soap, foam, toys
         case cucumbersOn, sheepTowelOn, sheepTowelTint
         case maskCov, maskKind
         case activeWish, wishCompletedCount, selectedCategory
+        case waterTintHex, waterTintAlpha, foamTintHex, foamPuffs, starsPopped
     }
 
     init(
@@ -283,7 +297,12 @@ struct SpaSave: Codable, Equatable {
         maskKind: [Int],
         activeWish: SpaWish,
         wishCompletedCount: Int,
-        selectedCategory: SpaCategory
+        selectedCategory: SpaCategory,
+        waterTintHex: [UInt32]? = nil,
+        waterTintAlpha: [Double]? = nil,
+        foamTintHex: [UInt32]? = nil,
+        foamPuffs: [SpaFoamPuffSave]? = nil,
+        starsPopped: Int? = nil
     ) {
         self.vol = vol
         self.warm = warm
@@ -298,6 +317,11 @@ struct SpaSave: Codable, Equatable {
         self.activeWish = activeWish
         self.wishCompletedCount = wishCompletedCount
         self.selectedCategory = selectedCategory
+        self.waterTintHex = waterTintHex
+        self.waterTintAlpha = waterTintAlpha
+        self.foamTintHex = foamTintHex
+        self.foamPuffs = foamPuffs
+        self.starsPopped = starsPopped
     }
 
     init(from decoder: Decoder) throws {
@@ -315,6 +339,22 @@ struct SpaSave: Codable, Equatable {
         activeWish = try c.decodeIfPresent(SpaWish.self, forKey: .activeWish) ?? .bathBomb
         wishCompletedCount = try c.decodeIfPresent(Int.self, forKey: .wishCompletedCount) ?? 0
         selectedCategory = try c.decodeIfPresent(SpaCategory.self, forKey: .selectedCategory) ?? .fizz
+        waterTintHex = try c.decodeIfPresent([UInt32].self, forKey: .waterTintHex)
+        waterTintAlpha = try c.decodeIfPresent([Double].self, forKey: .waterTintAlpha)
+        foamTintHex = try c.decodeIfPresent([UInt32].self, forKey: .foamTintHex)
+        foamPuffs = try c.decodeIfPresent([SpaFoamPuffSave].self, forKey: .foamPuffs)
+        starsPopped = try c.decodeIfPresent(Int.self, forKey: .starsPopped)
+    }
+
+    static func packRGB(_ c: RGB) -> UInt32 {
+        let r = UInt32(max(0, min(255, (c.r * 255).rounded())))
+        let g = UInt32(max(0, min(255, (c.g * 255).rounded())))
+        let b = UInt32(max(0, min(255, (c.b * 255).rounded())))
+        return (r << 16) | (g << 8) | b
+    }
+
+    static func unpackRGB(_ v: UInt32) -> RGB {
+        RGB(Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255)
     }
 }
 
@@ -586,6 +626,9 @@ final class SpaSim {
             guard case .toy(let k) = t.kind else { return nil }
             return SpaToySave(kind: k, x: Double(t.p.x), y: Double(t.p.y), facing: Double(t.facing))
         }
+        let savedPuffs: [SpaFoamPuffSave] = foamPuffs.filter { !$0.flung }.map {
+            SpaFoamPuffSave(x: Double($0.anchor.x), y: Double($0.anchor.y), radius: Double($0.radius), color: SpaSave.packRGB($0.tint), seed: $0.seed)
+        }
         return SpaSave(
             vol: Double(vol),
             warm: Double(warm),
@@ -599,7 +642,12 @@ final class SpaSim {
             maskKind: maskKind,
             activeWish: activeWish,
             wishCompletedCount: wishCompletedCount,
-            selectedCategory: selectedCategory
+            selectedCategory: selectedCategory,
+            waterTintHex: tint.map(SpaSave.packRGB),
+            waterTintAlpha: tintA.map { Double($0) },
+            foamTintHex: foamTint.map(SpaSave.packRGB),
+            foamPuffs: savedPuffs,
+            starsPopped: starsPopped
         )
     }
 
@@ -614,7 +662,16 @@ final class SpaSim {
         } else {
             foam = [CGFloat](repeating: 0, count: SGeo.columns)
         }
-        foamTint = [RGB](repeating: RGB(1, 1, 1), count: SGeo.columns)
+        if let fHex = s.foamTintHex, fHex.count == SGeo.columns {
+            foamTint = fHex.map(SpaSave.unpackRGB)
+        } else {
+            foamTint = [RGB](repeating: RGB(1, 1, 1), count: SGeo.columns)
+        }
+        if let wHex = s.waterTintHex, wHex.count == SGeo.columns,
+           let wAlpha = s.waterTintAlpha, wAlpha.count == SGeo.columns {
+            tint = wHex.map(SpaSave.unpackRGB)
+            tintA = wAlpha.map { max(0, min(1, CGFloat($0))) }
+        }
         cucumbersOn = s.cucumbersOn
         sheepTowelOn = s.sheepTowelOn
         sheepTowelTint = s.sheepTowelTint
@@ -623,6 +680,21 @@ final class SpaSim {
             maskKind = s.maskKind
             maskDry = maskCov.map { $0 > 0.05 ? 0.1 : 0 }
         }
+        foamPuffs.removeAll()
+        if let savedPuffs = s.foamPuffs {
+            for p in savedPuffs.prefix(28) {
+                let id = nextPuffID
+                nextPuffID += 1
+                foamPuffs.append(FoamPuff(
+                    id: id,
+                    anchor: CGPoint(x: CGFloat(p.x), y: CGFloat(p.y)),
+                    radius: max(12, min(44, CGFloat(p.radius))),
+                    tint: SpaSave.unpackRGB(p.color),
+                    seed: p.seed
+                ))
+            }
+        }
+        starsPopped = max(0, min(Self.starGoal - 1, s.starsPopped ?? 0))
         activeWish = s.activeWish
         wishCompletedCount = max(0, s.wishCompletedCount)
         selectedCategory = s.selectedCategory
@@ -716,6 +788,7 @@ final class SpaSim {
     var hasWater: Bool { vol > 1.5 }
     var waterLevelFraction: CGFloat { vol / SGeo.maxDepth }
     var hasEnoughWaterForBomb: Bool { waterLevelFraction >= 0.25 }
+    var needsWaterForBombHint: Bool { !hasEnoughWaterForBomb && things.contains(where: \.isBomb) }
     var soapiness: CGFloat { vol > 4 ? min(1, soap / max(26, vol) * 120) : 0 }
     var totalFoam: CGFloat { foam.reduce(0, +) }
     var maskCoverage: CGFloat { maskCov.reduce(0, +) / CGFloat(maskCov.count) }
@@ -852,6 +925,10 @@ final class SpaSim {
         let before = vol
         if flow > 0.01 && vol < SGeo.maxDepth {
             vol = min(SGeo.maxDepth, vol + flow * 19 * d)
+            if vol >= SGeo.maxDepth && tapOn {
+                tapOn = false
+                play(.turn, 0.55)
+            }
         }
         if drainFlow > 0.01 {
             vol = max(0, vol - drainFlow * (8 + 20 * sqrt(max(0, vol) / SGeo.maxDepth)) * d)
@@ -1014,6 +1091,10 @@ final class SpaSim {
         if case .toy = kind, toys.count >= 8, let old = toys.first(where: { !$0.held }) {
             things.removeAll { $0.id == old.id }
         }
+        let bombs = things.filter(\.isBomb)
+        if case .bomb = kind, bombs.count >= 4, let old = bombs.first(where: { !$0.held }) {
+            things.removeAll { $0.id == old.id }
+        }
         let id = nextID
         nextID += 1
         var t = SThing(id: id, kind: kind, p: p)
@@ -1040,6 +1121,10 @@ final class SpaSim {
                 play(.plop, 0.55, gap: 0.1)
                 pops.append(SPop(p: CGPoint(x: x, y: SGeo.tubBottom - 26), r: 24, sparkle: false))
             }
+        } else if case .toy(.whale) = kind, hasWater {
+            discover(.whaleFountain, at: CGPoint(x: x, y: 420))
+            fulfillWish(.whaleToy)
+            play(.spout, 0.75)
         }
     }
 
@@ -1125,6 +1210,11 @@ final class SpaSim {
                                 discover(.rainbowBath, at: CGPoint(x: t.p.x, y: surf - 24))
                             }
                             fulfillWish(.bathBomb)
+                        } else if case .toy(.whale) = t.kind {
+                            discover(.whaleFountain, at: CGPoint(x: t.p.x, y: surf - 24))
+                            fulfillWish(.whaleToy)
+                            spawnHearts(at: CGPoint(x: t.p.x, y: surf - 30), count: 3)
+                            play(.spout, 0.75)
                         }
                     }
                 }
@@ -1667,6 +1757,7 @@ final class SpaSim {
             foamPuffs[i].vel.dx += side * CGFloat.random(in: 240...420)
             foamPuffs[i].vel.dy -= CGFloat.random(in: 240...380)
             if flungCount < 3 && (foamPuffs[i].anchor.y < 165 || abs(foamPuffs[i].anchor.x - 300) > 88) {
+                foamPuffs[i].age = 0
                 foamPuffs[i].flung = true
                 flungCount += 1
             }
@@ -2274,7 +2365,12 @@ final class SpaSim {
                 let sp = hypot(v.dx, v.dy)
                 if sp > 1500 { v = CGVector(dx: v.dx / sp * 1500, dy: v.dy / sp * 1500) }
                 things[i].v = v
-                if tap { tapThing(i) }
+                if tap {
+                    tapThing(i)
+                } else if case .toy(.whale) = things[i].kind, hasWater, things[i].p.x >= SGeo.tubL - 40 {
+                    discover(.whaleFountain, at: things[i].p)
+                    fulfillWish(.whaleToy)
+                }
             }
         case .girl:
             if tap { giggle() }

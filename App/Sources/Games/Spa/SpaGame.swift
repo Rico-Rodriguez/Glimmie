@@ -98,11 +98,20 @@ final class SpaSound {
     private var last: [SpaSFX: Date] = [:]
     static let looping: Set<SpaSFX> = [.running, .drain, .fizz, .shower, .scrub]
     private let queue = DispatchQueue(label: "spa.sound", qos: .userInitiated)
+    private let lock = NSLock()
     private var loopLevel: [SpaSFX: Float] = [:]
     private var loopSent: [SpaSFX: Float] = [:]
+    private var pauseObserver: NSObjectProtocol?
 
     private init() {
         _ = Sound.shared
+        pauseObserver = NotificationCenter.default.addObserver(
+            forName: Sound.pauseLoopsNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.stopLoops()
+        }
     }
 
     private func soundURL(for s: SpaSFX) -> URL? {
@@ -144,10 +153,15 @@ final class SpaSound {
     }
 
     func play(_ s: SpaSFX, volume: Float = 0.9, gap: Double = 0) {
+        guard !Sound.isMuted else { return }
         let now = Date()
-        if gap > 0, let t = last[s], now.timeIntervalSince(t) < gap { return }
-        last[s] = now
+        lock.lock()
+        let tooSoon = gap > 0 && last[s].map { now.timeIntervalSince($0) < gap } ?? false
+        if !tooSoon { last[s] = now }
+        lock.unlock()
+        if tooSoon { return }
         queue.async {
+            guard !Sound.isMuted else { return }
             let pool = self.ensurePool(for: s)
             guard !pool.isEmpty else { return }
             let p = pool.first(where: { !$0.isPlaying }) ?? pool[0]
@@ -158,13 +172,19 @@ final class SpaSound {
     }
 
     func setLoop(_ s: SpaSFX, volume: Float) {
+        let target = Sound.isMuted ? 0 : volume
+        lock.lock()
         let old = loopLevel[s] ?? 0
-        let v = old + (volume - old) * 0.15
+        let v = old + (target - old) * 0.15
         loopLevel[s] = v
         let sent = loopSent[s] ?? 0
-        let on = v > 0.01
-        guard abs(v - sent) > 0.01 || (on != (sent > 0.01)) else { return }
-        loopSent[s] = on ? v : 0
+        let on = v > 0.01 && !Sound.isMuted
+        let shouldUpdate = abs(v - sent) > 0.01 || (on != (sent > 0.01))
+        if shouldUpdate {
+            loopSent[s] = on ? v : 0
+        }
+        lock.unlock()
+        guard shouldUpdate else { return }
         queue.async {
             if on {
                 guard let p = self.ensureLoop(for: s) else { return }
@@ -178,10 +198,12 @@ final class SpaSound {
     }
 
     func stopLoops() {
+        lock.lock()
         for s in SpaSound.looping {
             loopLevel[s] = 0
             loopSent[s] = 0
         }
+        lock.unlock()
         queue.async {
             for p in self.loops.values {
                 p.pause()
@@ -336,7 +358,7 @@ struct SpaView: View {
         ZStack {
             GameStage(background: { SpaBackdropView() }) {
                 ZStack {
-                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook)) { tl in
+                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
                         Canvas { ctx, _ in
                             sim.step(tl.date)
                             SpaPainter.draw(ctx, sim: sim)
@@ -367,12 +389,16 @@ struct SpaView: View {
                             }
                         },
                         trailing: {
-                            RoundButton(symbol: "arrow.counterclockwise", tint: Theme.sky, size: GameChromeLayout.buttonSize) {
+                            ProtectedResetButton(
+                                symbol: "arrow.counterclockwise",
+                                tint: Theme.sky,
+                                size: GameChromeLayout.buttonSize,
+                                requiresConfirm: true,
+                                accessibilityLabel: "Fresh Bath"
+                            ) {
                                 Sound.shared.play(.whoosh, volume: 0.6)
-                                Sound.shared.tap()
                                 sim.resetBath()
                             }
-                            .accessibilityLabel("Fresh Bath")
                         }
                     )
 
@@ -424,7 +450,7 @@ struct SpaView: View {
     // MARK: - Optional Pictorial Spa Wish Bubble
 
     private var wishBubbleOverlay: some View {
-        TimelineView(.animation(minimumInterval: 0.2, paused: showBook)) { _ in
+        TimelineView(.periodic(from: .now, by: 0.22)) { _ in
             let celebrating = sim.time < sim.wishCelebrateUntil
             let wish = sim.activeWish
             Button {
@@ -458,8 +484,8 @@ struct SpaView: View {
 
     private var bottomDock: some View {
         let items = SpaDockItem.items(for: category)
-        let tileSize: CGFloat = items.count >= 8 ? 64 : (items.count >= 7 ? 72 : 76)
-        let itemSpacing: CGFloat = items.count >= 8 ? 6.5 : (items.count >= 7 ? 9 : 14)
+        let tileSize: CGFloat = items.count >= 8 ? 72 : 76
+        let itemSpacing: CGFloat = items.count >= 8 ? 10 : (items.count >= 7 ? 9 : 14)
 
         return GameTrayCard(cornerRadius: 34, paddingH: 14, paddingV: 10) {
             HStack(spacing: 12) {
@@ -503,9 +529,23 @@ struct SpaView: View {
                     .fill(Theme.blush)
                     .frame(width: 3, height: 54)
 
-                HStack(spacing: itemSpacing) {
-                    ForEach(items) { item in
-                        dockTile(item, size: tileSize)
+                Group {
+                    if items.count >= 8 {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: itemSpacing) {
+                                ForEach(items) { item in
+                                    dockTile(item, size: tileSize)
+                                }
+                            }
+                            .padding(.horizontal, 4)
+                        }
+                        .scrollDisabled(carryingID != nil)
+                    } else {
+                        HStack(spacing: itemSpacing) {
+                            ForEach(items) { item in
+                                dockTile(item, size: tileSize)
+                            }
+                        }
                     }
                 }
                 .frame(width: 558, height: 78)
