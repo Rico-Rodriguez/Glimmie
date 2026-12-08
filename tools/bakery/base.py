@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'dressup'))
 from geom import f, smooth_closed, smooth_open, poly, ellipse, circle, rrect, star, heart, flower  # noqa: F401
 from colors import hx, to_hex, shade as _shade, light as _light, deep as _deep, outline as _outline, mix as _mix
 
-LW = 5
+LW = 3.2
 
 
 def O(h):  return to_hex(_outline(hx(h)))

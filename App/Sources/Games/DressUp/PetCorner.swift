@@ -182,7 +182,7 @@ struct PetCornerView: View {
             Spacer(minLength: 6)
             hearts
             Spacer(minLength: 6)
-            RoundButton(symbol: "sparkles", tint: Color(hex: 0x9B79E0), size: 52) {
+            RoundButton(symbol: "sparkles", tint: Theme.lilac, size: 52) {
                 Sound.shared.play(.sparkle)
                 Sound.shared.tap()
                 let updated = PetLook.random(kind: kind).sanitized() ?? pet
@@ -200,18 +200,18 @@ struct PetCornerView: View {
                 }
             } label: {
                 ZStack {
-                    Circle().fill(along ? Color(hex: 0x6CCB8B) : Color(hex: 0xF45C9A))
+                    Circle().fill(along ? Theme.eucalyptusShade : Theme.pink)
                     Image(systemName: along ? "pawprint.circle.fill" : "figure.stand")
                         .font(.system(size: along ? 30 : 27, weight: .bold))
                         .foregroundStyle(.white)
                 }
                 .frame(width: GameChromeLayout.buttonSize, height: GameChromeLayout.buttonSize)
-                .overlay(Circle().stroke(.white, lineWidth: 4.5))
+                .overlay(Circle().stroke(Theme.cream, lineWidth: 4.5))
                 .overlay(alignment: .bottomTrailing) {
                     Image(systemName: along ? "checkmark.circle.fill" : "pawprint.circle.fill")
                         .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(along ? .white : Theme.lemon)
-                        .background(Circle().fill(along ? Color(hex: 0x45A868) : Color(hex: 0xD94580)).padding(2))
+                        .background(Circle().fill(along ? Theme.eucalyptus : Theme.pinkShade).padding(2))
                         .offset(x: 3, y: 3)
                 }
                 .shadow(color: Theme.ink.opacity(0.24), radius: 6, y: 4)
@@ -230,7 +230,7 @@ struct PetCornerView: View {
             ForEach(0..<5, id: \.self) { i in
                 Image(systemName: i < filled ? "heart.fill" : "heart")
                     .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(i < filled ? Color(hex: 0xF45C9A) : Color(hex: 0xF45C9A).opacity(0.32))
+                    .foregroundStyle(i < filled ? Theme.pink : Theme.pink.opacity(0.32))
                     .scaleEffect(i == filled - 1 ? 1.14 : 1)
             }
             if crowns > 0 {
@@ -238,8 +238,8 @@ struct PetCornerView: View {
                     ForEach(0..<crowns, id: \.self) { _ in
                         Image(systemName: "crown.fill")
                             .font(.system(size: 20, weight: .bold))
-                            .foregroundStyle(Color(hex: 0xF2B83E))
-                            .shadow(color: Color(hex: 0xD98D26).opacity(0.35), radius: 1, y: 1)
+                            .foregroundStyle(Theme.lemonShade)
+                            .shadow(color: Theme.timberShade.opacity(0.35), radius: 1, y: 1)
                     }
                 }
                 .padding(.leading, 4)
@@ -357,7 +357,7 @@ struct PetCornerView: View {
             if fav {
                 Image(systemName: "heart.fill")
                     .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(Color(hex: 0xF45C9A))
+                    .foregroundStyle(Theme.pink)
                     .padding(5)
             }
         }
@@ -370,12 +370,12 @@ struct PetCornerView: View {
     }
 
     private func tileTint(_ id: String) -> Color {
-        if foods.contains(id) { return Color(hex: 0xFFF1DC) }
+        if foods.contains(id) { return Theme.apricotWash }
         switch id {
-        case "sponge", "shower", "towel": return Color(hex: 0xE3F1FF)
-        case "brush": return Color(hex: 0xEEE6FF)
-        case "bed": return Color(hex: 0xE6E4FF)
-        default: return Color(hex: 0xDDF5EC)
+        case "sponge", "shower", "towel": return Theme.skyWash
+        case "brush": return Theme.lilacWash
+        case "bed": return Theme.oat
+        default: return Theme.mintWash
         }
     }
 
@@ -417,7 +417,7 @@ struct PetCornerView: View {
                     .font(.system(size: 28, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 62, height: 62)
-                    .background(Circle().fill(Color(hex: 0x9B79E0)))
+                    .background(Circle().fill(Theme.lilac))
             }
             .buttonStyle(Squish())
         }
@@ -558,7 +558,7 @@ struct PetCornerView: View {
     private var salon: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 14) {
-                salonHeader("drop.fill", Color(hex: 0xFF8FB8))
+                salonHeader("drop.fill", Theme.peach)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5), spacing: 10) {
                     salonButton(selected: pet.dye == nil, action: { pamper { $0.dye = nil } }) {
                         Image(systemName: "xmark").font(.system(size: 24, weight: .heavy)).foregroundStyle(Theme.pink.opacity(0.7))
@@ -567,7 +567,7 @@ struct PetCornerView: View {
                         salonButton(selected: pet.dye == i, action: { pamper { $0.dye = i } }) { DyeBottle(index: i) }
                     }
                 }
-                salonHeader("hand.raised.fingers.spread.fill", Color(hex: 0xF45C9A))
+                salonHeader("hand.raised.fingers.spread.fill", Theme.pink)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 5), spacing: 10) {
                     salonButton(selected: pet.nails == nil, action: { pamper { $0.nails = nil } }) {
                         Image(systemName: "xmark").font(.system(size: 24, weight: .heavy)).foregroundStyle(Theme.pink.opacity(0.7))
@@ -578,19 +578,19 @@ struct PetCornerView: View {
                         }
                     }
                 }
-                salonHeader("sparkles", Color(hex: 0x9B79E0))
+                salonHeader("sparkles", Theme.lilac)
                 HStack(spacing: 10) {
                     salonButton(selected: pet.glitter, action: { pamper { $0.glitter.toggle() } }) {
-                        Image(systemName: "sparkles").font(.system(size: 34, weight: .bold)).foregroundStyle(Color(hex: 0xF2B83E))
+                        Image(systemName: "sparkles").font(.system(size: 34, weight: .bold)).foregroundStyle(Theme.lemonShade)
                     }
                     salonButton(selected: pet.cheek == nil, action: { pamper { $0.cheek = nil } }) {
                         Image(systemName: "face.smiling").font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.pink.opacity(0.7))
                     }
                     salonButton(selected: pet.cheek == "heart", action: { pamper { $0.cheek = "heart" } }) {
-                        Image(systemName: "heart.fill").font(.system(size: 30, weight: .bold)).foregroundStyle(Color(hex: 0xFF6F96))
+                        Image(systemName: "heart.fill").font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.pink)
                     }
                     salonButton(selected: pet.cheek == "star", action: { pamper { $0.cheek = "star" } }) {
-                        Image(systemName: "star.fill").font(.system(size: 30, weight: .bold)).foregroundStyle(Color(hex: 0xF2B83E))
+                        Image(systemName: "star.fill").font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.lemonShade)
                     }
                 }
             }
@@ -620,8 +620,8 @@ struct PetCornerView: View {
         Button(action: action) {
             content()
                 .frame(width: 62, height: 62)
-                .background(Circle().fill(selected ? Theme.blush : Color(hex: 0xFFF7FA)))
-                .overlay(Circle().stroke(selected ? Theme.pink : Color(hex: 0xF5DDE8), lineWidth: selected ? 5 : 3))
+                .background(Circle().fill(selected ? Theme.oat : Theme.cream))
+                .overlay(Circle().stroke(selected ? Theme.pink : Theme.blush, lineWidth: selected ? 5 : 3))
         }
         .buttonStyle(Squish())
     }
@@ -642,17 +642,17 @@ struct PetCornerView: View {
                             .padding(4)
                             .frame(height: 104)
                             .frame(maxWidth: .infinity)
-                            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(p == kind ? Theme.blush : Color(hex: 0xFFF7FA)))
+                            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(p == kind ? Theme.oat : Theme.cream))
                             .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .stroke(p == kind ? Theme.pink : Color(hex: 0xF5DDE8), lineWidth: p == kind ? 6 : 3))
+                                .stroke(p == kind ? Theme.pink : Theme.blush, lineWidth: p == kind ? 6 : 3))
                             .overlay(alignment: .topTrailing) {
                                 if look.pet?.kind == p {
                                     Image(systemName: "pawprint.circle.fill")
                                         .font(.system(size: 18, weight: .bold))
                                         .foregroundStyle(.white)
                                         .padding(5)
-                                        .background(Circle().fill(Color(hex: 0x6CCB8B)))
-                                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                                        .background(Circle().fill(Theme.eucalyptusShade))
+                                        .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
                                         .offset(x: 4, y: -4)
                                 }
                             }
@@ -675,8 +675,8 @@ private struct DyeBottle: View {
             StorybookArt.fillAndStroke(
                 ctx,
                 cap,
-                fill: StorybookArt.color(0xEFE8FA),
-                stroke: StorybookArt.outline(for: 0xC9B6FF),
+                fill: Theme.oat,
+                stroke: StorybookArt.outline(for: 0x8E9ED6),
                 width: 2.2
             )
             StorybookArt.highlight(ctx, in: CGRect(x: w * 0.4, y: h * 0.13, width: w * 0.07, height: h * 0.12), opacity: 0.75)
@@ -700,7 +700,7 @@ private struct DyeBottle: View {
             if let rgb = PetPainter.dyes[safe: index] {
                 outline = Shades.outline(rgb).color
             } else {
-                outline = StorybookArt.outline(for: 0xFF8FB8)
+                outline = StorybookArt.outline(for: 0xE2857E)
             }
             ctx.stroke(body, with: .color(outline), style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
             StorybookArt.highlight(ctx, in: CGRect(x: w * 0.27, y: h * 0.39, width: w * 0.12, height: h * 0.26), opacity: 0.62)
@@ -718,8 +718,8 @@ private struct PolishBottle: View {
             StorybookArt.fillAndStroke(
                 ctx,
                 cap,
-                fill: StorybookArt.color(0x6C4D80),
-                stroke: StorybookArt.outline(for: 0x5B3A68),
+                fill: Theme.cocoa,
+                stroke: Theme.ink,
                 width: 2.2
             )
             StorybookArt.highlight(ctx, in: CGRect(x: w * 0.42, y: h * 0.13, width: w * 0.055, height: h * 0.22), opacity: 0.42)

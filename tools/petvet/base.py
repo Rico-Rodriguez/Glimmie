@@ -4,7 +4,7 @@ one shade and one light per color."""
 import math
 from geom import f, ellipse, circle, smooth_closed, smooth_open, sym, poly, heart, star, rrect, xform
 
-INK = (0x4A / 255, 0x2C / 255, 0x40 / 255)
+INK = (0x2E / 255, 0x40 / 255, 0x57 / 255)
 
 
 def hx(h):
@@ -24,10 +24,10 @@ def _mul(a, k):
     return tuple(a[i] * k[i] for i in range(3))
 
 
-def shade(h):   return to_hex(_mul(hx(h), (0.86, 0.78, 0.90)))
-def light(h):   return to_hex(_mix(hx(h), (1, 1, 1), 0.55))
-def deep(h):    return to_hex(_mul(hx(h), (0.62, 0.52, 0.68)))
-def outline(h): return to_hex(_mix(_mul(hx(h), (0.56, 0.42, 0.56)), INK, 0.35))
+def shade(h):   return to_hex(_mul(hx(h), (0.91, 0.86, 0.80)))
+def light(h):   return to_hex(_mix(hx(h), (1, 0.99, 0.96), 0.48))
+def deep(h):    return to_hex(_mul(hx(h), (0.72, 0.65, 0.59)))
+def outline(h): return to_hex(_mix(_mul(hx(h), (0.66, 0.60, 0.54)), INK, 0.24))
 def mixh(a, b, t): return to_hex(_mix(hx(a), hx(b), t))
 
 
@@ -37,7 +37,7 @@ def S(d, fill=None, stroke=None, w=None, o=None):
     if fill: s['f'] = fill
     if stroke:
         s['s'] = stroke
-        s['w'] = 5 if w is None else w
+        s['w'] = 3.2 if w is None else w
     if o is not None and o < 1: s['o'] = o
     return s
 

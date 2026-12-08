@@ -748,7 +748,7 @@ final class BeautyWorld {
             case .spark:
                 c.opacity = fade
                 let s = CloseHand.star(b.size * CGFloat(0.6 + 0.4 * fade)).applying(CGAffineTransform(translationX: b.p.x, y: b.p.y))
-                c.fill(s, with: .color(Color(hex: 0xFFE27A)))
+                c.fill(s, with: .color(Theme.lemon))
             case .gem:
                 c.opacity = min(1, fade * 3)
                 CloseHand.drawGem(b.gem, color: b.color, at: b.p, size: b.size, turn: b.age * 200, t: now, in: c)
@@ -795,7 +795,7 @@ enum BeautyTools {
             handle.addQuadCurve(to: CGPoint(x: tip.x + 6, y: tip.y + 36 + hLen), control: CGPoint(x: tip.x, y: tip.y + 44 + hLen))
             handle.addQuadCurve(to: CGPoint(x: tip.x + 8, y: tip.y + 38), control: CGPoint(x: tip.x + 9, y: tip.y + 36 + hLen * 0.5))
             handle.closeSubpath()
-            StorybookArt.fillAndStroke(g, handle, fill: StorybookArt.color(0xFF7FB3), stroke: StorybookArt.outline(for: 0xF45C9A), width: 2.6)
+            StorybookArt.fillAndStroke(g, handle, fill: Theme.pink, stroke: Theme.pinkShade, width: 2.6)
             StorybookArt.highlight(g, in: CGRect(x: tip.x - 4.5, y: tip.y + 44, width: 3.5, height: max(18, hLen * 0.6)), opacity: 0.45)
 
             let ferrule = rr(CGRect(x: tip.x - 11.5, y: tip.y + 19, width: 23, height: 22), 6)
@@ -861,7 +861,7 @@ enum BeautyTools {
             let shake = CGFloat(sin(t * 30)) * 3
             let jarRect = CGRect(x: tip.x - 24 + shake, y: tip.y + 10, width: 48, height: 58)
             let jar = rr(jarRect, 14)
-            StorybookArt.fillAndStroke(g, jar, fill: StorybookArt.color(0xFFFDFB, alpha: 0.92), stroke: StorybookArt.outline(for: 0xC9B6FF), width: 2.8)
+            StorybookArt.fillAndStroke(g, jar, fill: StorybookArt.color(0xFDF8EE, alpha: 0.92), stroke: StorybookArt.outline(for: 0x8E9ED6), width: 2.8)
             var inner = g
             inner.clip(to: rr(jarRect.insetBy(dx: 4, dy: 4), 10))
             inner.fill(Path(jarRect.insetBy(dx: 4, dy: 4)), with: .color(c.color.opacity(0.9)))
@@ -897,16 +897,16 @@ enum BeautyTools {
             g.fill(
                 cap,
                 with: .linearGradient(
-                    Gradient(colors: [Color(hex: 0x7A5A8E), Color(hex: 0x5B3A68)]),
+                    Gradient(colors: [Theme.cocoa, Theme.ink]),
                     startPoint: CGPoint(x: capRect.minX, y: 0),
                     endPoint: CGPoint(x: capRect.maxX, y: 0)
                 )
             )
-            g.stroke(cap, with: .color(StorybookArt.outline(for: 0x5B3A68)), lineWidth: 2.6)
+            g.stroke(cap, with: .color(Theme.ink), lineWidth: 2.6)
             StorybookArt.highlight(g, in: CGRect(x: capRect.minX + 5, y: capRect.minY + 7, width: 5, height: max(14, capRect.height - 16)), opacity: 0.38)
 
             let stem = rr(CGRect(x: tip.x - 2.6, y: tip.y + 21, width: 5.2, height: 24), 2.5)
-            StorybookArt.fillAndStroke(g, stem, fill: StorybookArt.color(0xC9C0D8), stroke: StorybookArt.outline(for: 0x9C92B0), width: 1.6)
+            StorybookArt.fillAndStroke(g, stem, fill: Theme.oat, stroke: Theme.cocoa, width: 1.6)
 
             var bristles = Path()
             bristles.move(to: CGPoint(x: tip.x - 8.5, y: tip.y + 24))
@@ -917,7 +917,7 @@ enum BeautyTools {
             if load > 0.02 {
                 var wetB = g
                 wetB.opacity = 0.4 + 0.6 * load
-                StorybookArt.fillAndStroke(wetB, bristles, fill: glitter ? Color(hex: 0xF4E9FF) : c.color, stroke: glitter ? StorybookArt.outline(for: 0xC9B6FF) : cOut, width: 2.2)
+                StorybookArt.fillAndStroke(wetB, bristles, fill: glitter ? Theme.lilacWash : c.color, stroke: glitter ? Theme.lilacShade : cOut, width: 2.2)
                 if glitter {
                     for k in 0..<5 {
                         BeautyPainter.fleck(at: CGPoint(x: tip.x - 4 + CGFloat(k * 2), y: tip.y + 4 + CGFloat((k * 7) % 16)), index: k + 3,
@@ -1179,12 +1179,12 @@ struct BeautyStudio: View {
                 modeButton(.makeup, symbol: "paintbrush.pointed.fill", label: "Makeup Studio")
                 modeButton(.nails, symbol: "hand.raised.fill", label: "Nail Salon")
                 Spacer(minLength: 4)
-                RoundButton(symbol: "arrow.uturn.backward", tint: Color(hex: 0x9B79E0), size: 54) {
+                RoundButton(symbol: "arrow.uturn.backward", tint: Theme.lilac, size: 54) {
                     world.undo(); tick += 1
                 }
                 .opacity(world.canUndo ? 1 : 0.4)
                 .accessibilityLabel("Undo")
-                RoundButton(symbol: "checkmark", tint: Color(hex: 0x6CCB8B), size: 54) {
+                RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: 54) {
                     Sound.shared.play(.fanfare, volume: 0.7)
                     done(world.finished())
                 }
@@ -1389,12 +1389,12 @@ struct BeautyStudio: View {
         Canvas { ctx, size in
             let w = size.width, h = size.height
             let c = BeautyColors.rgb(hex == "glitter" ? "#F4E9FF" : hex)
-            let outline = hex == "glitter" ? StorybookArt.outline(for: 0xC9B6FF) : Shades.outline(c).color
+            let outline = hex == "glitter" ? Theme.lilacShade : Shades.outline(c).color
             switch world.tool {
             case .polish:
                 let capRect = CGRect(x: w * 0.37, y: h * 0.06, width: w * 0.26, height: h * 0.34)
                 let cap = Path(roundedRect: capRect, cornerRadius: 6)
-                StorybookArt.fillAndStroke(ctx, cap, fill: StorybookArt.color(0x6B4B7E), stroke: StorybookArt.outline(for: 0x5B3A68), width: 2.2)
+                StorybookArt.fillAndStroke(ctx, cap, fill: Theme.cocoa, stroke: Theme.ink, width: 2.2)
                 StorybookArt.highlight(ctx, in: CGRect(x: capRect.minX + 3, y: capRect.minY + 4, width: 3.5, height: capRect.height - 9), opacity: 0.4)
 
                 var bottle = Path()
@@ -1425,11 +1425,11 @@ struct BeautyStudio: View {
                 let r = min(w, h) * 0.4
                 let ce = CGPoint(x: w / 2, y: h / 2)
                 let ring = Path(ellipseIn: CGRect(x: ce.x - r - 5, y: ce.y - r - 5, width: r * 2 + 10, height: r * 2 + 10))
-                StorybookArt.fillAndStroke(ctx, ring, fill: StorybookArt.color(0xF6EDF8), stroke: Theme.blush, width: 2)
+                StorybookArt.fillAndStroke(ctx, ring, fill: Theme.oat, stroke: Theme.blush, width: 2)
                 let pan = Path(ellipseIn: CGRect(x: ce.x - r, y: ce.y - r, width: r * 2, height: r * 2))
                 if hex == "rainbow" {
                     ctx.fill(pan, with: .conicGradient(Gradient(colors: (0..<7).map { BeautyColors.rgb("rainbow", $0).color }), center: ce))
-                    ctx.stroke(pan, with: .color(StorybookArt.outline(for: 0xFF8FB8)), lineWidth: 2)
+                    ctx.stroke(pan, with: .color(Theme.pinkShade), lineWidth: 2)
                 } else {
                     StorybookArt.fillAndStroke(ctx, pan, fill: c.color, stroke: outline, width: 2)
                 }

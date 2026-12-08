@@ -1,5 +1,4 @@
 """Preview renderer: builds an SVG from items exactly as the app draws them, rasterizes with cairosvg."""
-import cairosvg
 from colors import hx, to_hex, role, light, CLOTH, SKIN, HAIR, EYES
 from patterns import pattern_svg
 
@@ -52,4 +51,5 @@ def doll_svg(items, size=(600, 900), bg=None):
             f'<defs>{"".join(defs)}</defs>{bgsvg}{"".join(body)}</svg>')
 
 def png(svg, path, scale=1):
+    import cairosvg
     cairosvg.svg2png(bytestring=svg.encode(), write_to=path, scale=scale)

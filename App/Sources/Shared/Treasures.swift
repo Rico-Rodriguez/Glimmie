@@ -99,9 +99,9 @@ enum TreasureArt {
     static let sky = Theme.sky
     static let lilac = Theme.lilac
     static let peach = Theme.peach
-    static let line = StorybookArt.outline(for: 0xC9B6FF)
-    static let gold = Color(hex: 0xFFCF4A)
-    static let goldLine = StorybookArt.outline(for: 0xFFCF4A)
+    static let line = StorybookArt.outline(for: 0x8E9ED6)
+    static let gold = Theme.lemon
+    static let goldLine = StorybookArt.outline(for: 0xD9AE3B)
 
     static func oval(_ cx: CGFloat, _ cy: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> Path {
         Path(ellipseIn: CGRect(x: cx - rx, y: cy - ry, width: rx * 2, height: ry * 2))
@@ -244,7 +244,7 @@ enum TreasureArt {
             p.addCurve(to: CGPoint(x: 6, y: -73), control1: CGPoint(x: 8, y: -21), control2: CGPoint(x: -30, y: -53))
             p.closeSubpath()
         }
-        g.stroke(band, with: .color(StorybookArt.outline(for: 0xC9B6FF)), style: StrokeStyle(lineWidth: 14, lineCap: .round))
+        g.stroke(band, with: .color(StorybookArt.outline(for: 0x8E9ED6)), style: StrokeStyle(lineWidth: 14, lineCap: .round))
         g.stroke(band, with: .color(lilac), style: StrokeStyle(lineWidth: 9, lineCap: .round))
         blob(g, moon, lemon, goldLine)
     }
@@ -279,7 +279,7 @@ enum TreasureArt {
                 g.stroke(ridge, with: .color(aquaLine.opacity(0.45)), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
             }
             for px in [-37.0, 37.0] as [CGFloat] {
-                blob(g, oval(px, -17, 5, 5), Color(hex: 0xFFF2F8), Color(hex: 0xD998B8), 1.8)
+                blob(g, oval(px, -17, 5, 5), Theme.cream, Color(hex: 0xD4829C), 1.8)
                 g.fill(oval(px - 1.5, -18.5, 1.8, 1.4), with: .color(.white))
             }
         } else {
@@ -422,10 +422,10 @@ enum TreasureArt {
                 aquaBubble(g, cx: bx, cy: by, r: br)
             }
         } else {
-            crystal(-20, 20, 42, -18, lilac, StorybookArt.outline(for: 0xC9B6FF))
-            crystal(22, 18, 38, 20, sky, StorybookArt.outline(for: 0x9CCBFF))
-            crystal(0, 24, 66, 0, pink, StorybookArt.outline(for: 0xFF8FB8))
-            blob(g, oval(0, -3, 34, 7), Color(hex: 0xBDB1D6), StorybookArt.outline(for: 0xBDB1D6), 2.5)
+            crystal(-20, 20, 42, -18, lilac, StorybookArt.outline(for: 0x8E9ED6))
+            crystal(22, 18, 38, 20, sky, StorybookArt.outline(for: 0x74B3E0))
+            crystal(0, 24, 66, 0, pink, StorybookArt.outline(for: 0xE2857E))
+            blob(g, oval(0, -3, 34, 7), Color(hex: 0xB8B5C8), StorybookArt.outline(for: 0x8E9ED6), 2.5)
         }
         for (x, y, r) in [(-30.0, -52.0, 5.0), (30.0, -58.0, 4.0), (6.0, -74.0, 4.5)] as [(CGFloat, CGFloat, CGFloat)] {
             let s = Twinkle().path(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
@@ -441,11 +441,11 @@ enum TreasureArt {
     static func rainbowCoral(_ g: GraphicsContext, sway: CGFloat) {
         let branches: [(CGFloat, CGFloat, CGFloat, Color, Color)] = [
             // angle (deg from straight up), length, start x, color, outline
-            (-58, 58, -10, pink, StorybookArt.outline(for: 0xFF8FB8)),
-            (-28, 80, -5, peach, StorybookArt.outline(for: 0xFFC09F)),
-            (0, 96, 0, lemon, StorybookArt.outline(for: 0xFFE38A)),
-            (28, 82, 5, mint, StorybookArt.outline(for: 0x9FE3CF)),
-            (56, 60, 10, sky, StorybookArt.outline(for: 0x9CCBFF)),
+            (-58, 58, -10, pink, StorybookArt.outline(for: 0xE2857E)),
+            (-28, 80, -5, peach, StorybookArt.outline(for: 0xD78F71)),
+            (0, 96, 0, lemon, StorybookArt.outline(for: 0xD9AE3B)),
+            (28, 82, 5, mint, StorybookArt.outline(for: 0x66A395)),
+            (56, 60, 10, sky, StorybookArt.outline(for: 0x4E8EC0)),
         ]
         for (i, b) in branches.enumerated() {
             let a = (b.0 + sway * 12 * (CGFloat(i % 2) * 0.6 + 0.7)) * .pi / 180

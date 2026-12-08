@@ -18,7 +18,7 @@ enum SalonGame {
     static let entry = GameEntry(
         id: id,
         title: "Salon",
-        tint: Color(hex: 0xE6AEF8),
+        tint: Color(hex: 0xD4829C),
         icon: { AnyView(SalonTileIcon()) },
         play: { exit in AnyView(SalonView(exit: exit)) },
         stickers: SalonFind.stickers
@@ -287,7 +287,7 @@ struct SalonView: View {
                             HStack(spacing: 12) {
                                 RoundButton(
                                     symbol: "arrow.uturn.backward",
-                                    tint: Color(hex: 0x67B7FF),
+                                    tint: Theme.sky,
                                     size: GameChromeLayout.buttonSize
                                 ) {
                                     _ = world.undo()
@@ -304,7 +304,7 @@ struct SalonView: View {
 
                                 RoundButton(
                                     symbol: "person.crop.circle.badge.plus",
-                                    tint: Color(hex: 0x9B79E0),
+                                    tint: Theme.lilac,
                                     size: GameChromeLayout.buttonSize
                                 ) {
                                     switchToNewClient()
@@ -323,7 +323,7 @@ struct SalonView: View {
                                 ZStack(alignment: .topTrailing) {
                                     RoundButton(
                                         symbol: "photo.on.rectangle.angled",
-                                        tint: Color(hex: 0x46B7B0),
+                                        tint: Theme.mintShade,
                                         size: GameChromeLayout.buttonSize
                                     ) {
                                         Sound.shared.play(.pop)
@@ -540,7 +540,7 @@ struct SalonView: View {
     private var turnButtons: some View {
         let y = SalonView.turnButtonY(floorDesign: world.floorDesign)
         return ZStack {
-            RoundButton(symbol: "arrow.counterclockwise", tint: Color(hex: 0x9B79E0), size: 74) {
+            RoundButton(symbol: "arrow.counterclockwise", tint: Theme.lilac, size: 74) {
                 Sound.shared.tap()
                 world.turn(-1)
                 syncUI()
@@ -556,7 +556,7 @@ struct SalonView: View {
                 .accessibilityLabel("Face Front")
                 .transition(.scale.combined(with: .opacity))
             }
-            RoundButton(symbol: "arrow.clockwise", tint: Color(hex: 0x9B79E0), size: 74) {
+            RoundButton(symbol: "arrow.clockwise", tint: Theme.lilac, size: 74) {
                 Sound.shared.tap()
                 world.turn(1)
                 syncUI()
@@ -723,13 +723,13 @@ struct SalonView: View {
             VStack(spacing: 12) {
                 // Direct 1-tap Updo buttons (Ponytail, Braid, Bun) in addition to scrunchie tap-cycle
                 HStack(spacing: 8) {
-                    styleChoiceButton(.pony, tint: Color(hex: 0xFF8DB5)) {
+                    styleChoiceButton(.pony, tint: Theme.pink) {
                         SalonStyleIcon(style: .pony)
                     }
-                    styleChoiceButton(.braid, tint: Color(hex: 0xA88BFF)) {
+                    styleChoiceButton(.braid, tint: Theme.lilac) {
                         SalonStyleIcon(style: .braid)
                     }
-                    styleChoiceButton(.bun, tint: Color(hex: 0x67C7C0)) {
+                    styleChoiceButton(.bun, tint: Theme.mintShade) {
                         SalonStyleIcon(style: .bun)
                     }
                 }
@@ -1087,7 +1087,7 @@ private struct SalonPhotoWall: View {
         let view = SalonPortraitView(visit: visit)
             .frame(width: 900, height: 1050)
             .background(
-                LinearGradient(colors: [Color(hex: 0xFFF1F8), Color(hex: 0xEDE4FF)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [Theme.cream, Theme.oat], startPoint: .top, endPoint: .bottom)
             )
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
@@ -1132,9 +1132,9 @@ private struct SalonPhotoWall: View {
                                             SalonPortraitView(visit: v)
                                                 .frame(width: 150, height: 175)
                                                 .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                                    .fill(LinearGradient(colors: [Color(hex: 0xFFF1F8), Color(hex: 0xEDE4FF)], startPoint: .top, endPoint: .bottom)))
+                                                    .fill(LinearGradient(colors: [Theme.cream, Theme.oat], startPoint: .top, endPoint: .bottom)))
                                                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                                                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(.white, lineWidth: 6))
+                                                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Theme.cream, lineWidth: 6))
                                                 .shadow(color: Theme.ink.opacity(0.2), radius: 6, y: 4)
                                         }
                                         .buttonStyle(Squish())
@@ -1147,8 +1147,8 @@ private struct SalonPhotoWall: View {
                                                 .font(.system(size: 15, weight: .bold))
                                                 .foregroundStyle(.white)
                                                 .frame(width: 40, height: 40)
-                                                .background(Circle().fill(savedToPhotos.contains(v.id) ? Color(hex: 0x4CC36A) : Color(hex: 0x46B7B0)))
-                                                .overlay(Circle().stroke(.white, lineWidth: 2.5))
+                                                .background(Circle().fill(savedToPhotos.contains(v.id) ? Theme.eucalyptusShade : Theme.mintShade))
+                                                .overlay(Circle().stroke(Theme.cream, lineWidth: 2.5))
                                                 .shadow(color: Theme.ink.opacity(0.22), radius: 3, y: 2)
                                         }
                                         .buttonStyle(Squish())
@@ -1157,7 +1157,7 @@ private struct SalonPhotoWall: View {
 
                                         ProtectedResetButton(
                                             symbol: "trash.fill",
-                                            tint: Color(hex: 0xF06A8E),
+                                            tint: Theme.pink,
                                             size: 40,
                                             requiresConfirm: true,
                                             accessibilityLabel: "Delete Photo"

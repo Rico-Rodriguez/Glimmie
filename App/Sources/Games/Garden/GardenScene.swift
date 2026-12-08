@@ -91,7 +91,7 @@ enum GardenPainter {
                 backTop: GRGB(0x9ED976), backBot: GRGB(0x7EC55E),
                 frontTop: GRGB(0x82CC5E), frontBot: GRGB(0x63B148),
                 treeCrown: GRGB(0x74C464), oakCrown: GRGB(0x66BA58),
-                blossomAccent: GRGB(0xFFB3D2), frost: false
+                blossomAccent: GRGB(0xF6C6C1), frost: false
             )
         case .summer:
             return SeasonColors(
@@ -174,7 +174,7 @@ enum GardenPainter {
                 rays.addLine(to: CGPoint(x: c.x + cos(a + 0.07) * 50, y: c.y + sin(a + 0.07) * 50))
                 rays.closeSubpath()
             }
-            g.fill(rays, with: .color(Color(hex: 0xFFE27A, alpha: 0.48 * sunA)))
+            g.fill(rays, with: .color(Color(hex: 0xF4CF65, alpha: 0.48 * sunA)))
             let disk = Path(ellipseIn: CGRect(x: c.x - 40, y: c.y - 40, width: 80, height: 80))
             g.fill(disk, with: .radialGradient(Gradient(colors: [Color(hex: 0xFFFBD6, alpha: sunA), Color(hex: 0xFFC93C, alpha: sunA)]),
                                                center: CGPoint(x: c.x - 10, y: c.y - 12), startRadius: 0, endRadius: 48))
@@ -381,12 +381,12 @@ enum GardenPainter {
                 post.addLine(to: CGPoint(x: px, y: -108))
                 tg.stroke(post, with: .color(StorybookArt.outline(for: 0xE6D2BC)), lineWidth: 2.4)
             }
-            // Tiny pink teapot on tea balcony
+            // Tiny terracotta-peach teapot on tea balcony
             let pot = Path(ellipseIn: CGRect(x: -82, y: -119, width: 11, height: 9))
-            StorybookArt.shape(tg, pot, hex: 0xFF9AC8, width: 1.4)
+            StorybookArt.shape(tg, pot, hex: 0xE2857E, width: 1.4)
 
             // Pastel rainbow curving slide swooping off the right side
-            let slideCols: [UInt32] = [0xFF8FB8, 0xFFE07A, 0x8CE3B8, 0x8EC8FF]
+            let slideCols: [UInt32] = [0xE2857E, 0xF4CF65, 0x8EC7BA, 0x74B3E0]
             for (k, hex) in slideCols.enumerated() {
                 let off = CGFloat(k) * 3.8
                 var sp = Path()
@@ -439,10 +439,10 @@ enum GardenPainter {
                 tg.fill(bunnyHead, with: .color(GRGB(0xC9A27E).color))
                 for ex in [-4.5, 2.5] as [CGFloat] {
                     tg.fill(Path(ellipseIn: CGRect(x: ex, y: -150, width: 4, height: 11)), with: .color(GRGB(0xC9A27E).color))
-                    tg.fill(Path(ellipseIn: CGRect(x: ex + 1, y: -148, width: 2, height: 7)), with: .color(GRGB(0xFFB3C7).color))
+                    tg.fill(Path(ellipseIn: CGRect(x: ex + 1, y: -148, width: 2, height: 7)), with: .color(GRGB(0xF6C6C1).color))
                 }
-                tg.fill(Path(ellipseIn: CGRect(x: -3.5, y: -136, width: 2.2, height: 2.4)), with: .color(Color(hex: 0x3A2630)))
-                tg.fill(Path(ellipseIn: CGRect(x: 2, y: -136, width: 2.2, height: 2.4)), with: .color(Color(hex: 0x3A2630)))
+                tg.fill(Path(ellipseIn: CGRect(x: -3.5, y: -136, width: 2.2, height: 2.4)), with: .color(Color(hex: 0x2E4057)))
+                tg.fill(Path(ellipseIn: CGRect(x: 2, y: -136, width: 2.2, height: 2.4)), with: .color(Color(hex: 0x2E4057)))
                 // Tiny waving paw
                 var paw = Path()
                 paw.move(to: CGPoint(x: 6, y: -131))
@@ -469,7 +469,7 @@ enum GardenPainter {
         if stage >= 3 {
             let box = Path(roundedRect: CGRect(x: -20, y: -121, width: 40, height: 9), cornerRadius: 3)
             StorybookArt.shape(tg, box, hex: 0x8CE0B0, width: 1.8)
-            let blooms: [(CGFloat, UInt32)] = [(-13, 0xFF7CB4), (-4, 0xFFE066), (5, 0xC9A8FF), (13, 0xFF9AC8)]
+            let blooms: [(CGFloat, UInt32)] = [(-13, 0xE2857E), (-4, 0xF4CF65), (5, 0x8E9ED6), (13, 0xF3B397)]
             for (bx, hex) in blooms {
                 tg.fill(Path(ellipseIn: CGRect(x: bx - 4.5, y: -128, width: 9, height: 9)), with: .color(Color(hex: hex)))
                 tg.fill(Path(ellipseIn: CGRect(x: bx - 1.8, y: -125.3, width: 3.6, height: 3.6)), with: .color(.white))
@@ -479,8 +479,8 @@ enum GardenPainter {
             var rope = Path()
             rope.move(to: CGPoint(x: -74 + sway * 0.5, y: -158))
             rope.addQuadCurve(to: CGPoint(x: 74 + sway * 0.5, y: -158), control: CGPoint(x: 0, y: -138))
-            tg.stroke(rope, with: .color(Color(hex: 0xFFF4E6)), lineWidth: 1.8)
-            let flags: [UInt32] = [0xFF8FB8, 0xFFE37A, 0x8CE3B8, 0x8EC8FF, 0xC9B6FF, 0xFFAE80, 0xFF8FB8]
+            tg.stroke(rope, with: .color(Color(hex: 0xFDF8EE)), lineWidth: 1.8)
+            let flags: [UInt32] = [0xE2857E, 0xF4CF65, 0x8EC7BA, 0x74B3E0, 0x8E9ED6, 0xF2A45A, 0xE2857E]
             for (k, hex) in flags.enumerated() {
                 let u = CGFloat(k + 1) / CGFloat(flags.count + 1)
                 let pt = GardenPlants.quad(CGPoint(x: -74 + sway * 0.5, y: -158), CGPoint(x: 0, y: -138), CGPoint(x: 74 + sway * 0.5, y: -158), u)
@@ -496,7 +496,7 @@ enum GardenPainter {
         // Stage 4+: Glowing pastel fairy lanterns & swaying wind chimes
         if stage >= 4 {
             let lanterns: [(CGFloat, CGFloat, UInt32)] = [
-                (-66, -138, 0xFFE38A), (0, -172, 0xFFB3D2), (66, -138, 0x9FF0D8)
+                (-66, -138, 0xF4CF65), (0, -172, 0xF3B397), (66, -138, 0x8EC7BA)
             ]
             for (k, l) in lanterns.enumerated() {
                 let lx = l.0 + sway * 0.6 + sin(t * 2.2 + CGFloat(k)) * 1.8

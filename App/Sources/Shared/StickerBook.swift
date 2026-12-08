@@ -223,17 +223,16 @@ struct StickerArt: View {
                 .shadow(color: .white, radius: 0, x: -2.5, y: 0)
                 .shadow(color: .white, radius: 0, x: 0, y: 2.5)
                 .shadow(color: .white, radius: 0, x: 0, y: -2.5)
-                .shadow(color: Theme.ink.opacity(0.25), radius: 3, y: 2)
+                .paperLedge(depth: 2.5)
         } else {
-            let accent = tint ?? Theme.ink
+            let accent = tint ?? Theme.timberShade
             art
-                .saturation(0.18)
-                .brightness(0.14)
-                .opacity(0.46)
+                .saturation(0.14)
+                .brightness(0.12)
+                .opacity(0.42)
                 .overlay {
-                    accent.opacity(0.22).mask { art }
+                    accent.opacity(0.24).mask { art }
                 }
-                .shadow(color: accent.opacity(0.24), radius: 4, y: 1)
         }
     }
 }
@@ -273,20 +272,19 @@ struct StickerBookButton: View {
                     Circle().fill(Theme.lilac)
                     Image(systemName: "book.closed.fill")
                         .font(.system(size: size * 0.42, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.cream)
                     if fresh {
                         Image(systemName: "sparkle")
                             .font(.system(size: size * 0.3, weight: .heavy))
                             .foregroundStyle(Theme.lemon)
-                            .shadow(color: Theme.ink.opacity(0.3), radius: 1)
                             .rotationEffect(.radians(t * 1.5))
                             .scaleEffect(CGFloat(0.8 + 0.25 * sin(t * 5)))
                             .offset(x: size * 0.36, y: -size * 0.36)
                     }
                 }
                 .frame(width: size, height: size)
-                .overlay(Circle().stroke(.white, lineWidth: 5))
-                .shadow(color: Theme.ink.opacity(0.25), radius: 6, y: 4)
+                .overlay(Circle().stroke(Theme.cream, lineWidth: 4.5))
+                .paperLedge(Theme.lilacShade, depth: 4)
                 .scaleEffect(1 + bump)
             }
         }
@@ -402,18 +400,18 @@ private struct StorybookCrown: View {
             crown.addQuadCurve(to: CGPoint(x: w * 0.14, y: h * 0.82), control: CGPoint(x: w * 0.50, y: h * 0.92))
             crown.closeSubpath()
 
-            let gold = Gradient(colors: [Color(hex: 0xFFF3A8), Color(hex: 0xFFD452), Color(hex: 0xF5B324)])
+            let gold = Gradient(colors: [Theme.lemonWash, Theme.lemon, Theme.lemonShade])
             ctx.fill(crown, with: .linearGradient(gold, startPoint: CGPoint(x: w * 0.5, y: h * 0.14), endPoint: CGPoint(x: w * 0.5, y: h * 0.88)))
             let strokeWidth = max(1.5, min(w, h) * 0.065)
-            ctx.stroke(crown, with: .color(Color(hex: 0xC98814)),
+            ctx.stroke(crown, with: .color(Theme.timberShade),
                        style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round, lineJoin: .round))
 
             // Peak pearls
             let tipR = min(w, h) * 0.075
             for pt in [CGPoint(x: w * 0.08, y: h * 0.30), CGPoint(x: w * 0.50, y: h * 0.14), CGPoint(x: w * 0.92, y: h * 0.30)] {
                 let circle = Path(ellipseIn: CGRect(x: pt.x - tipR, y: pt.y - tipR, width: tipR * 2, height: tipR * 2))
-                ctx.fill(circle, with: .color(Color(hex: 0xFFF6C2)))
-                ctx.stroke(circle, with: .color(Color(hex: 0xC98814)), lineWidth: max(1, strokeWidth * 0.7))
+                ctx.fill(circle, with: .color(Theme.cream))
+                ctx.stroke(circle, with: .color(Theme.timberShade), lineWidth: max(1, strokeWidth * 0.7))
             }
 
             // Three pastel crown jewels along the band
@@ -436,13 +434,13 @@ private struct TabCompleteBadge: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(Color(hex: 0xFFF2B2))
-                .overlay(Circle().stroke(.white, lineWidth: 2))
+                .fill(Theme.lemonWash)
+                .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
             StorybookCrown()
                 .frame(width: 17, height: 15)
         }
         .frame(width: 26, height: 26)
-        .shadow(color: Theme.ink.opacity(0.25), radius: 2, y: 1)
+        .paperLedge(depth: 2)
         .allowsHitTesting(false)
     }
 }
@@ -454,14 +452,13 @@ private struct NewStickerHalo: View {
         ZStack {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .fill(RadialGradient(
-                    colors: [Color(hex: 0xFFF5B8).opacity(pulse ? 0.95 : 0.6), Color(hex: 0xFFE38A).opacity(0)],
+                    colors: [Theme.lemonWash.opacity(pulse ? 0.95 : 0.6), Theme.lemon.opacity(0)],
                     center: .center,
                     startRadius: 10,
                     endRadius: 88
                 ))
             RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .stroke(Color(hex: 0xFFB830), lineWidth: pulse ? 5.5 : 4)
-                .shadow(color: Color(hex: 0xFFCA3A).opacity(pulse ? 0.85 : 0.4), radius: pulse ? 10 : 4)
+                .stroke(Theme.lemonShade, lineWidth: pulse ? 5.5 : 4)
         }
         .allowsHitTesting(false)
         .onAppear {
@@ -478,22 +475,22 @@ private struct NewStickerBadge: View {
 
     var body: some View {
         ZStack {
-            SparkleBurst(colors: [Theme.lemon, Color(hex: 0xFFD45A), .white], count: 8, radius: 66)
+            SparkleBurst(colors: [Theme.lemon, Theme.peach, Theme.cream], count: 8, radius: 66)
                 .id("new-\(key)")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topTrailing) {
             ZStack {
                 Circle()
-                    .fill(Color(hex: 0xFFB830))
-                    .overlay(Circle().stroke(.white, lineWidth: 2.5))
+                    .fill(Theme.lemon)
+                    .overlay(Circle().stroke(Theme.cream, lineWidth: 2.5))
                 Image(systemName: "star.fill")
                     .font(.system(size: 13, weight: .black))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.cream)
             }
             .frame(width: 28, height: 28)
             .scaleEffect(pulse ? 1.14 : 0.94)
-            .shadow(color: Color(hex: 0xC98814).opacity(0.35), radius: 3, y: 1)
+            .paperLedge(Theme.lemonShade, depth: 2)
             .offset(x: 6, y: -6)
         }
         .allowsHitTesting(false)
@@ -561,22 +558,25 @@ struct StickerBookView: View {
             DesignCanvas {
                 HStack(spacing: 0) {
                     tabs
+                    Rectangle()
+                        .fill(Theme.blush)
+                        .frame(width: 2)
                     pageView
                 }
                 .frame(width: 940, height: 680)
                 .background(Theme.cream)
-                .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous))
-                .shadow(color: Theme.ink.opacity(0.35), radius: 20, y: 10)
-                .overlay(RoundedRectangle(cornerRadius: 44, style: .continuous).stroke(.white, lineWidth: 8))
+                .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 36, style: .continuous).stroke(Theme.timber, lineWidth: 8))
+                .paperLedge(Theme.timberShade, depth: 8)
                 .overlay(alignment: .topTrailing) {
                     Button(action: shut) {
                         Image(systemName: "xmark")
                             .font(.system(size: 28, weight: .heavy))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.cream)
                             .frame(width: 66, height: 66)
                             .background(Circle().fill(Theme.pink))
-                            .overlay(Circle().stroke(.white, lineWidth: 5))
-                            .shadow(color: Theme.ink.opacity(0.25), radius: 5, y: 3)
+                            .overlay(Circle().stroke(Theme.cream, lineWidth: 4.5))
+                            .paperLedge(Theme.pinkShade, depth: 4)
                     }
                     .buttonStyle(Squish())
                     .accessibilityLabel("Close")
@@ -652,13 +652,18 @@ struct StickerBookView: View {
                                 withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { page = g.id }
                             } label: {
                                 ZStack {
-                                    RoundedRectangle(cornerRadius: 24, style: .continuous).fill(g.tint.gradient)
-                                    g.icon().padding(8)
+                                    RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.cream)
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 18, style: .continuous).fill(g.tint)
+                                        g.icon().padding(6)
+                                    }
+                                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                    .padding(5)
                                 }
                                 .frame(width: 92, height: 92)
                                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                                 .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                    .stroke(selected ? Theme.pink : .white, lineWidth: selected ? 6 : 4))
+                                    .stroke(selected ? Theme.skyShade : Theme.blush, lineWidth: selected ? 5 : 3))
                                 .overlay(alignment: .topTrailing) {
                                     if unseen {
                                         TabUnseenBadge(active: true)
@@ -672,7 +677,7 @@ struct StickerBookView: View {
                                     }
                                 }
                                 .scaleEffect(selected ? 1.06 : 0.94)
-                                .shadow(color: Theme.ink.opacity(0.2), radius: 5, y: 3)
+                                .paperLedge(selected ? Theme.skyShade : Theme.ledge, depth: 3)
                             }
                             .buttonStyle(Squish())
                             .accessibilityLabel(g.title)
@@ -702,7 +707,12 @@ struct StickerBookView: View {
             }
             .frame(width: 140)
             .frame(maxHeight: .infinity)
-            .background(Theme.blush.opacity(0.6))
+            .background(Theme.oat)
+            .overlay(alignment: .trailing) {
+                LinearGradient(colors: [.clear, Theme.timberShade.opacity(0.16)], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: 18)
+                    .allowsHitTesting(false)
+            }
             .onAppear {
                 proxy.scrollTo(page, anchor: .center)
             }
@@ -755,10 +765,10 @@ struct StickerBookView: View {
         .padding(.vertical, 10)
         .background(
             Capsule()
-                .fill(LinearGradient(colors: [Color(hex: 0xFFF9DC), Color(hex: 0xFFEDAA)], startPoint: .top, endPoint: .bottom))
+                .fill(LinearGradient(colors: [Theme.cream, Theme.lemonWash], startPoint: .top, endPoint: .bottom))
         )
-        .overlay(Capsule().stroke(Color(hex: 0xFFD45A), lineWidth: 4))
-        .shadow(color: Color(hex: 0xE2A726).opacity(0.28), radius: 8, y: 3)
+        .overlay(Capsule().stroke(Theme.lemon, lineWidth: 3.5))
+        .paperLedge(Theme.lemonShade, depth: 4)
     }
 
     @ViewBuilder private var pageView: some View {
@@ -784,20 +794,20 @@ struct StickerBookView: View {
                         } label: {
                             HStack(spacing: 8) {
                                 ZStack {
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(g.tint.gradient)
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(g.tint)
                                     g.icon().padding(4)
                                 }
                                 .frame(width: 42, height: 42)
                                 Image(systemName: "play.fill")
                                     .font(.system(size: 18, weight: .black))
-                                    .foregroundStyle(Theme.pink)
+                                    .foregroundStyle(Theme.eucalyptusShade)
                             }
                             .padding(.leading, 6)
                             .padding(.trailing, 14)
                             .padding(.vertical, 6)
-                            .background(Capsule().fill(.white))
-                            .overlay(Capsule().stroke(Theme.pink.opacity(0.45), lineWidth: 3))
-                            .shadow(color: Theme.ink.opacity(0.15), radius: 4, y: 2)
+                            .background(Capsule().fill(Theme.eucalyptusWash))
+                            .overlay(Capsule().stroke(Theme.eucalyptus, lineWidth: 2.5))
+                            .paperLedge(Theme.ledge, depth: 3)
                         }
                         .buttonStyle(Squish())
                         .accessibilityLabel("Play \(g.title)")
@@ -849,14 +859,13 @@ struct StickerBookView: View {
                         RoundedRectangle(cornerRadius: 26, style: .continuous)
                             .fill(Color.white)
                             .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
-                                .stroke(Theme.lemon, lineWidth: 4))
+                                .stroke(Theme.lemon, lineWidth: 3.5))
+                            .paperLedge(depth: 3)
                     } else {
                         RoundedRectangle(cornerRadius: 26, style: .continuous)
-                            .fill(LinearGradient(colors: [.white.opacity(0.78), game.tint.opacity(0.16)],
-                                                 startPoint: .top, endPoint: .bottom))
+                            .fill(Theme.oat)
                             .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
-                                .stroke(game.tint.opacity(0.45), style: StrokeStyle(lineWidth: 3.5, dash: [10, 8])))
-                            .shadow(color: game.tint.opacity(0.16), radius: 4, y: 2)
+                                .stroke(Theme.timber.opacity(0.55), style: StrokeStyle(lineWidth: 3, dash: [10, 8])))
                     }
                     if isNew {
                         NewStickerHalo()

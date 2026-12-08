@@ -73,8 +73,8 @@ struct PotionBackdropView: View {
                 height: size.height / m.scale + 8
             )
             let n = moonlit ? 1.0 : 0.0
-            let wallTop = RGB(hex: "#DEC9FA").mix(RGB(hex: "#32265E"), n)
-            let wallBot = RGB(hex: "#C5A8EE").mix(RGB(hex: "#231A46"), n)
+            let wallTop = RGB(hex: "#E3E8F8").mix(RGB(hex: "#243447"), n)
+            let wallBot = RGB(hex: "#CDD6F0").mix(RGB(hex: "#1B2838"), n)
 
             g.fill(
                 Path(CGRect(x: v.minX, y: v.minY, width: v.width, height: max(0, PotionGeometry.tableY - v.minY))),
@@ -101,8 +101,8 @@ struct PotionBackdropView: View {
             g.stroke(stones, with: .color(.white.opacity(0.11 - 0.05 * n)), lineWidth: 2.5)
 
             let topRect = CGRect(x: v.minX, y: PotionGeometry.tableY - 4, width: v.width, height: 30)
-            let woodTop = RGB(hex: "#DCA376").mix(RGB(hex: "#8F6044"), n * 0.55)
-            let woodMid = RGB(hex: "#C48A62").mix(RGB(hex: "#734B36"), n * 0.55)
+            let woodTop = RGB(hex: "#C9A47A").mix(RGB(hex: "#6B523B"), n * 0.55)
+            let woodMid = RGB(hex: "#A8825A").mix(RGB(hex: "#523D2B"), n * 0.55)
             g.fill(
                 Path(topRect),
                 with: .linearGradient(
@@ -114,7 +114,7 @@ struct PotionBackdropView: View {
             g.fill(Path(CGRect(x: v.minX, y: PotionGeometry.tableY - 4, width: v.width, height: 3.5)), with: .color(.white.opacity(0.32)))
 
             let apronRect = CGRect(x: v.minX, y: PotionGeometry.tableY + 26, width: v.width, height: max(0, v.maxY - PotionGeometry.tableY - 26))
-            let apronCol = RGB(hex: "#9B6644").mix(RGB(hex: "#583728"), n * 0.6)
+            let apronCol = RGB(hex: "#8A6744").mix(RGB(hex: "#3D2D20"), n * 0.6)
             g.fill(Path(apronRect), with: .color(apronCol.c()))
             var planks = Path()
             var px = (v.minX / 128).rounded(.down) * 128
@@ -462,8 +462,8 @@ enum PotionPainter {
         switch effect {
         case .rainbow:
             let bands: [Color] = [
-                Color(hex: 0xFF8FB8), Color(hex: 0xFFB87A), Color(hex: 0xFFE582),
-                Color(hex: 0x9AE8B0), Color(hex: 0x86D4FF), Color(hex: 0xC6A2FF),
+                Color(hex: 0xE2857E), Color(hex: 0xF2A45A), Color(hex: 0xF4CF65),
+                Color(hex: 0x8CB88E), Color(hex: 0x74B3E0), Color(hex: 0x8E9ED6),
             ]
             for (i, col) in bands.enumerated() {
                 let r = CGFloat(132 - i * 10) + sin(t * 3 + CGFloat(i)) * 2
@@ -478,8 +478,8 @@ enum PotionPainter {
             cloud.addEllipse(in: CGRect(x: feet.x - 106, y: cy - 28, width: 212, height: 64))
             cloud.addEllipse(in: CGRect(x: feet.x - 86, y: cy - 48, width: 88, height: 66))
             cloud.addEllipse(in: CGRect(x: feet.x - 8, y: cy - 52, width: 96, height: 70))
-            g.stroke(cloud, with: .color(Color(hex: 0xC8B4FF)), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
-            g.fill(cloud, with: .color(Color(hex: 0xFAF6FF)))
+            g.stroke(cloud, with: .color(Color(hex: 0x8E9ED6)), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+            g.fill(cloud, with: .color(Color(hex: 0xFDF8EE)))
         case .moonlight:
             // Glowing crescent halo behind head.
             let c = CGPoint(x: feet.x, y: feet.y - 148)
@@ -499,7 +499,7 @@ enum PotionPainter {
             let pulse = 0.42 + 0.12 * sin(Double(t) * 3.5)
             gl.fill(
                 Path(ellipseIn: CGRect(x: bodyCenter.x - 148, y: bodyCenter.y - 148, width: 296, height: 296)),
-                with: .radialGradient(Gradient(colors: [Color(hex: 0xFFE27A).opacity(pulse), .clear]), center: bodyCenter, startRadius: 20, endRadius: 148)
+                with: .radialGradient(Gradient(colors: [Color(hex: 0xF4CF65).opacity(pulse), .clear]), center: bodyCenter, startRadius: 20, endRadius: 148)
             )
         case .galaxy:
             var gl = g
@@ -1072,8 +1072,8 @@ enum PotionPainter {
         // Outer brass bezel.
         StorybookArt.shape(g, Path(ellipseIn: CGRect(x: k.x - R - 5, y: k.y - R - 5, width: (R + 5) * 2, height: (R + 5) * 2)), hex: brassHex, width: 3)
 
-        // Chunky pink/coral dial face.
-        let dialColor: UInt32 = sim.burner == .boil ? 0xFF7048 : (sim.burner == .simmer ? 0xFFA25A : 0xFF8FB8)
+        // Chunky terracotta-apricot dial face.
+        let dialColor: UInt32 = sim.burner == .boil ? 0xD66248 : (sim.burner == .simmer ? 0xF2A45A : 0xE2857E)
         StorybookArt.shape(g, Path(ellipseIn: CGRect(x: k.x - R, y: k.y - R, width: R * 2, height: R * 2)), hex: dialColor, width: 2.5)
         StorybookArt.highlight(g, in: CGRect(x: k.x - 16, y: k.y - 20, width: 22, height: 12), opacity: 0.38)
 

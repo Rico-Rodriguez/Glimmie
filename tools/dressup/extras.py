@@ -14,10 +14,10 @@ def hats():
         return item(id_, 'hat', L, color=color, default=default, accent=accent, patternable=False)
     out.append(hat('h_bigbow', bow(390, 150, 1.6, 'c'), default=4))
     out.append(hat('h_twobows', bow(196, 172, 0.9, 'c') + bow(404, 172, 0.9, 'c'), default=3))
-    crown = [{'d': poly([(246, 140), (250, 96), (274, 120), (300, 84), (326, 120), (350, 96), (354, 140)]) , 'f': '#FFD45E', 's': '#C08A2A', 'w': LW},
-             {'d': rrect(244, 132, 112, 16, 6), 'f': '#F2B83E', 's': '#C08A2A', 'w': 3.5},
+    crown = [{'d': poly([(246, 140), (250, 96), (274, 120), (300, 84), (326, 120), (350, 96), (354, 140)]) , 'f': '#F4CF65', 's': '#C08A2A', 'w': LW},
+             {'d': rrect(244, 132, 112, 16, 6), 'f': '#D9AE3B', 's': '#C08A2A', 'w': 3.5},
              {'d': circle(300, 120, 8), 'f': 'c', 's': 'c.o', 'w': 3}, {'d': both(circle(266, 128, 5)), 'f': 'c', 's': 'c.o', 'w': 2.5},
-             {'d': both(circle(250, 94, 5)) + ' ' + circle(300, 82, 6), 'f': '#FFF3B0', 's': '#C08A2A', 'w': 2.5}]
+             {'d': both(circle(250, 94, 5)) + ' ' + circle(300, 82, 6), 'f': '#FDF2CC', 's': '#C08A2A', 'w': 2.5}]
     out.append(hat('h_crown', crown, default=4))
     tiara = [{'d': smooth_open([(214, 172), (300, 140), (386, 172)]), 's': '#C9C6D9', 'w': 7},
              {'d': poly([(270, 152), (284, 128), (300, 112), (316, 128), (330, 152), (300, 144)]), 'f': '#E8E6F2', 's': '#9E9AB4', 'w': 3},
@@ -27,17 +27,17 @@ def hats():
         {'d': smooth_open([(218, 172), (300, 131), (382, 172)]), 's': 'c.o', 'w': 11},
         {'d': smooth_open([(218, 172), (300, 131), (382, 172)]), 's': 'c', 'w': 6},
         {'d': 'M309 96 C287 121 303 147 332 137 C319 160 288 154 277 134 C268 117 282 99 309 96 Z',
-         'f': '#FFE38A', 's': '#C98F12', 'w': 3},
-        {'d': star(250, 148, 12, 0.45) + ' ' + star(357, 147, 11, 0.45), 'f': '#FFF7CF', 's': 'c.o', 'w': 2},
+         'f': '#F4CF65', 's': '#C08A2A', 'w': 3},
+        {'d': star(250, 148, 12, 0.45) + ' ' + star(357, 147, 11, 0.45), 'f': '#FDF2CC', 's': 'c.o', 'w': 2},
     ]
     out.append(hat('h_moonband', moonband, default=15))
     fl = []
     for i, a in enumerate(range(-160, -15, 18)):
         x = 300 + math.cos(math.radians(a)) * 132; y = 196 + math.sin(math.radians(a)) * 72
-        col = ['c', 'a', '#FFFFFF'][i % 3]
-        fl += [{'d': flower(x, y, 20), 'f': col, 's': (col + '.o') if not col.startswith('#') else '#D0B0C4', 'w': 2.5}, {'d': circle(x, y, 5), 'f': '#FFE27A'}]
-    leaves = [{'d': ellipse(300 + math.cos(math.radians(a)) * 136, 200 + math.sin(math.radians(a)) * 74, 12, 6, a + 90), 'f': '#7DCB8E', 's': '#4E9A63', 'w': 2} for a in range(-150, -20, 18)]
-    out.append(hat('h_flowers', leaves + fl, default=3, accent='#D2C0FF'))
+        col = ['c', 'a', '#FDF8EE'][i % 3]
+        fl += [{'d': flower(x, y, 20), 'f': col, 's': (col + '.o') if not col.startswith('#') else '#D8C5A3', 'w': 2.5}, {'d': circle(x, y, 5), 'f': '#F4CF65'}]
+    leaves = [{'d': ellipse(300 + math.cos(math.radians(a)) * 136, 200 + math.sin(math.radians(a)) * 74, 12, 6, a + 90), 'f': '#8CB88E', 's': '#67946A', 'w': 2} for a in range(-150, -20, 18)]
+    out.append(hat('h_flowers', leaves + fl, default=3, accent='#8E9ED6'))
     def ears(id_, shape, default, inner='#FFC6D9'):
         return hat(id_, shape, default=default, color='own', z=8, back=None)
     cat = [{'d': both(smooth_closed([(196, 160), (190, 92), (250, 134)], 0.4)), 'f': 'c', 's': 'c.o', 'w': LW},
@@ -54,7 +54,7 @@ def hats():
            {'d': smooth_closed([(206, 168), (222, 104), (300, 84), (378, 104), (394, 168), (300, 178)]), 'f': 'c', 's': 'c.o', 'w': LW},
            {'d': smooth_closed([(208, 152), (300, 162), (392, 152), (394, 170), (300, 180), (206, 170)]), 'f': 'a', 's': 'a.o', 'w': 3}] + \
           [{'d': flower(370, 156, 20), 'f': '#FFFFFF', 's': '#D0B0C4', 'w': 2.5}, {'d': circle(370, 156, 6), 'f': '#FFE27A'}]
-    out.append(hat('h_sunhat', sun, default=1, accent='#FF9EC0'))
+    out.append(hat('h_sunhat', sun, default=1, accent='#F3B397'))
     witch = [{'d': ellipse(300, 160, 170, 30), 'f': 'c', 's': 'c.o', 'w': LW},
              {'d': smooth_closed([(222, 158), (262, 80), (310, 20), (360, 30), (330, 50), (334, 100), (378, 158), (300, 168)], 0.8), 'f': 'c', 's': 'c.o', 'w': LW},
              {'d': smooth_closed([(228, 144), (300, 152), (372, 144), (376, 160), (300, 168), (224, 160)]), 'f': 'a', 's': 'a.o', 'w': 3},
@@ -65,7 +65,7 @@ def hats():
     out.append(hat('h_headband', band, default=4))
     clips = [{'d': star(218, 214, 18, 0.5, round_=0.3), 'f': 'c', 's': 'c.o', 'w': 3}, {'d': star(246, 186, 14, 0.5, round_=0.3), 'f': 'a', 's': 'a.o', 'w': 3},
              {'d': heart(380, 194, 14), 'f': 'c', 's': 'c.o', 'w': 3}]
-    out.append(hat('h_clips', clips, default=10, accent='#FF9EC0'))
+    out.append(hat('h_clips', clips, default=10, accent='#F3B397'))
     horn = [{'d': poly([(286, 140), (300, 52), (314, 140)]), 'f': '#FFF3DC', 's': '#C9A46A', 'w': 3.5},
             {'d': smooth_open([(290, 124), (310, 116)]) + ' ' + smooth_open([(292, 104), (308, 96)]) + ' ' + smooth_open([(295, 84), (305, 78)]), 's': '#E0B86A', 'w': 3}] + \
            [{'d': flower(256, 150, 18), 'f': 'c', 's': 'c.o', 'w': 2}, {'d': flower(344, 150, 18), 'f': 'a', 's': 'a.o', 'w': 2}]
@@ -178,35 +178,35 @@ def held():
     tx, ty = 170, 640
     teddy = [{'d': circle(tx - 30, ty - 62, 15) + ' ' + circle(tx + 30, ty - 62, 15), 'f': 'c', 's': 'c.o', 'w': LW},
              {'d': ellipse(tx, ty + 30, 44, 48), 'f': 'c', 's': 'c.o', 'w': LW}, {'d': circle(tx, ty - 34, 42), 'f': 'c', 's': 'c.o', 'w': LW},
-             {'d': ellipse(tx, ty - 22, 16, 12), 'f': 'c.l'}, {'d': circle(tx - 15, ty - 40, 4.5) + ' ' + circle(tx + 15, ty - 40, 4.5), 'f': '#3D2433'},
-             {'d': ellipse(tx, ty - 27, 5, 4), 'f': '#3D2433'}, {'d': ellipse(tx, ty + 36, 22, 24), 'f': 'c.l'}] + bow(tx, ty + 2, 0.5, 'a')
-    out.append(h('p_teddy', xshapes(teddy, sx=1.25, ox=tx, oy=ty + 70), default=21, accent='#F45C9A'))
+             {'d': ellipse(tx, ty - 22, 16, 12), 'f': 'c.l'}, {'d': circle(tx - 15, ty - 40, 4.5) + ' ' + circle(tx + 15, ty - 40, 4.5), 'f': '#2E4057'},
+             {'d': ellipse(tx, ty - 27, 5, 4), 'f': '#2E4057'}, {'d': ellipse(tx, ty + 36, 22, 24), 'f': 'c.l'}] + bow(tx, ty + 2, 0.5, 'a')
+    out.append(h('p_teddy', xshapes(teddy, sx=1.25, ox=tx, oy=ty + 70), default=21, accent='#E2857E'))
     # kitty friend sitting at her feet
     kx, ky = 440, 700
     kitty = [{'d': smooth_open([(kx + 40, ky + 30), (kx + 70, ky + 10), (kx + 66, ky - 30)]), 's': 'c.o', 'w': 18}, {'d': smooth_open([(kx + 40, ky + 30), (kx + 70, ky + 10), (kx + 66, ky - 30)]), 's': 'c', 'w': 10},
              {'d': ellipse(kx, ky + 20, 42, 36), 'f': 'c', 's': 'c.o', 'w': LW},
              {'d': smooth_closed([(kx - 40, ky - 40), (kx - 36, ky - 96), (kx - 8, ky - 70)], 0.4) + ' ' + smooth_closed([(kx + 40, ky - 40), (kx + 36, ky - 96), (kx + 8, ky - 70)], 0.4), 'f': 'c', 's': 'c.o', 'w': LW},
              {'d': ellipse(kx, ky - 40, 46, 38), 'f': 'c', 's': 'c.o', 'w': LW},
-             {'d': ellipse(kx - 16, ky - 42, 6, 8) + ' ' + ellipse(kx + 16, ky - 42, 6, 8), 'f': '#3D2433'},
-             {'d': circle(kx - 18, ky - 45, 2.2) + ' ' + circle(kx + 14, ky - 45, 2.2), 'f': '#FFFFFF'},
-             {'d': smooth_open([(kx - 7, ky - 28), (kx, ky - 24), (kx + 7, ky - 28)]), 's': '#3D2433', 'w': 3},
-             {'d': ellipse(kx - 28, ky - 30, 9, 5) + ' ' + ellipse(kx + 28, ky - 30, 9, 5), 'f': '#FF8FAA', 'o': 0.6}] + bow(kx + 26, ky - 68, 0.4, 'a')
-    out.append(h('p_kitty', xshapes(kitty, sx=1.3, ox=kx, oy=ky + 56, dx=10), default=0, accent='#F45C9A'))
+             {'d': ellipse(kx - 16, ky - 42, 6, 8) + ' ' + ellipse(kx + 16, ky - 42, 6, 8), 'f': '#2E4057'},
+             {'d': circle(kx - 18, ky - 45, 2.2) + ' ' + circle(kx + 14, ky - 45, 2.2), 'f': '#FDF8EE'},
+             {'d': smooth_open([(kx - 7, ky - 28), (kx, ky - 24), (kx + 7, ky - 28)]), 's': '#2E4057', 'w': 3},
+             {'d': ellipse(kx - 28, ky - 30, 9, 5) + ' ' + ellipse(kx + 28, ky - 30, 9, 5), 'f': '#F3B397', 'o': 0.7}] + bow(kx + 26, ky - 68, 0.4, 'a')
+    out.append(h('p_kitty', xshapes(kitty, sx=1.3, ox=kx, oy=ky + 56, dx=10), default=0, accent='#E2857E'))
     px, py = 440, 700
     puppy = [{'d': ellipse(px, py + 22, 44, 34), 'f': 'c', 's': 'c.o', 'w': LW},
              {'d': ellipse(px, py - 40, 48, 40), 'f': 'c', 's': 'c.o', 'w': LW},
              {'d': ellipse(px - 46, py - 32, 16, 32, 20) + ' ' + ellipse(px + 46, py - 32, 16, 32, -20), 'f': 'c.s', 's': 'c.o', 'w': LW},
              {'d': ellipse(px, py - 26, 20, 15), 'f': 'c.l'},
-             {'d': ellipse(px - 17, py - 46, 6, 8) + ' ' + ellipse(px + 17, py - 46, 6, 8), 'f': '#3D2433'},
-             {'d': ellipse(px, py - 32, 7, 5), 'f': '#3D2433'},
-             {'d': ellipse(px + 3, py - 14, 6, 8), 'f': '#FF8FAA', 's': '#C2506A', 'w': 2},
+             {'d': ellipse(px - 17, py - 46, 6, 8) + ' ' + ellipse(px + 17, py - 46, 6, 8), 'f': '#2E4057'},
+             {'d': ellipse(px, py - 32, 7, 5), 'f': '#2E4057'},
+             {'d': ellipse(px + 3, py - 14, 6, 8), 'f': '#E2857E', 's': '#C2655E', 'w': 2},
              {'d': smooth_open([(px - 30, py - 8), (px, py - 2), (px + 30, py - 8)]), 's': 'a', 'w': 7}]
-    out.append(h('p_puppy', xshapes(puppy, sx=1.3, ox=px, oy=py + 56, dx=10), default=1, accent='#E8475A'))
+    out.append(h('p_puppy', xshapes(puppy, sx=1.3, ox=px, oy=py + 56, dx=10), default=1, accent='#E2857E'))
     bun = [{'d': ellipse(px - 16, py - 100, 12, 34, -10) + ' ' + ellipse(px + 16, py - 100, 12, 34, 10), 'f': 'c', 's': 'c.o', 'w': LW},
-           {'d': ellipse(px - 16, py - 98, 5, 22, -10) + ' ' + ellipse(px + 16, py - 98, 5, 22, 10), 'f': '#FFC6D9'},
+           {'d': ellipse(px - 16, py - 98, 5, 22, -10) + ' ' + ellipse(px + 16, py - 98, 5, 22, 10), 'f': '#FCE5DA'},
            {'d': ellipse(px, py + 22, 40, 34), 'f': 'c', 's': 'c.o', 'w': LW}, {'d': ellipse(px, py - 40, 42, 36), 'f': 'c', 's': 'c.o', 'w': LW},
-           {'d': circle(px - 15, py - 42, 5) + ' ' + circle(px + 15, py - 42, 5), 'f': '#3D2433'},
-           {'d': smooth_open([(px - 6, py - 28), (px, py - 25), (px + 6, py - 28)]), 's': '#3D2433', 'w': 3},
-           {'d': ellipse(px - 26, py - 30, 8, 5) + ' ' + ellipse(px + 26, py - 30, 8, 5), 'f': '#FF8FAA', 'o': 0.6}]
+           {'d': circle(px - 15, py - 42, 5) + ' ' + circle(px + 15, py - 42, 5), 'f': '#2E4057'},
+           {'d': smooth_open([(px - 6, py - 28), (px, py - 25), (px + 6, py - 28)]), 's': '#2E4057', 'w': 3},
+           {'d': ellipse(px - 26, py - 30, 8, 5) + ' ' + ellipse(px + 26, py - 30, 8, 5), 'f': '#F3B397', 'o': 0.7}]
     out.append(h('p_bunny', xshapes(bun, sx=1.3, ox=px, oy=py + 56, dx=10), default=0))
     return out

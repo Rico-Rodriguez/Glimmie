@@ -484,7 +484,7 @@ enum UnpackingRoomArt {
     // MARK: Room 2: Sunny Art Nook
 
     private static func drawArtNookFurniture(_ ctx: GraphicsContext) {
-        drawOvalRug(ctx, rect: CGRect(x: 118, y: 656, width: 788, height: 102), fill: TRGB(0xFFE7B8), border: Color(hex: 0xFF9EC2))
+        drawOvalRug(ctx, rect: CGRect(x: 118, y: 656, width: 788, height: 102), fill: TRGB(0xEFE4D0), border: Theme.peach)
 
         // Large wooden-framed cork pinboard (wall zone)
         let boardOuter = CGRect(x: 96, y: 132, width: 422, height: 216)
@@ -498,7 +498,7 @@ enum UnpackingRoomArt {
             TPaint.dot(ctx, cx, cy, 2, Color(hex: 0xC6955E, alpha: 0.45))
         }
         // Colorful pennant bunting across top
-        let flagHex: [UInt32] = [0xFF8FB8, 0xFFE38A, 0x9FE3CF, 0x9CCBFF, 0xC9B6FF]
+        let flagHex: [UInt32] = [0xE2857E, 0xF4CF65, 0x8EC7BA, 0x74B3E0, 0x8E9ED6]
         for i in 0..<10 {
             let fx = 556 + CGFloat(i) * 40
             let tri = TPaint.poly([CGPoint(x: fx, y: 108), CGPoint(x: fx + 32, y: 108), CGPoint(x: fx + 16, y: 136)])
@@ -568,7 +568,7 @@ enum UnpackingRoomArt {
         let back = Path(roundedRect: CGRect(x: 760, y: 434, width: 206, height: 116), cornerRadius: 20)
         TPaint.body(ctx, back, TRGB(0xFFE0B8), back.boundingRect, line: 2.5)
         let seat = Path(roundedRect: CGRect(x: 754, y: 526, width: 218, height: 30), cornerRadius: 14)
-        TPaint.body(ctx, seat, TRGB(0xFFA8C6), seat.boundingRect, line: 2.4)
+        TPaint.body(ctx, seat, TRGB(0xF3B397), seat.boundingRect, line: 2.4)
         let base = Path(roundedRect: CGRect(x: 764, y: 554, width: 198, height: 50), cornerRadius: 10)
         TPaint.body(ctx, base, TRGB(0xFFF4E6), base.boundingRect, line: 2.2)
     }
@@ -576,14 +576,14 @@ enum UnpackingRoomArt {
     // MARK: Room 4: Whimsical Fairy Playroom
 
     private static func drawFairyPlayroomFurniture(_ ctx: GraphicsContext) {
-        drawOvalRug(ctx, rect: CGRect(x: 114, y: 658, width: 796, height: 100), fill: TRGB(0xDFD0FF), border: Theme.lemon)
+        drawOvalRug(ctx, rect: CGRect(x: 114, y: 658, width: 796, height: 100), fill: TRGB(0xE3E8F8), border: Theme.lemon)
 
         // Pastel bunting garland across upper center wall
         var cord = Path()
         cord.move(to: CGPoint(x: 320, y: 114))
         cord.addQuadCurve(to: CGPoint(x: 704, y: 114), control: CGPoint(x: 512, y: 152))
-        ctx.stroke(cord, with: .color(Color(hex: 0xD2A9E8)), lineWidth: 2.5)
-        let cols: [UInt32] = [0xFF9AC2, 0xFFE38A, 0x9FE3CF, 0x9CCBFF, 0xFFB88A]
+        ctx.stroke(cord, with: .color(Theme.lilac), lineWidth: 2.5)
+        let cols: [UInt32] = [0xE2857E, 0xF4CF65, 0x8EC7BA, 0x74B3E0, 0xF2A45A]
         for i in 0..<7 {
             let t = CGFloat(i + 1) / 8
             let fx = 320 + t * 384

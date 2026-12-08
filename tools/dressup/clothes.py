@@ -80,7 +80,7 @@ def tops():
     out.append(top('t_tank', 'scoop', 528, 0, extra=[
         {'d': both(smooth_open([(270, 442), (262, 436)])), 's': 'c.o', 'w': 12}, {'d': both(smooth_open([(270, 442), (262, 436)])), 's': 'c', 'w': 6}], default=11))
     out.append(top('t_long', 'crew', 530, 0.9, cuff='a', default=16))
-    out.append(top('t_puff', 'square', 526, 1, 'puff', extra=bow(300, 460, 0.7), default=2, accent='#F45C9A'))
+    out.append(top('t_puff', 'square', 526, 1, 'puff', extra=bow(300, 460, 0.7), default=2, accent='#E2857E'))
     sailor = [{'d': smooth_closed([(268, 438), (300, 486), (332, 438), (350, 446), (344, 470), (300, 500), (256, 470), (250, 446)]), 'f': 'a', 's': 'a.o', 'w': 3.5},
               {'d': smooth_open([(262, 452), (300, 488), (338, 452)]), 's': '#FFFFFF', 'w': 3}]
     out.append(top('t_sailor', 'v', 530, 0.38, extra=sailor + bow(300, 486, 0.75, '#E8475A'), cuff='a', default=0, accent='#3C4A8C'))
@@ -90,14 +90,14 @@ def tops():
     out.append(top('t_hoodie', 'crew', 536, 0.92, extra=hood + hoodie_x, cuff='c', default=18, accent='#FFFFFF'))
     sweater = [{'d': heart(300, 486, 20), 'f': 'a', 's': 'a.o', 'w': 3}] + \
               [{'d': smooth_open([(244 + i * 14, 522), (244 + i * 14, 532)]), 's': 'c.s', 'w': 3} for i in range(9)]
-    out.append(top('t_sweater', 'crew', 534, 0.9, extra=sweater, cuff='c', default=7, accent='#F45C9A'))
-    collar = [{'d': smooth_closed([(300, 446), (276, 438), (262, 446), (272, 464), (296, 462)]), 'f': '#FFFFFF', 's': '#C9B3C2', 'w': 3.5},
-              {'d': smooth_closed([(300, 446), (324, 438), (338, 446), (328, 464), (304, 462)]), 'f': '#FFFFFF', 's': '#C9B3C2', 'w': 3.5}]
+    out.append(top('t_sweater', 'crew', 534, 0.9, extra=sweater, cuff='c', default=7, accent='#E2857E'))
+    collar = [{'d': smooth_closed([(300, 446), (276, 438), (262, 446), (272, 464), (296, 462)]), 'f': '#FDF8EE', 's': '#D6C6B2', 'w': 3.5},
+              {'d': smooth_closed([(300, 446), (324, 438), (338, 446), (328, 464), (304, 462)]), 'f': '#FDF8EE', 's': '#D6C6B2', 'w': 3.5}]
     out.append(top('t_blouse', 'crew', 528, 0.4, extra=collar + buttons(300, [478, 500]), default=15, accent='#FFFFFF'))
     out.append(top('t_crop', 'scoop', 498, 0.3, default=4))
     ruffle = [{'d': smooth_closed([(238, 456), (270, 448), (300, 450), (330, 448), (362, 456), (366, 470), (348, 476), (330, 470), (316, 478), (300, 472), (284, 478), (270, 470), (252, 476), (234, 470)]), 'f': 'c.l', 's': 'c.o', 'w': 3.5}]
     out.append(top('t_ruffle', 'scoop', 526, 0, extra=ruffle, default=9))
-    out.append(top('t_star', 'crew', 528, 0.36, extra=[{'d': star(300, 484, 26, 0.5), 'f': 'a', 's': 'a.o', 'w': 3}], default=17, accent='#FFE27A'))
+    out.append(top('t_star', 'crew', 528, 0.36, extra=[{'d': star(300, 484, 26, 0.5), 'f': 'a', 's': 'a.o', 'w': 3}], default=17, accent='#F4CF65'))
     vest = [{'d': smooth_closed([(272, 440), (296, 490), (290, 526), (246, 526), (242, 476), (252, 448)]), 'f': 'a', 's': 'a.o', 'w': 3.5},
             {'d': smooth_closed([(328, 440), (304, 490), (310, 526), (354, 526), (358, 476), (348, 448)]), 'f': 'a', 's': 'a.o', 'w': 3.5}]
     out.append(top('t_vest', 'v', 528, 0.9, extra=vest, cuff='c', default=0, accent='#9B79E0'))
@@ -162,9 +162,9 @@ def bottoms():
     tiers = [{'d': skirt_shape(510, 616, 90, scallop=8, n=8), 'f': 'c', 's': 'c.o', 'w': LW, 'pat': 1},
              {'d': skirt_shape(510, 584, 74, scallop=8, n=7), 'f': 'c', 's': 'c.o', 'w': LW, 'pat': 1},
              {'d': skirt_shape(510, 552, 58, scallop=7, n=6), 'f': 'c', 's': 'c.o', 'w': LW, 'pat': 1}] + waistband(510, 'a')
-    out.append(bottom('b_tiered', tiers, default=9, accent='#FF9EC0'))
+    out.append(bottom('b_tiered', tiers, default=9, accent='#F3B397'))
     bubble = [{'d': sym([(300, 508), (252, 508), (240, 524), (220, 566), (226, 590), (260, 596), (300, 592)]), 'f': 'c', 's': 'c.o', 'w': LW, 'pat': 1}] + waistband(510, 'a') + bow(330, 512, 0.6)
-    out.append(bottom('b_bubble', bubble, default=18, accent='#FF9EC0'))
+    out.append(bottom('b_bubble', bubble, default=18, accent='#8EC7BA'))
     return out
 
 # ---------- dresses ----------
@@ -191,12 +191,12 @@ def dresses():
                      extra=[{'d': both(smooth_open([(270, 442), (262, 436)])), 's': 'c.o', 'w': 12}, {'d': both(smooth_open([(270, 442), (262, 436)])), 's': 'c', 'w': 6}], default=11))
     princess = [{'d': skirt_shape(504, 668, 118, scallop=12, n=7), 'f': 'c.l', 's': 'c.o', 'w': LW},
                 {'d': skirt_shape(504, 640, 104), 'f': 'c', 's': 'c.o', 'w': LW, 'pat': 1}] + pleats(504, 640, 104, 6)
-    out.append(dress('d_princess', 'square', 1, 'puff', skirt=princess, extra=sash(514) + bow(300, 514, 0.8), default=3, accent='#FFE27A'))
+    out.append(dress('d_princess', 'square', 1, 'puff', skirt=princess, extra=sash(514) + bow(300, 514, 0.8), default=3, accent='#F4CF65'))
     gown = [{'d': skirt_shape(504, 744, 140, scallop=10, n=9), 'f': 'c', 's': 'c.o', 'w': LW, 'pat': 1}] + pleats(504, 744, 140, 7) + \
            [{'d': ' '.join(star(300 + dx, y, 7, 0.45) for dx, y in ((-90, 690), (-40, 640), (30, 700), (80, 650), (110, 715), (-120, 730), (0, 600))), 'f': '#FFFFFF', 'o': 0.85}]
     out.append(dress('d_gown', 'scoop', 0, skirt=gown, extra=sash(512, 'a'), default=18, accent='#F2C14E'))
     out.append(dress('d_sun', 'square', 0, skirt=[{'d': skirt_shape(500, 640, 96), 'f': 'c', 's': 'c.o', 'w': LW, 'pat': 1}] + pleats(500, 640, 96, 6)[1:5],
-                     extra=[{'d': both(smooth_open([(274, 444), (268, 434)])), 's': 'a', 'w': 7}] + bow(270, 458, 0.4) + bow(330, 458, 0.4), default=9, accent='#FF9EC0'))
+                     extra=[{'d': both(smooth_open([(274, 444), (268, 434)])), 's': 'a', 'w': 7}] + bow(270, 458, 0.4) + bow(330, 458, 0.4), default=9, accent='#E2857E'))
     party = [{'d': skirt_shape(506, 606, 104, scallop=10, n=8), 'f': 'c.l', 's': 'c.o', 'w': LW},
              {'d': skirt_shape(506, 588, 90, scallop=10, n=7), 'f': 'c', 's': 'c.o', 'w': LW, 'pat': 1}]
     out.append(dress('d_party', 'scoop', 0, skirt=party, extra=sash(512) + bow(270, 512, 0.8), default=4, accent='#FFFFFF'))
@@ -206,8 +206,8 @@ def dresses():
                      extra=sailor + bow(300, 486, 0.75, '#E8475A'), cuff='a', default=0, accent='#3C4A8C'))
     mermaid = [{'d': sym([(300, 500), (252, 500), (244, 540), (250, 620), (262, 690), (220, 750), (250, 760), (300, 740)]), 'f': 'c', 's': 'c.o', 'w': LW, 'pat': 1},
                {'d': ' '.join(smooth_open([(258 + i * 14, 700 + (i % 2) * 6), (265 + i * 14, 712 + (i % 2) * 6), (272 + i * 14, 700 + (i % 2) * 6)]) for i in range(6)), 's': 'c.l', 'w': 3}]
-    out.append(dress('d_mermaid', 'scoop', 0, skirt=mermaid, extra=[{'d': both(ellipse(276, 456, 18, 14)), 'f': 'a', 's': 'a.o', 'w': 3}], default=14, accent='#D2C0FF'))
-    apron = [{'d': sym([(300, 516), (262, 516), (254, 560), (262, 600), (300, 606)]), 'f': '#FFFFFF', 's': '#C9B3C2', 'w': 3.5},
+    out.append(dress('d_mermaid', 'scoop', 0, skirt=mermaid, extra=[{'d': both(ellipse(276, 456, 18, 14)), 'f': 'a', 's': 'a.o', 'w': 3}], default=14, accent='#8E9ED6'))
+    apron = [{'d': sym([(300, 516), (262, 516), (254, 560), (262, 600), (300, 606)]), 'f': '#FDF8EE', 's': '#D6C6B2', 'w': 3.5},
              {'d': smooth_open([(262, 590), (282, 600), (300, 596), (318, 600), (338, 590)]), 's': '#F0C9DA', 'w': 4}]
     lolita = [{'d': skirt_shape(504, 632, 104, scallop=10, n=8), 'f': '#FFFFFF', 's': '#C9B3C2', 'w': LW},
               {'d': skirt_shape(504, 612, 96), 'f': 'c', 's': 'c.o', 'w': LW, 'pat': 1}] + apron
@@ -270,10 +270,10 @@ def socks():
     for i in range(6):
         t0 = 0.36 + i * 0.1
         stripes += mtube(LEG_L, LEG_W + 2, 'a', t0, t0 + 0.04)
-    out.append(sock('s_stripes', 0.36, stripes, default=0, accent='#FF7FA8'))
+    out.append(sock('s_stripes', 0.36, stripes, default=0, accent='#E2857E'))
     out.append(sock('s_thigh', 0.05, [{'d': both(smooth_open([(256, 578), (300, 578)])), 's': 'c.s', 'w': 6}], default=23))
     out.append(sock('s_tights', 0.0, default=18, tights=True))
-    out.append(sock('s_hearts', 0.4, [{'d': both(heart(277, 652, 8) + ' ' + heart(277, 690, 7)), 'f': 'a'}], default=2, accent='#F45C9A'))
+    out.append(sock('s_hearts', 0.4, [{'d': both(heart(277, 652, 8) + ' ' + heart(277, 690, 7)), 'f': 'a'}], default=2, accent='#E2857E'))
     return out
 
 # ---------- shoes ----------
@@ -310,25 +310,25 @@ def shoes():
         s = 1 if x > 300 else -1
         return [{'d': smooth_open([(x - 14, FEET_Y - 10), (x + 10, 690), (x - 10, 664), (x + 6, 640)]), 's': 'a', 'w': 4},
                 {'d': shoe_blob(x, rx=27, ry=18), 'f': 'c', 's': 'c.o', 'w': LW}, {'d': ellipse(x, FEET_Y - 12, 14, 5), 'f': 'c.s'}] + bow(x, FEET_Y - 12, 0.3, 'a')
-    out.append(shoe('sh_ballet', ballet, default=2, accent='#FF9EC0'))
+    out.append(shoe('sh_ballet', ballet, default=2, accent='#F3B397'))
     out.append(shoe('sh_sandals', lambda x: [{'d': smooth_closed([(x - 28, FEET_Y + 12), (x + 28, FEET_Y + 12), (x + 24, FEET_Y + 22), (x - 24, FEET_Y + 22)]), 'f': 'c.s', 's': 'c.o', 'w': 3.5},
                                             {'d': smooth_open([(x - 22, FEET_Y - 4), (x + 22, FEET_Y - 4)]), 's': 'c', 'w': 7},
                                             {'d': flower(x, FEET_Y - 6, 12), 'f': 'a', 's': 'a.o', 'w': 2}, {'d': circle(x, FEET_Y - 6, 3.5), 'f': '#FFE27A'}], default=21, accent='#FFFFFF'))
     def bunny(x):
         return [{'d': ellipse(x - 12, FEET_Y - 26, 7, 20, -15) + ' ' + ellipse(x + 12, FEET_Y - 26, 7, 20, 15), 'f': 'c', 's': 'c.o', 'w': 3.5},
                 {'d': shoe_blob(x, rx=32, ry=22), 'f': 'c', 's': 'c.o', 'w': LW},
-                {'d': circle(x - 9, FEET_Y - 2, 3) + ' ' + circle(x + 9, FEET_Y - 2, 3), 'f': '#4A2C40'},
-                {'d': ellipse(x, FEET_Y + 6, 4, 3), 'f': '#FF8FAA'}]
+                {'d': circle(x - 9, FEET_Y - 2, 3) + ' ' + circle(x + 9, FEET_Y - 2, 3), 'f': '#2E4057'},
+                {'d': ellipse(x, FEET_Y + 6, 4, 3), 'f': '#E2857E'}]
     out.append(shoe('sh_bunny', bunny, default=0))
     def skate(x):
         return [{'d': rrect(x - 26, FEET_Y + 14, 52, 8, 4), 'f': '#B9B7C6', 's': '#7E7A90', 'w': 2.5},
                 {'d': circle(x - 15, FEET_Y + 30, 8) + ' ' + circle(x + 15, FEET_Y + 30, 8), 'f': 'a', 's': 'a.o', 'w': 3},
-                {'d': shoe_blob(x), 'f': 'c', 's': 'c.o', 'w': LW}, sole(x, '#FFFFFF'),
-                {'d': star(x, FEET_Y - 4, 8, 0.5), 'f': '#FFE27A'}]
-    out.append(shoe('sh_skates', skate, default=18, accent='#F45C9A', shaft=0.72))
-    out.append(shoe('sh_hightops', lambda x: [{'d': shoe_blob(x), 'f': 'c', 's': 'c.o', 'w': LW}, sole(x, '#FFFFFF'),
-                                             {'d': star(x, FEET_Y - 2, 9, 0.5), 'f': '#FFFFFF'}], default=5, shaft=0.78))
+                {'d': shoe_blob(x), 'f': 'c', 's': 'c.o', 'w': LW}, sole(x, '#FDF8EE'),
+                {'d': star(x, FEET_Y - 4, 8, 0.5), 'f': '#F4CF65'}]
+    out.append(shoe('sh_skates', skate, default=18, accent='#74B3E0', shaft=0.72))
+    out.append(shoe('sh_hightops', lambda x: [{'d': shoe_blob(x), 'f': 'c', 's': 'c.o', 'w': LW}, sole(x, '#FDF8EE'),
+                                             {'d': star(x, FEET_Y - 2, 9, 0.5), 'f': '#FDF8EE'}], default=5, shaft=0.78))
     out.append(shoe('sh_glitter', lambda x: [{'d': shoe_blob(x, rx=27, ry=18), 'f': 'c', 's': 'c.o', 'w': LW},
-                                            {'d': ' '.join(star(x + dx, FEET_Y + dy, 3.5, 0.45) for dx, dy in ((-12, 2), (4, -6), (14, 6), (-2, 10))), 'f': '#FFFFFF'},
-                                            {'d': heart(x, FEET_Y - 14, 7), 'f': 'a', 's': 'a.o', 'w': 2}], default=10, accent='#F45C9A'))
+                                            {'d': ' '.join(star(x + dx, FEET_Y + dy, 3.5, 0.45) for dx, dy in ((-12, 2), (4, -6), (14, 6), (-2, 10))), 'f': '#FDF8EE'},
+                                            {'d': heart(x, FEET_Y - 14, 7), 'f': 'a', 's': 'a.o', 'w': 2}], default=10, accent='#E2857E'))
     return out

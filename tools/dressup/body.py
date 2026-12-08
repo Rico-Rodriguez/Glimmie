@@ -1,7 +1,7 @@
 """Base doll: body, head, and the anchor points every item is drawn against."""
 from geom import *
 
-LW = 4.5          # main outline width
+LW = 3.2          # soft storybook outline width
 # arm centerline (left arm); the right arm is its mirror
 ARM_L = [(258, 448), (240, 478), (228, 512), (222, 542)]
 ARM_W = 31
@@ -49,7 +49,7 @@ def body_item():
     return {'id': 'body', 'cat': 'body', 'color': 'skin', 'layers': [{'z': 20, 'shapes': S}]}
 
 def underwear_item():
-    # simple white tank + bloomers, always worn under everything
-    S = [{'d': sym([(300, 440), (276, 440), (262, 446), (250, 470), (250, 506), (247, 540), (250, 572), (262, 590), (282, 592), (300, 584)]), 'f': '#FFFFFF', 's': '#D2BCCB', 'w': 3.5}]
-    S += [{'d': smooth_open([(252, 540), (300, 546), (348, 540)]), 's': '#E6D6E0', 'w': 3}]
+    # simple cream tank + bloomers, always worn under everything
+    S = [{'d': sym([(300, 440), (276, 440), (262, 446), (250, 470), (250, 506), (247, 540), (250, 572), (262, 590), (282, 592), (300, 584)]), 'f': '#FDF8EE', 's': '#D8C5A3', 'w': 3.0}]
+    S += [{'d': smooth_open([(252, 540), (300, 546), (348, 540)]), 's': '#E6D7BC', 'w': 2.5}]
     return {'id': 'under', 'cat': 'under', 'color': None, 'layers': [{'z': 21, 'shapes': S}]}

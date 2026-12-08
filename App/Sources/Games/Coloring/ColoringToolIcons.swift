@@ -487,7 +487,7 @@ struct MixerPaletteIcon: View {
             StorybookArt.fillAndStroke(g, hole, fill: .white, stroke: StorybookArt.outline(for: 0xDFB888), width: 2.2)
 
             let dots: [(CGFloat, CGFloat, UInt32)] = [
-                (-20, -4, 0xFF7FA8), (-8, -19, 0xFFE16B), (10, -18, 0x8CE3C0), (21, -4, 0x82C8FF), (4, 2, 0xC9B6FF),
+                (-20, -4, 0xE2857E), (-8, -19, 0xF4CF65), (10, -18, 0x8EC7BA), (21, -4, 0x74B3E0), (4, 2, 0x8E9ED6),
             ]
             for (x, y, hex) in dots {
                 StorybookArt.shape(g, Path(ellipseIn: CGRect(x: x - 7, y: y - 6, width: 14, height: 12)), hex: hex, width: 2)
@@ -545,9 +545,9 @@ struct MixerEmptyHintView: View {
 
             // Soft pastel paint-drop placeholders hinting "drop & swirl"
             let blobs: [(CGFloat, CGFloat, CGFloat, UInt32)] = [
-                (-54, -8, 28, 0xFF9AC9),
-                (54, -8, 28, 0x8FD0FF),
-                (0, 32, 26, 0xFFE38A),
+                (-54, -8, 28, 0xE2857E),
+                (54, -8, 28, 0x74B3E0),
+                (0, 32, 26, 0xF4CF65),
             ]
             for (bx, by, br, hex) in blobs {
                 let c = Path(ellipseIn: CGRect(x: bx - br, y: by - br, width: br * 2, height: br * 2))
@@ -617,7 +617,7 @@ struct ColoringEmptyEaselView: View {
             let ledge = Path(roundedRect: CGRect(x: -86, y: 34, width: 172, height: 16), cornerRadius: 8)
             StorybookArt.fillAndStroke(g, ledge, fill: woodFill, stroke: woodStroke, width: 4.5)
 
-            let pots: [(CGFloat, UInt32)] = [(-44, 0xFF8FB8), (-16, 0xFFE16B), (12, 0x8CE3C0), (40, 0x82C8FF)]
+            let pots: [(CGFloat, UInt32)] = [(-44, 0xE2857E), (-16, 0xF4CF65), (12, 0x8EC7BA), (40, 0x74B3E0)]
             for (px, hex) in pots {
                 let pot = Path(roundedRect: CGRect(x: px - 9, y: 18, width: 18, height: 18), cornerRadius: 5)
                 StorybookArt.shape(g, pot, hex: hex, width: 3)

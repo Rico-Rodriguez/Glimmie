@@ -4,7 +4,7 @@ enum DressUpGame {
     static let entry = GameEntry(
         id: "dressup",
         title: "Dress Up",
-        tint: Color(hex: 0xFF9EC0),
+        tint: Color(hex: 0xF3B397),
         icon: { AnyView(DressUpTileIcon()) },
         play: { exit in AnyView(DressUpView(exit: exit)) },
         stickers: DressUpFind.stickers

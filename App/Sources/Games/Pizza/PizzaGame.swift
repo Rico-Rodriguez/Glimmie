@@ -7,7 +7,7 @@ enum PizzaGame {
     static let entry = GameEntry(
         id: PizzaSim.gameID,
         title: "Pizza",
-        tint: Color(hex: 0xFFB26B),
+        tint: Color(hex: 0xE2857E),
         icon: { AnyView(PizzaTileIcon()) },
         play: { exit in AnyView(PizzaView(exit: exit)) },
         stickers: PizzaFind.stickers
@@ -324,7 +324,7 @@ private struct StagePillIcon: View, Equatable {
                 let pie = Path(ellipseIn: CGRect(x: -20, y: -20, width: 40, height: 40))
                 g.fill(pie, with: .color(Color(hex: 0xE8A050)))
                 g.fill(Path(ellipseIn: CGRect(x: -15, y: -15, width: 30, height: 30)), with: .color(Color(hex: 0xDC3C26)))
-                g.fill(Path(ellipseIn: CGRect(x: -12, y: -12, width: 24, height: 24)), with: .color(Color(hex: 0xFFE27A)))
+                g.fill(Path(ellipseIn: CGRect(x: -12, y: -12, width: 24, height: 24)), with: .color(Theme.lemon))
                 for (px, py) in [(CGFloat(-5), CGFloat(-4)), (CGFloat(5), CGFloat(3)), (CGFloat(-2), CGFloat(6))] {
                     g.fill(Path(ellipseIn: CGRect(x: px - 4, y: py - 4, width: 8, height: 8)), with: .color(Color(hex: 0xD23626)))
                 }
@@ -384,7 +384,7 @@ private struct PizzaHeartsBadge: View {
         HStack(spacing: 8) {
             Image(systemName: "heart.fill")
                 .font(.system(size: 28, weight: .black))
-                .foregroundStyle(Color(hex: 0xF45C9A))
+                .foregroundStyle(Theme.pink)
             Text("\(hearts)")
                 .font(.system(size: 26, weight: .heavy, design: .rounded))
                 .monospacedDigit()
@@ -394,7 +394,7 @@ private struct PizzaHeartsBadge: View {
         }
         .padding(.horizontal, 16)
         .frame(height: GameChromeLayout.buttonSize)
-        .background(Capsule().fill(.white))
+        .background(Capsule().fill(Theme.cream))
         .overlay(Capsule().stroke(Theme.blush, lineWidth: 5))
         .shadow(color: Theme.ink.opacity(0.22), radius: 6, y: 4)
         .allowsHitTesting(false)

@@ -1324,9 +1324,9 @@ enum PizzaPainter {
             g.fill(stem, with: .color(StorybookArt.color(0xC98D54)))
             let grip = Path(roundedRect: CGRect(x: s > 0 ? 78 : -116, y: -14, width: 38, height: 28), cornerRadius: 13)
             g.fill(grip, with: .linearGradient(
-                Gradient(colors: [Color(hex: 0xFF9AC1), Color(hex: 0xEC6298), Color(hex: 0xCC4478)]),
+                Gradient(colors: [Color(hex: 0xF3B397), Color(hex: 0xE2857E), Color(hex: 0xC2655E)]),
                 startPoint: CGPoint(x: 0, y: -14), endPoint: CGPoint(x: 0, y: 14)))
-            g.stroke(grip, with: .color(StorybookArt.outline(for: 0xE2568A)), lineWidth: 2.8)
+            g.stroke(grip, with: .color(StorybookArt.outline(for: 0xC2655E)), lineWidth: 2.8)
             StorybookArt.highlight(g, in: CGRect(x: s > 0 ? 84 : -108, y: -9, width: 22, height: 5.5), opacity: 0.45)
         }
 
@@ -1499,11 +1499,11 @@ enum PizzaPainter {
             g.fill(handle, with: .linearGradient(
                 Gradient(colors: [Theme.pink, Theme.peach, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac]),
                 startPoint: CGPoint(x: 0, y: 44), endPoint: CGPoint(x: 0, y: 194)))
-            g.stroke(handle, with: .color(StorybookArt.outline(for: 0xC9B6FF)), lineWidth: 2.2)
+            g.stroke(handle, with: .color(StorybookArt.outline(for: 0x8E9ED6)), lineWidth: 2.2)
             let collar = Path(roundedRect: CGRect(x: -15, y: 43, width: 30, height: 12), cornerRadius: 6)
-            StorybookArt.fillAndStroke(g, collar, fill: Color(hex: 0xFFDA66), stroke: StorybookArt.outline(for: 0xD9961E), width: 2)
+            StorybookArt.fillAndStroke(g, collar, fill: Theme.lemon, stroke: StorybookArt.outline(for: 0xD9AE3B), width: 2)
         } else {
-            g.fill(handle, with: .linearGradient(Gradient(colors: [Color(hex: 0xFF9CC2), Color(hex: 0xE85B93)]),
+            g.fill(handle, with: .linearGradient(Gradient(colors: [Theme.peach, Theme.pink]),
                                                  startPoint: CGPoint(x: -14, y: 0), endPoint: CGPoint(x: 14, y: 0)))
         }
         g.fill(Path(roundedRect: CGRect(x: -8, y: 54, width: 5, height: 130), cornerRadius: 2.5), with: .color(.white.opacity(0.35)))
@@ -1533,7 +1533,7 @@ enum PizzaPainter {
             StorybookArt.sparkle(g, at: CGPoint(x: -22, y: -22), radius: 7, color: Color(hex: 0xFFF2A0), opacity: 0.95)
             StorybookArt.sparkle(g, at: CGPoint(x: 24, y: -16), radius: 5.5, color: .white, opacity: 0.9)
         } else {
-            g.fill(Path(ellipseIn: CGRect(x: -9, y: -9, width: 18, height: 18)), with: .color(Color(hex: 0xE85B93)))
+            g.fill(Path(ellipseIn: CGRect(x: -9, y: -9, width: 18, height: 18)), with: .color(Theme.pinkShade))
         }
     }
 
@@ -1594,7 +1594,7 @@ enum PizzaPainter {
         let pie = Path(ellipseIn: CGRect(x: -10, y: -18, width: 36, height: 36))
         g.fill(pie, with: .color(Color(hex: 0xE69A48)))
         g.fill(Path(ellipseIn: CGRect(x: -6, y: -14, width: 28, height: 28)), with: .color(Color(hex: 0xDE442E)))
-        g.fill(Path(ellipseIn: CGRect(x: -4, y: -12, width: 24, height: 24)), with: .color(Color(hex: 0xFFE27A)))
+        g.fill(Path(ellipseIn: CGRect(x: -4, y: -12, width: 24, height: 24)), with: .color(Theme.lemon))
         for (px, py) in [(CGFloat(3), CGFloat(-5)), (CGFloat(12), CGFloat(3)), (CGFloat(2), CGFloat(5))] {
             g.fill(Path(ellipseIn: CGRect(x: px - 3.5, y: py - 3.5, width: 7, height: 7)), with: .color(Color(hex: 0xD4382A)))
         }

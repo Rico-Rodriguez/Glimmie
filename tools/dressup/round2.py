@@ -29,7 +29,7 @@ def noses():
     out.append(n('n_hook', [{'d': smooth_open([(x + 2, y - 8), (x + 5, y), (x - 1, y + 3)]), 's': 'skin.o', 'w': 3, 'o': 0.7}]))
     out.append(n('n_button', [{'d': ellipse(x, y, 8, 6), 'f': 'skin.s'}, {'d': ellipse(x - 2, y - 2, 3, 2), 'f': '#FFFFFF', 'o': 0.7}]))
     out.append(n('n_cat', [{'d': smooth_closed([(x - 6, y - 3), (x + 6, y - 3), (x, y + 4)], 0.5), 'f': '#F48AA0', 's': '#C2506A', 'w': 2}]))
-    out.append(n('n_blush', [{'d': ellipse(x, y, 10, 6), 'f': '#FF8FAA', 'o': 0.45}, {'d': ellipse(x, y - 1, 3, 2.2), 'f': 'skin.o', 'o': 0.5}]))
+    out.append(n('n_blush', [{'d': ellipse(x, y, 10, 6), 'f': '#F3B397', 'o': 0.45}, {'d': ellipse(x, y - 1, 3, 2.2), 'f': 'skin.o', 'o': 0.5}]))
     return out
 
 def makeup():
@@ -52,7 +52,7 @@ def makeup():
     out.append(m('mk_moon', [{'d': smooth_closed([(398, 344), (414, 356), (410, 376), (396, 382), (404, 370), (406, 356)], 0.8), 'f': 'c', 's': 'c.o', 'w': 1.5},
                              {'d': star(388, 360, 5, 0.4, 4), 'f': 'c'}], default=10, z=42))
     rb = []
-    for i, c in enumerate(('#FF8A9E', '#FFE27A', '#9CCBFF')):
+    for i, c in enumerate(('#E2857E', '#F4CF65', '#74B3E0')):
         rb.append({'d': smooth_open([(184, 372 + i * 7), (204, 366 + i * 7), (224, 372 + i * 7)]) + ' ' + smooth_open([(376, 372 + i * 7), (396, 366 + i * 7), (416, 372 + i * 7)]), 's': c, 'w': 5, 'o': 0.85})
     out.append(m('mk_rainbow', rb, default=0, z=42))
     return out

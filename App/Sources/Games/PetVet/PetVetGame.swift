@@ -16,7 +16,7 @@ enum PetVetGame {
     static let entry = GameEntry(
         id: id,
         title: "Pet Vet",
-        tint: Color(hex: 0x9FE3CF),
+        tint: Color(hex: 0x8EC7BA),
         icon: { AnyView(PetVetTileIcon()) },
         play: { exit in AnyView(PetVetView(exit: exit)) },
         stickers: PetVetFind.stickers

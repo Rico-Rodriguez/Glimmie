@@ -4,7 +4,7 @@ enum FairiesGame {
     static let entry = GameEntry(
         id: FairiesSim.gameID,
         title: "Fairies",
-        tint: Color(hex: 0xFFA6D6),
+        tint: Color(hex: 0xD4829C),
         icon: { AnyView(FairiesTileIcon()) },
         play: { exit in AnyView(FairiesView(exit: exit)) },
         stickers: FairiesFind.stickers
@@ -33,16 +33,16 @@ private struct FairiesBackdropFill: View {
             switch station {
             case .stage:
                 if isNightMode {
-                    return [Color(hex: 0x3D3268), Color(hex: 0x5A478E), Color(hex: 0x4A3A7A)]
+                    return [Color(hex: 0x243447), Color(hex: 0x2E4057), Color(hex: 0x1F2E40)]
                 }
-                return [Color(hex: 0xFFE0F2), Color(hex: 0xF3E6FF), Color(hex: 0xFFEBF5)]
+                return [Theme.cream, Theme.peachWash, Theme.berryWash]
             case .salon:
-                return [Color(hex: 0xFFE4F4), Color(hex: 0xF6EAFF), Color(hex: 0xFFF0F8)]
+                return [Theme.cream, Theme.oat, Theme.berryWash]
             case .teaTable:
                 if hasHanbokTea {
-                    return [Color(hex: 0xE8FBF4), Color(hex: 0xFFF3F8), Color(hex: 0xFFF6E8)]
+                    return [Theme.eucalyptusWash, Theme.cream, Theme.lemonWash]
                 }
-                return [Color(hex: 0xFFEAF6), Color(hex: 0xFFF5EC), Color(hex: 0xEBF8FF)]
+                return [Theme.peachWash, Theme.cream, Theme.skyWash]
             }
         }()
         LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)

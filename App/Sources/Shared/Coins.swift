@@ -255,26 +255,24 @@ struct CoinIcon: View {
         GeometryReader { g in
             let d = min(g.size.width, g.size.height)
             ZStack {
-                Circle().fill(Color(hex: 0xE9A81E))
+                Circle().fill(Theme.lemonShade)
                 Circle()
-                    .fill(RadialGradient(colors: [Color(hex: 0xFFF1A6), Color(hex: 0xFFCF3A)],
-                                         center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: d * 0.6))
-                    .padding(d * 0.09)
+                    .fill(Theme.lemon)
+                    .padding(d * 0.10)
                 Image(systemName: "star.fill")
-                    .font(.system(size: d * 0.42, weight: .black))
-                    .foregroundStyle(Color(hex: 0xF2B526))
-                    .shadow(color: .white.opacity(0.8), radius: 0, x: -d * 0.02, y: -d * 0.02)
+                    .font(.system(size: d * 0.44, weight: .black))
+                    .foregroundStyle(Color(hex: 0xFFF7D6))
+                    .shadow(color: Theme.lemonShade, radius: 0, x: 0, y: d * 0.03)
             }
             .frame(width: d, height: d)
             .frame(width: g.size.width, height: g.size.height)
         }
-        .shadow(color: Color(hex: 0x9A6A00).opacity(0.35), radius: 1.5, y: 1.5)
     }
 }
 
 // MARK: - The purse in a game's top bar
 
-/// A white pill with a coin and how many coins she has. It bounces each time a flying coin lands in it.
+/// A cream pill with a coin and how many coins she has. It bounces each time a flying coin lands in it.
 struct CoinCounter: View {
     /// The game it sits in (its payments fly into it); nil on the home screen.
     var game: String?
@@ -301,16 +299,16 @@ struct CoinCounter: View {
                 Text("\(shown)")
                     .font(.system(size: height * 0.42, weight: .heavy, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(Color(hex: 0xB9770E))
+                    .foregroundStyle(Theme.ink)
                     .lineLimit(1)
                     .fixedSize()
             }
             .padding(.leading, height * 0.12)
             .padding(.trailing, height * 0.3)
             .frame(height: height)
-            .background(Capsule().fill(.white))
-            .overlay(Capsule().stroke(Color(hex: 0xFFD45A), lineWidth: 5))
-            .shadow(color: Theme.ink.opacity(0.22), radius: 6, y: 4)
+            .background(Capsule().fill(Theme.cream))
+            .overlay(Capsule().stroke(Theme.blush, lineWidth: 3.5))
+            .paperLedge(depth: 4)
             .scaleEffect(1 + 0.18 * CGFloat(sin(bump * .pi)))
         }
         .background(

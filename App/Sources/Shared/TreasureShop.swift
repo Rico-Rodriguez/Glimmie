@@ -91,21 +91,19 @@ struct TreasureShopView: View {
                     }
                 }
                 .frame(width: 900, height: 660)
-                .background(
-                    LinearGradient(colors: [Color(hex: 0xFFF6E0), Theme.cream], startPoint: .top, endPoint: .bottom)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous))
-                .shadow(color: Theme.ink.opacity(0.35), radius: 20, y: 10)
-                .overlay(RoundedRectangle(cornerRadius: 44, style: .continuous).stroke(.white, lineWidth: 8))
+                .background(Theme.oat)
+                .clipShape(RoundedRectangle(cornerRadius: 38, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 38, style: .continuous).stroke(Theme.timber, lineWidth: 8))
+                .paperLedge(Theme.timberShade, depth: 8)
                 .overlay(alignment: .topTrailing) {
                     Button(action: shut) {
                         Image(systemName: "xmark")
                             .font(.system(size: 28, weight: .heavy))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.cream)
                             .frame(width: 66, height: 66)
                             .background(Circle().fill(Theme.pink))
-                            .overlay(Circle().stroke(.white, lineWidth: 5))
-                            .shadow(color: Theme.ink.opacity(0.25), radius: 5, y: 3)
+                            .overlay(Circle().stroke(Theme.cream, lineWidth: 4.5))
+                            .paperLedge(Theme.pinkShade, depth: 4)
                     }
                     .buttonStyle(Squish())
                     .accessibilityLabel("Close")
@@ -133,9 +131,10 @@ struct TreasureShopView: View {
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 16, weight: .black))
-                        .foregroundStyle(Theme.pink)
+                        .foregroundStyle(Theme.skyShade)
                         .frame(width: 28, height: 54)
-                        .background(Capsule().fill(.white.opacity(0.75)))
+                        .background(Capsule().fill(Theme.cream))
+                        .overlay(Capsule().stroke(Theme.blush, lineWidth: 2))
                 }
                 .buttonStyle(Squish())
 
@@ -162,9 +161,10 @@ struct TreasureShopView: View {
                 } label: {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 16, weight: .black))
-                        .foregroundStyle(Theme.pink)
+                        .foregroundStyle(Theme.skyShade)
                         .frame(width: 28, height: 54)
-                        .background(Capsule().fill(.white.opacity(0.75)))
+                        .background(Capsule().fill(Theme.cream))
+                        .overlay(Capsule().stroke(Theme.blush, lineWidth: 2))
                 }
                 .buttonStyle(Squish())
             }
@@ -181,30 +181,29 @@ struct TreasureShopView: View {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [Color(hex: 0xFFA2CA), Color(hex: 0xFFDF76)],
+                            colors: [Theme.apricot, Theme.lemon],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
                 Image(systemName: "sparkles")
                     .font(.system(size: 30, weight: .bold))
-                    .foregroundStyle(.white)
-                    .shadow(color: Theme.ink.opacity(0.18), radius: 2, y: 1)
+                    .foregroundStyle(Theme.cream)
             }
             .frame(width: 58, height: 58)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(.white, lineWidth: selected ? 4 : 3)
+                    .stroke(Theme.cream, lineWidth: selected ? 4 : 3)
             )
             .overlay {
                 if selected {
                     RoundedRectangle(cornerRadius: 21, style: .continuous)
-                        .stroke(Color(hex: 0xFF7CA8), lineWidth: 4)
+                        .stroke(Theme.skyShade, lineWidth: 3.5)
                         .padding(-4)
                 }
             }
-            .shadow(color: Theme.ink.opacity(selected ? 0.28 : 0.16), radius: selected ? 6 : 3, y: selected ? 3 : 2)
+            .paperLedge(selected ? Theme.skyShade : Theme.ledge, depth: selected ? 3 : 2)
             .scaleEffect(selected ? 1.07 : 0.96)
             .opacity(selected ? 1 : 0.88)
         }
@@ -220,7 +219,7 @@ struct TreasureShopView: View {
         } label: {
             ZStack {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(game.tint.gradient)
+                    .fill(game.tint)
                 game.icon()
                     .padding(5)
             }
@@ -228,33 +227,27 @@ struct TreasureShopView: View {
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(.white, lineWidth: selected ? 4 : 3)
+                    .stroke(Theme.cream, lineWidth: selected ? 4 : 3)
             )
             .overlay {
                 if selected {
                     RoundedRectangle(cornerRadius: 21, style: .continuous)
-                        .stroke(Color(hex: 0xFF7CA8), lineWidth: 4)
+                        .stroke(Theme.skyShade, lineWidth: 3.5)
                         .padding(-4)
                 }
             }
             .overlay(alignment: .topTrailing) {
                 if unbought {
                     Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(hex: 0xFFD45A), Theme.pink],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
+                        .fill(Theme.pink)
                         .frame(width: 15, height: 15)
-                        .overlay(Circle().stroke(.white, lineWidth: 2.5))
-                        .shadow(color: Theme.ink.opacity(0.2), radius: 2, y: 1)
+                        .overlay(Circle().stroke(Theme.cream, lineWidth: 2.5))
+                        .paperLedge(Theme.pinkShade, depth: 1.5)
                         .offset(x: 4, y: -4)
                         .transition(.scale.combined(with: .opacity))
                 }
             }
-            .shadow(color: Theme.ink.opacity(selected ? 0.28 : 0.16), radius: selected ? 6 : 3, y: selected ? 3 : 2)
+            .paperLedge(selected ? Theme.skyShade : Theme.ledge, depth: selected ? 3 : 2)
             .scaleEffect(selected ? 1.07 : 0.96)
             .opacity(selected ? 1 : 0.88)
         }
@@ -330,28 +323,34 @@ struct TreasureShopView: View {
                 let b = bought[item.id].map { tl.date.timeIntervalSince($0) } ?? 10
                 let pop = b < 0.5 ? 0.18 * sin(b / 0.5 * .pi) : 0
                 ZStack {
-                    RoundedRectangle(cornerRadius: 30, style: .continuous)
-                        .fill(.white)
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .fill(Theme.cream)
+                        .overlay(alignment: .bottom) {
+                            Rectangle()
+                                .fill(Theme.timber.opacity(0.35))
+                                .frame(height: 10)
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                                .stroke(owned ? Theme.mint : (afford ? Color(hex: 0xFFD45A) : Theme.blush), lineWidth: 5)
+                            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                                .stroke(owned ? Theme.eucalyptus : (afford ? Theme.lemon : Theme.blush), lineWidth: 4)
                         )
-                        .shadow(color: Theme.ink.opacity(0.15), radius: 6, y: 4)
+                        .paperLedge(Theme.timberShade.opacity(0.5), depth: 4)
                     TreasureArtView(item: item)
                         .padding(.horizontal, 26)
                         .padding(.top, 16)
                         .padding(.bottom, 50)
                         .rotationEffect(.radians(owned ? jig : 0))
-                    if b < 1 { SparkleBurst(colors: [Theme.lemon, Theme.pink, .white], count: 14, radius: 120) }
+                    if b < 1 { SparkleBurst(colors: [Theme.lemon, Theme.pink, Theme.cream], count: 14, radius: 120) }
                     if let g = gameEntry {
                         ZStack {
-                            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(g.tint.gradient)
+                            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(g.tint)
                             g.icon().padding(5)
                         }
                         .frame(width: 56, height: 56)
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white, lineWidth: 3))
-                        .shadow(color: Theme.ink.opacity(0.2), radius: 3, y: 2)
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.cream, lineWidth: 3))
+                        .paperLedge(depth: 2)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .padding(10)
                     }
@@ -360,18 +359,17 @@ struct TreasureShopView: View {
                             HStack(spacing: 8) {
                                 Image(systemName: "checkmark.circle.fill")
                                     .font(.system(size: 40, weight: .bold))
-                                    .foregroundStyle(.white, Color(hex: 0x3CC48A))
-                                    .shadow(color: Theme.ink.opacity(0.2), radius: 2, y: 1)
+                                    .foregroundStyle(Theme.cream, Theme.eucalyptusShade)
                                 if onOpenGame != nil {
                                     ZStack {
                                         Circle().fill(Theme.pink)
                                         Image(systemName: "play.fill")
                                             .font(.system(size: 16, weight: .black))
-                                            .foregroundStyle(.white)
+                                            .foregroundStyle(Theme.cream)
                                     }
                                     .frame(width: 34, height: 34)
-                                    .overlay(Circle().stroke(.white, lineWidth: 2.5))
-                                    .shadow(color: Theme.ink.opacity(0.2), radius: 2, y: 1)
+                                    .overlay(Circle().stroke(Theme.cream, lineWidth: 2.5))
+                                    .paperLedge(Theme.pinkShade, depth: 2)
                                 }
                             }
                             .transition(.scale.combined(with: .opacity))
@@ -380,11 +378,12 @@ struct TreasureShopView: View {
                                 CoinIcon().frame(width: 34, height: 34)
                                 Text("\(item.price)")
                                     .font(.system(size: 30, weight: .heavy, design: .rounded))
-                                    .foregroundStyle(Color(hex: 0xB9770E))
+                                    .foregroundStyle(Theme.ink)
                             }
                             .padding(.horizontal, 14).padding(.vertical, 5)
-                            .background(Capsule().fill(afford ? Color(hex: 0xFFF3C4) : Color(hex: 0xF4EEF6)))
-                            .overlay(Capsule().stroke(afford ? Color(hex: 0xFFD45A) : Theme.ink.opacity(0.12), lineWidth: 3))
+                            .background(Capsule().fill(afford ? Theme.lemonWash : Theme.oat))
+                            .overlay(Capsule().stroke(afford ? Theme.lemonShade : Theme.blush, lineWidth: 2.5))
+                            .paperLedge(depth: 2)
                             .rotationEffect(.radians(owned ? 0 : jig))
                             .transition(.scale.combined(with: .opacity))
                         }

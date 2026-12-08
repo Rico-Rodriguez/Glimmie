@@ -264,26 +264,26 @@ def butterfly():
         out += [S(ellipse(sx * 22, -12, 22, 18, sx * 25), 'c', 'c.o', 3.5),
                 S(ellipse(sx * 18, 16, 15, 12, -sx * 20), 'c', 'c.o', 3.5),
                 S(circle(sx * 24, -14, 7), 'c.l'), S(circle(sx * 17, 16, 4), 'c.l')]
-    out += [S(ellipse(0, 2, 6, 24), '#6A4A5A', '#4A2C40', 2),
-            line([(-2, -20), (-10, -36)], '#6A4A5A', 3), line([(2, -20), (10, -36)], '#6A4A5A', 3)]
+    out += [S(ellipse(0, 2, 6, 24), '#5B534C', '#2E4057', 2),
+            line([(-2, -20), (-10, -36)], '#5B534C', 3), line([(2, -20), (10, -36)], '#5B534C', 3)]
     return out
 
 
 def rainbow():
     out = []
-    for r, c in [(40, '#FF8AA8'), (32, '#FFC46B'), (24, '#FFE98A'), (16, '#9FE3B8'), (8, '#9CCBFF')]:
+    for r, c in [(40, '#E2857E'), (32, '#F2A45A'), (24, '#F4CF65'), (16, '#8CB88E'), (8, '#74B3E0')]:
         out.append(line(arc_pts(0, 14, r, r, 180, 360, 16), c, 9))
     for x in (-40, 40):
-        out.append(S(flower(x, 16, 18, 5, -90), '#FFFFFF', '#D8C8E0', 3))
+        out.append(S(flower(x, 16, 18, 5, -90), '#FDF8EE', '#D8C5A3', 3))
     return out
 
 
 def cloud():
     d = smooth_closed([(-40, 14), (-42, -4), (-26, -16), (-14, -30), (8, -32), (22, -18), (38, -16), (44, 2), (36, 18), (0, 22)])
-    return [S(d, '#FFFFFF', '#C9C2E0'), S(ellipse(-10, -10, 16, 8, -10), '#F2F0FF', o=0.9),
-            S(circle(-12, 4, 3), '#5B3A68'), S(circle(12, 4, 3), '#5B3A68'),
-            S(ellipse(-22, 10, 6, 3.5), '#FFB3CC', o=0.8), S(ellipse(22, 10, 6, 3.5), '#FFB3CC', o=0.8),
-            line([(-5, 10), (0, 13), (5, 10)], '#5B3A68', 2.5)]
+    return [S(d, '#FDF8EE', '#D8C5A3'), S(ellipse(-10, -10, 16, 8, -10), '#F4EBD9', o=0.9),
+            S(circle(-12, 4, 3), '#2E4057'), S(circle(12, 4, 3), '#2E4057'),
+            S(ellipse(-22, 10, 6, 3.5), '#F3B397', o=0.8), S(ellipse(22, 10, 6, 3.5), '#F3B397', o=0.8),
+            line([(-5, 10), (0, 13), (5, 10)], '#2E4057', 2.5)]
 
 
 def sparkle():
@@ -293,7 +293,7 @@ def sparkle():
                 f"C{f(cx + k)} {f(cy + k)} {f(cx + k)} {f(cy + k)} {f(cx)} {f(cy + R)} "
                 f"C{f(cx - k)} {f(cy + k)} {f(cx - k)} {f(cy + k)} {f(cx - R)} {f(cy)} "
                 f"C{f(cx - k)} {f(cy - k)} {f(cx - k)} {f(cy - k)} {f(cx)} {f(cy - R)} Z")
-    return [S(tw(0, 0, 42), '#FFE27A', '#E0A63A', 3.5), S(tw(0, 0, 18), '#FFF8D6'), S(tw(30, -28, 12), '#FFE27A', '#E0A63A', 2.5)]
+    return [S(tw(0, 0, 42), '#F4CF65', '#D9AE3B', 3.5), S(tw(0, 0, 18), '#FDF8EE'), S(tw(30, -28, 12), '#F4CF65', '#D9AE3B', 2.5)]
 
 
 def bow():
@@ -308,10 +308,10 @@ def bow():
 
 def gummy_worm():
     pts = [(-40, 10), (-26, -12), (-6, 6), (12, -14), (30, 2), (42, -10)]
-    return [line(pts, '#C8507A', 20), line(pts, '#FF7AA2', 15),
-            line([(x, y + 3) for x, y in pts[:3]], '#8EDB8A', 9),
-            line([(x, y + 3) for x, y in pts[3:]], '#FFE27A', 9),
-            S(circle(42, -10, 3), '#4A2C40')]
+    return [line(pts, '#C2655E', 20), line(pts, '#E2857E', 15),
+            line([(x, y + 3) for x, y in pts[:3]], '#8CB88E', 9),
+            line([(x, y + 3) for x, y in pts[3:]], '#F4CF65', 9),
+            S(circle(42, -10, 3), '#2E4057')]
 
 
 def pretzel():
@@ -325,10 +325,10 @@ def pretzel():
 
 def mochi():
     return [S(smooth_closed([(0, -26), (-30, -16), (-38, 10), (-20, 28), (20, 28), (38, 10), (30, -16)]), 'c', 'c.o'),
-            S(ellipse(-12, -12, 10, 6, -20), '#FFFFFF', o=0.6),
-            S(circle(-11, 6, 3), '#5B3A68'), S(circle(11, 6, 3), '#5B3A68'),
-            line([(-5, 12), (0, 15), (5, 12)], '#5B3A68', 2.5),
-            S(ellipse(-20, 14, 5, 3), '#FF8FB8', o=0.6), S(ellipse(20, 14, 5, 3), '#FF8FB8', o=0.6)]
+            S(ellipse(-12, -12, 10, 6, -20), '#FDF8EE', o=0.6),
+            S(circle(-11, 6, 3), '#2E4057'), S(circle(11, 6, 3), '#2E4057'),
+            line([(-5, 12), (0, 15), (5, 12)], '#2E4057', 2.5),
+            S(ellipse(-20, 14, 5, 3), '#F3B397', o=0.6), S(ellipse(20, 14, 5, 3), '#F3B397', o=0.6)]
 
 
 def heart_choc():

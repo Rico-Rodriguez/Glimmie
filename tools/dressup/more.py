@@ -54,10 +54,10 @@ def backs():
 def tops():
     out = []
     out.append(top('t_turtle', 'high', 534, 0.9, cuff='c', default=12, extra=[{'d': rrect(270, 426, 60, 22, 10), 'f': 'c', 's': 'c.o', 'w': 3.5}]))
-    out.append(top('t_heart', 'crew', 528, 0.36, extra=[{'d': heart(300, 486, 24), 'f': 'a', 's': 'a.o', 'w': 3}], default=0, accent='#F45C9A'))
-    out.append(top('t_bowblouse', 'crew', 528, 1, 'puff', extra=bow(300, 452, 0.9, 'a'), default=0, accent='#E8475A'))
+    out.append(top('t_heart', 'crew', 528, 0.36, extra=[{'d': heart(300, 486, 24), 'f': 'a', 's': 'a.o', 'w': 3}], default=0, accent='#E2857E'))
+    out.append(top('t_bowblouse', 'crew', 528, 1, 'puff', extra=bow(300, 452, 0.9, 'a'), default=0, accent='#E2857E'))
     rain = []
-    for i, c in enumerate(('#FF8A9E', '#FFB36B', '#FFE27A', '#9FE3A0', '#9CCBFF', '#C9AEF5')):
+    for i, c in enumerate(('#E2857E', '#F2A45A', '#F4CF65', '#8CB88E', '#74B3E0', '#8E9ED6')):
         rain.append({'d': rect_band(470 + i * 10), 'f': c})
     out.append(top('t_rainbow', 'crew', 528, 0.36, extra=rain, default=0))
     return out
@@ -77,11 +77,11 @@ def dresses():
            {'d': skirt_shape(512, 566, 96, scallop=8, n=8), 'f': 'c.l', 's': 'c.o', 'w': 3.5}]
     out.append(dress('d_ballerina', 'scoop', 0, skirt=leo, default=2, extra=[{'d': both(smooth_open([(270, 442), (262, 436)])), 's': 'c.o', 'w': 12}, {'d': both(smooth_open([(270, 442), (262, 436)])), 's': 'c', 'w': 6}]))
     tiers = []
-    cols = ['#C9AEF5', '#9CCBFF', '#9FE3A0', '#FFE27A', '#FFB36B', '#FF8A9E']
+    cols = ['#8E9ED6', '#74B3E0', '#8CB88E', '#F4CF65', '#F2A45A', '#E2857E']
     for i, c in enumerate(cols):
         h = 640 - i * 22
-        tiers.append({'d': skirt_shape(502, h, 110 - i * 9, scallop=8, n=7), 'f': c, 's': '#B07A9E', 'w': 3.5})
-    out.append(dress('d_rainbow', 'square', 1, 'puff', skirt=tiers, default=0, extra=bow(300, 506, 0.8, '#FF8A9E')))
+        tiers.append({'d': skirt_shape(502, h, 110 - i * 9, scallop=8, n=7), 'f': c, 's': '#A8825A', 'w': 3.0})
+    out.append(dress('d_rainbow', 'square', 1, 'puff', skirt=tiers, default=0, extra=bow(300, 506, 0.8, '#E2857E')))
     heartd = [{'d': skirt_shape(500, 626, 100, scallop=10, n=7), 'f': 'c', 's': 'c.o', 'w': LW, 'pat': 1}] + \
              [{'d': ' '.join(heart(300 + dx, 600, 9) for dx in (-80, -40, 0, 40, 80)), 'f': 'a'}]
     out.append(dress('d_hearts', 'scoop', 0.36, skirt=heartd, default=5, accent='#FFFFFF', extra=[{'d': heart(300, 470, 14), 'f': 'a', 's': 'a.o', 'w': 2.5}]))
@@ -140,16 +140,16 @@ def held():
     bub += [{'d': circle(hx_ + 60 + random.uniform(-20, 60), 300 + random.uniform(0, 150), random.uniform(10, 26)), 'f': '#FFFFFF', 's': '#9CCBFF', 'w': 2.5, 'o': 0.75} for _ in range(6)]
     out.append(h('p_bubbles', bub + [hand], default=18))
     dx, dy = 450, 700
-    duck = [{'d': ellipse(dx, dy + 22, 46, 34), 'f': '#FFE27A', 's': '#D69A2A', 'w': LW}, {'d': circle(dx - 4, dy - 30, 36), 'f': '#FFE27A', 's': '#D69A2A', 'w': LW},
-            {'d': ellipse(dx + 34, dy - 22, 16, 8), 'f': '#FFA24C', 's': '#C9762A', 'w': 3}, {'d': circle(dx + 6, dy - 38, 5), 'f': '#3D2433'},
-            {'d': ellipse(dx - 18, dy + 18, 22, 14, -20), 'f': '#F2C14E'}, {'d': ellipse(dx + 4, dy - 22, 8, 4), 'f': '#FF8FAA', 'o': 0.6}] + bow(dx - 8, dy - 64, 0.4, 'c')
+    duck = [{'d': ellipse(dx, dy + 22, 46, 34), 'f': '#F4CF65', 's': '#D9AE3B', 'w': LW}, {'d': circle(dx - 4, dy - 30, 36), 'f': '#F4CF65', 's': '#D9AE3B', 'w': LW},
+            {'d': ellipse(dx + 34, dy - 22, 16, 8), 'f': '#F2A45A', 's': '#D6833A', 'w': 3}, {'d': circle(dx + 6, dy - 38, 5), 'f': '#2E4057'},
+            {'d': ellipse(dx - 18, dy + 18, 22, 14, -20), 'f': '#D9AE3B'}, {'d': ellipse(dx + 4, dy - 22, 8, 4), 'f': '#F3B397', 'o': 0.7}] + bow(dx - 8, dy - 64, 0.4, 'c')
     out.append(h('p_duck', xshapes(duck, sx=1.2, ox=dx, oy=dy + 56), default=3))
     ux, uy = 160, 640
-    uni = [{'d': ellipse(ux, uy + 30, 40, 44), 'f': '#FFFFFF', 's': '#C9C3D9', 'w': LW}, {'d': circle(ux, uy - 34, 40), 'f': '#FFFFFF', 's': '#C9C3D9', 'w': LW},
-           {'d': poly([(ux - 8, uy - 70), (ux, uy - 112), (ux + 8, uy - 70)]), 'f': '#FFE27A', 's': '#D69A2A', 'w': 3},
+    uni = [{'d': ellipse(ux, uy + 30, 40, 44), 'f': '#FDF8EE', 's': '#C9A47A', 'w': LW}, {'d': circle(ux, uy - 34, 40), 'f': '#FDF8EE', 's': '#C9A47A', 'w': LW},
+           {'d': poly([(ux - 8, uy - 70), (ux, uy - 112), (ux + 8, uy - 70)]), 'f': '#F4CF65', 's': '#D9AE3B', 'w': 3},
            {'d': smooth_closed([(ux - 36, uy - 60), (ux - 54, uy - 20), (ux - 46, uy + 10), (ux - 30, uy - 30)]), 'f': 'c', 's': 'c.o', 'w': 3},
-           {'d': smooth_open([(ux - 20, uy - 38), (ux - 12, uy - 34)]) + ' ' + smooth_open([(ux + 12, uy - 34), (ux + 20, uy - 38)]), 's': '#3D2433', 'w': 4},
-           {'d': ellipse(ux - 26, uy - 20, 8, 5) + ' ' + ellipse(ux + 26, uy - 20, 8, 5), 'f': '#FF8FAA', 'o': 0.6}]
+           {'d': smooth_open([(ux - 20, uy - 38), (ux - 12, uy - 34)]) + ' ' + smooth_open([(ux + 12, uy - 34), (ux + 20, uy - 38)]), 's': '#2E4057', 'w': 4},
+           {'d': ellipse(ux - 26, uy - 20, 8, 5) + ' ' + ellipse(ux + 26, uy - 20, 8, 5), 'f': '#F3B397', 'o': 0.7}]
     out.append(h('p_unicorn', xshapes(uni, sx=1.25, ox=ux, oy=uy + 74), default=18))
     return out
 
@@ -159,31 +159,31 @@ def cloud_top(x, y):
 def bgs():
     out = []
     W, Ht = 1200, 900
-    S = [{'d': BG.rect(0, 0, W, Ht), 'g': ['#1E1B4B', '#4B2E83']}] + BG.sparkles(50, 21, '#FFFFFF', (0, 0, W, Ht), (3, 10))
-    S += [{'d': circle(220, 220, 90), 'f': '#FF9EC0', 's': '#D46A92', 'w': 5}, {'d': ellipse(220, 220, 150, 26, -15), 's': '#FFE27A', 'w': 10},
-          {'d': circle(980, 680, 130), 'f': '#9FE3CF', 's': '#6BB8A0', 'w': 5}, {'d': ' '.join(circle(980 + x, 680 + y, r) for x, y, r in ((-50, -30, 20), (40, 40, 28), (30, -60, 14))), 'f': '#76C7AE'},
-          {'d': circle(1000, 160, 40), 'f': '#FFE27A'}]
+    S = [{'d': BG.rect(0, 0, W, Ht), 'g': ['#243447', '#4B5B8A']}] + BG.sparkles(50, 21, '#FDF8EE', (0, 0, W, Ht), (3, 10))
+    S += [{'d': circle(220, 220, 90), 'f': '#F3B397', 's': '#D78F71', 'w': 4}, {'d': ellipse(220, 220, 150, 26, -15), 's': '#F4CF65', 'w': 10},
+          {'d': circle(980, 680, 130), 'f': '#8EC7BA', 's': '#66A395', 'w': 4}, {'d': ' '.join(circle(980 + x, 680 + y, r) for x, y, r in ((-50, -30, 20), (40, 40, 28), (30, -60, 14))), 'f': '#66A395'},
+          {'d': circle(1000, 160, 40), 'f': '#F4CF65'}]
     out.append(BG.bg('bg_space', S))
-    S = [{'d': BG.rect(0, 0, W, Ht), 'g': ['#FFB36B', '#FF7FB0']}, {'d': circle(600, 560, 150), 'f': '#FFE27A', 'o': 0.9},
-         {'d': BG.hill(620, 30, 4), 'f': '#9B79E0'}, {'d': BG.hill(720, 30, 5), 'f': '#7A4A88'},
-         {'d': BG.cloud(250, 200, 1.1) + ' ' + BG.cloud(950, 260, 0.9), 'f': '#FFD3E0', 'o': 0.9}]
+    S = [{'d': BG.rect(0, 0, W, Ht), 'g': ['#F2A45A', '#E2857E']}, {'d': circle(600, 560, 150), 'f': '#F4CF65', 'o': 0.9},
+         {'d': BG.hill(620, 30, 4), 'f': '#8E9ED6'}, {'d': BG.hill(720, 30, 5), 'f': '#6B7BB5'},
+         {'d': BG.cloud(250, 200, 1.1) + ' ' + BG.cloud(950, 260, 0.9), 'f': '#FCE5DA', 'o': 0.9}]
     out.append(BG.bg('bg_sunset', S))
-    S = [{'d': BG.rect(0, 0, W, Ht), 'g': ['#BFE8D0', '#E8F7EE']}, {'d': BG.rect(0, 640, W, 260), 'f': '#7DBE7A'}]
+    S = [{'d': BG.rect(0, 0, W, Ht), 'g': ['#DDF0DE', '#FDF8EE']}, {'d': BG.rect(0, 640, W, 260), 'f': '#8CB88E'}]
     for x, s in ((120, 1.4), (360, 1.0), (900, 1.2), (1100, 0.9)):
-        S += BG.tree(x, 660, s, top='#5FAF6A')
+        S += BG.tree(x, 660, s, top='#67946A')
     for x, y, s in ((520, 760, 1.0), (760, 800, 1.3), (250, 820, 0.8), (1000, 780, 0.9)):
-        S += [{'d': rrect(x - 14 * s, y - 40 * s, 28 * s, 50 * s, 10 * s), 'f': '#FFF3DC', 's': '#C9A46A', 'w': 3},
-              {'d': smooth_closed([(x - 56 * s, y - 34 * s), (x - 40 * s, y - 80 * s), (x, y - 96 * s), (x + 40 * s, y - 80 * s), (x + 56 * s, y - 34 * s)]), 'f': '#E8475A', 's': '#B22E44', 'w': 4},
-              {'d': ' '.join(circle(x + dx * s, y + dy * s, 7 * s) for dx, dy in ((-24, -56), (8, -76), (26, -50))), 'f': '#FFFFFF'}]
-    S += BG.sparkles(16, 22, '#FFF3B0', (0, 300, W, 700), (5, 10))
+        S += [{'d': rrect(x - 14 * s, y - 40 * s, 28 * s, 50 * s, 10 * s), 'f': '#F4EBD9', 's': '#C9A47A', 'w': 3},
+              {'d': smooth_closed([(x - 56 * s, y - 34 * s), (x - 40 * s, y - 80 * s), (x, y - 96 * s), (x + 40 * s, y - 80 * s), (x + 56 * s, y - 34 * s)]), 'f': '#E2857E', 's': '#C2655E', 'w': 3.5},
+              {'d': ' '.join(circle(x + dx * s, y + dy * s, 7 * s) for dx, dy in ((-24, -56), (8, -76), (26, -50))), 'f': '#FDF8EE'}]
+    S += BG.sparkles(16, 22, '#FDF2CC', (0, 300, W, 700), (5, 10))
     out.append(BG.bg('bg_forest', S))
-    S = [{'d': BG.rect(0, 0, W, Ht), 'f': '#FFF3DC'}, {'d': ' '.join(BG.rect(x, 0, 60, 600) for x in range(0, W, 120)), 'f': '#FFE7C2'},
-         {'d': BG.rect(0, 600, W, 300), 'f': '#E8B58F'}, {'d': BG.rect(0, 600, W, 14), 'f': '#C08B66'}]
+    S = [{'d': BG.rect(0, 0, W, Ht), 'f': '#FDF8EE'}, {'d': ' '.join(BG.rect(x, 0, 60, 600) for x in range(0, W, 120)), 'f': '#F4EBD9'},
+         {'d': BG.rect(0, 600, W, 300), 'f': '#DFC096'}, {'d': BG.rect(0, 600, W, 14), 'f': '#C9A47A'}]
     for x in (160, 1000):
-        S += [{'d': rrect(x - 90, 180, 180, 14, 6), 'f': '#C08B66'}, {'d': rrect(x - 90, 330, 180, 14, 6), 'f': '#C08B66'}]
-        for i, c in enumerate(('#FF9EC0', '#9FE3CF', '#FFE27A')):
-            S += [{'d': poly([(x - 70 + i * 50, 290), (x - 40 + i * 50, 290), (x - 46 + i * 50, 330), (x - 64 + i * 50, 330)]), 'f': '#E9B26A', 's': '#B07A3A', 'w': 2.5},
+        S += [{'d': rrect(x - 90, 180, 180, 14, 6), 'f': '#C9A47A'}, {'d': rrect(x - 90, 330, 180, 14, 6), 'f': '#C9A47A'}]
+        for i, c in enumerate(('#F3B397', '#8EC7BA', '#F4CF65')):
+            S += [{'d': poly([(x - 70 + i * 50, 290), (x - 40 + i * 50, 290), (x - 46 + i * 50, 330), (x - 64 + i * 50, 330)]), 'f': '#DFC096', 's': '#A8825A', 'w': 2.5},
                   {'d': cloud_top(x - 55 + i * 50, 286), 'f': c}]
-            S += [{'d': circle(x - 55 + i * 50, 160, 22), 'f': c, 's': '#B07A9E', 'w': 3}]
+            S += [{'d': circle(x - 55 + i * 50, 160, 22), 'f': c, 's': '#A8825A', 'w': 2.5}]
     out.append(BG.bg('bg_bakery', S))
     return out

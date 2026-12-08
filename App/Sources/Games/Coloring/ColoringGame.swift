@@ -14,7 +14,7 @@ enum ColoringGame {
     static let entry = GameEntry(
         id: ColoringGallery.gameID,
         title: "Coloring",
-        tint: Color(hex: 0xFFE07D),
+        tint: Color(hex: 0xF4CF65),
         icon: { AnyView(ColoringIcon()) },
         play: { exit in AnyView(ColoringGameView(onExit: exit)) },
         stickers: ColoringFind.stickers
@@ -349,17 +349,17 @@ struct ColoringIcon: View {
             StorybookArt.fillAndStroke(
                 thumbCtx,
                 hole,
-                fill: StorybookArt.color(0xD8CAFF),
+                fill: Theme.cream,
                 stroke: StorybookArt.outline(for: 0xF7DFC2),
                 width: 4
             )
 
             let blobs: [(CGPoint, CGSize, UInt32)] = [
-                (CGPoint(x: 52, y: 92), CGSize(width: 26, height: 22), 0xFF7FB3),
-                (CGPoint(x: 68, y: 62), CGSize(width: 25, height: 22), 0xFFB07C),
-                (CGPoint(x: 102, y: 54), CGSize(width: 26, height: 22), 0xFFE27A),
-                (CGPoint(x: 136, y: 66), CGSize(width: 25, height: 22), 0x8DE0C4),
-                (CGPoint(x: 148, y: 96), CGSize(width: 24, height: 21), 0x82C0FF),
+                (CGPoint(x: 52, y: 92), CGSize(width: 26, height: 22), 0xE2857E),
+                (CGPoint(x: 68, y: 62), CGSize(width: 25, height: 22), 0xF2A45A),
+                (CGPoint(x: 102, y: 54), CGSize(width: 26, height: 22), 0xF4CF65),
+                (CGPoint(x: 136, y: 66), CGSize(width: 25, height: 22), 0x8CB88E),
+                (CGPoint(x: 148, y: 96), CGSize(width: 24, height: 21), 0x74B3E0),
             ]
             for (center, sz, hex) in blobs {
                 let shadowRect = CGRect(
@@ -400,11 +400,11 @@ struct ColoringIcon: View {
             brushShadow.translateBy(x: 2, y: 6)
             brushShadow.fill(handle, with: .color(StorybookArt.shade(for: 0xF7DFC2, factor: 0.78).opacity(0.45)))
 
-            StorybookArt.shape(brush, handle, hex: 0xFF8FB8, width: 4)
-            StorybookArt.highlight(brush, in: CGRect(x: 46, y: -6.5, width: 42, height: 4.5), opacity: 0.5)
+            StorybookArt.shape(brush, handle, hex: 0xE2857E, width: 4)
+            StorybookArt.highlight(brush, in: CGRect(x: 46, y: -6.5, width: 42, height: 4.5), opacity: 0.45)
 
             let bristles = Self.bristlesPath()
-            brush.fill(bristles, with: .color(StorybookArt.color(0xFFF3E2)))
+            brush.fill(bristles, with: .color(StorybookArt.color(0xFDF8EE)))
 
             var paintTip = brush
             paintTip.clip(to: bristles)
@@ -415,7 +415,7 @@ struct ColoringIcon: View {
             dip.addQuadCurve(to: CGPoint(x: 11, y: 14), control: CGPoint(x: 5, y: 7))
             dip.addLine(to: CGPoint(x: -6, y: 14))
             dip.closeSubpath()
-            paintTip.fill(dip, with: .color(StorybookArt.color(0xFF6FA8)))
+            paintTip.fill(dip, with: .color(StorybookArt.color(0xC2655E)))
 
             brush.stroke(
                 bristles,
@@ -426,7 +426,7 @@ struct ColoringIcon: View {
             tipEdge.clip(to: dip)
             tipEdge.stroke(
                 bristles,
-                with: .color(StorybookArt.outline(for: 0xFF6FA8)),
+                with: .color(StorybookArt.outline(for: 0xC2655E)),
                 style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round)
             )
             StorybookArt.highlight(brush, in: CGRect(x: 3, y: -4.2, width: 7, height: 3.0), opacity: 0.6)
@@ -435,8 +435,8 @@ struct ColoringIcon: View {
             StorybookArt.fillAndStroke(
                 brush,
                 ferrule,
-                fill: StorybookArt.color(0xFFE7A8),
-                stroke: StorybookArt.outline(for: 0xE6B85C),
+                fill: StorybookArt.color(0xF4CF65),
+                stroke: StorybookArt.outline(for: 0xD9AE3B),
                 width: 3.5
             )
             StorybookArt.highlight(brush, in: CGRect(x: 23, y: -5.5, width: 12, height: 3.5), opacity: 0.65)
@@ -482,7 +482,7 @@ struct ColoringIcon: View {
 
 struct ColoringBackground: View {
     var body: some View {
-        LinearGradient(colors: [Color(hex: 0xFFF1F8), Color(hex: 0xEDE6FF), Color(hex: 0xE3F4FF)],
+        LinearGradient(colors: [Theme.cream, Theme.oat, Theme.skyWash],
                        startPoint: .topLeading, endPoint: .bottomTrailing)
             .ignoresSafeArea()
     }

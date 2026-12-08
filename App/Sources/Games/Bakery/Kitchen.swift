@@ -1661,10 +1661,10 @@ struct DecorateStepView: View {
                 }
             }
             HStack(spacing: 20) {
-                RoundButton(symbol: "arrow.uturn.backward", tint: Color(hex: 0x9B79E0), size: 64) { undo() }
+                RoundButton(symbol: "arrow.uturn.backward", tint: Theme.lilac, size: 64) { undo() }
                 ProtectedResetButton(
                     symbol: "trash.fill",
-                    tint: Color(hex: 0xF45C9A),
+                    tint: Theme.pink,
                     size: 64,
                     requiresConfirm: !treat.toppings.isEmpty,
                     accessibilityLabel: "Clear Toppings"
@@ -1673,8 +1673,9 @@ struct DecorateStepView: View {
         }
         .padding(16)
         .frame(width: 330, height: 690)
-        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Color.white.opacity(0.94)))
-        .shadow(color: Theme.ink.opacity(0.18), radius: 12, y: 6)
+        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream.opacity(0.96)))
+        .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.ledge, lineWidth: 3))
+        .paperLedge(depth: 5)
     }
 }
 

@@ -375,8 +375,8 @@ struct DressUpView: View {
                         .font(.system(size: 28, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 64, height: 64)
-                        .background(Circle().fill(Color(hex: 0xF45C9A)))
-                        .overlay(Circle().stroke(.white, lineWidth: 4))
+                        .background(Circle().fill(Theme.pink))
+                        .overlay(Circle().stroke(Theme.cream, lineWidth: 4))
                         .shadow(color: Theme.ink.opacity(0.22), radius: 6, y: 4)
                 }
                 .buttonStyle(Squish())
@@ -391,16 +391,16 @@ struct DressUpView: View {
                     } label: {
                         DollView(look: previewLook, expression: .happy, box: CGRect(x: 90, y: 40, width: 420, height: 420))
                             .frame(width: 58, height: 58)
-                            .background(Circle().fill(Color(hex: 0xFFF7FA)))
+                            .background(Circle().fill(Theme.cream))
                             .clipShape(Circle())
-                            .overlay(Circle().stroke(.white, lineWidth: 3.5))
+                            .overlay(Circle().stroke(Theme.cream, lineWidth: 3.5))
                             .overlay(alignment: .bottomTrailing) {
                                 Image(systemName: "sparkles")
                                     .font(.system(size: 13, weight: .black))
                                     .foregroundStyle(.white)
                                     .frame(width: 22, height: 22)
                                     .background(Circle().fill(Theme.lemon))
-                                    .overlay(Circle().stroke(.white, lineWidth: 2))
+                                    .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
                                     .offset(x: 4, y: 4)
                             }
                             .shadow(color: Theme.ink.opacity(0.22), radius: 5, y: 3)
@@ -411,7 +411,7 @@ struct DressUpView: View {
                 }
 
                 HStack(spacing: 10) {
-                    RoundButton(symbol: "dice.fill", tint: Color(hex: 0x9B79E0), size: 64) {
+                    RoundButton(symbol: "dice.fill", tint: Theme.lilac, size: 64) {
                         surprise()
                     }
                     .accessibilityLabel("Surprise Outfit")
@@ -422,7 +422,7 @@ struct DressUpView: View {
                                 .font(.system(size: 25, weight: .black))
                                 .foregroundStyle(.white)
                                 .frame(width: 58, height: 58)
-                                .background(Circle().fill(Color(hex: 0x67B7FF)))
+                                .background(Circle().fill(Theme.sky))
                                 .overlay(Circle().stroke(.white, lineWidth: 4))
                                 .shadow(color: Theme.ink.opacity(0.2), radius: 6, y: 4)
                         }
@@ -784,11 +784,12 @@ private struct Tray: View {
                             .padding(8)
                             .frame(maxWidth: .infinity)
                             .frame(height: 74)
-                            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(.white))
+                            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.cream))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                                     .stroke(isSelected ? Theme.pink : Theme.blush, lineWidth: isSelected ? 6 : 3)
                             )
+                            .paperLedge(isSelected ? Theme.pinkShade : Theme.ledge, depth: 2.5)
                     }
                     .buttonStyle(Squish())
                     .accessibilityLabel(tab.accessibilityLabel)
@@ -809,9 +810,10 @@ private struct Tray: View {
                                 .padding(7)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 68)
-                                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.white))
+                                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.cream))
                                 .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
                                     .stroke(cat == c.id ? Theme.pink : Theme.blush, lineWidth: cat == c.id ? 5 : 3))
+                                .paperLedge(cat == c.id ? Theme.pinkShade : Theme.ledge, depth: 2.5)
                         }
                         .buttonStyle(Squish())
                         .accessibilityLabel(categoryLabel(for: c.id))
@@ -830,8 +832,9 @@ private struct Tray: View {
                                 chipIcon(c)
                                     .padding(8)
                                     .frame(width: 74, height: 74)
-                                    .background(Circle().fill(.white))
+                                    .background(Circle().fill(Theme.cream))
                                     .overlay(Circle().stroke(cat == c.id ? Theme.pink : Theme.blush, lineWidth: cat == c.id ? 6 : 3))
+                                    .paperLedge(cat == c.id ? Theme.pinkShade : Theme.ledge, depth: 2.5)
                             }
                             .buttonStyle(Squish())
                             .accessibilityLabel(categoryLabel(for: c.id))
@@ -908,7 +911,7 @@ private struct Tray: View {
                 } else if categoryID == "hairBack" {
                     Image(systemName: "wind")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Color(hex: 0x9B79E0))
+                        .foregroundStyle(Theme.lilac)
                 } else if categoryID == "makeup" {
                     Twinkle()
                         .fill(Theme.lemon)
@@ -917,7 +920,7 @@ private struct Tray: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 4)
-            .background(Capsule().fill(.white))
+            .background(Capsule().fill(Theme.cream))
             .overlay(Capsule().stroke(Theme.blush, lineWidth: 2.5))
             Capsule()
                 .fill(Theme.blush)
@@ -1325,8 +1328,8 @@ private struct MeSubTabIcon: View {
                 let by = cy - s * 0.26
                 let bowL = Path(ellipseIn: CGRect(x: bx - 12, y: by - 6, width: 12, height: 11))
                 let bowR = Path(ellipseIn: CGRect(x: bx, y: by - 6, width: 12, height: 11))
-                StorybookArt.fillAndStroke(ctx, bowL, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xF45C9A), width: 2)
-                StorybookArt.fillAndStroke(ctx, bowR, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xF45C9A), width: 2)
+                StorybookArt.fillAndStroke(ctx, bowL, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xE2857E), width: 2)
+                StorybookArt.fillAndStroke(ctx, bowR, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xE2857E), width: 2)
                 ctx.fill(Path(ellipseIn: CGRect(x: bx - 3.5, y: by - 3.5, width: 7, height: 7)), with: .color(Theme.lemon))
 
             case .eyes:
@@ -1356,8 +1359,8 @@ private struct MeSubTabIcon: View {
 
             case .mouthAndBlush:
                 // Twin rosy blush hearts + happy smiling rosy lips + sparkle
-                ctx.fill(Path(ellipseIn: CGRect(x: cx - s * 0.44, y: cy - s * 0.18, width: s * 0.28, height: s * 0.18)), with: .color(Color(hex: 0xFFA4C2).opacity(0.65)))
-                ctx.fill(Path(ellipseIn: CGRect(x: cx + s * 0.16, y: cy - s * 0.18, width: s * 0.28, height: s * 0.18)), with: .color(Color(hex: 0xFFA4C2).opacity(0.65)))
+                ctx.fill(Path(ellipseIn: CGRect(x: cx - s * 0.44, y: cy - s * 0.18, width: s * 0.28, height: s * 0.18)), with: .color(Theme.peach.opacity(0.65)))
+                ctx.fill(Path(ellipseIn: CGRect(x: cx + s * 0.16, y: cy - s * 0.18, width: s * 0.28, height: s * 0.18)), with: .color(Theme.peach.opacity(0.65)))
 
                 var lips = Path()
                 lips.move(to: CGPoint(x: cx - s * 0.30, y: cy + s * 0.04))
@@ -1367,7 +1370,7 @@ private struct MeSubTabIcon: View {
                 lips.addQuadCurve(to: CGPoint(x: cx + s * 0.30, y: cy + s * 0.04), control: CGPoint(x: cx + s * 0.18, y: cy - s * 0.07))
                 lips.addQuadCurve(to: CGPoint(x: cx - s * 0.30, y: cy + s * 0.04), control: CGPoint(x: cx, y: cy + s * 0.36))
                 lips.closeSubpath()
-                StorybookArt.fillAndStroke(ctx, lips, fill: Color(hex: 0xF45C9A), stroke: StorybookArt.outline(for: 0xD63E7F), width: 2.5)
+                StorybookArt.fillAndStroke(ctx, lips, fill: Theme.pink, stroke: Theme.pinkShade, width: 2.5)
                 StorybookArt.highlight(ctx, in: CGRect(x: cx - s * 0.10, y: cy + s * 0.10, width: s * 0.16, height: s * 0.07), opacity: 0.65)
                 StorybookArt.sparkle(ctx, at: CGPoint(x: cx + s * 0.28, y: cy - s * 0.30), radius: 7, color: Theme.lemon)
 
@@ -1439,7 +1442,7 @@ private struct MusicNotes: View {
             ForEach(0..<10, id: \.self) { i in
                 Image(systemName: i % 2 == 0 ? "music.note" : "music.quarternote.3")
                     .font(.system(size: CGFloat(30 + (i % 3) * 10), weight: .bold))
-                    .foregroundStyle([Theme.pink, Color(hex: 0x46B7B0), Color(hex: 0x9B79E0), Color(hex: 0xF2B83E)][i % 4])
+                    .foregroundStyle([Theme.pink, Theme.mintShade, Theme.lilac, Theme.lemonShade][i % 4])
                     .offset(x: CGFloat((i * 97) % 360 - 180) + (go ? CGFloat(i % 2 == 0 ? 30 : -30) : 0),
                             y: go ? -200 - CGFloat(i * 14) : 120)
                     .opacity(go ? 0 : 1)

@@ -5,7 +5,7 @@ enum AquariumGame {
     static let entry = GameEntry(
         id: AquariumSim.gameID,
         title: "Aquarium",
-        tint: Color(hex: 0x7FD3F2),
+        tint: Color(hex: 0x8EC7BA),
         icon: { AnyView(AquariumTileIcon()) },
         play: { exit in AnyView(AquariumView(exit: exit)) },
         stickers: AquaFind.stickers
@@ -249,7 +249,7 @@ private enum AquaSlot: String, CaseIterable {
         case .hoop: return Color(hex: 0xEEF4FF)
         case .sub: return Color(hex: 0xFFF7D6)
         case .net: return Color(hex: 0xEBFAF2)
-        case .drawer: return Color(hex: 0xFFF0F6)
+        case .drawer: return Theme.peachWash
         }
     }
 

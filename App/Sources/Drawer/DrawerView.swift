@@ -163,15 +163,14 @@ private struct SoundMuteButton: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                Circle().fill(.white)
+                Circle().fill(Theme.cream)
                 Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                     .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(muted ? Theme.ink.opacity(0.45) : Theme.pink)
+                    .foregroundStyle(muted ? Theme.cocoa.opacity(0.45) : Theme.skyShade)
             }
             .frame(width: 64, height: 64)
-            .overlay(Circle().stroke(.white, lineWidth: 5))
-            .overlay(Circle().stroke((muted ? Theme.ink.opacity(0.18) : Theme.pink.opacity(0.35)), lineWidth: 3))
-            .shadow(color: Theme.ink.opacity(0.2), radius: 6, y: 4)
+            .overlay(Circle().stroke(Theme.blush, lineWidth: 3.5))
+            .paperLedge(depth: 4)
         }
         .buttonStyle(Squish())
         .accessibilityLabel(muted ? "Unmute Sound" : "Mute Sound")
@@ -195,10 +194,10 @@ private struct TreasureShopButton: View {
                         .fill(Theme.pink)
                     Image(systemName: "gift.fill")
                         .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.cream)
                 }
                 .frame(width: 44, height: 44)
-                .overlay(Circle().stroke(.white, lineWidth: 3.5))
+                .overlay(Circle().stroke(Theme.cream, lineWidth: 3.5))
                 .overlay(alignment: .topTrailing) {
                     if hasAffordable {
                         Circle()
@@ -207,13 +206,13 @@ private struct TreasureShopButton: View {
                             .overlay(
                                 Image(systemName: "sparkle")
                                     .font(.system(size: 9, weight: .black))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Theme.cream)
                             )
-                            .overlay(Circle().stroke(.white, lineWidth: 2))
+                            .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
                             .offset(x: 4, y: -4)
                     }
                 }
-                .shadow(color: Theme.ink.opacity(0.24), radius: 5, y: 3)
+                .paperLedge(Theme.pinkShade, depth: 3)
             }
         }
         .buttonStyle(Squish())
@@ -224,13 +223,36 @@ private struct TreasureShopButton: View {
 private struct Title: View {
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: "sparkles").foregroundStyle(Theme.lemon)
+            TitleOrnament(flip: false)
             Text("Glimmie")
                 .foregroundStyle(Theme.ink)
-            Image(systemName: "sparkles").foregroundStyle(Theme.lemon)
+            TitleOrnament(flip: true)
         }
-        .font(.system(size: 40, weight: .heavy, design: .rounded))
-        .shadow(color: .white, radius: 0, x: 0, y: 3)
+        .font(.system(size: 42, weight: .heavy, design: .rounded))
+        .shadow(color: Theme.blush, radius: 0, x: 0, y: 3)
+    }
+}
+
+private struct TitleOrnament: View {
+    let flip: Bool
+
+    var body: some View {
+        Canvas { ctx, size in
+            var g = ctx
+            if flip {
+                g.translateBy(x: size.width, y: 0)
+                g.scaleBy(x: -1, y: 1)
+            }
+            StorybookArt.sparkle(g, at: CGPoint(x: size.width * 0.54, y: size.height * 0.56), radius: size.width * 0.36, color: Theme.lemon)
+            var leaf = Path()
+            leaf.move(to: CGPoint(x: size.width * 0.24, y: size.height * 0.30))
+            leaf.addQuadCurve(to: CGPoint(x: size.width * 0.14, y: size.height * 0.10), control: CGPoint(x: size.width * 0.08, y: size.height * 0.22))
+            leaf.addQuadCurve(to: CGPoint(x: size.width * 0.34, y: size.height * 0.18), control: CGPoint(x: size.width * 0.28, y: size.height * 0.08))
+            leaf.addQuadCurve(to: CGPoint(x: size.width * 0.24, y: size.height * 0.30), control: CGPoint(x: size.width * 0.32, y: size.height * 0.26))
+            leaf.closeSubpath()
+            g.fill(leaf, with: .color(Theme.eucalyptus))
+        }
+        .frame(width: 34, height: 34)
     }
 }
 
@@ -248,19 +270,27 @@ private struct GameTile: View {
 
     var body: some View {
         Button(action: tap) {
-            VStack(spacing: 6) {
+            VStack(spacing: 7) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 56, style: .continuous)
-                        .fill(game.tint.gradient)
-                    game.icon()
-                        .padding(26)
+                        .fill(Theme.cream)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 42, style: .continuous)
+                            .fill(game.tint)
+                        RoundedRectangle(cornerRadius: 42, style: .continuous)
+                            .fill(LinearGradient(colors: [Theme.cream.opacity(0.45), .clear], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        game.icon()
+                            .padding(22)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 42, style: .continuous))
+                    .padding(16)
                 }
                 .frame(width: Self.designSize, height: Self.designSize)
                 .clipShape(RoundedRectangle(cornerRadius: 56, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 56, style: .continuous).stroke(.white, lineWidth: 10))
+                .overlay(RoundedRectangle(cornerRadius: 56, style: .continuous).stroke(Theme.blush, lineWidth: 7))
                 .scaleEffect(size / Self.designSize)
                 .frame(width: size, height: size)
-                .shadow(color: Theme.ink.opacity(0.22), radius: 12, y: 8)
+                .paperLedge(depth: 6)
                 .overlay(alignment: .topTrailing) {
                     if hasNewSticker {
                         ZStack {
@@ -270,19 +300,19 @@ private struct GameTile: View {
                                 .foregroundStyle(Theme.lemon)
                         }
                         .frame(width: 34, height: 34)
-                        .overlay(Circle().stroke(.white, lineWidth: 3))
-                        .shadow(color: Theme.ink.opacity(0.24), radius: 4, y: 2)
+                        .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
+                        .paperLedge(Theme.lilacShade, depth: 3)
                         .offset(x: 6, y: -6)
                     } else if isStickerComplete {
                         ZStack {
-                            Circle().fill(Color(hex: 0xFFF2B2))
+                            Circle().fill(Theme.lemonWash)
                             Image(systemName: "crown.fill")
                                 .font(.system(size: 15, weight: .black))
-                                .foregroundStyle(Color(hex: 0xE5A015))
+                                .foregroundStyle(Theme.lemonShade)
                         }
                         .frame(width: 32, height: 32)
-                        .overlay(Circle().stroke(.white, lineWidth: 3))
-                        .shadow(color: Theme.ink.opacity(0.22), radius: 4, y: 2)
+                        .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
+                        .paperLedge(depth: 3)
                         .offset(x: 6, y: -6)
                     }
                 }
@@ -292,11 +322,11 @@ private struct GameTile: View {
                             Circle().fill(Theme.pink)
                             Image(systemName: "gift.fill")
                                 .font(.system(size: 15, weight: .black))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Theme.cream)
                         }
                         .frame(width: 34, height: 34)
-                        .overlay(Circle().stroke(.white, lineWidth: 3))
-                        .shadow(color: Theme.ink.opacity(0.24), radius: 4, y: 2)
+                        .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
+                        .paperLedge(Theme.pinkShade, depth: 3)
                         .offset(x: -6, y: -6)
                     }
                 }
@@ -314,28 +344,57 @@ private struct GameTile: View {
     }
 }
 
-/// Soft cream with pastel polka dots.
+/// Warm uncoated storybook paper with sunlit sky wash and subtle endpaper stars, leaves and polka dots.
 struct DrawerBackground: View {
     var body: some View {
         Canvas { ctx, size in
-            ctx.fill(Path(CGRect(origin: .zero, size: size)),
-                     with: .linearGradient(Gradient(colors: [Color(hex: 0xFFF1F6), Color(hex: 0xF3ECFF)]),
-                                           startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-            let colors = [Theme.blush, Color(hex: 0xE4DBFF), Color(hex: 0xD8F3EA), Color(hex: 0xFFF0C4)]
-            let step: CGFloat = 70
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.cream))
+            ctx.fill(
+                Path(CGRect(x: 0, y: 0, width: size.width, height: size.height * 0.55)),
+                with: .linearGradient(
+                    Gradient(colors: [Theme.skyWash.opacity(0.62), Theme.cream.opacity(0)]),
+                    startPoint: .zero,
+                    endPoint: CGPoint(x: 0, y: size.height * 0.55)
+                )
+            )
+            var sunbeam = Path()
+            sunbeam.move(to: CGPoint(x: size.width * 0.10, y: 0))
+            sunbeam.addLine(to: CGPoint(x: size.width * 0.40, y: 0))
+            sunbeam.addLine(to: CGPoint(x: size.width * 0.75, y: size.height))
+            sunbeam.addLine(to: CGPoint(x: size.width * 0.40, y: size.height))
+            sunbeam.closeSubpath()
+            ctx.fill(sunbeam, with: .color(Color(hex: 0xFFFDF5, alpha: 0.42)))
+
+            let step: CGFloat = 94
             var row = 0
-            var y: CGFloat = 20
+            var y: CGFloat = 26
             while y < size.height + step {
-                var x: CGFloat = row % 2 == 0 ? 20 : 20 + step / 2
+                var x: CGFloat = row % 2 == 0 ? 28 : 28 + step * 0.5
                 var i = row
                 while x < size.width + step {
-                    let r: CGFloat = 9
-                    ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
-                             with: .color(colors[i % colors.count]))
+                    switch i % 4 {
+                    case 0:
+                        let r: CGFloat = 5.5
+                        ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                                 with: .color(Theme.blush.opacity(0.55)))
+                    case 1:
+                        StorybookArt.sparkle(ctx, at: CGPoint(x: x, y: y), radius: 8, color: Theme.lemon, opacity: 0.36)
+                    case 2:
+                        var leaf = Path()
+                        leaf.move(to: CGPoint(x: x - 6, y: y + 4))
+                        leaf.addQuadCurve(to: CGPoint(x: x + 8, y: y - 6), control: CGPoint(x: x - 4, y: y - 7))
+                        leaf.addQuadCurve(to: CGPoint(x: x - 6, y: y + 4), control: CGPoint(x: x + 6, y: y + 7))
+                        leaf.closeSubpath()
+                        ctx.fill(leaf, with: .color(Theme.eucalyptusWash.opacity(0.88)))
+                    default:
+                        let r: CGFloat = 4.5
+                        ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)),
+                                 with: .color(Theme.skyWash.opacity(0.9)))
+                    }
                     x += step
                     i += 1
                 }
-                y += step * 0.866
+                y += step * 0.86
                 row += 1
             }
         }

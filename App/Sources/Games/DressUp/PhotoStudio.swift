@@ -38,11 +38,11 @@ struct PhotoSticker: Codable, Equatable, Identifiable {
 enum Stickers {
     /// SF Symbol stickers and their colors (nil: the symbol's own colors).
     static let symbols: [(name: String, color: UInt32?)] = [
-        ("heart.fill", 0xF45C9A), ("star.fill", 0xFFC93C), ("sparkles", 0xFFB23E), ("crown.fill", 0xF2B83E),
-        ("moon.stars.fill", 0x9B79E0), ("sun.max.fill", 0xFFA24C), ("cloud.fill", 0x9CCBFF), ("rainbow", nil),
-        ("camera.macro", 0xFF6FA8), ("leaf.fill", 0x6CCB8B), ("snowflake", 0x7FB8F0), ("pawprint.fill", 0xC98A55),
-        ("music.note", 0x46B7B0), ("gift.fill", 0xE8475A), ("birthday.cake.fill", 0xFF8FB8), ("ladybug.fill", 0xE8475A),
-        ("teddybear.fill", 0xC98A55), ("fish.fill", 0xFFA24C), ("face.smiling.inverse", 0xFFC93C), ("drop.fill", 0x6FB6F0),
+        ("heart.fill", 0xE2857E), ("star.fill", 0xF4CF65), ("sparkles", 0xF2A45A), ("crown.fill", 0xD9AE3B),
+        ("moon.stars.fill", 0x8E9ED6), ("sun.max.fill", 0xF2A45A), ("cloud.fill", 0x74B3E0), ("rainbow", nil),
+        ("camera.macro", 0xD4829C), ("leaf.fill", 0x8CB88E), ("snowflake", 0x74B3E0), ("pawprint.fill", 0xA8825A),
+        ("music.note", 0x66A395), ("gift.fill", 0xC2655E), ("birthday.cake.fill", 0xF3B397), ("ladybug.fill", 0xC2655E),
+        ("teddybear.fill", 0xC9A47A), ("fish.fill", 0xF2A45A), ("face.smiling.inverse", 0xF4CF65), ("drop.fill", 0x74B3E0),
     ]
     /// Closet pieces that make good stickers.
     static let items = ["h_crown", "h_bigbow", "h_partyhat", "h_pointy", "g_heart", "g_sun", "n_heart", "w_butterfly"]
@@ -108,14 +108,14 @@ struct PhotoFrameView: View {
                         p.addRect(CGRect(x: 0, y: 0, width: w, height: h))
                         p.addRect(CGRect(x: t, y: t, width: w - 2 * t, height: h - t * 2.6))
                     }
-                    .fill(Color(hex: 0xFFFDF8), style: FillStyle(eoFill: true))
+                    .fill(Theme.cream, style: FillStyle(eoFill: true))
                     Image(systemName: "heart.fill").resizable().scaledToFit()
-                        .foregroundStyle(Color(hex: 0xF45C9A))
+                        .foregroundStyle(Theme.pink)
                         .frame(width: t * 1.0, height: t * 1.0)
                         .position(x: w / 2, y: h - t * 0.8)
                 case "rainbow":
-                    border(w, h, t, AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFF6F91), Color(hex: 0xFFA24C), Color(hex: 0xFFE27A),
-                                                                          Color(hex: 0x6CCB8B), Color(hex: 0x6FB6F0), Color(hex: 0x9B79E0)],
+                    border(w, h, t, AnyShapeStyle(LinearGradient(colors: [Theme.pink, Theme.apricot, Theme.lemon,
+                                                                          Theme.eucalyptus, Theme.sky, Theme.lilac],
                                                                  startPoint: .topLeading, endPoint: .bottomTrailing)))
                     dots(w, h, t, n: 4, symbol: "sparkles", colors: [0xFFFFFF], scale: 1.8, cornersOnly: true)
                 case "gold":
@@ -139,10 +139,10 @@ struct PhotoFrameView: View {
     }
 
     private static let styles: [String: (border: UInt32, symbol: String, colors: [UInt32])] = [
-        "hearts": (0xFFB3CF, "heart.fill", [0xF45C9A, 0xE8475A, 0xFFFFFF]),
-        "stars": (0xC9B6FF, "star.fill", [0xFFC93C, 0xFFFFFF]),
-        "flowers": (0x9FE3CF, "camera.macro", [0xFF6FA8, 0xFFC93C, 0xFFFFFF]),
-        "bubbles": (0x9CCBFF, "circle.fill", [0xFFFFFF, 0xDDEEFF]),
+        "hearts": (0xF3B397, "heart.fill", [0xE2857E, 0xC2655E, 0xFDF8EE]),
+        "stars": (0x8E9ED6, "star.fill", [0xF4CF65, 0xFDF8EE]),
+        "flowers": (0x8EC7BA, "camera.macro", [0xE2857E, 0xF4CF65, 0xFDF8EE]),
+        "bubbles": (0x74B3E0, "circle.fill", [0xFDF8EE, 0xDCEEFB]),
     ]
 
     private func border(_ w: CGFloat, _ h: CGFloat, _ t: CGFloat, _ style: AnyShapeStyle) -> some View {
@@ -377,8 +377,8 @@ struct PhotoStudio: View {
     private var panel: some View {
         VStack(spacing: 14) {
             HStack(spacing: 10) {
-                tabButton(0, symbol: "star.fill", tint: Color(hex: 0xFFC93C))
-                tabButton(1, symbol: "photo.artframe", tint: Color(hex: 0x9B79E0))
+                tabButton(0, symbol: "star.fill", tint: Theme.lemonShade)
+                tabButton(1, symbol: "photo.artframe", tint: Theme.lilac)
                 Spacer()
                 if let cancel {
                     RoundButton(symbol: "xmark", tint: Theme.pink, size: 60) {
@@ -386,7 +386,7 @@ struct PhotoStudio: View {
                         cancel()
                     }
                 }
-                RoundButton(symbol: "checkmark", tint: Color(hex: 0x6CCB8B), size: 60) {
+                RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: 60) {
                     Sound.shared.play(.fanfare, volume: 0.7)
                     let saved = look.sanitized()
                     if !saved.stickers.isEmpty || saved.frame != nil {

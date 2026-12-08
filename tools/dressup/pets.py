@@ -53,7 +53,7 @@ def extra_animals():
             flat(smooth_closed([(222, 296), (238, 300), (246, 352), (226, 346)], 0.9), '#B5563A', 0.8),
             flat(smooth_closed([(378, 296), (362, 300), (354, 352), (374, 346)], 0.9), '#B5563A', 0.8)]
     A['redpanda'] = dict(back=AN.ears_pointy(c, white, 10, 0.85) + tail, torso=body_set(c, '#F3A27A'),
-                         limbs=paws(dark) + feet(dark), head=head_set(c) + face + AN.nose_dog('#3A2633', 20, 14, 310),
+                         limbs=paws(dark) + feet(dark), head=head_set(c) + face + AN.nose_dog('#2E4057', 20, 14, 310),
                          front=[], eye=(238, 270), mouth=(300, 334), style='y', col=outline(c), fur=c)
 
     # Owl: caramel with big eye discs, ear tufts, feathery tummy and a tiny beak
@@ -72,8 +72,8 @@ def extra_animals():
                     head=head_set(c) + discs, front=[], eye=(238, 272), mouth=(300, 322), style='beak', beak=beak, beaksize=0.55,
                     col=outline(c), fur=c, lash=True)
 
-    # Axolotl: bubblegum pink with frilly gills and a wide smile
-    c, gill = '#FFB9D0', '#F46FA0'
+    # Axolotl: soft coral-blush pink with frilly gills and a wide smile
+    c, gill = '#F6C6C1', '#E2857E'
     gills = []
     for (x0, y0), (x1, y1) in (((172, 236), (96, 188)), ((166, 268), (86, 262)), ((172, 300), (100, 334))):
         gills.append(blob(tube([(x0, y0), ((x0 + x1) / 2, (y0 + y1) / 2 - 6), (x1, y1)], 30, 18), gill))
@@ -82,7 +82,7 @@ def extra_animals():
     spots = [flat(circle(x, y, r), shade(c)) for x, y, r in ((256, 170, 7), (338, 160, 6), (360, 186, 4))]
     A['axolotl'] = dict(back=gills + mirror(gills) + fin, torso=body_set(c, '#FFE6EF'), limbs=paws(c) + feet(c),
                         head=head_set(c, 158, 122) + spots, front=[], eye=(230, 274), mouth=(300, 334), style='u',
-                        col=outline(c), fur=c, eyecolor='#3A2633')
+                        col=outline(c), fur=c, eyecolor='#2E4057')
     return AN.finish(A)
 
 
@@ -334,10 +334,10 @@ DEFAULT = {'ph_bow': 3, 'ph_crown': 9, 'ph_tiara': 18, 'ph_party': 16, 'ph_flowe
            'pn_bandana': 15, 'pn_pearls': 0, 'pn_scarf': 12, 'pn_locket': 4, 'pn_lei': 3, 'pb_sweater': 18, 'pb_tee': 15, 'pb_dress': 3,
            'pb_tutu': 3, 'pb_overalls': 16, 'pb_raincoat': 9, 'pb_floatie': 5, 'pk_fairy': 11, 'pk_angel': 0, 'pk_butterfly': 8,
            'pk_bat': 20, 'pk_cape': 5}
-ACCENT = {'ph_crown': '#FF8FB8', 'ph_party': '#FFFFFF', 'ph_flowers': '#FFFFFF', 'ph_tophat': '#F45C9A', 'ph_witch': '#FFE27A',
-          'ph_sunhat': '#FF9EC0', 'pn_bell': '#FFD86E', 'pn_lei': '#FFE27A', 'pb_sweater': '#FFFFFF',
-          'pb_tee': '#FFE27A', 'pb_dress': '#FFFFFF', 'pb_tutu': '#FFE27A', 'pb_overalls': '#FFE27A', 'pb_raincoat': '#FFFFFF',
-          'pb_floatie': '#FFFFFF', 'pk_butterfly': '#FFE27A', 'pk_cape': '#FFE27A', 'ph_tiara': '#FF8FB8'}
+ACCENT = {'ph_crown': '#E2857E', 'ph_party': '#FDF8EE', 'ph_flowers': '#FDF8EE', 'ph_tophat': '#E2857E', 'ph_witch': '#F4CF65',
+          'ph_sunhat': '#F3B397', 'pn_bell': '#F4CF65', 'pn_lei': '#F4CF65', 'pb_sweater': '#FDF8EE',
+          'pb_tee': '#F4CF65', 'pb_dress': '#FDF8EE', 'pb_tutu': '#F4CF65', 'pb_overalls': '#F4CF65', 'pb_raincoat': '#FDF8EE',
+          'pb_floatie': '#FDF8EE', 'pk_butterfly': '#F4CF65', 'pk_cape': '#F4CF65', 'ph_tiara': '#E2857E'}
 
 
 def wear():
@@ -358,9 +358,9 @@ THUMB = {'hat': [130, -10, 340, 330], 'glasses': [150, 150, 300, 260], 'neck': [
 
 def foods():
     F = {}
-    c = '#9CCBFF'
+    c = '#74B3E0'
     fish = smooth_closed([(20, 70), (50, 44), (88, 42), (110, 62), (126, 46), (128, 94), (110, 78), (88, 98), (50, 96)], 0.9)
-    F['fish'] = [blob(fish, c), flat(ellipse(70, 80, 26, 8), light(c), 0.7), flat(circle(44, 64, 6), '#3A2633'), flat(circle(42, 62, 2), '#FFFFFF'),
+    F['fish'] = [blob(fish, c), flat(ellipse(70, 80, 26, 8), light(c), 0.7), flat(circle(44, 64, 6), '#2E4057'), flat(circle(42, 62, 2), '#FDF8EE'),
                  line(smooth_open([(74, 50), (80, 70), (74, 90)]), outline(c), 3.5)]
     b = '#F6E3C4'
     bone = [blob(' '.join([circle(30, 52, 18), circle(30, 86, 18), circle(110, 52, 18), circle(110, 86, 18)]), b),
@@ -369,30 +369,30 @@ def foods():
     o = '#FFA24C'
     F['carrot'] = [blob(smooth_closed([(52, 40), (90, 44), (60, 128), (54, 124)], 0.7), o),
                    line(smooth_open([(58, 62), (72, 64)]) + ' ' + smooth_open([(60, 84), (72, 86)]), outline(o), 3.5),
-                   blob(smooth_closed([(68, 42), (58, 10), (74, 26), (84, 6), (88, 30), (106, 18), (90, 44)], 0.7), '#6CCB8B')]
-    r = '#F2546A'
+                   blob(smooth_closed([(68, 42), (58, 10), (74, 26), (84, 6), (88, 30), (106, 18), (90, 44)], 0.7), '#8CB88E')]
+    r = '#E2857E'
     F['berry'] = [blob(smooth_closed([(70, 128), (32, 84), (36, 50), (70, 40), (104, 50), (108, 84)], 1.0), r)] + \
-                 [flat(ellipse(x, y, 2.6, 4), '#FFE27A') for x, y in ((54, 66), (86, 66), (70, 82), (52, 92), (88, 92), (70, 106), (62, 56), (78, 56))] + \
-                 [blob(smooth_closed([(70, 48), (40, 34), (58, 30), (70, 14), (82, 30), (100, 34)], 0.7), '#6CCB8B'), flat(ellipse(50, 60, 6, 12, 20), '#FFFFFF', 0.5)]
+                 [flat(ellipse(x, y, 2.6, 4), '#F4CF65') for x, y in ((54, 66), (86, 66), (70, 82), (52, 92), (88, 92), (70, 106), (62, 56), (78, 56))] + \
+                 [blob(smooth_closed([(70, 48), (40, 34), (58, 30), (70, 14), (82, 30), (100, 34)], 0.7), '#8CB88E'), flat(ellipse(50, 60, 6, 12, 20), '#FFFFFF', 0.5)]
     k = '#E9B27A'
     F['cookie'] = [blob(wobble_circle(70, 70, 54, 12, 0.05, 3), k), flat(ellipse(52, 50, 16, 7, -25), light(k), 0.7)] + \
                   [flat(wobble_circle(x, y, 8, 6, 0.2, x), '#6B4537') for x, y in ((50, 74), (82, 50), (90, 86), (66, 100), (60, 52))]
-    p = '#FF9EC0'
-    F['cupcake'] = [blob(poly([(32, 74), (108, 74), (96, 128), (44, 128)]), '#9CCBFF'),
-                    line(smooth_open([(56, 78), (60, 126)]) + ' ' + smooth_open([(84, 78), (80, 126)]) + ' ' + smooth_open([(70, 78), (70, 126)]), outline('#9CCBFF'), 3),
+    p = '#F3B397'
+    F['cupcake'] = [blob(poly([(32, 74), (108, 74), (96, 128), (44, 128)]), '#74B3E0'),
+                    line(smooth_open([(56, 78), (60, 126)]) + ' ' + smooth_open([(84, 78), (80, 126)]) + ' ' + smooth_open([(70, 78), (70, 126)]), outline('#74B3E0'), 3),
                     blob(smooth_closed([(26, 78), (32, 52), (56, 40), (70, 22), (84, 40), (108, 52), (114, 78)], 1.0), p),
-                    flat(ellipse(54, 54, 12, 6, -20), '#FFFFFF', 0.7), blob(circle(70, 18, 11), '#E8475A'), flat(circle(66, 14, 3.5), '#FFFFFF', 0.8)]
+                    flat(ellipse(54, 54, 12, 6, -20), '#FDF8EE', 0.7), blob(circle(70, 18, 11), '#E2857E'), flat(circle(66, 14, 3.5), '#FDF8EE', 0.8)]
     return F
 
 
 def toys():
     T = {}
-    c = '#FF9EC0'
-    T['ball'] = [blob(circle(70, 70, 50), c), flat(smooth_closed([(26, 52), (70, 66), (114, 52), (110, 76), (70, 88), (30, 76)], 0.8), '#FFE27A'),
+    c = '#E2857E'
+    T['ball'] = [blob(circle(70, 70, 50), c), flat(smooth_closed([(26, 52), (70, 66), (114, 52), (110, 76), (70, 88), (30, 76)], 0.8), '#F4CF65'),
                  line(smooth_open([(26, 52), (70, 66), (114, 52)]), outline(c), 3), line(smooth_open([(30, 76), (70, 88), (110, 76)]), outline(c), 3),
                  shine(48, 40, 12)]
     T['feather'] = VP.t_feather()[0]
-    y = '#C9B6FF'
+    y = '#8E9ED6'
     yarn = [blob(circle(70, 74, 46), y)]
     for r in (14, 26, 38):
         yarn.append(line(smooth_open(arc(64, 70, r, r * 0.9, -40, 150, 8)), shade(y), 3.5))
@@ -410,15 +410,15 @@ def care():
     P['towel'], _ = VP.t_towel()
     P.update(foods())
     P.update(toys())
-    c = '#FF9EC0'
+    c = '#8CB88E'
     # a pillow bed under the pet and a blanket over it (pet coordinates)
-    P['bed'] = [blob(ellipse(300, 610, 230, 58), mixh(c, '#C9B6FF', 0.4)), flat(ellipse(300, 596, 196, 36), light(mixh(c, '#C9B6FF', 0.4)), 0.8)]
+    P['bed'] = [blob(ellipse(300, 610, 230, 58), mixh(c, '#DCEEFB', 0.35)), flat(ellipse(300, 596, 196, 36), light(mixh(c, '#DCEEFB', 0.35)), 0.8)]
     blanket = smooth_closed([(150, 470), (300, 450), (450, 470), (470, 600), (440, 650), (300, 660), (160, 650), (130, 600)], 0.8)
-    P['blanket'] = [blob(blanket, '#A9D8FF'), flat(smooth_closed([(150, 470), (300, 450), (450, 470), (446, 500), (300, 482), (154, 500)], 0.8), '#FFFFFF', 0.9)] + \
-                   [flat(star(x, y, 13, 0.45), '#FFE27A') for x, y in ((220, 560), (320, 600), (400, 540), (260, 630), (380, 630))]
-    P['foam'] = [S(wobble_circle(0, 0, 24, 8, 0.12, 1), '#FFFFFF', '#BFD9F2', 3), S(circle(-14, -14, 12), '#FFFFFF', '#BFD9F2', 3),
-                 S(circle(16, -10, 10), '#FFFFFF', '#BFD9F2', 3), flat(circle(-6, -6, 4), '#E3F1FF')]
-    P['bowl'] = [blob(smooth_closed([(-70, -10), (70, -10), (54, 30), (-54, 30)], 0.5), '#FF9EC0'), flat(ellipse(0, -10, 70, 14), '#C98A55'),
+    P['blanket'] = [blob(blanket, '#74B3E0'), flat(smooth_closed([(150, 470), (300, 450), (450, 470), (446, 500), (300, 482), (154, 500)], 0.8), '#FDF8EE', 0.9)] + \
+                   [flat(star(x, y, 13, 0.45), '#F4CF65') for x, y in ((220, 560), (320, 600), (400, 540), (260, 630), (380, 630))]
+    P['foam'] = [S(wobble_circle(0, 0, 24, 8, 0.12, 1), '#FDF8EE', '#B4D6F0', 3), S(circle(-14, -14, 12), '#FDF8EE', '#B4D6F0', 3),
+                 S(circle(16, -10, 10), '#FDF8EE', '#B4D6F0', 3), flat(circle(-6, -6, 4), '#DCEEFB')]
+    P['bowl'] = [blob(smooth_closed([(-70, -10), (70, -10), (54, 30), (-54, 30)], 0.5), '#E2857E'), flat(ellipse(0, -10, 70, 14), '#C98A55'),
                  flat(ellipse(0, -12, 56, 9), '#E9B27A'), flat(rrect(-30, 4, 60, 12, 6), '#FFFFFF', 0.6)]
     return P
 

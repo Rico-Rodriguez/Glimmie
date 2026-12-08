@@ -7,7 +7,7 @@ enum PotionGame {
     static let entry = GameEntry(
         id: PotionSim.gameID,
         title: "Potions",
-        tint: Color(hex: 0xC9A6FF),
+        tint: Color(hex: 0x8E9ED6),
         icon: { AnyView(PotionTileIcon()) },
         play: { exit in AnyView(PotionLabView(exit: exit)) },
         stickers: PotionFind.stickers

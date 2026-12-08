@@ -6,7 +6,7 @@ enum IceCreamGame {
     static let entry = GameEntry(
         id: IceSim.gameID,
         title: "Ice Cream",
-        tint: Color(hex: 0x9BE7E0),
+        tint: Color(hex: 0x74B3E0),
         icon: { AnyView(IceCreamTileIcon()) },
         play: { exit in AnyView(IceCreamView(exit: exit)) },
         stickers: IceCreamFind.stickers
@@ -281,11 +281,11 @@ private struct ICStationSwitcher: View {
                         .frame(width: 50, height: 46)
                         .background(
                             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(isSelected ? Color.white : Theme.cream.opacity(0.65))
+                                .fill(isSelected ? Theme.cream : Theme.oat.opacity(0.75))
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .stroke(isSelected ? Theme.pink : (isWanted ? Color(hex: 0xFF6B9E) : Theme.blush.opacity(0.6)),
+                                .stroke(isSelected ? Theme.pink : (isWanted ? Theme.pink : Theme.blush.opacity(0.6)),
                                         lineWidth: isSelected ? 3.5 : (isWanted ? 3.5 : 2))
                         )
                         .overlay(alignment: .topTrailing) {
@@ -869,7 +869,7 @@ struct IceCreamView: View {
                     switchStation(to: next)
                 }
                 Spacer(minLength: 12)
-                ProtectedResetButton(tint: Color(hex: 0x46B7B0), size: 58, accessibilityLabel: "Start over") {
+                ProtectedResetButton(tint: Theme.mintShade, size: 58, accessibilityLabel: "Start over") {
                     Sound.shared.play(.whoosh, volume: 0.6)
                     sim.clearStand()
                     carrying = nil
@@ -925,7 +925,7 @@ struct IceCreamView: View {
                 .font(.system(size: 22, weight: .heavy, design: .rounded))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 9).padding(.vertical, 2)
-                .background(Capsule().fill(Color(hex: 0xF45C9A)))
+                .background(Capsule().fill(Theme.pink))
                 .offset(x: 6, y: 4)
         }
         .scaleEffect(jarBounce ? 1.3 : 1)

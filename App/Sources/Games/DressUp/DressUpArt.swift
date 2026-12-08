@@ -37,14 +37,14 @@ struct RGB: Equatable {
 }
 
 enum Shades {
-    static let ink = RGB(hex: "#4A2C40")
-    static let white = RGB(1, 1, 1)
-    static func shade(_ c: RGB) -> RGB { c.mul(0.86, 0.78, 0.90) }
-    static func light(_ c: RGB) -> RGB { c.mix(white, 0.55) }
-    static func deep(_ c: RGB) -> RGB { c.mul(0.62, 0.52, 0.68) }
-    static func outline(_ c: RGB) -> RGB { c.mul(0.56, 0.42, 0.56).mix(ink, 0.35) }
+    static let ink = RGB(hex: "#2E4057")
+    static let white = RGB(hex: "#FDF8EE")
+    static func shade(_ c: RGB) -> RGB { c.mul(0.91, 0.86, 0.80) }
+    static func light(_ c: RGB) -> RGB { c.mix(white, 0.48) }
+    static func deep(_ c: RGB) -> RGB { c.mul(0.72, 0.65, 0.59) }
+    static func outline(_ c: RGB) -> RGB { c.mul(0.66, 0.60, 0.54).mix(ink, 0.24) }
     /// The color a fabric pattern is drawn in, on top of `c`.
-    static func pattern(_ c: RGB) -> RGB { c.luminance < 0.8 ? c.mix(white, 0.7) : c.mix(RGB(0.85, 0.45, 0.65), 0.35) }
+    static func pattern(_ c: RGB) -> RGB { c.luminance < 0.8 ? c.mix(white, 0.68) : c.mix(RGB(hex: "#C9A47A"), 0.32) }
 }
 
 /// One color reference in a shape.

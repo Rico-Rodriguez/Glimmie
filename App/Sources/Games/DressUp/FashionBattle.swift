@@ -171,15 +171,15 @@ struct BattleIntroView: View {
                     }
 
                     HStack(spacing: 28) {
-                        RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Color(hex: 0x9B79E0), size: 80) { reroll() }
+                        RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Theme.lilac, size: 80) { reroll() }
                         Button(action: start) {
                             Image(systemName: "play.fill")
                                 .font(.system(size: 48, weight: .bold))
                                 .foregroundStyle(.white)
                                 .frame(width: 196, height: 94)
-                                .background(Capsule().fill(Color(hex: 0x6CCB8B).gradient))
-                                .overlay(Capsule().stroke(.white, lineWidth: 6))
-                                .shadow(color: Theme.ink.opacity(0.28), radius: 10, y: 6)
+                                .background(Capsule().fill(Theme.eucalyptusShade))
+                                .overlay(Capsule().stroke(Theme.cream, lineWidth: 6))
+                                .paperLedge(Theme.eucalyptus, depth: 5)
                         }
                         .buttonStyle(Squish())
                         RoundButton(symbol: "xmark", tint: Theme.pink, size: 80) { cancel() }
@@ -227,8 +227,8 @@ private struct BattleStarEmblem: View {
                 StorybookArt.fillAndStroke(
                     g,
                     burst,
-                    fill: StorybookArt.color(0xFF9AC0),
-                    stroke: StorybookArt.outline(for: 0xF45C9A),
+                    fill: Theme.peach,
+                    stroke: Theme.pinkShade,
                     width: 3
                 )
 
@@ -359,8 +359,8 @@ struct RunwayView: View {
                         HStack(spacing: 24) {
                             judgesRow
                             HStack(spacing: 16) {
-                                RoundButton(symbol: "arrow.clockwise", tint: Color(hex: 0x9B79E0), size: 78) { again() }
-                                RoundButton(symbol: "checkmark", tint: Color(hex: 0x6CCB8B), size: 78) { done() }
+                                RoundButton(symbol: "arrow.clockwise", tint: Theme.lilac, size: 78) { again() }
+                                RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: 78) { done() }
                             }
                             .opacity(finished ? 1 : 0)
                             .scaleEffect(finished ? 1 : 0.6)
@@ -456,8 +456,8 @@ struct RunwayView: View {
             ForEach(0..<3, id: \.self) { i in
                 VStack(spacing: 6) {
                     HStack(spacing: 8) {
-                        card(i < shown ? myStars[safe: i] : nil, tint: Color(hex: 0xF45C9A))
-                        card(i < shown ? rivalStars[safe: i] : nil, tint: Color(hex: 0x5C9BEB))
+                        card(i < shown ? myStars[safe: i] : nil, tint: Theme.pink)
+                        card(i < shown ? rivalStars[safe: i] : nil, tint: Theme.sky)
                     }
                     PetThumb(pet: PetLook(kind: Self.judges[i]), box: CGRect(x: 60, y: 0, width: 480, height: 480),
                              pose: judgeFace(i))

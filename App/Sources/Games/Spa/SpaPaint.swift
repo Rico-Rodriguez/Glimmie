@@ -34,11 +34,11 @@ struct SpaBackdropView: View {
             )
             let floorTop: CGFloat = 614
 
-            // Warm pastel blush-pink tiled wall
+            // Warm cream tiled storybook wall
             g.fill(
                 Path(CGRect(x: v.minX, y: v.minY, width: v.width, height: max(0, floorTop - v.minY))),
                 with: .linearGradient(
-                    Gradient(colors: [hx("#FFF0F6").c(), hx("#FCE0EC").c()]),
+                    Gradient(colors: [hx("#FDF8EE").c(), hx("#F4EBD9").c()]),
                     startPoint: CGPoint(x: 0, y: v.minY),
                     endPoint: CGPoint(x: 0, y: floorTop)
                 )
@@ -58,19 +58,19 @@ struct SpaBackdropView: View {
                 grout.addLine(to: CGPoint(x: x, y: floorTop))
                 x += tile
             }
-            g.stroke(grout, with: .color(.white.opacity(0.75)), lineWidth: 2.8)
+            g.stroke(grout, with: .color(hx("#E6D7BC").c(0.55)), lineWidth: 2.8)
 
-            // Soft mint dado band with scalloped cream molding
+            // Soft eucalyptus dado band with cream molding
             let bandY: CGFloat = 556
-            g.fill(Path(CGRect(x: v.minX, y: bandY, width: v.width, height: floorTop - bandY)), with: .color(hx("#C7F0E2").c()))
-            g.fill(Path(CGRect(x: v.minX, y: bandY - 5, width: v.width, height: 8)), with: .color(.white.opacity(0.92)))
-            g.fill(Path(CGRect(x: v.minX, y: bandY + 3, width: v.width, height: 2)), with: .color(hx("#9ED9C6").c(0.6)))
+            g.fill(Path(CGRect(x: v.minX, y: bandY, width: v.width, height: floorTop - bandY)), with: .color(hx("#DCF2EC").c()))
+            g.fill(Path(CGRect(x: v.minX, y: bandY - 5, width: v.width, height: 8)), with: .color(hx("#FDF8EE").c()))
+            g.fill(Path(CGRect(x: v.minX, y: bandY + 3, width: v.width, height: 2)), with: .color(hx("#8EC7BA").c(0.6)))
 
-            // Soft lavender tiled bathroom floor
+            // Warm sandstone-oak bathroom floor
             g.fill(
                 Path(CGRect(x: v.minX, y: floorTop, width: v.width, height: max(0, v.maxY - floorTop))),
                 with: .linearGradient(
-                    Gradient(colors: [hx("#ECDDF7").c(), hx("#D8C2EE").c()]),
+                    Gradient(colors: [hx("#EDE1CC").c(), hx("#DFCEB2").c()]),
                     startPoint: CGPoint(x: 0, y: floorTop),
                     endPoint: CGPoint(x: 0, y: v.maxY)
                 )
@@ -85,8 +85,8 @@ struct SpaBackdropView: View {
                 fl.move(to: CGPoint(x: v.minX, y: yy))
                 fl.addLine(to: CGPoint(x: v.maxX, y: yy))
             }
-            g.stroke(fl, with: .color(.white.opacity(0.38)), lineWidth: 2)
-            g.fill(Path(CGRect(x: v.minX, y: floorTop - 3, width: v.width, height: 6)), with: .color(hx("#CCAEE2").c()))
+            g.stroke(fl, with: .color(hx("#FDF8EE").c(0.42)), lineWidth: 2)
+            g.fill(Path(CGRect(x: v.minX, y: floorTop - 3, width: v.width, height: 6)), with: .color(hx("#C9A47A").c()))
         }
     }
 }
@@ -527,7 +527,7 @@ enum SpaPainter {
         let ringP = Path(ellipseIn: CGRect(x: ring.x - 9, y: ring.y - 9, width: 18, height: 18))
         StorybookArt.fillAndStroke(g, ringP, fill: hx("#FFE6A8").c(), stroke: goldOutline, width: 2.2)
         let stopper = Path(roundedRect: CGRect(x: plug.x - 16, y: plug.y - 7, width: 32, height: 14), cornerRadius: 6)
-        StorybookArt.fillAndStroke(g, stopper, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xFF8FB8), width: 2.2)
+        StorybookArt.fillAndStroke(g, stopper, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xE2857E), width: 2.2)
     }
 
     private static func drawClawFoot(_ g: GraphicsContext, at top: CGPoint, floorY: CGFloat, flip: CGFloat, outline: Color) {
@@ -1745,7 +1745,7 @@ enum ToolPainter {
         let cap = Path(roundedRect: CGRect(x: -11, y: -32, width: 22, height: 20), cornerRadius: 6)
         StorybookArt.fillAndStroke(g, cap, fill: hx("#FFE494").c(), stroke: StorybookArt.outline(for: 0xD49438), width: 2.2)
         let spray = Path(roundedRect: CGRect(x: -18, y: -42, width: 28, height: 11), cornerRadius: 5)
-        StorybookArt.fillAndStroke(g, spray, fill: .white, stroke: StorybookArt.outline(for: 0xC9B6FF), width: 2.2)
+        StorybookArt.fillAndStroke(g, spray, fill: .white, stroke: StorybookArt.outline(for: 0x8E9ED6), width: 2.2)
         StorybookArt.sparkle(g, at: CGPoint(x: 0, y: 14), radius: 13, color: Theme.lemon)
         StorybookArt.highlight(g, in: CGRect(x: -17, y: -6, width: 8, height: 34), opacity: 0.45)
     }

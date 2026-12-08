@@ -183,16 +183,16 @@ enum VetDraw {
         g.fill(
             gem,
             with: .linearGradient(
-                Gradient(colors: [Color(hex: 0xFFB8DA), Color(hex: 0xFF6FA8), Color(hex: 0xC9B6FF)]),
+                Gradient(colors: [Color(hex: 0xF6C6C1), Theme.pink, Theme.berry]),
                 startPoint: CGPoint(x: -11, y: -12),
                 endPoint: CGPoint(x: 11, y: 13)
             )
         )
-        g.stroke(gem, with: .color(StorybookArt.outline(for: 0xE85792)), style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
+        g.stroke(gem, with: .color(StorybookArt.outline(for: 0xC2655E)), style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
 
         let facet = VetExamView.heart(7.2).applying(CGAffineTransform(translationX: 0, y: -1))
-        g.fill(facet, with: .color(Color(hex: 0xFFE3F2, alpha: 0.72)))
-        g.stroke(facet, with: .color(.white.opacity(0.85)), lineWidth: 1.2)
+        g.fill(facet, with: .color(Theme.pinkWash.opacity(0.75)))
+        g.stroke(facet, with: .color(Theme.cream.opacity(0.85)), lineWidth: 1.2)
         StorybookArt.highlight(g, in: CGRect(x: -8.5, y: -7.5, width: 5.5, height: 3.6), opacity: 0.92)
         StorybookArt.sparkle(g, at: CGPoint(x: 14, y: -13), radius: 6, color: .white, opacity: 0.95)
         StorybookArt.sparkle(g, at: CGPoint(x: -15, y: 12), radius: 4.5, color: Theme.lemon, opacity: 0.9)

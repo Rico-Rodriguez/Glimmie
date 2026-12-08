@@ -10,24 +10,31 @@ struct AquariumRoomBackdrop: View {
             ZStack {
                 LinearGradient(
                     colors: lightsOn
-                        ? [Color(hex: 0xFFF0F6), Color(hex: 0xF8D9EA)]
-                        : [Color(hex: 0x332D5A), Color(hex: 0x221E42)],
+                        ? [Theme.cream, Theme.oat]
+                        : [Color(hex: 0x243447), Color(hex: 0x1B2838)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
 
                 Canvas { ctx, size in
-                    var stripes = Path()
-                    let stripeStep = max(28, 48 * map.scale)
-                    let stripeW = stripeStep * 0.3
-                    var x: CGFloat = 0
-                    while x < size.width + stripeStep {
-                        stripes.addRect(CGRect(x: x, y: 0, width: stripeW, height: cabinetTop + 8))
-                        x += stripeStep
-                    }
-                    ctx.fill(stripes, with: .color(.white.opacity(lightsOn ? 0.24 : 0.04)))
-
-                    if !lightsOn {
+                    if lightsOn {
+                        // Subtle warm parchment polka-dot wallpaper behind the oak stand
+                        let step = max(56, 78 * map.scale)
+                        var y: CGFloat = step * 0.5
+                        var row = 0
+                        while y < cabinetTop {
+                            var x: CGFloat = row % 2 == 0 ? step * 0.45 : step * 0.95
+                            while x < size.width {
+                                ctx.fill(
+                                    Path(ellipseIn: CGRect(x: x - 4, y: y - 4, width: 8, height: 8)),
+                                    with: .color(Theme.blush.opacity(0.35))
+                                )
+                                x += step
+                            }
+                            y += step * 0.85
+                            row += 1
+                        }
+                    } else {
                         for k in 0..<26 {
                             let sx = aqRand(k, 31) * size.width
                             let sy = aqRand(k, 37) * max(40, cabinetTop - 20)
@@ -36,10 +43,10 @@ struct AquariumRoomBackdrop: View {
                         }
                     }
 
-                    // Extend the warm wooden cabinet apron cleanly to screen edges on widescreen devices.
-                    let woodTop = lightsOn ? Color(hex: 0xD89B6C) : Color(hex: 0x5B4758)
-                    let woodMid = lightsOn ? Color(hex: 0xC18254) : Color(hex: 0x4A394A)
-                    let woodBot = lightsOn ? Color(hex: 0x9C623B) : Color(hex: 0x392B3B)
+                    // Extend the honey-oak cabinet apron cleanly to screen edges on widescreen devices.
+                    let woodTop = lightsOn ? Color(hex: 0xC9A47A) : Color(hex: 0x3E4959)
+                    let woodMid = lightsOn ? Color(hex: 0xA8825A) : Color(hex: 0x2E3846)
+                    let woodBot = lightsOn ? Color(hex: 0x8A6744) : Color(hex: 0x202733)
                     let apron = CGRect(x: 0, y: cabinetTop, width: size.width, height: max(0, size.height - cabinetTop))
                     ctx.fill(
                         Path(apron),
@@ -50,7 +57,7 @@ struct AquariumRoomBackdrop: View {
                         )
                     )
                     let lip = CGRect(x: 0, y: cabinetTop - 2 * map.scale, width: size.width, height: 10 * map.scale)
-                    ctx.fill(Path(lip), with: .color(lightsOn ? Color(hex: 0xE7B084) : Color(hex: 0x6B5469)))
+                    ctx.fill(Path(lip), with: .color(lightsOn ? Color(hex: 0xDFC096) : Color(hex: 0x526075)))
                 }
             }
             .animation(.easeInOut(duration: 0.55), value: lightsOn)
@@ -150,7 +157,7 @@ enum AquaPainter {
     }
 
     private static func cabinet(_ g: GraphicsContext, _ n: CGFloat) {
-        let wood = ARGB(0xCE8E5E).mix(ARGB(0x4E3D4E), n * 0.72)
+        let wood = ARGB(0xC9A47A).mix(ARGB(0x2E3846), n * 0.72)
         let trim = wood.shade(-0.32)
 
         let bodyRect = CGRect(x: 16, y: AGeo.bottomY + 8, width: 992, height: GameChromeLayout.height - AGeo.bottomY)

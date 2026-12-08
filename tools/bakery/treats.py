@@ -176,7 +176,7 @@ def cone_waffle(dip=None):
                (CX - 74, CONE_T + 62), (CX - 88, CONE_T + 38), (CX - 106, CONE_T + 30)]
         out += [S(smooth_closed(pts, 0.6), dip, O(dip)), S(rrect(CX - 96, CONE_T - 8, 50, 8, 4), '#FFFFFF', o=0.4)]
         if dip != '#6B3A2E':
-            cols = ['#FFFFFF', '#FFE27A', '#7EC2F2', '#9FE3CF', '#C9B6FF']
+            cols = ['#FDF8EE', '#F4CF65', '#74B3E0', '#8EC7BA', '#8E9ED6']
             for i, (x, y, r) in enumerate([(-80, 4, 20), (-50, 20, 120), (-20, 6, 60), (14, 24, 150), (44, 8, 30), (74, 18, 100), (-64, 34, 80), (30, 36, 10), (88, 30, 40), (0, 40, 70)]):
                 out.append(S(tf(rrect(-7, -2.5, 14, 5, 2.5), CX + x, CONE_T + y, rot=r), cols[i % 5]))
     return out
@@ -208,7 +208,7 @@ def cup():
 
 
 CONES = {'waffle': lambda: cone_waffle(), 'sugar': cone_sugar, 'choco': lambda: cone_waffle('#6B3A2E'),
-         'pinkdip': lambda: cone_waffle('#FF9EC0'), 'cup': cup}
+         'pinkdip': lambda: cone_waffle('#F3B397'), 'cup': cup}
 
 
 def scoop():

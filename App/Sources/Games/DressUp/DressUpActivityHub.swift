@@ -173,13 +173,13 @@ struct DressUpActivityHub: View {
             .overlay(alignment: .topTrailing) {
                 if activity == .gallery && hasGalleryItems {
                     ZStack {
-                        Circle().fill(Color(hex: 0xF45C9A))
+                        Circle().fill(Theme.pink)
                         Image(systemName: "sparkle")
                             .font(.system(size: 14, weight: .black))
                             .foregroundStyle(Theme.lemon)
                     }
                     .frame(width: 30, height: 30)
-                    .overlay(Circle().stroke(.white, lineWidth: 3))
+                    .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
                     .shadow(color: Theme.ink.opacity(0.22), radius: 4, y: 2)
                     .offset(x: 6, y: -6)
                 }
@@ -192,17 +192,17 @@ struct DressUpActivityHub: View {
     private func cardStyle(for activity: DressUpActivity) -> (top: Color, bottom: Color, border: Color) {
         switch activity {
         case .makeup:
-            return (Color(hex: 0xFFEAF3), Color(hex: 0xFFD0E5), Color(hex: 0xF45C9A))
+            return (Theme.cream, Theme.pinkWash, Theme.pink)
         case .nails:
-            return (Color(hex: 0xF4EAFF), Color(hex: 0xE3D0FF), Color(hex: 0xA374E8))
+            return (Theme.cream, Theme.lilacWash, Theme.lilac)
         case .pets:
-            return (Color(hex: 0xFFF3E2), Color(hex: 0xFFE0BD), Color(hex: 0xFFA24C))
+            return (Theme.cream, Theme.apricotWash, Theme.apricot)
         case .playhouse:
-            return (Color(hex: 0xE6FBF1), Color(hex: 0xD2EEFF), Color(hex: 0x46BE9B))
+            return (Theme.cream, Theme.eucalyptusWash, Theme.eucalyptusShade)
         case .runway:
-            return (Color(hex: 0xFFF7D6), Color(hex: 0xFFE1A8), Color(hex: 0xF2B83E))
+            return (Theme.cream, Theme.lemonWash, Theme.lemonShade)
         case .gallery:
-            return (Color(hex: 0xE3F9F8), Color(hex: 0xCDECF9), Color(hex: 0x46B7B0))
+            return (Theme.cream, Theme.mintWash, Theme.mintShade)
         }
     }
 
@@ -243,10 +243,10 @@ private struct MakeupStudioCardArt: View {
             let lidCenter = CGPoint(x: w * 0.34, y: h * 0.35)
             let lidR = min(w, h) * 0.22
             let lidOuter = Path(ellipseIn: CGRect(x: lidCenter.x - lidR, y: lidCenter.y - lidR * 0.82, width: lidR * 2, height: lidR * 1.64))
-            StorybookArt.fillAndStroke(ctx, lidOuter, fill: Color(hex: 0xFF9AC5), stroke: StorybookArt.outline(for: 0xF45C9A), width: 3)
+            StorybookArt.fillAndStroke(ctx, lidOuter, fill: Theme.peach, stroke: Theme.pinkShade, width: 3)
 
             let mirror = Path(ellipseIn: CGRect(x: lidCenter.x - lidR * 0.76, y: lidCenter.y - lidR * 0.60, width: lidR * 1.52, height: lidR * 1.20))
-            StorybookArt.fillAndStroke(ctx, mirror, fill: Color(hex: 0xE6F4FF), stroke: .white, width: 2.5)
+            StorybookArt.fillAndStroke(ctx, mirror, fill: Theme.skyWash, stroke: Theme.cream, width: 2.5)
             var sheen = Path()
             sheen.move(to: CGPoint(x: lidCenter.x - lidR * 0.36, y: lidCenter.y + lidR * 0.25))
             sheen.addLine(to: CGPoint(x: lidCenter.x + lidR * 0.18, y: lidCenter.y - lidR * 0.32))
@@ -255,9 +255,9 @@ private struct MakeupStudioCardArt: View {
             // Compact base with rosy blush powder pan
             let baseCenter = CGPoint(x: w * 0.34, y: h * 0.68)
             let baseOuter = Path(ellipseIn: CGRect(x: baseCenter.x - lidR * 1.06, y: baseCenter.y - lidR * 0.78, width: lidR * 2.12, height: lidR * 1.56))
-            StorybookArt.fillAndStroke(ctx, baseOuter, fill: Color(hex: 0xFFF2F7), stroke: StorybookArt.outline(for: 0xF45C9A), width: 3)
+            StorybookArt.fillAndStroke(ctx, baseOuter, fill: Theme.cream, stroke: Theme.pinkShade, width: 3)
             let pan = Path(ellipseIn: CGRect(x: baseCenter.x - lidR * 0.78, y: baseCenter.y - lidR * 0.56, width: lidR * 1.56, height: lidR * 1.12))
-            StorybookArt.fillAndStroke(ctx, pan, fill: Color(hex: 0xFF7CA9), stroke: StorybookArt.outline(for: 0xE85A8B), width: 2.2)
+            StorybookArt.fillAndStroke(ctx, pan, fill: Theme.pink, stroke: Theme.pinkShade, width: 2.2)
             StorybookArt.highlight(ctx, in: CGRect(x: baseCenter.x - lidR * 0.45, y: baseCenter.y - lidR * 0.34, width: lidR * 0.55, height: lidR * 0.26), opacity: 0.48)
 
             // Glossy lipstick tilted on the right
@@ -341,9 +341,9 @@ private struct NailSalonCardArt: View {
             bot.translateBy(x: w * 0.80, y: h * 0.64)
             bot.rotate(by: .degrees(8))
             let cap = Path(roundedRect: CGRect(x: -9, y: -44, width: 18, height: 26), cornerRadius: 5)
-            StorybookArt.fillAndStroke(bot, cap, fill: Color(hex: 0x7A5796), stroke: StorybookArt.outline(for: 0x5B3A68), width: 2.4)
+            StorybookArt.fillAndStroke(bot, cap, fill: Theme.lilacShade, stroke: Theme.ink, width: 2.4)
             let glass = Path(roundedRect: CGRect(x: -20, y: -20, width: 40, height: 42), cornerRadius: 12)
-            StorybookArt.fillAndStroke(bot, glass, fill: Color(hex: 0xFF6CA8), stroke: StorybookArt.outline(for: 0xD63E7F), width: 2.8)
+            StorybookArt.fillAndStroke(bot, glass, fill: Theme.pink, stroke: Theme.pinkShade, width: 2.8)
             StorybookArt.highlight(bot, in: CGRect(x: -14, y: -12, width: 7, height: 22), opacity: 0.6)
 
             // Sparkles
@@ -385,11 +385,11 @@ private struct PetCornerCardArt: View {
                     CGPoint(x: cx + 12, y: cy - 9),
                 ]
                 for t in toes {
-                    ctx.fill(Path(ellipseIn: CGRect(x: t.x - 4.5, y: t.y - 5.5, width: 9, height: 11)), with: .color(Color(hex: 0xFF8FB8)))
+                    ctx.fill(Path(ellipseIn: CGRect(x: t.x - 4.5, y: t.y - 5.5, width: 9, height: 11)), with: .color(Theme.peach))
                 }
-                StorybookArt.heart(ctx, at: CGPoint(x: cx, y: cy + 6), size: 22, color: Color(hex: 0xF45C9A))
+                StorybookArt.heart(ctx, at: CGPoint(x: cx, y: cy + 6), size: 22, color: Theme.pink)
 
-                StorybookArt.heart(ctx, at: CGPoint(x: w * 0.84, y: h * 0.24), size: 20, color: Color(hex: 0xFF7CA8))
+                StorybookArt.heart(ctx, at: CGPoint(x: w * 0.84, y: h * 0.24), size: 20, color: Theme.pink)
                 StorybookArt.sparkle(ctx, at: CGPoint(x: w * 0.14, y: h * 0.24), radius: 9, color: Theme.lemon)
             }
             .allowsHitTesting(false)
@@ -405,7 +405,7 @@ private struct PlayhouseCardArt: View {
 
             // Sun in top-left
             let sun = Path(ellipseIn: CGRect(x: w * 0.08, y: h * 0.08, width: 34, height: 34))
-            StorybookArt.fillAndStroke(ctx, sun, fill: Color(hex: 0xFFE378), stroke: Color(hex: 0xE6A93B), width: 2.5)
+            StorybookArt.fillAndStroke(ctx, sun, fill: Theme.lemon, stroke: Theme.lemonShade, width: 2.5)
 
             // Soft cloud in top-right
             let puffs: [(CGFloat, CGFloat, CGFloat)] = [(0.58, 0.18, 16), (0.65, 0.15, 20), (0.73, 0.19, 15)]
@@ -418,7 +418,7 @@ private struct PlayhouseCardArt: View {
 
             // Grassy backyard hill
             let hill = Path(ellipseIn: CGRect(x: -w * 0.15, y: h * 0.72, width: w * 1.3, height: h * 0.52))
-            StorybookArt.fillAndStroke(ctx, hill, fill: Color(hex: 0x9BE6AE), stroke: Color(hex: 0x58B478), width: 2.8)
+            StorybookArt.fillAndStroke(ctx, hill, fill: Theme.eucalyptus, stroke: Theme.eucalyptusShade, width: 2.8)
 
             // Cute pastel playhouse on left-center
             let hx = w * 0.42
@@ -427,22 +427,22 @@ private struct PlayhouseCardArt: View {
             let hh = h * 0.36
 
             let chimney = Path(roundedRect: CGRect(x: hx + hw * 0.18, y: hy - hh - h * 0.21, width: 16, height: 24), cornerRadius: 4)
-            StorybookArt.fillAndStroke(ctx, chimney, fill: Color(hex: 0xFFB085), stroke: StorybookArt.outline(for: 0xE27B52), width: 2.5)
+            StorybookArt.fillAndStroke(ctx, chimney, fill: Theme.peach, stroke: Theme.peachShade, width: 2.5)
 
             let body = Path(roundedRect: CGRect(x: hx - hw * 0.5, y: hy - hh, width: hw, height: hh), cornerRadius: 10)
-            StorybookArt.fillAndStroke(ctx, body, fill: Color(hex: 0xFFF7E4), stroke: Color(hex: 0xB88766), width: 3)
+            StorybookArt.fillAndStroke(ctx, body, fill: Theme.cream, stroke: Theme.timberShade, width: 3)
 
             var roof = Path()
             roof.move(to: CGPoint(x: hx - hw * 0.62, y: hy - hh + 4))
             roof.addLine(to: CGPoint(x: hx, y: hy - hh - h * 0.26))
             roof.addLine(to: CGPoint(x: hx + hw * 0.62, y: hy - hh + 4))
             roof.closeSubpath()
-            StorybookArt.fillAndStroke(ctx, roof, fill: Color(hex: 0xFF8EB8), stroke: StorybookArt.outline(for: 0xDF588E), width: 3)
+            StorybookArt.fillAndStroke(ctx, roof, fill: Theme.pink, stroke: Theme.pinkShade, width: 3)
 
             // Cute arched door + round window
             let door = Path(roundedRect: CGRect(x: hx - 26, y: hy - hh * 0.68, width: 28, height: hh * 0.68), cornerRadius: 14)
-            StorybookArt.fillAndStroke(ctx, door, fill: Color(hex: 0xFFD08A), stroke: Color(hex: 0xB87E43), width: 2.5)
-            StorybookArt.heart(ctx, at: CGPoint(x: hx - 12, y: hy - hh * 0.42), size: 10, color: Color(hex: 0xF45C9A))
+            StorybookArt.fillAndStroke(ctx, door, fill: Theme.timber, stroke: Theme.timberShade, width: 2.5)
+            StorybookArt.heart(ctx, at: CGPoint(x: hx - 12, y: hy - hh * 0.42), size: 10, color: Theme.pink)
 
             let win = Path(ellipseIn: CGRect(x: hx + 10, y: hy - hh * 0.66, width: 26, height: 26))
             StorybookArt.fillAndStroke(ctx, win, fill: Color(hex: 0xB8E6FF), stroke: .white, width: 2.5)
@@ -573,7 +573,7 @@ private struct PhotoAlbumCardArt: View {
                 HStack(spacing: 6) {
                     Image(systemName: "heart.fill")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Color(hex: 0xF45C9A))
+                        .foregroundStyle(Theme.pink)
                     Image(systemName: "star.fill")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(Theme.lemon)

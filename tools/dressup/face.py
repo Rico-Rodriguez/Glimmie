@@ -1,58 +1,49 @@
 from geom import *
 from body import EYE_L, MOUTH
 
-LASH = '#3D2433'
+LASH = '#2E4057'
 
 def eye_shapes(cx, cy, flip, style):
     """One eye. flip=1 for the doll's right eye (screen right)."""
-    s = -1 if flip else 1  # s=1: outer corner is to the left
-    def X(x): return cx - s * (cx - x) if False else (cx + (x - cx) * (1 if not flip else -1))
-    def P(pts): return [(X(x), y) for x, y in pts]
+    def X(x): return cx + (x - cx) * (1 if not flip else -1)
     rx, ry = style.get('rx', 35), style.get('ry', 44)
     oy = style.get('oy', 4)
     S = []
-    # white of the eye peeking around the iris
-    S.append({'d': ellipse(cx, cy + oy, rx + 5, ry + 2), 'f': '#FFFFFF'})
-    # iris with a vertical gradient
-    S.append({'d': ellipse(cx, cy + oy, rx, ry), 'g': ['c.d', 'c.l']})
-    S.append({'d': ellipse(cx, cy + oy + ry * 0.12, rx * 0.72, ry * 0.7), 'f': 'c', 'o': 0.85})
+    # clean warm sclera
+    S.append({'d': ellipse(cx, cy + oy, rx + 4, ry + 1.5), 'f': '#FDF8EE'})
+    # flat two-plane storybook iris
+    S.append({'d': ellipse(cx, cy + oy, rx * 0.96, ry * 0.96), 'f': 'c'})
+    S.append({'d': ellipse(cx, cy + oy + ry * 0.14, rx * 0.72, ry * 0.66), 'f': 'c.l', 'o': 0.32})
     # pupil
-    pr = style.get('pupil', 0.48)
+    pr = style.get('pupil', 0.50)
     if style.get('starPupil'):
-        S.append({'d': star(cx, cy + oy + 4, rx * 0.5, 0.5, round_=0.4), 'f': 'c.d'})
+        S.append({'d': star(cx, cy + oy + 2, rx * 0.5, 0.5, round_=0.4), 'f': 'c.d'})
     elif style.get('heartPupil'):
         S.append({'d': heart(cx, cy + oy + 2, rx * 0.46), 'f': 'c.d'})
     else:
-        S.append({'d': ellipse(cx, cy + oy + 2, rx * pr, ry * pr * 1.05), 'f': 'c.d'})
-    # bottom glow
-    S.append({'d': ellipse(cx, cy + oy + ry * 0.62, rx * 0.55, ry * 0.2), 'f': 'c.l', 'o': 0.8})
-    # highlights
-    S.append({'d': ellipse(X(cx - rx * 0.32), cy + oy - ry * 0.38, rx * 0.34, ry * 0.3, -20 if not flip else 20), 'f': '#FFFFFF'})
-    S.append({'d': circle(X(cx + rx * 0.38), cy + oy + ry * 0.3, rx * 0.14), 'f': '#FFFFFF'})
+        S.append({'d': ellipse(cx, cy + oy + 2, rx * pr, ry * pr * 1.06), 'f': 'c.d'})
+    # single crisp cream catch-dot (replaces cluttered multi-bubble anime gloss)
+    S.append({'d': circle(X(cx - rx * 0.28), cy + oy - ry * 0.30, rx * 0.21), 'f': '#FDF8EE'})
     if style.get('sparkle'):
-        S.append({'d': star(X(cx + rx * 0.3), cy + oy - ry * 0.45, rx * 0.22, 0.3, 4), 'f': '#FFFFFF'})
-    # upper lash: a thick crescent over the top of the eye with a flick at the outer corner
-    top = cy + oy - ry - 4
+        S.append({'d': circle(X(cx + rx * 0.26), cy + oy + ry * 0.28, rx * 0.10), 'f': '#FDF8EE', 'o': 0.85})
+    # upper lash: clean, soft arch in warm story-navy
+    top = cy + oy - ry - 3
     lid = style.get('lid', 0)  # sleepy lid drop
     t = top + lid
-    lash = [(X(cx - rx - 10), cy + oy - ry * 0.25 + lid * 0.4), (X(cx - rx * 0.6), t + 2), (X(cx), t - 3),
-            (X(cx + rx * 0.62), t + 2), (X(cx + rx + 6), cy + oy - ry * 0.3 + lid * 0.5),
-            (X(cx + rx * 0.6), t + 10), (X(cx), t + 7), (X(cx - rx * 0.6), t + 11), (X(cx - rx - 2), cy + oy - ry * 0.12 + lid * 0.4)]
+    lash = [(X(cx - rx - 8), cy + oy - ry * 0.25 + lid * 0.4), (X(cx - rx * 0.6), t + 2), (X(cx), t - 2),
+            (X(cx + rx * 0.62), t + 2), (X(cx + rx + 5), cy + oy - ry * 0.3 + lid * 0.5),
+            (X(cx + rx * 0.6), t + 8), (X(cx), t + 6), (X(cx - rx * 0.6), t + 9), (X(cx - rx - 2), cy + oy - ry * 0.12 + lid * 0.4)]
     if lid:
-        # cover the top of the iris with skin
         S.append({'d': smooth_closed([(X(cx - rx - 8), cy + oy - ry * 0.25 + lid * 0.4), (X(cx), t - 30), (X(cx + rx + 6), cy + oy - ry * 0.3 + lid * 0.5),
                                       (X(cx + rx * 0.6), t + 8), (X(cx), t + 6), (X(cx - rx * 0.6), t + 9)]), 'f': 'skin'})
     S.append({'d': smooth_closed(lash), 'f': LASH})
-    # outer flick
     fl = style.get('flick', 1)
     if fl:
-        S.append({'d': smooth_closed([(X(cx - rx - 6), cy + oy - ry * 0.35 + lid * 0.4), (X(cx - rx - 22 * fl), cy + oy - ry * 0.62 + lid * 0.4),
-                                      (X(cx - rx - 3), cy + oy - ry * 0.08 + lid * 0.4)], 0.6), 'f': LASH})
+        S.append({'d': smooth_closed([(X(cx - rx - 5), cy + oy - ry * 0.34 + lid * 0.4), (X(cx - rx - 16 * fl), cy + oy - ry * 0.56 + lid * 0.4),
+                                      (X(cx - rx - 3), cy + oy - ry * 0.10 + lid * 0.4)], 0.6), 'f': LASH})
     if style.get('lashes'):
         for k in (0, 1):
-            S.append({'d': smooth_open([(X(cx - rx * (0.2 + 0.45 * k)), t + 2), (X(cx - rx * (0.3 + 0.5 * k)), t - 10 - 2 * k)]), 's': LASH, 'w': 4})
-    # lower lash tick
-    S.append({'d': smooth_open([(X(cx - rx * 0.55), cy + oy + ry + 6), (X(cx - rx * 0.2), cy + oy + ry + 8)]), 's': LASH, 'w': 3, 'o': 0.5})
+            S.append({'d': smooth_open([(X(cx - rx * (0.2 + 0.45 * k)), t + 2), (X(cx - rx * (0.3 + 0.5 * k)), t - 9 - 2 * k)]), 's': LASH, 'w': 3.5})
     return S
 
 def eyes_item(id_, style, name=None):
@@ -71,7 +62,7 @@ def closed_eyes_item():
 def mouth_item(id_, shapes):
     return {'id': id_, 'cat': 'mouth', 'color': None, 'layers': [{'z': 41, 'shapes': shapes}]}
 
-ML = '#8C3E52'; MIN = '#C24A62'; TONGUE = '#FF8A9E'
+ML = '#7D4E52'; MIN = '#C2655E'; TONGUE = '#E2857E'
 
 def mouths():
     mx, my = MOUTH
@@ -106,13 +97,13 @@ def blushes():
     L, R = (204, 374), (396, 374)
     def item(id_, S): return {'id': id_, 'cat': 'cheeks', 'color': None, 'layers': [{'z': 39, 'shapes': S}]}
     out.append(item('b_none', []))
-    out.append(item('b_soft', [{'d': ellipse(*L, 26, 14) + ' ' + ellipse(*R, 26, 14), 'f': '#FF8FAA', 'o': 0.42}]))
-    out.append(item('b_lines', [{'d': ellipse(*L, 26, 14) + ' ' + ellipse(*R, 26, 14), 'f': '#FF8FAA', 'o': 0.35}] +
-                    [{'d': smooth_open([(x - 4 + i * 9, 368), (x - 9 + i * 9, 380)]), 's': '#F06A8C', 'w': 3} for x in (L[0], R[0]) for i in (-1, 0, 1)]))
-    out.append(item('b_freckles', [{'d': ' '.join(circle(x + dx, 368 + dy, 2.6) for x in (L[0] + 6, R[0] - 6) for dx, dy in ((-10, 0), (0, -6), (10, 0), (-4, 8), (6, 7))), 'f': '#C9845F', 'o': 0.8}]))
-    out.append(item('b_hearts', [{'d': heart(L[0], L[1], 11) + ' ' + heart(R[0], R[1], 11), 'f': '#FF7FA3', 'o': 0.8}]))
-    out.append(item('b_stars', [{'d': star(L[0] - 4, L[1], 12, 0.5) + ' ' + star(R[0] + 4, R[1], 12, 0.5), 'f': '#FFD45E', 's': '#F0A92E', 'w': 2}]))
-    out.append(item('b_rosy', [{'d': ellipse(*L, 30, 17) + ' ' + ellipse(*R, 30, 17), 'f': '#FF6F96', 'o': 0.5}]))
+    out.append(item('b_soft', [{'d': ellipse(*L, 26, 14) + ' ' + ellipse(*R, 26, 14), 'f': '#F3B397', 'o': 0.52}]))
+    out.append(item('b_lines', [{'d': ellipse(*L, 26, 14) + ' ' + ellipse(*R, 26, 14), 'f': '#F3B397', 'o': 0.42}] +
+                    [{'d': smooth_open([(x - 4 + i * 9, 368), (x - 9 + i * 9, 380)]), 's': '#E2857E', 'w': 3} for x in (L[0], R[0]) for i in (-1, 0, 1)]))
+    out.append(item('b_freckles', [{'d': ' '.join(circle(x + dx, 368 + dy, 2.6) for x in (L[0] + 6, R[0] - 6) for dx, dy in ((-10, 0), (0, -6), (10, 0), (-4, 8), (6, 7))), 'f': '#B47350', 'o': 0.78}]))
+    out.append(item('b_hearts', [{'d': heart(L[0], L[1], 11) + ' ' + heart(R[0], R[1], 11), 'f': '#E2857E', 'o': 0.78}]))
+    out.append(item('b_stars', [{'d': star(L[0] - 4, L[1], 12, 0.5) + ' ' + star(R[0] + 4, R[1], 12, 0.5), 'f': '#F4CF65', 's': '#D9AE3B', 'w': 2}]))
+    out.append(item('b_rosy', [{'d': ellipse(*L, 30, 17) + ' ' + ellipse(*R, 30, 17), 'f': '#E2857E', 'o': 0.46}]))
     return out
 
 def brows():

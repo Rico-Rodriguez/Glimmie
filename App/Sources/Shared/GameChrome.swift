@@ -23,23 +23,23 @@ enum StorybookArt {
         Color(hex: hex, alpha: alpha)
     }
 
-    /// Derives a darker, slightly warmer sRGB outline from `hex` so outlines stay storybook-soft and never black.
-    static func outline(for hex: UInt32, factor: Double = 0.62) -> Color {
+    /// Derives a darker, sun-baked sRGB outline from `hex` so outlines stay storybook-soft and never black.
+    static func outline(for hex: UInt32, factor: Double = 0.66) -> Color {
         let (r, g, b) = rgb(hex)
         let k = max(0, min(1, factor))
         return Color(
             .sRGB,
-            red: min(1, max(0.18, r * k + 0.04)),
-            green: min(1, max(0.12, g * k * 0.96)),
-            blue: min(1, max(0.14, b * k * 0.92)),
+            red: min(1, max(0.20, r * k + 0.03)),
+            green: min(1, max(0.19, g * k * 0.94 + 0.02)),
+            blue: min(1, max(0.18, b * k * 0.86 + 0.02)),
             opacity: 1
         )
     }
 
-    static func shade(for hex: UInt32, factor: Double = 0.86) -> Color {
+    static func shade(for hex: UInt32, factor: Double = 0.88) -> Color {
         let (r, g, b) = rgb(hex)
         let k = max(0, min(1, factor))
-        return Color(.sRGB, red: r * k, green: g * k, blue: b * k, opacity: 1)
+        return Color(.sRGB, red: r * k, green: g * k * 0.96, blue: b * k * 0.90, opacity: 1)
     }
 
     static func tint(for hex: UInt32, amount: Double = 0.32) -> Color {
@@ -151,7 +151,7 @@ enum StorybookArt {
             g.stroke(p, with: .color(Theme.blush), style: outlineStyle)
         }
         for p in puffs {
-            g.fill(p, with: .color(.white))
+            g.fill(p, with: .color(Theme.cream))
         }
 
         let dx = tailToward.x - center.x
@@ -169,8 +169,8 @@ enum StorybookArt {
         let dot2Center = CGPoint(x: center.x + ux * d2, y: center.y + uy * d2)
         let dot1 = Path(ellipseIn: CGRect(x: dot1Center.x - r1, y: dot1Center.y - r1, width: r1 * 2, height: r1 * 2))
         let dot2 = Path(ellipseIn: CGRect(x: dot2Center.x - r2, y: dot2Center.y - r2, width: r2 * 2, height: r2 * 2))
-        fillAndStroke(g, dot1, fill: .white, stroke: Theme.blush, width: 3.5)
-        fillAndStroke(g, dot2, fill: .white, stroke: Theme.blush, width: min(3.5, max(2.5, r2 * 0.6)))
+        fillAndStroke(g, dot1, fill: Theme.cream, stroke: Theme.blush, width: 3.5)
+        fillAndStroke(g, dot2, fill: Theme.cream, stroke: Theme.blush, width: min(3.5, max(2.5, r2 * 0.6)))
     }
 }
 
@@ -354,9 +354,9 @@ struct GameTrayCard<Content: View>: View {
         content()
             .padding(.horizontal, paddingH)
             .padding(.vertical, paddingV)
-            .background(shape.fill(Theme.cream.opacity(0.96)))
-            .overlay(shape.stroke(Theme.blush, lineWidth: 3.5))
-            .shadow(color: Theme.ink.opacity(0.16), radius: 10, y: 5)
+            .background(shape.fill(Theme.cream.opacity(0.97)))
+            .overlay(shape.stroke(Theme.blush, lineWidth: 3))
+            .paperLedge(depth: 5)
     }
 }
 
@@ -364,7 +364,7 @@ struct GameDockTile<Icon: View>: View {
     var size: CGFloat = 82
     var selected: Bool = false
     var pulsing: Bool = false
-    var tint: Color = .white
+    var tint: Color = Theme.cream
     var cornerRadius: CGFloat = 24
     let icon: () -> Icon
 
@@ -372,7 +372,7 @@ struct GameDockTile<Icon: View>: View {
         size: CGFloat = 82,
         selected: Bool = false,
         pulsing: Bool = false,
-        tint: Color = .white,
+        tint: Color = Theme.cream,
         cornerRadius: CGFloat = 24,
         @ViewBuilder icon: @escaping () -> Icon
     ) {
@@ -390,12 +390,15 @@ struct GameDockTile<Icon: View>: View {
             let bob: CGFloat = pulsing ? CGFloat(sin(tl.date.timeIntervalSinceReferenceDate * 4.5) * 3.5) : 0
             ZStack {
                 shape.fill(tint)
+                if selected {
+                    shape.fill(Theme.skyWash.opacity(0.32))
+                }
                 icon()
             }
             .frame(width: size, height: size)
             .clipShape(shape)
-            .overlay(shape.stroke(selected ? Theme.pink : Theme.blush, lineWidth: selected ? 4.5 : 2.5))
-            .shadow(color: Theme.ink.opacity(selected ? 0.22 : 0.12), radius: selected ? 7 : 4, y: selected ? 4 : 2)
+            .overlay(shape.stroke(selected ? Theme.skyShade : Theme.blush, lineWidth: selected ? 4.5 : 2.5))
+            .paperLedge(selected ? Theme.skyShade : Theme.ledge, depth: selected ? 4 : 3)
             .scaleEffect(selected ? 1.07 : 1)
             .offset(y: bob)
             .animation(.spring(response: 0.28, dampingFraction: 0.65), value: selected)
@@ -413,14 +416,14 @@ struct ReturnDropBadge: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(hovered ? Theme.pink : Theme.peach)
+                .fill(hovered ? Theme.pink : Theme.apricot)
             Image(systemName: "tray.and.arrow.down.fill")
                 .font(.system(size: 30, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.cream)
         }
         .frame(width: 72, height: 72)
-        .overlay(Circle().stroke(.white, lineWidth: 4))
-        .shadow(color: Theme.ink.opacity(hovered ? 0.28 : 0.18), radius: hovered ? 10 : 6, y: 4)
+        .overlay(Circle().stroke(Theme.cream, lineWidth: 4))
+        .paperLedge(hovered ? Theme.pinkShade : Theme.apricotShade, depth: 4)
         .scaleEffect(hovered ? 1.16 : 1)
         .animation(.spring(response: 0.26, dampingFraction: 0.65), value: hovered)
     }
@@ -440,24 +443,26 @@ struct PictorialWishBubble<Content: View>: View {
         VStack(spacing: 4) {
             ZStack {
                 Circle()
-                    .fill(.white)
+                    .fill(Theme.cream)
                 content()
                     .padding(size * 0.14)
             }
             .frame(width: size, height: size)
             .overlay(Circle().stroke(Theme.blush, lineWidth: 3.5))
-            .shadow(color: Theme.ink.opacity(0.14), radius: 8, y: 4)
+            .paperLedge(depth: 4)
 
             Circle()
-                .fill(.white)
+                .fill(Theme.cream)
                 .frame(width: size * 0.18, height: size * 0.18)
                 .overlay(Circle().stroke(Theme.blush, lineWidth: 2.5))
+                .paperLedge(depth: 2)
                 .offset(x: -size * 0.08)
 
             Circle()
-                .fill(.white)
+                .fill(Theme.cream)
                 .frame(width: size * 0.11, height: size * 0.11)
                 .overlay(Circle().stroke(Theme.blush, lineWidth: 2))
+                .paperLedge(depth: 1.5)
                 .offset(x: -size * 0.17)
         }
         .offset(y: bob ? -4 : 3)
@@ -469,12 +474,12 @@ struct PictorialWishBubble<Content: View>: View {
     }
 }
 
-/// Safe two-tap reset/delete button: first tap arms with a bright pink pulse for 3s, second tap runs `action`.
+/// Safe two-tap reset/delete button: first tap arms in terracotta for 3s, second tap runs `action`.
 struct ProtectedResetButton: View {
     var symbol: String = "arrow.counterclockwise"
     var confirmSymbol: String = "checkmark"
-    var tint: Color = Theme.lilac
-    var confirmTint: Color = Color(hex: 0xF06A8E)
+    var tint: Color = Theme.lilacShade
+    var confirmTint: Color = Theme.pinkShade
     var size: CGFloat = GameChromeLayout.buttonSize
     var requiresConfirm: Bool = true
     var accessibilityLabel: String = "Reset"
@@ -506,14 +511,14 @@ struct ProtectedResetButton: View {
             }
         } label: {
             ZStack {
-                Circle().fill(armed ? confirmTint : .white)
+                Circle().fill(armed ? confirmTint : Theme.cream)
                 Image(systemName: armed ? confirmSymbol : symbol)
                     .font(.system(size: size * 0.4, weight: .bold))
-                    .foregroundStyle(armed ? .white : activeTint)
+                    .foregroundStyle(armed ? Theme.cream : activeTint)
             }
             .frame(width: size, height: size)
-            .overlay(Circle().stroke(armed ? .white : activeTint.opacity(0.35), lineWidth: armed ? 4.5 : 4))
-            .shadow(color: (armed ? confirmTint : Theme.ink).opacity(0.24), radius: armed ? 9 : 6, y: 4)
+            .overlay(Circle().stroke(armed ? Theme.cream : Theme.blush, lineWidth: armed ? 4 : 3.5))
+            .paperLedge(armed ? Theme.pinkShade : Theme.ledge, depth: 4)
             .scaleEffect(armed ? 1.1 : 1)
         }
         .buttonStyle(Squish())

@@ -13,7 +13,7 @@ enum BakeryGame {
     static let entry = GameEntry(
         id: "bakery",
         title: "Bakery",
-        tint: Color(hex: 0xFFC09F),
+        tint: Color(hex: 0xF2A45A),
         icon: { AnyView(TreatView(treat: .tile, plate: false, box: CGRect(x: 150, y: 150, width: 300, height: 395))) },
         play: { exit in AnyView(BakeryGameView(exit: exit)) },
         stickers: BakeryFind.stickers
@@ -330,11 +330,11 @@ struct ShopView: View {
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 9).padding(.vertical, 2)
-                    .background(Capsule().fill(Color(hex: 0xF45C9A)))
+                    .background(Capsule().fill(Theme.pink))
                     .offset(x: 8, y: 4)
             }
             .scaleEffect(jarBounce ? 1.3 : 1)
-            RoundButton(symbol: "square.grid.2x2.fill", tint: Color(hex: 0x46B7B0), size: GameChromeLayout.buttonSize) {
+            RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.mintShade, size: GameChromeLayout.buttonSize) {
                 Sound.shared.play(.whoosh)
                 withAnimation(.spring(response: 0.4)) { showCase = true }
             }
@@ -520,30 +520,33 @@ struct ShopBackground: View {
                 ctx.fill(
                     Path(CGRect(origin: .zero, size: size)),
                     with: .linearGradient(
-                        Gradient(colors: [Color(hex: 0xFFF5F8), Color(hex: 0xFFEBF2)]),
+                        Gradient(colors: [Theme.cream, Theme.oat]),
                         startPoint: .zero,
                         endPoint: CGPoint(x: 0, y: size.height)
                     )
                 )
-                let w: CGFloat = 54
-                var x: CGFloat = 0
-                var i = 0
-                while x < size.width {
-                    if i % 2 == 0 {
-                        ctx.fill(Path(CGRect(x: x, y: 0, width: w, height: size.height)), with: .color(Color(hex: 0xFFE2ED).opacity(0.75)))
-                    }
-                    x += w; i += 1
-                }
-                // Little storybook heart motifs on the wallpaper
-                var y: CGFloat = 150
+                // Sunlit diagonal morning beam from window
+                var beam = Path()
+                beam.move(to: CGPoint(x: size.width * 0.05, y: 0))
+                beam.addLine(to: CGPoint(x: size.width * 0.42, y: 0))
+                beam.addLine(to: CGPoint(x: size.width * 0.72, y: size.height))
+                beam.addLine(to: CGPoint(x: size.width * 0.20, y: size.height))
+                beam.closeSubpath()
+                ctx.fill(beam, with: .color(Color(hex: 0xFFFDF5).opacity(0.45)))
+
+                // Quiet cream-parchment wallpaper polka dots
+                var y: CGFloat = 148
                 var row = 0
                 while y < size.height * 0.75 {
-                    var hx: CGFloat = row % 2 == 0 ? 27 : 81
-                    while hx < size.width {
-                        StorybookArt.heart(ctx, at: CGPoint(x: hx, y: y), size: 15, color: .white, opacity: 0.76)
-                        hx += 108
+                    var dx: CGFloat = row % 2 == 0 ? 36 : 96
+                    while dx < size.width {
+                        ctx.fill(
+                            Path(ellipseIn: CGRect(x: dx - 6, y: y - 6, width: 12, height: 12)),
+                            with: .color(Theme.blush.opacity(0.42))
+                        )
+                        dx += 120
                     }
-                    y += 90; row += 1
+                    y += 96; row += 1
                 }
             }
             GeometryReader { geo in
@@ -587,7 +590,7 @@ private struct Counter: View {
 struct KitchenBackground: View {
     var body: some View {
         Canvas { ctx, size in
-            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0xEAF7FF)))
+            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.cream))
             let tile: CGFloat = 64
             let wallH = size.height * 0.7
             var y: CGFloat = 0
@@ -598,7 +601,7 @@ struct KitchenBackground: View {
                 while x < size.width {
                     let tileRect = CGRect(x: x + 3, y: y + 3, width: tile - 6, height: tile - 6)
                     if c % 2 == 0 {
-                        ctx.fill(Path(roundedRect: tileRect, cornerRadius: 10), with: .color(Color(hex: 0xD9EFFF)))
+                        ctx.fill(Path(roundedRect: tileRect, cornerRadius: 10), with: .color(Theme.oat.opacity(0.82)))
                         ctx.fill(
                             Path(roundedRect: CGRect(x: tileRect.minX + 6, y: tileRect.minY + 4, width: tileRect.width - 12, height: 6), cornerRadius: 3),
                             with: .color(.white.opacity(0.35))
@@ -623,45 +626,45 @@ struct KitchenBackground: View {
             ctx.fill(
                 Path(CGRect(x: 0, y: wallH, width: size.width, height: 28)),
                 with: .linearGradient(
-                    Gradient(colors: [Color(hex: 0xFFFBF5), Color(hex: 0xFFF1E3)]),
+                    Gradient(colors: [Color(hex: 0xFBF6EB), Color(hex: 0xEFE4D0)]),
                     startPoint: CGPoint(x: 0, y: wallH),
                     endPoint: CGPoint(x: 0, y: wallH + 28)
                 )
             )
             ctx.fill(Path(CGRect(x: 0, y: wallH, width: size.width, height: 4)), with: .color(.white.opacity(0.85)))
-            ctx.fill(Path(CGRect(x: 0, y: wallH + 28, width: size.width, height: size.height - wallH)), with: .color(Color(hex: 0xFFD9C2)))
+            ctx.fill(Path(CGRect(x: 0, y: wallH + 28, width: size.width, height: size.height - wallH)), with: .color(Color(hex: 0xDFC096)))
             ctx.fill(
                 Path(CGRect(x: 0, y: wallH + 28, width: size.width, height: 12)),
                 with: .linearGradient(
-                    Gradient(colors: [Color(hex: 0xE6AD90).opacity(0.75), Color(hex: 0xFFD9C2).opacity(0)]),
+                    Gradient(colors: [Color(hex: 0xC9A47A).opacity(0.75), Color(hex: 0xDFC096).opacity(0)]),
                     startPoint: CGPoint(x: 0, y: wallH + 28),
                     endPoint: CGPoint(x: 0, y: wallH + 40)
                 )
             )
 
-            // Recessed cabinet doors with trim and warm ceramic knobs
-            let cabTrim = StorybookArt.outline(for: 0xFFD9C2, factor: 0.8)
-            let knobOutline = StorybookArt.outline(for: 0xE8A878, factor: 0.72)
+            // Honey-oak recessed cabinet doors with trim and ceramic cream knobs
+            let cabTrim = StorybookArt.outline(for: 0xC9A47A, factor: 0.8)
+            let knobOutline = StorybookArt.outline(for: 0xC9A47A, factor: 0.72)
             let doorH = max(40, size.height - wallH - 86)
             var x: CGFloat = 28
             while x < size.width {
                 let doorRect = CGRect(x: x, y: wallH + 54, width: 146, height: doorH)
                 let doorPath = Path(roundedRect: doorRect, cornerRadius: 18)
-                ctx.fill(doorPath, with: .color(Color(hex: 0xFFE8D8)))
+                ctx.fill(doorPath, with: .color(Color(hex: 0xE8CEAA)))
                 ctx.stroke(doorPath, with: .color(cabTrim.opacity(0.55)), lineWidth: 3)
 
                 let insetRect = doorRect.insetBy(dx: 12, dy: 12)
                 if insetRect.height > 12 {
                     let insetPath = Path(roundedRect: insetRect, cornerRadius: 11)
-                    ctx.fill(insetPath, with: .color(Color(hex: 0xFFDFCC).opacity(0.65)))
-                    ctx.stroke(insetPath, with: .color(.white.opacity(0.55)), lineWidth: 2)
+                    ctx.fill(insetPath, with: .color(Color(hex: 0xDFC096).opacity(0.65)))
+                    ctx.stroke(insetPath, with: .color(Color(hex: 0xFDF8EE).opacity(0.5)), lineWidth: 2)
                 }
 
-                // Cute cabinet handle/knob
+                // Ceramic cream cabinet knob
                 let knobC = CGPoint(x: doorRect.maxX - 24, y: doorRect.minY + min(34, doorH * 0.35))
                 let knob = Path(ellipseIn: CGRect(x: knobC.x - 9, y: knobC.y - 9, width: 18, height: 18))
                 ctx.fill(knob.offsetBy(dx: 0, dy: 2.5), with: .color(Theme.ink.opacity(0.14)))
-                StorybookArt.fillAndStroke(ctx, knob, fill: StorybookArt.color(0xFFF6EC), stroke: knobOutline, width: 2.5)
+                StorybookArt.fillAndStroke(ctx, knob, fill: Theme.cream, stroke: knobOutline, width: 2.5)
                 StorybookArt.highlight(ctx, in: CGRect(x: knobC.x - 5, y: knobC.y - 5.5, width: 5, height: 3.5), opacity: 0.85)
 
                 x += 178
@@ -700,14 +703,15 @@ struct TreatCase: View {
                                             TreatView(treat: t)
                                                 .padding(10)
                                                 .frame(width: 170, height: 170)
-                                                .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Color(hex: 0xFFF7F2)))
-                                                .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).stroke(Theme.blush, lineWidth: 5))
+                                                .background(RoundedRectangle(cornerRadius: 30, style: .continuous).fill(Theme.cream))
+                                                .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).stroke(Theme.blush, lineWidth: 4))
+                                                .paperLedge(depth: 3)
                                         }
                                         .buttonStyle(Squish())
 
                                         ProtectedResetButton(
                                             symbol: "trash.fill",
-                                            tint: Color(hex: 0xF45C9A),
+                                            tint: Theme.pink,
                                             size: 38,
                                             requiresConfirm: true,
                                             accessibilityLabel: "Delete Treat"
@@ -729,8 +733,9 @@ struct TreatCase: View {
                 }
                 .padding(28)
                 .frame(width: 1000, height: 760)
-                .background(RoundedRectangle(cornerRadius: 50, style: .continuous).fill(.white))
-                .shadow(color: Theme.ink.opacity(0.25), radius: 20, y: 10)
+                .background(RoundedRectangle(cornerRadius: 50, style: .continuous).fill(Theme.cream))
+                .overlay(RoundedRectangle(cornerRadius: 50, style: .continuous).stroke(Theme.ledge, lineWidth: 4))
+                .paperLedge(depth: 6)
             }
         }
     }

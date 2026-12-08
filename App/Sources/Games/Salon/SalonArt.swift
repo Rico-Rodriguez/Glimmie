@@ -316,7 +316,7 @@ enum SalonToolArt {
             fo(ctx, jar, RGB(0.93, 0.95, 1))
             var bits = ctx
             bits.clip(to: jar)
-            let cols: [UInt32] = [0xFF8FC4, 0xFFD66E, 0x9CCBFF, 0xC9B6FF, 0x9FE3CF]
+            let cols: [UInt32] = [0xE2857E, 0xF4CF65, 0x74B3E0, 0x8E9ED6, 0x8EC7BA]
             for i in 0..<26 {
                 let x = 34 + CGFloat((i * 37) % 33)
                 let y = 56 + CGFloat((i * 53) % 34)
@@ -391,12 +391,12 @@ enum SalonRoom {
         let minY = bounds.minY
         let maxY = bounds.maxY
 
-        // Soft pastel pink-lilac salon wall
+        // Warm storybook cream-oat salon wall
         let wall = Path(CGRect(x: minX, y: minY, width: bounds.width, height: max(0, floorY - minY)))
         ctx.fill(
             wall,
             with: .linearGradient(
-                Gradient(colors: [Color(hex: 0xFCEBFF), Color(hex: 0xF6DDF2)]),
+                Gradient(colors: [Theme.cream, Theme.oat]),
                 startPoint: CGPoint(x: 0, y: minY),
                 endPoint: CGPoint(x: 0, y: floorY)
             )
@@ -411,9 +411,9 @@ enum SalonRoom {
             stripes.addRect(CGRect(x: x, y: minY, width: 26, height: max(0, floorY - minY)))
             x += stripeStep
         }
-        ctx.fill(stripes, with: .color(Color(hex: 0xFFFFFF, alpha: 0.35)))
+        ctx.fill(stripes, with: .color(Color(hex: 0xFFFFFF, alpha: 0.45)))
 
-        // Tiny wallpaper hearts
+        // Subtle wallpaper heart stamps
         var hearts = Path()
         x = startStripe + 13
         var row = Int(round(startStripe / stripeStep))
@@ -428,7 +428,7 @@ enum SalonRoom {
             x += stripeStep
             row += 1
         }
-        ctx.fill(hearts, with: .color(Color(hex: 0xF7C6E0, alpha: 0.68)))
+        ctx.fill(hearts, with: .color(Theme.blush.opacity(0.55)))
 
         // Soft spotlight behind the vanity & chair
         ctx.fill(
@@ -444,7 +444,7 @@ enum SalonRoom {
         // Wainscot paneling along lower wall
         let wainY = floorY - 160
         let wain = Path(CGRect(x: minX, y: wainY, width: bounds.width, height: 160))
-        ctx.fill(wain, with: .color(Color(hex: 0xE9D3F4)))
+        ctx.fill(wain, with: .color(Color(hex: 0xEFE4D0)))
         let panelStep: CGFloat = 112
         var panels = Path()
         x = floor(minX / panelStep) * panelStep + 12
@@ -452,22 +452,22 @@ enum SalonRoom {
             panels.addRoundedRect(in: CGRect(x: x, y: wainY + 20, width: 96, height: 118), cornerSize: CGSize(width: 14, height: 14))
             x += panelStep
         }
-        ctx.stroke(panels, with: .color(Color(hex: 0xD6B9E8)), lineWidth: 4)
-        ctx.fill(Path(CGRect(x: minX, y: wainY - 6, width: bounds.width, height: 10)), with: .color(Color(hex: 0xFFFFFF, alpha: 0.82)))
+        ctx.stroke(panels, with: .color(Theme.ledge), lineWidth: 4)
+        ctx.fill(Path(CGRect(x: minX, y: wainY - 6, width: bounds.width, height: 10)), with: .color(Theme.cream))
 
         // Arched golden vanity mirror centered behind the chair
         let shelfY = wainY - 24
         drawVanityMirror(in: ctx, center: center, bottomY: shelfY)
 
-        // Pastel salon counter shelf with storybook bottles
+        // Storybook counter shelf with jars
         drawCounterShelf(in: ctx, bounds: bounds, shelfY: shelfY, center: center)
 
-        // Twin pink pendant lamps framing the mirror
+        // Twin peach-terracotta pendant lamps framing the mirror
         for lx in [center - 252, center + 252] {
             var cord = Path()
             cord.move(to: CGPoint(x: lx, y: minY))
             cord.addLine(to: CGPoint(x: lx, y: 64))
-            ctx.stroke(cord, with: .color(Color(hex: 0xB9A2CC)), lineWidth: 3)
+            ctx.stroke(cord, with: .color(Color(hex: 0x8E7358)), lineWidth: 3)
             var shade = Path()
             shade.move(to: CGPoint(x: lx - 36, y: 100))
             shade.addQuadCurve(to: CGPoint(x: lx + 36, y: 100), control: CGPoint(x: lx, y: 40))
@@ -481,13 +481,13 @@ enum SalonRoom {
                     endRadius: 72
                 )
             )
-            StorybookArt.fillAndStroke(ctx, shade, fill: Color(hex: 0xFFB8D6), stroke: StorybookArt.outline(for: 0xFF9AC2), width: 3)
-            ctx.fill(Path(ellipseIn: CGRect(x: lx - 8, y: 96, width: 16, height: 12)), with: .color(Color(hex: 0xFFF3B0)))
+            StorybookArt.fillAndStroke(ctx, shade, fill: Color(hex: 0xF3B397), stroke: StorybookArt.outline(for: 0xD78F71), width: 3)
+            ctx.fill(Path(ellipseIn: CGRect(x: lx - 8, y: 96, width: 16, height: 12)), with: .color(Color(hex: 0xFDF2CC)))
         }
 
-        // Checkered pastel salon floor
+        // Checkered warm stone salon floor
         let floorRect = CGRect(x: minX, y: floorY, width: bounds.width, height: max(0, maxY - floorY))
-        ctx.fill(Path(floorRect), with: .color(Color(hex: 0xFFF6FA)))
+        ctx.fill(Path(floorRect), with: .color(Theme.cream))
         var tiles = Path()
         let t: CGFloat = 44
         let startTileX = floor(minX / (t * 2)) * (t * 2)
@@ -502,8 +502,8 @@ enum SalonRoom {
             ty += t * 0.6
             r += 1
         }
-        ctx.fill(tiles, with: .color(Color(hex: 0xF3D7EA)))
-        ctx.fill(Path(CGRect(x: minX, y: floorY - 3, width: bounds.width, height: 6)), with: .color(Color(hex: 0xD9B8D8)))
+        ctx.fill(tiles, with: .color(Color(hex: 0xEDE1CC)))
+        ctx.fill(Path(CGRect(x: minX, y: floorY - 3, width: bounds.width, height: 6)), with: .color(Theme.ledge))
     }
 
     private static func archedPath(centerX: CGFloat, topY: CGFloat, bottomY: CGFloat, halfW: CGFloat) -> Path {
@@ -608,32 +608,32 @@ enum SalonRoom {
 
         // Storybook golden heart-crown ornament atop the mirror arch
         let crest = Path(ellipseIn: CGRect(x: center - 24, y: topY - 14, width: 48, height: 28))
-        StorybookArt.fillAndStroke(ctx, crest, fill: Color(hex: 0xFFE388), stroke: goldOutline, width: 3.5)
+        StorybookArt.fillAndStroke(ctx, crest, fill: Theme.lemon, stroke: goldOutline, width: 3.5)
         StorybookArt.heart(ctx, at: CGPoint(x: center, y: topY), size: 15, color: Theme.pink)
         StorybookArt.sparkle(ctx, at: CGPoint(x: center - 122, y: topY + 62), radius: 7, color: .white, opacity: 0.9)
         StorybookArt.sparkle(ctx, at: CGPoint(x: center + 114, y: topY + 94), radius: 6, color: Theme.lemon, opacity: 0.85)
     }
 
     private static func drawCounterShelf(in ctx: GraphicsContext, bounds: CGRect, shelfY: CGFloat, center: CGFloat) {
-        let shelfOutline = StorybookArt.outline(for: 0xE4B8D8)
+        let shelfOutline = StorybookArt.outline(for: 0xC9A47A)
 
-        // Pastel counter ledge spanning wall-to-wall behind the vanity
+        // Honey-oak counter ledge spanning wall-to-wall behind the vanity
         let apron = Path(CGRect(x: bounds.minX, y: shelfY + 12, width: bounds.width, height: 18))
-        ctx.fill(apron, with: .color(Color(hex: 0xEDD4F2)))
+        ctx.fill(apron, with: .color(Color(hex: 0xC9A47A)))
         ctx.stroke(apron, with: .color(shelfOutline), lineWidth: 2.5)
 
         let top = Path(CGRect(x: bounds.minX, y: shelfY, width: bounds.width, height: 14))
-        ctx.fill(top, with: .color(Color(hex: 0xFFF7FB)))
+        ctx.fill(top, with: .color(Color(hex: 0xE8CEAA)))
         ctx.stroke(top, with: .color(shelfOutline), lineWidth: 3)
 
         // Tiny storybook bottles & salon jars arranged on both sides of the chair
-        drawPerfumeBottle(in: ctx, x: center - 224, baseY: shelfY, hex: 0xFFB0D0)
-        drawPumpBottle(in: ctx, x: center - 186, baseY: shelfY, hex: 0x9FE3CF, height: 50)
-        drawTonicJar(in: ctx, x: center - 150, baseY: shelfY, hex: 0xC9B6FF)
+        drawPerfumeBottle(in: ctx, x: center - 224, baseY: shelfY, hex: 0xF3B397)
+        drawPumpBottle(in: ctx, x: center - 186, baseY: shelfY, hex: 0x8EC7BA, height: 50)
+        drawTonicJar(in: ctx, x: center - 150, baseY: shelfY, hex: 0x8E9ED6)
 
         drawBrushCup(in: ctx, x: center + 162, baseY: shelfY)
-        drawPumpBottle(in: ctx, x: center + 202, baseY: shelfY, hex: 0xA8D4FF, height: 54)
-        drawPerfumeBottle(in: ctx, x: center + 238, baseY: shelfY, hex: 0xFFE08C)
+        drawPumpBottle(in: ctx, x: center + 202, baseY: shelfY, hex: 0x74B3E0, height: 54)
+        drawPerfumeBottle(in: ctx, x: center + 238, baseY: shelfY, hex: 0xF4CF65)
     }
 
     private static func drawPumpBottle(in ctx: GraphicsContext, x: CGFloat, baseY: CGFloat, hex: UInt32, height: CGFloat) {
@@ -653,10 +653,10 @@ enum SalonRoom {
     private static func drawPerfumeBottle(in ctx: GraphicsContext, x: CGFloat, baseY: CGFloat, hex: UInt32) {
         let out = StorybookArt.outline(for: hex)
         let neck = Path(roundedRect: CGRect(x: x - 5, y: baseY - 40, width: 10, height: 10), cornerRadius: 2.5)
-        StorybookArt.fillAndStroke(ctx, neck, fill: Color(hex: 0xFFE38A), stroke: StorybookArt.outline(for: 0xD89A3C), width: 2)
+        StorybookArt.fillAndStroke(ctx, neck, fill: Theme.lemon, stroke: StorybookArt.outline(for: 0xD9AE3B), width: 2)
         // Little spritzer bulb
         let bulb = Path(ellipseIn: CGRect(x: x + 7, y: baseY - 44, width: 13, height: 10))
-        StorybookArt.fillAndStroke(ctx, bulb, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xE6649B), width: 2)
+        StorybookArt.fillAndStroke(ctx, bulb, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xC2655E), width: 2)
 
         let flask = Path(ellipseIn: CGRect(x: x - 16, y: baseY - 32, width: 32, height: 32))
         StorybookArt.fillAndStroke(ctx, flask, fill: StorybookArt.color(hex), stroke: out, width: 2.6)
@@ -667,7 +667,7 @@ enum SalonRoom {
     private static func drawTonicJar(in ctx: GraphicsContext, x: CGFloat, baseY: CGFloat, hex: UInt32) {
         let out = StorybookArt.outline(for: hex)
         let lid = Path(roundedRect: CGRect(x: x - 12, y: baseY - 34, width: 24, height: 8), cornerRadius: 4)
-        StorybookArt.fillAndStroke(ctx, lid, fill: Color(hex: 0xFFE38A), stroke: StorybookArt.outline(for: 0xD89A3C), width: 2.2)
+        StorybookArt.fillAndStroke(ctx, lid, fill: Theme.lemon, stroke: StorybookArt.outline(for: 0xD9AE3B), width: 2.2)
         let jar = Path(roundedRect: CGRect(x: x - 14, y: baseY - 27, width: 28, height: 27), cornerRadius: 9, style: .continuous)
         StorybookArt.fillAndStroke(ctx, jar, fill: StorybookArt.color(hex), stroke: out, width: 2.5)
         StorybookArt.sparkle(ctx, at: CGPoint(x: x, y: baseY - 13), radius: 6, color: .white, opacity: 0.9)

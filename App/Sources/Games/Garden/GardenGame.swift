@@ -5,7 +5,7 @@ enum GardenGame {
     static let entry = GameEntry(
         id: GardenSim.gameID,
         title: "Garden",
-        tint: Color(hex: 0xA8E07A),
+        tint: Color(hex: 0x8CB88E),
         icon: { AnyView(GardenTileIcon()) },
         play: { exit in AnyView(GardenView(exit: exit)) },
         stickers: GardenFind.stickers
@@ -1102,7 +1102,7 @@ private struct StationIconView: View {
                 GardenPlants.drawCrop(g, kind: .tulip, variant: 0, at: CGPoint(x: 0, y: 1), size: 0.48, rot: 0)
             case .farmstand:
                 let top = Path(roundedRect: CGRect(x: -11, y: -10, width: 22, height: 8), cornerRadius: 3)
-                StorybookArt.fillAndStroke(g, top, fill: active ? .white : Theme.pink, stroke: StorybookArt.outline(for: 0xFF8FB8), width: 1.5)
+                StorybookArt.fillAndStroke(g, top, fill: active ? Theme.cream : Theme.pink, stroke: StorybookArt.outline(for: 0xE2857E), width: 1.5)
                 let box = Path(roundedRect: CGRect(x: -9, y: -1, width: 18, height: 11), cornerRadius: 2.5)
                 StorybookArt.fillAndStroke(g, box, fill: active ? Theme.lemon : Color(hex: 0xE6B07A), stroke: StorybookArt.outline(for: 0xC6884E), width: 1.5)
             }
@@ -1125,7 +1125,7 @@ private struct SeasonButtonIcon: View {
                     var pg = g
                     pg.rotate(by: .radians(Double(i) * 2 * .pi / 5))
                     let pet = Path(ellipseIn: CGRect(x: -r * 0.26, y: -r * 0.88, width: r * 0.52, height: r * 0.72))
-                    StorybookArt.fillAndStroke(pg, pet, fill: Color(hex: 0xFFB0CE), stroke: StorybookArt.outline(for: 0xFF8FB8), width: 1.4)
+                    StorybookArt.fillAndStroke(pg, pet, fill: Color(hex: 0xF6C6C1), stroke: StorybookArt.outline(for: 0xE2857E), width: 1.4)
                 }
                 g.fill(Path(ellipseIn: CGRect(x: -r * 0.22, y: -r * 0.22, width: r * 0.44, height: r * 0.44)), with: .color(Theme.lemon))
             case .summer:

@@ -5,7 +5,7 @@ enum SpaGame {
     static let entry = GameEntry(
         id: SpaSim.gameID,
         title: "Bubble Spa",
-        tint: Color(hex: 0x9CDCF2),
+        tint: Color(hex: 0x74B3E0),
         icon: { AnyView(SpaTileIcon()) },
         play: { exit in AnyView(SpaView(exit: exit)) },
         stickers: SpaFind.stickers
@@ -66,8 +66,8 @@ private struct SpaTileIcon: View {
 
             // Iridescent floating rainbow bubbles + sparkles
             let film = Gradient(colors: [
-                Color(hex: 0xFF9ECF), Color(hex: 0xFFE38A), Color(hex: 0x9FF0D8),
-                Color(hex: 0x8FC6FF), Color(hex: 0xC9A6FF), Color(hex: 0xFF9ECF),
+                Theme.pink, Theme.lemon, Theme.mint,
+                Theme.sky, Theme.lilac, Theme.pink,
             ])
             let tileBubbles: [(CGFloat, CGFloat, CGFloat)] = [(82, 74, 29), (144, 44, 18), (54, 36, 12)]
             for (x, y, r) in tileBubbles {

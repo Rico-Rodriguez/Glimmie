@@ -128,7 +128,7 @@ struct WantedBadge: ViewModifier {
                     .font(.system(size: size * 0.5, weight: .heavy))
                     .foregroundStyle(.white)
                     .frame(width: size, height: size)
-                    .background(Circle().fill(Color(hex: 0xF45C9A)))
+                    .background(Circle().fill(Theme.pink))
                     .overlay(Circle().stroke(.white, lineWidth: 3))
                     .shadow(color: Theme.ink.opacity(0.25), radius: 3, y: 2)
                     .scaleEffect(bob ? 1.12 : 0.92)

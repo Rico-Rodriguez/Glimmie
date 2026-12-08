@@ -289,14 +289,14 @@ enum TidySceneArt {
     // MARK: Pencil case
 
     static func pencilCaseBack(_ ctx: GraphicsContext) {
-        let fabric = TRGB(0xC9B6FF)
+        let fabric = TRGB(0x8E9ED6)
         box(ctx, CGRect(x: 100, y: 30, width: 560, height: 440), fabric, radius: 48)
         // Zipper around the edge.
         let zip = Path(roundedRect: CGRect(x: 112, y: 42, width: 536, height: 416), cornerRadius: 40)
         ctx.stroke(zip, with: .color(Color(hex: 0x8C97A8)), style: StrokeStyle(lineWidth: 6, dash: [4, 3]))
         let pull = Path(roundedRect: CGRect(x: 640, y: 210, width: 20, height: 44), cornerRadius: 6)
         TPaint.metal(ctx, pull, pull.boundingRect)
-        inside(ctx, CGRect(x: 134, y: 66, width: 492, height: 368), TRGB(0xF1EBFF), radius: 30)
+        inside(ctx, CGRect(x: 134, y: 66, width: 492, height: 368), TRGB(0xE3E8F8), radius: 30)
     }
 
     static func pencilCaseFront(_ ctx: GraphicsContext) {
@@ -512,7 +512,7 @@ enum TidySceneArt {
         chima.addCurve(to: CGPoint(x: 20, y: -48), control1: CGPoint(x: 38, y: -22), control2: CGPoint(x: 33, y: -38))
         chima.closeSubpath()
         g.fill(chima, with: .linearGradient(
-            Gradient(colors: [Color(hex: 0xFFBCD4), Color(hex: 0xFF8FB8), Color(hex: 0xF271A1)]),
+            Gradient(colors: [Color(hex: 0xF6C6C1), Color(hex: 0xE2857E), Color(hex: 0xC2655E)]),
             startPoint: CGPoint(x: 0, y: -48), endPoint: CGPoint(x: 0, y: -4)
         ))
         // Soft skirt pleats and golden embroidered hem inside the chima silhouette.
@@ -522,12 +522,12 @@ enum TidySceneArt {
             var pleat = Path()
             pleat.move(to: CGPoint(x: px * 0.55, y: -46))
             pleat.addQuadCurve(to: CGPoint(x: px * 1.45, y: -6), control: CGPoint(x: px * 1.15, y: -26))
-            hemCtx.stroke(pleat, with: .color(Color(hex: 0xD94E84).opacity(0.28)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            hemCtx.stroke(pleat, with: .color(Color(hex: 0xC2655E).opacity(0.28)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
         }
         var hemBand = Path()
         hemBand.move(to: CGPoint(x: -40, y: -14))
         hemBand.addQuadCurve(to: CGPoint(x: 40, y: -14), control: CGPoint(x: 0, y: -6))
-        hemCtx.stroke(hemBand, with: .color(Color(hex: 0xFFD66E)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+        hemCtx.stroke(hemBand, with: .color(Theme.lemon), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
         for bx: CGFloat in [-24, -12, 0, 12, 24] {
             hemCtx.fill(Path(ellipseIn: CGRect(x: bx - 2.2, y: -13.2, width: 4.4, height: 4.4)), with: .color(.white.opacity(0.85)))
         }
@@ -535,7 +535,7 @@ enum TidySceneArt {
 
         // Colorful saekdong rainbow-striped sleeves that lift happily while cheering.
         let stripeColors: [Color] = [
-            Color(hex: 0x8FE3C2), Color(hex: 0x94CEFF), Color(hex: 0xCFA8FF), Color(hex: 0xFFA2C4), Color(hex: 0xFFE57F)
+            Theme.mint, Theme.sky, Theme.lilac, Theme.peach, Theme.lemon
         ]
         for side in [-1.0, 1.0] {
             let s = CGFloat(side)
@@ -565,7 +565,7 @@ enum TidySceneArt {
         // Soft lemon-cream Hanbok jeogori (jacket).
         let jeogori = Path(roundedRect: CGRect(x: -22, y: -61, width: 44, height: 22), cornerRadius: 10)
         g.fill(jeogori, with: .linearGradient(
-            Gradient(colors: [Color(hex: 0xFFF6C6), Color(hex: 0xFFE38E)]),
+            Gradient(colors: [Theme.lemonWash, Theme.lemon]),
             startPoint: CGPoint(x: 0, y: -61), endPoint: CGPoint(x: 0, y: -39)
         ))
         g.stroke(jeogori, with: .color(lemonOutline), lineWidth: 2.2)

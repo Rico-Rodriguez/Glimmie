@@ -52,8 +52,8 @@ def dresses():
             drip += [(x - w / 18, y0 + 12), (x, y0 + 22 + (i % 3) * 7), (x + w / 18, y0 + 12)]
         drip += [(300 + w + 2, y0 + 4), (300 + w, y0 - 6), (300 - w, y0 - 6)]
         cake.append({'d': smooth_closed(drip, 0.5), 'f': 'a', 's': 'a.o', 'w': 3})
-        cake.append({'d': ' '.join(rrect(300 + dx, y0 + 30 + (j % 2) * 8, 8, 4, 2) for j, dx in enumerate(range(-w + 16, w - 16, 26))), 'f': '#FF8FB8'})
-    out.append(dress('d_cake', 'square', 1, 'puff', skirt=cake, extra=[{'d': circle(300, 492, 9), 'f': '#E8475A', 's': '#A8283A', 'w': 3}], default=3, accent='#FFFFFF'))
+        cake.append({'d': ' '.join(rrect(300 + dx, y0 + 30 + (j % 2) * 8, 8, 4, 2) for j, dx in enumerate(range(-w + 16, w - 16, 26))), 'f': '#E2857E'})
+    out.append(dress('d_cake', 'square', 1, 'puff', skirt=cake, extra=[{'d': circle(300, 492, 9), 'f': '#C2655E', 's': '#924540', 'w': 3}], default=3, accent='#FDF8EE'))
     return out
 
 
@@ -76,12 +76,12 @@ def hats():
     cone = smooth_closed([(250, 162), (316, 30), (350, 150)], 0.15)
     party = [{'d': cone, 'f': 'c', 's': 'c.o', 'w': LW},
              {'d': smooth_open([(266, 128), (300, 116), (338, 128)]) + ' ' + smooth_open([(286, 88), (306, 80), (326, 88)]), 's': 'a', 'w': 9},
-             {'d': ' '.join(circle(316 + dx, 30 + dy, 9) for dx, dy in ((0, -6), (-9, 4), (9, 4))), 'f': '#FFE27A', 's': '#D69A2A', 'w': 2.5}]
-    out.append(hat('h_partyhat', party, default=16, accent='#FFFFFF'))
+             {'d': ' '.join(circle(316 + dx, 30 + dy, 9) for dx, dy in ((0, -6), (-9, 4), (9, 4))), 'f': '#F4CF65', 's': '#D9AE3B', 'w': 2.5}]
+    out.append(hat('h_partyhat', party, default=16, accent='#FDF8EE'))
     witch_small = [{'d': ellipse(300, 150, 150, 28), 'f': 'c', 's': 'c.o', 'w': LW},
                    {'d': smooth_closed([(230, 146), (268, 60), (300, 10), (350, -6), (326, 30), (318, 80), (370, 146)], 0.7), 'f': 'c', 's': 'c.o', 'w': LW},
                    {'d': smooth_closed([(232, 140), (236, 116), (366, 116), (370, 140)], 0.3), 'f': 'a', 's': 'a.o', 'w': 3},
-                   {'d': heart(330, 128, 9), 'f': '#FFE27A'}]
+                   {'d': heart(330, 128, 9), 'f': '#F4CF65'}]
     out.append(hat('h_pointy', witch_small, default=19, accent='#FFA24C'))
     return out
 
@@ -104,18 +104,18 @@ def held():
         return item(id_, 'hold', [{'z': 70, 'shapes': S}], color='own', default=default, accent=accent, patternable=False)
     # trick-or-treat pumpkin bucket
     by = 598
-    bucket = [{'d': smooth_open([(hx_ - 30, by - 20), (hx_, hy + 6), (hx_ + 30, by - 20)]), 's': '#6B4A50', 'w': 4},
+    bucket = [{'d': smooth_open([(hx_ - 30, by - 20), (hx_, hy + 6), (hx_ + 30, by - 20)]), 's': '#5B534C', 'w': 4},
               {'d': ellipse(hx_, by, 40, 34), 'f': 'c', 's': 'c.o', 'w': LW},
               {'d': smooth_open([(hx_ - 14, by - 32), (hx_ - 20, by), (hx_ - 14, by + 32)]) + ' ' + smooth_open([(hx_ + 14, by - 32), (hx_ + 20, by), (hx_ + 14, by + 32)]), 's': 'c.s', 'w': 3},
-              {'d': poly([(hx_ - 22, by - 6), (hx_ - 12, by - 18), (hx_ - 4, by - 6)]) + ' ' + poly([(hx_ + 4, by - 6), (hx_ + 12, by - 18), (hx_ + 22, by - 6)]), 'f': '#5B3A48'},
-              {'d': smooth_closed([(hx_ - 20, by + 6), (hx_, by + 16), (hx_ + 20, by + 6), (hx_ + 12, by + 18), (hx_, by + 22), (hx_ - 12, by + 18)], 0.6), 'f': '#5B3A48'},
+              {'d': poly([(hx_ - 22, by - 6), (hx_ - 12, by - 18), (hx_ - 4, by - 6)]) + ' ' + poly([(hx_ + 4, by - 6), (hx_ + 12, by - 18), (hx_ + 22, by - 6)]), 'f': '#2E4057'},
+              {'d': smooth_closed([(hx_ - 20, by + 6), (hx_, by + 16), (hx_ + 20, by + 6), (hx_ + 12, by + 18), (hx_, by + 22), (hx_ - 12, by + 18)], 0.6), 'f': '#2E4057'},
               {'d': ' '.join(circle(hx_ + dx, by - 34 + dy, 7) for dx, dy in ((-14, 0), (4, -6), (18, 2))), 'f': 'a', 's': 'a.o', 'w': 2.5}, hand]
-    out.append(h('p_candy', bucket, default=8, accent='#FF8FB8'))
+    out.append(h('p_candy', bucket, default=8, accent='#F2A45A'))
     # a present with a bow
     gy = 556
     gift = [{'d': rrect(hx_ - 36, gy, 72, 62, 8), 'f': 'c', 's': 'c.o', 'w': LW},
             {'d': rrect(hx_ - 6, gy, 12, 62, 2) + ' ' + rrect(hx_ - 36, gy + 24, 72, 12, 2), 'f': 'a', 's': 'a.o', 'w': 2.5}] + bow(hx_, gy - 2, 0.8, 'a') + [hand]
-    out.append(h('p_present', gift, default=15, accent='#FF8FB8'))
+    out.append(h('p_present', gift, default=15, accent='#E2857E'))
     # a mug of cocoa with steam
     my = 556
     mug = [{'d': smooth_open([(hx_ + 30, my + 10), (hx_ + 46, my + 22), (hx_ + 30, my + 40)]), 's': 'c.o', 'w': 12}, {'d': smooth_open([(hx_ + 30, my + 10), (hx_ + 46, my + 22), (hx_ + 30, my + 40)]), 's': 'c', 'w': 6},

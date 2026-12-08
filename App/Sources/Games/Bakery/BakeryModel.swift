@@ -31,16 +31,16 @@ enum BakeryPalette {
         Flavor(color: RGB(hex: "#FFC55C"), chips: 0, icon: "top_orange"),      // mango
     ]
 
-    static let frostings: [RGB] = ["#FFFFFF", "#FFF3DC", "#FFB3CC", "#FF7AAE", "#D2C0FF", "#A98BE6",
-                                   "#A9D8FF", "#7FB0F0", "#A8E8CF", "#FFE27A", "#FFC2A0", "#8A5A44"].map { RGB(hex: $0) }
+    static let frostings: [RGB] = ["#FFFFFF", "#FDF5E4", "#F6C6C1", "#E2857E", "#C9D0EE", "#8E9ED6",
+                                   "#DCEEFB", "#74B3E0", "#8EC7BA", "#F4CF65", "#F3B397", "#8A5A44"].map { RGB(hex: $0) }
 
-    static let liners: [RGB] = ["#FF9EC0", "#A9D8FF", "#FFE27A", "#A8E8CF", "#D2C0FF", "#FFC2A0",
-                                "#F45C9A", "#5C9BEB", "#6CCB8B", "#FFFFFF"].map { RGB(hex: $0) }
+    static let liners: [RGB] = ["#F3B397", "#74B3E0", "#F4CF65", "#8EC7BA", "#8E9ED6", "#F2A45A",
+                                "#E2857E", "#4E8EC0", "#8CB88E", "#FDF8EE"].map { RGB(hex: $0) }
 
-    static let candy: [RGB] = ["#FF7AAE", "#FFB3CC", "#E8475A", "#FFA24C", "#FFE27A", "#9FE3CF",
-                               "#6CCB8B", "#7EC2F2", "#5C9BEB", "#C9B6FF", "#9B79E0", "#FFFFFF"].map { RGB(hex: $0) }
+    static let candy: [RGB] = ["#E2857E", "#F6C6C1", "#C2655E", "#F2A45A", "#F4CF65", "#8EC7BA",
+                               "#8CB88E", "#74B3E0", "#4E8EC0", "#8E9ED6", "#6B7BB5", "#FDF8EE"].map { RGB(hex: $0) }
 
-    static let sauces: [RGB] = ["#6B3A2E", "#F0507A", "#D98C3A", "#6C7FE0", "#FFFFFF", "#6CCB8B"].map { RGB(hex: $0) }
+    static let sauces: [RGB] = ["#6B3A2E", "#C2655E", "#D98C3A", "#6B7BB5", "#FDF8EE", "#8CB88E"].map { RGB(hex: $0) }
 
     static let cones = ["waffle", "sugar", "choco", "pinkdip", "cup"]
     static let frostStyles = ["swirl", "cloud", "dome"]
@@ -63,7 +63,7 @@ enum BungeoppangFilling: Int, CaseIterable, Codable {
         switch self {
         case .redBean: return 0x7A2E3B
         case .custard: return 0xFFE07A
-        case .strawberry: return 0xFF8FB6
+        case .strawberry: return 0xE2857E
         case .sweetPotato: return 0xF5B942
         case .chocolate: return 0x6B3E2E
         case .matcha: return 0x8FD18B

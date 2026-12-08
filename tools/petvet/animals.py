@@ -9,11 +9,11 @@ from base import (S, blob, flat, line, tube, mirror, move, arc, shine, scallop, 
 
 W, H = 600, 660
 HC = (300, 262)          # head center
-EYE = '#3A2633'
-MOUTH_IN = '#C2456A'
-TONGUE = '#FF8FA8'
-BLUSH = '#FF8FB0'
-BEAN = '#FFB3C7'
+EYE = '#2E4057'
+MOUTH_IN = '#C2655E'
+TONGUE = '#E2857E'
+BLUSH = '#F3B397'
+BEAN = '#F3B397'
 
 # Problem anchors in patient coordinates. Every animal has fur under each of these.
 ANCHORS = {
@@ -55,27 +55,24 @@ def eyes_set(ex, ey, r=1.0, color=EYE, lash=None):
 
     def open_(x, y, s):
         out = [flat(ellipse(x, y, rx, ry), color),
-               flat(circle(x + 7 * r, y - 9 * r, 8 * r), '#FFFFFF'),
-               flat(circle(x - 6 * r, y + 10 * r, 3.8 * r), '#FFFFFF', 0.9)]
+               flat(circle(x + 6 * r, y - 8 * r, 7 * r), '#FDF8EE')]
         if lash:
-            out.append(line(smooth_open([(x - s * rx * 0.9, y - ry * 0.55), (x - s * rx * 1.35, y - ry * 0.85)]), color, 5))
+            out.append(line(smooth_open([(x - s * rx * 0.9, y - ry * 0.55), (x - s * rx * 1.35, y - ry * 0.85)]), color, 4.5))
         return out
 
     def sparkle(x, y, s):
         return [flat(ellipse(x, y, rx, ry), color),
-                flat(star(x + 6 * r, y - 8 * r, 11 * r, 0.32, 4, -90, 0.0), '#FFFFFF'),
-                flat(circle(x - 7 * r, y + 10 * r, 4 * r), '#FFFFFF', 0.9)]
+                flat(star(x + 5 * r, y - 7 * r, 10 * r, 0.35, 4, -90, 0.0), '#FDF8EE')]
 
     def sad(x, y, s):
         return [flat(ellipse(x, y + 2 * r, rx * 0.95, ry * 0.92), color),
-                flat(circle(x + 6 * r, y - 7 * r, 9.5 * r), '#FFFFFF'),
-                flat(circle(x - 6 * r, y + 9 * r, 5 * r), '#FFFFFF', 0.9),
-                flat(circle(x + 9 * r, y + 7 * r, 2.6 * r), '#FFFFFF', 0.8)]
+                flat(circle(x + 5 * r, y - 6 * r, 8 * r), '#FDF8EE'),
+                flat(circle(x - 6 * r, y + 8 * r, 3.5 * r), '#FDF8EE', 0.85)]
 
     def tired(x, y, s):
         return [flat(ellipse(x, y + 9 * r, rx * 0.95, ry * 0.55), color),
-                flat(circle(x + 6 * r, y + 6 * r, 4.5 * r), '#FFFFFF'),
-                line(smooth_open([(x - 24 * r, y + 3 * r), (x, y - 3 * r), (x + 24 * r, y + 3 * r)]), color, 6 * r)]
+                flat(circle(x + 5 * r, y + 6 * r, 4 * r), '#FDF8EE'),
+                line(smooth_open([(x - 24 * r, y + 3 * r), (x, y - 3 * r), (x + 24 * r, y + 3 * r)]), color, 5.5 * r)]
 
     def blink(x, y, s):
         return [line(smooth_open([(x - 20 * r, y + 2 * r), (x, y + 11 * r), (x + 20 * r, y + 2 * r)]), color, 6.5 * r)]
@@ -298,17 +295,17 @@ def head_set(c, rx=152, ry=128, chub=1.0, hl=True):
     return out
 
 
-def nose_dog(col='#5B3A48', w=24, h=16, y=306):
+def nose_dog(col='#2E4057', w=24, h=16, y=306):
     d = (f"M{300 - w} {y - h * 0.5} C{300 - w} {y - h * 1.1} {300 + w} {y - h * 1.1} {300 + w} {y - h * 0.5} "
          f"C{300 + w * 0.8} {y + h * 0.4} {300 + w * 0.3} {y + h * 0.75} {300} {y + h * 0.8} "
          f"C{300 - w * 0.3} {y + h * 0.75} {300 - w * 0.8} {y + h * 0.4} {300 - w} {y - h * 0.5} Z")
-    return [blob(d, col, 4), flat(ellipse(292, y - h * 0.45, w * 0.32, h * 0.18), '#FFFFFF', 0.7)]
+    return [blob(d, col, 3.5), flat(ellipse(292, y - h * 0.45, w * 0.32, h * 0.18), '#FDF8EE', 0.7)]
 
 
-def nose_small(col='#FF8FA8', y=304):
+def nose_small(col='#E2857E', y=304):
     d = (f"M288 {y - 5} C288 {y - 11} 312 {y - 11} 312 {y - 5} C311 {y + 1} 304 {y + 6} 300 {y + 6} "
          f"C296 {y + 6} 289 {y + 1} 288 {y - 5} Z")
-    return [blob(d, col, 3.5)]
+    return [blob(d, col, 3.2)]
 
 
 # ---------------------------------------------------------------- the animals
@@ -339,7 +336,7 @@ def make_all():
     side = side + mirror(side)
     tail = [blob(tube([(398, 570), (452, 560), (488, 516), (494, 456), (474, 420), (452, 422)], 32, 26), c),
             flat(tube([(486, 470), (480, 436), (462, 428)], 18, 14), shade(c), 0.9)]
-    head = head_set(c) + stripes + [flat(ellipse(270, 330, 34, 26), '#FFF1E4'), flat(ellipse(330, 330, 34, 26), '#FFF1E4')] + nose_small('#FF8FA8', 306)
+    head = head_set(c) + stripes + [flat(ellipse(270, 330, 34, 26), '#FFF1E4'), flat(ellipse(330, 330, 34, 26), '#FFF1E4')] + nose_small('#E2857E', 306)
     whisk = [line(smooth_open([(214, 318), (170, 310)]), outline(c), 3.5), line(smooth_open([(216, 334), (172, 340)]), outline(c), 3.5)]
     head += whisk + mirror(whisk)
     A['kitty'] = dict(back=ears_pointy(c, '#FFC6D6') + tail, torso=body_set(c, '#FFF1E4') + side, limbs=paws(c) + feet(c), head=head,
@@ -348,10 +345,10 @@ def make_all():
     # Bunny: snow white with pink inner ears and a cotton tail
     c = '#FBF4F7'
     tail = [blob(scallop(430, 560, 38, 34, 8, 0.14), '#FFFFFF')]
-    head = head_set(c) + nose_small('#FF9FBA', 304)
+    head = head_set(c) + nose_small('#F3B397', 304)
     teeth = [S(rrect(290, 338, 20, 14, 4), '#FFFFFF', '#E6D3DC', 3)]
     A['bunny'] = dict(back=ears_long(c, '#FFC2D6') + tail, torso=body_set(c, '#FFFFFF'), limbs=paws(c) + feet(c), head=head,
-                      front=[], eye=(238, 272), mouth=(300, 326), style='w', col=outline('#F3D2DE'), fur=c, lash=True)
+                      front=[], eye=(238, 272), mouth=(300, 326), style='w', col=outline('#E6D7BC'), fur=c, lash=True)
 
     # Piglet: pink with a big snout and a curly tail
     c = '#FFC4D2'
@@ -372,20 +369,20 @@ def make_all():
     patches += mirror(patches)
     head = head_set(c) + patches + nose_dog('#4A4250', 20, 14, 310)
     A['panda'] = dict(back=ears_round(k, '#6B6070', 184, 152, 46, 0.5), torso=body_set(c), limbs=paws(k) + feet(k), head=head,
-                      front=[], eye=(238, 272), mouth=(300, 334), style='y', col='#6B6070', fur=c, eyecolor='#2A1E28', eyeshine=True)
+                      front=[], eye=(238, 272), mouth=(300, 334), style='y', col='#5B534C', fur=c, eyecolor='#2E4057', eyeshine=True)
 
     # Fox: orange with white cheeks and a big fluffy tail
     c = '#FF9D5E'
     cheeks = sym([(300, 280), (262, 292), (200, 300), (160, 300), (180, 350), (240, 384), (300, 390)], 1.0)
     tail = [blob(smooth_closed([(396, 590), (470, 580), (520, 520), (526, 446), (500, 400), (470, 430), (440, 500), (400, 540)], 1.0), c),
             blob(smooth_closed([(500, 400), (526, 446), (520, 470), (492, 458), (478, 424)], 1.0), '#FFF6EE')]
-    head = head_set(c) + [flat(cheeks, '#FFF6EE')] + nose_dog('#5B3A48', 18, 13, 308)
-    A['fox'] = dict(back=ears_pointy(c, '#FFF6EE', 6, 1.1, '#6B4A50') + tail, torso=body_set(c, '#FFF6EE'), limbs=paws('#6B4A50') + feet(c), head=head,
+    head = head_set(c) + [flat(cheeks, '#FFF6EE')] + nose_dog('#2E4057', 18, 13, 308)
+    A['fox'] = dict(back=ears_pointy(c, '#FFF6EE', 6, 1.1, '#5B534C') + tail, torso=body_set(c, '#FFF6EE'), limbs=paws('#5B534C') + feet(c), head=head,
                     front=[], eye=(238, 268), mouth=(300, 334), style='y', col=outline(c), fur=c, lash=True)
 
     # Hamster: golden with white chubby cheeks
     c = '#F7C27E'
-    head = head_set(c, 160, 126, 1.12) + [flat(sym([(300, 262), (250, 270), (175, 290), (160, 330), (200, 372), (300, 388)], 1.0), '#FFF5E6')] + nose_small('#FF9FBA', 304)
+    head = head_set(c, 160, 126, 1.12) + [flat(sym([(300, 262), (250, 270), (175, 290), (160, 330), (200, 372), (300, 388)], 1.0), '#FFF5E6')] + nose_small('#F3B397', 304)
     A['hamster'] = dict(back=ears_round(c, '#FFC2D2', 196, 156, 34, 0.55), torso=body_set(c, '#FFF5E6', 1.06), limbs=paws('#FFD9B8') + feet('#FFD9B8'), head=head,
                         front=[], eye=(236, 266), mouth=(300, 326), style='w', col=outline(c), fur=c)
 
@@ -399,7 +396,7 @@ def make_all():
 
     # Bear cub: brown with a light muzzle
     c = '#C08A66'
-    head = head_set(c) + [flat(ellipse(300, 322, 56, 42), '#F0D3B5')] + nose_dog('#5B3A48', 22, 15, 304)
+    head = head_set(c) + [flat(ellipse(300, 322, 56, 42), '#F0D3B5')] + nose_dog('#2E4057', 22, 15, 304)
     A['bear'] = dict(back=ears_round(c, '#F0D3B5', 182, 156, 46), torso=body_set(c, '#F0D3B5'), limbs=paws(c) + feet(c), head=head,
                      front=[], eye=(238, 268), mouth=(300, 334), style='y', col=outline(c), fur=c)
 
@@ -420,19 +417,19 @@ def make_all():
 
     # Mouse: lilac-gray with huge round ears and a long tail
     c = '#CFC6DC'
-    tail = [line(smooth_open([(400, 580), (460, 584), (500, 560), (506, 520), (486, 500)]), outline('#FFB3C7'), 12),
-            line(smooth_open([(400, 580), (460, 584), (500, 560), (506, 520), (486, 500)]), '#FFC2D2', 6)]
-    head = head_set(c, 146, 124) + nose_small('#FF8FA8', 304)
+    tail = [line(smooth_open([(400, 580), (460, 584), (500, 560), (506, 520), (486, 500)]), outline('#F3B397'), 12),
+            line(smooth_open([(400, 580), (460, 584), (500, 560), (506, 520), (486, 500)]), '#FCE5DA', 6)]
+    head = head_set(c, 146, 124) + nose_small('#E2857E', 304)
     whisk = [line(smooth_open([(214, 318), (168, 306)]), outline(c), 3.5), line(smooth_open([(216, 334), (170, 340)]), outline(c), 3.5)]
     head += whisk + mirror(whisk)
-    A['mouse'] = dict(back=ears_round(c, '#FFC6D6', 170, 150, 68, 0.62) + tail, torso=body_set(c, '#F1ECF6'), limbs=paws(c) + feet(c), head=head,
+    A['mouse'] = dict(back=ears_round(c, '#F6C6C1', 170, 150, 68, 0.62) + tail, torso=body_set(c, '#F1ECF6'), limbs=paws(c) + feet(c), head=head,
                       front=[], eye=(240, 268), mouth=(300, 326), style='w', col=outline(c), fur=c, lash=True)
 
     # Koala: gray with fluffy ears and a big nose
     c = '#AFAEC2'
-    ears = [blob(scallop(176, 176, 64, 60, 8, 0.12), c), flat(scallop(184, 182, 40, 38, 7, 0.1), '#FFFFFF')]
+    ears = [blob(scallop(176, 176, 64, 60, 8, 0.12), c), flat(scallop(184, 182, 40, 38, 7, 0.1), '#FDF8EE')]
     ears += mirror(ears)
-    nose = [blob(ellipse(300, 304, 24, 34), '#5E5468', 4), flat(ellipse(292, 286, 7, 11), '#FFFFFF', 0.6)]
+    nose = [blob(ellipse(300, 304, 24, 34), '#2E4057', 4), flat(ellipse(292, 286, 7, 11), '#FDF8EE', 0.6)]
     A['koala'] = dict(back=ears, torso=body_set(c, '#EDECF4'), limbs=paws(c) + feet(c), head=head_set(c, 150, 126) + nose,
                       front=[], eye=(232, 268), mouth=(300, 352), style='u', col=outline(c), fur=c)
 
@@ -442,28 +439,28 @@ def make_all():
     A['penguin'] = dict(back=[], torso=body_set(c, '#FFFFFF', 1.02), limbs=paws(c, 'wing') + feet(beak, 'webbed'), head=head_set(c) + [flat(mask, '#FFFFFF')],
                         front=[], eye=(244, 272), mouth=(300, 324), style='beak', beak=beak, beaksize=0.75, col=outline(c), fur=c)
 
-    # Unicorn foal: lilac-white with a rainbow mane, gold horn and hooves
-    c = '#FBF3FF'
-    horn = [blob(smooth_closed([(282, 150), (300, 50), (318, 150)], 0.35), '#FFD86E'),
-            line(smooth_open([(290, 126), (310, 118)]), outline('#FFD86E'), 3.5), line(smooth_open([(293, 100), (307, 94)]), outline('#FFD86E'), 3.5)]
-    rainbow = ['#FF9EC0', '#FFC27A', '#FFE27A', '#A8E8CF', '#A9D8FF', '#D2C0FF']
+    # Unicorn foal: warm cream with a storybook rainbow mane, buttercup horn and hooves
+    c = '#FDF8EE'
+    horn = [blob(smooth_closed([(282, 150), (300, 50), (318, 150)], 0.35), '#F4CF65'),
+            line(smooth_open([(290, 126), (310, 118)]), outline('#F4CF65'), 3.5), line(smooth_open([(293, 100), (307, 94)]), outline('#F4CF65'), 3.5)]
+    rainbow = ['#E2857E', '#F2A45A', '#F4CF65', '#8EC7BA', '#74B3E0', '#8E9ED6']
     mane = []
     for i, col in enumerate(rainbow):
         a = -150 + i * 22
         x = 300 + math.cos(math.radians(a)) * 150
         y = 262 + math.sin(math.radians(a)) * 128 + 6
         mane.append(blob(circle(x, y, 34 - i * 1.5), col))
-    tail = [blob(tube([(398, 580), (452, 572), (492, 530), (500, 470)], 40, 30), '#D2C0FF'),
-            blob(tube([(404, 578), (450, 560), (476, 518)], 22, 16), '#FF9EC0')]
-    ears = ears_pointy(c, '#FFC6E0', -6, 0.9)
-    fore, hind = paws(c, 'hoof', '#C9AEF5'), feet(c, 'hoof', '#C9AEF5')
-    A['unicorn'] = dict(back=ears + tail, torso=body_set(c, '#FFFFFF'), limbs=fore + hind, head=head_set(c) + nose_small('#FFB3C7', 312),
-                        front=mane + horn, eye=(238, 274), mouth=(300, 334), style='u', col=outline('#E6D6F5'), fur=c, lash=True, eyecolor='#5E3A8A')
+    tail = [blob(tube([(398, 580), (452, 572), (492, 530), (500, 470)], 40, 30), '#8E9ED6'),
+            blob(tube([(404, 578), (450, 560), (476, 518)], 22, 16), '#F3B397')]
+    ears = ears_pointy(c, '#FCE5DA', -6, 0.9)
+    fore, hind = paws(c, 'hoof', '#C8D1EC'), feet(c, 'hoof', '#C8D1EC')
+    A['unicorn'] = dict(back=ears + tail, torso=body_set(c, '#FDF8EE'), limbs=fore + hind, head=head_set(c) + nose_small('#F3B397', 312),
+                        front=mane + horn, eye=(238, 274), mouth=(300, 334), style='u', col=outline('#D8C5A3'), fur=c, lash=True, eyecolor='#2E4057')
 
     # Fawn: caramel with white spots and big sideways ears
     c = '#E3A574'
     spots = [flat(circle(x, y, r), '#FFF4E8') for x, y, r in [(250, 160, 9), (290, 146, 7), (338, 156, 8), (196, 420, 9), (404, 424, 8), (182, 470, 6), (416, 474, 7)]]
-    head = head_set(c) + spots[:3] + [flat(ellipse(300, 322, 52, 40), '#FFF4E8')] + nose_dog('#5B3A48', 18, 13, 306)
+    head = head_set(c) + spots[:3] + [flat(ellipse(300, 322, 52, 40), '#FFF4E8')] + nose_dog('#2E4057', 18, 13, 306)
     A['fawn'] = dict(back=ears_side(c, '#FFD3DE', False) + [blob(ellipse(430, 548, 24, 32, 30), '#FFF4E8')],
                      torso=body_set(c, '#FFF4E8') + spots[3:], limbs=paws(c, 'hoof', '#8E5B4A') + feet(c, 'hoof', '#8E5B4A'), head=head,
                      front=[], eye=(238, 270), mouth=(300, 334), style='y', col=outline(c), fur=c, lash=True)
