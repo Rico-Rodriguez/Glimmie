@@ -1161,7 +1161,11 @@ enum PizzaPainter {
         let name = PizzaOrder.customers[max(0, min(PizzaOrder.customers.count - 1, sim.order.customer))]
         let bob = CGFloat(sin(t * 2.2)) * 4
         let w = t - sim.wiggleAt
-        g.translateBy(x: PGeo.customer.x, y: PGeo.customer.y + 8 + bob)
+        let enterElapsed = t - sim.customerEnterAt
+        let enterProgress = CGFloat(max(0, min(1, enterElapsed / 0.45)))
+        let enterEase = 1 - pow(1 - enterProgress, 3)
+        let enterX = (1 - enterEase) * 140
+        g.translateBy(x: PGeo.customer.x + enterX, y: PGeo.customer.y + 8 + bob)
         if w < 0.5 { g.rotate(by: .radians(sin(w * 30) * 0.08 * (0.5 - w) * 2)) }
         g.scaleBy(x: 0.46, y: 0.46)
         g.translateBy(x: -200, y: -220)
@@ -1245,7 +1249,7 @@ enum PizzaPainter {
             ig.translateBy(x: x - 10, y: 61)
             ig.scaleBy(x: 0.66, y: 0.66)
             topping(ig, k, seed: 3, bake: 0)
-            if sim.order.has(k, sim.toppings) {
+            if sim.orderHas(k) {
                 let tick = CGPoint(x: x + 15, y: 60)
                 g.fill(Path(ellipseIn: CGRect(x: tick.x - 11, y: tick.y - 11, width: 22, height: 22)), with: .color(Color(hex: 0x4CC36A)))
                 var tk = Path()

@@ -730,11 +730,12 @@ final class IceSim {
             scoopLockedTub = nil
         }
         guard ball > 0.2, let f = ballFlavor else { return }
-        // Over the stand: drop the scoop, auto-placing a waffle cone if the stand is empty
+        // Over the stand (or released full inside the tub cabinet): drop the scoop onto the cone, auto-placing a waffle cone if empty
         let dx = tip.x - S.x
-        if abs(dx) < 135, tip.y < S.y + 60 {
+        let inTubCabinet = tip.x < 460 && tip.y > 360 && ball > 0.35
+        if (abs(dx) < 135 && tip.y < S.y + 60) || inTubCabinet {
             if build.base == nil { placeBase(.waffle) }
-            dropScoop(flavor: f, swirl: ballSwirl, size: ball, dx: dx, fromY: tip.y)
+            dropScoop(flavor: f, swirl: ballSwirl, size: ball, dx: inTubCabinet ? 0 : dx, fromY: tip.y)
             return
         }
         IceSound.shared.play(.plop, volume: 0.35)
@@ -1124,6 +1125,17 @@ final class IceSim {
         snowBurstTime = 0
         shaving = false
         blendAutoPour = false
+        // Credit any in-flight sprinkles/sauce already hovering over the treat so an instant bell-tap doesn't lose stars.
+        for q in parts {
+            let dx = q.p.x - S.x
+            guard abs(dx) < 120 else { continue }
+            if q.kind == .sprinkle, build.top(dx) != nil {
+                build.sprinkles.append(ICStuck(dx: dx, dy: max(4, (build.top(dx) ?? 12)), rot: q.rot, color: q.colorIndex, onTop: true))
+                if build.sprinkles.count > 420 { build.sprinkles.removeFirst() }
+            } else if q.kind == .sauce, let tp = q.topping, build.top(dx) != nil {
+                addSauce(tp, at: dx)
+            }
+        }
         let b = build
         served = (b, S, time)
         bites = 0

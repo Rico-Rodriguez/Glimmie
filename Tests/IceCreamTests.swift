@@ -523,4 +523,25 @@ final class IceCreamTests: XCTestCase {
         XCTAssertTrue(Coins.shared.buy("icecream/unicornCone", price: 10))
         XCTAssertTrue(ICArt.hasUnicornCone)
     }
+
+    func testSupersetScoopAndIceSmoothieScoringDoNotPenalizeStars() {
+        let scoopOrder = ICOrder(customer: 0, kind: .scoops, base: .waffle, flavors: [ICFlavor.strawberry.rawValue], topping: .sprinkles)
+        var scoopBuild = ICBuild()
+        scoopBuild.base = .waffle
+        scoopBuild.scoops = [
+            ICScoop(id: 1, flavor: .strawberry, swirl: nil, r: 44, dx: 0, h: 26),
+            ICScoop(id: 2, flavor: .chocolate, swirl: nil, r: 42, dx: 2, h: 74)
+        ]
+        scoopBuild.sprinkles = [ICStuck(dx: 0, dy: 40, rot: 0, color: 0, onTop: true)]
+        XCTAssertEqual(scoopOrder.stars(for: scoopBuild), 3, "extra creative scoops must not lose stars")
+
+        let smoothieOrder = ICOrder(customer: 1, kind: .smoothie, base: .glass, flavors: [ICFruit.mango.rawValue], topping: .straw)
+        var smoothieBuild = ICBuild()
+        smoothieBuild.base = .glass
+        smoothieBuild.fill = 0.7
+        smoothieBuild.fruitIn[ICFruit.mango.rawValue] = 0.25
+        smoothieBuild.fruitIn[ICFruit.ice.rawValue] = 1.5
+        smoothieBuild.straw = true
+        XCTAssertEqual(smoothieOrder.stars(for: smoothieBuild), 3, "ice cubes must not dilute smoothie fruit matching")
+    }
 }

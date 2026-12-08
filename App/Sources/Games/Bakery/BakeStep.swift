@@ -83,12 +83,13 @@ struct BakeStepView: View {
     @State private var panHidden = false
     @State private var bakeAt: Date?
     @State private var doneAt: Date?
+    @State private var bakeCompletionToken = 0
     @State private var burst = 0
     @State private var nudge = false
     @State private var ovenNudge = false
     @State private var frozenAt: Date?
 
-    static let bakeTime = 4.6
+    static let bakeTime = 3.0
     private let ovenC = CGPoint(x: 320, y: 500)
     private let windowC = CGPoint(x: 320, y: 540)
     private let panSpot = CGPoint(x: 800, y: 650)
@@ -157,7 +158,10 @@ struct BakeStepView: View {
             Color.clear
                 .frame(width: 480, height: 460)
                 .contentShape(Rectangle())
-                .onTapGesture { if phase == .ready { bake() } }
+                .onTapGesture {
+                    if phase == .ready { bake() }
+                    else if phase == .baking { stokeOven() }
+                }
                 .position(ovenC)
 
             switch phase {
@@ -383,7 +387,18 @@ struct BakeStepView: View {
     }
 
     private func startPour() {
-        guard phase == .pour, bowlOutAt == nil, flow.pressAt == nil, flow.level(Date()) < 1 else { return }
+        guard phase == .pour, bowlOutAt == nil, flow.level(Date()) < 1 else { return }
+        if flow.pressAt != nil {
+            // Re-tapping while a quick tap-burst is finishing smoothly tops up into a full pour.
+            pourToken += 1
+            let token = pourToken
+            let remaining = (1 - Double(flow.level(Date()))) * PourFlow.fullTime + PourFlow.delay
+            DispatchQueue.main.asyncAfter(deadline: .now() + remaining) {
+                guard token == pourToken, flow.pressAt != nil else { return }
+                stopFlow()
+            }
+            return
+        }
         let now = Date()
         flow.press(now)
         everPressed = true
@@ -402,7 +417,10 @@ struct BakeStepView: View {
     private func endPour() {
         guard let p = flow.pressAt else { return }
         let token = pourToken
-        let wait = p.addingTimeInterval(0.8).timeIntervalSinceNow
+        let held = Date().timeIntervalSince(p)
+        // Quick tap delivers a generous 1.45s pour (~52%) so two easy taps fill the pan cleanly.
+        let minBurst = held < 0.35 ? 1.45 : 0.8
+        let wait = p.addingTimeInterval(minBurst).timeIntervalSinceNow
         if wait > 0 {
             DispatchQueue.main.asyncAfter(deadline: .now() + wait) { if token == pourToken { stopFlow() } }
         } else {
@@ -437,8 +455,9 @@ struct BakeStepView: View {
                 panPos = CGPoint(x: windowC.x, y: windowC.y + 10)
                 panScale = 0.85
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) {
-                withAnimation(.spring()) { phase = .ready }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+                phase = .ready
+                bake()
             }
         }
     }
@@ -473,16 +492,33 @@ struct BakeStepView: View {
         for k in 0..<ticks {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 0.3) { BakerySound.shared.play(.tick, volume: 0.6) }
         }
-        for t in [1.3, 2.8] {
+        for t in [1.0, 2.0] {
             DispatchQueue.main.asyncAfter(deadline: .now() + t) {
                 BakerySound.shared.play(.oven, volume: 0.6)
                 BakerySound.shared.play(.sizzle, volume: 0.7)
-                if treat.kind == .bungeoppang && t > 2.0 {
+                if treat.kind == .bungeoppang && t > 1.5 {
                     Sound.shared.play(.flip, volume: 0.65)
                 }
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + BakeStepView.bakeTime + 0.2) {
+        scheduleBakeCompletion(delay: BakeStepView.bakeTime + 0.2)
+    }
+
+    private func stokeOven() {
+        guard phase == .baking, let b = bakeAt else { return }
+        let shifted = b.addingTimeInterval(-0.55)
+        bakeAt = shifted
+        Sound.shared.play(.sparkle, volume: 0.5)
+        Sound.shared.tap()
+        let remaining = max(0.05, BakeStepView.bakeTime + 0.1 - Date().timeIntervalSince(shifted))
+        scheduleBakeCompletion(delay: remaining)
+    }
+
+    private func scheduleBakeCompletion(delay: Double) {
+        bakeCompletionToken += 1
+        let token = bakeCompletionToken
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard token == bakeCompletionToken, phase == .baking else { return }
             Sound.shared.play(.ding)
             BakerySound.shared.play(.magic, volume: 0.8)
             Sound.shared.tap()

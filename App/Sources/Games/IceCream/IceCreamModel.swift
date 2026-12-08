@@ -244,7 +244,7 @@ enum ICTopping: String, CaseIterable, Codable {
     }
 }
 
-enum ICKind: String, Codable {
+enum ICKind: String, CaseIterable, Codable {
     case scoops, soft, smoothie, bingsu
 }
 
@@ -267,8 +267,12 @@ struct ICOrder: Equatable {
         switch kind {
         case .scoops:
             let n = 1 + r.int(2)
+            var available = Array(0..<ICFlavor.allCases.count)
             var f: [Int] = []
-            for _ in 0..<n { f.append(r.int(ICFlavor.allCases.count)) }
+            for _ in 0..<n where !available.isEmpty {
+                let idx = r.int(available.count)
+                f.append(available.remove(at: idx))
+            }
             let bases: [ICBase] = [.waffle, .choco, .cup]
             let tops: [ICTopping] = [.sprinkles, .chocoSauce, .berrySauce, .cherry, .wafer, .whip]
             return ICOrder(customer: customer, kind: kind, base: bases[r.int(3)], flavors: f, topping: tops[r.int(tops.count)])
@@ -304,14 +308,19 @@ struct ICOrder: Equatable {
         case .flavor:
             switch kind {
             case .scoops:
-                let have = b.scoops.map { $0.flavor.rawValue }.sorted()
-                return !have.isEmpty && have == flavors.sorted()
+                var counts: [Int: Int] = [:]
+                for s in b.scoops { counts[s.flavor.rawValue, default: 0] += 1 }
+                var needed: [Int: Int] = [:]
+                for f in flavors { needed[f, default: 0] += 1 }
+                return !b.scoops.isEmpty && needed.allSatisfy { counts[$0.key, default: 0] >= $0.value }
             case .soft:
                 return b.softFlavor?.rawValue == flavors.first
             case .smoothie:
-                let total = b.fruitIn.reduce(0, +)
+                let total = b.fruitIn.enumerated().reduce(CGFloat(0)) { sum, pair in
+                    pair.offset == ICFruit.ice.rawValue ? sum : sum + pair.element
+                }
                 guard total > 0.01 else { return false }
-                return flavors.allSatisfy { f in f < b.fruitIn.count && b.fruitIn[f] / total > 0.18 }
+                return flavors.allSatisfy { f in f < b.fruitIn.count && b.fruitIn[f] / total > 0.10 }
             case .bingsu:
                 let hero = ICBingsuHero(rawValue: flavors.first ?? 0) ?? .redBean
                 return b.has(hero.topping)
@@ -443,6 +452,8 @@ final class IceSound {
     private var loopLevel: [IceSFX: Float] = [:]
     private var loopSent: [IceSFX: Float] = [:]
     private var rateSent: [IceSFX: Float] = [:]
+    private let loopLock = NSLock()
+    private var pauseObserver: NSObjectProtocol?
     /// Starting and fading players can stall for milliseconds, so it happens here, never on a drawing frame.
     private let queue = DispatchQueue(label: "icecream.sound", qos: .userInitiated)
 
@@ -452,10 +463,19 @@ final class IceSound {
 
     private init() {
         _ = Sound.shared // sets up the audio session
+        pauseObserver = NotificationCenter.default.addObserver(
+            forName: Sound.pauseLoopsNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.stopLoops()
+        }
     }
 
     func play(_ s: IceSFX, volume: Float = 0.9, gap: Double = 0, rate: Float = 1) {
+        guard !Sound.isMuted else { return }
         queue.async {
+            guard !Sound.isMuted else { return }
             let now = Date()
             if gap > 0, let t = self.last[s], now.timeIntervalSince(t) < gap { return }
             self.last[s] = now
@@ -470,16 +490,22 @@ final class IceSound {
     /// Fades a loop toward `volume` (and its speed toward `rate`); it pauses when silent. Called every frame,
     /// but only reaches the player when the level has moved enough to hear.
     func setLoop(_ s: IceSFX, volume: Float, rate: Float = 1) {
+        let targetVolume = Sound.isMuted ? 0 : volume
+        loopLock.lock()
         let old = loopLevel[s] ?? 0
-        let v = old + (volume - old) * 0.2
+        let v = old + (targetVolume - old) * 0.2
         loopLevel[s] = v
         let sent = loopSent[s] ?? 0
-        let on = v > 0.01
+        let on = v > 0.01 && !Sound.isMuted
         let rs = rateSent[s] ?? 1
         let rateMoved = abs(rate - rs) > 0.04
-        guard abs(v - sent) > 0.01 || (on != (sent > 0.01)) || (on && rateMoved) else { return }
-        loopSent[s] = on ? v : 0
-        if rateMoved { rateSent[s] = rate }
+        let shouldUpdate = abs(v - sent) > 0.01 || (on != (sent > 0.01)) || (on && rateMoved)
+        if shouldUpdate {
+            loopSent[s] = on ? v : 0
+            if rateMoved { rateSent[s] = rate }
+        }
+        loopLock.unlock()
+        guard shouldUpdate else { return }
         queue.async {
             if on {
                 guard let p = self.loopPlayer(for: s) else { return }
@@ -494,9 +520,11 @@ final class IceSound {
     }
 
     func stopLoops() {
+        loopLock.lock()
         loopLevel.removeAll()
         loopSent.removeAll()
         rateSent.removeAll()
+        loopLock.unlock()
         queue.async {
             for p in self.loops.values {
                 p.pause()

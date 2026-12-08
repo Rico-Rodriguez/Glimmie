@@ -261,7 +261,9 @@ final class BakerySound {
     }
 
     func play(_ s: BakeSFX, volume: Float = 1) {
+        guard !Sound.isMuted else { return }
         queue.async {
+            guard !Sound.isMuted else { return }
             guard let p = self.player(for: s) else { return }
             p.volume = volume
             p.currentTime = 0

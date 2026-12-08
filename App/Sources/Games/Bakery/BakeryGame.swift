@@ -2,10 +2,10 @@ import SwiftUI
 
 // MARK: - Bakery (a game in the drawer)
 //
-// A sweet shop. Cute animal customers come to the counter dreaming of a treat. She bakes cakes and
-// cupcakes (add the ingredients, pick a flavor, stir, pour, bake, frost) or builds ice cream (cone,
-// scoops, sauce), decorates it with 37 toppings and five kinds of sprinkles, then serves it and the
-// customer gobbles it up. Every flavor, color and topping is open. No voice, no words to read.
+// A sweet shop. Cute animal customers come to the counter dreaming of a treat. She bakes cakes,
+// cupcakes, and bungeoppang (add the ingredients, pick a flavor, stir, pour, bake, frost),
+// decorates with 37 toppings and five kinds of sprinkles, then serves it and the customer gobbles it up.
+// Every flavor, color and topping is open. No voice, no words to read.
 //
 // Art: tools/bakery/build.py -> App/Resources/Games/Bakery/bakery.json. Sounds: tools/bakery/sounds.py.
 
@@ -22,33 +22,55 @@ enum BakeryGame {
 
 struct BakeryGameView: View {
     let exit: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var store = BakeryStore()
     @State private var making: Treat?
     @State private var ready: Treat?
+    @State private var fromShowcase = false
+    @State private var autoServeTrigger = 0
     @State private var startStep = 0
     @State private var order = BakeryOrder.random(customer: Int.random(in: 0..<BakeryPalette.customers.count))
 
     var body: some View {
         ZStack {
+            ShopView(
+                store: store,
+                ready: $ready,
+                order: $order,
+                fromShowcase: $fromShowcase,
+                autoServeTrigger: autoServeTrigger,
+                isActive: making == nil,
+                exit: exit
+            ) { kind in
+                guard TreatKind.kitchenCases.contains(kind) else { return }
+                BakerySound.shared.play(.plop)
+                Sound.shared.tap()
+                startStep = 0
+                fromShowcase = false
+                withAnimation(.easeInOut(duration: 0.35)) { making = Treat(kind: kind) }
+            }
+            .opacity(making == nil ? 1 : 0)
+            .allowsHitTesting(making == nil)
+
             if let t = making {
                 KitchenView(treat: Binding(get: { making ?? t }, set: { making = $0 }), order: order, startStep: startStep,
                             onDone: { finished in
-                                withAnimation(.easeInOut(duration: 0.35)) { ready = finished; making = nil }
+                                withAnimation(.easeInOut(duration: 0.35)) {
+                                    fromShowcase = false
+                                    ready = finished
+                                    making = nil
+                                    autoServeTrigger += 1
+                                }
                             },
                             onShop: { withAnimation(.easeInOut(duration: 0.35)) { making = nil } })
                     .transition(.opacity)
-            } else {
-                ShopView(store: store, ready: $ready, order: $order, exit: exit) { kind in
-                    guard TreatKind.kitchenCases.contains(kind) else { return }
-                    BakerySound.shared.play(.plop)
-                    Sound.shared.tap()
-                    startStep = 0
-                    withAnimation(.easeInOut(duration: 0.35)) { making = Treat(kind: kind) }
-                }
-                .transition(.opacity)
+                    .zIndex(2)
             }
         }
         .onAppear(perform: applyLaunchArguments)
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { store.save() }
+        }
         .onDisappear { store.save() }
     }
 
@@ -84,6 +106,9 @@ struct ShopView: View {
     @ObservedObject var store: BakeryStore
     @Binding var ready: Treat?
     @Binding var order: BakeryOrder
+    @Binding var fromShowcase: Bool
+    let autoServeTrigger: Int
+    let isActive: Bool
     let exit: () -> Void
     let make: (TreatKind) -> Void
 
@@ -107,6 +132,8 @@ struct ShopView: View {
     @State private var showCase = false
     @State private var showStickers = false
     @State private var burst = 0
+    @State private var leaveWork: DispatchWorkItem?
+    @State private var nextCustomerWork: DispatchWorkItem?
 
     var body: some View {
         ZStack {
@@ -124,10 +151,11 @@ struct ShopView: View {
             if showCase {
                 TreatCase(store: store, close: { withAnimation(.spring(response: 0.4)) { showCase = false } }) { t in
                     withAnimation(.spring(response: 0.4)) { showCase = false }
-                    if phase != .eating {
+                    if phase == .waiting {
                         BakerySound.shared.play(.magic)
                         bites = 0
                         treatLift = false
+                        fromShowcase = true
                         withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { ready = t }
                     }
                 }
@@ -145,6 +173,17 @@ struct ShopView: View {
         .onAppear {
             if phase == .arriving { arrive() }
             if ShopView.demoServe { DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { serve() } }
+        }
+        .onDisappear {
+            cancelScheduledTransitions()
+        }
+        .onChange(of: autoServeTrigger) { _ in
+            guard isActive, ready != nil, phase == .waiting else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.38) {
+                if isActive, ready != nil, phase == .waiting {
+                    serve()
+                }
+            }
         }
         .task { await blinkLoop() }
     }
@@ -216,13 +255,13 @@ struct ShopView: View {
                     .scaleEffect(bob && phase == .waiting ? 1.12 : 1)
                     .position(x: 750, y: 600)
                     .onTapGesture { serve() }
-            } else {
+            } else if phase == .waiting {
                 HStack(spacing: 34) {
-                    MakeButton(kind: .cake, wished: wish == .cake && phase == .waiting) { make(.cake) }
-                    MakeButton(kind: .cupcake, wished: wish == .cupcake && phase == .waiting) { make(.cupcake) }
-                    MakeButton(kind: .bungeoppang, wished: wish == .bungeoppang && phase == .waiting) { make(.bungeoppang) }
+                    MakeButton(kind: .cake, wished: wish == .cake) { startMaking(.cake) }
+                    MakeButton(kind: .cupcake, wished: wish == .cupcake) { startMaking(.cupcake) }
+                    MakeButton(kind: .bungeoppang, wished: wish == .bungeoppang) { startMaking(.bungeoppang) }
                 }
-                .position(x: 512, y: 710)
+                .position(x: 512, y: 685)
             }
         }
     }
@@ -258,7 +297,21 @@ struct ShopView: View {
 
     // MARK: Story
 
+    private func cancelScheduledTransitions() {
+        leaveWork?.cancel()
+        leaveWork = nil
+        nextCustomerWork?.cancel()
+        nextCustomerWork = nil
+    }
+
+    private func startMaking(_ kind: TreatKind) {
+        guard phase == .waiting, ready == nil else { return }
+        cancelScheduledTransitions()
+        make(kind)
+    }
+
     private func arrive() {
+        cancelScheduledTransitions()
         custX = 900
         eyes = "open"; mouth = "smile"; bites = 0; treatLift = false
         BakerySound.shared.play(.doorbell, volume: 0.7)
@@ -270,6 +323,10 @@ struct ShopView: View {
     }
 
     private func tickle() {
+        if phase == .happy {
+            leave()
+            return
+        }
         guard phase == .waiting else { return }
         Sound.shared.play(.boing, volume: 0.7)
         Sound.shared.tap()
@@ -281,6 +338,9 @@ struct ShopView: View {
 
     private func serve() {
         guard let t = ready, phase == .waiting else { return }
+        cancelScheduledTransitions()
+        let isShowcaseReplay = fromShowcase
+        fromShowcase = false
         phase = .eating
         Sound.shared.play(.whoosh, volume: 0.6)
         withAnimation(.easeInOut(duration: 0.4)) { treatLift = true }
@@ -303,12 +363,14 @@ struct ShopView: View {
             }
             eyes = matched ? "star" : "happy"
             mouth = "open"
-            store.serve(t, hearts: stars)
-            // the customer pays: coins hop out of their paws into the purse
-            Coins.shared.earn(Coins.reward(stars: stars), game: "bakery", from: CGPoint(x: 470, y: 360))
-            if !ShopView.demoServe {
-                for find in BakeryFind.earned(for: t, stars: stars, totalServed: store.served.count) {
-                    StickerBook.shared.find(game: BakeryStore.game, id: find.rawValue)
+            if !isShowcaseReplay {
+                store.serve(t, hearts: stars)
+                // the customer pays: coins hop out of their paws into the purse
+                Coins.shared.earn(Coins.reward(stars: stars), game: "bakery", from: CGPoint(x: 470, y: 360))
+                if !ShopView.demoServe {
+                    for find in BakeryFind.earned(for: t, stars: stars, totalServed: store.served.count) {
+                        StickerBook.shared.find(game: BakeryStore.game, id: find.rawValue)
+                    }
                 }
             }
             withAnimation(.easeOut(duration: 0.25)) { ready = nil }
@@ -321,15 +383,19 @@ struct ShopView: View {
             }
         }
         if ShopView.demoServe { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5.6) { leave() }
+        let work = DispatchWorkItem { leave() }
+        leaveWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0, execute: work)
     }
 
     private func leave() {
+        guard phase == .happy else { return }
+        cancelScheduledTransitions()
         withAnimation(.easeOut(duration: 0.25)) { phase = .leaving }
         hearts = 0
         Sound.shared.play(.whoosh, volume: 0.5)
         withAnimation(.easeIn(duration: 0.6)) { custX = -1000 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+        let nextWork = DispatchWorkItem {
             var next = Int.random(in: 0..<BakeryPalette.customers.count)
             if next == customer { next = (next + 1) % BakeryPalette.customers.count }
             order = BakeryOrder.random(customer: next)
@@ -337,6 +403,8 @@ struct ShopView: View {
             phase = .arriving
             arrive()
         }
+        nextCustomerWork = nextWork
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.85, execute: nextWork)
     }
 
     private func blinkLoop() async {
@@ -587,23 +655,18 @@ struct TreatCase: View {
                                         }
                                         .buttonStyle(Squish())
 
-                                        Button {
+                                        ProtectedResetButton(
+                                            symbol: "trash.fill",
+                                            tint: Color(hex: 0xF45C9A),
+                                            size: 38,
+                                            requiresConfirm: true,
+                                            accessibilityLabel: "Delete Treat"
+                                        ) {
                                             Sound.shared.play(.whoosh, volume: 0.5)
-                                            Sound.shared.tap()
                                             withAnimation(.spring(response: 0.3)) {
                                                 store.removeServed(at: idx)
                                             }
-                                        } label: {
-                                            Image(systemName: "xmark")
-                                                .font(.system(size: 15, weight: .black))
-                                                .foregroundStyle(.white)
-                                                .frame(width: 34, height: 34)
-                                                .background(Circle().fill(Color(hex: 0xF45C9A)))
-                                                .overlay(Circle().stroke(.white, lineWidth: 3))
-                                                .shadow(color: Theme.ink.opacity(0.2), radius: 3, y: 2)
                                         }
-                                        .buttonStyle(Squish())
-                                        .accessibilityLabel("Delete Treat")
                                         .offset(x: 8, y: -8)
                                     }
                                 }

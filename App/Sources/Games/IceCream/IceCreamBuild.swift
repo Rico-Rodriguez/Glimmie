@@ -149,6 +149,7 @@ struct ICBuild: Equatable {
         if base == .bowl { return .bingsu }
         if base == .glass && scoops.isEmpty && rope.isEmpty { return .smoothie }
         if !rope.isEmpty && scoops.isEmpty { return .soft }
+        if !rope.isEmpty && rope.count > scoops.count * 25 { return .soft }
         return .scoops
     }
 

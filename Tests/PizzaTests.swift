@@ -259,17 +259,30 @@ final class PizzaTests: XCTestCase {
         XCTAssertEqual(sim.melt, 1, accuracy: 0.0001)
         XCTAssertTrue(sim.ready(.bake))
 
-        // Early pull-out once bake >= 0.45 by tapping the pizza directly in the oven
+        // Direct tap on oven below 0.95 stokes instead of premature pull; Peel button allows early pull from >= 0.45
         let early = freshSim()
         early.demoDisc(216)
         early.demoSauce(.tomato)
         early.go(.bake)
         run(early, seconds: 2.1)
         XCTAssertGreaterThanOrEqual(early.bake, 0.45)
+        XCTAssertLessThan(early.bake, 0.95)
         XCTAssertTrue(early.canPullFromOven)
         early.handBegan(PGeo.ovenCenter)
+        XCTAssertEqual(early.stage, .bake, "tapping oven directly below 95% stokes instead of pulling prematurely")
+        early.pullFromOven()
         XCTAssertEqual(early.stage, .slice)
         XCTAssertFalse(early.inOven)
+
+        // Direct tap on oven once >= 0.95 pulls cleanly
+        let nearlyDone = freshSim()
+        nearlyDone.demoDisc(216)
+        nearlyDone.demoSauce(.tomato)
+        nearlyDone.go(.bake)
+        nearlyDone.bake = 0.96
+        nearlyDone.handBegan(PGeo.ovenCenter)
+        XCTAssertEqual(nearlyDone.stage, .slice)
+        XCTAssertFalse(nearlyDone.inOven)
 
         // Stoking accelerates baking
         let stoked = freshSim()
@@ -449,6 +462,28 @@ final class PizzaTests: XCTestCase {
         XCTAssertFalse(sim.isUnbakedEmptyDough)
         sim.serveSlice(at: pt)
         XCTAssertNotNil(sim.lifted, "baked sliced pizza serves normally")
+    }
+
+    func testGogumaSauceAndCornCheeseShakerSatisfyOrders() {
+        let sim = freshSim()
+        sim.demoDisc(216)
+        sim.go(.prep)
+        sim.order = PizzaOrder(customer: 0, wants: [.goguma, .cornCheese])
+        XCTAssertFalse(sim.orderHas(.goguma))
+        XCTAssertFalse(sim.orderHas(.cornCheese))
+
+        sim.swirlFillSauce(.goguma)
+        XCTAssertGreaterThanOrEqual(sim.gogumaSauceCoverage, 0.25)
+        XCTAssertTrue(sim.orderHas(.goguma))
+        XCTAssertFalse(sim.orderHas(.cornCheese))
+
+        sim.selectCheese(.cornCheese)
+        sim.sprinkleBurstCheese()
+        run(sim, seconds: 1.5)
+        XCTAssertGreaterThanOrEqual(sim.cheeseCoverage, 0.25)
+        XCTAssertTrue(sim.orderHas(.cornCheese))
+        XCTAssertTrue(sim.ready(.prep))
+        XCTAssertEqual(sim.order.stars(sim.toppings, gogumaSauceCoverage: sim.gogumaSauceCoverage, cheeseKind: sim.cheeseKind, cheeseCoverage: sim.cheeseCoverage), 3)
     }
 
     func testPizzaTreasureHooksRespondToOwnership() {

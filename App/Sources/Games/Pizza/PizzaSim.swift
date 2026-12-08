@@ -269,12 +269,35 @@ struct PizzaOrder: Equatable {
 
     static let enough = 2
 
-    func has(_ k: ToppingKind, _ toppings: [PizzaTopping]) -> Bool {
-        toppings.filter { $0.kind == k }.count >= PizzaOrder.enough
+    func has(
+        _ k: ToppingKind,
+        _ toppings: [PizzaTopping],
+        gogumaSauceCoverage: Double = 0,
+        cheeseKind: CheeseKind = .mozzarella,
+        cheeseCoverage: Double = 0
+    ) -> Bool {
+        if toppings.filter({ $0.kind == k }).count >= PizzaOrder.enough {
+            return true
+        }
+        switch k {
+        case .goguma:
+            return gogumaSauceCoverage >= 0.25
+        case .cornCheese:
+            return cheeseKind == .cornCheese && cheeseCoverage >= 0.25
+        default:
+            return false
+        }
     }
 
-    func stars(_ toppings: [PizzaTopping]) -> Int {
-        let n = wants.filter { has($0, toppings) }.count
+    func stars(
+        _ toppings: [PizzaTopping],
+        gogumaSauceCoverage: Double = 0,
+        cheeseKind: CheeseKind = .mozzarella,
+        cheeseCoverage: Double = 0
+    ) -> Int {
+        let n = wants.filter {
+            has($0, toppings, gogumaSauceCoverage: gogumaSauceCoverage, cheeseKind: cheeseKind, cheeseCoverage: cheeseCoverage)
+        }.count
         return n == wants.count ? 3 : n > 0 ? 2 : 1
     }
 }
@@ -305,6 +328,7 @@ final class PizzaSim {
     var happyUntil: Double = 0
     var chewUntil: Double = 0
     var wiggleAt: Double = -10
+    var customerEnterAt: Double = -10
     var ovenNudgeAt: Double = -10
     var cutterNudgeAt: Double = -10
     var onAutoNewPizza: (() -> Void)?
@@ -733,7 +757,7 @@ final class PizzaSim {
             }
 
         case .bake:
-            if canPullFromOven && onOvenPizza(p) {
+            if bake >= 0.95 && onOvenPizza(p) {
                 go(.slice)
                 return
             }
@@ -1329,6 +1353,34 @@ final class PizzaSim {
         return inside == 0 ? 0 : Double(covered) / Double(inside)
     }
 
+    var gogumaSauceCoverage: Double {
+        guard !ball else { return 0 }
+        var inside = 0, covered = 0
+        let g = PGeo.grid
+        let targetPalette = SauceKind.goguma.paletteID
+        for y in stride(from: 0, to: g, by: 2) {
+            for x in stride(from: 0, to: g, by: 2) {
+                guard inSauceArea(cellCenter(x, y), inset: PGeo.rim + 6) else { continue }
+                inside += 1
+                let i = gridIndex(x, y)
+                if sauce[i] > 0.14 && saucePalette[i] == targetPalette {
+                    covered += 1
+                }
+            }
+        }
+        return inside == 0 ? 0 : Double(covered) / Double(inside)
+    }
+
+    func orderHas(_ k: ToppingKind) -> Bool {
+        order.has(
+            k,
+            toppings,
+            gogumaSauceCoverage: gogumaSauceCoverage,
+            cheeseKind: cheeseKind,
+            cheeseCoverage: cheeseCoverage
+        )
+    }
+
     // MARK: - Cheese (generous instant shower + 1-tap burst + Mozzarella & Corn-Cheese)
 
     func emitShred(at p: CGPoint, spread: CGFloat, z: CGFloat, push: CGPoint = .zero, corn: Bool = false) {
@@ -1827,7 +1879,12 @@ final class PizzaSim {
             PizzaSound.shared.play(strings.isEmpty ? .whoosh : .stretchy, volume: 0.85)
         }
         if stars == nil {
-            let st = order.stars(toppings)
+            let st = order.stars(
+                toppings,
+                gogumaSauceCoverage: gogumaSauceCoverage,
+                cheeseKind: cheeseKind,
+                cheeseCoverage: cheeseCoverage
+            )
             stars = st
             save.hearts += st
             save.pizzas += 1
@@ -1942,6 +1999,7 @@ final class PizzaSim {
         if next == order.customer { next = (next + 1) % PizzaOrder.customers.count }
         order = PizzaOrder.random(customer: next)
         reset()
+        customerEnterAt = time
         Sound.shared.play(.pop, volume: 0.6)
         notifyStateChange()
     }
@@ -2029,7 +2087,7 @@ final class PizzaSim {
             return !ball && rollProgress >= 0.72 && tossStart == nil
         case .prep:
             let hasBase = sauceCoverage > 0.3 || cheeseCoverage > 0.3 || !toppings.isEmpty
-            let matchesOrder = order.wants.isEmpty ? toppings.count >= 3 : order.wants.allSatisfy { order.has($0, toppings) }
+            let matchesOrder = order.wants.isEmpty ? toppings.count >= 3 : order.wants.allSatisfy { orderHas($0) }
             return hasBase && matchesOrder
         case .bake:
             return bake >= 1.0

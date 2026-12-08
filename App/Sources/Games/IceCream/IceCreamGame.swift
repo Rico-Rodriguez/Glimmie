@@ -262,6 +262,7 @@ private struct ICBaseInlineButton: View {
 
 private struct ICStationSwitcher: View {
     let active: ICStation
+    var wantedStation: ICStation? = nil
     let disabled: Bool
     let select: (ICStation) -> Void
 
@@ -270,6 +271,7 @@ private struct ICStationSwitcher: View {
             HStack(spacing: 5) {
                 ForEach(ICStation.allCases, id: \.self) { s in
                     let isSelected = s == active
+                    let isWanted = wantedStation == s && !isSelected
                     Button {
                         select(s)
                     } label: {
@@ -283,9 +285,21 @@ private struct ICStationSwitcher: View {
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .stroke(isSelected ? Theme.pink : Theme.blush.opacity(0.6), lineWidth: isSelected ? 3.5 : 2)
+                                .stroke(isSelected ? Theme.pink : (isWanted ? Color(hex: 0xFF6B9E) : Theme.blush.opacity(0.6)),
+                                        lineWidth: isSelected ? 3.5 : (isWanted ? 3.5 : 2))
                         )
-                        .scaleEffect(isSelected ? 1.05 : 0.94)
+                        .overlay(alignment: .topTrailing) {
+                            if isWanted {
+                                Image(systemName: "heart.fill")
+                                    .font(.system(size: 13, weight: .black))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 22, height: 22)
+                                    .background(Circle().fill(Theme.pink))
+                                    .overlay(Circle().stroke(.white, lineWidth: 2))
+                                    .offset(x: 4, y: -4)
+                            }
+                        }
+                        .scaleEffect(isSelected ? 1.05 : (isWanted ? 1.02 : 0.94))
                         .animation(.spring(response: 0.28, dampingFraction: 0.65), value: isSelected)
                     }
                     .buttonStyle(Squish())
@@ -461,6 +475,7 @@ struct IceCreamView: View {
 
     private enum Phase { case arriving, waiting, eating, happy, leaving }
 
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var store = IceCreamStore()
     @State private var sim = IceSim()
     @State private var station: ICStation
@@ -481,6 +496,7 @@ struct IceCreamView: View {
     @State private var carrying: ICTopping?
     @State private var started = false
     @State private var demoServe = false
+    @State private var leaveWork: DispatchWorkItem?
 
     static func dockLayout(for s: ICStation) -> (hasBase: Bool, baseSpots: [CGPoint], toppings: [ICTopping], spots: [CGPoint]) {
         let hasBase = (s == .scoop || s == .soft)
@@ -520,7 +536,7 @@ struct IceCreamView: View {
                     .position(x: geo.size.width / 2, y: geo.size.height / 2)
                     .allowsHitTesting(false)
                 // Everything that moves, capped at 60 fps so 120 Hz screens do not double the work.
-                TimelineView(.animation(minimumInterval: 1.0 / 60)) { tl in
+                TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showStickers || scenePhase != .active)) { tl in
                     Canvas { ctx, _ in
                         sim.step(tl.date)
                         ICScene.draw(ctx, map: map, sim: sim)
@@ -547,7 +563,15 @@ struct IceCreamView: View {
         .ignoresSafeArea()
         .defersSystemGestures(on: .bottom)
         .onAppear(perform: start)
+        .onChange(of: scenePhase) { p in
+            if p != .active {
+                IceSound.shared.stopLoops()
+                store.save()
+            }
+        }
         .onDisappear {
+            leaveWork?.cancel()
+            leaveWork = nil
             IceSound.shared.stopLoops()
             store.save()
         }
@@ -605,8 +629,10 @@ struct IceCreamView: View {
         }
         sim.setStation(next)
         station = next
-        order = ICOrder.random(customer: order.customer, kind: kindFor(next))
-        picture = order.picture()
+        if order.kind != kindFor(next) {
+            order = ICOrder.random(customer: order.customer, kind: kindFor(next))
+            picture = order.picture()
+        }
         sim.order = order
         if phase == .waiting {
             Sound.shared.play(.bubble, volume: 0.5)
@@ -741,7 +767,7 @@ struct IceCreamView: View {
         case .held:
             guard let h = sim.held else { return }
             let target: CGPoint
-            if h == .scoop, sim.scoopLockedTub != nil, p.x < 460 && p.y > 360 && p.y < 630 {
+            if h == .scoop, p.x < 460 && p.y > 360 && p.y < 630 {
                 // Keep the dipper visually seated inside the touched tub so front-row scoops never jump upward into the back row.
                 target = CGPoint(x: p.x, y: p.y - 14)
             } else {
@@ -750,7 +776,7 @@ struct IceCreamView: View {
             hand.offset = FingerLift.ease(hand.offset, toward: CGSize(width: target.x - p.x, height: target.y - p.y))
             sim.carry(to: CGPoint(x: p.x + hand.offset.width, y: p.y + hand.offset.height), finger: p)
         case .bin(let i):
-            if hypot(p.x - hand.start.x, p.y - hand.start.y) > 16 {
+            if hypot(p.x - hand.start.x, p.y - hand.start.y) > 26 {
                 grab(.fruit(ICFruit.allCases[i]), at: p, from: ICGeo.bins[i])
             }
         default:
@@ -788,6 +814,10 @@ struct IceCreamView: View {
                 sim.blendAutoPour = false
             } else if dist < 36 && elapsed < 0.45 {
                 sim.tapBlend()
+            } else if elapsed >= 0.7 && sim.jarVolume > 0.01 {
+                sim.blendingToggle = false
+                sim.blending = false
+                sim.autoPourJar()
             } else {
                 sim.blendingToggle = false
                 sim.blending = false
@@ -823,14 +853,19 @@ struct IceCreamView: View {
         ZStack {
             HStack(spacing: 14) {
                 HomeButton(size: GameChromeLayout.buttonSize) {
+                    IceSound.shared.stopLoops()
                     store.save()
                     exit()
                 }
-                .disabled(phase == .eating)
                 StickerBookButton(game: IceSim.gameID, size: GameChromeLayout.buttonSize) {
+                    IceSound.shared.stopLoops()
                     withAnimation(.spring(response: 0.35)) { showStickers = true }
                 }
-                ICStationSwitcher(active: station, disabled: phase == .eating) { next in
+                ICStationSwitcher(
+                    active: station,
+                    wantedStation: phase == .waiting ? stationFor(order.kind) : nil,
+                    disabled: phase == .eating
+                ) { next in
                     switchStation(to: next)
                 }
                 Spacer(minLength: 12)
@@ -850,7 +885,7 @@ struct IceCreamView: View {
 
             if phase == .waiting || phase == .happy {
                 orderBubble
-                    .position(x: 879, y: 184)
+                    .position(x: 874, y: 188)
                     .transition(.scale(scale: 0.3).combined(with: .opacity))
             }
             ForEach(0..<floating, id: \.self) { i in
@@ -863,6 +898,15 @@ struct IceCreamView: View {
 
             dock(map)
             StickerToast(game: IceSim.gameID, target: GameChromeLayout.stickerTarget)
+        }
+    }
+
+    private func stationFor(_ k: ICKind) -> ICStation {
+        switch k {
+        case .scoops: return .scoop
+        case .soft: return .soft
+        case .smoothie: return .smoothie
+        case .bingsu: return .bingsu
         }
     }
 
@@ -897,16 +941,16 @@ struct IceCreamView: View {
             if phase == .happy, let s = stars {
                 StarRating(filled: s, size: 48)
             } else {
-                HStack(spacing: 4) {
+                HStack(spacing: 6) {
                     ICPictureView(build: picture)
                         .equatable()
-                        .frame(width: 108, height: 124)
+                        .frame(width: 112, height: 136)
                     ICOrderParts(order: order, sim: sim)
-                        .frame(width: 88)
+                        .frame(width: 100)
                 }
             }
         }
-        .frame(width: 222, height: 134)
+        .frame(width: 244, height: 158)
         .scaleEffect(bob ? 1.03 : 0.98)
     }
 
@@ -1001,10 +1045,16 @@ struct IceCreamView: View {
         .scaleEffect(ICGeo.customerScale)
         .offset(y: bob ? -5 : 4)
         .position(x: ICGeo.customer.x + custX, y: ICGeo.customer.y + 20)
-        .opacity(phase == .leaving && custX < -100 ? 0 : 1)
+        .mask(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .frame(width: ICGeo.window.width + 60, height: ICGeo.window.height + 100)
+                .position(x: ICGeo.window.midX, y: ICGeo.window.midY - 20)
+        )
     }
 
     private func arrive() {
+        leaveWork?.cancel()
+        leaveWork = nil
         custX = 420
         eyes = "open"
         mouth = "smile"
@@ -1019,6 +1069,10 @@ struct IceCreamView: View {
     }
 
     private func tickle() {
+        if phase == .happy {
+            leave()
+            return
+        }
         guard phase == .waiting else { return }
         Sound.shared.play(.boing, volume: 0.7)
         Sound.shared.tap()
@@ -1070,19 +1124,33 @@ struct IceCreamView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { jarBounce = false }
             }
-            if !demoServe { DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { leave() } }
+            if !demoServe {
+                let work = DispatchWorkItem { leave() }
+                leaveWork = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3.2, execute: work)
+            }
         }
     }
 
     private func leave() {
+        guard phase == .happy else { return }
+        leaveWork?.cancel()
+        leaveWork = nil
         withAnimation(.easeOut(duration: 0.25)) { phase = .leaving }
         floating = 0
         Sound.shared.play(.whoosh, volume: 0.5)
-        withAnimation(.easeIn(duration: 0.6)) { custX = -700 }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+        withAnimation(.easeIn(duration: 0.6)) { custX = -440 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) {
             var next = Int.random(in: 0..<BakeryPalette.customers.count)
             if next == order.customer { next = (next + 1) % BakeryPalette.customers.count }
-            order = ICOrder.random(customer: next, kind: kindFor(station))
+            let nextKind: ICKind
+            if Int.random(in: 0..<100) < 55 {
+                nextKind = kindFor(station)
+            } else {
+                let others = ICKind.allCases.filter { $0 != kindFor(station) }
+                nextKind = others.randomElement() ?? kindFor(station)
+            }
+            order = ICOrder.random(customer: next, kind: nextKind)
             picture = order.picture()
             phase = .arriving
             arrive()
@@ -1247,7 +1315,7 @@ private struct ICOrderParts: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.3)) { _ in
-            VStack(spacing: 5) {
+            VStack(spacing: 4) {
                 ForEach(Array(ICOrder.Part.allCases.enumerated()), id: \.offset) { _, part in
                     let ok = order.matches(part, sim.build)
                     ZStack {
@@ -1255,17 +1323,18 @@ private struct ICOrderParts: View {
                         Canvas { ctx, size in
                             var g = ctx
                             g.translateBy(x: size.width / 2, y: size.height / 2)
+                            g.scaleBy(x: 1.15, y: 1.15)
                             ICOrderParts.icon(g, part, order)
                         }
                         if ok {
                             Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 17, weight: .black))
+                                .font(.system(size: 18, weight: .black))
                                 .foregroundStyle(Color(hex: 0x3EBE5E))
                                 .background(Circle().fill(.white))
-                                .offset(x: 13, y: -11)
+                                .offset(x: 16, y: -14)
                         }
                     }
-                    .frame(width: 38, height: 38)
+                    .frame(width: 46, height: 46)
                 }
             }
         }

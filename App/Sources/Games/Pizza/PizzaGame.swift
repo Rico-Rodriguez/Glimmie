@@ -169,6 +169,8 @@ final class PizzaSound {
     private var last: [PizzaSFX: Date] = [:]
     private var loopLevel: [PizzaSFX: Float] = [:]
     private var loopSent: [PizzaSFX: Float] = [:]
+    private let lock = NSLock()
+    private var pauseObserver: NSObjectProtocol?
     private let queue = DispatchQueue(label: "pizza.sound", qos: .userInitiated)
 
     static func url(for s: PizzaSFX) -> URL? {
@@ -177,13 +179,25 @@ final class PizzaSound {
 
     private init() {
         _ = Sound.shared
+        pauseObserver = NotificationCenter.default.addObserver(
+            forName: Sound.pauseLoopsNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.stopLoops()
+        }
     }
 
     func play(_ s: PizzaSFX, volume: Float = 0.9, gap: Double = 0) {
+        guard !Sound.isMuted else { return }
         queue.async {
+            guard !Sound.isMuted else { return }
             let now = Date()
-            if gap > 0, let t = self.last[s], now.timeIntervalSince(t) < gap { return }
-            self.last[s] = now
+            self.lock.lock()
+            let tooSoon = gap > 0 && self.last[s].map { now.timeIntervalSince($0) < gap } ?? false
+            if !tooSoon { self.last[s] = now }
+            self.lock.unlock()
+            if tooSoon { return }
             guard let p = self.player(for: s) else { return }
             p.volume = volume
             p.currentTime = 0
@@ -192,13 +206,19 @@ final class PizzaSound {
     }
 
     func setLoop(_ s: PizzaSFX, volume: Float) {
+        let target = Sound.isMuted ? 0 : volume
+        lock.lock()
         let old = loopLevel[s] ?? 0
-        let v = old + (volume - old) * 0.15
+        let v = old + (target - old) * 0.15
         loopLevel[s] = v
         let sent = loopSent[s] ?? 0
-        let on = v > 0.01
-        guard abs(v - sent) > 0.01 || (on != (sent > 0.01)) else { return }
-        loopSent[s] = on ? v : 0
+        let on = v > 0.01 && !Sound.isMuted
+        let shouldUpdate = abs(v - sent) > 0.01 || (on != (sent > 0.01))
+        if shouldUpdate {
+            loopSent[s] = on ? v : 0
+        }
+        lock.unlock()
+        guard shouldUpdate else { return }
         queue.async {
             if on {
                 guard let p = self.loopPlayer(for: s) else { return }
@@ -212,8 +232,10 @@ final class PizzaSound {
     }
 
     func stopLoops() {
+        lock.lock()
         loopLevel.removeAll()
         loopSent.removeAll()
+        lock.unlock()
         queue.async {
             for p in self.loops.values {
                 p.pause()
@@ -476,6 +498,8 @@ private struct PizzaActionButtonView: View {
             .offset(x: dragShift, y: highlighted && bounceUp ? -10 : 0)
             .onAppear { syncBounce(highlighted) }
             .onChange(of: highlighted) { isOn in syncBounce(isOn) }
+            .onChange(of: served) { _ in syncBounce(highlighted) }
+            .onChange(of: stage) { _ in syncBounce(highlighted) }
         }
     }
 
@@ -503,7 +527,7 @@ private struct PizzaActionButtonView: View {
             }
             .allowsHitTesting(false)
         case .slice:
-            Image(systemName: "arrow.counterclockwise")
+            Image(systemName: "arrow.right")
                 .font(.system(size: 46, weight: .heavy))
                 .foregroundStyle(.white)
         }
@@ -524,7 +548,7 @@ private struct PizzaActionButtonView: View {
 }
 
 private enum PizzaCueKind: Equatable {
-    case rollDough, paintSauce, stokeFire, pullBaked, swipeCut, serveSlice
+    case rollDough, paintSauce, goToppings(x: CGFloat), stokeFire, pullBaked, swipeCut, serveSlice
 }
 
 private struct PizzaDynamicCueOverlay: View {
@@ -550,6 +574,12 @@ private struct PizzaDynamicCueOverlay: View {
         case .prep:
             if sim.prepTab == .sauces && sim.sauceCoverage < 0.15 && idle > 2.6 {
                 return .paintSauce
+            }
+            if sim.prepTab != .toppings
+                && (sim.sauceCoverage >= 0.30 || sim.cheeseCoverage >= 0.30)
+                && !sim.order.wants.allSatisfy({ sim.orderHas($0) })
+                && idle > 2.2 {
+                return .goToppings(x: sim.prepTab == .sauces ? 398 : 440)
             }
         case .bake:
             if sim.bake >= 0.98 && idle > 0.9 { return .pullBaked }
@@ -588,6 +618,18 @@ private struct PizzaPictorialCue: View {
                     .shadow(color: Theme.ink.opacity(0.35), radius: 6, y: 3)
                     .offset(x: animate ? 72 : -72, y: animate ? -36 : 36)
                     .position(PGeo.center)
+            case .goToppings(let tabX):
+                VStack(spacing: -6) {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 24, weight: .black))
+                        .foregroundStyle(Theme.pink)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 32, weight: .black))
+                        .foregroundStyle(Theme.lemon)
+                }
+                .shadow(color: Theme.ink.opacity(0.35), radius: 5, y: 3)
+                .offset(y: animate ? 10 : -8)
+                .position(x: tabX, y: 668)
             case .stokeFire:
                 ZStack {
                     Circle()
@@ -646,7 +688,11 @@ private struct PizzaPictorialCue: View {
         .allowsHitTesting(false)
         .onAppear {
             animate = false
-            let bounce = kind == .rollDough || kind == .paintSauce || kind == .stokeFire
+            let bounce: Bool
+            switch kind {
+            case .rollDough, .paintSauce, .goToppings, .stokeFire: bounce = true
+            default: bounce = false
+            }
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: bounce)) {
                 animate = true
             }
@@ -660,6 +706,7 @@ private struct PizzaPictorialCue: View {
 struct PizzaView: View {
     let exit: () -> Void
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var sim = PizzaSim()
     @State private var grids = PizzaGrids()
     @State private var hand = PizzaHand()
@@ -686,7 +733,7 @@ struct PizzaView: View {
                 }
                 .allowsHitTesting(false)
 
-                TimelineView(.animation(minimumInterval: 1.0 / 60)) { tl in
+                TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showStickers || scenePhase != .active)) { tl in
                     Canvas { ctx, _ in
                         sim.step(tl.date)
                         PizzaPainter.draw(ctx, map: map, sim: sim, grids: grids)
@@ -714,6 +761,12 @@ struct PizzaView: View {
         .ignoresSafeArea()
         .defersSystemGestures(on: .bottom)
         .onAppear(perform: start)
+        .onChange(of: scenePhase) { p in
+            if p != .active {
+                sim.persist()
+                PizzaSound.shared.stopLoops()
+            }
+        }
         .onDisappear {
             sim.persist()
             PizzaSound.shared.stopLoops()
@@ -787,6 +840,8 @@ struct PizzaView: View {
                 showCoins: true,
                 onExit: exit,
                 onStickerBook: {
+                    sim.persist()
+                    PizzaSound.shared.stopLoops()
                     withAnimation(.spring(response: 0.35)) { showStickers = true }
                 },
                 center: {
@@ -933,6 +988,7 @@ struct PizzaView: View {
                 HStack(spacing: 6) {
                     ForEach(PrepTab.allCases, id: \.self) { tab in
                         let selected = uiPrepTab == tab
+                        let needsToppingBadge = tab == .toppings && !uiWants.allSatisfy { sim.orderHas($0) }
                         Button {
                             Sound.shared.tap()
                             Sound.shared.play(.pop, volume: 0.5)
@@ -949,6 +1005,17 @@ struct PizzaView: View {
                                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                                     .stroke(selected ? Color.white : Theme.blush, lineWidth: selected ? 3.5 : 2.5)
                             )
+                            .overlay(alignment: .topTrailing) {
+                                if needsToppingBadge {
+                                    Image(systemName: "heart.fill")
+                                        .font(.system(size: 13, weight: .black))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 22, height: 22)
+                                        .background(Circle().fill(Theme.pink))
+                                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                                        .offset(x: 5, y: -5)
+                                }
+                            }
                             .shadow(color: Theme.ink.opacity(selected ? 0.2 : 0.1), radius: 4, y: 2)
                             .scaleEffect(selected ? 1.05 : 0.96)
                             .animation(.spring(response: 0.28, dampingFraction: 0.65), value: uiPrepTab)

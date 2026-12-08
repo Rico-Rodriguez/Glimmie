@@ -372,4 +372,19 @@ final class BakeryTests: XCTestCase {
         XCTAssertTrue(Coins.shared.buy("bakery/strawberryCrown", price: 12))
         XCTAssertTrue(TreatPainter.hasStrawberryCrown)
     }
+
+    func testFreshCreamCrownPreservesExistingColoredFrosting() {
+        var cake = Treat.sample(.cake, seed: 2)
+        cake.frosting = 3
+        cake.freshCreamCrown = false
+        FrostStepView.applyCakeCrown(true, to: &cake)
+        XCTAssertEqual(cake.freshCreamCrown, true)
+        XCTAssertEqual(cake.frosting, 3, "toggling Fresh-Cream crown must preserve chosen frosting color")
+
+        var bareCake = Treat(kind: .cake)
+        bareCake.frosting = nil
+        FrostStepView.applyCakeCrown(true, to: &bareCake)
+        XCTAssertEqual(bareCake.freshCreamCrown, true)
+        XCTAssertEqual(bareCake.frosting, 0)
+    }
 }
