@@ -38,7 +38,8 @@ struct BattleTheme: Identifiable, Equatable {
     ]
 
     func points(_ look: Look) -> Int {
-        var p = look.picks.values.filter { items.contains($0) }.count * 2
+        let matched = look.picks.values.filter { items.contains($0) }.count
+        var p = matched * 2
         if look.bg == scene { p += 1 }
         let dressed = look.picks["dress"] != nil || (look.picks["top"] != nil && look.picks["bottom"] != nil)
         if dressed { p += 1 }
@@ -54,8 +55,10 @@ struct BattleTheme: Identifiable, Equatable {
     }
 
     func stars(_ look: Look, luck: [Int]) -> [Int] {
-        let base = 2 + min(3, points(look) / 3)
-        return (0..<3).map { min(5, max(1, base + luck[$0])) }
+        let matched = look.picks.values.filter { items.contains($0) }.count
+        let cap = matched >= 2 ? 5 : (matched == 1 ? 3 : 2)
+        let base = matched == 0 ? 1 : (2 + min(3, points(look) / 3))
+        return (0..<3).map { min(cap, max(1, base + luck[$0])) }
     }
 
     /// Play coins earned from a runway show (3...5 coins: everyone earns, higher stars earn more).
@@ -256,6 +259,7 @@ struct BattleBanner: View {
     let state: BattleState
     var cancel: () -> Void = {}
     let done: () -> Void
+    var onSelectHint: ((String) -> Void)? = nil
     @State private var pulse = false
 
     var body: some View {
@@ -264,19 +268,31 @@ struct BattleBanner: View {
                 Sound.shared.play(.whoosh, volume: 0.6)
                 cancel()
             }
-            ZStack {
-                SceneView(bg: state.theme.scene)
-                ItemThumb(item: state.theme.hints[0], look: state.rival).padding(8)
+            Button {
+                Sound.shared.tap()
+                onSelectHint?(state.theme.hints[0])
+            } label: {
+                ZStack {
+                    SceneView(bg: state.theme.scene)
+                    ItemThumb(item: state.theme.hints[0], look: state.rival).padding(8)
+                }
+                .frame(width: 74, height: 74)
+                .clipShape(Circle())
+                .overlay(Circle().stroke(.white, lineWidth: 4))
             }
-            .frame(width: 74, height: 74)
-            .clipShape(Circle())
-            .overlay(Circle().stroke(.white, lineWidth: 4))
+            .buttonStyle(Squish())
             ForEach(state.theme.hints.dropFirst(), id: \.self) { id in
-                ItemThumb(item: id, look: state.rival)
-                    .padding(6)
-                    .frame(width: 58, height: 58)
-                    .background(Circle().fill(.white.opacity(0.95)))
-                    .overlay(Circle().stroke(Theme.blush, lineWidth: 2.5))
+                Button {
+                    Sound.shared.tap()
+                    onSelectHint?(id)
+                } label: {
+                    ItemThumb(item: id, look: state.rival)
+                        .padding(6)
+                        .frame(width: 58, height: 58)
+                        .background(Circle().fill(.white.opacity(0.95)))
+                        .overlay(Circle().stroke(Theme.blush, lineWidth: 2.5))
+                }
+                .buttonStyle(Squish())
             }
             Button(action: done) {
                 Image(systemName: "checkmark")

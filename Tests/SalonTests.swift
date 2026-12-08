@@ -438,4 +438,26 @@ final class SalonTests: XCTestCase {
         XCTAssertEqual(SalonView.trayBottomInset, 44)
         XCTAssertEqual(SalonView.returnDropPoint.y, 740)
     }
+
+    func testGlitterFlakesPersistAndWashAwayAndWorldUndoRestores() throws {
+        let s = sim(14)
+        s.settle(seconds: 1)
+        _ = s.sprinkleGlitter(HairV(300, 220), color: RGB(1, 0.7, 0.9))
+        XCTAssertFalse(s.flakes.isEmpty)
+
+        let data = try JSONEncoder().encode(s.save(positions: true))
+        let decoded = try JSONDecoder().decode(HairSim.Save.self, from: data)
+        let restored = HairSim(save: decoded, palette: DressUpArt.shared.hair)
+        XCTAssertEqual(restored.flakes.count, s.flakes.count, "glitter flakes must persist in HairSim.Save")
+
+        _ = restored.towel(HairV(300, 220), dt: 0.5)
+        XCTAssertLessThan(restored.flakes.count, s.flakes.count, "towel removes glitter flakes")
+
+        let world = SalonWorld(visit: SalonVisit(look: SalonWorld.makeClient(seed: 14).0, hair: s.save(positions: true), cape: 3, hat: nil))
+        let clipsBefore = world.sim.clips.count
+        world.applyTieStyle(.braid)
+        XCTAssertTrue(world.canUndo)
+        XCTAssertTrue(world.undo())
+        XCTAssertEqual(world.sim.clips.count, clipsBefore)
+    }
 }

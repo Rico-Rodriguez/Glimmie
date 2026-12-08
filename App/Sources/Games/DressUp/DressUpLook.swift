@@ -122,7 +122,7 @@ struct Look: Codable, Equatable, Identifiable {
             }
             return n
         }
-        if l.nails.allSatisfy({ !$0.painted && $0.gems.isEmpty }) { l.nails = [] }
+        if l.nails.allSatisfy({ !$0.hasArt }) { l.nails = [] }
         return l
     }
 

@@ -160,26 +160,59 @@ struct ColoringBookView: View {
 
             HStack(alignment: .top, spacing: 16) {
                 GameTrayCard(cornerRadius: 28, paddingH: 6, paddingV: 8) {
-                    ScrollView(showsIndicators: false) {
-                        VStack(spacing: 12) {
-                            ForEach(all) { c in
+                    ScrollViewReader { proxy in
+                        VStack(spacing: 4) {
+                            if all.count > 6 {
                                 Button {
-                                    Sound.shared.play(.tap, volume: 0.5)
-                                    withAnimation(.spring(response: 0.3)) { category = c.id }
+                                    Sound.shared.tap()
+                                    if let firstID = all.first?.id {
+                                        withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(firstID, anchor: .top) }
+                                    }
                                 } label: {
-                                    CategoryTabIcon(category: c)
-                                        .frame(width: 80, height: 80)
-                                        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(c.cover == nil ? c.tint : .white))
-                                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(category == c.id ? Theme.pink : .white, lineWidth: category == c.id ? 5.5 : 3.5))
-                                        .scaleEffect(category == c.id ? 1.07 : 1)
-                                        .shadow(color: Theme.ink.opacity(0.18), radius: 4, y: 3)
+                                    Image(systemName: "chevron.compact.up")
+                                        .font(.system(size: 18, weight: .black))
+                                        .foregroundStyle(Theme.pink.opacity(0.65))
+                                        .frame(height: 18)
+                                }
+                                .buttonStyle(Squish())
+                            }
+                            ScrollView(showsIndicators: false) {
+                                VStack(spacing: 12) {
+                                    ForEach(all) { c in
+                                        Button {
+                                            Sound.shared.play(.tap, volume: 0.5)
+                                            withAnimation(.spring(response: 0.3)) { category = c.id }
+                                        } label: {
+                                            CategoryTabIcon(category: c)
+                                                .frame(width: 80, height: 80)
+                                                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(c.cover == nil ? c.tint : .white))
+                                                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(category == c.id ? Theme.pink : .white, lineWidth: category == c.id ? 5.5 : 3.5))
+                                                .scaleEffect(category == c.id ? 1.07 : 1)
+                                                .shadow(color: Theme.ink.opacity(0.18), radius: 4, y: 3)
+                                        }
+                                        .buttonStyle(Squish())
+                                        .id(c.id)
+                                    }
+                                }
+                                .padding(.vertical, 6)
+                                .padding(.horizontal, 6)
+                            }
+                            if all.count > 6 {
+                                Button {
+                                    Sound.shared.tap()
+                                    if let lastID = all.last?.id {
+                                        withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(lastID, anchor: .bottom) }
+                                    }
+                                } label: {
+                                    Image(systemName: "chevron.compact.down")
+                                        .font(.system(size: 18, weight: .black))
+                                        .foregroundStyle(Theme.pink.opacity(0.65))
+                                        .frame(height: 18)
                                 }
                                 .buttonStyle(Squish())
                             }
                         }
-                        .padding(.vertical, 6)
-                        .padding(.horizontal, 6)
                     }
                 }
                 .frame(width: 108)
@@ -218,23 +251,47 @@ private struct CategoryTabIcon: View {
     }
 }
 
-/// The grown-ups' door: a small gear that only opens when held for 1.5 seconds.
+/// The grown-ups' door: asks a quick parent arithmetic check before opening Grown-Up Pages.
 struct GrownUpButton: View {
     let action: () -> Void
-    @State private var holding = false
+    @State private var askGate = false
+    @State private var lhs = 6
+    @State private var rhs = 7
+    @State private var choices: [Int] = []
+
     var body: some View {
-        Image(systemName: "gearshape.fill")
-            .font(.system(size: 24, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(width: 52, height: 52)
-            .background(Circle().fill(Theme.ink.opacity(holding ? 0.8 : 0.35)))
-            .overlay(Circle().trim(from: 0, to: holding ? 1 : 0).stroke(.white, lineWidth: 4).rotationEffect(.degrees(-90))
-                .animation(.linear(duration: holding ? 1.5 : 0.1), value: holding))
-            .onLongPressGesture(minimumDuration: 1.5, pressing: { holding = $0 }, perform: {
-                holding = false
-                Sound.shared.play(.ding, volume: 0.5)
-                action()
-            })
+        Button {
+            Sound.shared.tap()
+            lhs = Int.random(in: 4...9)
+            rhs = Int.random(in: 3...9)
+            let answer = lhs * rhs
+            var pool = Set([answer, answer + 2, answer - 3, answer + 4].filter { $0 > 0 })
+            while pool.count < 3 { pool.insert(answer + pool.count + 1) }
+            choices = Array(pool.prefix(3)).sorted()
+            askGate = true
+        } label: {
+            Image(systemName: "gearshape.fill")
+                .font(.system(size: 24, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 52, height: 52)
+                .background(Circle().fill(Theme.ink.opacity(0.35)))
+                .overlay(Circle().stroke(.white, lineWidth: 2.5))
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel("Grown-ups")
+        .confirmationDialog("Grown-up check: \(lhs) × \(rhs) = ?", isPresented: $askGate, titleVisibility: .visible) {
+            ForEach(choices, id: \.self) { pick in
+                Button("\(pick)") {
+                    if pick == lhs * rhs {
+                        Sound.shared.play(.ding, volume: 0.6)
+                        action()
+                    } else {
+                        Sound.shared.play(.boing, volume: 0.4)
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 }
 

@@ -87,7 +87,7 @@ struct NailPaint: Codable, Equatable {
     }
 
     var painted: Bool { color != nil && NailGrid.decode(mask).contains(true) }
-    var hasArt: Bool { painted || !gems.isEmpty }
+    var hasArt: Bool { painted || glitter || !gems.isEmpty }
 }
 
 /// The coverage grid on a nail: `cols` across by `rows` from cuticle to tip.
@@ -178,8 +178,10 @@ final class BeautySound {
 
     /// Plays `s`, at most once every `gap` seconds (for sounds repeated while a finger moves).
     func play(_ s: BeautySFX, volume: Float = 0.8, gap: Double = 0) {
+        guard !Sound.isMuted else { return }
         let now = Date()
         queue.async {
+            guard !Sound.isMuted else { return }
             if gap > 0, let t = self.last[s], now.timeIntervalSince(t) < gap { return }
             self.last[s] = now
             guard let p = self.player(for: s) else { return }
@@ -392,17 +394,19 @@ enum BeautyPainter {
             let c = hands[h]
             let side: CGFloat = h == 0 ? 1 : -1
             for (k, ang) in [62.0, 84.0, 106.0, 128.0].enumerated() {
-                guard let nail = look.nails[safe: k + 1], nail.painted, let hex = nail.color else { continue }
+                guard let nail = look.nails[safe: k + 1], nail.hasArt else { continue }
                 let a = (side > 0 ? ang : 180 - ang) * .pi / 180
                 let p = CGPoint(x: c.x + CGFloat(cos(a)) * 13.5, y: c.y + CGFloat(sin(a)) * 13.5)
                 var g = ctx
                 g.translateBy(x: p.x, y: p.y)
                 g.rotate(by: .radians(a + .pi / 2))
-                let col = RGB(hex: hex)
-                let r = CGRect(x: -2.6, y: -3.4, width: 5.2, height: 6.8)
-                g.fill(Path(ellipseIn: r), with: .color(col.color))
-                g.stroke(Path(ellipseIn: r), with: .color(Shades.outline(col).color.opacity(0.6)), lineWidth: 0.8)
-                g.fill(Path(ellipseIn: CGRect(x: -1.4, y: -2.4, width: 1.3, height: 2.6)), with: .color(.white.opacity(0.7)))
+                if nail.painted, let hex = nail.color {
+                    let col = RGB(hex: hex)
+                    let r = CGRect(x: -2.6, y: -3.4, width: 5.2, height: 6.8)
+                    g.fill(Path(ellipseIn: r), with: .color(col.color))
+                    g.stroke(Path(ellipseIn: r), with: .color(Shades.outline(col).color.opacity(0.6)), lineWidth: 0.8)
+                    g.fill(Path(ellipseIn: CGRect(x: -1.4, y: -2.4, width: 1.3, height: 2.6)), with: .color(.white.opacity(0.7)))
+                }
                 if nail.glitter || !nail.gems.isEmpty {
                     g.fill(Path(ellipseIn: CGRect(x: 0.4, y: 0.6, width: 1.4, height: 1.4)), with: .color(.white))
                 }
@@ -566,29 +570,20 @@ enum CloseHand {
                            with: .color(colors[k].color.opacity(op)))
                 }
             }
-            if glitter {
-                for k in cells.indices where cells[k] > 0.3 {
-                    for j in 0..<2 {
-                        let h = BeautyPainter.hash(i * 1000 + k * 7 + j)
-                        let (u, v) = NailGrid.center(k)
-                        let jit = CGPoint(x: u + Double(h & 0xFF) / 255 * 0.2 - 0.1, y: v + Double((h >> 8) & 0xFF) / 255 * 0.07 - 0.035)
-                        BeautyPainter.fleck(at: jit.applying(tr), index: h, color: j == 0 ? "#FFFFFF" : "rainbow", t: t, scale: 1.6, in: g)
-                    }
-                }
-            }
-            // gloss: a long highlight down one side, wobbling while wet
-            let wob = wet > 0 ? 0.04 * sin(t * 5 + Double(i)) * wet : 0
-            var hl = Path()
-            hl.move(to: CGPoint(x: -0.52 + wob, y: 0.22).applying(tr))
-            hl.addLine(to: CGPoint(x: -0.46 + wob, y: 0.78).applying(tr))
-            var gl = g
-            gl.blendMode = .screen
-            gl.stroke(hl, with: .color(.white.opacity(0.45 + 0.3 * wet)), style: StrokeStyle(lineWidth: f.width * 0.09, lineCap: .round))
-            let dot = CGPoint(x: 0.45, y: 0.3).applying(tr)
-            gl.fill(Path(ellipseIn: CGRect(x: dot.x - 3, y: dot.y - 3, width: 6, height: 6)), with: .color(.white.opacity(0.5 + 0.3 * wet)))
             if wet > 0.02 {
                 // fresh polish looks thick and wet at the edges
                 g.stroke(path, with: .color(.white.opacity(0.25 * wet)), lineWidth: 4)
+            }
+        }
+        if glitter {
+            for k in cells.indices where NailGrid.inside[k] && (hasPaint ? cells[k] > 0.15 : true) {
+                if !hasPaint && k % 2 != 0 { continue }
+                for j in 0..<2 {
+                    let h = BeautyPainter.hash(i * 1000 + k * 7 + j)
+                    let (u, v) = NailGrid.center(k)
+                    let jit = CGPoint(x: u + Double(h & 0xFF) / 255 * 0.2 - 0.1, y: v + Double((h >> 8) & 0xFF) / 255 * 0.07 - 0.035)
+                    BeautyPainter.fleck(at: jit.applying(tr), index: h, color: j == 0 ? "#FFFFFF" : "rainbow", t: t, scale: 1.6, in: g)
+                }
             }
         }
         for gem in gems {

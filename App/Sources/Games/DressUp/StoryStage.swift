@@ -196,6 +196,14 @@ struct PlayhouseState {
     }
 
     @discardableResult
+    mutating func popBalloon() -> Bool {
+        guard let b = balloon else { return false }
+        balloon = nil
+        emitSparkles(at: CGPoint(x: b.x, y: b.y), count: 14, kind: .confetti)
+        return true
+    }
+
+    @discardableResult
     mutating func tapBalloon(at point: CGPoint, hitRadius: CGFloat = 74) -> Bool {
         guard var b = balloon else { return false }
         let dx = point.x - b.x
@@ -309,6 +317,21 @@ struct PlayhouseState {
     }
 
     // MARK: Magic Xylophone
+
+    /// Plays a xylophone note without freezing actors.
+    mutating func playXylophoneNote(bar: Int, stageSize: CGSize) {
+        let clampedBar = max(0, min(3, bar))
+        activeXylophoneBar = clampedBar
+        xylophonePulseAge = 0
+
+        let barColors: [Color] = [Color(hex: 0xFF7B9C), Color(hex: 0xFFE066), Color(hex: 0x7FE0B8), Color(hex: 0x82C8FF)]
+        let noteColor = barColors[clampedBar]
+        for a in actors where a.isLiving {
+            let px = stageSize.width * a.x
+            let py = stageSize.height * a.y - 170
+            emitNotes(at: CGPoint(x: px, y: py), color: noteColor, count: 3)
+        }
+    }
 
     /// Toggles dolls and pets between hilarious frozen statue poses and unfrozen joyful bounces.
     /// Returns `true` when actors were frozen, `false` when unfrozen.
@@ -561,6 +584,8 @@ struct StoryStage: View {
     @State private var tab = 0
     @State private var movingActor: (id: UUID, x: Double, y: Double)?
     @State private var movingTreat: (id: UUID, x: Double, y: Double)?
+    @State private var actorLift = CGSize.zero
+    @State private var treatLift = CGSize.zero
     @State private var overBin = false
     @State private var flash = false
     @State private var snapBurst = 0
@@ -642,7 +667,7 @@ struct StoryStage: View {
                 close()
             }
 
-            // Keepy Uppy Balloon toy button
+            // Keepy Uppy Balloon toy button (with quick X badge to pop when floating)
             Button {
                 Sound.shared.play(.boing, volume: 0.75)
                 Sound.shared.tap()
@@ -656,6 +681,27 @@ struct StoryStage: View {
                 }
             }
             .buttonStyle(Squish())
+            .overlay(alignment: .topTrailing) {
+                if playhouse.balloon != nil {
+                    Button {
+                        if playhouse.popBalloon() {
+                            Sound.shared.play(.pop, volume: 0.85)
+                            Sound.shared.tap()
+                            lastTickDate = Date()
+                        }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .black))
+                            .foregroundStyle(.white)
+                            .frame(width: 26, height: 26)
+                            .background(Circle().fill(Color(hex: 0xE8475A)))
+                            .overlay(Circle().stroke(.white, lineWidth: 2.5))
+                    }
+                    .buttonStyle(Squish())
+                    .offset(x: 6, y: -6)
+                    .accessibilityLabel("Pop Balloon")
+                }
+            }
 
             // Backyard Tea Party picnic basket button
             Button {
@@ -733,12 +779,19 @@ struct StoryStage: View {
             }
             .allowsHitTesting(false)
 
-            // Generous tap hitbox over the Keepy Uppy Balloon
+            // Generous tap (bop) or double-tap (pop) hitbox over the Keepy Uppy Balloon
             if let b = playhouse.balloon {
                 Color.clear
                     .frame(width: 148, height: 158)
                     .contentShape(Circle())
                     .position(x: b.x, y: b.y)
+                    .onTapGesture(count: 2) {
+                        if playhouse.popBalloon() {
+                            Sound.shared.play(.pop, volume: 0.85)
+                            Sound.shared.tap()
+                            lastTickDate = Date()
+                        }
+                    }
                     .onTapGesture {
                         if playhouse.tapBalloon(at: CGPoint(x: b.x, y: b.y + 12)) {
                             let sfx: SFX = (playhouse.balloon?.bounces ?? 0) % 3 == 0 ? .pop : .boing
@@ -749,9 +802,9 @@ struct StoryStage: View {
                     }
             }
 
-            // Compact rainbow 4-bar Magic Xylophone at the deck edge
+            // Compact rainbow 4-bar Magic Xylophone + dedicated Statue Freeze button at bottom-left
             magicXylophone(in: size)
-                .position(x: size.width - 134, y: size.height - 52)
+                .position(x: 162, y: size.height - 52)
 
             if snapBurst > 0 {
                 TwinkleBurst(colors: [.white, Theme.lemon, Theme.pink, Theme.mint], count: 16, radius: 220)
@@ -788,7 +841,7 @@ struct StoryStage: View {
     }
 
     private func binCenter(_ size: CGSize) -> CGPoint {
-        CGPoint(x: 78, y: size.height - 64)
+        CGPoint(x: size.width - 78, y: size.height - 64)
     }
 
     // MARK: Magic Xylophone Toy
@@ -815,15 +868,12 @@ struct StoryStage: View {
                     Button {
                         Sound.shared.play(notes[i], volume: 0.85)
                         Sound.shared.tap()
-                        let nowFrozen = withAnimation(.spring(response: 0.28, dampingFraction: 0.58)) {
-                            playhouse.triggerXylophone(bar: i, stageSize: size)
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.58)) {
+                            playhouse.playXylophoneNote(bar: i, stageSize: size)
                         }
                         lastTickDate = Date()
-                        if !nowFrozen {
-                            Sound.shared.play(.boing, volume: 0.55)
-                            for a in playhouse.actors where a.isLiving {
-                                bounceActor(a.id, armsUp: false)
-                            }
+                        for a in playhouse.actors where a.isLiving && !a.isFrozen {
+                            bounceActor(a.id, armsUp: false)
                         }
                     } label: {
                         VStack(spacing: 0) {
@@ -853,14 +903,30 @@ struct StoryStage: View {
         }
         .frame(width: 214, height: 80)
         .overlay(alignment: .topTrailing) {
-            Image(systemName: frozen ? "snowflake" : "music.note")
-                .font(.system(size: 16, weight: .black))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(Circle().fill(frozen ? Color(hex: 0x62B6FF) : Theme.pink))
-                .overlay(Circle().stroke(.white, lineWidth: 2.5))
-                .offset(x: 8, y: -10)
-                .allowsHitTesting(false)
+            Button {
+                Sound.shared.play(frozen ? .boing : .sparkle, volume: 0.85)
+                Sound.shared.tap()
+                let nowFrozen = withAnimation(.spring(response: 0.28, dampingFraction: 0.58)) {
+                    playhouse.triggerXylophone(bar: 0, stageSize: size)
+                }
+                lastTickDate = Date()
+                if !nowFrozen {
+                    for a in playhouse.actors where a.isLiving {
+                        bounceActor(a.id, armsUp: false)
+                    }
+                }
+            } label: {
+                Image(systemName: frozen ? "snowflake" : "pause.fill")
+                    .font(.system(size: 18, weight: .black))
+                    .foregroundStyle(.white)
+                    .frame(width: 42, height: 42)
+                    .background(Circle().fill(frozen ? Color(hex: 0x62B6FF) : Color(hex: 0x9B79E0)))
+                    .overlay(Circle().stroke(.white, lineWidth: 3))
+                    .shadow(color: Theme.ink.opacity(0.22), radius: 4, y: 2)
+            }
+            .buttonStyle(Squish())
+            .offset(x: 16, y: -16)
+            .accessibilityLabel(frozen ? "Unfreeze" : "Freeze Statue")
         }
     }
 
@@ -923,11 +989,20 @@ struct StoryStage: View {
                     if movingActor?.id != a.id {
                         selectedActor = a.id
                         movingActor = (a.id, playhouse.actors[i].x, playhouse.actors[i].y)
+                        actorLift = .zero
                         Sound.shared.play(.tap, volume: 0.6)
                     }
                     guard let m = movingActor else { return }
-                    playhouse.actors[i].x = m.x + v.translation.width / size.width
-                    playhouse.actors[i].y = m.y + v.translation.height / size.height
+                    let under = CGPoint(x: m.x * size.width + v.translation.width,
+                                        y: m.y * size.height + v.translation.height)
+                    if a.thing != nil {
+                        actorLift = FingerLift.ease(actorLift, toward: FingerLift.offset(under, lift: FingerLift.item, top: 20, bottom: size.height, width: size.width))
+                        playhouse.actors[i].x = Double((under.x + actorLift.width) / size.width)
+                        playhouse.actors[i].y = Double((under.y + actorLift.height) / size.height)
+                    } else {
+                        playhouse.actors[i].x = Double(under.x / size.width)
+                        playhouse.actors[i].y = Double(under.y / size.height)
+                    }
                     let bin = inBin(x: playhouse.actors[i].x, y: playhouse.actors[i].y, size: size)
                     if bin != overBin { withAnimation(.spring(response: 0.25)) { overBin = bin } }
                 }
@@ -953,11 +1028,15 @@ struct StoryStage: View {
                         guard let i = playhouse.treats.firstIndex(where: { $0.id == treat.id }) else { return }
                         if movingTreat?.id != treat.id {
                             movingTreat = (treat.id, playhouse.treats[i].x, playhouse.treats[i].y)
+                            treatLift = .zero
                             Sound.shared.play(.tap, volume: 0.5)
                         }
                         guard let m = movingTreat else { return }
-                        playhouse.treats[i].x = m.x + v.translation.width / size.width
-                        playhouse.treats[i].y = m.y + v.translation.height / size.height
+                        let under = CGPoint(x: m.x * size.width + v.translation.width,
+                                            y: m.y * size.height + v.translation.height)
+                        treatLift = FingerLift.ease(treatLift, toward: FingerLift.offset(under, lift: FingerLift.item, top: 20, bottom: size.height, width: size.width))
+                        playhouse.treats[i].x = Double((under.x + treatLift.width) / size.width)
+                        playhouse.treats[i].y = Double((under.y + treatLift.height) / size.height)
                         let bin = inBin(x: playhouse.treats[i].x, y: playhouse.treats[i].y, size: size)
                         if bin != overBin { withAnimation(.spring(response: 0.25)) { overBin = bin } }
                     }
@@ -1164,7 +1243,10 @@ struct StoryStage: View {
         selectedActor = a.id
         withAnimation(.spring(response: 0.4, dampingFraction: 0.65)) {
             playhouse.actors.append(a)
-            if playhouse.actors.count > 16 { playhouse.actors.removeFirst(playhouse.actors.count - 16) }
+            while playhouse.actors.count > 16 {
+                // Keep the primary doll (index 0) anchored on stage instead of evicting her at capacity.
+                playhouse.actors.remove(at: playhouse.actors.count > 1 ? 1 : 0)
+            }
         }
     }
 

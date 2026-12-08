@@ -74,14 +74,12 @@ struct PetCornerView: View {
     /// The pet at her feet changed clothes.
     let restyle: (PetLook) -> Void
 
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var store = PetStore()
     @State private var life = PetLife()
     @State private var tab: PetTab = .care
     @State private var slot = "hat"
     @State private var bigBurst = 0
-    @State private var editingName = false
-    @State private var draft = ""
-    @FocusState private var nameFocused: Bool
 
     private let art = PetArt.shared
     private var kind: String { store.save.current }
@@ -95,7 +93,7 @@ struct PetCornerView: View {
                 GeometryReader { geo in
                     let leftW = geo.size.width - PetLife.trayW - 36
                     ZStack(alignment: .topLeading) {
-                        TimelineView(.animation) { tl in
+                        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active)) { tl in
                             Canvas { ctx, size in
                                 life.frame(tl.date.timeIntervalSinceReferenceDate, pet: pet, size: size, in: ctx)
                             }
@@ -105,14 +103,8 @@ struct PetCornerView: View {
                             .contentShape(Rectangle())
                             .frame(width: leftW, height: geo.size.height)
                             .gesture(stageGesture)
-                        VStack(spacing: 10) {
-                            topBar
-                            if editingName {
-                                nameEditor
-                                    .transition(.scale(scale: 0.92).combined(with: .opacity))
-                            }
-                        }
-                        .frame(width: leftW)
+                        topBar
+                            .frame(width: leftW)
                         SparkleBurst(colors: [Color(hex: 0xF45C9A), .white, Theme.lemon], count: 18, radius: 240)
                             .id(bigBurst)
                             .position(x: leftW / 2, y: 380)
@@ -125,7 +117,6 @@ struct PetCornerView: View {
             }
         }
         .onAppear(perform: start)
-        .onDisappear { if editingName { commitName() } }
     }
 
     // MARK: Setup
@@ -191,16 +182,14 @@ struct PetCornerView: View {
             Spacer(minLength: 6)
             hearts
             Spacer(minLength: 6)
-            RoundButton(symbol: "pencil", tint: Color(hex: 0x9B79E0), size: 52) {
-                Sound.shared.play(.tap)
-                if editingName {
-                    commitName()
-                } else {
-                    draft = store.save.name(kind)
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { editingName = true }
-                    nameFocused = true
-                }
+            RoundButton(symbol: "sparkles", tint: Color(hex: 0x9B79E0), size: 52) {
+                Sound.shared.play(.sparkle)
+                Sound.shared.tap()
+                let updated = PetLook.random(kind: kind).sanitized() ?? pet
+                setPet(updated)
+                bigBurst += 1
             }
+            .accessibilityLabel("Dress Pet")
             Button {
                 if along {
                     Sound.shared.play(.whoosh)
@@ -231,59 +220,6 @@ struct PetCornerView: View {
         }
         .padding(.horizontal, 22)
         .padding(.top, 18)
-    }
-
-    private var nameEditor: some View {
-        HStack(spacing: 10) {
-            TextField("", text: $draft)
-                .font(.system(size: 30, weight: .heavy, design: .rounded))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.ink)
-                .frame(width: 220)
-                .focused($nameFocused)
-                .submitLabel(.done)
-                .onSubmit(commitName)
-            Button {
-                Sound.shared.play(.ding)
-                var n = PetSave.nameIdeas.randomElement() ?? "Mochi"
-                if n == draft { n = PetSave.nameIdeas.randomElement() ?? n }
-                draft = n
-                store.save.names[kind] = n
-            } label: {
-                Image(systemName: "dice.fill")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(Color(hex: 0x9B79E0))
-            }
-            .buttonStyle(Squish())
-            Button {
-                Sound.shared.play(.whoosh, volume: 0.5)
-                withAnimation(.spring(response: 0.3)) { editingName = false }
-                nameFocused = false
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 32))
-                    .foregroundStyle(Theme.pink)
-            }
-            .buttonStyle(Squish())
-            Button(action: commitName) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 32))
-                    .foregroundStyle(Color(hex: 0x6CCB8B))
-            }
-            .buttonStyle(Squish())
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .background(Capsule().fill(Theme.cream.opacity(0.96)))
-        .overlay(Capsule().stroke(Theme.blush, lineWidth: 3.5))
-        .shadow(color: Theme.ink.opacity(0.18), radius: 10, y: 5)
-    }
-
-    private func commitName() {
-        let n = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !n.isEmpty { store.save.names[kind] = String(n.prefix(16)) }
-        withAnimation(.spring(response: 0.3)) { editingName = false }
-        nameFocused = false
     }
 
     private var hearts: some View {
@@ -341,7 +277,6 @@ struct PetCornerView: View {
             ForEach(PetTab.allCases, id: \.self) { t in
                 Button {
                     Sound.shared.play(.tap)
-                    if editingName { commitName() }
                     tab = t
                 } label: {
                     tabIcon(t)

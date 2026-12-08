@@ -80,14 +80,17 @@ struct ColoringStudioView: View {
                     finishing = true
                     if studio.hasEdits {
                         let unlocked = studio.completeArtwork()
-                        Coins.shared.earn(4, game: ColoringGallery.gameID, from: CGPoint(x: 512, y: 420))
+                        let awardedCoins = studio.consumeDoneCoinReward()
+                        if awardedCoins {
+                            Coins.shared.earn(4, game: ColoringGallery.gameID, from: CGPoint(x: 512, y: 420))
+                        }
                         if unlocked.isEmpty {
                             Sound.shared.play(.fanfare, volume: 0.8)
                         } else {
                             Sound.shared.play(.cheer, volume: 0.7)
                         }
                         celebrate += 1
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.85) { onDone() }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + (awardedCoins ? 1.85 : 1.0)) { onDone() }
                     } else {
                         Sound.shared.play(.pop, volume: 0.6)
                         onDone()
@@ -187,8 +190,8 @@ struct ColoringStudioView: View {
                     }
                 case .stickers:
                     if let id = studio.selected {
-                        ColoringButton(icon: "minus.magnifyingglass", tint: Theme.sky, size: 54) { resize(id, 0.8) }
-                        ColoringButton(icon: "plus.magnifyingglass", tint: Theme.sky, size: 54) { resize(id, 1.25) }
+                        ColoringButton(icon: "arrow.down.right.and.arrow.up.left", tint: Theme.sky, size: 54) { resize(id, 0.8) }
+                        ColoringButton(icon: "arrow.up.left.and.arrow.down.right", tint: Theme.sky, size: 54) { resize(id, 1.25) }
                         ColoringButton(icon: "rotate.right.fill", tint: Theme.lilac, size: 54) { rotate(id) }
                         ColoringButton(icon: "trash.fill", tint: Theme.peach, size: 54) { studio.removeSticker(id) }
                     } else {

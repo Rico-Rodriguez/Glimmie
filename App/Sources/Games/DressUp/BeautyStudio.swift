@@ -102,7 +102,21 @@ final class BeautyWorld {
             glitterCoat[i] = n.glitter
             gems[i] = n.gems
         }
-        if mode == .nails { load = 1 }
+        load = 1
+    }
+
+    func switchMode(to next: Mode) {
+        guard mode != next else { return }
+        syncNails()
+        mode = next
+        tool = next == .makeup ? .blush : .polish
+        color = next == .makeup ? BeautyColors.blush[0] : BeautyColors.polish[0]
+        load = 1
+        finger = nil
+        stroke = nil
+        lastTip = nil
+        coated = []
+        smear = nil
     }
 
     // MARK: Spaces
@@ -141,7 +155,7 @@ final class BeautyWorld {
     }
 
     var hasNailArt: Bool {
-        cells.contains { $0.contains { $0 >= 0.3 } } || gems.contains { !$0.isEmpty }
+        cells.contains { $0.contains { $0 >= 0.3 } } || glitterCoat.contains(true) || gems.contains { !$0.isEmpty }
     }
 
     // MARK: Fingers
@@ -204,7 +218,7 @@ final class BeautyWorld {
     private func paintMakeup(at tip: CGPoint, moved d: CGFloat) {
         guard let s = stroke, s < look.makeup.count else { return }
         if tool == .lip {
-            let dx = (tip.x - BeautyPainter.lipsCenter.x) / 40, dy = (tip.y - BeautyPainter.lipsCenter.y) / 22
+            let dx = (tip.x - BeautyPainter.lipsCenter.x) / 54, dy = (tip.y - BeautyPainter.lipsCenter.y) / 24
             guard dx * dx + dy * dy <= 1 else { return }
         }
         if let last = look.makeup[s].points.last, hypot(tip.x - last.x, tip.y - last.y) < 3 { return }
@@ -282,19 +296,20 @@ final class BeautyWorld {
     // MARK: Nails
 
     private func brush(at tip: CGPoint, moved d: CGFloat) {
-        guard load > 0.01 else { return }
+        if load < 0.35 { load = 1 }
         let isGlitter = color == "glitter"
         let step = max(0.6, Double(d) / 5)
-        if let i = CloseHand.nail(at: tip, slack: 0.12) {
+        if let i = CloseHand.nail(at: tip, slack: 0.28) {
             let (u, v) = CloseHand.toNail(i, tip)
             if isGlitter {
-                if cells[i].contains(where: { $0 > 0.3 }) && !glitterCoat[i] {
+                if !glitterCoat[i] {
                     glitterCoat[i] = true
                     sparkle(onNail: i, count: 6)
                     BeautySound.shared.play(.tinkle, volume: 0.6, gap: 0.3)
+                    syncNails()
                 }
-                wet[i] = max(wet[i], 0.6)
-                load = max(0, load - 0.004 * step)
+                wet[i] = max(wet[i], 0.45)
+                load = max(0.35, load - 0.004 * step)
             } else {
                 let brushColor = RGB(hex: color)
                 var used = 0.0
@@ -315,27 +330,15 @@ final class BeautyWorld {
                     } else {
                         tints[i][k] = tints[i][k].mix(brushColor, min(1, 0.3 * w * step))
                     }
-                    cells[i][k] = before + dep
+                    cells[i][k] = min(1.35, before + dep)
                     used += dep
                 }
                 if coats[i] == 0 { coats[i] = 1 }
                 wet[i] = 1
-                load = max(0, load - used / 120)
+                load = max(0.35, load - max(0.002, used / 120))
                 if d > 0.5 { BeautySound.shared.play(.polish, volume: 0.55, gap: 0.22) }
             }
             smear = nil
-        } else if CloseHand.onSkin(tip), !isGlitter, load > 0.2, d > 0.5 {
-            // oops: polish on her skin
-            if smear == nil {
-                spills.append(Spill(pts: [], widths: [], color: RGB(hex: color), wet: 1))
-                smear = spills.count - 1
-            }
-            if let s = smear {
-                spills[s].pts.append(tip)
-                spills[s].widths.append(CGFloat(6 + 8 * load))
-                spills[s].wet = 1
-                load = max(0, load - 0.006 * step)
-            }
         }
     }
 
@@ -378,7 +381,7 @@ final class BeautyWorld {
     }
 
     private func dropGem(at tip: CGPoint) {
-        if let i = CloseHand.nail(at: tip, slack: 0.05), gems[i].count < 6 {
+        if let i = CloseHand.nail(at: tip, slack: 0.30), gems[i].count < 6 {
             let (u, v) = CloseHand.toNail(i, tip)
             gems[i].append(NailGem(kind: gemKind, color: gemColor, u: Float(max(-0.7, min(0.7, u))), v: Float(max(0.15, min(0.85, v))),
                                    turn: Float.random(in: -20...20)))
@@ -449,16 +452,8 @@ final class BeautyWorld {
             let before = wet[i]
             wet[i] = max(0, wet[i] - dt * rate)
             if before > 0, wet[i] == 0 { dried(i) }
-            // piled-up polish runs down her finger
-            if before > 0.3, now - lastDrip > 0.35, let k = cells[i].indices.max(by: { cells[i][$0] < cells[i][$1] }), cells[i][k] > 1.75 {
-                let extra = cells[i][k] - 1.25
-                cells[i][k] = 1.25
-                let (u, v) = NailGrid.center(k)
-                let p = CloseHand.fromNail(i, u: u, v: max(0, v - 0.08))
-                spills.append(Spill(pts: [p], widths: [10], color: tints[i][k], wet: 1))
-                drips.append(Drip(p: p, v: CGVector(dx: 0, dy: 8), mass: min(1.2, extra * 1.6), color: tints[i][k], spill: spills.count - 1))
-                lastDrip = now
-                BeautySound.shared.play(.drip, volume: 0.6)
+            for k in cells[i].indices where cells[i][k] > 1.35 {
+                cells[i][k] = 1.35
             }
         }
         // drips: gravity pulls, the thick polish holds back, a trail is left behind
@@ -646,7 +641,7 @@ final class BeautyWorld {
                 n.mask = NailGrid.encode(bits)
             }
             n.coats = n.color == nil ? 0 : max(1, coats[i])
-            n.glitter = n.color != nil && glitterCoat[i]
+            n.glitter = glitterCoat[i]
             n.gems = gems[i]
             out.append(n)
         }
@@ -707,7 +702,7 @@ final class BeautyWorld {
         if tool == .gem, let stageTip = tipOnStage {
             let artTip = toArt(stageTip)
             let pulse = 0.88 + 0.12 * sin(now * 6)
-            if let i = CloseHand.nail(at: artTip, slack: 0.05), gems[i].count < 6 {
+            if let i = CloseHand.nail(at: artTip, slack: 0.30), gems[i].count < 6 {
                 let (u, v) = CloseHand.toNail(i, artTip)
                 let snapped = CloseHand.fromNail(i, u: max(-0.7, min(0.7, u)), v: max(0.15, min(0.85, v)))
                 let gemSize = CloseHand.fingers[i].width * 0.3
@@ -1007,6 +1002,7 @@ struct BeautyToolIcon: View {
 // MARK: - The studio screen
 
 struct BeautyStudio: View {
+    @Environment(\.scenePhase) private var scenePhase
     let initialMode: BeautyWorld.Mode
     let cancel: () -> Void
     let done: (Look) -> Void
@@ -1047,7 +1043,7 @@ struct BeautyStudio: View {
     // MARK: Stage
 
     private var stage: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60)) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active)) { tl in
             Canvas { ctx, size in
                 let t = tl.date.timeIntervalSinceReferenceDate
                 world.size = size
@@ -1175,6 +1171,11 @@ struct BeautyStudio: View {
     private var panel: some View {
         VStack(spacing: 14) {
             HStack(spacing: 8) {
+                RoundButton(symbol: "xmark", tint: Theme.pink, size: 54) {
+                    Sound.shared.play(.whoosh, volume: 0.6)
+                    cancel()
+                }
+                .accessibilityLabel("Close")
                 modeButton(.makeup, symbol: "paintbrush.pointed.fill", label: "Makeup Studio")
                 modeButton(.nails, symbol: "hand.raised.fill", label: "Nail Salon")
                 Spacer(minLength: 4)
@@ -1183,11 +1184,6 @@ struct BeautyStudio: View {
                 }
                 .opacity(world.canUndo ? 1 : 0.4)
                 .accessibilityLabel("Undo")
-                RoundButton(symbol: "xmark", tint: Theme.pink, size: 54) {
-                    Sound.shared.play(.whoosh, volume: 0.6)
-                    cancel()
-                }
-                .accessibilityLabel("Close")
                 RoundButton(symbol: "checkmark", tint: Color(hex: 0x6CCB8B), size: 54) {
                     Sound.shared.play(.fanfare, volume: 0.7)
                     done(world.finished())
@@ -1203,8 +1199,16 @@ struct BeautyStudio: View {
                             dipButton
                         }
                         Spacer()
-                        Button { world.clearAll(); tick += 1 } label: { panelLabel("trash.fill", Color(hex: 0xE8475A)) }
-                            .buttonStyle(Squish())
+                        ProtectedResetButton(
+                            symbol: "trash.fill",
+                            tint: Color(hex: 0xE8475A),
+                            size: 56,
+                            requiresConfirm: true,
+                            accessibilityLabel: "Clear"
+                        ) {
+                            world.clearAll()
+                            tick += 1
+                        }
                     }
                 }
                 .padding(4)
@@ -1268,8 +1272,7 @@ struct BeautyStudio: View {
         Button {
             guard world.mode != m else { return }
             Sound.shared.play(.whoosh, volume: 0.6)
-            let look = world.finished()
-            world = BeautyWorld(look: look, mode: m)
+            world.switchMode(to: m)
             mode = m
             tick += 1
         } label: {

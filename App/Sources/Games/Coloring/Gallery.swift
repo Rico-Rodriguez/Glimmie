@@ -68,6 +68,7 @@ final class ColoringGallery: ObservableObject {
         items.removeAll { $0.id == art.id }
         thumbs.removeObject(forKey: art.id as NSString)
         persist()
+        if ColoringCustom.isCustom(art.page) { ColoringCustom.shared.releaseUnusedPage(art.page) }
     }
 
     private func persist() { GameStorage.save(items, game: Self.gameID, file: "gallery.json") }
@@ -94,9 +95,9 @@ final class ColoringGallery: ObservableObject {
     }
 
     /// The finished picture at full size, for saving to Photos.
-    func fullPicture(_ art: ColoringArtwork) -> UIImage? {
+    func fullPicture(_ art: ColoringArtwork, width: CGFloat = 2048) -> UIImage? {
         guard let color = colorLayer(art.id) else { return nil }
-        return ColoringRender.picture(color: color, page: art.page, stickers: stickers(art.id), width: 2048)
+        return ColoringRender.picture(color: color, page: art.page, stickers: stickers(art.id), width: width)
     }
 }
 
@@ -203,6 +204,7 @@ struct ColoringGalleryView: View {
                 }
             }
         }
+        .accessibilityHidden(viewing != nil)
         .overlay {
             if let art = viewing {
                 ColoringArtViewer(art: art, onClose: { viewing = nil }, onContinue: { viewing = nil; onOpen(art) })
@@ -234,6 +236,7 @@ private struct ColoringArtViewer: View {
     let onContinue: () -> Void
     @State private var askDelete = false
     @State private var saveState: PhotoSaveState = .idle
+    @State private var puzzleImage: CGImage?
 
     private var saveIcon: String {
         switch saveState {
@@ -252,6 +255,14 @@ private struct ColoringArtViewer: View {
     }
 
     var body: some View {
+        if let puzzleImage {
+            ColoringPuzzleView(image: puzzleImage, close: { self.puzzleImage = nil })
+        } else {
+            viewer
+        }
+    }
+
+    private var viewer: some View {
         ZStack {
             Color.black.opacity(0.45).ignoresSafeArea().onTapGesture(perform: onClose)
             VStack(spacing: 20) {
@@ -264,6 +275,11 @@ private struct ColoringArtViewer: View {
                 HStack(spacing: 28) {
                     ColoringButton(icon: "xmark", tint: Theme.lilac, action: onClose)
                     ColoringButton(icon: "paintbrush.pointed.fill", tint: Theme.pink, size: 96, action: onContinue)
+                    ColoringButton(icon: "puzzlepiece.fill", tint: Theme.lilac) {
+                        let gallery = ColoringGallery.shared
+                        puzzleImage = (gallery.fullPicture(art, width: 960) ?? gallery.thumbnail(art.id))?.cgImage
+                    }
+                    .accessibilityLabel("Play picture puzzle")
                     ColoringButton(icon: saveIcon, tint: saveTint) {
                         saveToPhotos()
                     }

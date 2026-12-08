@@ -281,6 +281,31 @@ final class ColoringTests: XCTestCase {
         XCTAssertTrue(ColoringCustom(folder: dir).tabs.isEmpty)
     }
 
+    func testSavedDrawingsKeepImportedOutlinesUntilTheLastCopyIsDeleted() throws {
+        let custom = ColoringCustom.shared
+        let gallery = ColoringGallery.shared
+        let tab = custom.addTab(name: "Outline retention test")
+        let ids = [UUID().uuidString, UUID().uuidString]
+        defer {
+            custom.deleteTab(tab)
+            for art in gallery.items where ids.contains(art.id) { gallery.delete(art) }
+        }
+        let added = expectation(description: "Imported page ready")
+        var imported: String?
+        custom.addPage(printablePage(), to: tab) { imported = $0; added.fulfill() }
+        wait(for: [added], timeout: 120)
+        let page = try XCTUnwrap(imported)
+        let paper = ColoringPaper(lineArt: try XCTUnwrap(custom.lineArt(page)))
+        for id in ids { gallery.save(id: id, page: page, paper: paper, stickers: []) }
+        custom.deleteTab(tab)
+        XCTAssertFalse(custom.categories.contains { $0.pages.contains(page) })
+        XCTAssertNotNil(ColoringCatalog.lineArt(page))
+        gallery.delete(try XCTUnwrap(gallery.items.first { $0.id == ids[0] }))
+        XCTAssertNotNil(ColoringCatalog.lineArt(page))
+        gallery.delete(try XCTUnwrap(gallery.items.first { $0.id == ids[1] }))
+        XCTAssertNil(ColoringCatalog.lineArt(page))
+    }
+
     // MARK: Pinch zoom
 
     func testPinchKeepsThePageUnderTheFingers() {
@@ -325,6 +350,26 @@ final class ColoringTests: XCTestCase {
         waitUntil { studio.ready }
         XCTAssertTrue(studio.ready)
         return studio
+    }
+
+    func testUndoAfterAutosavePersistsAndCancelledNewDrawingStaysOutOfGallery() throws {
+        let studio = readyStudio()
+        let gallery = ColoringGallery.shared
+        defer {
+            if let art = gallery.items.first(where: { $0.id == studio.artworkID }) { gallery.delete(art) }
+        }
+        studio.tool = .marker
+        studio.touchBegan(CGPoint(x: 400, y: 400))
+        studio.cancelStroke()
+        XCTAssertFalse(studio.saveIfNeeded())
+        XCTAssertFalse(gallery.items.contains { $0.id == studio.artworkID })
+        studio.addSticker("star")
+        XCTAssertTrue(studio.saveIfNeeded())
+        XCTAssertEqual(gallery.stickers(studio.artworkID).count, 1)
+        studio.undoLast()
+        XCTAssertTrue(studio.saveIfNeeded())
+        XCTAssertTrue(gallery.stickers(studio.artworkID).isEmpty)
+        XCTAssertFalse(studio.saveIfNeeded())
     }
 
     func testPlacingAStickerThenColoringStillPaints() {
@@ -700,5 +745,30 @@ final class ColoringTests: XCTestCase {
         let starlightPaper = ColoringPaper(lineArt: nil)
         stroke(starlightPaper, .rainbow, 0, [CGPoint(x: 200, y: 300), CGPoint(x: 700, y: 300)], size: 48)
         XCTAssertFalse(starlightPaper.flakes.isEmpty)
+    }
+
+    func testEraserIgnoresStayInLinesAndDoneCoinsRewardOncePerArtwork() {
+        let studio = readyStudio()
+        defer {
+            if let saved = ColoringGallery.shared.items.first(where: { $0.id == studio.artworkID }) {
+                ColoringGallery.shared.delete(saved)
+            }
+        }
+        studio.stayInLines = true
+        studio.tool = .fill
+        studio.color = PaintColor.hex(0xFF6FB5)
+        studio.touchBegan(CGPoint(x: 800, y: 600))
+        XCTAssertTrue(studio.hasEdits)
+
+        // Even with stayInLines = true, eraser erases freely without getting trapped
+        studio.tool = .eraser
+        studio.touchBegan(CGPoint(x: 1350, y: 600))
+        studio.touchEnded()
+
+        let suite = "com.glimmie.tests.coloring.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suite) else { return XCTFail() }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertTrue(studio.consumeDoneCoinReward(defaults: defaults))
+        XCTAssertFalse(studio.consumeDoneCoinReward(defaults: defaults), "same artwork must not award Done coins twice")
     }
 }

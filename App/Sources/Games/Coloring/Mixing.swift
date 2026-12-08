@@ -306,13 +306,19 @@ struct ColoringMixer: View {
                     travelled += hypot(p.x - l.x, p.y - l.y)
                     if travelled > 14 { travelled = 0; Sound.shared.play(.bubble, volume: 0.25) }
                 }
+                if let live = well.color(at: p) {
+                    picked = live
+                }
                 last = p
             }
             .onEnded { v in
-                let p = CGPoint(x: v.location.x * k, y: v.location.y * k)
+                let clamped = CGPoint(
+                    x: min(CGFloat(well.cols) - 1, max(0, v.location.x * k)),
+                    y: min(CGFloat(well.rows) - 1, max(0, v.location.y * k))
+                )
                 last = nil
-                // Where her finger lifts, the brush picks up that paint.
-                if let c = well.color(at: p) {
+                // Where her finger lifts, pick up that paint — keeping the current mix if lifted on clean border space.
+                if let c = well.color(at: clamped) {
                     picked = c
                     Sound.shared.play(.pop, volume: 0.5)
                 }

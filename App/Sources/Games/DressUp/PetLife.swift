@@ -82,6 +82,7 @@ final class PetLife {
     private var foam: [CGPoint] = []
     private var hadFoam = false
     private var wet: [CGPoint] = []
+    private var showerBathWork: CGFloat = 0
     private var shine: CGFloat = 0
     private var shineAwarded = false
 
@@ -119,7 +120,7 @@ final class PetLife {
 
     func reset(kind: String) {
         self.kind = kind
-        foam = []; wet = []; hadFoam = false; shine = 0; shineAwarded = false
+        foam = []; wet = []; hadFoam = false; showerBathWork = 0; shine = 0; shineAwarded = false
         bits = []; ball = nil; held = nil; auto = []; sleeping = false; dim = 0
         want = nil; nextWant = t + Double.random(in: 9...14)
         face = nil; chewUntil = 0
@@ -262,11 +263,18 @@ final class PetLife {
             stepDist = 0
             let q = toPet(tip)
             let before = foam.count + wet.count
-            foam.removeAll { hypot($0.x - q.x, $0.y - q.y) < 70 * FingerLift.spread }
-            wet.removeAll { hypot($0.x - q.x, $0.y - q.y) < 80 * FingerLift.spread }
+            foam.removeAll { hypot($0.x - q.x, $0.y - q.y) < 82 * FingerLift.spread }
+            wet.removeAll { hypot($0.x - q.x, $0.y - q.y) < 92 * FingerLift.spread }
             express("happy", "smile", 0.4)
             play("whoosh", 0.35, volume: 0.4)
-            if before > 0 && foam.isEmpty && wet.isEmpty { clean() }
+            if before > 0 && (foam.count + wet.count) <= 2 {
+                foam.removeAll()
+                wet.removeAll()
+                clean()
+            } else if want == .bath && !hadFoam && wet.count >= 6 {
+                wet.removeAll()
+                clean()
+            }
         case "brush":
             guard over(tip), stepDist > 16 else { return }
             stepDist = 0
@@ -396,6 +404,7 @@ final class PetLife {
 
     private func clean() {
         hadFoam = false
+        showerBathWork = 0
         shakeUntil = t + 0.8
         for _ in 0..<16 { spawn(.drop, at: headC, spread: 140) }
         for _ in 0..<10 { spawn(.sparkle, at: toCanvas(CGPoint(x: 300, y: 440)), spread: 150) }
@@ -612,12 +621,22 @@ final class PetLife {
             b.p.y += b.v.dy * CGFloat(dt)
             if b.kind == .drop && b.spin == 1 {
                 if over(b.p) && b.p.y > headC.y - 160 {
-                    // shower water rinses the bubbles it lands on
+                    // shower water rinses the bubbles it lands on (never traps on 1-2 invisible edge specks)
                     let q = toPet(b.p)
                     let before = foam.count
-                    foam.removeAll { hypot($0.x - q.x, $0.y - q.y) < 64 }
+                    foam.removeAll { hypot($0.x - q.x, $0.y - q.y) < 76 }
                     if foam.count < before, wet.count < 18, Bool.random() { wet.append(q) }
-                    if before > 0 && foam.isEmpty && hadFoam { clean() }
+                    if before > 0 && foam.count <= 2 && hadFoam {
+                        foam.removeAll()
+                        clean()
+                    } else if want == .bath && !hadFoam {
+                        showerBathWork += 0.045
+                        if wet.count < 14 && Bool.random() { wet.append(q) }
+                        if showerBathWork >= 1.0 {
+                            showerBathWork = 0
+                            clean()
+                        }
+                    }
                     if Double.random(in: 0..<1) < 0.3 { continue }
                 }
                 if b.p.y > floorY { spawn(.splash, at: CGPoint(x: b.p.x, y: floorY - 4), spread: 4); continue }

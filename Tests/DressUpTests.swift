@@ -816,4 +816,51 @@ final class DressUpTests: XCTestCase {
             XCTAssertTrue(tab.categoryIDs.contains(category.id), "Expected \(category.id) inside \(tab)")
         }
     }
+
+    func testBeautyWorldUndoPreservedAcrossSwitchAndBareGlitter() {
+        let world = BeautyWorld(look: Look.starter.sanitized(), mode: .makeup)
+        world.size = CGSize(width: 600, height: 790)
+        world.tool = .blush
+        world.press(CGPoint(x: 300, y: 400))
+        world.move(CGPoint(x: 315, y: 405))
+        world.release()
+        XCTAssertTrue(world.canUndo)
+
+        // Switching Makeup <-> Nails keeps both undo stacks intact
+        world.switchMode(to: .nails)
+        XCTAssertEqual(world.mode, .nails)
+        world.tool = .polish
+        world.color = "glitter"
+        let k = min(600 / BeautyWorld.handBox.width, 790 / BeautyWorld.handBox.height)
+        let ox = (600 - BeautyWorld.handBox.width * k) / 2, oy = (790 - BeautyWorld.handBox.height * k) / 2
+        let centerNail = CloseHand.fromNail(2, u: 0, v: 0.5)
+        let stagePt = CGPoint(x: (centerNail.x - BeautyWorld.handBox.minX) * k + ox,
+                              y: (centerNail.y - BeautyWorld.handBox.minY) * k + oy + world.lift)
+        world.press(stagePt)
+        world.move(stagePt)
+        world.release()
+        XCTAssertTrue(world.glitterCoat[2], "glitter polish works on bare nails too")
+        XCTAssertTrue(world.finished().nails[2].glitter)
+        XCTAssertGreaterThanOrEqual(world.load, 0.35, "brush never stalls at zero load")
+        XCTAssertTrue(world.canUndo)
+
+        world.switchMode(to: .makeup)
+        XCTAssertTrue(world.canUndo, "makeup undo stack must survive switching modes")
+    }
+
+    func testBattleStarsCapOffThemeLooksAndPlayhouseXylophoneNotesKeepActorsUnfrozen() {
+        let theme = BattleTheme.all[0]
+        let offThemeLook = Look.starter.sanitized()
+        let offScores = theme.stars(offThemeLook, luck: [0, 0, 0])
+        XCTAssertTrue(offScores.allSatisfy { $0 <= 2 })
+
+        var state = PlayhouseState()
+        state.actors = [PlayhouseActor(look: Look.starter.sanitized(), x: 0.5, y: 0.9)]
+        state.playXylophoneNote(bar: 1, stageSize: CGSize(width: 900, height: 600))
+        XCTAssertFalse(state.isAnyFrozen, "musical notes must not toggle global freeze")
+        state.spawnOrBoostBalloon(stageSize: CGSize(width: 900, height: 600))
+        XCTAssertNotNil(state.balloon)
+        XCTAssertTrue(state.popBalloon())
+        XCTAssertNil(state.balloon)
+    }
 }

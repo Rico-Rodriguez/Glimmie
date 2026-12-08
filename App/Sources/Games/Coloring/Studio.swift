@@ -135,6 +135,7 @@ final class ColoringStudio: ObservableObject {
         if let f = step.flakes { paper.flakes = f }
         stickers = step.stickers
         hasEdits = step.hadEdits
+        dirty = true
         selected = nil
         Sound.shared.play(.whoosh, volume: 0.5)
         redraw()
@@ -188,6 +189,19 @@ final class ColoringStudio: ObservableObject {
         return unlocked
     }
 
+    private static let awardedArtworksKey = "glimmie.coloring.awardedArtworks"
+
+    @discardableResult
+    func consumeDoneCoinReward(defaults: UserDefaults = .standard) -> Bool {
+        guard hasEdits else { return false }
+        var awarded = defaults.stringArray(forKey: Self.awardedArtworksKey) ?? []
+        guard !awarded.contains(artworkID) else { return false }
+        awarded.append(artworkID)
+        if awarded.count > 200 { awarded.removeFirst(awarded.count - 200) }
+        defaults.set(awarded, forKey: Self.awardedArtworksKey)
+        return true
+    }
+
     // MARK: Painting (paper pixel coordinates)
 
     func touchBegan(_ p: CGPoint, pressure: CGFloat = 0.6, tilt: CGFloat = 0) {
@@ -216,7 +230,8 @@ final class ColoringStudio: ObservableObject {
             if brush == .glitter { usedGlitter = true }
             if brush == .rainbow { usedRainbow = true }
             if brush == .paint { usedWatercolor = true }
-            paper.beginStroke(at: p, brush: brush, color: color, size: ColoringPaper.sizes[sizeIndex], stayInLines: stayInLines,
+            let respectLines = brush == .eraser ? false : stayInLines
+            paper.beginStroke(at: p, brush: brush, color: color, size: ColoringPaper.sizes[sizeIndex], stayInLines: respectLines,
                               pressure: pressure, tilt: tilt)
             if brush != .eraser && (paper.strokeBox != nil || brush == .stamps) { hasEdits = true }
             redraw()
@@ -225,6 +240,7 @@ final class ColoringStudio: ObservableObject {
 
     func touchMoved(_ points: [StrokeSample]) {
         guard stroking, let paper else { return }
+        dirty = true
         for s in points { paper.continueStroke(to: s.point, pressure: s.pressure, tilt: s.tilt) }
         if !hasEdits, paper.brush != .eraser, paper.strokeBox != nil || paper.brush == .stamps { hasEdits = true }
         redraw()
@@ -246,6 +262,7 @@ final class ColoringStudio: ObservableObject {
             if let px = step.pixels { paper.restore(px) }
             if let f = step.flakes { paper.flakes = f }
             hasEdits = step.hadEdits
+            dirty = true
         }
         redraw()
     }
@@ -293,9 +310,15 @@ final class ColoringStudio: ObservableObject {
         pushUndo(pixels: false)
         hasEdits = true
         usedStickers = true
-        // Drop it near the middle, nudged so several don't land on top of each other.
+        // Spawn near the center of the currently visible zoomed viewport so stickers never appear off-screen.
+        let viewSize = zoom.canvasSize.width > 1 && zoom.canvasSize.height > 1 ? zoom.canvasSize : CGSize(width: 720, height: 540)
+        let centerPage = zoom.zoom.toPage(CGPoint(x: viewSize.width / 2, y: viewSize.height / 2))
+        let baseX = Double(centerPage.x / viewSize.width) * Double(ColoringPaper.width)
+        let baseY = Double(centerPage.y / viewSize.height) * Double(ColoringPaper.height)
         let n = Double(stickers.count % 5)
-        let s = ColorSticker(emoji: emoji, x: Double(ColoringPaper.width) / 2 + (n - 2) * 60, y: Double(ColoringPaper.height) / 2 + (n - 2) * 30)
+        let x = max(120, min(Double(ColoringPaper.width) - 120, baseX + (n - 2) * 48))
+        let y = max(120, min(Double(ColoringPaper.height) - 120, baseY + (n - 2) * 28))
+        let s = ColorSticker(emoji: emoji, x: x, y: y)
         stickers.append(s)
         selected = s.id
         Sound.shared.play(.boing, volume: 0.6)
@@ -306,6 +329,7 @@ final class ColoringStudio: ObservableObject {
     func update(_ s: ColorSticker) {
         guard let i = stickers.firstIndex(where: { $0.id == s.id }) else { return }
         stickers[i] = s
+        dirty = true
     }
 
     func removeSticker(_ id: UUID) {
@@ -321,7 +345,9 @@ final class ColoringStudio: ObservableObject {
     @discardableResult
     func saveIfNeeded(force: Bool = false) -> Bool {
         guard let paper, dirty || force else { return false }
-        ColoringGallery.shared.save(id: artworkID, page: page, paper: paper, stickers: stickers)
+        let gallery = ColoringGallery.shared
+        guard hasEdits || gallery.items.contains(where: { $0.id == artworkID }) else { return false }
+        gallery.save(id: artworkID, page: page, paper: paper, stickers: stickers)
         dirty = false
         return true
     }

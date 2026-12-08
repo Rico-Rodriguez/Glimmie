@@ -60,14 +60,28 @@ struct GalleryView: View {
 
                     if entries.isEmpty {
                         Spacer()
-                        VStack(spacing: 20) {
-                            Image(systemName: "camera.fill")
-                                .font(.system(size: 90, weight: .bold))
-                                .foregroundStyle(Color(hex: 0xF45C9A).opacity(0.8))
-                            Image(systemName: "arrow.up")
-                                .font(.system(size: 40, weight: .heavy))
-                                .foregroundStyle(Theme.pink.opacity(0.5))
+                        Button {
+                            Sound.shared.play(.whoosh, volume: 0.6)
+                            Sound.shared.tap()
+                            close()
+                        } label: {
+                            ZStack {
+                                Circle()
+                                    .fill(Color.white.opacity(0.92))
+                                    .frame(width: 176, height: 176)
+                                    .overlay(Circle().stroke(Theme.blush, lineWidth: 5))
+                                    .shadow(color: Theme.ink.opacity(0.14), radius: 10, y: 6)
+                                Image(systemName: "camera.fill")
+                                    .font(.system(size: 76, weight: .bold))
+                                    .foregroundStyle(Color(hex: 0xF45C9A))
+                                Image(systemName: "sparkles")
+                                    .font(.system(size: 32, weight: .bold))
+                                    .foregroundStyle(Theme.lemon)
+                                    .offset(x: 48, y: -44)
+                            }
                         }
+                        .buttonStyle(Squish())
+                        .accessibilityLabel("Take Photo")
                         Spacer()
                     } else {
                         ScrollView(showsIndicators: false) {

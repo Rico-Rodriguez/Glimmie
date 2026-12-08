@@ -243,8 +243,8 @@ extension ColoringPaper {
             radius = Float(brushSize) * 0.55 * (0.9 + 0.2 * p)
             box = dabs(a, b, len: len, flow: 0.7 + 0.55 * p)
         case .pencil:
-            radius = Float(brushSize) * 0.22 * (0.75 + 0.5 * p) * (1 + 1.6 * tilt)
-            box = dabs(a, b, len: len, flow: (0.55 + 0.6 * p) * (1 - 0.5 * tilt))
+            radius = max(6.5, Float(brushSize) * 0.34 * (0.85 + 0.45 * p) * (1 + 1.2 * tilt))
+            box = dabs(a, b, len: len, flow: (0.65 + 0.5 * p) * (1 - 0.35 * tilt))
         case .eraser:
             radius = Float(brushSize) * 0.6
             box = dabs(a, b, len: len, flow: 1)

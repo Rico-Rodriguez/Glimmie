@@ -62,6 +62,8 @@ struct DressUpView: View {
     @State private var showGallery = false
     /// The photo she just took, open in the sticker studio.
     @State private var studio: Look?
+    @State private var recentSnap: Look?
+    @State private var recentSnapToken = UUID()
     @State private var galleryBounce = false
     @State private var showPets = false
     @State private var showStory = false
@@ -164,6 +166,9 @@ struct DressUpView: View {
                                 mine: store.current,
                                 start: {
                                     Sound.shared.play(.sparkle)
+                                    if store.current.bg != b.theme.scene {
+                                        store.pushUndoSnapshot()
+                                    }
                                     store.current.bg = b.theme.scene
                                     withAnimation(.spring(response: 0.4)) { battle?.phase = .dressing }
                                 },
@@ -321,7 +326,8 @@ struct DressUpView: View {
                         Sound.shared.play(.fanfare, volume: 0.7)
                         store.flush()
                         withAnimation(.spring(response: 0.5)) { battle?.phase = .runway }
-                    }
+                    },
+                    onSelectHint: { id in jumpToHintItem(id) }
                 )
                 .padding(.top, 98)
                 .transition(.move(edge: .top).combined(with: .opacity))
@@ -373,6 +379,34 @@ struct DressUpView: View {
                 }
                 .buttonStyle(Squish())
                 .accessibilityLabel("Take Photo")
+
+                if let previewLook = recentSnap {
+                    Button {
+                        Sound.shared.tap()
+                        Sound.shared.play(.pop, volume: 0.7)
+                        recentSnap = nil
+                        withAnimation(.spring(response: 0.4)) { studio = previewLook }
+                    } label: {
+                        DollView(look: previewLook, expression: .happy, box: CGRect(x: 90, y: 40, width: 420, height: 420))
+                            .frame(width: 58, height: 58)
+                            .background(Circle().fill(Color(hex: 0xFFF7FA)))
+                            .clipShape(Circle())
+                            .overlay(Circle().stroke(.white, lineWidth: 3.5))
+                            .overlay(alignment: .bottomTrailing) {
+                                Image(systemName: "sparkles")
+                                    .font(.system(size: 13, weight: .black))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 22, height: 22)
+                                    .background(Circle().fill(Theme.lemon))
+                                    .overlay(Circle().stroke(.white, lineWidth: 2))
+                                    .offset(x: 4, y: 4)
+                            }
+                            .shadow(color: Theme.ink.opacity(0.22), radius: 5, y: 3)
+                    }
+                    .buttonStyle(Squish())
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    .accessibilityLabel("Edit Photo")
+                }
 
                 HStack(spacing: 10) {
                     RoundButton(symbol: "dice.fill", tint: Color(hex: 0x9B79E0), size: 64) {
@@ -568,15 +602,36 @@ struct DressUpView: View {
         celebrate()
     }
 
+    private func jumpToHintItem(_ id: String) {
+        guard let item = art.items[id], let category = art.category(item.category) else { return }
+        Sound.shared.play(.pop, volume: 0.7)
+        Sound.shared.tap()
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+            group = category.group
+            cat = category.id
+        }
+        if store.current.picks[item.category] != id {
+            store.pushUndoSnapshot()
+            store.current.wear(id, in: item.category)
+            celebrate()
+        }
+    }
+
     private func snap() {
         Sound.shared.play(.fanfare, volume: 0.8)
         Sound.shared.tap()
         let photo = store.saveToGallery()
-        let earned = store.awardGallerySaveCoins(for: photo, from: CGPoint(x: 260, y: 420))
+        _ = store.awardGallerySaveCoins(for: photo, from: CGPoint(x: 260, y: 420))
         withAnimation(.easeOut(duration: 0.08)) { flash = true }
-        // Let earned Play Coins fly into the purse before opening the sticker studio.
-        DispatchQueue.main.asyncAfter(deadline: .now() + (earned > 0 ? 1.15 : 0.9)) {
-            withAnimation(.spring(response: 0.45)) { studio = photo }
+        let token = UUID()
+        recentSnapToken = token
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.72)) {
+            recentSnap = photo
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 9.0) {
+            if recentSnapToken == token {
+                withAnimation(.easeOut(duration: 0.3)) { recentSnap = nil }
+            }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             withAnimation(.easeIn(duration: 0.35)) { flash = false }
@@ -657,6 +712,7 @@ private struct Tray: View {
                     palette: ColorMixer.palette(forCategory: mixerCat, art: art),
                     close: { withAnimation(.spring(response: 0.35)) { mixing = false } }
                 ) { hex in
+                    store.pushUndoSnapshot()
                     store.current.mixed[mixKey] = hex
                     store.mixes.removeAll { $0 == hex }
                     store.mixes.insert(hex, at: 0)
@@ -740,7 +796,28 @@ private struct Tray: View {
             .frame(height: 82)
         } else {
             let cats = categoriesInGroup
-            if cats.count > 1 {
+            if cats.count > 1 && cats.count <= 6 {
+                HStack(spacing: 8) {
+                    ForEach(cats) { c in
+                        Button {
+                            Sound.shared.play(.tap, volume: 0.7)
+                            cat = c.id
+                        } label: {
+                            chipIcon(c)
+                                .padding(7)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 68)
+                                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.white))
+                                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                    .stroke(cat == c.id ? Theme.pink : Theme.blush, lineWidth: cat == c.id ? 5 : 3))
+                        }
+                        .buttonStyle(Squish())
+                        .accessibilityLabel(categoryLabel(for: c.id))
+                    }
+                }
+                .padding(.horizontal, 2)
+                .frame(height: 76)
+            } else if cats.count > 6 {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(cats) { c in
@@ -860,7 +937,10 @@ private struct Tray: View {
                 } action: {
                     Sound.shared.play(.whoosh, volume: 0.6)
                     cat = categoryID
-                    store.current.takeOff(categoryID)
+                    if store.current.picks[categoryID] != nil {
+                        store.pushUndoSnapshot()
+                        store.current.takeOff(categoryID)
+                    }
                 }
                 .accessibilityLabel("None")
             }
@@ -871,6 +951,9 @@ private struct Tray: View {
                     Sound.shared.play(.pop)
                     Sound.shared.tap()
                     cat = categoryID
+                    if (categoryID == "bg" ? store.current.bg : store.current.picks[categoryID]) != id {
+                        store.pushUndoSnapshot()
+                    }
                     store.current.wear(id, in: categoryID)
                     onPick()
                 }
@@ -917,7 +1000,10 @@ private struct Tray: View {
                     DollView(look: withSkin(i), box: CGRect(x: 140, y: 130, width: 320, height: 320))
                 } action: {
                     Sound.shared.play(.pop)
-                    store.current.skin = i
+                    if store.current.skin != i {
+                        store.pushUndoSnapshot()
+                        store.current.skin = i
+                    }
                     onPick()
                 }
             }
@@ -998,52 +1084,61 @@ private struct Tray: View {
         let key = mixKey
         let mine = store.current.mixed[key]
         let selected = mine == nil ? index : -1
-        return ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    Button {
-                        Sound.shared.play(.whoosh, volume: 0.6)
-                        withAnimation(.spring(response: 0.35)) { mixing = true }
-                    } label: {
-                        Image(systemName: "paintpalette.fill")
-                            .font(.system(size: 26, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 50, height: 50)
-                            .background(Circle().fill(AngularGradient(colors: [Theme.pink, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac, Theme.pink], center: .center)))
-                            .overlay(Circle().stroke(.white, lineWidth: 3))
-                            .padding(4)
-                    }
-                    .buttonStyle(Squish())
-                    .accessibilityLabel("Mix Color")
-                    ForEach(store.mixes, id: \.self) { hex in
-                        let c = RGB(hex: hex)
-                        Button {
-                            Sound.shared.play(.ding, volume: 0.6)
-                            store.current.mixed[key] = hex
-                        } label: {
-                            swatch(c, on: mine == hex)
-                                .overlay(alignment: .bottomTrailing) {
-                                    Image(systemName: "drop.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-                                        .padding(3).background(Circle().fill(Theme.ink.opacity(0.45))).offset(x: 2, y: 2)
-                                }
-                        }
-                        .buttonStyle(Squish())
-                    }
-                    ForEach(palette.indices, id: \.self) { i in
-                        Button {
-                            Sound.shared.play(.ding, volume: 0.6)
-                            pick(i)
-                            store.current.mixed[key] = nil
-                        } label: {
-                            swatch(palette[i], on: selected == i)
-                        }
-                        .buttonStyle(Squish())
-                        .id(i)
-                    }
-                }
-                .padding(.horizontal, 4)
+        return HStack(spacing: 8) {
+            Button {
+                Sound.shared.play(.whoosh, volume: 0.6)
+                withAnimation(.spring(response: 0.35)) { mixing = true }
+            } label: {
+                Image(systemName: "paintpalette.fill")
+                    .font(.system(size: 26, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 50, height: 50)
+                    .background(Circle().fill(AngularGradient(colors: [Theme.pink, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac, Theme.pink], center: .center)))
+                    .overlay(Circle().stroke(.white, lineWidth: 3))
+                    .padding(4)
             }
-            .onAppear { if selected >= 0 { proxy.scrollTo(selected, anchor: .center) } }
+            .buttonStyle(Squish())
+            .accessibilityLabel("Mix Color")
+
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(store.mixes, id: \.self) { hex in
+                            let c = RGB(hex: hex)
+                            Button {
+                                Sound.shared.play(.ding, volume: 0.6)
+                                if store.current.mixed[key] != hex {
+                                    store.pushUndoSnapshot()
+                                }
+                                store.current.mixed[key] = hex
+                            } label: {
+                                swatch(c, on: mine == hex)
+                                    .overlay(alignment: .bottomTrailing) {
+                                        Image(systemName: "drop.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                                            .padding(3).background(Circle().fill(Theme.ink.opacity(0.45))).offset(x: 2, y: 2)
+                                    }
+                            }
+                            .buttonStyle(Squish())
+                        }
+                        ForEach(palette.indices, id: \.self) { i in
+                            Button {
+                                Sound.shared.play(.ding, volume: 0.6)
+                                if selected != i || store.current.mixed[key] != nil {
+                                    store.pushUndoSnapshot()
+                                }
+                                pick(i)
+                                store.current.mixed[key] = nil
+                            } label: {
+                                swatch(palette[i], on: selected == i)
+                            }
+                            .buttonStyle(Squish())
+                            .id(i)
+                        }
+                    }
+                    .padding(.horizontal, 4)
+                }
+                .onAppear { if selected >= 0 { proxy.scrollTo(selected, anchor: .center) } }
+            }
         }
         .frame(height: 64)
     }
@@ -1067,7 +1162,11 @@ private struct Tray: View {
                 ForEach(names, id: \.self) { name in
                     Button {
                         Sound.shared.play(.ding, volume: 0.6)
-                        store.current.patterns[categoryID] = name == "none" ? nil : name
+                        let nextPattern = name == "none" ? nil : name
+                        if store.current.patterns[categoryID] != nextPattern {
+                            store.pushUndoSnapshot()
+                            store.current.patterns[categoryID] = nextPattern
+                        }
                     } label: {
                         PatternSwatch(name: name, base: base)
                             .frame(width: 50, height: 50)

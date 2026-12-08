@@ -341,7 +341,17 @@ enum SalonToolArt {
             liquid.clip(to: flask)
             liquid.fill(Path(CGRect(x: 0, y: 56, width: 100, height: 44)), with: .color(potion.color))
             liquid.fill(Path(ellipseIn: CGRect(x: 22, y: 51, width: 56, height: 10)), with: .color(Shades.light(potion).color))
-            ctx.fill(ClipPainter.heart(9).applying(CGAffineTransform(translationX: 50, y: 74)), with: .color(.white.opacity(0.9)))
+            var hairWave = Path()
+            hairWave.move(to: CGPoint(x: 42, y: 63))
+            hairWave.addCurve(to: CGPoint(x: 44, y: 88), control1: CGPoint(x: 34, y: 71), control2: CGPoint(x: 50, y: 80))
+            ctx.stroke(hairWave, with: .color(.white.opacity(0.92)), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+            var downArrow = Path()
+            downArrow.move(to: CGPoint(x: 58, y: 64))
+            downArrow.addLine(to: CGPoint(x: 58, y: 86))
+            downArrow.move(to: CGPoint(x: 52, y: 79))
+            downArrow.addLine(to: CGPoint(x: 58, y: 86))
+            downArrow.addLine(to: CGPoint(x: 64, y: 79))
+            ctx.stroke(downArrow, with: .color(.white.opacity(0.95)), style: StrokeStyle(lineWidth: 3.2, lineCap: .round, lineJoin: .round))
             shine(ctx, CGRect(x: 28, y: 50, width: 6, height: 20), RGB(0.95, 0.94, 1))
         case .clips:
             var g = ctx

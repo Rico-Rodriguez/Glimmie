@@ -208,6 +208,8 @@ struct SalonView: View {
     @State private var overReturnBadge = false
     @State private var carryingFromTray = false
     @State private var suppressClipTapUntil = Date.distantPast
+    @State private var canUndo = false
+    @State private var isTurned = false
     /// A quick tap on her hair with a tool picked: the tool does that spot by itself (see `ToolTap`).
     @State private var auto = AutoTool()
     @Environment(\.scenePhase) private var phase
@@ -219,6 +221,13 @@ struct SalonView: View {
         let w = SalonWorld(visit: SalonStore.loadCurrent())
         _world = State(initialValue: w)
         _hat = State(initialValue: w.hat)
+        _canUndo = State(initialValue: w.canUndo)
+        _isTurned = State(initialValue: w.isTurnedFromFront)
+    }
+
+    private func syncUI() {
+        canUndo = world.canUndo
+        isTurned = world.isTurnedFromFront
     }
 
     static let shelfRight: CGFloat = 222
@@ -261,10 +270,14 @@ struct SalonView: View {
                         showStickerBook: true,
                         showCoins: true,
                         onExit: {
+                            auto.cancel()
+                            SalonSound.shared.stopAll()
                             saveCurrent()
                             exit()
                         },
                         onStickerBook: {
+                            auto.cancel()
+                            SalonSound.shared.stopAll()
                             saveCurrent()
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                                 showBook = true
@@ -272,6 +285,18 @@ struct SalonView: View {
                         },
                         trailing: {
                             HStack(spacing: 12) {
+                                RoundButton(
+                                    symbol: "arrow.uturn.backward",
+                                    tint: Color(hex: 0x67B7FF),
+                                    size: GameChromeLayout.buttonSize
+                                ) {
+                                    _ = world.undo()
+                                    syncUI()
+                                }
+                                .opacity(canUndo ? 1 : 0.4)
+                                .disabled(!canUndo)
+                                .accessibilityLabel("Undo")
+
                                 SalonMyDollButton(size: GameChromeLayout.buttonSize) {
                                     switchToMyDoll()
                                 }
@@ -303,6 +328,7 @@ struct SalonView: View {
                                     ) {
                                         Sound.shared.play(.pop)
                                         Sound.shared.tap()
+                                        auto.cancel()
                                         withAnimation(.easeInOut(duration: 0.3)) { showPhotos = true }
                                     }
                                     .accessibilityLabel("Photo Wall")
@@ -339,6 +365,7 @@ struct SalonView: View {
                     world.centerX = SalonWorld.defaultCenterX
                     _ = SalonSound.shared
                     applyLaunchArguments()
+                    syncUI()
                 }
             }
 
@@ -351,6 +378,7 @@ struct SalonView: View {
                         saveCurrent()
                         world.load(v)
                         hat = world.hat
+                        syncUI()
                         withAnimation(.easeInOut(duration: 0.3)) { showPhotos = false }
                     },
                     onDelete: { id in
@@ -379,14 +407,24 @@ struct SalonView: View {
             }
         }
         .ignoresSafeArea()
-        .onDisappear { saveCurrent() }
+        .onDisappear {
+            auto.cancel()
+            SalonSound.shared.stopAll()
+            saveCurrent()
+        }
         .onReceive(autosave) { _ in
             if world.changed {
                 world.changed = false
                 saveCurrent()
             }
         }
-        .onChange(of: phase) { p in if p != .active { saveCurrent() } }
+        .onChange(of: phase) { p in
+            if p != .active {
+                auto.cancel()
+                SalonSound.shared.stopAll()
+                saveCurrent()
+            }
+        }
     }
 
     private func saveCurrent() {
@@ -409,6 +447,7 @@ struct SalonView: View {
         saveCurrent()
         world.newClient()
         hat = nil
+        syncUI()
         saveCurrent()
     }
 
@@ -422,6 +461,7 @@ struct SalonView: View {
         hat = nil
         world.cheer()
         burstID += 1
+        syncUI()
         saveCurrent()
     }
 
@@ -440,7 +480,7 @@ struct SalonView: View {
     // MARK: Stage
 
     private var stage: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showPhotos || showBook)) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showPhotos || showBook || phase != .active)) { tl in
             Canvas { ctx, s in
                 world.frame(at: tl.date)
                 world.draw(ctx, size: s, now: tl.date)
@@ -480,6 +520,7 @@ struct SalonView: View {
                             autoDo(at: v.location)
                         }
                     }
+                    syncUI()
                 }
         )
     }
@@ -490,7 +531,7 @@ struct SalonView: View {
         let w = world
         auto.run(from: CGPoint(x: f.x + 70, y: f.y + 90), to: f,
                  step: { q in if w.finger == nil { w.press(q) } else { w.move(q) } },
-                 end: { _ in w.release() })
+                 end: { _ in w.release(); syncUI() })
     }
 
     // MARK: Turning the chair
@@ -502,11 +543,23 @@ struct SalonView: View {
             RoundButton(symbol: "arrow.counterclockwise", tint: Color(hex: 0x9B79E0), size: 74) {
                 Sound.shared.tap()
                 world.turn(-1)
+                syncUI()
             }
             .position(x: world.centerX - 200, y: y)
+            if isTurned {
+                RoundButton(symbol: "face.smiling.inverse", tint: Theme.pink, size: 64) {
+                    Sound.shared.tap()
+                    world.faceFront()
+                    syncUI()
+                }
+                .position(x: world.centerX, y: y)
+                .accessibilityLabel("Face Front")
+                .transition(.scale.combined(with: .opacity))
+            }
             RoundButton(symbol: "arrow.clockwise", tint: Color(hex: 0x9B79E0), size: 74) {
                 Sound.shared.tap()
                 world.turn(1)
+                syncUI()
             }
             .position(x: world.centerX + 200, y: y)
         }
@@ -575,7 +628,7 @@ struct SalonView: View {
                 .onEnded { v in
                     let start = pressStart
                     pressStart = nil
-                    if world.finger != nil { world.release(); return }
+                    if world.finger != nil { world.release(); syncUI(); return }
                     let tapped = abs(v.translation.width) < 12 && abs(v.translation.height) < 12
                     if tapped, let s = start, s.wasSelected, s.tool == t { select(nil) }
                 }
@@ -668,6 +721,19 @@ struct SalonView: View {
         let choices = SalonView.availableClipChoices
         return ScrollView(.vertical, showsIndicators: false) {
             VStack(spacing: 12) {
+                // Direct 1-tap Updo buttons (Ponytail, Braid, Bun) in addition to scrunchie tap-cycle
+                HStack(spacing: 8) {
+                    styleChoiceButton(.pony, tint: Color(hex: 0xFF8DB5)) {
+                        SalonStyleIcon(style: .pony)
+                    }
+                    styleChoiceButton(.braid, tint: Color(hex: 0xA88BFF)) {
+                        SalonStyleIcon(style: .braid)
+                    }
+                    styleChoiceButton(.bun, tint: Color(hex: 0x67C7C0)) {
+                        SalonStyleIcon(style: .bun)
+                    }
+                }
+                Capsule().fill(Theme.pink.opacity(0.32)).frame(width: 170, height: 5)
                 LazyVGrid(columns: cols, spacing: 10) {
                     ForEach(0..<choices.count, id: \.self) { i in
                         clipChoice(choices[i])
@@ -700,6 +766,22 @@ struct SalonView: View {
         .frame(maxHeight: 648)
     }
 
+    private func styleChoiceButton<Icon: View>(_ style: HairTie.Style, tint: Color, @ViewBuilder icon: () -> Icon) -> some View {
+        let active = world.sim.ties.contains { $0.style == style }
+        return Button {
+            Sound.shared.play(.pop, volume: 0.6)
+            Sound.shared.tap()
+            world.applyTieStyle(style)
+            syncUI()
+        } label: {
+            icon()
+                .frame(width: 68, height: 58)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(active ? Theme.blush : .white))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(active ? Theme.pink : tint.opacity(0.65), lineWidth: active ? 4 : 2.5))
+        }
+        .buttonStyle(Squish())
+    }
+
     private func clipChoice(_ c: SalonCarry) -> some View {
         let isRoyalTreasure: Bool = {
             if case .clip(.royalDaenggi, _) = c { return true }
@@ -710,6 +792,7 @@ struct SalonView: View {
             Sound.shared.play(.pop, volume: 0.5)
             Sound.shared.tap()
             placeForHer(c)
+            syncUI()
         } label: {
             ZStack {
                 RoundedRectangle(cornerRadius: 18, style: .continuous).fill(isRoyalTreasure ? Color(hex: 0xFFFDF0) : .white)
@@ -751,7 +834,9 @@ struct SalonView: View {
                     carryingFromTray = false
                     suppressClipTapUntil = Date().addingTimeInterval(0.18)
                     if v.location.x < GameChromeLayout.width - SalonView.trayWidth - 14 {
+                        world.pushUndo()
                         world.dropCarry(at: v.location)
+                        syncUI()
                     } else {
                         world.cancelCarry()
                     }
@@ -761,6 +846,7 @@ struct SalonView: View {
 
     /// A tap on a clip puts it somewhere pretty by itself.
     private func placeForHer(_ c: SalonCarry) {
+        world.pushUndo()
         switch c {
         case .clip:
             let spots: [HairV] = [HairV(392, 196), HairV(208, 196), HairV(300, 160), HairV(432, 290), HairV(168, 290),
@@ -909,11 +995,11 @@ private struct DyeSwatch: View {
                 ctx.fill(blob, with: .color(c.color))
                 ctx.stroke(blob, with: .color(Shades.outline(c).color), lineWidth: 3)
                 if index == SalonWorld.naturalIndex {
-                    // a little leaf: "your own color"
+                    // match her natural hair color (sparkle + return arrow)
                     var g = ctx
                     g.translateBy(x: r.midX, y: r.midY)
-                    g.scaleBy(x: 0.9, y: 0.9)
-                    ClipPainter.draw(.leaf, color: 0, in: g)
+                    g.fill(ClipPainter.star(10, points: 4, inner: 0.42), with: .color(.white.opacity(0.95)))
+                    g.stroke(ClipPainter.star(10, points: 4, inner: 0.42), with: .color(Shades.outline(c).color), lineWidth: 1.8)
                 }
             }
             var s = ctx
@@ -948,6 +1034,45 @@ private struct GlitterSwatch: View {
     }
 }
 
+private struct SalonStyleIcon: View {
+    let style: HairTie.Style
+
+    var body: some View {
+        Canvas { ctx, size in
+            var g = ctx
+            g.translateBy(x: size.width / 2, y: size.height / 2)
+            let hair = Color(hex: 0xA86E48)
+            let outline = Color(hex: 0x5B3520)
+            switch style {
+            case .pony:
+                var tail = Path()
+                tail.move(to: CGPoint(x: -4, y: -12))
+                tail.addCurve(to: CGPoint(x: 10, y: 18), control1: CGPoint(x: 16, y: -10), control2: CGPoint(x: 18, y: 10))
+                tail.addCurve(to: CGPoint(x: -10, y: 10), control1: CGPoint(x: 2, y: 20), control2: CGPoint(x: -6, y: 16))
+                tail.closeSubpath()
+                g.fill(tail, with: .color(hair))
+                g.stroke(tail, with: .color(outline), lineWidth: 2)
+                g.fill(Path(ellipseIn: CGRect(x: -10, y: -18, width: 14, height: 10)), with: .color(Theme.pink))
+            case .braid:
+                for i in 0..<3 {
+                    let y = CGFloat(i) * 11 - 12
+                    let r1 = Path(ellipseIn: CGRect(x: -11, y: y - 4, width: 12, height: 10))
+                    let r2 = Path(ellipseIn: CGRect(x: -1, y: y - 1, width: 12, height: 10))
+                    g.fill(r1, with: .color(hair)); g.stroke(r1, with: .color(outline), lineWidth: 1.8)
+                    g.fill(r2, with: .color(hair)); g.stroke(r2, with: .color(outline), lineWidth: 1.8)
+                }
+                g.fill(Path(ellipseIn: CGRect(x: -6, y: 15, width: 12, height: 6)), with: .color(Theme.pink))
+            case .bun:
+                let topBun = Path(ellipseIn: CGRect(x: -14, y: -18, width: 28, height: 22))
+                let head = Path(ellipseIn: CGRect(x: -13, y: -2, width: 26, height: 22))
+                g.fill(topBun, with: .color(hair)); g.stroke(topBun, with: .color(outline), lineWidth: 2)
+                g.fill(head, with: .color(hair)); g.stroke(head, with: .color(outline), lineWidth: 2)
+                g.fill(Path(roundedRect: CGRect(x: -9, y: -4, width: 18, height: 6), cornerRadius: 3), with: .color(Theme.pink))
+            }
+        }
+    }
+}
+
 // MARK: - Photo wall
 
 private struct SalonPhotoWall: View {
@@ -955,6 +1080,26 @@ private struct SalonPhotoWall: View {
     let onPick: (SalonVisit) -> Void
     let onDelete: (UUID) -> Void
     let onClose: () -> Void
+    @State private var savedToPhotos: Set<UUID> = []
+
+    @MainActor
+    private func saveToPhotos(_ visit: SalonVisit) {
+        let view = SalonPortraitView(visit: visit)
+            .frame(width: 900, height: 1050)
+            .background(
+                LinearGradient(colors: [Color(hex: 0xFFF1F8), Color(hex: 0xEDE4FF)], startPoint: .top, endPoint: .bottom)
+            )
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+        if let img = renderer.uiImage {
+            _ = PhotoSaver.save(image: img) { ok in
+                if ok {
+                    savedToPhotos.insert(visit.id)
+                    Sound.shared.play(.cheer, volume: 0.7)
+                }
+            }
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -995,18 +1140,30 @@ private struct SalonPhotoWall: View {
                                         .buttonStyle(Squish())
 
                                         Button {
-                                            onDelete(v.id)
+                                            Sound.shared.tap()
+                                            saveToPhotos(v)
                                         } label: {
-                                            Image(systemName: "trash.fill")
-                                                .font(.system(size: 14, weight: .bold))
+                                            Image(systemName: savedToPhotos.contains(v.id) ? "checkmark" : "square.and.arrow.down.fill")
+                                                .font(.system(size: 15, weight: .bold))
                                                 .foregroundStyle(.white)
-                                                .frame(width: 34, height: 34)
-                                                .background(Circle().fill(Color(hex: 0xF06A8E)))
+                                                .frame(width: 40, height: 40)
+                                                .background(Circle().fill(savedToPhotos.contains(v.id) ? Color(hex: 0x4CC36A) : Color(hex: 0x46B7B0)))
                                                 .overlay(Circle().stroke(.white, lineWidth: 2.5))
                                                 .shadow(color: Theme.ink.opacity(0.22), radius: 3, y: 2)
                                         }
                                         .buttonStyle(Squish())
-                                        .accessibilityLabel("Delete Photo")
+                                        .offset(x: -40, y: -8)
+                                        .accessibilityLabel("Save Photo")
+
+                                        ProtectedResetButton(
+                                            symbol: "trash.fill",
+                                            tint: Color(hex: 0xF06A8E),
+                                            size: 40,
+                                            requiresConfirm: true,
+                                            accessibilityLabel: "Delete Photo"
+                                        ) {
+                                            onDelete(v.id)
+                                        }
                                         .offset(x: 8, y: -8)
                                     }
                                 }
