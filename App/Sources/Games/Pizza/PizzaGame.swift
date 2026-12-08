@@ -547,7 +547,7 @@ private struct PizzaActionButtonView: View {
     }
 }
 
-private enum PizzaCueKind: Equatable {
+private enum PizzaCueKind: Hashable {
     case rollDough, paintSauce, goToppings(x: CGFloat), stokeFire, pullBaked, swipeCut, serveSlice
 }
 

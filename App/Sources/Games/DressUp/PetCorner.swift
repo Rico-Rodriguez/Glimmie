@@ -634,7 +634,6 @@ struct PetCornerView: View {
                 ForEach(PetSave.pets, id: \.self) { p in
                     Button {
                         Sound.shared.play(.pop)
-                        if editingName { commitName() }
                         store.save.current = p
                         life.reset(kind: p)
                         life.cheer()
