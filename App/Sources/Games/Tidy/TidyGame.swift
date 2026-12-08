@@ -77,6 +77,7 @@ final class TidySound {
 
     func play(_ s: TidySFX, volume: Float = 1, rate: Float = 1) {
         queue.async {
+            guard !Sound.isMuted else { return }
             let pool: [AVAudioPlayer]
             if let existing = self.players[s] {
                 pool = existing
@@ -152,6 +153,7 @@ final class TidySound {
 
     func startMusic() {
         queue.async {
+            guard !Sound.isMuted else { return }
             if self.music == nil,
                let url = GameFiles.url("calm", "caf", game: "Tidy") ?? GameFiles.url("calm", "m4a", game: "Tidy") {
                 self.music = try? AVAudioPlayer(contentsOf: url)
@@ -217,6 +219,7 @@ private enum TidySession: Equatable {
 }
 
 struct TidyGameView: View {
+    @Environment(\.scenePhase) private var scenePhase
     let exit: () -> Void
     @StateObject private var store = TidyStore()
     @StateObject private var unpackingStore = UnpackingStore()
@@ -294,6 +297,18 @@ struct TidyGameView: View {
         .onAppear {
             applyLaunchArguments()
             if store.music { TidySound.shared.startMusic() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Sound.pauseLoopsNotification)) { _ in
+            TidySound.shared.stopMusic()
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                if store.music { TidySound.shared.startMusic() }
+            } else {
+                store.save()
+                unpackingStore.saveSync()
+                TidySound.shared.stopMusic()
+            }
         }
         .onDisappear {
             store.save()
@@ -555,7 +570,7 @@ struct TidyLevelPicker: View {
                         UnpackingModeIcon(selected: mode == .unpacking)
                     }
                     modePillButton(for: .classic, label: "Classic Tidy Mode") {
-                        Image(systemName: "square.grid.2x2.fill")
+                        Image(systemName: "square.stack.3d.up.fill")
                             .font(.system(size: 21, weight: .bold))
                             .foregroundStyle(mode == .classic ? .white : Theme.ink.opacity(0.62))
                     }

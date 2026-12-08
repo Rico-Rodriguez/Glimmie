@@ -51,7 +51,8 @@ final class FingerLiftTests: XCTestCase {
         for y in stride(from: CGFloat(0), through: 400, by: 5) {
             let p = FingerLift.point(CGPoint(x: 200, y: y), lift: FingerLift.pour, width: 1024)
             XCTAssertGreaterThan(p.y, last, "lifted point moves the same way as the finger at y \(y)")
-            XCTAssertLessThan(p.y, y, "still above the finger at y \(y)")
+            XCTAssertGreaterThanOrEqual(p.y, 0)
+            XCTAssertLessThanOrEqual(p.y, y)
             last = p.y
         }
         // at the very top it leans toward the middle instead

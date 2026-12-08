@@ -241,7 +241,7 @@ enum SpaPainter {
         let skinCol = (DressUpArt.shared.skin[safe: sim.look.skin] ?? RGB(hex: "#FFDCCB")).color
         let headRect = CGRect(x: m.midX - 46, y: m.maxY - 122, width: 92, height: 84)
         ref.fill(Path(ellipseIn: headRect.insetBy(dx: -10, dy: -6)), with: .color(hairCol))
-        ref.fill(Path(ellipseIn: headRect.offsetBy(x: 0, y: 14).insetBy(dx: 8, dy: 8)), with: .color(skinCol))
+        ref.fill(Path(ellipseIn: headRect.offsetBy(dx: 0, dy: 14).insetBy(dx: 8, dy: 8)), with: .color(skinCol))
         ref.fill(Path(ellipseIn: CGRect(x: m.midX - 58, y: m.maxY - 52, width: 116, height: 60)), with: .color(.white.opacity(0.65)))
         if sim.totalFoam > 0.2 {
             for idx in 0..<5 {

@@ -109,6 +109,7 @@ final class GardenSound {
     func play(_ s: GardenSFX, volume: Float = 0.9, gap: Double = 0) {
         let now = Date()
         queue.async {
+            guard !Sound.isMuted else { return }
             if gap > 0, let t = self.last[s], now.timeIntervalSince(t) < gap { return }
             self.last[s] = now
             let pool = self.playerPool(for: s)
@@ -123,14 +124,14 @@ final class GardenSound {
     func setLoop(_ s: GardenSFX, volume: Float) {
         guard GardenSound.looping.contains(s) else { return }
         let old = loopLevel[s] ?? 0
-        let v = old + (volume - old) * 0.15
+        let v = Sound.isMuted ? 0 : old + (volume - old) * 0.15
         loopLevel[s] = v
         let sent = loopSent[s] ?? 0
         let on = v > 0.01
         guard abs(v - sent) > 0.01 || (on != (sent > 0.01)) else { return }
         loopSent[s] = on ? v : 0
         queue.async {
-            if on {
+            if on && !Sound.isMuted {
                 guard let p = self.loopPlayer(for: s) else { return }
                 p.volume = v
                 if !p.isPlaying { p.play() }
@@ -355,6 +356,9 @@ struct GardenView: View {
             }
         }
         .onAppear(perform: start)
+        .onReceive(NotificationCenter.default.publisher(for: Sound.pauseLoopsNotification)) { _ in
+            GardenSound.shared.stopLoops()
+        }
         .onChange(of: scenePhase) { phase in
             if phase != .active {
                 cancelAutoTool()
@@ -942,7 +946,7 @@ struct GardenView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .fill(Color(hex: 0xE8F9DF))
-                Image(systemName: "leaf.arrow.triangle.circlepath")
+                Image(systemName: "leaf.fill")
                     .font(.system(size: 32, weight: .bold))
                     .foregroundStyle(Theme.ink)
                 .allowsHitTesting(false)

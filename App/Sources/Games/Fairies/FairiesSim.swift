@@ -139,6 +139,7 @@ final class FairiesSim {
     private(set) var activeTransforms: [FairyKind: ActiveTeaTransform] = [:]
     private(set) var lastTeaStars: Int = 3
 
+    private(set) var teaHintUntil: Double = -1
     var time: Double = 0
     private var lastTick: Date?
     private var inRenderStep = false
@@ -1395,7 +1396,7 @@ final class FairiesSim {
              .pouring(let fairy, let wish, var draft, _),
              .ready(let fairy, let wish, var draft):
             draft.nectar = nectar
-            draft.liquidHex = draft.sugarStars.last?.fizzHex ?? nectar.liquidHex
+            draft.liquidHex = nectar.liquidHex
             if draft.fillLevel >= 0.98 {
                 draft.fillLevel = 0.25
             }
@@ -1444,7 +1445,6 @@ final class FairiesSim {
         if draft.sugarStars.count > 3 {
             draft.sugarStars.removeFirst(draft.sugarStars.count - 3)
         }
-        draft.liquidHex = star.fizzHex
         draft.fizzTimer = 1.5
         play(.sparkle, volume: 0.78)
         play(.bubble, volume: 0.65)
@@ -1504,6 +1504,8 @@ final class FairiesSim {
             beginSipping(fairy: fairy, wish: wish, draft: draft)
             return true
         default:
+            teaHintUntil = time + 2.4
+            play(.pop, volume: 0.45)
             return false
         }
     }
@@ -1548,7 +1550,7 @@ final class FairiesSim {
                     draft.fillLevel = 0.25
                 }
                 draft.nectar = nectar
-                draft.liquidHex = draft.sugarStars.last?.fizzHex ?? nectar.liquidHex
+                draft.liquidHex = nectar.liquidHex
                 teaSession = .pouring(fairy: fairy, wish: wish, draft: draft, activeNectar: nectar)
             case .sipping, .transformed:
                 break
@@ -1635,7 +1637,7 @@ final class FairiesSim {
                 let rate: CGFloat = isAutoPouring ? 1.45 : 1.15
                 draft.fillLevel = min(1.0, draft.fillLevel + dt * rate)
                 draft.nectar = activeNectar
-                draft.liquidHex = draft.sugarStars.last?.fizzHex ?? activeNectar.liquidHex
+                draft.liquidHex = activeNectar.liquidHex
                 if draft.fillLevel >= 1.0 {
                     autoPourNectar = nil
                     play(.ding, volume: 0.6)
@@ -2559,7 +2561,7 @@ final class FairiesSim {
             }
         }
 
-        if hypot(point.x - FGeo.chandelierCenter.x, point.y - FGeo.chandelierCenter.y) <= 68 {
+        if hasChandelier && hypot(point.x - FGeo.chandelierCenter.x, point.y - FGeo.chandelierCenter.y) <= 68 {
             toggleNightMode()
             return
         }

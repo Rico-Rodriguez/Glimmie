@@ -96,13 +96,15 @@ final class FairiesTests: XCTestCase {
             strokes: (0..<12).map { i in
                 WingBrushStroke(
                     color: WingBrushColor.allCases[i % WingBrushColor.allCases.count],
-                    points: (0..<25).map { j in WingPoint(u: Float(j) / 30, v: -0.3) }
+                    points: (0..<250).map { j in WingPoint(u: Float(j) / 300, v: -0.3) }
                 )
             },
             glitter: (0..<120).map { _ in WingGlitterFleck(point: WingPoint(u: 0.5, v: -0.3), colorHex: 0xFFE378) },
             stamps: (0..<20).map { _ in WingStamp(kind: .dewdrop, point: WingPoint(u: 0.5, v: -0.3)) }
         )
         bigDesign.trimToBudget()
+        XCTAssertEqual(bigDesign.strokes.count, 12)
+        XCTAssertTrue(bigDesign.strokes.allSatisfy { $0.points.first?.u == 0 && $0.points.last?.u == Float(249) / 300 })
         XCTAssertLessThanOrEqual(bigDesign.totalStrokePoints, FairyWingDesign.maxStrokePoints)
         XCTAssertLessThanOrEqual(bigDesign.glitter.count, FairyWingDesign.maxGlitterFlecks)
         XCTAssertLessThanOrEqual(bigDesign.stamps.count, FairyWingDesign.maxStamps)
@@ -198,7 +200,7 @@ final class FairiesTests: XCTestCase {
         XCTAssertEqual(sim.teaSession.draft?.fillLevel ?? 0, 1.0, accuracy: 0.01)
 
         XCTAssertTrue(sim.addSugarStar(wish.sugarStar))
-        XCTAssertEqual(sim.teaSession.draft?.liquidHex, wish.sugarStar.fizzHex)
+        XCTAssertEqual(sim.teaSession.draft?.liquidHex, wish.nectar.liquidHex)
         XCTAssertGreaterThan(sim.teaSession.draft?.fizzTimer ?? 0, 0)
 
         XCTAssertTrue(sim.plateTreat(wish.treat))

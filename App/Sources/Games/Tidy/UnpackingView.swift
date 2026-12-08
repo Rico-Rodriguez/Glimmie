@@ -162,6 +162,7 @@ struct UnpackingPlayView: View {
                             .onChanged { v in
                                 if !touching {
                                     touching = true
+                                    showDone = false
                                     world.touchDown(v.location)
                                 } else {
                                     world.touchMoved(v.location)
@@ -320,11 +321,7 @@ struct UnpackingPlayView: View {
         VStack {
             Spacer()
             HStack(spacing: 30) {
-                RoundButton(symbol: "arrow.counterclockwise", tint: Color(hex: 0x4CC3C0), size: 88) {
-                    Sound.shared.tap()
-                    showDone = false
-                    world.resetRoom()
-                }
+                RoundButton(symbol: confirmReset ? "checkmark" : "arrow.counterclockwise", tint: Color(hex: 0x4CC3C0), size: 88, action: handleResetTap)
                 .accessibilityLabel("Re-Unpack Room")
 
                 Button {

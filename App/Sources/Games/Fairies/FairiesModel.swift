@@ -223,7 +223,7 @@ struct TeaCupDraft: Equatable {
     var steamPhase: Double = 0
 
     var hasNectar: Bool {
-        nectar != nil && fillLevel >= 0.85
+        nectar != nil && fillLevel >= 0.5
     }
 
     var isReadyToServe: Bool {

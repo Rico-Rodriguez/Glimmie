@@ -1007,7 +1007,7 @@ enum GardenPainter {
                 center: p, startRadius: 2, endRadius: r
             )
         )
-        let coreR: CGFloat = 7.5 * scale
+        let coreR: CGFloat = 12 * scale
         let core = Path(ellipseIn: CGRect(x: p.x - coreR, y: p.y - coreR, width: coreR * 2, height: coreR * 2))
         StorybookArt.fillAndStroke(g, core, fill: Color(hex: 0xFFE466), stroke: Color(hex: 0xE6A01E), width: 1.6)
         StorybookArt.sparkle(g, at: p, radius: 9.5 * scale * pulse, color: .white, opacity: 0.95)

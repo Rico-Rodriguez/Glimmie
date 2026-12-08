@@ -157,6 +157,7 @@ final class PotionSound {
         let watery: Set<PotionSFX> = [.plop, .drip, .pop, .bloop, .splash, .glug, .tink, .clink]
         let rate: Float = watery.contains(s) ? Float.random(in: 0.88...1.14) : 1
         queue.async {
+            guard !Sound.isMuted else { return }
             let pool = self.playerPool(for: s)
             guard !pool.isEmpty else { return }
             let p = pool.first(where: { !$0.isPlaying }) ?? pool[0]
@@ -170,14 +171,14 @@ final class PotionSound {
     func setLoop(_ s: PotionSFX, volume: Float) {
         guard PotionSound.looping.contains(s) else { return }
         let old = loopLevel[s] ?? 0
-        let v = old + (volume - old) * 0.12
+        let v = Sound.isMuted ? 0 : old + (volume - old) * 0.12
         loopLevel[s] = v
         let sent = loopSent[s] ?? 0
         let on = v > 0.01
         guard abs(v - sent) > 0.01 || (on != (sent > 0.01)) else { return }
         loopSent[s] = on ? v : 0
         queue.async {
-            if on {
+            if on && !Sound.isMuted {
                 guard let p = self.loopPlayer(for: s) else { return }
                 p.volume = v
                 if !p.isPlaying { p.play() }
@@ -336,6 +337,9 @@ struct PotionLabView: View {
         }
         .ignoresSafeArea()
         .onAppear(perform: start)
+        .onReceive(NotificationCenter.default.publisher(for: Sound.pauseLoopsNotification)) { _ in
+            PotionSound.shared.stopLoops()
+        }
         .onChange(of: scenePhase) { phase in
             if phase != .active {
                 sim.save()

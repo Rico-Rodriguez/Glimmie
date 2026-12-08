@@ -1483,30 +1483,28 @@ enum IngredientIconPainter {
             }
 
         case .dragonChili:
-            // Playful glowing coral flame emblem!
-            var flame = Path()
-            flame.move(to: CGPoint(x: -16 * s, y: 15 * s))
-            flame.addQuadCurve(to: CGPoint(x: 0, y: -24 * s), control: CGPoint(x: -24 * s, y: -6 * s))
-            flame.addQuadCurve(to: CGPoint(x: 16 * s, y: 15 * s), control: CGPoint(x: 24 * s, y: -6 * s))
-            flame.addQuadCurve(to: CGPoint(x: -16 * s, y: 15 * s), control: CGPoint(x: 0, y: 24 * s))
-            flame.closeSubpath()
-            StorybookArt.shape(ctx, flame, hex: 0xFF6B3D, width: 2.6 * s)
-            var inner = Path()
-            inner.move(to: CGPoint(x: -8 * s, y: 13 * s))
-            inner.addQuadCurve(to: CGPoint(x: 0, y: -6 * s), control: CGPoint(x: -12 * s, y: 3 * s))
-            inner.addQuadCurve(to: CGPoint(x: 8 * s, y: 13 * s), control: CGPoint(x: 12 * s, y: 3 * s))
-            inner.closeSubpath()
-            ctx.fill(inner, with: .color(Theme.lemon))
+            var pepper = Path()
+            pepper.move(to: CGPoint(x: 12 * s, y: -13 * s))
+            pepper.addQuadCurve(to: CGPoint(x: -20 * s, y: 18 * s), control: CGPoint(x: 19 * s, y: 12 * s))
+            pepper.addQuadCurve(to: CGPoint(x: 2 * s, y: -15 * s), control: CGPoint(x: -6 * s, y: 7 * s))
+            pepper.closeSubpath()
+            StorybookArt.shape(ctx, pepper, hex: 0xFA624D, width: 2.4 * s)
+            var stem = Path()
+            stem.move(to: CGPoint(x: 7 * s, y: -13 * s))
+            stem.addQuadCurve(to: CGPoint(x: 15 * s, y: -21 * s), control: CGPoint(x: 6 * s, y: -20 * s))
+            ctx.stroke(stem, with: .color(Theme.mint), style: StrokeStyle(lineWidth: 5 * s, lineCap: .round))
 
         case .sleepyLavender:
-            // Dreamy lilac crescent moon + tiny lavender buds + gold star!
-            let mRect = CGRect(x: -19 * s, y: -19 * s, width: 38 * s, height: 38 * s)
-            var moon = Path(ellipseIn: mRect)
-            moon.addEllipse(in: mRect.offsetBy(dx: 13 * s, dy: -6 * s))
-            ctx.fill(moon, with: .color(Color(hex: 0xB892FF)), style: FillStyle(eoFill: true))
-            ctx.stroke(moon, with: .color(StorybookArt.outline(for: 0xB892FF)), lineWidth: 2.2 * s)
-            StorybookArt.sparkle(ctx, at: CGPoint(x: 13 * s, y: -11 * s), radius: 8.5 * s, color: Theme.lemon, opacity: 0.98)
-            StorybookArt.sparkle(ctx, at: CGPoint(x: 16 * s, y: 8 * s), radius: 5 * s, color: .white, opacity: 0.92)
+            var stem = Path()
+            stem.move(to: CGPoint(x: -8 * s, y: 21 * s))
+            stem.addLine(to: CGPoint(x: 5 * s, y: -20 * s))
+            ctx.stroke(stem, with: .color(Theme.mint), style: StrokeStyle(lineWidth: 4 * s, lineCap: .round))
+            for i in 0..<6 {
+                let x = CGFloat(i / 2) * 2 - 3 + (i.isMultiple(of: 2) ? -4 : 5)
+                let y = 4 - CGFloat(i) * 4
+                let bud = Path(ellipseIn: CGRect(x: x * s, y: y * s, width: 9 * s, height: 12 * s))
+                StorybookArt.shape(ctx, bud, hex: i.isMultiple(of: 2) ? 0xAB80E1 : 0xC7A2F1, width: 1.5 * s)
+            }
         }
     }
 

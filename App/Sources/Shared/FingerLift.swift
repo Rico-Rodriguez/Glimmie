@@ -64,7 +64,7 @@ enum FingerLift {
         let room = finger.y - top
         if room < ramp {
             let u = max(0, room) / ramp
-            l = lift * (0.35 + 0.65 * u)
+            l = lift * u
             if let w = width {
                 let side = max(-1, min(1, (w / 2 - finger.x) / (w / 4)))
                 x += side * (lift - l) * 0.6
@@ -79,7 +79,7 @@ enum FingerLift {
                 let sideways = lift * 0.9 * u
                 // to the left of her finger, or to the right near the left edge
                 // (spread over two lifts of width, so the point still moves the same way as her finger)
-                let k = max(0, min(1, (finger.x - lift * 0.5) / (lift * 2)))
+                let k = max(0, min(1, (finger.x - lift * 0.5) / (lift * 4)))
                 x += sideways * (1 - 2 * k)
                 l = min(l, up)
                 leanK = 1 - u
@@ -89,7 +89,7 @@ enum FingerLift {
         // (spread over three lifts of width, so it still moves the same way as her finger)
         let side = max(0, min(1, finger.x / (lift * 3)))
         x -= leanSide * lift * leanK * (2 * side - 1)
-        return CGPoint(x: x, y: finger.y - l)
+        return CGPoint(x: x, y: max(top, finger.y - l))
     }
 
     /// How far to lift a dragged thing whose drawing reaches `below` points under its anchor point,

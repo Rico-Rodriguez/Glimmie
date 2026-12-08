@@ -122,7 +122,7 @@ struct WingStamp: Codable, Equatable, Hashable {
 }
 
 struct FairyWingDesign: Codable, Equatable, Hashable {
-    static let maxStrokePoints = 180
+    static let maxStrokePoints = 2048
     static let maxGlitterFlecks = 90
     static let maxStamps = 12
 
@@ -175,14 +175,25 @@ struct FairyWingDesign: Codable, Equatable, Hashable {
             glitter.removeFirst(glitter.count - Self.maxGlitterFlecks)
         }
         strokes.removeAll { $0.points.isEmpty }
-        var overflow = totalStrokePoints - Self.maxStrokePoints
-        while overflow > 0 && !strokes.isEmpty {
-            if strokes[0].points.count <= overflow {
-                overflow -= strokes[0].points.count
-                strokes.removeFirst()
-            } else {
-                strokes[0].points.removeFirst(overflow)
-                overflow = 0
+        // Thin dense paths across the whole drawing before retiring any individual marks.
+        while totalStrokePoints > Self.maxStrokePoints {
+            var reduced = false
+            for index in strokes.indices where strokes[index].points.count > 2 {
+                let points = strokes[index].points
+                strokes[index].points = points.indices.compactMap { i in
+                    i.isMultiple(of: 2) || i == points.count - 1 ? points[i] : nil
+                }
+                reduced = true
+            }
+            if !reduced {
+                var excess = totalStrokePoints - Self.maxStrokePoints
+                let count = strokes.prefix { stroke in
+                    guard excess > 0 else { return false }
+                    excess -= stroke.points.count
+                    return true
+                }.count
+                strokes.removeFirst(count)
+                break
             }
         }
     }

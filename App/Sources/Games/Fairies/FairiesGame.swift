@@ -218,7 +218,7 @@ struct FairiesView: View {
     // MARK: - Left Vertical Fairy Selector (Salon & Tea Table)
 
     private func sideFairyRail(_ current: FairiesUIState) -> some View {
-        ScrollView(.vertical, showsIndicators: false) {
+        ScrollView(.vertical, showsIndicators: true) {
             VStack(spacing: 8) {
                 ForEach(FairyKind.allCases) { fairy in
                     let isSelected = current.selectedFairy == fairy
@@ -551,25 +551,10 @@ struct FairiesView: View {
             }
 
         case .wipe:
-            Button {
+            ProtectedResetButton(symbol: "trash.fill", tint: Theme.sky, size: 58,
+                                 accessibilityLabel: "Clear wings") {
                 sim.clearCurrentWings()
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 24, weight: .black))
-                        .foregroundStyle(.white)
-                    Image(systemName: "trash.fill")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-                .padding(.horizontal, 22)
-                .frame(height: 52)
-                .background(Capsule().fill(Theme.sky))
-                .overlay(Capsule().stroke(.white, lineWidth: 3.5))
-                .shadow(color: Theme.ink.opacity(0.18), radius: 5, y: 3)
             }
-            .buttonStyle(Squish())
-            .accessibilityLabel("Clear Wings")
 
         case .wandBuilder:
             EmptyView()
@@ -593,7 +578,7 @@ struct FairiesView: View {
                         Button {
                             sim.setWandTopper(topper)
                         } label: {
-                            GameDockTile(size: 46, selected: wand.topper == topper, tint: .white, cornerRadius: 15) {
+                            GameDockTile(size: 50, selected: wand.topper == topper, tint: .white, cornerRadius: 15) {
                                 Canvas { ctx, sz in
                                     var g = ctx
                                     g.translateBy(x: sz.width / 2, y: sz.height / 2 + 1)
@@ -615,7 +600,7 @@ struct FairiesView: View {
                         Button {
                             sim.setWandShaft(shaft)
                         } label: {
-                            GameDockTile(size: 46, selected: wand.shaft == shaft, tint: .white, cornerRadius: 15) {
+                            GameDockTile(size: 50, selected: wand.shaft == shaft, tint: .white, cornerRadius: 15) {
                                 Canvas { ctx, sz in
                                     var g = ctx
                                     g.translateBy(x: sz.width / 2, y: sz.height / 2)
@@ -636,7 +621,7 @@ struct FairiesView: View {
                         Button {
                             sim.setWandRibbon(ribbon)
                         } label: {
-                            GameDockTile(size: 46, selected: wand.ribbon == ribbon, tint: .white, cornerRadius: 15) {
+                            GameDockTile(size: 50, selected: wand.ribbon == ribbon, tint: .white, cornerRadius: 15) {
                                 Canvas { ctx, sz in
                                     var g = ctx
                                     g.translateBy(x: sz.width / 2, y: sz.height / 2)

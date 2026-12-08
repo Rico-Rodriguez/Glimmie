@@ -125,7 +125,7 @@ final class UnpackingWorld: ObservableObject {
     private var finger: CGPoint = .zero
     private var grabOffset: CGPoint = .zero
     private var touchDownPos: CGPoint = .zero
-    private var touchDownTime: Double = 0
+    private var touchedPlacedItem: UnpackingItemState?
     private var draggedFromBoxID: String?
     private var wasPlacedBeforeGrab: Bool = false
     private var previousPlacedPos: CGPoint = .zero
@@ -193,7 +193,7 @@ final class UnpackingWorld: ObservableObject {
                     let state = UnpackingItemState(spec: spec)
                     state.phase = .placed
                     state.surfaceID = surface.id
-                    state.pos = resolvedPoint(for: state, on: surface, near: CGPoint(x: savedItem.x, y: savedItem.y))
+                    state.pos = resolvedPoint(for: state.kind, on: surface, near: CGPoint(x: savedItem.x, y: savedItem.y))
                     state.targetPos = state.pos
                     state.homeStagedPos = stagedPoint(for: box, size: state.size, slotIndex: 0)
                     state.z = savedItem.z
@@ -219,6 +219,23 @@ final class UnpackingWorld: ObservableObject {
             }
         }
 
+        let restored = items.sorted { $0.z < $1.z }
+        items.removeAll(keepingCapacity: true)
+        for item in restored {
+            if let id = item.surfaceID, let surface = room.surface(id: id) {
+                var aim = item.pos
+                if surface.kind == .floor && bestSurface(for: item.kind, at: aim)?.id != id {
+                    let spots = stride(from: surface.rect.minX, through: surface.rect.maxX, by: 12).map {
+                        CGPoint(x: $0, y: surface.rect.midY)
+                    }
+                    if let safe = spots.filter({ bestSurface(for: item.kind, at: $0)?.id == id })
+                        .min(by: { abs($0.x - aim.x) < abs($1.x - aim.x) }) { aim = safe }
+                }
+                item.pos = resolvedPoint(for: item, on: surface, near: aim)
+                item.targetPos = item.pos
+            }
+            items.append(item)
+        }
         zCounter = maxZ + 1
         placedCount = items.filter { $0.phase == .placed }.count
 
@@ -358,6 +375,11 @@ final class UnpackingWorld: ObservableObject {
             let hit = expanded.contains(point) || expanded.contains(probe)
             guard hit else { continue }
             let resolved = resolvedPoint(for: kind, on: zone, near: point)
+            if zone.kind == .floor {
+                let footprint = CGRect(x: resolved.x - kind.size.width / 2, y: resolved.y - halfH,
+                                       width: kind.size.width, height: kind.size.height)
+                if boxes.contains(where: { !$0.isGone && !$0.isCollapsing && $0.spec.rect.intersects(footprint) }) { continue }
+            }
             var dist = hypot(resolved.x - point.x, resolved.y - point.y)
             // Gently prefer wall surfaces for wall-art items when cleanly inside the wall rect,
             // and prefer furniture ledges/desks/beds/floors for standing items.
@@ -374,7 +396,33 @@ final class UnpackingWorld: ObservableObject {
 
     /// Computes the free-form grounded center point along `zone` clamped safely within its bounds.
     func resolvedPoint(for item: UnpackingItemState, on zone: SurfaceZone, near point: CGPoint) -> CGPoint {
-        resolvedPoint(for: item.kind, on: zone, near: point)
+        let base = resolvedPoint(for: item.kind, on: zone, near: point)
+        guard zone.kind != .wall else { return base }
+        let neighbors = items.filter {
+            $0.id != item.id && $0.surfaceID == zone.id && ($0.phase == .placed || $0.phase == .settling)
+        }
+        if item.kind == .plate || item.kind == .block {
+            let stack = neighbors.filter { $0.kind == item.kind && abs($0.targetPos.x - base.x) < item.size.width * 0.40 }
+            if let top = stack.min(by: { $0.targetPos.y < $1.targetPos.y }), stack.count < 4 {
+                return CGPoint(x: top.targetPos.x, y: top.targetPos.y - item.size.height * (item.kind == .plate ? 0.40 : 0.95))
+            }
+        }
+        func clear(_ center: CGPoint) -> Bool {
+            if zone.kind == .floor {
+                let bounds = CGRect(x: center.x - item.size.width / 2, y: center.y - item.size.height / 2,
+                                    width: item.size.width, height: item.size.height)
+                if boxes.contains(where: { !$0.isGone && !$0.isCollapsing && $0.spec.rect.intersects(bounds) }) { return false }
+            }
+            return neighbors.allSatisfy { abs($0.targetPos.x - center.x) >= ($0.size.width + item.size.width) * 0.42 }
+        }
+        if clear(base) { return base }
+        let alternatives = neighbors.flatMap { other -> [CGPoint] in
+            let gap = (other.size.width + item.size.width) * 0.43
+            return [other.targetPos.x - gap, other.targetPos.x + gap].map { x in
+                resolvedPoint(for: item.kind, on: zone, near: CGPoint(x: x, y: point.y))
+            }
+        }
+        return alternatives.filter(clear).min { abs($0.x - base.x) < abs($1.x - base.x) } ?? base
     }
 
     func resolvedPoint(for kind: UnpackingItemKind, on zone: SurfaceZone, near point: CGPoint) -> CGPoint {
@@ -421,8 +469,8 @@ final class UnpackingWorld: ObservableObject {
 
     func touchDown(_ p: CGPoint) {
         finger = p
+        touchedPlacedItem = nil
         touchDownPos = p
-        touchDownTime = time
         draggedFromBoxID = nil
 
         guard heldID == nil else { return }
@@ -446,13 +494,16 @@ final class UnpackingWorld: ObservableObject {
 
         // 3. Check already-placed items (top-most `z` first so overlapping decor lifts cleanly).
         let placed = items.filter { $0.phase == .placed }.sorted { $0.z > $1.z }
-        if let hit = placed.first(where: { $0.contains(p) }) {
-            beginHolding(hit, at: p)
-        }
+        touchedPlacedItem = placed.first(where: { $0.contains(p) })
     }
 
     func touchMoved(_ p: CGPoint) {
         finger = p
+
+        if let item = touchedPlacedItem, hypot(p.x - touchDownPos.x, p.y - touchDownPos.y) >= 14 {
+            touchedPlacedItem = nil
+            beginHolding(item, at: touchDownPos)
+        }
 
         // Seamless pull-drag right out of an open box if she drags without releasing first!
         if heldID == nil, let boxID = draggedFromBoxID {
@@ -467,6 +518,12 @@ final class UnpackingWorld: ObservableObject {
     func touchUp(_ p: CGPoint) {
         finger = p
 
+        if let item = touchedPlacedItem {
+            touchedPlacedItem = nil
+            triggerInteraction(for: item)
+            return
+        }
+
         // Quick tap on an open box pops out one surprise item onto the preview spot!
         if let boxID = draggedFromBoxID {
             draggedFromBoxID = nil
@@ -478,20 +535,6 @@ final class UnpackingWorld: ObservableObject {
         heldID = nil
         hoverSurfaceID = nil
         hoverPreviewPos = nil
-
-        let movedDist = hypot(p.x - touchDownPos.x, p.y - touchDownPos.y)
-        let elapsed = time - touchDownTime
-
-        // Short tap on an already-placed item triggers its cute interactive animation/sound!
-        if wasPlacedBeforeGrab && movedDist < 16 && elapsed < 0.38 {
-            item.phase = .placed
-            item.pos = previousPlacedPos
-            item.surfaceID = previousSurfaceID
-            item.lift = 0
-            item.tilt = 0
-            triggerInteraction(for: item)
-            return
-        }
 
         if let zone = bestSurface(for: item, at: item.pos) {
             let dest = resolvedPoint(for: item, on: zone, near: item.pos)

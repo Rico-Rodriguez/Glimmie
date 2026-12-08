@@ -190,6 +190,9 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
             return [.floor]
         case .riceCooker:
             return [.desk, .shelf, .floor]
+        case .jewelCompact, .alarmClock, .flowerVase, .teapot, .kettle, .plate, .bowl,
+             .mug, .jar, .jam, .musicBox:
+            return [.shelf, .desk]
         default:
             return [.shelf, .desk, .bed, .floor]
         }

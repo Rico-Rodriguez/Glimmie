@@ -153,7 +153,7 @@ enum FairiesArt {
             kind: actor.kind,
             mood: actor.mood,
             accessory: sim.accessories[actor.kind],
-            wingDesign: sim.wingDesigns[actor.kind],
+            wingDesign: sim.wingDesigns[actor.kind], wand: sim.wands[actor.kind],
             transform: transform,
             time: t,
             scale: 0.96,
@@ -611,14 +611,14 @@ enum FairiesArt {
             kind: fairy,
             mood: fairyMood,
             accessory: sim.accessories[fairy],
-            wingDesign: sim.wingDesigns[fairy],
+            wingDesign: sim.wingDesigns[fairy], wand: sim.wands[fairy],
             transform: activeTransform,
             time: t,
             scale: 1.72,
             blinkSeed: 0.25
         )
 
-        drawTeaWishBubble(g, wish: wish, draft: draft, time: t)
+        drawTeaWishBubble(g, wish: wish, draft: draft, hint: t < sim.teaHintUntil, time: t)
         drawTeapotShelf(g, sim: sim, time: t)
         drawTeaTableSurface(g, hasHanbokTea: sim.hasHanbokTea)
         drawTeaPlateAndTreat(g, treat: draft?.platedTreat, hasHanbokTea: sim.hasHanbokTea, time: t)
@@ -720,7 +720,7 @@ enum FairiesArt {
         StorybookArt.sparkle(g, at: CGPoint(x: 512, y: 122), radius: 11 + CGFloat(sin(t * 3.5)) * 2, color: Theme.lemon)
     }
 
-    private static func drawTeaWishBubble(_ g: GraphicsContext, wish: PixieTeaWish, draft: TeaCupDraft?, time t: Double) {
+    private static func drawTeaWishBubble(_ g: GraphicsContext, wish: PixieTeaWish, draft: TeaCupDraft?, hint: Bool, time t: Double) {
         let c = FGeo.teaWishBubbleCenter
         let bob = CGFloat(sin(t * 2.8)) * 4
         let center = CGPoint(x: c.x, y: c.y + bob)
@@ -734,7 +734,7 @@ enum FairiesArt {
         StorybookArt.fillAndStroke(g, dot1, fill: .white, stroke: Theme.blush, width: 3)
         StorybookArt.fillAndStroke(g, dot2, fill: .white, stroke: Theme.blush, width: 2.5)
 
-        let nectarDone = draft?.nectar == wish.nectar && (draft?.fillLevel ?? 0) >= 0.85
+        let nectarDone = draft?.nectar == wish.nectar && draft?.hasNectar == true
         let starDone = draft?.sugarStars.contains(wish.sugarStar) ?? false
         let treatDone = draft?.platedTreat == wish.treat
 
@@ -751,8 +751,8 @@ enum FairiesArt {
                 g,
                 ring,
                 fill: matched ? StorybookArt.color(0xFFF6D2) : StorybookArt.color(0xFFF8FC),
-                stroke: matched ? StorybookArt.color(0xFFB830) : Theme.blush,
-                width: matched ? 3.5 : 2.2
+                stroke: matched ? StorybookArt.color(0xFFB830) : (hint ? Theme.pink : Theme.blush),
+                width: !matched && hint ? 5 + CGFloat(sin(t * 8)) : 2.5
             )
             var ic = g
             ic.translateBy(x: slotCenter.x, y: slotCenter.y)
@@ -925,13 +925,6 @@ enum FairiesArt {
             )
             StorybookArt.highlight(c, in: CGRect(x: -w * 0.32, y: ly - h * 0.25, width: w * 0.3, height: h * 0.28), opacity: 0.55)
 
-            for (idx, star) in draft.sugarStars.enumerated() {
-                let sx = CGFloat(idx - 1) * 24 + CGFloat(sin(t * 4.5 + Double(idx))) * 5
-                let sy = ly + CGFloat(cos(t * 3.8 + Double(idx))) * 3
-                let starPath = fiveStarPath(center: CGPoint(x: sx, y: sy), outer: 9, inner: 4.5)
-                StorybookArt.fillAndStroke(c, starPath, fill: StorybookArt.color(star.colorHex), stroke: .white, width: 1.5)
-            }
-
             if draft.fizzTimer > 0 {
                 for k in 0..<5 {
                     let fx = CGFloat(k - 2) * 18 + CGFloat(sin(t * 9 + Double(k))) * 6
@@ -947,6 +940,15 @@ enum FairiesArt {
                 steam.move(to: CGPoint(x: sx, y: ly - 12))
                 steam.addQuadCurve(to: CGPoint(x: sx + drift, y: ly - 52), control: CGPoint(x: sx - drift, y: ly - 32))
                 c.stroke(steam, with: .color(.white.opacity(0.75)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            }
+        }
+        if let draft {
+            let ly = -28 - min(1, draft.fillLevel) * 8
+            for (idx, star) in draft.sugarStars.enumerated() {
+                let sx = CGFloat(idx - 1) * 24 + CGFloat(sin(t * 4.5 + Double(idx))) * 5
+                let sy = ly + CGFloat(cos(t * 3.8 + Double(idx))) * 3
+                let starPath = fiveStarPath(center: CGPoint(x: sx, y: sy), outer: 9, inner: 4.5)
+                StorybookArt.fillAndStroke(c, starPath, fill: StorybookArt.color(star.colorHex), stroke: .white, width: 1.5)
             }
         }
     }
@@ -1253,7 +1255,7 @@ enum FairiesArt {
             drawSelectionHaloIfNeeded(g, at: pos, fairy: actor.kind, sim: sim, time: t)
             var fc = g
             fc.translateBy(x: pos.x, y: pos.y)
-            drawFairy(fc, kind: actor.kind, mood: react > 0.2 ? .giggle : .sleepy, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
+            drawFairy(fc, kind: actor.kind, mood: react > 0.2 ? .giggle : .sleepy, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], wand: sim.wands[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
         }
 
         let quilt = Path(roundedRect: CGRect(x: center.x - 62, y: center.y + 4 + bounce * 0.4, width: 124, height: 40), cornerRadius: 20)
@@ -1301,7 +1303,7 @@ enum FairiesArt {
             drawSelectionHaloIfNeeded(sw, at: fairyLocal, fairy: actor.kind, sim: sim, time: t)
             var fc = sw
             fc.translateBy(x: fairyLocal.x, y: fairyLocal.y)
-            drawFairy(fc, kind: actor.kind, mood: .giggle, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
+            drawFairy(fc, kind: actor.kind, mood: .giggle, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], wand: sim.wands[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
         }
 
         StorybookArt.fillAndStroke(sw, Path(roundedRect: CGRect(x: -40, y: 60, width: 80, height: 18), cornerRadius: 9), fill: StorybookArt.color(0xFFB5D6), stroke: StorybookArt.outline(for: 0xEB84B4), width: 3)
@@ -1332,7 +1334,7 @@ enum FairiesArt {
             drawSelectionHaloIfNeeded(g, at: pos, fairy: actor.kind, sim: sim, time: t)
             var fc = g
             fc.translateBy(x: pos.x, y: pos.y)
-            drawFairy(fc, kind: actor.kind, mood: react > 0.2 ? .giggle : .happy, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
+            drawFairy(fc, kind: actor.kind, mood: react > 0.2 ? .giggle : .happy, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], wand: sim.wands[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
         }
 
         var cup = Path()
@@ -1394,7 +1396,7 @@ enum FairiesArt {
             drawSelectionHaloIfNeeded(g, at: pos, fairy: actor.kind, sim: sim, time: t)
             var fc = g
             fc.translateBy(x: pos.x, y: pos.y)
-            drawFairy(fc, kind: actor.kind, mood: react > 0.2 ? .giggle : .yum, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
+            drawFairy(fc, kind: actor.kind, mood: react > 0.2 ? .giggle : .yum, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], wand: sim.wands[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
         }
 
         let tableOutline = StorybookArt.outline(for: 0xF0ACC6)
@@ -1667,6 +1669,7 @@ enum FairiesArt {
         mood: FairyMood,
         accessory: FairyAccessory?,
         wingDesign: FairyWingDesign? = nil,
+        wand: FairyWandDesign? = nil,
         transform: TeaTransformKind? = nil,
         time t: Double,
         scale: CGFloat = 1,
@@ -1717,6 +1720,10 @@ enum FairiesArt {
 
         drawBackHair(c, kind: kind, palette: p)
         drawDressAndArms(c, kind: kind, palette: p, mood: mood, time: t)
+        if let wand {
+            FairyWingPainter.drawWand(c, design: wand, tip: CGPoint(x: 40, y: -11),
+                                      tail: CGPoint(x: 20, y: 20), time: t, scale: 0.34, waveEnergy: 0)
+        }
         drawHeadAndFace(c, kind: kind, palette: p, mood: mood, time: t, blinkSeed: blinkSeed)
         drawFairyEmblem(c, kind: kind, palette: p)
 

@@ -1255,7 +1255,11 @@ final class GardenTests: XCTestCase {
         simCap.plots[0].stage = .ripe(RipePlant(kind: .sunflower, variant: 0, yieldLeft: 1))
         XCTAssertNotNil(simCap.harvest(0))
         XCTAssertEqual(simCap.inventory.count + (simCap.activeDraft?.items.count ?? 0), GardenSim.maxInventory)
-        let savedInv = simCap.makeSave().harvestInventory ?? []
+        let saved = simCap.makeSave()
+        let resumed = GardenSim(save: saved)
+        XCTAssertEqual(resumed.activeDraft?.items, [d1, d2])
+        XCTAssertFalse(resumed.inventory.contains(d1) || resumed.inventory.contains(d2))
+        let savedInv = saved.harvestInventory ?? []
         XCTAssertEqual(savedInv.count, GardenSim.maxInventory)
         XCTAssertTrue(savedInv.contains(where: { $0.id == d1.id }))
         XCTAssertTrue(savedInv.contains(where: { $0.id == d2.id }))

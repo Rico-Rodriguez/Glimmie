@@ -175,6 +175,7 @@ final class AquaSound {
         let minGap = max(gap, Self.minimumGap(for: s))
         let v = volume * Float.random(in: 0.85...1)
         queue.async {
+            guard !Sound.isMuted else { return }
             let now = ProcessInfo.processInfo.systemUptime
             if let prev = self.last[s], now - prev < minGap { return }
             self.recentSeeks.removeAll { now - $0 > 0.15 }
@@ -191,7 +192,7 @@ final class AquaSound {
     func setLoop(_ s: AquaSFX, volume: Float) {
         loopLock.lock()
         let old = loopLevel[s] ?? 0
-        let v = old + (volume - old) * 0.08
+        let v = Sound.isMuted ? 0 : old + (volume - old) * 0.08
         loopLevel[s] = v
         let sent = loopSent[s] ?? 0
         let on = v > 0.01
@@ -202,7 +203,7 @@ final class AquaSound {
         loopLock.unlock()
         guard shouldDispatch else { return }
         queue.async {
-            if on {
+            if on && !Sound.isMuted {
                 guard let p = self.ensureLoop(for: s) else { return }
                 p.volume = v
                 if !p.isPlaying { p.play() }
@@ -389,6 +390,9 @@ struct AquariumView: View {
         .ignoresSafeArea()
         .defersSystemGestures(on: .bottom)
         .onAppear(perform: start)
+        .onReceive(NotificationCenter.default.publisher(for: Sound.pauseLoopsNotification)) { _ in
+            AquaSound.shared.stopLoops()
+        }
         .onChange(of: scenePhase) { phase in
             if phase != .active {
                 sim.save()

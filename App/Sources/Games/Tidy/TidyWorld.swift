@@ -262,7 +262,7 @@ final class TidyWorld: ObservableObject {
         let slot = level.slots[rejected]
         if let stackGroup = slot.stack, !isOpen(rejected) {
             if let base = level.slots.indices.first(where: {
-                isOpen($0) && level.slots[$0].stack == stackGroup && fits(b, $0)
+                isOpen($0) && level.slots[$0].stack == stackGroup
             }) {
                 return base
             }
@@ -334,10 +334,12 @@ final class TidyWorld: ObservableObject {
     }
 
     private func pick(_ p: TVec) -> TidyBody? {
-        let snapping = bodies.filter { $0.state == .snapping }
-        let loose = bodies.filter { $0.state == .loose }.sorted { $0.z > $1.z }
+        let candidates = bodies.filter { ($0.state == .snapping || $0.state == .loose) && $0.contains(p) }
+        if let nearest = candidates.min(by: {
+            let a = ($0.pos - p).len, b = ($1.pos - p).len
+            return a == b ? $0.z > $1.z : a < b
+        }) { return nearest }
         let placed = bodies.filter { $0.state == .placed }.sorted { ($0.slot ?? 0) > ($1.slot ?? 0) }
-        for b in snapping + loose where b.contains(p) { return b }
         for b in placed where b.contains(p) {
             if let s = b.slot, canLift(s) { return b }
         }

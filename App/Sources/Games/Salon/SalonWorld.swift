@@ -288,7 +288,7 @@ final class SalonWorld {
         tappedTie = nil
         scissorsFlash = nil
         cancelCarry()
-        SalonSound.shared.play(.boing, volume: 0.35)
+        Sound.shared.play(.boing, volume: 0.35)
         Sound.shared.tap()
         changed = true
         return true
