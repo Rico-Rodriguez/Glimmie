@@ -1170,13 +1170,12 @@ enum PizzaPainter {
         g.scaleBy(x: 0.46, y: 0.46)
         g.translateBy(x: -200, y: -220)
         let art = BakeryArt.shared
-        art.draw("cust_\(name)", in: g)
         let chewing = t < sim.chewUntil
         let happy = t < sim.happyUntil || chewing
         let blink = t.truncatingRemainder(dividingBy: 4.3) < 0.13
-        art.draw(happy ? "eyes_happy" : (blink ? "eyes_blink" : "eyes_open"), in: g)
-        let mouth = chewing ? (sin(t * 16) > 0 ? "mouth_chew" : "mouth_open") : (happy ? "mouth_open" : "mouth_smile")
-        art.draw(mouth, in: g)
+        let eyeName = happy ? "happy" : (blink ? "blink" : "open")
+        let mouthName = chewing ? (sin(t * 16) > 0 ? "chew" : "open") : (happy ? "open" : "smile")
+        art.drawCustomer(name, eyes: eyeName, mouth: mouthName, in: g)
 
         // mini red-and-cream pizzeria awning valance
         let stripeW: CGFloat = 23

@@ -91,11 +91,45 @@ final class BakeryArt {
         draw(name, c, in: g)
     }
 
+    /// Draws a customer using layered Nano Banana 3 parts (`base`, `eyes_*`, `mouth_*`) when staged, falling back to vectors.
+    func drawCustomer(_ name: String, eyes: String = "open", mouth: String = "smile", in ctx: GraphicsContext) {
+        let atlas = SpriteAtlas.bakery
+        if let sprite = atlas.sprite("cust_\(name)"), let parts = sprite.bakeryParts {
+            let rect = atlas.bakeryDrawRect(for: sprite, bottomTarget: 448, side: 440)
+            atlas.draw(parts.base, in: rect, ctx: ctx)
+            if let eyeImg = parts.eyes[eyes] ?? parts.eyes["open"] {
+                atlas.draw(eyeImg, in: rect, ctx: ctx)
+            }
+            if let mouthImg = parts.mouths[mouth] ?? parts.mouths["smile"] {
+                atlas.draw(mouthImg, in: rect, ctx: ctx)
+            }
+            return
+        }
+        draw("cust_\(name)", in: ctx)
+        draw("eyes_\(eyes)", in: ctx)
+        draw("mouth_\(mouth)", in: ctx)
+    }
+
     static func fit(_ ctx: inout GraphicsContext, box: CGRect, into size: CGSize) {
         let s = min(size.width / box.width, size.height / box.height)
         ctx.translateBy(x: (size.width - box.width * s) / 2, y: (size.height - box.height * s) / 2)
         ctx.scaleBy(x: s, y: s)
         ctx.translateBy(x: -box.minX, y: -box.minY)
+    }
+}
+
+/// Renders a Bakery / Ice Cream customer in `Box.customer` (400 x 440), preferring staged sprite parts over vectors.
+struct BakeryCustomerSprite: View {
+    let name: String
+    var eyes: String = "open"
+    var mouth: String = "smile"
+
+    var body: some View {
+        Canvas { ctx, size in
+            var g = ctx
+            BakeryArt.fit(&g, box: Box.customer, into: size)
+            BakeryArt.shared.drawCustomer(name, eyes: eyes, mouth: mouth, in: g)
+        }
     }
 }
 

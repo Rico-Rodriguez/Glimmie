@@ -224,11 +224,7 @@ struct OrderCard: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            ZStack {
-                Sprite("cust_\(order.customerName)", box: Box.customer)
-                Sprite("eyes_open", box: Box.customer)
-                Sprite("mouth_smile", box: Box.customer)
-            }
+            BakeryCustomerSprite(name: order.customerName)
             .frame(width: 70, height: 77)
             OrderParts(order: order, treat: treat, known: known, item: 62)
         }

@@ -1035,11 +1035,7 @@ struct IceCreamView: View {
 
     private var customerLayer: some View {
         let name = BakeryPalette.customers[max(0, min(BakeryPalette.customers.count - 1, order.customer))]
-        return ZStack {
-            Sprite("cust_\(name)", box: Box.customer)
-            Sprite("eyes_\(eyes)", box: Box.customer)
-            Sprite("mouth_\(mouth)", box: Box.customer)
-        }
+        return BakeryCustomerSprite(name: name, eyes: eyes, mouth: mouth)
         .frame(width: 400, height: 440)
         .scaleEffect(ICGeo.customerScale)
         .offset(y: bob ? -5 : 4)

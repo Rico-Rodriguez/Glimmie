@@ -1,0 +1,102 @@
+import XCTest
+@testable import Glimmie
+
+final class SpriteAtlasTests: XCTestCase {
+    private func assertImage1200(_ atlas: SpriteAtlas, _ path: String, _ context: String) throws {
+        let img = try XCTUnwrap(atlas.image(path), "\(context): missing image \(path)")
+        let cg = try XCTUnwrap(img.cgImage, "\(context): missing cgImage \(path)")
+        XCTAssertEqual(cg.width, 1200, "\(context): \(path) width")
+        XCTAssertEqual(cg.height, 1200, "\(context): \(path) height")
+    }
+
+    func testAllThreeAtlasesLoadAndDecode() {
+        XCTAssertEqual(Set(SpriteAtlas.petVet.spritesByID.keys), ["puppy", "kitty", "bunny", "fox"])
+        XCTAssertEqual(Set(SpriteAtlas.bakery.spritesByID.keys), ["cust_bunny", "cust_kitty", "cust_puppy", "cust_bear"])
+        XCTAssertEqual(Set(SpriteAtlas.dressUp.spritesByID.keys), ["pet_kitty", "pet_puppy", "pet_bunny", "pet_unicorn"])
+    }
+
+    func testEveryPetVetAndDressUpLayerExpressionAndEyeSplitLoads() throws {
+        let cases: [(String, SpriteAtlas, [String])] = [
+            ("PetVet", SpriteAtlas.petVet, ["puppy", "kitty", "bunny", "fox"]),
+            ("DressUp", SpriteAtlas.dressUp, ["pet_kitty", "pet_puppy", "pet_bunny", "pet_unicorn"]),
+        ]
+        for (game, atlas, ids) in cases {
+            for id in ids {
+                let sp = try XCTUnwrap(atlas.sprite(id), "\(game)/\(id)")
+                XCTAssertFalse(sp.faceMergedInHead, "\(game)/\(id) should have separated head & face")
+
+                let roles = Set(sp.layers.map(\.role))
+                for req in ["back", "torso", "limbs", "head", "face"] {
+                    XCTAssertTrue(roles.contains(req), "\(game)/\(id) missing role \(req)")
+                }
+                let torso = try XCTUnwrap(sp.layer(role: "torso"))
+                let limbs = try XCTUnwrap(sp.layer(role: "limbs"))
+                XCTAssertLessThan(torso.zIndex, limbs.zIndex, "\(game)/\(id) torso must render beneath limbs")
+
+                for layer in sp.layers {
+                    try assertImage1200(atlas, layer.image, "\(game)/\(id)/layer/\(layer.role)")
+                }
+                for (ek, expr) in sp.expressions {
+                    try assertImage1200(atlas, expr.image, "\(game)/\(id)/expr/\(ek)")
+                }
+
+                let split = try XCTUnwrap(sp.eyeTrackSplit, "\(game)/\(id) missing eyeTrackSplit")
+                try assertImage1200(atlas, split.eyes, "\(game)/\(id)/eyeSplit.eyes")
+                try assertImage1200(atlas, split.rest, "\(game)/\(id)/eyeSplit.rest")
+
+                let rect = atlas.petDrawRect(for: sp)
+                XCTAssertTrue(rect.origin.x.isFinite && rect.origin.y.isFinite)
+                XCTAssertGreaterThan(rect.width, 0)
+                XCTAssertGreaterThan(rect.height, 0)
+            }
+        }
+    }
+
+    func testBakeryPartsLoadForAllFourCustomers() throws {
+        let atlas = SpriteAtlas.bakery
+        for id in ["cust_bunny", "cust_kitty", "cust_puppy", "cust_bear"] {
+            let sp = try XCTUnwrap(atlas.sprite(id), id)
+            let parts = try XCTUnwrap(sp.bakeryParts, "\(id) missing bakeryParts")
+            try assertImage1200(atlas, parts.base, "\(id)/base")
+            for k in ["open", "blink", "happy", "star"] {
+                let path = try XCTUnwrap(parts.eyes[k], "\(id)/eyes.\(k)")
+                try assertImage1200(atlas, path, "\(id)/eyes.\(k)")
+            }
+            for k in ["smile", "open", "chew"] {
+                let path = try XCTUnwrap(parts.mouths[k], "\(id)/mouths.\(k)")
+                try assertImage1200(atlas, path, "\(id)/mouths.\(k)")
+            }
+            let rect = atlas.bakeryDrawRect(for: sp)
+            XCTAssertTrue(rect.origin.x.isFinite && rect.origin.y.isFinite)
+            XCTAssertGreaterThan(rect.width, 0)
+            XCTAssertGreaterThan(rect.height, 0)
+        }
+    }
+
+    func testFaceAndPoseExpressionMappings() throws {
+        XCTAssertEqual(VetPatientPainter.spriteExpressionKey(for: .calm), "calm")
+        XCTAssertEqual(VetPatientPainter.spriteExpressionKey(for: .blinkSmile), "blink")
+        XCTAssertEqual(VetPatientPainter.spriteExpressionKey(for: .giggle), "happy")
+        XCTAssertEqual(VetPatientPainter.spriteExpressionKey(for: .yum), "yum")
+        XCTAssertEqual(VetPatientPainter.spriteExpressionKey(for: .wow), "sparkle")
+        XCTAssertEqual(VetPatientPainter.spriteExpressionKey(for: .sad), "sad")
+        XCTAssertEqual(VetPatientPainter.spriteExpressionKey(for: .poorly), "sad")
+        XCTAssertEqual(VetPatientPainter.spriteExpressionKey(for: .ouch), "ouch")
+        XCTAssertEqual(VetPatientPainter.spriteExpressionKey(for: .sneeze), "ouch")
+        XCTAssertEqual(VetPatientPainter.spriteExpressionKey(for: .oh), "open_mouth")
+        XCTAssertEqual(VetPatientPainter.spriteExpressionKey(for: .brushing), "open_mouth")
+
+        let kitty = try XCTUnwrap(SpriteAtlas.dressUp.sprite("pet_kitty"))
+        let unicorn = try XCTUnwrap(SpriteAtlas.dressUp.sprite("pet_unicorn"))
+
+        XCTAssertEqual(PetPainter.spriteExpressionKey(for: .still, sprite: kitty), "calm")
+        XCTAssertEqual(PetPainter.spriteExpressionKey(for: PetPose(eyes: "blink", mouth: "smile"), sprite: kitty), "blink")
+        XCTAssertEqual(PetPainter.spriteExpressionKey(for: PetPose(eyes: "happy", mouth: "grin"), sprite: kitty), "happy")
+        XCTAssertEqual(PetPainter.spriteExpressionKey(for: PetPose(eyes: "sparkle", mouth: "grin"), sprite: kitty), "sparkle")
+        XCTAssertEqual(PetPainter.spriteExpressionKey(for: PetPose(eyes: "tired", mouth: "smile"), sprite: kitty), "sad")
+        XCTAssertEqual(PetPainter.spriteExpressionKey(for: PetPose(eyes: "tired", mouth: "smile"), sprite: unicorn), "sleepy")
+        XCTAssertEqual(PetPainter.spriteExpressionKey(for: PetPose(eyes: "happy", mouth: "yum"), sprite: kitty), "yum")
+        XCTAssertEqual(PetPainter.spriteExpressionKey(for: PetPose(eyes: "open", mouth: "wide"), sprite: kitty), "open_mouth")
+        XCTAssertEqual(PetPainter.spriteExpressionKey(for: PetPose(eyes: "open", mouth: "o"), sprite: kitty), "open_mouth")
+    }
+}

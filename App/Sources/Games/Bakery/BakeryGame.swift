@@ -253,11 +253,7 @@ struct ShopView: View {
                     .position(x: 790, y: 404)
                     .transition(.scale(scale: 0.3).combined(with: .opacity))
             }
-            ZStack {
-                Sprite("cust_\(BakeryPalette.customers[customer])", box: Box.customer)
-                Sprite("eyes_\(eyes)", box: Box.customer)
-                Sprite("mouth_\(mouth)", box: Box.customer)
-            }
+            BakeryCustomerSprite(name: BakeryPalette.customers[customer], eyes: eyes, mouth: mouth)
             .frame(width: 400, height: 440)
             .offset(y: bob ? -6 : 4)
             .position(x: 470 + custX, y: 390)

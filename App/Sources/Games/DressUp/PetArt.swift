@@ -188,6 +188,18 @@ struct PetPose {
 }
 
 enum PetPainter {
+    static func spriteExpressionKey(for pose: PetPose, sprite: SpriteEntry) -> String {
+        if pose.mouth == "yum" { return "yum" }
+        if pose.mouth == "wide" || pose.mouth == "o" { return "open_mouth" }
+        if pose.eyes == "blink" { return "blink" }
+        if pose.eyes == "sparkle" { return "sparkle" }
+        if pose.eyes == "tired" {
+            return sprite.petPose?.eyes["tired"] ?? (sprite.expressions["sleepy"] != nil ? "sleepy" : "sad")
+        }
+        if pose.eyes == "happy" || pose.mouth == "grin" { return "happy" }
+        return "calm"
+    }
+
     /// Draws the pet into `ctx`, which is already in pet coordinates.
     /// `furShading` colors the fur like a dye would (the Potion Lab's potions use it), over the pet's own `dye`.
     static func draw(_ pet: PetLook, pose: PetPose = .still, furShading: GraphicsContext.Shading? = nil,
@@ -202,6 +214,12 @@ enum PetPainter {
         if pose.squash != 1 { g.scaleBy(x: 1 / sqrt(pose.squash), y: pose.squash) }
         g.translateBy(x: -feet.x, y: -feet.y)
 
+        let dyeFill = furShading ?? dyeShading(pet.dye)
+        if let sprite = SpriteAtlas.dressUp.sprite("pet_\(pet.kind)") ?? SpriteAtlas.dressUp.sprite(pet.kind) {
+            drawSprite(sprite, pet: pet, animal: a, pose: pose, dyeFill: dyeFill, under: under, over: over, in: g)
+            return
+        }
+
         let plain = PaintSet(main: a.fur, accent: a.fur, skin: a.fur, pattern: nil)
         func wear(_ slot: String) {
             guard let id = pet.wear[slot], let item = art.wear[id] else { return }
@@ -209,7 +227,6 @@ enum PetPainter {
             transform(&w, slot: slot, a, flap: pose.flap)
             ArtPainter.draw(item.shapes, pet.paints(for: item), in: w)
         }
-        let dyeFill = furShading ?? dyeShading(pet.dye)
         func fur(_ shapes: [ArtShape]) {
             guard let fill = dyeFill else { ArtPainter.draw(shapes, plain, in: g); return }
             g.drawLayer { l in
@@ -243,6 +260,103 @@ enum PetPainter {
         ArtPainter.draw(a.mouths[pose.mouth] ?? a.mouths["smile"] ?? [], plain, in: g)
         wear("glasses")
         wear("hat")
+        over?(g)
+    }
+
+    private static func drawSprite(_ sprite: SpriteEntry, pet: PetLook, animal a: PetAnimal, pose: PetPose,
+                                   dyeFill: GraphicsContext.Shading?,
+                                   under: ((GraphicsContext) -> Void)?, over: ((GraphicsContext) -> Void)?,
+                                   in g: GraphicsContext) {
+        let art = PetArt.shared
+        let atlas = SpriteAtlas.dressUp
+        let rect = atlas.petDrawRect(for: sprite, feetTarget: PetArt.feetY, side: 600)
+        let dyeSet = Set(sprite.furDyeLayers ?? ["back", "torso", "limbs", "head"])
+
+        let eyeBand = sprite.eyeTrackSplit?.eyeBounds
+        let spriteEyeCY = eyeBand.map { rect.minY + CGFloat(($0.y + $0.h * 0.5) / 1200.0) * rect.height }
+            ?? (rect.minY + CGFloat(sprite.anchors.eyeCenter.norm.y) * rect.height)
+        let spriteEyeW = eyeBand.map { CGFloat($0.w / 1200.0) * rect.width } ?? 180
+        let spriteNeckY = rect.minY + CGFloat(sprite.anchors.neck.norm.y) * rect.height
+        let spriteTorsoW = sprite.layer(role: "torso").map { CGFloat($0.bounds.w / 1200.0) * rect.width } ?? 260
+        let eyeDY = spriteEyeCY - a.eyeAnchor.y
+
+        func wearSprite(_ slot: String) {
+            guard let id = pet.wear[slot], let item = art.wear[id] else { return }
+            var w = g
+            switch slot {
+            case "hat":
+                w.translateBy(x: a.hat.x, y: a.hat.y + eyeDY)
+                if a.hatTilt != 0 { w.rotate(by: .degrees(a.hatTilt)) }
+                if a.hatScale != 1 { w.scaleBy(x: a.hatScale, y: a.hatScale) }
+                w.translateBy(x: -300, y: -134)
+            case "glasses":
+                let s = min(1.08, max(0.88, spriteEyeW / 186))
+                w.translateBy(x: 300, y: spriteEyeCY)
+                w.scaleBy(x: s, y: s)
+                w.translateBy(x: -300, y: -270)
+            case "neck":
+                w.translateBy(x: 0, y: spriteNeckY - 398)
+            case "body":
+                let sx = min(1.0, max(0.84, spriteTorsoW / 290))
+                let dy = (spriteNeckY + 72) - 453
+                w.translateBy(x: 300, y: dy)
+                w.scaleBy(x: sx, y: 1)
+                w.translateBy(x: -300, y: 0)
+            case "back":
+                let k = a.wide * (1 + 0.07 * pose.flap)
+                w.translateBy(x: 300, y: spriteNeckY + 60)
+                w.scaleBy(x: k, y: 1 - 0.02 * pose.flap)
+                w.translateBy(x: -300, y: -430)
+            default:
+                break
+            }
+            ArtPainter.draw(item.shapes, pet.paints(for: item), in: w)
+        }
+
+        func drawLayer(_ role: String) {
+            guard let layer = sprite.layer(role: role), let img = atlas.image(layer.image) else { return }
+            let swiftImg = Image(uiImage: img)
+            guard dyeSet.contains(role), let fill = dyeFill else {
+                g.draw(swiftImg, in: rect)
+                return
+            }
+            g.drawLayer { l in
+                l.clipToLayer { c in c.draw(swiftImg, in: rect) }
+                l.draw(swiftImg, in: rect)
+                var c = l
+                c.blendMode = .color
+                c.fill(Path(rect), with: fill)
+                c.blendMode = .multiply
+                c.opacity = 0.35
+                c.fill(Path(rect), with: fill)
+            }
+        }
+
+        wearSprite("back")
+        drawLayer("back")
+        drawLayer("torso")
+        under?(g)
+        wearSprite("body")
+        drawLayer("limbs")
+        if let n = pet.nails { polish(n, in: g) }
+        drawLayer("head")
+        wearSprite("neck")
+        drawLayer("hair_horn")
+        if let c = pet.cheek {
+            var cg = g
+            cg.translateBy(x: 0, y: eyeDY)
+            cheekSticker(c, a, in: cg)
+        }
+        if pet.glitter { sparkleFur(time: pose.time, in: g) }
+        let exprKey = spriteExpressionKey(for: pose, sprite: sprite)
+        if exprKey == "calm", let split = sprite.eyeTrackSplit {
+            atlas.draw(split.rest, in: rect, ctx: g)
+            atlas.draw(split.eyes, in: rect.offsetBy(dx: pose.look.width, dy: pose.look.height), ctx: g)
+        } else if let expr = sprite.expressions[exprKey] ?? sprite.expressions["calm"] {
+            atlas.draw(expr.image, in: rect, ctx: g)
+        }
+        wearSprite("glasses")
+        wearSprite("hat")
         over?(g)
     }
 
