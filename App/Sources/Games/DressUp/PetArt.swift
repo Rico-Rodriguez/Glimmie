@@ -188,6 +188,17 @@ struct PetPose {
 }
 
 enum PetPainter {
+    static func rig(for kind: String) -> (SpriteAtlas, SpriteEntry)? {
+        let atlas = SpriteAtlas.dressUp
+        if let sprite = atlas.sprite("pet_\(kind)") ?? atlas.sprite(kind) {
+            return (atlas, sprite)
+        }
+        if kind == "fox", let sprite = SpriteAtlas.petVet.sprite(kind) {
+            return (SpriteAtlas.petVet, sprite)
+        }
+        return nil
+    }
+
     static func spriteExpressionKey(for pose: PetPose, sprite: SpriteEntry) -> String {
         if pose.mouth == "yum" { return "yum" }
         if pose.mouth == "wide" || pose.mouth == "o" { return "open_mouth" }
@@ -215,8 +226,8 @@ enum PetPainter {
         g.translateBy(x: -feet.x, y: -feet.y)
 
         let dyeFill = furShading ?? dyeShading(pet.dye)
-        if let sprite = SpriteAtlas.dressUp.sprite("pet_\(pet.kind)") ?? SpriteAtlas.dressUp.sprite(pet.kind) {
-            drawSprite(sprite, pet: pet, animal: a, pose: pose, dyeFill: dyeFill, under: under, over: over, in: g)
+        if let (atlas, sprite) = rig(for: pet.kind) {
+            drawSprite(sprite, from: atlas, pet: pet, animal: a, pose: pose, dyeFill: dyeFill, under: under, over: over, in: g)
             return
         }
 
@@ -263,12 +274,11 @@ enum PetPainter {
         over?(g)
     }
 
-    private static func drawSprite(_ sprite: SpriteEntry, pet: PetLook, animal a: PetAnimal, pose: PetPose,
+    private static func drawSprite(_ sprite: SpriteEntry, from atlas: SpriteAtlas, pet: PetLook, animal a: PetAnimal, pose: PetPose,
                                    dyeFill: GraphicsContext.Shading?,
                                    under: ((GraphicsContext) -> Void)?, over: ((GraphicsContext) -> Void)?,
                                    in g: GraphicsContext) {
         let art = PetArt.shared
-        let atlas = SpriteAtlas.dressUp
         let rect = atlas.petDrawRect(for: sprite, feetTarget: PetArt.feetY, side: 600)
         let dyeSet = Set(sprite.furDyeLayers ?? ["back", "torso", "limbs", "head"])
 

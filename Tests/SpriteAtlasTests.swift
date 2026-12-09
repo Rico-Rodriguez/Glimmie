@@ -114,4 +114,20 @@ final class SpriteAtlasTests: XCTestCase {
         let happyPNG = try XCTUnwrap(happy.uiImage?.pngData())
         XCTAssertNotEqual(calmPNG, happyPNG)
     }
+
+    @MainActor
+    func testDressUpFoxRendersTheSharedRigWithFurDye() throws {
+        let (atlas, fox) = try XCTUnwrap(PetPainter.rig(for: "fox"))
+        XCTAssertTrue(atlas === SpriteAtlas.petVet)
+        XCTAssertEqual(fox.id, "fox")
+
+        let original = PetLook(kind: "fox")
+        var dyed = original
+        dyed.dye = 5
+        let plain = ImageRenderer(content: PetThumb(pet: original).frame(width: 240, height: 264))
+        let colored = ImageRenderer(content: PetThumb(pet: dyed).frame(width: 240, height: 264))
+        let plainPNG = try XCTUnwrap(plain.uiImage?.pngData())
+        let coloredPNG = try XCTUnwrap(colored.uiImage?.pngData())
+        XCTAssertNotEqual(plainPNG, coloredPNG)
+    }
 }
