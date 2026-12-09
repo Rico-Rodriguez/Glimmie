@@ -1,4 +1,5 @@
 import XCTest
+import SwiftUI
 @testable import Glimmie
 
 final class SpriteAtlasTests: XCTestCase {
@@ -98,5 +99,19 @@ final class SpriteAtlasTests: XCTestCase {
         XCTAssertEqual(PetPainter.spriteExpressionKey(for: PetPose(eyes: "happy", mouth: "yum"), sprite: kitty), "yum")
         XCTAssertEqual(PetPainter.spriteExpressionKey(for: PetPose(eyes: "open", mouth: "wide"), sprite: kitty), "open_mouth")
         XCTAssertEqual(PetPainter.spriteExpressionKey(for: PetPose(eyes: "open", mouth: "o"), sprite: kitty), "open_mouth")
+    }
+
+    @MainActor
+    func testPetVetUnicornRendersTheSharedRigWithDifferentExpressions() throws {
+        let (atlas, unicorn) = try XCTUnwrap(VetPatientPainter.rig(for: "unicorn"))
+        XCTAssertTrue(atlas === SpriteAtlas.dressUp)
+        XCTAssertEqual(unicorn.id, "pet_unicorn")
+        XCTAssertNil(VetPatientPainter.rig(for: "duckling"))
+
+        let calm = ImageRenderer(content: VetPatientPicture(animal: "unicorn").frame(width: 240, height: 264))
+        let happy = ImageRenderer(content: VetPatientPicture(animal: "unicorn", face: .giggle).frame(width: 240, height: 264))
+        let calmPNG = try XCTUnwrap(calm.uiImage?.pngData())
+        let happyPNG = try XCTUnwrap(happy.uiImage?.pngData())
+        XCTAssertNotEqual(calmPNG, happyPNG)
     }
 }

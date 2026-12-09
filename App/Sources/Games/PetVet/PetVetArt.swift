@@ -308,8 +308,8 @@ enum VetPatientPainter {
 
     static func draw(_ animal: VetAnimal, face: VetFace, look: CGVector = .zero, in ctx: GraphicsContext,
                      overlay: ((GraphicsContext) -> Void)? = nil, top: ((GraphicsContext) -> Void)? = nil) {
-        if let sprite = SpriteAtlas.petVet.sprite(animal.id) {
-            drawSprite(sprite, face: face, look: look, in: ctx, overlay: overlay, top: top)
+        if let (atlas, sprite) = rig(for: animal.id) {
+            drawSprite(sprite, from: atlas, face: face, look: look, in: ctx, overlay: overlay, top: top)
             return
         }
         VetDraw.shapes(animal.back, in: ctx)
@@ -327,15 +327,23 @@ enum VetPatientPainter {
         top?(ctx)
     }
 
-    private static func drawSprite(_ sprite: SpriteEntry, face: VetFace, look: CGVector, in ctx: GraphicsContext,
+    static func rig(for animalID: String) -> (SpriteAtlas, SpriteEntry)? {
+        if animalID == "unicorn", let sprite = SpriteAtlas.dressUp.sprite("pet_unicorn") {
+            return (SpriteAtlas.dressUp, sprite)
+        }
+        guard let sprite = SpriteAtlas.petVet.sprite(animalID) else { return nil }
+        return (SpriteAtlas.petVet, sprite)
+    }
+
+    private static func drawSprite(_ sprite: SpriteEntry, from atlas: SpriteAtlas, face: VetFace, look: CGVector, in ctx: GraphicsContext,
                                    overlay: ((GraphicsContext) -> Void)?, top: ((GraphicsContext) -> Void)?) {
-        let atlas = SpriteAtlas.petVet
         let rect = atlas.petDrawRect(for: sprite, feetTarget: 634, side: 600)
         for layer in sprite.sortedLayers where layer.role != "face" {
             atlas.draw(layer.image, in: rect, ctx: ctx)
         }
         overlay?(ctx)
-        let exprKey = spriteExpressionKey(for: face)
+        let key = spriteExpressionKey(for: face)
+        let exprKey = key == "sad" && sprite.expressions[key] == nil ? "sleepy" : key
         if exprKey == "calm", let split = sprite.eyeTrackSplit {
             atlas.draw(split.rest, in: rect, ctx: ctx)
             atlas.draw(split.eyes, in: rect.offsetBy(dx: look.dx, dy: look.dy), ctx: ctx)
