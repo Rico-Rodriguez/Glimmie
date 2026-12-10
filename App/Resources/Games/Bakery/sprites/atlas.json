@@ -1078,6 +1078,968 @@
           }
         }
       }
+    },
+    {
+      "id": "cust_panda",
+      "image": "cust_panda.png",
+      "sourceCharacter": "cust_panda",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "cust_panda_torso",
+          "role": "torso",
+          "image": "layers/cust_panda/layer_0_torso.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 232,
+            "y": 708,
+            "w": 740,
+            "h": 394
+          }
+        },
+        {
+          "id": "cust_panda_head",
+          "role": "head",
+          "image": "layers/cust_panda/layer_1_head.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 285,
+            "y": 201,
+            "w": 629,
+            "h": 651
+          }
+        },
+        {
+          "id": "cust_panda_front_detail",
+          "role": "front_detail",
+          "image": "layers/cust_panda/layer_2_front_detail.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 285,
+            "y": 201,
+            "w": 629,
+            "h": 575
+          }
+        },
+        {
+          "id": "cust_panda_face",
+          "role": "face",
+          "image": "layers/cust_panda/face_idle.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 357,
+            "y": 475,
+            "w": 490,
+            "h": 169
+          }
+        }
+      ],
+      "expressions": {
+        "idle": {
+          "image": "layers/cust_panda/face_idle.png",
+          "eyes": "open",
+          "mouth": "smile"
+        },
+        "blink": {
+          "image": "layers/cust_panda/face_blink.png",
+          "eyes": "blink",
+          "mouth": "smile"
+        },
+        "happy_open": {
+          "image": "layers/cust_panda/face_happy_open.png",
+          "eyes": "happy",
+          "mouth": "open"
+        },
+        "chew": {
+          "image": "layers/cust_panda/face_chew.png",
+          "eyes": "happy",
+          "mouth": "chew"
+        },
+        "star": {
+          "image": "layers/cust_panda/face_star.png",
+          "eyes": "star",
+          "mouth": "open"
+        }
+      },
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4496
+          },
+          "art": {
+            "x": 199.8,
+            "y": 197.8
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4465
+          },
+          "art": {
+            "x": 199.8,
+            "y": 196.5
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4916
+          },
+          "art": {
+            "x": 199.8,
+            "y": 216.3
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.6883
+          },
+          "art": {
+            "x": 199.8,
+            "y": 302.9
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.2434
+          },
+          "art": {
+            "x": 199.8,
+            "y": 107.1
+          }
+        },
+        "feetY": 404.1
+      },
+      "rig": {
+        "root": "root",
+        "lookRange": {
+          "x": 0,
+          "y": 0
+        },
+        "bones": {
+          "root": {
+            "parent": null,
+            "layer": null,
+            "pivot": {
+              "norm": {
+                "x": 0.4996,
+                "y": 0.9183
+              },
+              "art": {
+                "x": 199.8,
+                "y": 404.1
+              }
+            }
+          },
+          "torso": {
+            "parent": "root",
+            "layer": "torso",
+            "pivot": {
+              "norm": {
+                "x": 0.5017,
+                "y": 0.8691
+              },
+              "art": {
+                "x": 200.7,
+                "y": 382.4
+              }
+            }
+          },
+          "head": {
+            "parent": "torso",
+            "layer": "head",
+            "pivot": {
+              "norm": {
+                "x": 0.4996,
+                "y": 0.6883
+              },
+              "art": {
+                "x": 199.8,
+                "y": 302.9
+              }
+            }
+          },
+          "face": {
+            "parent": "head",
+            "layer": "face",
+            "pivot": {
+              "norm": {
+                "x": 0.4996,
+                "y": 0.4496
+              },
+              "art": {
+                "x": 199.8,
+                "y": 197.8
+              }
+            }
+          },
+          "eyes": {
+            "parent": "face",
+            "layer": null,
+            "pivot": {
+              "norm": {
+                "x": 0.4996,
+                "y": 0.4465
+              },
+              "art": {
+                "x": 199.8,
+                "y": 196.5
+              }
+            }
+          }
+        }
+      },
+      "bakeryStates": {
+        "open+smile": "idle",
+        "blink+smile": "blink",
+        "happy+open": "happy_open",
+        "happy+chew": "chew",
+        "star+open": "star"
+      },
+      "bakeryParts": {
+        "base": "layers/cust_panda/base.png",
+        "eyes": {
+          "open": "layers/cust_panda/eyes_open.png",
+          "blink": "layers/cust_panda/eyes_blink.png",
+          "happy": "layers/cust_panda/eyes_happy.png",
+          "star": "layers/cust_panda/eyes_star.png"
+        },
+        "mouths": {
+          "smile": "layers/cust_panda/mouth_smile.png",
+          "open": "layers/cust_panda/mouth_open.png",
+          "chew": "layers/cust_panda/mouth_chew.png"
+        }
+      }
+    },
+    {
+      "id": "cust_fox",
+      "image": "cust_fox.png",
+      "sourceCharacter": "cust_fox",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "cust_fox_back",
+          "role": "back",
+          "image": "layers/cust_fox/layer_0_back.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 232,
+            "y": 706,
+            "w": 740,
+            "h": 396
+          }
+        },
+        {
+          "id": "cust_fox_torso",
+          "role": "torso",
+          "image": "layers/cust_fox/layer_1_torso.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 275,
+            "y": 132,
+            "w": 649,
+            "h": 816
+          }
+        },
+        {
+          "id": "cust_fox_head",
+          "role": "head",
+          "image": "layers/cust_fox/layer_2_head.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 323,
+            "y": 164,
+            "w": 552,
+            "h": 449
+          }
+        },
+        {
+          "id": "cust_fox_face",
+          "role": "face",
+          "image": "layers/cust_fox/face_idle.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 454,
+            "y": 413,
+            "w": 291,
+            "h": 233
+          }
+        }
+      ],
+      "expressions": {
+        "idle": {
+          "image": "layers/cust_fox/face_idle.png",
+          "eyes": "open",
+          "mouth": "smile"
+        },
+        "blink": {
+          "image": "layers/cust_fox/face_blink.png",
+          "eyes": "blink",
+          "mouth": "smile"
+        },
+        "happy_open": {
+          "image": "layers/cust_fox/face_happy_open.png",
+          "eyes": "happy",
+          "mouth": "open"
+        },
+        "chew": {
+          "image": "layers/cust_fox/face_chew.png",
+          "eyes": "happy",
+          "mouth": "chew"
+        },
+        "star": {
+          "image": "layers/cust_fox/face_star.png",
+          "eyes": "star",
+          "mouth": "open"
+        }
+      },
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4992,
+            "y": 0.3312
+          },
+          "art": {
+            "x": 199.7,
+            "y": 145.7
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4992,
+            "y": 0.4141
+          },
+          "art": {
+            "x": 199.7,
+            "y": 182.2
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4992,
+            "y": 0.4762
+          },
+          "art": {
+            "x": 199.7,
+            "y": 209.5
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4992,
+            "y": 0.4959
+          },
+          "art": {
+            "x": 199.7,
+            "y": 218.2
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4992,
+            "y": 0.1891
+          },
+          "art": {
+            "x": 199.7,
+            "y": 83.2
+          }
+        },
+        "feetY": 404.1
+      },
+      "rig": {
+        "root": "root",
+        "lookRange": {
+          "x": 0,
+          "y": 0
+        },
+        "bones": {
+          "root": {
+            "parent": null,
+            "layer": null,
+            "pivot": {
+              "norm": {
+                "x": 0.4992,
+                "y": 0.9183
+              },
+              "art": {
+                "x": 199.7,
+                "y": 404.1
+              }
+            }
+          },
+          "torso": {
+            "parent": "root",
+            "layer": "torso",
+            "pivot": {
+              "norm": {
+                "x": 0.4996,
+                "y": 0.688
+              },
+              "art": {
+                "x": 199.8,
+                "y": 302.7
+              }
+            }
+          },
+          "back": {
+            "parent": "torso",
+            "layer": "back",
+            "pivot": {
+              "norm": {
+                "x": 0.5017,
+                "y": 0.8028
+              },
+              "art": {
+                "x": 200.7,
+                "y": 353.2
+              }
+            }
+          },
+          "head": {
+            "parent": "torso",
+            "layer": "head",
+            "pivot": {
+              "norm": {
+                "x": 0.4992,
+                "y": 0.4959
+              },
+              "art": {
+                "x": 199.7,
+                "y": 218.2
+              }
+            }
+          },
+          "face": {
+            "parent": "head",
+            "layer": "face",
+            "pivot": {
+              "norm": {
+                "x": 0.4992,
+                "y": 0.3312
+              },
+              "art": {
+                "x": 199.7,
+                "y": 145.7
+              }
+            }
+          },
+          "eyes": {
+            "parent": "face",
+            "layer": null,
+            "pivot": {
+              "norm": {
+                "x": 0.4992,
+                "y": 0.4141
+              },
+              "art": {
+                "x": 199.7,
+                "y": 182.2
+              }
+            }
+          }
+        }
+      },
+      "bakeryStates": {
+        "open+smile": "idle",
+        "blink+smile": "blink",
+        "happy+open": "happy_open",
+        "happy+chew": "chew",
+        "star+open": "star"
+      },
+      "bakeryParts": {
+        "base": "layers/cust_fox/base.png",
+        "eyes": {
+          "open": "layers/cust_fox/eyes_open.png",
+          "blink": "layers/cust_fox/eyes_blink.png",
+          "happy": "layers/cust_fox/eyes_happy.png",
+          "star": "layers/cust_fox/eyes_star.png"
+        },
+        "mouths": {
+          "smile": "layers/cust_fox/mouth_smile.png",
+          "open": "layers/cust_fox/mouth_open.png",
+          "chew": "layers/cust_fox/mouth_chew.png"
+        }
+      }
+    },
+    {
+      "id": "cust_piggy",
+      "image": "cust_piggy.png",
+      "sourceCharacter": "cust_piggy",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "cust_piggy_torso",
+          "role": "torso",
+          "image": "layers/cust_piggy/layer_0_torso.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 475,
+            "y": 723,
+            "w": 254,
+            "h": 116
+          }
+        },
+        {
+          "id": "cust_piggy_head",
+          "role": "head",
+          "image": "layers/cust_piggy/layer_1_head.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 268,
+            "y": 217,
+            "w": 664,
+            "h": 777
+          }
+        },
+        {
+          "id": "cust_piggy_face",
+          "role": "face",
+          "image": "layers/cust_piggy/face_idle.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 298,
+            "y": 252,
+            "w": 606,
+            "h": 408
+          }
+        },
+        {
+          "id": "cust_piggy_front_detail",
+          "role": "front_detail",
+          "image": "layers/cust_piggy/layer_3_front_detail.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 232,
+            "y": 708,
+            "w": 740,
+            "h": 394
+          }
+        }
+      ],
+      "expressions": {
+        "idle": {
+          "image": "layers/cust_piggy/face_idle.png",
+          "eyes": "open",
+          "mouth": "smile"
+        },
+        "blink": {
+          "image": "layers/cust_piggy/face_blink.png",
+          "eyes": "blink",
+          "mouth": "smile"
+        },
+        "happy_open": {
+          "image": "layers/cust_piggy/face_happy_open.png",
+          "eyes": "happy",
+          "mouth": "open"
+        },
+        "chew": {
+          "image": "layers/cust_piggy/face_chew.png",
+          "eyes": "happy",
+          "mouth": "chew"
+        },
+        "star": {
+          "image": "layers/cust_piggy/face_star.png",
+          "eyes": "star",
+          "mouth": "open"
+        }
+      },
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5175
+          },
+          "art": {
+            "x": 200.0,
+            "y": 227.7
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3324
+          },
+          "art": {
+            "x": 200.0,
+            "y": 146.3
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4412
+          },
+          "art": {
+            "x": 200.0,
+            "y": 194.1
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.8024
+          },
+          "art": {
+            "x": 200.0,
+            "y": 353.1
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.2715
+          },
+          "art": {
+            "x": 200.0,
+            "y": 119.5
+          }
+        },
+        "feetY": 404.1
+      },
+      "rig": {
+        "root": "root",
+        "lookRange": {
+          "x": 0,
+          "y": 0
+        },
+        "bones": {
+          "root": {
+            "parent": null,
+            "layer": null,
+            "pivot": {
+              "norm": {
+                "x": 0.5,
+                "y": 0.9183
+              },
+              "art": {
+                "x": 200.0,
+                "y": 404.1
+              }
+            }
+          },
+          "torso": {
+            "parent": "root",
+            "layer": "torso",
+            "pivot": {
+              "norm": {
+                "x": 0.5017,
+                "y": 0.6847
+              },
+              "art": {
+                "x": 200.7,
+                "y": 301.3
+              }
+            }
+          },
+          "head": {
+            "parent": "torso",
+            "layer": "head",
+            "pivot": {
+              "norm": {
+                "x": 0.5,
+                "y": 0.8024
+              },
+              "art": {
+                "x": 200.0,
+                "y": 353.1
+              }
+            }
+          },
+          "face": {
+            "parent": "head",
+            "layer": "face",
+            "pivot": {
+              "norm": {
+                "x": 0.5,
+                "y": 0.5175
+              },
+              "art": {
+                "x": 200.0,
+                "y": 227.7
+              }
+            }
+          },
+          "eyes": {
+            "parent": "face",
+            "layer": null,
+            "pivot": {
+              "norm": {
+                "x": 0.5,
+                "y": 0.3324
+              },
+              "art": {
+                "x": 200.0,
+                "y": 146.3
+              }
+            }
+          }
+        }
+      },
+      "bakeryStates": {
+        "open+smile": "idle",
+        "blink+smile": "blink",
+        "happy+open": "happy_open",
+        "happy+chew": "chew",
+        "star+open": "star"
+      },
+      "bakeryParts": {
+        "base": "layers/cust_piggy/base.png",
+        "eyes": {
+          "open": "layers/cust_piggy/eyes_open.png",
+          "blink": "layers/cust_piggy/eyes_blink.png",
+          "happy": "layers/cust_piggy/eyes_happy.png",
+          "star": "layers/cust_piggy/eyes_star.png"
+        },
+        "mouths": {
+          "smile": "layers/cust_piggy/mouth_smile.png",
+          "open": "layers/cust_piggy/mouth_open.png",
+          "chew": "layers/cust_piggy/mouth_chew.png"
+        }
+      }
+    },
+    {
+      "id": "cust_frog",
+      "image": "cust_frog.png",
+      "sourceCharacter": "cust_frog",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "cust_frog_torso",
+          "role": "torso",
+          "image": "layers/cust_frog/layer_0_torso.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 471,
+            "y": 717,
+            "w": 263,
+            "h": 125
+          }
+        },
+        {
+          "id": "cust_frog_head",
+          "role": "head",
+          "image": "layers/cust_frog/layer_1_head.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 289,
+            "y": 226,
+            "w": 622,
+            "h": 756
+          }
+        },
+        {
+          "id": "cust_frog_front_detail",
+          "role": "front_detail",
+          "image": "layers/cust_frog/layer_2_front_detail.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 232,
+            "y": 706,
+            "w": 740,
+            "h": 396
+          }
+        },
+        {
+          "id": "cust_frog_face",
+          "role": "face",
+          "image": "layers/cust_frog/face_idle.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 319,
+            "y": 275,
+            "w": 559,
+            "h": 242
+          }
+        }
+      ],
+      "expressions": {
+        "idle": {
+          "image": "layers/cust_frog/face_idle.png",
+          "eyes": "open",
+          "mouth": "smile"
+        },
+        "blink": {
+          "image": "layers/cust_frog/face_blink.png",
+          "eyes": "blink",
+          "mouth": "smile"
+        },
+        "happy_open": {
+          "image": "layers/cust_frog/face_happy_open.png",
+          "eyes": "happy",
+          "mouth": "open"
+        },
+        "chew": {
+          "image": "layers/cust_frog/face_chew.png",
+          "eyes": "happy",
+          "mouth": "chew"
+        },
+        "star": {
+          "image": "layers/cust_frog/face_star.png",
+          "eyes": "star",
+          "mouth": "open"
+        }
+      },
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5159
+          },
+          "art": {
+            "x": 200.0,
+            "y": 227.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3018
+          },
+          "art": {
+            "x": 200.0,
+            "y": 132.8
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3663
+          },
+          "art": {
+            "x": 200.0,
+            "y": 161.2
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.7931
+          },
+          "art": {
+            "x": 200.0,
+            "y": 349.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.2765
+          },
+          "art": {
+            "x": 200.0,
+            "y": 121.7
+          }
+        },
+        "feetY": 404.1
+      },
+      "rig": {
+        "root": "root",
+        "lookRange": {
+          "x": 0,
+          "y": 0
+        },
+        "bones": {
+          "root": {
+            "parent": null,
+            "layer": null,
+            "pivot": {
+              "norm": {
+                "x": 0.5,
+                "y": 0.9183
+              },
+              "art": {
+                "x": 200.0,
+                "y": 404.1
+              }
+            }
+          },
+          "torso": {
+            "parent": "root",
+            "layer": "torso",
+            "pivot": {
+              "norm": {
+                "x": 0.5021,
+                "y": 0.686
+              },
+              "art": {
+                "x": 200.8,
+                "y": 301.8
+              }
+            }
+          },
+          "head": {
+            "parent": "torso",
+            "layer": "head",
+            "pivot": {
+              "norm": {
+                "x": 0.5,
+                "y": 0.7931
+              },
+              "art": {
+                "x": 200.0,
+                "y": 349.0
+              }
+            }
+          },
+          "face": {
+            "parent": "head",
+            "layer": "face",
+            "pivot": {
+              "norm": {
+                "x": 0.5,
+                "y": 0.5159
+              },
+              "art": {
+                "x": 200.0,
+                "y": 227.0
+              }
+            }
+          },
+          "eyes": {
+            "parent": "face",
+            "layer": null,
+            "pivot": {
+              "norm": {
+                "x": 0.5,
+                "y": 0.3018
+              },
+              "art": {
+                "x": 200.0,
+                "y": 132.8
+              }
+            }
+          }
+        }
+      },
+      "bakeryStates": {
+        "open+smile": "idle",
+        "blink+smile": "blink",
+        "happy+open": "happy_open",
+        "happy+chew": "chew",
+        "star+open": "star"
+      },
+      "bakeryParts": {
+        "base": "layers/cust_frog/base.png",
+        "eyes": {
+          "open": "layers/cust_frog/eyes_open.png",
+          "blink": "layers/cust_frog/eyes_blink.png",
+          "happy": "layers/cust_frog/eyes_happy.png",
+          "star": "layers/cust_frog/eyes_star.png"
+        },
+        "mouths": {
+          "smile": "layers/cust_frog/mouth_smile.png",
+          "open": "layers/cust_frog/mouth_open.png",
+          "chew": "layers/cust_frog/mouth_chew.png"
+        }
+      }
     }
   ]
 }

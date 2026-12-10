@@ -12,7 +12,7 @@ final class SpriteAtlasTests: XCTestCase {
 
     func testAllThreeAtlasesLoadAndDecode() {
         XCTAssertEqual(Set(SpriteAtlas.petVet.spritesByID.keys), ["puppy", "kitty", "bunny", "fox"])
-        XCTAssertEqual(Set(SpriteAtlas.bakery.spritesByID.keys), ["cust_bunny", "cust_kitty", "cust_puppy", "cust_bear"])
+        XCTAssertEqual(Set(SpriteAtlas.bakery.spritesByID.keys), Set(BakeryPalette.customers.map { "cust_\($0)" }))
         XCTAssertEqual(Set(SpriteAtlas.dressUp.spritesByID.keys), ["pet_kitty", "pet_puppy", "pet_bunny", "pet_unicorn"])
     }
 
@@ -53,9 +53,10 @@ final class SpriteAtlasTests: XCTestCase {
         }
     }
 
-    func testBakeryPartsLoadForAllFourCustomers() throws {
+    func testBakeryPartsLoadForEveryCustomer() throws {
         let atlas = SpriteAtlas.bakery
-        for id in ["cust_bunny", "cust_kitty", "cust_puppy", "cust_bear"] {
+        for name in BakeryPalette.customers {
+            let id = "cust_\(name)"
             let sp = try XCTUnwrap(atlas.sprite(id), id)
             let parts = try XCTUnwrap(sp.bakeryParts, "\(id) missing bakeryParts")
             try assertImage1200(atlas, parts.base, "\(id)/base")
@@ -71,6 +72,21 @@ final class SpriteAtlasTests: XCTestCase {
             XCTAssertTrue(rect.origin.x.isFinite && rect.origin.y.isFinite)
             XCTAssertGreaterThan(rect.width, 0)
             XCTAssertGreaterThan(rect.height, 0)
+        }
+    }
+
+    @MainActor
+    func testSharedCustomerRendererAnimatesTheNewCustomers() throws {
+        for name in ["panda", "fox", "piggy", "frog"] {
+            let idle = ImageRenderer(content: BakeryCustomerSprite(name: name).frame(width: 200, height: 220))
+            let chewing = ImageRenderer(content: BakeryCustomerSprite(
+                name: name, eyes: "happy", mouth: "chew"
+            ).frame(width: 200, height: 220))
+            XCTAssertNotEqual(
+                try XCTUnwrap(idle.uiImage?.pngData()),
+                try XCTUnwrap(chewing.uiImage?.pngData()),
+                name
+            )
         }
     }
 
