@@ -1,4 +1,5 @@
 import Foundation
+import ImageIO
 import SwiftUI
 import UIKit
 
@@ -121,6 +122,7 @@ final class SpriteAtlas {
     static let dressUp = SpriteAtlas(game: "DressUp")
     static let potionLab = SpriteAtlas(game: "PotionLab")
     static let spa = SpriteAtlas(game: "Spa")
+    static let tidy = SpriteAtlas(game: "Tidy")
 
     let rootURL: URL?
     let artBox: CGSize
@@ -157,14 +159,26 @@ final class SpriteAtlas {
         spritesByID[id]
     }
 
-    func image(_ relativePath: String) -> UIImage? {
-        let key = relativePath as NSString
+    func image(_ relativePath: String, maxPixelSize: Int? = nil) -> UIImage? {
+        let key = (maxPixelSize.map { "\(relativePath)@\($0)" } ?? relativePath) as NSString
         if let cached = cache.object(forKey: key) {
             return cached
         }
         guard let root = rootURL else { return nil }
-        let path = root.appendingPathComponent(relativePath).path
-        guard let img = UIImage(contentsOfFile: path) else { return nil }
+        let url = root.appendingPathComponent(relativePath)
+        let decoded: UIImage?
+        if let maxPixelSize {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
+            ]
+            decoded = CGImageSourceCreateWithURL(url as CFURL, nil)
+                .flatMap { CGImageSourceCreateThumbnailAtIndex($0, 0, options as CFDictionary) }
+                .map { UIImage(cgImage: $0) }
+        } else {
+            decoded = UIImage(contentsOfFile: url.path)
+        }
+        guard let img = decoded else { return nil }
         let cost = img.cgImage.map { $0.bytesPerRow * $0.height } ?? (1200 * 1200 * 4)
         cache.setObject(img, forKey: key, cost: cost)
         return img

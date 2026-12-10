@@ -706,6 +706,9 @@ enum TidyArt {
     }
 
     static func teddy(_ ctx: GraphicsContext, _ r: CGRect, _ c0: TRGB) {
+        let bow = TidyPalette.c(ci0(c0))
+        let bounds = CGRect(x: -40, y: -49, width: 80, height: 96)
+        if TidyCharacterArt.draw("teddy", fitting: bounds, in: ctx, tints: ["bow": bow.color]) { return }
         let c = TidyPalette.c(8)
         let light = c.light
         func blob(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ col: TRGB, _ line: CGFloat = 2.4) {
@@ -728,7 +731,6 @@ enum TidyArt {
         TPaint.dot(ctx, -20, -10, 4, TidyPalette.c(7).color(0.5))
         TPaint.dot(ctx, 20, -10, 4, TidyPalette.c(7).color(0.5))
         // A bow in the item's color.
-        let bow = TidyPalette.c(ci0(c0))
         let lb = TPaint.poly([TPaint.pt(0, 4), TPaint.pt(-14, -4), TPaint.pt(-14, 12)])
         let rb = TPaint.poly([TPaint.pt(0, 4), TPaint.pt(14, -4), TPaint.pt(14, 12)])
         TPaint.body(ctx, lb, bow, lb.boundingRect, line: 1.6)
@@ -803,6 +805,10 @@ enum TidyArt {
     }
 
     static func duck(_ ctx: GraphicsContext, _ r: CGRect, _ c: TRGB) {
+        let yellow = TidyPalette.c(2)
+        let bounds = CGRect(x: -37, y: -31, width: 76, height: 61)
+        if c.r == yellow.r && c.g == yellow.g && c.b == yellow.b,
+           TidyCharacterArt.draw("duck", fitting: bounds, in: ctx, atlas: .spa) { return }
         var body = Path()
         body.move(to: TPaint.pt(-32, 2))
         body.addQuadCurve(to: TPaint.pt(-18, 28), control: TPaint.pt(-34, 26))
@@ -980,6 +986,8 @@ enum TidyArt {
     }
 
     static func star(_ ctx: GraphicsContext, _ r: CGRect, _ c: TRGB) {
+        let bounds = CGRect(x: r.minX + 1, y: r.minY, width: r.width - 2, height: r.height - 5)
+        if TidyCharacterArt.draw("star", fitting: bounds, in: ctx, tints: ["body": c.color]) { return }
         let p = TidyStar5(inner: 0.52).path(in: r)
         TPaint.ball(ctx, p, c, r, line: 2.6)
         TPaint.dot(ctx, -9, 0, 3.4, TRGB.ink.color)

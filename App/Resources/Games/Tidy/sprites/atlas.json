@@ -1,0 +1,1409 @@
+{
+  "schema": "glimmie.sprite-atlas.v1",
+  "game": "tidy",
+  "designHeight": 834,
+  "artBox": {
+    "w": 600,
+    "h": 660
+  },
+  "canvas": {
+    "w": 1200,
+    "h": 1200
+  },
+  "generator": {
+    "model": "gemini-nano-banana-3",
+    "pipeline": "flow-image-extract-v2",
+    "background": "transparent",
+    "mimeType": "image/png"
+  },
+  "sprites": [
+    {
+      "id": "hanbok-bear",
+      "image": "hanbok-bear.png",
+      "sourceCharacter": "tidy-hanbok-bear",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "hanbok-bear_left-arm",
+          "role": "left-arm",
+          "image": "layers/hanbok-bear/layer_0_left-arm.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 274,
+            "y": 541,
+            "w": 187,
+            "h": 250
+          }
+        },
+        {
+          "id": "hanbok-bear_right-arm",
+          "role": "right-arm",
+          "image": "layers/hanbok-bear/layer_1_right-arm.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 740,
+            "y": 540,
+            "w": 186,
+            "h": 245
+          }
+        },
+        {
+          "id": "hanbok-bear_body-and-head",
+          "role": "body-and-head",
+          "image": "layers/hanbok-bear/layer_2_body-and-head.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 347,
+            "y": 161,
+            "w": 505,
+            "h": 921
+          }
+        },
+        {
+          "id": "hanbok-bear_skirt",
+          "role": "skirt",
+          "image": "layers/hanbok-bear/layer_3_skirt.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 330,
+            "y": 674,
+            "w": 540,
+            "h": 349
+          }
+        },
+        {
+          "id": "hanbok-bear_jacket",
+          "role": "jacket",
+          "image": "layers/hanbok-bear/layer_4_jacket.png",
+          "zIndex": 4,
+          "bounds": {
+            "x": 428,
+            "y": 523,
+            "w": 345,
+            "h": 361
+          }
+        },
+        {
+          "id": "hanbok-bear_face",
+          "role": "face",
+          "image": "layers/hanbok-bear/layer_5_face.png",
+          "zIndex": 5,
+          "bounds": {
+            "x": 452,
+            "y": 326,
+            "w": 301,
+            "h": 178
+          }
+        },
+        {
+          "id": "hanbok-bear_bow",
+          "role": "bow",
+          "image": "layers/hanbok-bear/layer_6_bow.png",
+          "zIndex": 6,
+          "bounds": {
+            "x": 407,
+            "y": 167,
+            "w": 153,
+            "h": 137
+          }
+        }
+      ],
+      "expressions": {
+        "happy": {
+          "image": "layers/hanbok-bear/face_happy.png"
+        }
+      },
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3414
+          },
+          "art": {
+            "x": 300.0,
+            "y": 225.3
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3184
+          },
+          "art": {
+            "x": 300.0,
+            "y": 210.1
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3798
+          },
+          "art": {
+            "x": 300.0,
+            "y": 250.7
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5026
+          },
+          "art": {
+            "x": 300.0,
+            "y": 331.7
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.1879
+          },
+          "art": {
+            "x": 300.0,
+            "y": 124.0
+          }
+        },
+        "feetY": 595.1
+      }
+    },
+    {
+      "id": "teddy",
+      "image": "teddy.png",
+      "sourceCharacter": "tidy-teddy",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "teddy_body",
+          "role": "body",
+          "image": "layers/teddy/layer_0_body.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 283,
+            "y": 206,
+            "w": 633,
+            "h": 821
+          }
+        },
+        {
+          "id": "teddy_patches",
+          "role": "patches",
+          "image": "layers/teddy/layer_1_patches.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 307,
+            "y": 257,
+            "w": 587,
+            "h": 749
+          }
+        },
+        {
+          "id": "teddy_face-and-seams",
+          "role": "face-and-seams",
+          "image": "layers/teddy/layer_2_face-and-seams.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 386,
+            "y": 247,
+            "w": 429,
+            "h": 660
+          }
+        },
+        {
+          "id": "teddy_bow",
+          "role": "bow",
+          "image": "layers/teddy/layer_3_bow.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 459,
+            "y": 555,
+            "w": 282,
+            "h": 175
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.3564
+          },
+          "art": {
+            "x": 299.8,
+            "y": 235.2
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.3359
+          },
+          "art": {
+            "x": 299.8,
+            "y": 221.7
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.3906
+          },
+          "art": {
+            "x": 299.8,
+            "y": 257.8
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.5001
+          },
+          "art": {
+            "x": 299.8,
+            "y": 330.1
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.2196
+          },
+          "art": {
+            "x": 299.8,
+            "y": 144.9
+          }
+        },
+        "feetY": 564.85
+      }
+    },
+    {
+      "id": "star",
+      "image": "star.png",
+      "sourceCharacter": "tidy-star",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "star_body",
+          "role": "body",
+          "image": "layers/star/layer_0_body.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 281,
+            "y": 302,
+            "w": 637,
+            "h": 606
+          }
+        },
+        {
+          "id": "star_blush",
+          "role": "blush",
+          "image": "layers/star/layer_1_blush.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 447,
+            "y": 621,
+            "w": 303,
+            "h": 57
+          }
+        },
+        {
+          "id": "star_face",
+          "role": "face",
+          "image": "layers/star/layer_2_face.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 494,
+            "y": 585,
+            "w": 211,
+            "h": 75
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.388
+          },
+          "art": {
+            "x": 299.8,
+            "y": 256.1
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.3729
+          },
+          "art": {
+            "x": 299.8,
+            "y": 246.1
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4133
+          },
+          "art": {
+            "x": 299.8,
+            "y": 272.8
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4941
+          },
+          "art": {
+            "x": 299.8,
+            "y": 326.1
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.287
+          },
+          "art": {
+            "x": 299.8,
+            "y": 189.4
+          }
+        },
+        "feetY": 499.4
+      }
+    },
+    {
+      "id": "hanbok-doll",
+      "image": "hanbok-doll.png",
+      "sourceCharacter": "tidy-hanbok-doll",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "hanbok-doll_skirt",
+          "role": "skirt",
+          "image": "layers/hanbok-doll/layer_0_skirt.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 308,
+            "y": 620,
+            "w": 584,
+            "h": 462
+          }
+        },
+        {
+          "id": "hanbok-doll_jacket",
+          "role": "jacket",
+          "image": "layers/hanbok-doll/layer_1_jacket.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 331,
+            "y": 468,
+            "w": 537,
+            "h": 236
+          }
+        },
+        {
+          "id": "hanbok-doll_ribbon",
+          "role": "ribbon",
+          "image": "layers/hanbok-doll/layer_2_ribbon.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 469,
+            "y": 569,
+            "w": 176,
+            "h": 274
+          }
+        },
+        {
+          "id": "hanbok-doll_skin",
+          "role": "skin",
+          "image": "layers/hanbok-doll/layer_3_skin.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 282,
+            "y": 144,
+            "w": 635,
+            "h": 575
+          }
+        },
+        {
+          "id": "hanbok-doll_hair-and-face",
+          "role": "hair-and-face",
+          "image": "layers/hanbok-doll/layer_4_hair-and-face.png",
+          "zIndex": 4,
+          "bounds": {
+            "x": 419,
+            "y": 120,
+            "w": 361,
+            "h": 360
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.3165
+          },
+          "art": {
+            "x": 299.8,
+            "y": 208.9
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.2924
+          },
+          "art": {
+            "x": 299.8,
+            "y": 193.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.3565
+          },
+          "art": {
+            "x": 299.8,
+            "y": 235.3
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4848
+          },
+          "art": {
+            "x": 299.8,
+            "y": 320.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.1561
+          },
+          "art": {
+            "x": 299.8,
+            "y": 103.0
+          }
+        },
+        "feetY": 595.1
+      }
+    },
+    {
+      "id": "piggy-bank",
+      "image": "piggy-bank.png",
+      "sourceCharacter": "tidy-piggy-bank",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "piggy-bank_body",
+          "role": "body",
+          "image": "layers/piggy-bank/layer_0_body.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 195,
+            "y": 323,
+            "w": 737,
+            "h": 574
+          }
+        },
+        {
+          "id": "piggy-bank_shading",
+          "role": "shading",
+          "image": "layers/piggy-bank/layer_1_shading.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 196,
+            "y": 324,
+            "w": 735,
+            "h": 571
+          }
+        },
+        {
+          "id": "piggy-bank_details",
+          "role": "details",
+          "image": "layers/piggy-bank/layer_2_details.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 199,
+            "y": 348,
+            "w": 807,
+            "h": 330
+          }
+        },
+        {
+          "id": "piggy-bank_contour",
+          "role": "contour",
+          "image": "layers/piggy-bank/layer_3_contour.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 194,
+            "y": 321,
+            "w": 812,
+            "h": 577
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3973
+          },
+          "art": {
+            "x": 300.0,
+            "y": 262.2
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3829
+          },
+          "art": {
+            "x": 300.0,
+            "y": 252.7
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4214
+          },
+          "art": {
+            "x": 300.0,
+            "y": 278.1
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4983
+          },
+          "art": {
+            "x": 300.0,
+            "y": 328.9
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3012
+          },
+          "art": {
+            "x": 300.0,
+            "y": 198.8
+          }
+        },
+        "feetY": 493.9
+      }
+    },
+    {
+      "id": "plush-bunny",
+      "image": "plush-bunny.png",
+      "sourceCharacter": "tidy-plush-bunny",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "plush-bunny_left-ear",
+          "role": "left-ear",
+          "image": "layers/plush-bunny/layer_0_left-ear.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 363,
+            "y": 96,
+            "w": 202,
+            "h": 347
+          }
+        },
+        {
+          "id": "plush-bunny_right-ear",
+          "role": "right-ear",
+          "image": "layers/plush-bunny/layer_1_right-ear.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 620,
+            "y": 97,
+            "w": 214,
+            "h": 345
+          }
+        },
+        {
+          "id": "plush-bunny_body",
+          "role": "body",
+          "image": "layers/plush-bunny/layer_2_body.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 317,
+            "y": 391,
+            "w": 566,
+            "h": 737
+          }
+        },
+        {
+          "id": "plush-bunny_bow",
+          "role": "bow",
+          "image": "layers/plush-bunny/layer_3_bow.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 474,
+            "y": 679,
+            "w": 251,
+            "h": 185
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3122
+          },
+          "art": {
+            "x": 300.0,
+            "y": 206.1
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.2864
+          },
+          "art": {
+            "x": 300.0,
+            "y": 189.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3552
+          },
+          "art": {
+            "x": 300.0,
+            "y": 234.4
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4928
+          },
+          "art": {
+            "x": 300.0,
+            "y": 325.2
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.1402
+          },
+          "art": {
+            "x": 300.0,
+            "y": 92.5
+          }
+        },
+        "feetY": 620.4
+      }
+    },
+    {
+      "id": "plush-cat",
+      "image": "plush-cat.png",
+      "sourceCharacter": "tidy-plush-cat",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "plush-cat_tail",
+          "role": "tail",
+          "image": "layers/plush-cat/layer_0_tail.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 825,
+            "y": 484,
+            "w": 176,
+            "h": 346
+          }
+        },
+        {
+          "id": "plush-cat_body",
+          "role": "body",
+          "image": "layers/plush-cat/layer_1_body.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 302,
+            "y": 277,
+            "w": 574,
+            "h": 692
+          }
+        },
+        {
+          "id": "plush-cat_stripes",
+          "role": "stripes",
+          "image": "layers/plush-cat/layer_2_stripes.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 311,
+            "y": 337,
+            "w": 556,
+            "h": 608
+          }
+        },
+        {
+          "id": "plush-cat_contours",
+          "role": "contours",
+          "image": "layers/plush-cat/layer_3_contours.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 302,
+            "y": 276,
+            "w": 575,
+            "h": 694
+          }
+        },
+        {
+          "id": "plush-cat_face",
+          "role": "face",
+          "image": "layers/plush-cat/layer_4_face.png",
+          "zIndex": 4,
+          "bounds": {
+            "x": 364,
+            "y": 300,
+            "w": 431,
+            "h": 358
+          }
+        }
+      ],
+      "expressions": {
+        "happy": {
+          "image": "layers/plush-cat/face_happy.png"
+        }
+      },
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5429,
+            "y": 0.3861
+          },
+          "art": {
+            "x": 325.7,
+            "y": 254.8
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5429,
+            "y": 0.3688
+          },
+          "art": {
+            "x": 325.7,
+            "y": 243.4
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5429,
+            "y": 0.4151
+          },
+          "art": {
+            "x": 325.7,
+            "y": 274.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5429,
+            "y": 0.5076
+          },
+          "art": {
+            "x": 325.7,
+            "y": 335.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5429,
+            "y": 0.2705
+          },
+          "art": {
+            "x": 325.7,
+            "y": 178.5
+          }
+        },
+        "feetY": 533.5
+      }
+    },
+    {
+      "id": "portrait",
+      "image": "portrait.png",
+      "sourceCharacter": "tidy-portrait",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "portrait_left-parent",
+          "role": "left-parent",
+          "image": "layers/portrait/layer_0_left-parent.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 121,
+            "y": 153,
+            "w": 523,
+            "h": 894
+          }
+        },
+        {
+          "id": "portrait_right-parent",
+          "role": "right-parent",
+          "image": "layers/portrait/layer_1_right-parent.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 592,
+            "y": 256,
+            "w": 490,
+            "h": 775
+          }
+        },
+        {
+          "id": "portrait_child",
+          "role": "child",
+          "image": "layers/portrait/layer_2_child.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 406,
+            "y": 568,
+            "w": 383,
+            "h": 500
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5012,
+            "y": 0.3334
+          },
+          "art": {
+            "x": 300.7,
+            "y": 220.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5012,
+            "y": 0.3105
+          },
+          "art": {
+            "x": 300.7,
+            "y": 204.9
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5012,
+            "y": 0.3715
+          },
+          "art": {
+            "x": 300.7,
+            "y": 245.2
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5012,
+            "y": 0.4935
+          },
+          "art": {
+            "x": 300.7,
+            "y": 325.7
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5012,
+            "y": 0.1809
+          },
+          "art": {
+            "x": 300.7,
+            "y": 119.4
+          }
+        },
+        "feetY": 587.4
+      }
+    },
+    {
+      "id": "bunny-slippers",
+      "image": "bunny-slippers.png",
+      "sourceCharacter": "tidy-bunny-slippers",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "bunny-slippers_sole",
+          "role": "sole",
+          "image": "layers/bunny-slippers/layer_0_sole.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 349,
+            "y": 720,
+            "w": 501,
+            "h": 194
+          }
+        },
+        {
+          "id": "bunny-slippers_fabric",
+          "role": "fabric",
+          "image": "layers/bunny-slippers/layer_1_fabric.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 342,
+            "y": 501,
+            "w": 514,
+            "h": 352
+          }
+        },
+        {
+          "id": "bunny-slippers_ears",
+          "role": "ears",
+          "image": "layers/bunny-slippers/layer_2_ears.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 396,
+            "y": 337,
+            "w": 407,
+            "h": 222
+          }
+        },
+        {
+          "id": "bunny-slippers_face",
+          "role": "face",
+          "image": "layers/bunny-slippers/layer_3_face.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 431,
+            "y": 673,
+            "w": 336,
+            "h": 90
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4992,
+            "y": 0.4107
+          },
+          "art": {
+            "x": 299.5,
+            "y": 271.1
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4992,
+            "y": 0.3962
+          },
+          "art": {
+            "x": 299.5,
+            "y": 261.5
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4992,
+            "y": 0.4347
+          },
+          "art": {
+            "x": 299.5,
+            "y": 286.9
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4992,
+            "y": 0.5116
+          },
+          "art": {
+            "x": 299.5,
+            "y": 337.7
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4992,
+            "y": 0.3145
+          },
+          "art": {
+            "x": 299.5,
+            "y": 207.6
+          }
+        },
+        "feetY": 502.7
+      }
+    },
+    {
+      "id": "succulent-pot",
+      "image": "succulent-pot.png",
+      "sourceCharacter": "tidy-succulent-pot",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "succulent-pot_pot",
+          "role": "pot",
+          "image": "layers/succulent-pot/layer_0_pot.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 346,
+            "y": 513,
+            "w": 505,
+            "h": 463
+          }
+        },
+        {
+          "id": "succulent-pot_soil",
+          "role": "soil",
+          "image": "layers/succulent-pot/layer_1_soil.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 391,
+            "y": 529,
+            "w": 417,
+            "h": 90
+          }
+        },
+        {
+          "id": "succulent-pot_outer-leaves",
+          "role": "outer-leaves",
+          "image": "layers/succulent-pot/layer_2_outer-leaves.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 333,
+            "y": 239,
+            "w": 533,
+            "h": 364
+          }
+        },
+        {
+          "id": "succulent-pot_inner-leaves",
+          "role": "inner-leaves",
+          "image": "layers/succulent-pot/layer_3_inner-leaves.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 424,
+            "y": 291,
+            "w": 364,
+            "h": 312
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.365
+          },
+          "art": {
+            "x": 299.8,
+            "y": 240.9
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.3466
+          },
+          "art": {
+            "x": 299.8,
+            "y": 228.8
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.3957
+          },
+          "art": {
+            "x": 299.8,
+            "y": 261.2
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.494
+          },
+          "art": {
+            "x": 299.8,
+            "y": 326.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.2422
+          },
+          "art": {
+            "x": 299.8,
+            "y": 159.9
+          }
+        },
+        "feetY": 536.8
+      }
+    },
+    {
+      "id": "rice-cooker",
+      "image": "rice-cooker.png",
+      "sourceCharacter": "tidy-rice-cooker",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "rice-cooker_body",
+          "role": "body",
+          "image": "layers/rice-cooker/layer_0_body.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 280,
+            "y": 422,
+            "w": 639,
+            "h": 511
+          }
+        },
+        {
+          "id": "rice-cooker_lid",
+          "role": "lid",
+          "image": "layers/rice-cooker/layer_1_lid.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 325,
+            "y": 358,
+            "w": 549,
+            "h": 183
+          }
+        },
+        {
+          "id": "rice-cooker_handle",
+          "role": "handle",
+          "image": "layers/rice-cooker/layer_2_handle.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 528,
+            "y": 301,
+            "w": 144,
+            "h": 97
+          }
+        },
+        {
+          "id": "rice-cooker_control-panel",
+          "role": "control-panel",
+          "image": "layers/rice-cooker/layer_3_control-panel.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 473,
+            "y": 662,
+            "w": 253,
+            "h": 171
+          }
+        },
+        {
+          "id": "rice-cooker_display-face",
+          "role": "display-face",
+          "image": "layers/rice-cooker/layer_4_display-face.png",
+          "zIndex": 4,
+          "bounds": {
+            "x": 500,
+            "y": 685,
+            "w": 199,
+            "h": 87
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.393
+          },
+          "art": {
+            "x": 299.8,
+            "y": 259.4
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.3772
+          },
+          "art": {
+            "x": 299.8,
+            "y": 249.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4194
+          },
+          "art": {
+            "x": 299.8,
+            "y": 276.8
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.5036
+          },
+          "art": {
+            "x": 299.8,
+            "y": 332.4
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.2877
+          },
+          "art": {
+            "x": 299.8,
+            "y": 189.9
+          }
+        },
+        "feetY": 513.15
+      }
+    },
+    {
+      "id": "daisy-portrait",
+      "image": "daisy-portrait.png",
+      "sourceCharacter": "tidy-daisy-portrait",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "daisy-portrait_stem",
+          "role": "stem",
+          "image": "layers/daisy-portrait/layer_0_stem.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 573,
+            "y": 870,
+            "w": 46,
+            "h": 217
+          }
+        },
+        {
+          "id": "daisy-portrait_petals",
+          "role": "petals",
+          "image": "layers/daisy-portrait/layer_1_petals.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 217,
+            "y": 129,
+            "w": 766,
+            "h": 747
+          }
+        },
+        {
+          "id": "daisy-portrait_disc",
+          "role": "disc",
+          "image": "layers/daisy-portrait/layer_2_disc.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 460,
+            "y": 369,
+            "w": 278,
+            "h": 273
+          }
+        },
+        {
+          "id": "daisy-portrait_face",
+          "role": "face",
+          "image": "layers/daisy-portrait/layer_3_face.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 523,
+            "y": 482,
+            "w": 153,
+            "h": 61
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3231
+          },
+          "art": {
+            "x": 300.0,
+            "y": 213.2
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.2991
+          },
+          "art": {
+            "x": 300.0,
+            "y": 197.4
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.363
+          },
+          "art": {
+            "x": 300.0,
+            "y": 239.6
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4907
+          },
+          "art": {
+            "x": 300.0,
+            "y": 323.9
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.1634
+          },
+          "art": {
+            "x": 300.0,
+            "y": 107.8
+          }
+        },
+        "feetY": 597.85
+      }
+    }
+  ]
+}

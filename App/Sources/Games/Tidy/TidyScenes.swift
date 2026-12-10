@@ -485,14 +485,35 @@ enum TidySceneArt {
         let idleSway = sin(time * 2.4) * 0.035
         let hopY = CGFloat(clampedCheer) * -10
         let squash = CGFloat(sin(clampedCheer * .pi)) * 0.06
-        let furOutline = StorybookArt.outline(for: 0xCF915B)
-        let pinkOutline = StorybookArt.outline(for: 0xF271A1)
-        let lemonOutline = StorybookArt.outline(for: 0xE5C35B)
 
         var g = ctx
         g.translateBy(x: base.x, y: base.y + hopY)
         g.scaleBy(x: 1 - squash * 0.5, y: 1 + squash)
         g.rotate(by: .radians(idleSway + sin(time * 12) * 0.05 * clampedCheer))
+        let armLift = 0.82 * clampedCheer + 0.12 * sin(time * 3.2)
+        let armMotion: [String: TidyCharacterArt.Motion] = [
+            "left-arm": .init(pivot: CGPoint(x: -22, y: -58), radians: armLift),
+            "right-arm": .init(pivot: CGPoint(x: 22, y: -58), radians: -armLift),
+        ]
+        let bounds = CGRect(x: -48, y: -104, width: 96, height: 104)
+        if !TidyCharacterArt.draw("hanbok-bear", fitting: bounds, in: g, motions: armMotion,
+                                  expression: clampedCheer > 0.2 ? "happy" : nil) {
+            drawHanbokBearFallback(g, time: time, cheer: clampedCheer)
+        }
+
+        // Cheer sparkles & tiny pink heart floating overhead whenever an item lands home.
+        if clampedCheer > 0.08 {
+            let rise = CGFloat(clampedCheer) * 12
+            StorybookArt.heart(g, at: CGPoint(x: -24, y: -112 - rise * 0.7), size: 11, color: Color(hex: 0xFF70A6), opacity: clampedCheer * 0.95)
+            StorybookArt.sparkle(g, at: CGPoint(x: 24, y: -114 - rise), radius: 8.5, color: Theme.lemon, opacity: clampedCheer)
+            StorybookArt.sparkle(g, at: CGPoint(x: 0, y: -120 - rise * 0.85), radius: 6.5, color: .white, opacity: clampedCheer * 0.9)
+        }
+    }
+
+    private static func drawHanbokBearFallback(_ g: GraphicsContext, time: Double, cheer clampedCheer: Double) {
+        let furOutline = StorybookArt.outline(for: 0xCF915B)
+        let pinkOutline = StorybookArt.outline(for: 0xF271A1)
+        let lemonOutline = StorybookArt.outline(for: 0xE5C35B)
 
         // Little plush paws peeking below the chima hem.
         for side in [-1.0, 1.0] {
@@ -659,12 +680,5 @@ enum TidySceneArt {
             g.stroke(smile, with: .color(eyeColor), style: StrokeStyle(lineWidth: 2, lineCap: .round))
         }
 
-        // Cheer sparkles & tiny pink heart floating overhead whenever an item lands home.
-        if clampedCheer > 0.08 {
-            let rise = CGFloat(clampedCheer) * 12
-            StorybookArt.heart(g, at: CGPoint(x: -24, y: -112 - rise * 0.7), size: 11, color: Color(hex: 0xFF70A6), opacity: clampedCheer * 0.95)
-            StorybookArt.sparkle(g, at: CGPoint(x: 24, y: -114 - rise), radius: 8.5, color: Theme.lemon, opacity: clampedCheer)
-            StorybookArt.sparkle(g, at: CGPoint(x: 0, y: -120 - rise * 0.85), radius: 6.5, color: .white, opacity: clampedCheer * 0.9)
-        }
     }
 }

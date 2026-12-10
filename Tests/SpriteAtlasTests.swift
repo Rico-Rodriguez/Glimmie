@@ -174,6 +174,64 @@ final class SpriteAtlasTests: XCTestCase {
     }
 
     @MainActor
+    func testTidyCharacterRigsKeepTheExistingColorAndExpressionChoices() throws {
+        let atlas = SpriteAtlas.tidy
+        let expected: Set<String> = [
+            "hanbok-bear", "teddy", "star", "hanbok-doll", "piggy-bank", "plush-bunny", "plush-cat",
+            "portrait", "bunny-slippers", "succulent-pot", "rice-cooker", "daisy-portrait",
+        ]
+        XCTAssertEqual(Set(atlas.spritesByID.keys), expected)
+        for id in expected {
+            let sprite = try XCTUnwrap(atlas.sprite(id), id)
+            try assertImage1200(atlas, sprite.image, id)
+            XCTAssertGreaterThan(sprite.layers.count, 1, id)
+            for layer in sprite.layers {
+                try assertImage1200(atlas, layer.image, layer.id)
+            }
+            for expression in sprite.expressions.values {
+                try assertImage1200(atlas, expression.image, id)
+            }
+        }
+        for id in ["hanbok-bear", "plush-cat"] {
+            let sprite = try XCTUnwrap(atlas.sprite(id))
+            XCTAssertNotNil(sprite.layer(role: "face"), id)
+            XCTAssertNotNil(sprite.expressions["happy"], id)
+        }
+        let interactiveLayers: [String: Set<String>] = [
+            "hanbok-bear": ["left-arm", "right-arm"],
+            "teddy": ["bow"],
+            "star": ["body"],
+            "hanbok-doll": ["skirt"],
+            "plush-bunny": ["left-ear", "right-ear", "bow"],
+            "plush-cat": ["tail"],
+            "bunny-slippers": ["fabric"],
+            "succulent-pot": ["pot"],
+            "rice-cooker": ["body"],
+        ]
+        for (id, required) in interactiveLayers {
+            let sprite = try XCTUnwrap(atlas.sprite(id), id)
+            XCTAssertTrue(Set(sprite.layers.map(\.role)).isSuperset(of: required), id)
+        }
+
+        func render(_ draw: @escaping (GraphicsContext) -> Void) throws -> Data {
+            let canvas = Canvas { context, size in
+                var centered = context
+                centered.translateBy(x: size.width / 2, y: size.height / 2)
+                draw(centered)
+            }
+            let renderer = ImageRenderer(content: canvas.frame(width: 240, height: 260))
+            return try XCTUnwrap(renderer.uiImage?.pngData())
+        }
+
+        let purpleBow = try render { TidyArt.draw(.teddy, color: 6, in: $0) }
+        let pinkBow = try render { TidyArt.draw(.teddy, color: 7, in: $0) }
+        XCTAssertNotEqual(purpleBow, pinkBow)
+        let stillCat = try render { UnpackingItemArt.draw(.plushCat, color: 7, in: $0) }
+        let pettedCat = try render { UnpackingItemArt.draw(.plushCat, color: 7, in: $0, interactPhase: 0.5) }
+        XCTAssertNotEqual(stillCat, pettedCat)
+    }
+
+    @MainActor
     func testPotionLabRigsRenderExpressionsAndKeepTheirLayersAligned() throws {
         let atlas = SpriteAtlas.potionLab
         XCTAssertEqual(Set(atlas.spritesByID.keys), ["dragon", "frog"])
