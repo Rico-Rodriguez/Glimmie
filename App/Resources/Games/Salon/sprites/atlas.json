@@ -1830,10 +1830,10 @@
           "image": "layers/tool-scissor-half/layer_1_blade.png",
           "zIndex": 0,
           "bounds": {
-            "x": 488,
-            "y": 95,
-            "w": 223,
-            "h": 1017
+            "x": 525,
+            "y": 60,
+            "w": 396,
+            "h": 1087
           }
         }
       ],
