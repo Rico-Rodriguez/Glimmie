@@ -702,29 +702,38 @@ enum HairPainter {
 // MARK: - The client
 
 enum ClientPainter {
-    private static var cache: [String: [(ArtLayer, PaintSet, ArtItem)]] = [:]
+    private static var cache: [String: [DollDrawOp]] = [:]
 
-    static func layers(_ look: Look, _ e: Expression) -> [(ArtLayer, PaintSet, ArtItem)] {
-        let key = "\(look.id.uuidString)-\(look.picks["hat"] ?? "")-\(e)"
+    static func ops(_ look: Look, _ e: Expression) -> [DollDrawOp] {
+        // Keyed on the full style signature, not just the id: the cached ops carry resolved
+        // paints and sprite tints, so a skin/hair/eye change must bust the cache.
+        let key = "\(look.styleSignature)-\(e)"
         if let c = cache[key] { return c }
         if cache.count > 24 { cache.removeAll() }
-        let l = DollPainter.layers(look, e)
+        let l = DollPainter.drawOps(look, e)
         cache[key] = l
         return l
     }
 
     /// Layers in z range `z`. Back hat parts are z 8, the face 20-45, brows 56, hats 60.
     static func draw(_ look: Look, _ e: Expression, z: ClosedRange<Int>, in ctx: GraphicsContext) {
-        for (layer, p, item) in layers(look, e) where z.contains(layer.z) {
-            if item.id == "body" || item.id == "under" { continue }
-            ArtPainter.draw(layer.shapes, p, in: ctx)
-            if item.category == "face" { paintSkin(layer, in: ctx) }
+        for op in ops(look, e) where z.contains(op.z) {
+            if op.item.id == "body" || op.item.id == "under" { continue }
+            switch op {
+            case .vector(let layer, let p, _): ArtPainter.draw(layer.shapes, p, in: ctx)
+            case .sprite(let ref, _): _ = DollSpriteArt.draw(ref, in: ctx)
+            }
+            if op.item.category == "face" { paintSkinForFace(look, in: ctx) }
         }
     }
 
-    private static func paintSkin(_ layer: ArtLayer, in ctx: GraphicsContext) {
+    /// The skin texture over the face, clipped to the face shape. Uses the look's face item
+    /// shapes as the mask, so it lands correctly whether the head is a sprite or vector.
+    private static func paintSkinForFace(_ look: Look, in ctx: GraphicsContext) {
+        let id = look.picks["face"] ?? "face_round"
+        guard let item = DressUpArt.shared.items[id] else { return }
         var mask = Path()
-        for shape in layer.shapes { mask.addPath(shape.path) }
+        for layer in item.layers { for shape in layer.shapes { mask.addPath(shape.path) } }
         SalonIllustrations.surface("client-skin", on: mask, opacity: 0.85, in: ctx)
     }
 
@@ -749,20 +758,28 @@ enum ClientPainter {
         hat.translateBy(x: 300 + sn * 20, y: 0)
         hat.scaleBy(x: max(0.75, abs(c)), y: 1)
         hat.translateBy(x: -300, y: 0)
-        for (layer, p, item) in layers(look, e) where z.contains(layer.z) {
-            if item.id == "body" || item.id == "under" { continue }
+        for op in ops(look, e) where z.contains(op.z) {
+            if op.item.id == "body" || op.item.id == "under" { continue }
+            let item = op.item
+            // Route by category, exactly like the vector code did: the face shape itself stays
+            // put (the head keeps its round shape), the features slide and narrow with the turn,
+            // hats ride along, everything else scales with the body.
+            var target = body
             switch item.category {
-            case "face":
-                ArtPainter.draw(layer.shapes, p, in: ctx)
-                paintSkin(layer, in: ctx)
+            case "face": target = ctx
             case "hat":
-                if layer.z < 10 && c < 0 { continue }
-                ArtPainter.draw(layer.shapes, p, in: hat)
+                if op.z < 10 && c < 0 { continue }
+                target = hat
             case "eyes", "special", "mouth", "nose", "cheeks", "makeup", "glasses", "brows", "earrings":
-                if c > 0.12 { ArtPainter.draw(layer.shapes, p, in: face) }
-            default:
-                ArtPainter.draw(layer.shapes, p, in: body)
+                if c <= 0.12 { continue }
+                target = face
+            default: target = body
             }
+            switch op {
+            case .vector(let layer, let p, _): ArtPainter.draw(layer.shapes, p, in: target)
+            case .sprite(let ref, _): _ = DollSpriteArt.draw(ref, in: target)
+            }
+            if item.category == "face" { paintSkinForFace(look, in: ctx) }
         }
     }
 }
