@@ -1,0 +1,3096 @@
+{
+  "schema": "glimmie.sprite-atlas.v1",
+  "game": "salon",
+  "designHeight": 834,
+  "artBox": {
+    "w": 600,
+    "h": 660
+  },
+  "canvas": {
+    "w": 1200,
+    "h": 1200
+  },
+  "generator": {
+    "model": "gemini-nano-banana-3",
+    "pipeline": "flow-image-extract-v2",
+    "background": "transparent",
+    "mimeType": "image/png"
+  },
+  "sprites": [
+    {
+      "id": "wallpaper",
+      "image": "wallpaper.png",
+      "sourceCharacter": "salon-wallpaper",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "wallpaper_wall",
+          "role": "wall",
+          "image": "layers/wallpaper/layer_0_wall.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 118,
+            "y": 118,
+            "w": 964,
+            "h": 967
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5013
+          },
+          "art": {
+            "x": 300.0,
+            "y": 330.8
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4869
+          },
+          "art": {
+            "x": 300.0,
+            "y": 321.3
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5254
+          },
+          "art": {
+            "x": 300.0,
+            "y": 346.7
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6023
+          },
+          "art": {
+            "x": 300.0,
+            "y": 397.5
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4052
+          },
+          "art": {
+            "x": 300.0,
+            "y": 267.4
+          }
+        },
+        "feetY": 596.8
+      }
+    },
+    {
+      "id": "wainscot",
+      "image": "wainscot.png",
+      "sourceCharacter": "salon-wainscot",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "wainscot_panel",
+          "role": "panel",
+          "image": "layers/wainscot/layer_0_panel.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 243,
+            "y": 118,
+            "w": 714,
+            "h": 966
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5008
+          },
+          "art": {
+            "x": 300.0,
+            "y": 330.6
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4864
+          },
+          "art": {
+            "x": 300.0,
+            "y": 321.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5249
+          },
+          "art": {
+            "x": 300.0,
+            "y": 346.5
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6018
+          },
+          "art": {
+            "x": 300.0,
+            "y": 397.2
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4047
+          },
+          "art": {
+            "x": 300.0,
+            "y": 267.1
+          }
+        },
+        "feetY": 596.2
+      }
+    },
+    {
+      "id": "floor",
+      "image": "floor.png",
+      "sourceCharacter": "salon-floor",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "floor_base",
+          "role": "base",
+          "image": "layers/floor/layer_0_base.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 58,
+            "y": 62,
+            "w": 1084,
+            "h": 1080
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5017
+          },
+          "art": {
+            "x": 300.0,
+            "y": 331.1
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4873
+          },
+          "art": {
+            "x": 300.0,
+            "y": 321.6
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5258
+          },
+          "art": {
+            "x": 300.0,
+            "y": 347.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6027
+          },
+          "art": {
+            "x": 300.0,
+            "y": 397.8
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4056
+          },
+          "art": {
+            "x": 300.0,
+            "y": 267.7
+          }
+        },
+        "feetY": 628.1
+      }
+    },
+    {
+      "id": "pendant",
+      "image": "pendant.png",
+      "sourceCharacter": "salon-pendant",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "pendant_shade",
+          "role": "shade",
+          "image": "layers/pendant/layer_0_shade.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 118,
+            "y": 360,
+            "w": 963,
+            "h": 480
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.5
+          },
+          "art": {
+            "x": 299.8,
+            "y": 330.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4856
+          },
+          "art": {
+            "x": 299.8,
+            "y": 320.5
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.5241
+          },
+          "art": {
+            "x": 299.8,
+            "y": 345.9
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.601
+          },
+          "art": {
+            "x": 299.8,
+            "y": 396.7
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4039
+          },
+          "art": {
+            "x": 299.8,
+            "y": 266.6
+          }
+        },
+        "feetY": 462.0
+      }
+    },
+    {
+      "id": "vanity-mirror",
+      "image": "vanity-mirror.png",
+      "sourceCharacter": "salon-vanity-mirror",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "vanity-mirror_frame",
+          "role": "frame",
+          "image": "layers/vanity-mirror/layer_0_frame.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 342,
+            "y": 116,
+            "w": 516,
+            "h": 968
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "art": {
+            "x": 300.0,
+            "y": 330.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4856
+          },
+          "art": {
+            "x": 300.0,
+            "y": 320.5
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5241
+          },
+          "art": {
+            "x": 300.0,
+            "y": 345.9
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.601
+          },
+          "art": {
+            "x": 300.0,
+            "y": 396.7
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4039
+          },
+          "art": {
+            "x": 300.0,
+            "y": 266.6
+          }
+        },
+        "feetY": 596.2
+      }
+    },
+    {
+      "id": "counter-ledge",
+      "image": "counter-ledge.png",
+      "sourceCharacter": "salon-counter-ledge",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "counter-ledge_top",
+          "role": "top",
+          "image": "layers/counter-ledge/layer_0_top.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 93,
+            "y": 554,
+            "w": 1014,
+            "h": 93
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5004
+          },
+          "art": {
+            "x": 300.0,
+            "y": 330.3
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.486
+          },
+          "art": {
+            "x": 300.0,
+            "y": 320.8
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5245
+          },
+          "art": {
+            "x": 300.0,
+            "y": 346.2
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6014
+          },
+          "art": {
+            "x": 300.0,
+            "y": 396.9
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4043
+          },
+          "art": {
+            "x": 300.0,
+            "y": 266.8
+          }
+        },
+        "feetY": 355.9
+      }
+    },
+    {
+      "id": "bottles-left",
+      "image": "bottles-left.png",
+      "sourceCharacter": "salon-bottles-left",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "bottles-left_perfume",
+          "role": "perfume",
+          "image": "layers/bottles-left/layer_0_perfume.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 126,
+            "y": 331,
+            "w": 920,
+            "h": 548
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4883,
+            "y": 0.5042
+          },
+          "art": {
+            "x": 293.0,
+            "y": 332.8
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4883,
+            "y": 0.4898
+          },
+          "art": {
+            "x": 293.0,
+            "y": 323.2
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4883,
+            "y": 0.5283
+          },
+          "art": {
+            "x": 293.0,
+            "y": 348.7
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4883,
+            "y": 0.6052
+          },
+          "art": {
+            "x": 293.0,
+            "y": 399.4
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4883,
+            "y": 0.4081
+          },
+          "art": {
+            "x": 293.0,
+            "y": 269.3
+          }
+        },
+        "feetY": 483.5
+      }
+    },
+    {
+      "id": "bottles-right",
+      "image": "bottles-right.png",
+      "sourceCharacter": "salon-bottles-right",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "bottles-right_brush-cup",
+          "role": "brush-cup",
+          "image": "layers/bottles-right/layer_0_brush-cup.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 279,
+            "y": 374,
+            "w": 657,
+            "h": 471
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5062,
+            "y": 0.5079
+          },
+          "art": {
+            "x": 303.8,
+            "y": 335.2
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5062,
+            "y": 0.4935
+          },
+          "art": {
+            "x": 303.8,
+            "y": 325.7
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5062,
+            "y": 0.532
+          },
+          "art": {
+            "x": 303.8,
+            "y": 351.1
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5062,
+            "y": 0.6089
+          },
+          "art": {
+            "x": 303.8,
+            "y": 401.9
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5062,
+            "y": 0.4118
+          },
+          "art": {
+            "x": 303.8,
+            "y": 271.8
+          }
+        },
+        "feetY": 464.8
+      }
+    },
+    {
+      "id": "chair-front",
+      "image": "chair-front.png",
+      "sourceCharacter": "salon-chair-front",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "chair-front_backrest",
+          "role": "backrest",
+          "image": "layers/chair-front/layer_0_backrest.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 144,
+            "y": 120,
+            "w": 912,
+            "h": 795
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4313
+          },
+          "art": {
+            "x": 300.0,
+            "y": 284.6
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4168
+          },
+          "art": {
+            "x": 300.0,
+            "y": 275.1
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4554
+          },
+          "art": {
+            "x": 300.0,
+            "y": 300.5
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5323
+          },
+          "art": {
+            "x": 300.0,
+            "y": 351.3
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3352
+          },
+          "art": {
+            "x": 300.0,
+            "y": 221.2
+          }
+        },
+        "feetY": 503.3
+      }
+    },
+    {
+      "id": "chair-back",
+      "image": "chair-back.png",
+      "sourceCharacter": "salon-chair-back",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "chair-back_backrest",
+          "role": "backrest",
+          "image": "layers/chair-back/layer_0_backrest.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 144,
+            "y": 120,
+            "w": 912,
+            "h": 795
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4313
+          },
+          "art": {
+            "x": 300.0,
+            "y": 284.6
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4168
+          },
+          "art": {
+            "x": 300.0,
+            "y": 275.1
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4554
+          },
+          "art": {
+            "x": 300.0,
+            "y": 300.5
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5323
+          },
+          "art": {
+            "x": 300.0,
+            "y": 351.3
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3352
+          },
+          "art": {
+            "x": 300.0,
+            "y": 221.2
+          }
+        },
+        "feetY": 503.3
+      }
+    },
+    {
+      "id": "chair-base",
+      "image": "chair-base.png",
+      "sourceCharacter": "salon-chair-base",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "chair-base_pole",
+          "role": "pole",
+          "image": "layers/chair-base/layer_0_pole.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 184,
+            "y": 360,
+            "w": 832,
+            "h": 576
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.54
+          },
+          "art": {
+            "x": 300.0,
+            "y": 356.4
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5256
+          },
+          "art": {
+            "x": 300.0,
+            "y": 346.9
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5641
+          },
+          "art": {
+            "x": 300.0,
+            "y": 372.3
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.641
+          },
+          "art": {
+            "x": 300.0,
+            "y": 423.1
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4439
+          },
+          "art": {
+            "x": 300.0,
+            "y": 293.0
+          }
+        },
+        "feetY": 514.8
+      }
+    },
+    {
+      "id": "tool-comb",
+      "image": "tool-comb.png",
+      "sourceCharacter": "salon-tool-comb",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "tool-comb_brush",
+          "role": "brush",
+          "image": "layers/tool-comb/layer_0_brush.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 242,
+            "y": 251,
+            "w": 711,
+            "h": 735
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4979,
+            "y": 0.5154
+          },
+          "art": {
+            "x": 298.8,
+            "y": 340.2
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4979,
+            "y": 0.501
+          },
+          "art": {
+            "x": 298.8,
+            "y": 330.7
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4979,
+            "y": 0.5395
+          },
+          "art": {
+            "x": 298.8,
+            "y": 356.1
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4979,
+            "y": 0.6164
+          },
+          "art": {
+            "x": 298.8,
+            "y": 406.8
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4979,
+            "y": 0.4193
+          },
+          "art": {
+            "x": 298.8,
+            "y": 276.7
+          }
+        },
+        "feetY": 542.3
+      }
+    },
+    {
+      "id": "tool-shampoo",
+      "image": "tool-shampoo.png",
+      "sourceCharacter": "salon-tool-shampoo",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "tool-shampoo_body",
+          "role": "body",
+          "image": "layers/tool-shampoo/layer_0_body.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 408,
+            "y": 237,
+            "w": 378,
+            "h": 763
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4975,
+            "y": 0.5154
+          },
+          "art": {
+            "x": 298.5,
+            "y": 340.2
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4975,
+            "y": 0.501
+          },
+          "art": {
+            "x": 298.5,
+            "y": 330.7
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4975,
+            "y": 0.5395
+          },
+          "art": {
+            "x": 298.5,
+            "y": 356.1
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4975,
+            "y": 0.6164
+          },
+          "art": {
+            "x": 298.5,
+            "y": 406.8
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4975,
+            "y": 0.4193
+          },
+          "art": {
+            "x": 298.5,
+            "y": 276.7
+          }
+        },
+        "feetY": 550.0
+      }
+    },
+    {
+      "id": "tool-shower",
+      "image": "tool-shower.png",
+      "sourceCharacter": "salon-tool-shower",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "tool-shower_head",
+          "role": "head",
+          "image": "layers/tool-shower/layer_0_head.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 265,
+            "y": 242,
+            "w": 670,
+            "h": 712
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4983
+          },
+          "art": {
+            "x": 300.0,
+            "y": 328.9
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4839
+          },
+          "art": {
+            "x": 300.0,
+            "y": 319.4
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5224
+          },
+          "art": {
+            "x": 300.0,
+            "y": 344.8
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5993
+          },
+          "art": {
+            "x": 300.0,
+            "y": 395.6
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4022
+          },
+          "art": {
+            "x": 300.0,
+            "y": 265.5
+          }
+        },
+        "feetY": 524.7
+      }
+    },
+    {
+      "id": "tool-towel",
+      "image": "tool-towel.png",
+      "sourceCharacter": "salon-tool-towel",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "tool-towel_towel",
+          "role": "towel",
+          "image": "layers/tool-towel/layer_0_towel.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 213,
+            "y": 265,
+            "w": 759,
+            "h": 683
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4938,
+            "y": 0.5054
+          },
+          "art": {
+            "x": 296.2,
+            "y": 333.6
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4938,
+            "y": 0.491
+          },
+          "art": {
+            "x": 296.2,
+            "y": 324.1
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4938,
+            "y": 0.5295
+          },
+          "art": {
+            "x": 296.2,
+            "y": 349.5
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4938,
+            "y": 0.6064
+          },
+          "art": {
+            "x": 296.2,
+            "y": 400.2
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4938,
+            "y": 0.4093
+          },
+          "art": {
+            "x": 296.2,
+            "y": 270.1
+          }
+        },
+        "feetY": 521.4
+      }
+    },
+    {
+      "id": "tool-dryer",
+      "image": "tool-dryer.png",
+      "sourceCharacter": "salon-tool-dryer",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "tool-dryer_barrel",
+          "role": "barrel",
+          "image": "layers/tool-dryer/layer_0_barrel.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 221,
+            "y": 265,
+            "w": 808,
+            "h": 770
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5208,
+            "y": 0.5417
+          },
+          "art": {
+            "x": 312.5,
+            "y": 357.5
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5208,
+            "y": 0.5273
+          },
+          "art": {
+            "x": 312.5,
+            "y": 348.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5208,
+            "y": 0.5658
+          },
+          "art": {
+            "x": 312.5,
+            "y": 373.4
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5208,
+            "y": 0.6427
+          },
+          "art": {
+            "x": 312.5,
+            "y": 424.2
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5208,
+            "y": 0.4456
+          },
+          "art": {
+            "x": 312.5,
+            "y": 294.1
+          }
+        },
+        "feetY": 569.2
+      }
+    },
+    {
+      "id": "tool-curler",
+      "image": "tool-curler.png",
+      "sourceCharacter": "salon-tool-curler",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "tool-curler_rod",
+          "role": "rod",
+          "image": "layers/tool-curler/layer_0_rod.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 246,
+            "y": 171,
+            "w": 766,
+            "h": 832
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5242,
+            "y": 0.4892
+          },
+          "art": {
+            "x": 314.5,
+            "y": 322.9
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5242,
+            "y": 0.4748
+          },
+          "art": {
+            "x": 314.5,
+            "y": 313.3
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5242,
+            "y": 0.5133
+          },
+          "art": {
+            "x": 314.5,
+            "y": 338.8
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5242,
+            "y": 0.5902
+          },
+          "art": {
+            "x": 314.5,
+            "y": 389.5
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5242,
+            "y": 0.3931
+          },
+          "art": {
+            "x": 314.5,
+            "y": 259.4
+          }
+        },
+        "feetY": 551.7
+      }
+    },
+    {
+      "id": "tool-straightener",
+      "image": "tool-straightener.png",
+      "sourceCharacter": "salon-tool-straightener",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "tool-straightener_arms",
+          "role": "arms",
+          "image": "layers/tool-straightener/layer_0_arms.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 419,
+            "y": 125,
+            "w": 318,
+            "h": 922
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4817,
+            "y": 0.4883
+          },
+          "art": {
+            "x": 289.0,
+            "y": 322.3
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4817,
+            "y": 0.4739
+          },
+          "art": {
+            "x": 289.0,
+            "y": 312.8
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4817,
+            "y": 0.5124
+          },
+          "art": {
+            "x": 289.0,
+            "y": 338.2
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4817,
+            "y": 0.5893
+          },
+          "art": {
+            "x": 289.0,
+            "y": 389.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4817,
+            "y": 0.3922
+          },
+          "art": {
+            "x": 289.0,
+            "y": 258.9
+          }
+        },
+        "feetY": 575.9
+      }
+    },
+    {
+      "id": "tool-glitter",
+      "image": "tool-glitter.png",
+      "sourceCharacter": "salon-tool-glitter",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "tool-glitter_jar",
+          "role": "jar",
+          "image": "layers/tool-glitter/layer_0_jar.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 316,
+            "y": 190,
+            "w": 576,
+            "h": 867
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5033,
+            "y": 0.5196
+          },
+          "art": {
+            "x": 302.0,
+            "y": 342.9
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5033,
+            "y": 0.5052
+          },
+          "art": {
+            "x": 302.0,
+            "y": 333.4
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5033,
+            "y": 0.5437
+          },
+          "art": {
+            "x": 302.0,
+            "y": 358.8
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5033,
+            "y": 0.6206
+          },
+          "art": {
+            "x": 302.0,
+            "y": 409.6
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5033,
+            "y": 0.4235
+          },
+          "art": {
+            "x": 302.0,
+            "y": 279.5
+          }
+        },
+        "feetY": 581.4
+      }
+    },
+    {
+      "id": "tool-grow",
+      "image": "tool-grow.png",
+      "sourceCharacter": "salon-tool-grow",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "tool-grow_cork",
+          "role": "cork",
+          "image": "layers/tool-grow/layer_0_cork.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 298,
+            "y": 198,
+            "w": 590,
+            "h": 854
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4942,
+            "y": 0.5208
+          },
+          "art": {
+            "x": 296.5,
+            "y": 343.8
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4942,
+            "y": 0.5064
+          },
+          "art": {
+            "x": 296.5,
+            "y": 334.2
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4942,
+            "y": 0.5449
+          },
+          "art": {
+            "x": 296.5,
+            "y": 359.7
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4942,
+            "y": 0.6218
+          },
+          "art": {
+            "x": 296.5,
+            "y": 410.4
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4942,
+            "y": 0.4247
+          },
+          "art": {
+            "x": 296.5,
+            "y": 280.3
+          }
+        },
+        "feetY": 578.6
+      }
+    },
+    {
+      "id": "hair-texture",
+      "image": "hair-texture.png",
+      "sourceCharacter": "salon-hair-texture",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "hair-texture_texture",
+          "role": "texture",
+          "image": "layers/hair-texture/layer_0_texture.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 109,
+            "y": 106,
+            "w": 985,
+            "h": 999
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5012,
+            "y": 0.5046
+          },
+          "art": {
+            "x": 300.8,
+            "y": 333.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5012,
+            "y": 0.4902
+          },
+          "art": {
+            "x": 300.8,
+            "y": 323.5
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5012,
+            "y": 0.5287
+          },
+          "art": {
+            "x": 300.8,
+            "y": 348.9
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5012,
+            "y": 0.6056
+          },
+          "art": {
+            "x": 300.8,
+            "y": 399.7
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5012,
+            "y": 0.4085
+          },
+          "art": {
+            "x": 300.8,
+            "y": 269.6
+          }
+        },
+        "feetY": 607.8
+      }
+    },
+    {
+      "id": "cape",
+      "image": "cape.png",
+      "sourceCharacter": "salon-cape",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "cape_fabric",
+          "role": "fabric",
+          "image": "layers/cape/layer_1_fabric.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 67,
+            "y": 121,
+            "w": 1066,
+            "h": 958
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "art": {
+            "x": 300.0,
+            "y": 330.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4856
+          },
+          "art": {
+            "x": 300.0,
+            "y": 320.5
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5241
+          },
+          "art": {
+            "x": 300.0,
+            "y": 345.9
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.601
+          },
+          "art": {
+            "x": 300.0,
+            "y": 396.7
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4039
+          },
+          "art": {
+            "x": 300.0,
+            "y": 266.6
+          }
+        },
+        "feetY": 593.5
+      }
+    },
+    {
+      "id": "client-skin",
+      "image": "client-skin.png",
+      "sourceCharacter": "salon-client-skin",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "client-skin_skin",
+          "role": "skin",
+          "image": "layers/client-skin/layer_1_skin.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 0,
+            "y": 0,
+            "w": 1200,
+            "h": 1200
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5
+          },
+          "art": {
+            "x": 300.0,
+            "y": 330.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4856
+          },
+          "art": {
+            "x": 300.0,
+            "y": 320.5
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5241
+          },
+          "art": {
+            "x": 300.0,
+            "y": 345.9
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.601
+          },
+          "art": {
+            "x": 300.0,
+            "y": 396.7
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4039
+          },
+          "art": {
+            "x": 300.0,
+            "y": 266.6
+          }
+        },
+        "feetY": 660.0
+      }
+    },
+    {
+      "id": "tool-dye",
+      "image": "tool-dye.png",
+      "sourceCharacter": "salon-tool-dye",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "tool-dye_bristles",
+          "role": "bristles",
+          "image": "layers/tool-dye/layer_1_bristles.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 148,
+            "y": 137,
+            "w": 889,
+            "h": 923
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4938,
+            "y": 0.4988
+          },
+          "art": {
+            "x": 296.2,
+            "y": 329.2
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4938,
+            "y": 0.4844
+          },
+          "art": {
+            "x": 296.2,
+            "y": 319.7
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4938,
+            "y": 0.5229
+          },
+          "art": {
+            "x": 296.2,
+            "y": 345.1
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4938,
+            "y": 0.5998
+          },
+          "art": {
+            "x": 296.2,
+            "y": 395.8
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4938,
+            "y": 0.4027
+          },
+          "art": {
+            "x": 296.2,
+            "y": 265.7
+          }
+        },
+        "feetY": 583.0
+      }
+    },
+    {
+      "id": "tool-scissor-half",
+      "image": "tool-scissor-half.png",
+      "sourceCharacter": "salon-tool-scissor-half",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "tool-scissor-half_blade",
+          "role": "blade",
+          "image": "layers/tool-scissor-half/layer_1_blade.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 488,
+            "y": 95,
+            "w": 223,
+            "h": 1017
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.5029
+          },
+          "art": {
+            "x": 299.8,
+            "y": 331.9
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4885
+          },
+          "art": {
+            "x": 299.8,
+            "y": 322.4
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.527
+          },
+          "art": {
+            "x": 299.8,
+            "y": 347.8
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.6039
+          },
+          "art": {
+            "x": 299.8,
+            "y": 398.6
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4068
+          },
+          "art": {
+            "x": 299.8,
+            "y": 268.5
+          }
+        },
+        "feetY": 611.6
+      }
+    },
+    {
+      "id": "tool-star-dryer",
+      "image": "tool-star-dryer.png",
+      "sourceCharacter": "salon-tool-star-dryer",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "tool-star-dryer_barrel",
+          "role": "barrel",
+          "image": "layers/tool-star-dryer/layer_1_barrel.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 114,
+            "y": 205,
+            "w": 908,
+            "h": 773
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4733,
+            "y": 0.4929
+          },
+          "art": {
+            "x": 284.0,
+            "y": 325.3
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4733,
+            "y": 0.4785
+          },
+          "art": {
+            "x": 284.0,
+            "y": 315.8
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4733,
+            "y": 0.517
+          },
+          "art": {
+            "x": 284.0,
+            "y": 341.2
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4733,
+            "y": 0.5939
+          },
+          "art": {
+            "x": 284.0,
+            "y": 392.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4733,
+            "y": 0.3968
+          },
+          "art": {
+            "x": 284.0,
+            "y": 261.9
+          }
+        },
+        "feetY": 537.9
+      }
+    },
+    {
+      "id": "clip-bow",
+      "image": "clip-bow.png",
+      "sourceCharacter": "salon-clip-bow",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-bow_tinted",
+          "role": "tinted",
+          "image": "layers/clip-bow/layer_1_tinted.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 170,
+            "y": 308,
+            "w": 859,
+            "h": 584
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.5
+          },
+          "art": {
+            "x": 299.8,
+            "y": 330.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4856
+          },
+          "art": {
+            "x": 299.8,
+            "y": 320.5
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.5241
+          },
+          "art": {
+            "x": 299.8,
+            "y": 345.9
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.601
+          },
+          "art": {
+            "x": 299.8,
+            "y": 396.7
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4996,
+            "y": 0.4039
+          },
+          "art": {
+            "x": 299.8,
+            "y": 266.6
+          }
+        },
+        "feetY": 490.6
+      }
+    },
+    {
+      "id": "clip-flower",
+      "image": "clip-flower.png",
+      "sourceCharacter": "salon-clip-flower",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-flower_tinted",
+          "role": "tinted",
+          "image": "layers/clip-flower/layer_1_tinted.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 250,
+            "y": 291,
+            "w": 679,
+            "h": 598
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4913,
+            "y": 0.4917
+          },
+          "art": {
+            "x": 294.8,
+            "y": 324.5
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4913,
+            "y": 0.4773
+          },
+          "art": {
+            "x": 294.8,
+            "y": 315.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4913,
+            "y": 0.5158
+          },
+          "art": {
+            "x": 294.8,
+            "y": 340.4
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4913,
+            "y": 0.5927
+          },
+          "art": {
+            "x": 294.8,
+            "y": 391.2
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4913,
+            "y": 0.3956
+          },
+          "art": {
+            "x": 294.8,
+            "y": 261.1
+          }
+        },
+        "feetY": 489.0
+      }
+    },
+    {
+      "id": "clip-star",
+      "image": "clip-star.png",
+      "sourceCharacter": "salon-clip-star",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-star_tinted",
+          "role": "tinted",
+          "image": "layers/clip-star/layer_1_tinted.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 226,
+            "y": 212,
+            "w": 758,
+            "h": 790
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5042,
+            "y": 0.5058
+          },
+          "art": {
+            "x": 302.5,
+            "y": 333.9
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5042,
+            "y": 0.4914
+          },
+          "art": {
+            "x": 302.5,
+            "y": 324.3
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5042,
+            "y": 0.5299
+          },
+          "art": {
+            "x": 302.5,
+            "y": 349.8
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5042,
+            "y": 0.6068
+          },
+          "art": {
+            "x": 302.5,
+            "y": 400.5
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5042,
+            "y": 0.4097
+          },
+          "art": {
+            "x": 302.5,
+            "y": 270.4
+          }
+        },
+        "feetY": 551.1
+      }
+    },
+    {
+      "id": "clip-heart",
+      "image": "clip-heart.png",
+      "sourceCharacter": "salon-clip-heart",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-heart_tinted",
+          "role": "tinted",
+          "image": "layers/clip-heart/layer_1_tinted.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 238,
+            "y": 280,
+            "w": 731,
+            "h": 638
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5029,
+            "y": 0.4992
+          },
+          "art": {
+            "x": 301.8,
+            "y": 329.5
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5029,
+            "y": 0.4848
+          },
+          "art": {
+            "x": 301.8,
+            "y": 319.9
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5029,
+            "y": 0.5233
+          },
+          "art": {
+            "x": 301.8,
+            "y": 345.4
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5029,
+            "y": 0.6002
+          },
+          "art": {
+            "x": 301.8,
+            "y": 396.1
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5029,
+            "y": 0.4031
+          },
+          "art": {
+            "x": 301.8,
+            "y": 266.0
+          }
+        },
+        "feetY": 504.9
+      }
+    },
+    {
+      "id": "clip-butterfly",
+      "image": "clip-butterfly.png",
+      "sourceCharacter": "salon-clip-butterfly",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-butterfly_tinted",
+          "role": "tinted",
+          "image": "layers/clip-butterfly/layer_1_tinted.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 151,
+            "y": 266,
+            "w": 898,
+            "h": 660
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4967
+          },
+          "art": {
+            "x": 300.0,
+            "y": 327.8
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4823
+          },
+          "art": {
+            "x": 300.0,
+            "y": 318.3
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5208
+          },
+          "art": {
+            "x": 300.0,
+            "y": 343.7
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5977
+          },
+          "art": {
+            "x": 300.0,
+            "y": 394.5
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4006
+          },
+          "art": {
+            "x": 300.0,
+            "y": 264.4
+          }
+        },
+        "feetY": 509.3
+      }
+    },
+    {
+      "id": "clip-pearl",
+      "image": "clip-pearl.png",
+      "sourceCharacter": "salon-clip-pearl",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-pearl_base",
+          "role": "base",
+          "image": "layers/clip-pearl/layer_1_base.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 136,
+            "y": 366,
+            "w": 920,
+            "h": 522
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4967,
+            "y": 0.5225
+          },
+          "art": {
+            "x": 298.0,
+            "y": 344.9
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4967,
+            "y": 0.5081
+          },
+          "art": {
+            "x": 298.0,
+            "y": 335.3
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4967,
+            "y": 0.5466
+          },
+          "art": {
+            "x": 298.0,
+            "y": 360.8
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4967,
+            "y": 0.6235
+          },
+          "art": {
+            "x": 298.0,
+            "y": 411.5
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4967,
+            "y": 0.4264
+          },
+          "art": {
+            "x": 298.0,
+            "y": 281.4
+          }
+        },
+        "feetY": 488.4
+      }
+    },
+    {
+      "id": "clip-daisy",
+      "image": "clip-daisy.png",
+      "sourceCharacter": "salon-clip-daisy",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-daisy_base",
+          "role": "base",
+          "image": "layers/clip-daisy/layer_1_base.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 208,
+            "y": 257,
+            "w": 802,
+            "h": 667
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5075,
+            "y": 0.4921
+          },
+          "art": {
+            "x": 304.5,
+            "y": 324.8
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5075,
+            "y": 0.4777
+          },
+          "art": {
+            "x": 304.5,
+            "y": 315.3
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5075,
+            "y": 0.5162
+          },
+          "art": {
+            "x": 304.5,
+            "y": 340.7
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5075,
+            "y": 0.5931
+          },
+          "art": {
+            "x": 304.5,
+            "y": 391.4
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5075,
+            "y": 0.396
+          },
+          "art": {
+            "x": 304.5,
+            "y": 261.3
+          }
+        },
+        "feetY": 508.2
+      }
+    },
+    {
+      "id": "clip-ribbon",
+      "image": "clip-ribbon.png",
+      "sourceCharacter": "salon-clip-ribbon",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-ribbon_tinted",
+          "role": "tinted",
+          "image": "layers/clip-ribbon/layer_1_tinted.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 161,
+            "y": 172,
+            "w": 878,
+            "h": 911
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5229
+          },
+          "art": {
+            "x": 300.0,
+            "y": 345.1
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5085
+          },
+          "art": {
+            "x": 300.0,
+            "y": 335.6
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.547
+          },
+          "art": {
+            "x": 300.0,
+            "y": 361.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6239
+          },
+          "art": {
+            "x": 300.0,
+            "y": 411.8
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4268
+          },
+          "art": {
+            "x": 300.0,
+            "y": 281.7
+          }
+        },
+        "feetY": 595.7
+      }
+    },
+    {
+      "id": "clip-daenggi",
+      "image": "clip-daenggi.png",
+      "sourceCharacter": "salon-clip-daenggi",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-daenggi_tinted",
+          "role": "tinted",
+          "image": "layers/clip-daenggi/layer_1_tinted.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 252,
+            "y": 134,
+            "w": 696,
+            "h": 955
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5096
+          },
+          "art": {
+            "x": 300.0,
+            "y": 336.3
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4952
+          },
+          "art": {
+            "x": 300.0,
+            "y": 326.8
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5337
+          },
+          "art": {
+            "x": 300.0,
+            "y": 352.2
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6106
+          },
+          "art": {
+            "x": 300.0,
+            "y": 403.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4135
+          },
+          "art": {
+            "x": 300.0,
+            "y": 272.9
+          }
+        },
+        "feetY": 599.0
+      }
+    },
+    {
+      "id": "clip-royalDaenggi",
+      "image": "clip-royalDaenggi.png",
+      "sourceCharacter": "salon-clip-royalDaenggi",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-royalDaenggi_base",
+          "role": "base",
+          "image": "layers/clip-royalDaenggi/layer_1_base.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 248,
+            "y": 113,
+            "w": 705,
+            "h": 980
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5004,
+            "y": 0.5025
+          },
+          "art": {
+            "x": 300.2,
+            "y": 331.7
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5004,
+            "y": 0.4881
+          },
+          "art": {
+            "x": 300.2,
+            "y": 322.1
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5004,
+            "y": 0.5266
+          },
+          "art": {
+            "x": 300.2,
+            "y": 347.6
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5004,
+            "y": 0.6035
+          },
+          "art": {
+            "x": 300.2,
+            "y": 398.3
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5004,
+            "y": 0.4064
+          },
+          "art": {
+            "x": 300.2,
+            "y": 268.2
+          }
+        },
+        "feetY": 601.2
+      }
+    },
+    {
+      "id": "clip-pastelBow",
+      "image": "clip-pastelBow.png",
+      "sourceCharacter": "salon-clip-pastelBow",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-pastelBow_tinted",
+          "role": "tinted",
+          "image": "layers/clip-pastelBow/layer_1_tinted.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 177,
+            "y": 287,
+            "w": 846,
+            "h": 675
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5204
+          },
+          "art": {
+            "x": 300.0,
+            "y": 343.5
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.506
+          },
+          "art": {
+            "x": 300.0,
+            "y": 334.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5445
+          },
+          "art": {
+            "x": 300.0,
+            "y": 359.4
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6214
+          },
+          "art": {
+            "x": 300.0,
+            "y": 410.1
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4243
+          },
+          "art": {
+            "x": 300.0,
+            "y": 280.0
+          }
+        },
+        "feetY": 529.1
+      }
+    },
+    {
+      "id": "clip-heartJewel",
+      "image": "clip-heartJewel.png",
+      "sourceCharacter": "salon-clip-heartJewel",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-heartJewel_tinted",
+          "role": "tinted",
+          "image": "layers/clip-heartJewel/layer_1_tinted.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 119,
+            "y": 407,
+            "w": 962,
+            "h": 389
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5013
+          },
+          "art": {
+            "x": 300.0,
+            "y": 330.8
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4869
+          },
+          "art": {
+            "x": 300.0,
+            "y": 321.3
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5254
+          },
+          "art": {
+            "x": 300.0,
+            "y": 346.7
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6023
+          },
+          "art": {
+            "x": 300.0,
+            "y": 397.5
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4052
+          },
+          "art": {
+            "x": 300.0,
+            "y": 267.4
+          }
+        },
+        "feetY": 437.8
+      }
+    },
+    {
+      "id": "clip-leaf",
+      "image": "clip-leaf.png",
+      "sourceCharacter": "salon-clip-leaf",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-leaf_base",
+          "role": "base",
+          "image": "layers/clip-leaf/layer_1_base.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 208,
+            "y": 320,
+            "w": 766,
+            "h": 611
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.4925,
+            "y": 0.5213
+          },
+          "art": {
+            "x": 295.5,
+            "y": 344.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.4925,
+            "y": 0.5069
+          },
+          "art": {
+            "x": 295.5,
+            "y": 334.5
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.4925,
+            "y": 0.5454
+          },
+          "art": {
+            "x": 295.5,
+            "y": 359.9
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.4925,
+            "y": 0.6223
+          },
+          "art": {
+            "x": 295.5,
+            "y": 410.7
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.4925,
+            "y": 0.4252
+          },
+          "art": {
+            "x": 295.5,
+            "y": 280.6
+          }
+        },
+        "feetY": 512.1
+      }
+    },
+    {
+      "id": "clip-twig",
+      "image": "clip-twig.png",
+      "sourceCharacter": "salon-clip-twig",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-twig_base",
+          "role": "base",
+          "image": "layers/clip-twig/layer_1_base.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 212,
+            "y": 429,
+            "w": 776,
+            "h": 306
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.485
+          },
+          "art": {
+            "x": 300.0,
+            "y": 320.1
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4706
+          },
+          "art": {
+            "x": 300.0,
+            "y": 310.6
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5091
+          },
+          "art": {
+            "x": 300.0,
+            "y": 336.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.586
+          },
+          "art": {
+            "x": 300.0,
+            "y": 386.8
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.3889
+          },
+          "art": {
+            "x": 300.0,
+            "y": 256.7
+          }
+        },
+        "feetY": 404.3
+      }
+    },
+    {
+      "id": "clip-scrunchie",
+      "image": "clip-scrunchie.png",
+      "sourceCharacter": "salon-clip-scrunchie",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "clip-scrunchie_tinted",
+          "role": "tinted",
+          "image": "layers/clip-scrunchie/layer_1_tinted.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 161,
+            "y": 286,
+            "w": 878,
+            "h": 638
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5042
+          },
+          "art": {
+            "x": 300.0,
+            "y": 332.8
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4898
+          },
+          "art": {
+            "x": 300.0,
+            "y": 323.2
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5283
+          },
+          "art": {
+            "x": 300.0,
+            "y": 348.7
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6052
+          },
+          "art": {
+            "x": 300.0,
+            "y": 399.4
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4081
+          },
+          "art": {
+            "x": 300.0,
+            "y": 269.3
+          }
+        },
+        "feetY": 508.2
+      }
+    }
+  ]
+}

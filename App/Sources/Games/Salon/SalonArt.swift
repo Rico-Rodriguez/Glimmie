@@ -67,6 +67,7 @@ enum SalonToolArt {
 
     /// Draws `tool` into a 100 x 100 box at the origin of `ctx`.
     static func draw(_ tool: SalonTool, dye: RGB, rainbow: Bool = false, open: CGFloat = 0, in ctx: GraphicsContext) {
+        if drawIllustratedTool(tool, dye: dye, rainbow: rainbow, open: open, in: ctx) { return }
         switch tool {
         case .comb:
             var g = ctx
@@ -360,6 +361,62 @@ enum SalonToolArt {
             ClipPainter.draw(.bow, color: 4, in: g)
         }
     }
+
+    private static func drawIllustratedTool(_ tool: SalonTool, dye: RGB, rainbow: Bool, open: CGFloat,
+                                            in ctx: GraphicsContext) -> Bool {
+        switch tool {
+        case .comb:
+            return SalonIllustrations.draw("tool-comb", fitting: CGRect(x: 9, y: 8, width: 79, height: 86), in: ctx)
+        case .shampoo:
+            return SalonIllustrations.draw("tool-shampoo", fitting: CGRect(x: 17, y: 13, width: 57, height: 82), in: ctx)
+        case .shower:
+            return SalonIllustrations.draw("tool-shower", fitting: CGRect(x: 10, y: 14, width: 83, height: 86), in: ctx)
+        case .towel:
+            return SalonIllustrations.draw("tool-towel", fitting: CGRect(x: 10, y: 28, width: 80, height: 57), in: ctx)
+        case .dryer:
+            let id = hasStarDryer ? "tool-star-dryer" : "tool-dryer"
+            let rect = CGRect(x: hasStarDryer ? 0 : 3, y: 16, width: 89, height: 82)
+            return SalonIllustrations.draw(id, fitting: rect, in: ctx)
+        case .curler:
+            return SalonIllustrations.draw("tool-curler", fitting: CGRect(x: 9, y: 9, width: 90, height: 90), in: ctx)
+        case .straightener:
+            return SalonIllustrations.draw("tool-straightener", fitting: CGRect(x: 29, y: 2, width: 42, height: 98), in: ctx)
+        case .glitter:
+            return SalonIllustrations.draw("tool-glitter", fitting: CGRect(x: 26, y: 6, width: 48, height: 88), in: ctx)
+        case .grow:
+            return SalonIllustrations.draw("tool-grow", fitting: CGRect(x: 19, y: 7, width: 62, height: 89), in: ctx)
+        case .scissors:
+            return drawIllustratedScissors(open: open, in: ctx)
+        case .dye:
+            let bristles: GraphicsContext.Shading
+            if rainbow {
+                let colors: [UInt32] = [0xFF6B9D, 0xFFB85C, 0xFFE66D, 0x7CE0A3, 0x74BEFF, 0xB894FF]
+                bristles = .linearGradient(Gradient(colors: colors.map { Color(hex: $0) }),
+                                           startPoint: CGPoint(x: 24, y: 14), endPoint: CGPoint(x: 50, y: 30))
+            } else {
+                bristles = .color(dye.color)
+            }
+            return SalonIllustrations.drawLayers("tool-dye", fitting: CGRect(x: 24, y: 8, width: 64, height: 90),
+                                                  in: ctx, tints: ["bristles": bristles])
+        case .clips:
+            return false
+        }
+    }
+
+    private static func drawIllustratedScissors(open: CGFloat, in ctx: GraphicsContext) -> Bool {
+        let half = CGRect(x: -5, y: -49, width: 39, height: 91)
+        var blade = ctx
+        blade.translateBy(x: 50, y: 56)
+        var right = blade
+        right.rotate(by: .radians(-Double(open) * 0.32))
+        guard SalonIllustrations.draw("tool-scissor-half", fitting: half, in: right) else { return false }
+        var left = blade
+        left.rotate(by: .radians(Double(open) * 0.32))
+        left.scaleBy(x: -1, y: 1)
+        SalonIllustrations.draw("tool-scissor-half", fitting: half, in: left)
+        fo(ctx, Path(ellipseIn: CGRect(x: 46, y: 52, width: 8, height: 8)), RGB(1, 0.85, 0.4), 2)
+        return true
+    }
 }
 
 struct SalonToolPicture: View {
@@ -392,9 +449,9 @@ enum SalonRoom {
         let maxY = bounds.maxY
 
         // Warm storybook cream-oat salon wall
-        let wall = Path(CGRect(x: minX, y: minY, width: bounds.width, height: max(0, floorY - minY)))
+        let wallBounds = CGRect(x: minX, y: minY, width: bounds.width, height: max(0, floorY - minY))
         ctx.fill(
-            wall,
+            Path(wallBounds),
             with: .linearGradient(
                 Gradient(colors: [Theme.cream, Theme.oat]),
                 startPoint: CGPoint(x: 0, y: minY),
@@ -402,33 +459,9 @@ enum SalonRoom {
             )
         )
 
-        // Wallpaper vertical stripes anchored cleanly to design coordinates
-        let stripeStep: CGFloat = 64
-        let startStripe = floor(minX / stripeStep) * stripeStep
-        var stripes = Path()
-        var x = startStripe
-        while x < maxX {
-            stripes.addRect(CGRect(x: x, y: minY, width: 26, height: max(0, floorY - minY)))
-            x += stripeStep
+        if !SalonIllustrations.draw("wallpaper", fitting: wallBounds, in: ctx, maxPixelSize: 1200) {
+            drawWallpaperPattern(in: ctx, bounds: wallBounds)
         }
-        ctx.fill(stripes, with: .color(Color(hex: 0xFFFFFF, alpha: 0.45)))
-
-        // Subtle wallpaper heart stamps
-        var hearts = Path()
-        x = startStripe + 13
-        var row = Int(round(startStripe / stripeStep))
-        while x < maxX {
-            var y: CGFloat = (row % 2 == 0) ? 40 : 90
-            while y < floorY - 210 {
-                if y >= minY - 12 {
-                    hearts.addPath(ClipPainter.heart(5).applying(CGAffineTransform(translationX: x, y: y)))
-                }
-                y += 100
-            }
-            x += stripeStep
-            row += 1
-        }
-        ctx.fill(hearts, with: .color(Theme.blush.opacity(0.55)))
 
         // Soft spotlight behind the vanity & chair
         ctx.fill(
@@ -443,17 +476,22 @@ enum SalonRoom {
 
         // Wainscot paneling along lower wall
         let wainY = floorY - 160
-        let wain = Path(CGRect(x: minX, y: wainY, width: bounds.width, height: 160))
-        ctx.fill(wain, with: .color(Color(hex: 0xEFE4D0)))
-        let panelStep: CGFloat = 112
-        var panels = Path()
-        x = floor(minX / panelStep) * panelStep + 12
-        while x < maxX {
-            panels.addRoundedRect(in: CGRect(x: x, y: wainY + 20, width: 96, height: 118), cornerSize: CGSize(width: 14, height: 14))
-            x += panelStep
+        let panelBounds = CGRect(x: minX, y: wainY - 6, width: bounds.width, height: 166)
+        let panelX = floor(minX / 112) * 112
+        ctx.fill(Path(panelBounds), with: .color(Color(hex: 0xEFE4D0)))
+        if !SalonIllustrations.tile("wainscot", size: CGSize(width: 112, height: 166),
+                                    startingAt: CGPoint(x: panelX, y: panelBounds.minY),
+                                    inside: panelBounds, in: ctx) {
+            let panelStep: CGFloat = 112
+            var panels = Path()
+            var x = panelX + 12
+            while x < maxX {
+                panels.addRoundedRect(in: CGRect(x: x, y: wainY + 20, width: 96, height: 118), cornerSize: CGSize(width: 14, height: 14))
+                x += panelStep
+            }
+            ctx.stroke(panels, with: .color(Theme.ledge), lineWidth: 4)
+            ctx.fill(Path(CGRect(x: minX, y: wainY - 6, width: bounds.width, height: 10)), with: .color(Theme.cream))
         }
-        ctx.stroke(panels, with: .color(Theme.ledge), lineWidth: 4)
-        ctx.fill(Path(CGRect(x: minX, y: wainY - 6, width: bounds.width, height: 10)), with: .color(Theme.cream))
 
         // Arched golden vanity mirror centered behind the chair
         let shelfY = wainY - 24
@@ -481,29 +519,71 @@ enum SalonRoom {
                     endRadius: 72
                 )
             )
-            StorybookArt.fillAndStroke(ctx, shade, fill: Color(hex: 0xF3B397), stroke: StorybookArt.outline(for: 0xD78F71), width: 3)
-            ctx.fill(Path(ellipseIn: CGRect(x: lx - 8, y: 96, width: 16, height: 12)), with: .color(Color(hex: 0xFDF2CC)))
+            let shadeRect = CGRect(x: lx - 38, y: 65, width: 76, height: 44)
+            if !SalonIllustrations.draw("pendant", fitting: shadeRect, in: ctx) {
+                StorybookArt.fillAndStroke(ctx, shade, fill: Color(hex: 0xF3B397), stroke: StorybookArt.outline(for: 0xD78F71), width: 3)
+                ctx.fill(Path(ellipseIn: CGRect(x: lx - 8, y: 96, width: 16, height: 12)), with: .color(Color(hex: 0xFDF2CC)))
+            }
         }
 
         // Checkered warm stone salon floor
         let floorRect = CGRect(x: minX, y: floorY, width: bounds.width, height: max(0, maxY - floorY))
         ctx.fill(Path(floorRect), with: .color(Theme.cream))
-        var tiles = Path()
-        let t: CGFloat = 44
-        let startTileX = floor(minX / (t * 2)) * (t * 2)
-        var ty = floorY
-        var r = 0
-        while ty < maxY {
-            var tx: CGFloat = startTileX + (r % 2 == 0 ? 0 : t)
-            while tx < maxX {
-                tiles.addRect(CGRect(x: tx, y: ty, width: t, height: t * 0.6))
-                tx += t * 2
+        let floorTile = CGSize(width: 176, height: 105.6)
+        let tileX = floor(minX / floorTile.width) * floorTile.width
+        if !SalonIllustrations.tile("floor", size: floorTile, startingAt: CGPoint(x: tileX, y: floorY),
+                                    inside: floorRect, in: ctx) {
+            var tiles = Path()
+            let t: CGFloat = 44
+            let startTileX = floor(minX / (t * 2)) * (t * 2)
+            var ty = floorY
+            var r = 0
+            while ty < maxY {
+                var tx: CGFloat = startTileX + (r % 2 == 0 ? 0 : t)
+                while tx < maxX {
+                    tiles.addRect(CGRect(x: tx, y: ty, width: t, height: t * 0.6))
+                    tx += t * 2
+                }
+                ty += t * 0.6
+                r += 1
             }
-            ty += t * 0.6
-            r += 1
+            ctx.fill(tiles, with: .color(Color(hex: 0xEDE1CC)))
         }
-        ctx.fill(tiles, with: .color(Color(hex: 0xEDE1CC)))
         ctx.fill(Path(CGRect(x: minX, y: floorY - 3, width: bounds.width, height: 6)), with: .color(Theme.ledge))
+    }
+
+    private static func drawWallpaperPattern(in ctx: GraphicsContext, bounds: CGRect) {
+        let minX = bounds.minX
+        let maxX = bounds.maxX
+        let minY = bounds.minY
+        let floorY = bounds.maxY
+        // Wallpaper vertical stripes anchored cleanly to design coordinates
+        let stripeStep: CGFloat = 64
+        let startStripe = floor(minX / stripeStep) * stripeStep
+        var stripes = Path()
+        var x = startStripe
+        while x < maxX {
+            stripes.addRect(CGRect(x: x, y: minY, width: 26, height: max(0, floorY - minY)))
+            x += stripeStep
+        }
+        ctx.fill(stripes, with: .color(Color(hex: 0xFFFFFF, alpha: 0.45)))
+
+        // Subtle wallpaper heart stamps
+        var hearts = Path()
+        x = startStripe + 13
+        var row = Int(round(startStripe / stripeStep))
+        while x < maxX {
+            var y: CGFloat = (row % 2 == 0) ? 40 : 90
+            while y < floorY - 210 {
+                if y >= minY - 12 {
+                    hearts.addPath(ClipPainter.heart(5).applying(CGAffineTransform(translationX: x, y: y)))
+                }
+                y += 100
+            }
+            x += stripeStep
+            row += 1
+        }
+        ctx.fill(hearts, with: .color(Theme.blush.opacity(0.55)))
     }
 
     private static func archedPath(centerX: CGFloat, topY: CGFloat, bottomY: CGFloat, halfW: CGFloat) -> Path {
@@ -538,6 +618,10 @@ enum SalonRoom {
                 endRadius: outerW + 40
             )
         )
+
+        let mirrorRect = CGRect(x: center - outerW - 2, y: topY - 12,
+                                width: 2 * outerW + 4, height: bottomY - topY + 12)
+        if SalonIllustrations.draw("vanity-mirror", fitting: mirrorRect, in: ctx, maxPixelSize: 800) { return }
 
         // Outer golden arch frame
         let outer = archedPath(centerX: center, topY: topY, bottomY: bottomY, halfW: outerW)
@@ -617,23 +701,32 @@ enum SalonRoom {
     private static func drawCounterShelf(in ctx: GraphicsContext, bounds: CGRect, shelfY: CGFloat, center: CGFloat) {
         let shelfOutline = StorybookArt.outline(for: 0xC9A47A)
 
-        // Honey-oak counter ledge spanning wall-to-wall behind the vanity
-        let apron = Path(CGRect(x: bounds.minX, y: shelfY + 12, width: bounds.width, height: 18))
-        ctx.fill(apron, with: .color(Color(hex: 0xC9A47A)))
-        ctx.stroke(apron, with: .color(shelfOutline), lineWidth: 2.5)
+        let shelfBounds = CGRect(x: bounds.minX, y: shelfY, width: bounds.width, height: 30)
+        if !SalonIllustrations.draw("counter-ledge", fitting: shelfBounds, in: ctx, maxPixelSize: 1200) {
+            // Honey-oak counter ledge spanning wall-to-wall behind the vanity
+            let apron = Path(CGRect(x: bounds.minX, y: shelfY + 12, width: bounds.width, height: 18))
+            ctx.fill(apron, with: .color(Color(hex: 0xC9A47A)))
+            ctx.stroke(apron, with: .color(shelfOutline), lineWidth: 2.5)
 
-        let top = Path(CGRect(x: bounds.minX, y: shelfY, width: bounds.width, height: 14))
-        ctx.fill(top, with: .color(Color(hex: 0xE8CEAA)))
-        ctx.stroke(top, with: .color(shelfOutline), lineWidth: 3)
+            let top = Path(CGRect(x: bounds.minX, y: shelfY, width: bounds.width, height: 14))
+            ctx.fill(top, with: .color(Color(hex: 0xE8CEAA)))
+            ctx.stroke(top, with: .color(shelfOutline), lineWidth: 3)
+
+        }
 
         // Tiny storybook bottles & salon jars arranged on both sides of the chair
-        drawPerfumeBottle(in: ctx, x: center - 224, baseY: shelfY, hex: 0xF3B397)
-        drawPumpBottle(in: ctx, x: center - 186, baseY: shelfY, hex: 0x8EC7BA, height: 50)
-        drawTonicJar(in: ctx, x: center - 150, baseY: shelfY, hex: 0x8E9ED6)
-
-        drawBrushCup(in: ctx, x: center + 162, baseY: shelfY)
-        drawPumpBottle(in: ctx, x: center + 202, baseY: shelfY, hex: 0x74B3E0, height: 54)
-        drawPerfumeBottle(in: ctx, x: center + 238, baseY: shelfY, hex: 0xF4CF65)
+        let left = CGRect(x: center - 242, y: shelfY - 65, width: 106, height: 65)
+        if !SalonIllustrations.draw("bottles-left", fitting: left, in: ctx) {
+            drawPerfumeBottle(in: ctx, x: center - 224, baseY: shelfY, hex: 0xF3B397)
+            drawPumpBottle(in: ctx, x: center - 186, baseY: shelfY, hex: 0x8EC7BA, height: 50)
+            drawTonicJar(in: ctx, x: center - 150, baseY: shelfY, hex: 0x8E9ED6)
+        }
+        let right = CGRect(x: center + 148, y: shelfY - 69, width: 110, height: 69)
+        if !SalonIllustrations.draw("bottles-right", fitting: right, in: ctx) {
+            drawBrushCup(in: ctx, x: center + 162, baseY: shelfY)
+            drawPumpBottle(in: ctx, x: center + 202, baseY: shelfY, hex: 0x74B3E0, height: 54)
+            drawPerfumeBottle(in: ctx, x: center + 238, baseY: shelfY, hex: 0xF4CF65)
+        }
     }
 
     private static func drawPumpBottle(in ctx: GraphicsContext, x: CGFloat, baseY: CGFloat, hex: UInt32, height: CGFloat) {

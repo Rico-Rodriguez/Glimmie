@@ -232,6 +232,38 @@ final class SpriteAtlasTests: XCTestCase {
     }
 
     @MainActor
+    func testSalonIllustrationsLoadAndKeepTheToolsInteractive() throws {
+        let atlas = SpriteAtlas.salon
+        let room = ["wallpaper", "wainscot", "floor", "vanity-mirror", "counter-ledge", "bottles-left",
+                    "bottles-right", "pendant", "chair-front", "chair-back", "chair-base", "cape"]
+        let client = ["client-skin", "hair-texture"]
+        let tools = ["tool-comb", "tool-shampoo", "tool-shower", "tool-towel", "tool-dryer", "tool-star-dryer",
+                     "tool-curler", "tool-straightener", "tool-glitter", "tool-grow", "tool-scissor-half", "tool-dye"]
+        let clips = HairClip.Kind.allCases.map { "clip-\($0.rawValue)" } + ["clip-scrunchie"]
+        XCTAssertEqual(Set(atlas.spritesByID.keys), Set(room + client + tools + clips))
+        for sprite in atlas.spritesByID.values {
+            try assertImage1200(atlas, sprite.image, sprite.id)
+            XCTAssertFalse(sprite.layers.isEmpty, sprite.id)
+            for part in sprite.layers {
+                try assertImage1200(atlas, part.image, part.id)
+            }
+        }
+        XCTAssertNotNil(atlas.sprite("cape")?.layer(role: "fabric"))
+        XCTAssertNotNil(atlas.sprite("tool-dye")?.layer(role: "bristles"))
+
+        func render(_ tool: SalonTool, dye: RGB, open: CGFloat = 0) throws -> Data {
+            let canvas = Canvas { context, _ in
+                SalonToolArt.draw(tool, dye: dye, open: open, in: context)
+            }
+            let renderer = ImageRenderer(content: canvas.frame(width: 108, height: 108))
+            return try XCTUnwrap(renderer.uiImage?.pngData())
+        }
+        let pink = RGB(1, 0.5, 0.75)
+        XCTAssertNotEqual(try render(.scissors, dye: pink), try render(.scissors, dye: pink, open: 0.8))
+        XCTAssertNotEqual(try render(.dye, dye: pink), try render(.dye, dye: RGB(0.35, 0.7, 1)))
+    }
+
+    @MainActor
     func testPotionLabRigsRenderExpressionsAndKeepTheirLayersAligned() throws {
         let atlas = SpriteAtlas.potionLab
         XCTAssertEqual(Set(atlas.spritesByID.keys), ["dragon", "frog"])
