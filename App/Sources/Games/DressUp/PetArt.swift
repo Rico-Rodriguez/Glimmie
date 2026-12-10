@@ -202,6 +202,7 @@ enum PetPainter {
     static func spriteExpressionKey(for pose: PetPose, sprite: SpriteEntry) -> String {
         if pose.mouth == "yum" { return "yum" }
         if pose.mouth == "wide" || pose.mouth == "o" { return "open_mouth" }
+        if pose.eyes == "wince", let expression = sprite.petPose?.eyes[pose.eyes] { return expression }
         if pose.eyes == "blink" { return "blink" }
         if pose.eyes == "sparkle" { return "sparkle" }
         if pose.eyes == "tired" {
@@ -214,6 +215,7 @@ enum PetPainter {
     /// Draws the pet into `ctx`, which is already in pet coordinates.
     /// `furShading` colors the fur like a dye would (the Potion Lab's potions use it), over the pet's own `dye`.
     static func draw(_ pet: PetLook, pose: PetPose = .still, furShading: GraphicsContext.Shading? = nil,
+                     preferredAtlas: SpriteAtlas? = nil,
                      under: ((GraphicsContext) -> Void)? = nil,
                      over: ((GraphicsContext) -> Void)? = nil, in ctx: GraphicsContext) {
         let art = PetArt.shared
@@ -226,7 +228,8 @@ enum PetPainter {
         g.translateBy(x: -feet.x, y: -feet.y)
 
         let dyeFill = furShading ?? dyeShading(pet.dye)
-        if let (atlas, sprite) = rig(for: pet.kind) {
+        let preferredRig = preferredAtlas.flatMap { atlas in atlas.sprite(pet.kind).map { (atlas, $0) } }
+        if let (atlas, sprite) = preferredRig ?? rig(for: pet.kind) {
             drawSprite(sprite, from: atlas, pet: pet, animal: a, pose: pose, dyeFill: dyeFill, under: under, over: over, in: g)
             return
         }
@@ -473,9 +476,10 @@ enum PetPainter {
     }
 
     /// The pet fitted into `size`, framing `box` (pet coordinates; nil = the whole pet).
-    static func paint(_ pet: PetLook, pose: PetPose = .still, box: CGRect? = nil, in ctx: inout GraphicsContext, size: CGSize) {
+    static func paint(_ pet: PetLook, pose: PetPose = .still, box: CGRect? = nil,
+                      preferredAtlas: SpriteAtlas? = nil, in ctx: inout GraphicsContext, size: CGSize) {
         ArtPainter.fit(&ctx, box: box ?? CGRect(x: 0, y: 0, width: 600, height: 660), into: size)
-        draw(pet, pose: pose, in: ctx)
+        draw(pet, pose: pose, preferredAtlas: preferredAtlas, in: ctx)
     }
 
     /// A pet at the doll's feet, in doll art coordinates (600x900).
@@ -511,10 +515,11 @@ struct PetThumb: View {
     let pet: PetLook
     var box: CGRect? = nil
     var pose: PetPose = .still
+    var preferredAtlas: SpriteAtlas? = nil
     var body: some View {
         Canvas { ctx, size in
             var c = ctx
-            PetPainter.paint(pet, pose: pose, box: box, in: &c, size: size)
+            PetPainter.paint(pet, pose: pose, box: box, preferredAtlas: preferredAtlas, in: &c, size: size)
         }
     }
 }

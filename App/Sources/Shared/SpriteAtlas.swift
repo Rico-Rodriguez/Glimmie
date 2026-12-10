@@ -44,6 +44,7 @@ struct SpriteEyeSplit: Decodable {
     let eyes: String
     let rest: String
     let eyeBounds: SpriteRect
+    let centers: [SpritePoint]?
 }
 
 struct SpriteWearSlot: Decodable {
@@ -118,6 +119,7 @@ final class SpriteAtlas {
     static let petVet = SpriteAtlas(game: "PetVet")
     static let bakery = SpriteAtlas(game: "Bakery")
     static let dressUp = SpriteAtlas(game: "DressUp")
+    static let potionLab = SpriteAtlas(game: "PotionLab")
 
     let rootURL: URL?
     let artBox: CGSize

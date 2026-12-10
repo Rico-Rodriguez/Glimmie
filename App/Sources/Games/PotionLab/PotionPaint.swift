@@ -446,8 +446,10 @@ enum PotionPainter {
             pet,
             pose: pose,
             furShading: shading,
+            preferredAtlas: .potionLab,
             over: { ctx in
-                drawCreatureHeadOverlays(ctx, effect: effect, animal: animal, hiccupKick: cs.hiccupKick, t: t)
+                drawCreatureHeadOverlays(ctx, effect: effect, animal: animal,
+                                         creature: sim.creature, hiccupKick: cs.hiccupKick, t: t)
             },
             in: pg
         )
@@ -529,13 +531,23 @@ enum PotionPainter {
         _ ctx: GraphicsContext,
         effect: TransformationEffect?,
         animal: PetAnimal?,
+        creature: LabCreature,
         hiccupKick: CGFloat,
         t: CGFloat
     ) {
         guard let effect else { return }
         let hat = animal?.hat ?? CGPoint(x: 300, y: 134)
-        let leftEye = animal?.eyeAnchor ?? CGPoint(x: 238, y: 270)
-        let rightEye = CGPoint(x: 600 - leftEye.x, y: leftEye.y)
+        let legacyEye = animal?.eyeAnchor ?? CGPoint(x: 238, y: 270)
+        var leftEye = legacyEye
+        var rightEye = CGPoint(x: 600 - legacyEye.x, y: legacyEye.y)
+        let atlas = SpriteAtlas.potionLab
+        if let rig = atlas.sprite(creature.rawValue), let centers = rig.eyeTrackSplit?.centers, centers.count == 2 {
+            let rect = atlas.petDrawRect(for: rig, feetTarget: PetArt.feetY)
+            leftEye = CGPoint(x: rect.minX + CGFloat(centers[0].x) * rect.width,
+                              y: rect.minY + CGFloat(centers[0].y) * rect.height)
+            rightEye = CGPoint(x: rect.minX + CGFloat(centers[1].x) * rect.width,
+                               y: rect.minY + CGFloat(centers[1].y) * rect.height)
+        }
 
         switch effect {
         case .love:

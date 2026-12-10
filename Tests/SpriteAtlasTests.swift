@@ -130,4 +130,33 @@ final class SpriteAtlasTests: XCTestCase {
         let coloredPNG = try XCTUnwrap(colored.uiImage?.pngData())
         XCTAssertNotEqual(plainPNG, coloredPNG)
     }
+
+    @MainActor
+    func testPotionLabRigsRenderExpressionsAndKeepTheirLayersAligned() throws {
+        let atlas = SpriteAtlas.potionLab
+        XCTAssertEqual(Set(atlas.spritesByID.keys), ["dragon", "frog"])
+        for kind in [LabCreature.dragon, .frog] {
+            let sprite = try XCTUnwrap(atlas.sprite(kind.rawValue))
+            XCTAssertEqual(sprite.sortedLayers.last?.role, "face")
+            let split = try XCTUnwrap(sprite.eyeTrackSplit)
+            XCTAssertEqual(split.centers?.count, 2)
+            try assertImage1200(atlas, split.eyes, kind.rawValue)
+            try assertImage1200(atlas, split.rest, kind.rawValue)
+            try assertImage1200(atlas, sprite.image, kind.rawValue)
+            for layer in sprite.layers {
+                try assertImage1200(atlas, layer.image, layer.id)
+            }
+            for key in ["calm", "blink", "happy", "sparkle", "open_mouth", "ouch"] {
+                let expression = try XCTUnwrap(sprite.expressions[key])
+                try assertImage1200(atlas, expression.image, key)
+            }
+            let calm = ImageRenderer(content: PetThumb(pet: kind.petLook, preferredAtlas: atlas).frame(width: 240, height: 264))
+            let happy = ImageRenderer(content: PetThumb(
+                pet: kind.petLook, pose: PetPose(eyes: "happy", mouth: "grin"), preferredAtlas: atlas
+            ).frame(width: 240, height: 264))
+            let calmPNG = try XCTUnwrap(calm.uiImage?.pngData())
+            let happyPNG = try XCTUnwrap(happy.uiImage?.pngData())
+            XCTAssertNotEqual(calmPNG, happyPNG)
+        }
+    }
 }

@@ -393,7 +393,7 @@ struct PotionLabView: View {
                     } label: {
                         ZStack {
                             Circle().fill(kind.badgeTint.opacity(0.92))
-                            PetThumb(pet: kind.petLook, box: CGRect(x: 86, y: 58, width: 428, height: 420))
+                            PetThumb(pet: kind.petLook, box: CGRect(x: 86, y: 58, width: 428, height: 420), preferredAtlas: .potionLab)
                                 .padding(4)
                         }
                         .frame(width: 50, height: 50)
