@@ -1257,7 +1257,42 @@ enum ThingPainter {
 
     static func outline(_ c: RGB) -> Color { Shades.outline(c).c() }
 
+    private static func drawToyRig(
+        _ id: String, in ctx: GraphicsContext, fitting rect: CGRect, flipperOffset: CGFloat = 0
+    ) -> Bool {
+        let atlas = SpriteAtlas.spa
+        guard let sprite = atlas.sprite(id), !sprite.layers.isEmpty else { return false }
+        let layers = sprite.sortedLayers
+        let images = layers.compactMap { atlas.image($0.image) }
+        guard images.count == layers.count else { return false }
+
+        let visibleBounds = layers.reduce(CGRect.null) { bounds, layer in
+            let part = layer.bounds
+            return bounds.union(CGRect(x: part.x, y: part.y, width: part.w, height: part.h))
+        }
+        guard !visibleBounds.isEmpty else { return false }
+        let xScale = rect.width / visibleBounds.width
+        let yScale = rect.height / visibleBounds.height
+        let canvas = CGRect(
+            x: rect.minX - visibleBounds.minX * xScale,
+            y: rect.minY - visibleBounds.minY * yScale,
+            width: atlas.canvas.width * xScale,
+            height: atlas.canvas.height * yScale
+        )
+        for (layer, image) in zip(layers, images) {
+            let paintRect = layer.role == "flippers" ? canvas.offsetBy(dx: flipperOffset, dy: 0) : canvas
+            ctx.draw(Image(uiImage: image), in: paintRect)
+        }
+        return true
+    }
+
     static func duck(_ g: GraphicsContext, body: RGB, scale s: CGFloat) {
+        drawDuck(g, body: body, scale: s, rig: "duck")
+    }
+
+    private static func drawDuck(_ g: GraphicsContext, body: RGB, scale s: CGFloat, rig: String) {
+        let rect = CGRect(x: -48 * s, y: -42 * s, width: 105 * s, height: 77 * s)
+        if drawToyRig(rig, in: g, fitting: rect) { return }
         var b = Path()
         b.move(to: CGPoint(x: -44 * s, y: -2 * s))
         b.addQuadCurve(to: CGPoint(x: -30 * s, y: -12 * s), control: CGPoint(x: -46 * s, y: -20 * s))
@@ -1307,7 +1342,7 @@ enum ThingPainter {
             )
         )
 
-        duck(g, body: gold, scale: s)
+        drawDuck(g, body: gold, scale: s, rig: "golden-duck")
 
         // Pearlescent wing highlight & rose-gold necklace ribbon
         g.fill(Path(ellipseIn: CGRect(x: -14 * s, y: 5 * s, width: 14 * s, height: 6 * s)), with: .color(.white.opacity(0.65)))
@@ -1392,6 +1427,7 @@ enum ThingPainter {
     }
 
     static func whale(_ g: GraphicsContext) {
+        if drawToyRig("whale", in: g, fitting: CGRect(x: -62, y: -33, width: 112, height: 65)) { return }
         let c = hx("#6FB6FF")
         var b = Path()
         b.move(to: CGPoint(x: 48, y: 6))
@@ -1419,8 +1455,10 @@ enum ThingPainter {
     }
 
     static func turtle(_ g: GraphicsContext, t: Double) {
-        let skin = hx("#8EDB8A"), shell = hx("#3FAF78")
         let pad = CGFloat(sin(t * 5)) * 3
+        let rect = CGRect(x: -44, y: -17, width: 98, height: 43)
+        if drawToyRig("turtle", in: g, fitting: rect, flipperOffset: pad) { return }
+        let skin = hx("#8EDB8A"), shell = hx("#3FAF78")
         for (x, y) in [(-28, 14), (24, 14)] {
             g.fill(Path(ellipseIn: CGRect(x: CGFloat(x) - 10 + pad, y: CGFloat(y), width: 20, height: 12)), with: .color(skin.c()))
         }

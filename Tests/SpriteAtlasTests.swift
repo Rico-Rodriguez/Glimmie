@@ -148,6 +148,32 @@ final class SpriteAtlasTests: XCTestCase {
     }
 
     @MainActor
+    func testSpaToyRigsLoadAndTurtleKeepsPaddling() throws {
+        let atlas = SpriteAtlas.spa
+        XCTAssertEqual(Set(atlas.spritesByID.keys), ["duck", "golden-duck", "whale", "turtle"])
+        for sprite in atlas.spritesByID.values {
+            XCTAssertGreaterThan(sprite.layers.count, 1, sprite.id)
+            try assertImage1200(atlas, sprite.image, sprite.id)
+            for layer in sprite.layers {
+                try assertImage1200(atlas, layer.image, layer.id)
+            }
+        }
+        let turtle = try XCTUnwrap(atlas.sprite("turtle"))
+        XCTAssertNotNil(turtle.layer(role: "flippers"))
+
+        func frame(at time: Double) throws -> Data {
+            let canvas = Canvas { ctx, size in
+                var toy = ctx
+                toy.translateBy(x: size.width / 2, y: size.height / 2)
+                ThingPainter.turtle(toy, t: time)
+            }
+            let renderer = ImageRenderer(content: canvas.frame(width: 140, height: 90))
+            return try XCTUnwrap(renderer.uiImage?.pngData())
+        }
+        XCTAssertNotEqual(try frame(at: 0), try frame(at: .pi / 10))
+    }
+
+    @MainActor
     func testPotionLabRigsRenderExpressionsAndKeepTheirLayersAligned() throws {
         let atlas = SpriteAtlas.potionLab
         XCTAssertEqual(Set(atlas.spritesByID.keys), ["dragon", "frog"])

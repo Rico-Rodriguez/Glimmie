@@ -1,0 +1,489 @@
+{
+  "schema": "glimmie.sprite-atlas.v1",
+  "game": "spa",
+  "designHeight": 834,
+  "artBox": {
+    "w": 600,
+    "h": 660
+  },
+  "canvas": {
+    "w": 1200,
+    "h": 1200
+  },
+  "generator": {
+    "model": "gemini-nano-banana-3",
+    "pipeline": "flow-image-extract-v2",
+    "background": "transparent",
+    "mimeType": "image/png"
+  },
+  "sprites": [
+    {
+      "id": "duck",
+      "image": "duck.png",
+      "sourceCharacter": "spa-duck",
+      "layers": [
+        {
+          "id": "duck_body",
+          "role": "body",
+          "image": "layers/duck/layer_0_body.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 148,
+            "y": 517,
+            "w": 805,
+            "h": 508
+          }
+        },
+        {
+          "id": "duck_head",
+          "role": "head",
+          "image": "layers/duck/layer_1_head.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 523,
+            "y": 208,
+            "w": 530,
+            "h": 393
+          }
+        },
+        {
+          "id": "duck_wing",
+          "role": "wing",
+          "image": "layers/duck/layer_2_wing.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 308,
+            "y": 663,
+            "w": 438,
+            "h": 259
+          }
+        },
+        {
+          "id": "duck_face",
+          "role": "face",
+          "image": "layers/duck/layer_3_face.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 700,
+            "y": 347,
+            "w": 141,
+            "h": 165
+          }
+        }
+      ],
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5917,
+            "y": 0.3392
+          },
+          "art": {
+            "x": 355.0,
+            "y": 223.9
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.6517,
+            "y": 0.3258
+          },
+          "art": {
+            "x": 391.0,
+            "y": 215.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.8017,
+            "y": 0.425
+          },
+          "art": {
+            "x": 481.0,
+            "y": 280.5
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.6167,
+            "y": 0.5
+          },
+          "art": {
+            "x": 370.0,
+            "y": 330.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.595,
+            "y": 0.175
+          },
+          "art": {
+            "x": 357.0,
+            "y": 115.5
+          }
+        },
+        "feetY": 563.75
+      }
+    },
+    {
+      "id": "golden-duck",
+      "image": "golden-duck.png",
+      "sourceCharacter": "spa-golden-duck",
+      "layers": [
+        {
+          "id": "golden-duck_body_and_head",
+          "role": "body_and_head",
+          "image": "layers/golden-duck/layer_0_body_and_head.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 151,
+            "y": 211,
+            "w": 798,
+            "h": 810
+          }
+        },
+        {
+          "id": "golden-duck_wing",
+          "role": "wing",
+          "image": "layers/golden-duck/layer_1_wing.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 308,
+            "y": 659,
+            "w": 438,
+            "h": 263
+          }
+        },
+        {
+          "id": "golden-duck_beak_and_cheek",
+          "role": "beak_and_cheek",
+          "image": "layers/golden-duck/layer_2_beak_and_cheek.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 701,
+            "y": 394,
+            "w": 352,
+            "h": 135
+          }
+        },
+        {
+          "id": "golden-duck_eye",
+          "role": "eye",
+          "image": "layers/golden-duck/layer_3_eye.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 774,
+            "y": 352,
+            "w": 65,
+            "h": 87
+          }
+        },
+        {
+          "id": "golden-duck_contour",
+          "role": "contour",
+          "image": "layers/golden-duck/layer_4_contour.png",
+          "zIndex": 4,
+          "bounds": {
+            "x": 148,
+            "y": 208,
+            "w": 905,
+            "h": 817
+          }
+        }
+      ],
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5917,
+            "y": 0.3392
+          },
+          "art": {
+            "x": 355.0,
+            "y": 223.9
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.6517,
+            "y": 0.3258
+          },
+          "art": {
+            "x": 391.0,
+            "y": 215.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.8017,
+            "y": 0.425
+          },
+          "art": {
+            "x": 481.0,
+            "y": 280.5
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.6167,
+            "y": 0.5
+          },
+          "art": {
+            "x": 370.0,
+            "y": 330.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.595,
+            "y": 0.175
+          },
+          "art": {
+            "x": 357.0,
+            "y": 115.5
+          }
+        },
+        "feetY": 563.75
+      }
+    },
+    {
+      "id": "whale",
+      "image": "whale.png",
+      "sourceCharacter": "spa-whale",
+      "layers": [
+        {
+          "id": "whale_body",
+          "role": "body",
+          "image": "layers/whale/layer_0_body.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 224,
+            "y": 314,
+            "w": 863,
+            "h": 572
+          }
+        },
+        {
+          "id": "whale_fins",
+          "role": "fins",
+          "image": "layers/whale/layer_1_fins.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 91,
+            "y": 438,
+            "w": 651,
+            "h": 480
+          }
+        },
+        {
+          "id": "whale_face",
+          "role": "face",
+          "image": "layers/whale/layer_2_face.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 736,
+            "y": 330,
+            "w": 339,
+            "h": 392
+          }
+        },
+        {
+          "id": "whale_contour",
+          "role": "contour",
+          "image": "layers/whale/layer_3_contour.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 84,
+            "y": 309,
+            "w": 1008,
+            "h": 617
+          }
+        }
+      ],
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.6892,
+            "y": 0.4383
+          },
+          "art": {
+            "x": 413.5,
+            "y": 289.3
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.7467,
+            "y": 0.4933
+          },
+          "art": {
+            "x": 448.0,
+            "y": 325.6
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.8133,
+            "y": 0.5683
+          },
+          "art": {
+            "x": 488.0,
+            "y": 375.1
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.6158,
+            "y": 0.55
+          },
+          "art": {
+            "x": 369.5,
+            "y": 363.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.6725,
+            "y": 0.26
+          },
+          "art": {
+            "x": 403.5,
+            "y": 171.6
+          }
+        },
+        "feetY": 509.3
+      }
+    },
+    {
+      "id": "turtle",
+      "image": "turtle.png",
+      "sourceCharacter": "spa-turtle",
+      "layers": [
+        {
+          "id": "turtle_underside",
+          "role": "underside",
+          "image": "layers/turtle/layer_0_underside.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 183,
+            "y": 694,
+            "w": 628,
+            "h": 111
+          }
+        },
+        {
+          "id": "turtle_flippers",
+          "role": "flippers",
+          "image": "layers/turtle/layer_1_flippers.png",
+          "zIndex": 1,
+          "bounds": {
+            "x": 156,
+            "y": 688,
+            "w": 615,
+            "h": 187
+          }
+        },
+        {
+          "id": "turtle_head",
+          "role": "head",
+          "image": "layers/turtle/layer_2_head.png",
+          "zIndex": 2,
+          "bounds": {
+            "x": 731,
+            "y": 452,
+            "w": 326,
+            "h": 263
+          }
+        },
+        {
+          "id": "turtle_shell",
+          "role": "shell",
+          "image": "layers/turtle/layer_3_shell.png",
+          "zIndex": 3,
+          "bounds": {
+            "x": 146,
+            "y": 393,
+            "w": 674,
+            "h": 366
+          }
+        },
+        {
+          "id": "turtle_trim_and_face",
+          "role": "trim_and_face",
+          "image": "layers/turtle/layer_4_trim_and_face.png",
+          "zIndex": 4,
+          "bounds": {
+            "x": 147,
+            "y": 530,
+            "w": 842,
+            "h": 230
+          }
+        }
+      ],
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.785,
+            "y": 0.4625
+          },
+          "art": {
+            "x": 471.0,
+            "y": 305.2
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.7917,
+            "y": 0.4583
+          },
+          "art": {
+            "x": 475.0,
+            "y": 302.5
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.8625,
+            "y": 0.5058
+          },
+          "art": {
+            "x": 517.5,
+            "y": 333.8
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.6525,
+            "y": 0.5625
+          },
+          "art": {
+            "x": 391.5,
+            "y": 371.2
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.7917,
+            "y": 0.3767
+          },
+          "art": {
+            "x": 475.0,
+            "y": 248.6
+          }
+        },
+        "feetY": 481.25
+      }
+    }
+  ]
+}
