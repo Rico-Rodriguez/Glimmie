@@ -1049,6 +1049,10 @@ enum ColoringVectorStickers {
         var ctx = g
         ctx.translateBy(x: size.width / 2, y: size.height / 2)
         ctx.scaleBy(x: side / 100, y: side / 100)
+        if ColoringIllustrations.draw(
+            "sticker-\(sticker.rawValue)",
+            fitting: CGRect(x: -50, y: -50, width: 100, height: 100), in: ctx
+        ) { return }
         sticker.draw(in: VectorDrawer(target: .swiftUI(ctx), dieCut: true))
         sticker.draw(in: VectorDrawer(target: .swiftUI(ctx), dieCut: false))
     }
@@ -1066,6 +1070,11 @@ enum ColoringVectorStickers {
                 blur: max(1.5, 4 * s),
                 color: UIColor(Theme.ink.opacity(0.24)).cgColor
             )
+            if let rig = ColoringIllustrations.rigImage("sticker-\(kind.rawValue)") {
+                rig.draw(in: CGRect(x: -50 * s, y: -50 * s, width: 100 * s, height: 100 * s))
+                cg.restoreGState()
+                return
+            }
             cg.beginTransparencyLayer(auxiliaryInfo: nil)
             cg.scaleBy(x: s, y: s)
             kind.draw(in: VectorDrawer(target: .cg(cg), dieCut: true))

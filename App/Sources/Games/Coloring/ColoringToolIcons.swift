@@ -13,6 +13,10 @@ struct ColoringToolIcon: View {
             var g = ctx
             g.translateBy(x: size.width / 2, y: size.height / 2)
             g.scaleBy(x: side / 100, y: side / 100)
+            if ColoringIllustrations.draw(
+                Self.rigID(for: tool, stampShape: stampShape),
+                fitting: CGRect(x: -50, y: -50, width: 100, height: 100), in: g
+            ) { return }
             switch tool {
             case .fill: drawBucket(g)
             case .marker: drawMarker(g)
@@ -26,6 +30,19 @@ struct ColoringToolIcon: View {
             case .stickers: drawStickerTool(g)
             }
         }
+    }
+
+    /// Atlas id for this tool's rig. The stamps tool follows the chosen stamp shape.
+    private static func rigID(for tool: ColoringTool, stampShape: ColoringStampShape) -> String {
+        if tool == .stamps {
+            switch stampShape {
+            case .heart: return "tool-stamps-heart"
+            case .star: return "tool-stamps-star"
+            case .sparkle: return "tool-stamps-sparkle"
+            case .cycle: return "tool-stamps"
+            }
+        }
+        return "tool-\(tool.rawValue)"
     }
 
     private var fillColor: Color { Color(.sRGB, red: color.r, green: color.g, blue: color.b) }
