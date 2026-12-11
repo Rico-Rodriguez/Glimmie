@@ -263,6 +263,7 @@ final class SpriteAtlasTests: XCTestCase {
         XCTAssertNotEqual(try render(.dye, dye: pink), try render(.dye, dye: RGB(0.35, 0.7, 1)))
     }
 
+    @MainActor
     func testColoringRigsLoadAndRenderWithVectorFallback() throws {
         let atlas = SpriteAtlas.coloring
         let stickers = ColoringVectorSticker.allCases.map { "sticker-\($0.rawValue)" }
