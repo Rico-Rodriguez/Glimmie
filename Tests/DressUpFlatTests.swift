@@ -226,6 +226,7 @@ final class DressUpFlatTests: XCTestCase {
 
     // MARK: Render smoke
 
+    @MainActor
     func testFlatSurfacesRender() throws {
         _ = try flat()
         var look = Look.starter
