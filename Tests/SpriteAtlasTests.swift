@@ -13,7 +13,9 @@ final class SpriteAtlasTests: XCTestCase {
     func testAllThreeAtlasesLoadAndDecode() {
         XCTAssertEqual(Set(SpriteAtlas.petVet.spritesByID.keys), ["puppy", "kitty", "bunny", "fox"])
         XCTAssertEqual(Set(SpriteAtlas.bakery.spritesByID.keys), Set(BakeryPalette.customers.map { "cust_\($0)" }))
-        XCTAssertEqual(Set(SpriteAtlas.dressUp.spritesByID.keys), ["pet_kitty", "pet_puppy", "pet_bunny", "pet_unicorn"])
+        XCTAssertEqual(Set(SpriteAtlas.dressUp.spritesByID.keys), ["pet_kitty", "pet_puppy", "pet_bunny", "pet_unicorn",
+                                                                     "doll-body", "doll-head", "doll-hair-back", "doll-hair-front",
+                                                                     "doll-eyes", "doll-brows", "doll-mouth", "doll-cheeks", "doll-nose"])
     }
 
     func testEveryPetVetAndDressUpLayerExpressionAndEyeSplitLoads() throws {
@@ -51,6 +53,38 @@ final class SpriteAtlasTests: XCTestCase {
                 XCTAssertGreaterThan(rect.height, 0)
             }
         }
+    }
+
+    func testDollRigsLoadWithLayersAndExpressions() throws {
+        let atlas = SpriteAtlas.dressUp
+        let expectedRoles: [String: String] = [
+            "doll-body": "skin",
+            "doll-head": "skin",
+            "doll-hair-back": "hair",
+            "doll-hair-front": "hair",
+            "doll-eyes": "eyes",
+            "doll-brows": "hair",
+            "doll-mouth": "mouth",
+            "doll-cheeks": "cheeks",
+            "doll-nose": "skin",
+        ]
+        for (id, role) in expectedRoles {
+            let sp = try XCTUnwrap(atlas.sprite(id), id)
+            try assertImage1200(atlas, sp.image, "\(id)/base")
+            XCTAssertEqual(sp.layers.count, 1, id)
+            let layer = try XCTUnwrap(sp.layer(role: role), "\(id)/role:\(role)")
+            XCTAssertFalse(layer.bounds.isEmpty, "\(id) bounds")
+            try assertImage1200(atlas, layer.image, "\(id)/layer/\(role)")
+            for (ek, expr) in sp.expressions {
+                try assertImage1200(atlas, expr.image, "\(id)/expr/\(ek)")
+            }
+        }
+        let eyes = try XCTUnwrap(atlas.sprite("doll-eyes"), "doll-eyes")
+        XCTAssertNotNil(eyes.expressions["normal"], "doll-eyes normal")
+        XCTAssertNotNil(eyes.expressions["blink"], "doll-eyes blink")
+        XCTAssertNotNil(eyes.expressions["happy"], "doll-eyes happy")
+        let mouth = try XCTUnwrap(atlas.sprite("doll-mouth"), "doll-mouth")
+        XCTAssertNotNil(mouth.expressions["happy"], "doll-mouth happy")
     }
 
     func testBakeryPartsLoadForEveryCustomer() throws {

@@ -1395,6 +1395,695 @@
           "o": "open_mouth"
         }
       }
+    },
+    {
+      "id": "doll-eyes",
+      "image": "doll-eyes.png",
+      "sourceCharacter": "doll-eyes",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "doll-eyes_eyes",
+          "role": "eyes",
+          "image": "layers/doll-eyes/layer_0_eyes.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 116,
+            "y": 400,
+            "w": 968,
+            "h": 456
+          }
+        }
+      ],
+      "expressions": {
+        "normal": {
+          "image": "layers/doll-eyes/layer_0_eyes.png"
+        },
+        "blink": {
+          "image": "layers/doll-eyes/eyes_closed.png"
+        },
+        "happy": {
+          "image": "layers/doll-eyes/eyes_happy.png"
+        }
+      },
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4348
+          },
+          "art": {
+            "x": 300.0,
+            "y": 287.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4955
+          },
+          "art": {
+            "x": 300.0,
+            "y": 327.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5909
+          },
+          "art": {
+            "x": 300.0,
+            "y": 390.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6121
+          },
+          "art": {
+            "x": 300.0,
+            "y": 404.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.303
+          },
+          "art": {
+            "x": 300.0,
+            "y": 200.0
+          }
+        },
+        "feetY": 740.0
+      }
+    },
+    {
+      "id": "doll-brows",
+      "image": "doll-brows.png",
+      "sourceCharacter": "doll-brows",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "doll-brows_brows",
+          "role": "brows",
+          "image": "layers/doll-brows/layer_0_brows.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 231,
+            "y": 517,
+            "w": 761,
+            "h": 133
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4348
+          },
+          "art": {
+            "x": 300.0,
+            "y": 287.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4955
+          },
+          "art": {
+            "x": 300.0,
+            "y": 327.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5909
+          },
+          "art": {
+            "x": 300.0,
+            "y": 390.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6121
+          },
+          "art": {
+            "x": 300.0,
+            "y": 404.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.303
+          },
+          "art": {
+            "x": 300.0,
+            "y": 200.0
+          }
+        },
+        "feetY": 740.0
+      }
+    },
+    {
+      "id": "doll-mouth",
+      "image": "doll-mouth.png",
+      "sourceCharacter": "doll-mouth",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "doll-mouth_mouth",
+          "role": "mouth",
+          "image": "layers/doll-mouth/layer_0_mouth.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 423,
+            "y": 547,
+            "w": 354,
+            "h": 124
+          }
+        }
+      ],
+      "expressions": {
+        "happy": {
+          "image": "layers/doll-mouth/mouth_open.png"
+        }
+      },
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4348
+          },
+          "art": {
+            "x": 300.0,
+            "y": 287.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4955
+          },
+          "art": {
+            "x": 300.0,
+            "y": 327.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5909
+          },
+          "art": {
+            "x": 300.0,
+            "y": 390.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6121
+          },
+          "art": {
+            "x": 300.0,
+            "y": 404.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.303
+          },
+          "art": {
+            "x": 300.0,
+            "y": 200.0
+          }
+        },
+        "feetY": 740.0
+      }
+    },
+    {
+      "id": "doll-cheeks",
+      "image": "doll-cheeks.png",
+      "sourceCharacter": "doll-cheeks",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "doll-cheeks_cheeks",
+          "role": "cheeks",
+          "image": "layers/doll-cheeks/layer_0_cheeks.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 65,
+            "y": 372,
+            "w": 1066,
+            "h": 467
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4348
+          },
+          "art": {
+            "x": 300.0,
+            "y": 287.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4955
+          },
+          "art": {
+            "x": 300.0,
+            "y": 327.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5909
+          },
+          "art": {
+            "x": 300.0,
+            "y": 390.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6121
+          },
+          "art": {
+            "x": 300.0,
+            "y": 404.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.303
+          },
+          "art": {
+            "x": 300.0,
+            "y": 200.0
+          }
+        },
+        "feetY": 740.0
+      }
+    },
+    {
+      "id": "doll-nose",
+      "image": "doll-nose.png",
+      "sourceCharacter": "doll-nose",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "doll-nose_nose",
+          "role": "nose",
+          "image": "layers/doll-nose/layer_0_nose.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 564,
+            "y": 564,
+            "w": 89,
+            "h": 70
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4348
+          },
+          "art": {
+            "x": 300.0,
+            "y": 287.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4955
+          },
+          "art": {
+            "x": 300.0,
+            "y": 327.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5909
+          },
+          "art": {
+            "x": 300.0,
+            "y": 390.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6121
+          },
+          "art": {
+            "x": 300.0,
+            "y": 404.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.303
+          },
+          "art": {
+            "x": 300.0,
+            "y": 200.0
+          }
+        },
+        "feetY": 740.0
+      }
+    },
+    {
+      "id": "doll-head",
+      "image": "doll-head.png",
+      "sourceCharacter": "doll-head",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "doll-head_skin",
+          "role": "skin",
+          "image": "layers/doll-head/layer_0_skin.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 132,
+            "y": 149,
+            "w": 933,
+            "h": 921
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4348
+          },
+          "art": {
+            "x": 300.0,
+            "y": 287.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4955
+          },
+          "art": {
+            "x": 300.0,
+            "y": 327.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5909
+          },
+          "art": {
+            "x": 300.0,
+            "y": 390.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6121
+          },
+          "art": {
+            "x": 300.0,
+            "y": 404.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.303
+          },
+          "art": {
+            "x": 300.0,
+            "y": 200.0
+          }
+        },
+        "feetY": 740.0
+      }
+    },
+    {
+      "id": "doll-hair-back",
+      "image": "doll-hair-back.png",
+      "sourceCharacter": "doll-hair-back",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "doll-hair-back_hair",
+          "role": "hair",
+          "image": "layers/doll-hair-back/layer_0_hair.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 172,
+            "y": 60,
+            "w": 856,
+            "h": 1092
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4348
+          },
+          "art": {
+            "x": 300.0,
+            "y": 287.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4955
+          },
+          "art": {
+            "x": 300.0,
+            "y": 327.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5909
+          },
+          "art": {
+            "x": 300.0,
+            "y": 390.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6121
+          },
+          "art": {
+            "x": 300.0,
+            "y": 404.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.303
+          },
+          "art": {
+            "x": 300.0,
+            "y": 200.0
+          }
+        },
+        "feetY": 740.0
+      }
+    },
+    {
+      "id": "doll-hair-front",
+      "image": "doll-hair-front.png",
+      "sourceCharacter": "doll-hair-front",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "doll-hair-front_hair",
+          "role": "hair",
+          "image": "layers/doll-hair-front/layer_0_hair.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 167,
+            "y": 96,
+            "w": 858,
+            "h": 927
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4348
+          },
+          "art": {
+            "x": 300.0,
+            "y": 287.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4955
+          },
+          "art": {
+            "x": 300.0,
+            "y": 327.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5909
+          },
+          "art": {
+            "x": 300.0,
+            "y": 390.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6121
+          },
+          "art": {
+            "x": 300.0,
+            "y": 404.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.303
+          },
+          "art": {
+            "x": 300.0,
+            "y": 200.0
+          }
+        },
+        "feetY": 740.0
+      }
+    },
+    {
+      "id": "doll-body",
+      "image": "doll-body.png",
+      "sourceCharacter": "doll-body",
+      "faceMergedInHead": false,
+      "bareFurCleaned": false,
+      "layers": [
+        {
+          "id": "doll-body_skin",
+          "role": "skin",
+          "image": "layers/doll-body/layer_0_skin.png",
+          "zIndex": 0,
+          "bounds": {
+            "x": 362,
+            "y": 95,
+            "w": 476,
+            "h": 1052
+          }
+        }
+      ],
+      "expressions": {},
+      "anchors": {
+        "headCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4348
+          },
+          "art": {
+            "x": 300.0,
+            "y": 287.0
+          }
+        },
+        "eyeCenter": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.4955
+          },
+          "art": {
+            "x": 300.0,
+            "y": 327.0
+          }
+        },
+        "mouth": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.5909
+          },
+          "art": {
+            "x": 300.0,
+            "y": 390.0
+          }
+        },
+        "neck": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.6121
+          },
+          "art": {
+            "x": 300.0,
+            "y": 404.0
+          }
+        },
+        "hat": {
+          "norm": {
+            "x": 0.5,
+            "y": 0.303
+          },
+          "art": {
+            "x": 300.0,
+            "y": 200.0
+          }
+        },
+        "feetY": 740.0
+      }
     }
   ]
 }
