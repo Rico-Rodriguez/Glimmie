@@ -28,6 +28,21 @@ final class DressUpFaceTests: XCTestCase {
         }
     }
 
+    func testPaintedLipsKeepTheirSavedCoordinatesOnBothRigs() throws {
+        let lip = BeautyStroke(tool: "lip", color: "#E2857E", pts: [290, 388, 310, 388])
+        let line = BeautyPainter.lipLine(lip)
+        XCTAssertEqual(line.boundingRect.midY, BeautyPainter.lipsCenter.y, accuracy: 0.01)
+        XCTAssertEqual(line.applying(DressUpFlat.faceTransform).boundingRect.midY, 470.5, accuracy: 0.01)
+        XCTAssertEqual(lip.points.map(\.y), [388, 388])
+        let flat = try XCTUnwrap(DressUpFlatArt.shared)
+        for (id, face) in flat.manifest.items where face.category == "face" {
+            let i = try XCTUnwrap(face.parts.firstIndex { $0.tintRole == "complexion" })
+            let clip = try XCTUnwrap(flat.paths(item: id)[safe: i])
+            XCTAssertTrue(clip.contains(CGPoint(x: 512, y: 470.5)), id)
+            XCTAssertFalse(clip.contains(CGPoint(x: 300, y: 412)), id)
+        }
+    }
+
     func testSampleBRegistrationAndEightWarmPalettes() throws {
         let art = try XCTUnwrap(DressUpFlatArt.shared)
         let eye = try XCTUnwrap(art.manifest.items["e_sparkle"]?.parts.first)

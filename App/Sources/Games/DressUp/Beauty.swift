@@ -318,12 +318,12 @@ enum BeautyPainter {
         }
     }
 
-    /// Keep existing saved lipstick points in the mouth region without
-    /// changing the saved stroke or adding a glossy plane.
+    // Lip coordinates in saves remain centered at 388. Use the same exact
+    // translation when drawing, adding points and wiping; never infer a
+    // stroke's age from its position or change any stored points in place.
+    static let lipOffset: CGFloat = 388 - lipsCenter.y
     static func lipLine(_ stroke: BeautyStroke) -> Path {
-        let path = smooth(stroke.points)
-        guard let first = stroke.points.first, first.y > 382 else { return path }
-        return path.applying(CGAffineTransform(translationX: 0, y: -20))
+        smooth(stroke.points).applying(CGAffineTransform(translationX: 0, y: -lipOffset))
     }
 
     static func lips(_ look: Look, in ctx: GraphicsContext) {
@@ -410,9 +410,9 @@ enum BeautyPainter {
             var g = ctx
             g.concatenate(DressUpFace.head)
             let face = look.picks["face"] ?? "face_round"
-            if let contour = DressUpFlatArt.shared?.paths(item: face).max(by: {
-                $0.boundingRect.width < $1.boundingRect.width
-            }) {
+            if let art = DressUpFlatArt.shared,
+               let i = art.manifest.items[face]?.parts.firstIndex(where: { $0.tintRole == "complexion" }),
+               let contour = art.paths(item: face)[safe: i] {
                 g.clip(to: contour)
             }
             if hit(flatSkinZ) { flatCosmetics(look, tools: ["blush", "shadow"], in: g) }

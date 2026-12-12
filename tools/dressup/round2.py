@@ -17,7 +17,10 @@ def faces():
                for i, (x, y) in enumerate(HEAD_PTS)]
         ear = 157 - width
         shapes = [{'d': ellipse(x, 332, 13, 17), 'f': 'skin'} for x in (ear, 600-ear)]
-        shapes += [line(both(smooth_open([(ear-8, 331), (ear-5, 326), (ear, 328)])), 3, 'a', .7),
+        # Keep the two inner-ear marks separate: the broadest path must
+        # be the head contour, also used to clip painted makeup.
+        fold = smooth_open([(ear-8, 331), (ear-5, 326), (ear, 328)])
+        shapes += [line(fold, 3, 'a', .7), line(mirror_path(fold), 3, 'a', .7),
                    {'d': sym(pts), 'f': 'c'},
                    {'d': sym([(x, y - max(0, y-314) * .078) for x, y in pts]), 'f': 'skin'}]
         out.append(feature(name, 'face', 20, shapes, 'skin'))

@@ -18,6 +18,7 @@ dressup.json, so item ids, categories and save keys never change.
 Usage:
   dressup_flat.py build --wave1 DIR --wave2 DIR --pets DIR --backdrops DIR \
       --dressup-json FILE --girl-json FILE --out-manifest FILE --out-bg-dir DIR
+  dressup_flat.py head MANIFEST --dressup-json FILE
   dressup_flat.py validate MANIFEST [--dressup-json FILE]
   dressup_flat.py sheet MANIFEST --out-dir DIR [--bg-dir DIR]
 
@@ -1150,6 +1151,10 @@ def install_head(manifest, dressup):
         parts = []
         for layer in item["layers"]:
             for shape in layer["shapes"]:
+                # One FlatPart has only one paint role. Splitting these at the
+                # source prevents a tinted stroke from recoloring a fixed fill.
+                if "f" in shape and "s" in shape:
+                    raise ValueError(f"{key}: separate head fills and strokes")
                 tint = None
 
                 def ink(slot):

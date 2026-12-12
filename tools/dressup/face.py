@@ -77,12 +77,13 @@ def mouths():
         'm_grin': open_smile(31, 35, True),
         'm_tongue': [smile(19, 4), {'d': 'M298 371 C297 389 317 387 314 367 Z', 'f': 'a'}],
         'm_fang': [smile(20, 6), {'d': 'M304 374 L313 370 L311 381 Z',
-                                   'f': PAPER, 's': 'c', 'w': 2}],
+                                   'f': PAPER},
+                               line('M304 374 L313 370 L311 381 Z', 2)],
         'm_pout': [line('M287 372 C295 363 305 363 313 372', 5.5),
                    line('M296 378 L304 378', 3, 'a')],
         'm_wavy': [line(smooth_open([(281, 369), (290, 365), (300, 370),
                                      (310, 365), (319, 369)]), 4.5)],
-        'm_kiss': [{'d': heart(x, y, 11), 'f': 'a', 's': 'c', 'w': 2}],
+        'm_kiss': [{'d': heart(x, y, 11), 'f': 'a'}, line(heart(x, y, 11), 2)],
         'm_big': open_smile(34, 39),
         'm_tiny': [line('M289 366 C296 371 304 371 311 366', 4.5)]}
     return [feature(k, 'mouth', 41, v) for k, v in shapes.items()]

@@ -221,8 +221,9 @@ final class BeautyWorld {
             let dx = (tip.x - BeautyPainter.lipsCenter.x) / 54, dy = (tip.y - BeautyPainter.lipsCenter.y) / 24
             guard dx * dx + dy * dy <= 1 else { return }
         }
-        if let last = look.makeup[s].points.last, hypot(tip.x - last.x, tip.y - last.y) < 3 { return }
-        look.makeup[s].pts += [Float(tip.x), Float(tip.y)]
+        let savedY = tip.y + (tool == .lip ? BeautyPainter.lipOffset : 0)
+        if let last = look.makeup[s].points.last, hypot(tip.x - last.x, savedY - last.y) < 3 { return }
+        look.makeup[s].pts += [Float(tip.x), Float(savedY)]
         trimMakeup()
         switch tool {
         case .blush:
@@ -259,9 +260,10 @@ final class BeautyWorld {
                 if !keep.isEmpty { out.append(BeautyStroke(tool: st.tool, color: st.color, pts: keep.flatMap { [Float($0.x), Float($0.y)] })) }
                 continue
             }
+            let savedY = tip.y + (st.tool == "lip" ? BeautyPainter.lipOffset : 0)
             var run: [CGPoint] = []
             for p in pts {
-                if hypot(p.x - tip.x, p.y - tip.y) <= r {
+                if hypot(p.x - tip.x, p.y - savedY) <= r {
                     changed = true
                     if !run.isEmpty { out.append(BeautyStroke(tool: st.tool, color: st.color, pts: run.flatMap { [Float($0.x), Float($0.y)] })) }
                     run = []
