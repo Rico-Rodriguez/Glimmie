@@ -701,7 +701,7 @@ private struct TidyLevelCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .stroke(glow ? Theme.pink : .white, lineWidth: glow ? 5.5 : 4.5))
-                .shadow(color: Theme.ink.opacity(0.18), radius: 8, y: 6)
+                .paperLedge(Theme.ledge, depth: 4)
                 if done {
                     ChromeIcon(name: "star.fill", size: 24)
                         .foregroundStyle(Theme.lemon)
@@ -898,7 +898,7 @@ struct TidyPlayView: View {
                 .frame(width: size, height: size)
                 .background(Circle().fill(confirmReset ? Theme.pink : Color.white))
                 .overlay(Circle().stroke(confirmReset ? Color.white : Theme.mintShade.opacity(0.35), lineWidth: 4.5))
-                .shadow(color: (confirmReset ? Theme.pink : Theme.ink).opacity(0.28), radius: confirmReset ? 9 : 6, y: 4)
+                .paperLedge(confirmReset ? Theme.pinkShade : Theme.ledge, depth: 4)
         }
         .buttonStyle(Squish())
         .scaleEffect(confirmReset && resetPulse ? 1.12 : 1)
@@ -951,7 +951,7 @@ struct TidyPlayView: View {
                         .frame(width: 150, height: 150)
                         .background(Circle().fill(Theme.timber))
                         .overlay(Circle().stroke(.white, lineWidth: 8))
-                        .shadow(color: Theme.ink.opacity(0.3), radius: 10, y: 8)
+                        .paperLedge(Theme.ledge, depth: 4)
                 }
                 .buttonStyle(Squish())
                 RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: 96) {
@@ -1013,7 +1013,7 @@ enum TidyRenderer {
             let s = w.level.slots[i]
             let open = w.isOpen(i)
             let pulse = 0.5 + 0.5 * sin(w.time * 5)
-            var alpha = s.strict ? 0.5 : 0.2
+            var alpha = s.strict ? 0.55 : 0.31
             var scale: CGFloat = 1
             var glow = false
             if wanted.contains(i) { alpha += 0.18 * pulse; scale = 1 + 0.03 * CGFloat(pulse) }
