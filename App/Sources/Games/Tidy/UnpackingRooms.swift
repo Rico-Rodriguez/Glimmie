@@ -335,8 +335,38 @@ enum UnpackingRoomArt {
         TidySceneArt.plank(ctx, -4, floorLineY - 12, size.width + 8, 15, TRGB(0xFFFBF5))
     }
 
-    /// Draws the complete `1024 x 834` room interior & furniture.
+    /// Draws the complete `1024 x 834` room interior & furniture. Sunlit
+    /// flat plate when the bundled manifest is valid (furniture aligned to
+    /// the repo surface rects/restY); old vector room otherwise. The warm
+    /// completion glow rides over either.
     static func drawRoom(_ room: UnpackingRoomID, in ctx: GraphicsContext, time: Double = 0, warmGlow: Double = 0) {
+        if TidyFlat.drawRoom(room, in: ctx) {
+            drawWarmGlow(in: ctx, warmGlow: warmGlow)
+            return
+        }
+        drawRoomLegacy(room, in: ctx, time: time, warmGlow: warmGlow)
+    }
+
+    private static func drawWarmGlow(in ctx: GraphicsContext, warmGlow: Double) {
+        guard warmGlow > 0.01 else { return }
+        let w: CGFloat = GameChromeLayout.width
+        let h: CGFloat = GameChromeLayout.height
+        ctx.fill(
+            Path(CGRect(x: 0, y: 0, width: w, height: h)),
+            with: .radialGradient(
+                Gradient(colors: [
+                    Color(hex: 0xFFF4C4, alpha: 0.22 * warmGlow),
+                    Color(hex: 0xFFE39E, alpha: 0.08 * warmGlow),
+                    .clear,
+                ]),
+                center: CGPoint(x: w * 0.5, y: h * 0.42),
+                startRadius: 20,
+                endRadius: 560
+            )
+        )
+    }
+
+    private static func drawRoomLegacy(_ room: UnpackingRoomID, in ctx: GraphicsContext, time: Double = 0, warmGlow: Double = 0) {
         let w: CGFloat = GameChromeLayout.width
         let h: CGFloat = GameChromeLayout.height
         let floorLineY: CGFloat = 556

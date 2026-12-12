@@ -13,6 +13,11 @@ enum TidySceneArt {
     static let warmPlum = Color(hex: 0x3A2248)
 
     static func back(_ scene: TidyScene, _ ctx: GraphicsContext) {
+        if TidyFlat.drawSceneBack(scene, in: ctx) { return }
+        backLegacy(scene, ctx)
+    }
+
+    static func backLegacy(_ scene: TidyScene, _ ctx: GraphicsContext) {
         switch scene {
         case .fridge: fridgeBack(ctx)
         case .bookshelf: shelfUnit(ctx, x: 120, w: 520, shelves: [160, 320, 480], paint: wood, inside: TRGB(0xC98F5C))
@@ -30,6 +35,11 @@ enum TidySceneArt {
     }
 
     static func front(_ scene: TidyScene, _ ctx: GraphicsContext) {
+        if TidyFlat.drawSceneFront(scene, in: ctx) { return }
+        frontLegacy(scene, ctx)
+    }
+
+    static func frontLegacy(_ scene: TidyScene, _ ctx: GraphicsContext) {
         switch scene {
         case .fridge: fridgeFront(ctx)
         case .drawer, .socks: drawerFront(ctx)
