@@ -8,48 +8,11 @@ from clothes import item, bow, buttons, dress, top, skirt_shape, pleats, sash, l
 from extras import HR
 import backgrounds as BG
 
-SHORT = [(300, 140), (214, 150), (160, 206), (146, 290), (156, 380), (196, 420), (300, 430)]
-
 def fronts():
-    out = []
-    swept = [(206, 224, 8), (250, 238, 10), (298, 252, 12), (350, 266, 12), (398, 270, 6)]
-    spec = [(600 - x, y, -l) for x, y, l in swept][::-1]
-    out.append(H.hair_front('hf_swept_l', H.clumps([(x, 46, y, l) for x, y, l in spec])))
-    out.append(H.hair_front('hf_micro', H.even_clumps(6, tip=232, sag=4), side_len=360))
-    out.append(H.hair_front('hf_chunky', H.even_clumps(3, tip=266, sag=14)))
-    curtain = [(190, 330), (200, 260), (232, 216), (280, 196), (300, 210), (320, 196), (368, 216), (400, 260), (410, 330)]
-    out.append(H.hair_front('hf_curtain', curtain, side_len=430))
-    out.append(H.hair_front('hf_wavy_long', H.even_clumps(5, tip=258), side_len=470, bulge=6))
-    spikes = []
-    for i in range(6):
-        x = 188 + i * 37.3
-        spikes += [(x, 236), (x + 20, 268)]
-    spikes.append((412, 236))
-    out.append(H.hair_front('hf_spiky', spikes))
-    return out
+    return H.fronts(H.EXTRA_FRONTS)
 
 def backs():
-    out = []
-    pony = [{'d': smooth_closed([(170, 300), (130, 340), (118, 430), (130, 540), (150, 580), (160, 500), (176, 420), (196, 340)]), 'f': 'c', 's': 'c.o', 'w': LW}] + H.scrunchie(176, 316, 18)
-    out.append(H.hair_back('hb_sidepony', SHORT, extra=pony))
-    puffs = []
-    for x in (170, 430):
-        D = ' '.join(circle(x + math.cos(a) * 40, 150 + math.sin(a) * 40, 30) for a in [k * 0.9 for k in range(7)]) + ' ' + circle(x, 150, 46)
-        puffs += [{'d': D, 's': 'c.o', 'w': LW * 2}, {'d': D, 'f': 'c'}]
-    puffs += H.scrunchie(196, 186, 14) + H.scrunchie(404, 186, 14)
-    out.append(H.hair_back('hb_puffs', SHORT, extra=puffs))
-    D = ' '.join(circle(300 + math.cos(a) * 150, 280 + math.sin(a) * 160, 56) for a in [k * 0.524 for k in range(12)]) + ' ' + ellipse(300, 280, 170, 180)
-    afro = [{'d': D, 's': 'c.o', 'w': LW * 2}, {'d': D, 'f': 'c'}]
-    out.append(H.hair_back('hb_afro', None, extra=afro))
-    low = [{'d': H.tail(170, 380, 640, 90, curl=-20, flip=1), 'f': 'c', 's': 'c.o', 'w': LW},
-           {'d': H.tail(430, 380, 640, 90, curl=-20, flip=-1), 'f': 'c', 's': 'c.o', 'w': LW}] + H.scrunchie(178, 392) + H.scrunchie(422, 392)
-    out.append(H.hair_back('hb_lowtails', SHORT, extra=low))
-    halfbuns = []
-    for x in (200, 400):
-        halfbuns += [{'d': circle(x, 140, 40), 'f': 'c', 's': 'c.o', 'w': LW}]
-    out.append(H.hair_back('hb_halfbuns', [(300, 140), (210, 150), (156, 210), (140, 320), (138, 460), (144, 600), (170, 642), (206, 624), (236, 648), (270, 628), (300, 640)], extra=halfbuns))
-    out.append(H.hair_back('hb_shoulder', [(300, 140), (210, 150), (156, 206), (140, 300), (142, 400), (152, 470), (196, 476), (240, 470), (300, 470)]))
-    return out
+    return H.backs(H.EXTRA_BACKS)
 
 def tops():
     out = []

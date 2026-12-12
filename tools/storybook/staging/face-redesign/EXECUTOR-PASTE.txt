@@ -1,0 +1,13 @@
+Glimmie face/head redesign mission. You are the executor; model must be GPT-6.3 Astra High.
+
+Rico's verdict Dec 12: the DressUp rescue face/heads are "so ugly". Audience is a toddler girl age 4/5. Face/head = failed visual gate despite v1.0.356 shipped.
+
+Read the full brief first: tools/storybook/staging/face-redesign/FACE-REDESIGN-BRIEF.md on branch astra/face-redesign (cut from origin/main aa6e4b5). Evidence images are in tools/storybook/staging/face-redesign/evidence/ (reference-stage.png and hair-picker.png show the failed face). Style source of truth: docs/art/glimmie-storybook-design.md (Sunlit Storybook flat).
+
+Work ONLY on branch astra/face-redesign. Never main, never merge, never release.
+
+SAMPLES FIRST, hard gate: produce sample renders only - (1) face variants sheet with at least 3 face constructions A/B/C plus all 8 skin tones, (2) hair framing sheet, at least 6 styles at large size AND picker-thumbnail size, (3) on-stage screenshot at real game scale, (4) expression strip. Commit samples to tools/storybook/staging/face-redesign/samples/ on astra/face-redesign, log in tools/storybook/staging/face-redesign/LOG.md, then STOP and report exact sample paths for Rico's visual approval. Do not wire into the game before approval. Tests alone never merge face changes.
+
+Design target in one line: soft round toddler face, cheeks widest, small rounded chin, features low, big appealing oval eyes with one cream catch-dot (no anime gloss, no sclera-heavy eyes), gentle brows/lashes, tiny nose, small smile, soft blush on every skin tone, hair with real volume framing the face front/back/sides, toddler head-body proportions, every expression and hair style redrawn, thumbnails must read cute and distinct at small size.
+
+Acknowledge by replying with: branch name, brief path you read, and your Phase 1 sample plan.

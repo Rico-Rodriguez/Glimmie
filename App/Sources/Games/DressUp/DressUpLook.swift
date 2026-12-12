@@ -167,7 +167,9 @@ struct Look: Codable, Equatable, Identifiable {
             }
         }
         let pattern = item.patternable ? patterns[item.category] : nil
-        return PaintSet(main: main, accent: item.accent, skin: skinRGB, pattern: pattern)
+        let inks = DressUpFace.inks(item.category, tone: skin, base: main)
+        return PaintSet(main: inks?.main ?? main, accent: inks?.accent ?? item.accent,
+                        skin: skinRGB, pattern: pattern)
     }
 
     // MARK: Surprise me
@@ -450,7 +452,12 @@ enum DollPainter {
         for (n, id) in ids.sorted().enumerated() {
             guard let item = art.items[id] else { continue }
             let p = look.paints(for: item, art)
-            for L in item.layers { out.append((L.z, n, L, p, item)) }
+            for L in item.layers {
+                if item.category == "hairBack", L.z >= 40, look.picks["hairFront"] != nil { continue }
+                if (expression != .normal || ["e_sleepy", "e_dreamy"].contains(look.picks["eyes"] ?? "")),
+                   id == "mk_shadow" || id == "mk_liner" { continue }
+                out.append((L.z, n, L, p, item))
+            }
         }
         out.sort { ($0.0, $0.1) < ($1.0, $1.1) }
         return out.map { ($0.2, $0.3, $0.4) }
