@@ -178,6 +178,12 @@ enum LiveDollPainter {
     /// Paints the whole doll, alive, at time `t`.
     static func paint(_ look: Look, _ expression: Expression, motion m: DollMotion, t: Double, box: CGRect,
                       in ctx: inout GraphicsContext, size: CGSize) {
+        // Flat girl with the same breath/dance/sway/wings motion; the old
+        // band-sway doll below is the manifest-missing fallback.
+        if DressUpFlatPainter.paintDoll(look, expression, box: box, in: &ctx,
+                                        size: size, t: t, motion: m) {
+            return
+        }
         let art = DressUpArt.shared
         ArtPainter.fit(&ctx, box: box, into: size)
         // a breath: she grows a touch taller and back, from the feet

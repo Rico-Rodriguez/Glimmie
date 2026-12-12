@@ -339,19 +339,6 @@ struct DressUpView: View {
             bottomControlBar
                 .padding(.bottom, 34)
         }
-        .overlay(alignment: .bottomLeading) {
-            // First shared storybook character on a real surface: the flat
-            // part-stack girl (StorybookCharacter.swift) stands beside the
-            // doll, laughs when she cheers, and winks / changes dress tint
-            // when tapped. If her manifest is unavailable she renders
-            // nothing and the stage is exactly as before.
-            StorybookGirlView(
-                expression: expression == .happy ? "laugh" : "neutral",
-                paused: isStageCovered)
-                .frame(width: 150, height: 150)
-                .padding(.leading, 14)
-                .padding(.bottom, 122)
-        }
     }
 
     private var bottomControlBar: some View {

@@ -227,6 +227,13 @@ enum PetPainter {
         if pose.squash != 1 { g.scaleBy(x: 1 / sqrt(pose.squash), y: pose.squash) }
         g.translateBy(x: -feet.x, y: -feet.y)
 
+        // Sunlit flat pet (DressUpFlat.swift) unless a sprite atlas was
+        // explicitly preferred (PotionLab keeps its rigs).
+        if preferredAtlas == nil,
+           DressUpFlatPainter.paintPet(pet, pose: pose, furShading: furShading,
+                                       under: under, over: over, in: g) {
+            return
+        }
         let dyeFill = furShading ?? dyeShading(pet.dye)
         let preferredRig = preferredAtlas.flatMap { atlas in atlas.sprite(pet.kind).map { (atlas, $0) } }
         if let (atlas, sprite) = preferredRig ?? rig(for: pet.kind) {
@@ -388,6 +395,19 @@ enum PetPainter {
 
     /// A dye swatch (for the salon shelf).
     static func dyeSwatch(_ i: Int) -> GraphicsContext.Shading? { dyeShading(i) }
+
+    // Flat-pet wrappers over the salon passes below.
+    static func flatDyeShading(_ i: Int?) -> GraphicsContext.Shading? { dyeShading(i) }
+    static func flatPolish(_ n: Int, in g: GraphicsContext) { polish(n, in: g) }
+    static func flatSparkleFur(time t: Double, in g: GraphicsContext) { sparkleFur(time: t, in: g) }
+    static func flatCheekSticker(_ kind: String, eyeY: CGFloat, in g: GraphicsContext) {
+        let c = CGPoint(x: 212, y: eyeY + 50)
+        let r = CGRect(x: c.x - 17, y: c.y - 16, width: 34, height: 32)
+        let path = kind == "star" ? starPath(c, 19) : heartPath(in: r)
+        let col = kind == "star" ? RGB(hex: "#FFD86E") : RGB(hex: "#FF6F96")
+        g.fill(path, with: .color(col.color))
+        g.stroke(path, with: .color(.white), lineWidth: 4)
+    }
 
     private static func polish(_ n: Int, in g: GraphicsContext) {
         guard let c = DressUpArt.shared.cloth[safe: n] else { return }

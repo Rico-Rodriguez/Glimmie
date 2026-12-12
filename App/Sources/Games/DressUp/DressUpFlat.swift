@@ -1,0 +1,710 @@
+import SwiftUI
+import UIKit
+
+// MARK: - DressUp Sunlit flat system
+//
+// The shared storybook girl is the DressUp model. Her wardrobe, hair, face,
+// accessories and pets ship as ONE bundled manifest
+// (App/Resources/Games/Storybook/storybook-dressup.json, schema
+// glimmie.storybook-dressup.v1, built by tools/storybook/dressup_flat.py from
+// the Dec 11 production assets) with every part already placed on her
+// 1024x1024 canvas, plus 16 composed backdrop PNGs (one per bg id).
+//
+// Gameplay is untouched: item ids, categories, picks/colors/patterns/bg/pet
+// save keys and palette behavior are exactly the old ones — this file only
+// changes what a look is drawn with. Anything the flat manifest does not
+// cover (the 12 procedural Hanbok / jewel-fairy pieces, pet wear) is drawn
+// from the old vector art transformed onto the flat canvas, and if the
+// manifest or a backdrop PNG is missing/invalid every surface falls back to
+// the old doll/scene/item painting wholesale.
+
+struct FlatPart: Decodable, Equatable {
+    let d: String
+    let fill: String?
+    let stroke: String?
+    let strokeWidth: Double?
+    let opacity: Double?
+    let clip: [Double]?
+    let bbox: [Double]
+    let tintRole: String?
+    /// Body/hair-split roles: under, underSleeve, underCollar, arm, leg,
+    /// hairSplitFront. Nil for ordinary item parts.
+    let role: String?
+    /// Per-part z override (body parts, hair split fronts).
+    let z: Int?
+
+    var bboxRect: CGRect {
+        guard bbox.count == 4 else { return .zero }
+        return CGRect(x: bbox[0], y: bbox[1], width: bbox[2], height: bbox[3])
+    }
+    var clipRect: CGRect? {
+        guard let clip, clip.count == 4 else { return nil }
+        return CGRect(x: clip[0], y: clip[1], width: clip[2], height: clip[3])
+    }
+}
+
+struct FlatItem: Decodable, Equatable {
+    let category: String
+    let z: Int
+    let bbox: [Double]
+    let thumb: [Double]
+    let parts: [FlatPart]
+
+    var thumbRect: CGRect {
+        guard thumb.count == 4 else { return CGRect(x: 0, y: 0, width: 1024, height: 1024) }
+        return CGRect(x: thumb[0], y: thumb[1], width: thumb[2], height: thumb[3])
+    }
+}
+
+struct FlatPetAnchors: Decodable, Equatable {
+    let hat: [Double]
+    let eyes: [Double]
+    let neck: Double
+    let wide: Double
+}
+
+struct FlatPet: Decodable, Equatable {
+    let bbox: [Double]
+    let thumb: [Double]
+    let anchors: FlatPetAnchors
+    let parts: [FlatPart]
+}
+
+struct FlatBackground: Decodable, Equatable {
+    let file: String
+    let size: [Double]
+    let kind: String
+    let base: String?
+}
+
+struct FlatManifest: Decodable, Equatable {
+    static let schemaID = "glimmie.storybook-dressup.v1"
+
+    let schema: String
+    let id: String
+    let canvas: [Double]
+    let petCanvas: [Double]
+    let body: [FlatPart]
+    let items: [String: FlatItem]
+    let pets: [String: FlatPet]
+    let backgrounds: [String: FlatBackground]
+
+    /// Structural QA mirroring tools/storybook/dressup_flat.py validate.
+    /// A manifest with errors must not render; hosts fall back to old art.
+    func validationErrors() -> [String] {
+        var errors: [String] = []
+        if schema != Self.schemaID { errors.append("schema \(schema)") }
+        if items.isEmpty { errors.append("no items") }
+        if body.isEmpty { errors.append("no body") }
+        for (id, item) in items {
+            if item.parts.isEmpty && !id.hasSuffix("_none") {
+                errors.append("\(id): no parts")
+            }
+            for part in item.parts {
+                for hex in [part.fill, part.stroke].compactMap({ $0 }) {
+                    if Color.isNearBlack(storybookHex: hex) {
+                        errors.append("\(id): near-black \(hex)")
+                    }
+                }
+                if StorybookPathParser.path(part.d) == nil {
+                    errors.append("\(id): unparseable path data")
+                }
+            }
+        }
+        // Paint-order anchors the design depends on.
+        func z(_ id: String) -> Int? { items[id]?.z }
+        if let hb = z("hb_long"), hb >= 20 { errors.append("hairBack not behind body") }
+        if let hf = z("hf_classic"), hf <= 40 { errors.append("hairFront not above eyes") }
+        if let mk = z("mk_shadow"), let eye = z("e_sparkle"), mk >= eye {
+            errors.append("mk_shadow not under eyes")
+        }
+        if let er = z("er_pearl"), let hf = z("hf_classic"), er <= hf {
+            errors.append("earrings not over hairFront")
+        }
+        return errors
+    }
+}
+
+/// The decoded manifest plus every part path parsed once (the stage redraws
+/// at 60fps; path parsing must not happen per frame).
+final class DressUpFlatArt {
+    static let shared: DressUpFlatArt? = load()
+
+    let manifest: FlatManifest
+    private var itemPaths: [String: [Path]] = [:]
+    private var petPaths: [String: [Path]] = [:]
+    private var bodyPaths: [Path] = []
+    private var backgroundImages: [String: UIImage] = [:]
+
+    private init(manifest: FlatManifest) {
+        self.manifest = manifest
+        bodyPaths = manifest.body.map { StorybookPathParser.path($0.d) ?? Path() }
+        for (id, item) in manifest.items {
+            itemPaths[id] = item.parts.map { StorybookPathParser.path($0.d) ?? Path() }
+        }
+        for (kind, pet) in manifest.pets {
+            petPaths[kind] = pet.parts.map { StorybookPathParser.path($0.d) ?? Path() }
+        }
+    }
+
+    private static func load() -> DressUpFlatArt? {
+        guard let url = GameFiles.url("storybook-dressup", "json", game: "Storybook"),
+              let data = try? Data(contentsOf: url),
+              let manifest = try? JSONDecoder().decode(FlatManifest.self, from: data),
+              manifest.validationErrors().isEmpty else { return nil }
+        return DressUpFlatArt(manifest: manifest)
+    }
+
+    /// Test seam: build from an in-memory manifest (fallback tests).
+    convenience init?(validating manifest: FlatManifest) {
+        guard manifest.validationErrors().isEmpty else { return nil }
+        self.init(manifest: manifest)
+    }
+
+    func paths(item id: String) -> [Path] { itemPaths[id] ?? [] }
+    func paths(pet kind: String) -> [Path] { petPaths[kind] ?? [] }
+    func bodyPath(_ index: Int) -> Path { bodyPaths[safe: index] ?? Path() }
+
+    func backgroundImage(_ bg: String) -> UIImage? {
+        if let cached = backgroundImages[bg] { return cached }
+        guard let entry = manifest.backgrounds[bg] else { return nil }
+        let name = (entry.file as NSString).deletingPathExtension
+        guard let url = GameFiles.url(name, "png", game: "Storybook"),
+              let image = UIImage(contentsOfFile: url.path) else { return nil }
+        backgroundImages[bg] = image
+        return image
+    }
+}
+
+// MARK: - Composition
+
+/// One drawable layer of a flat look, back to front.
+struct FlatLayer {
+    let z: Int
+    let order: Int
+    let itemID: String
+    let category: String
+    /// Flat part + its parsed path; nil for a legacy fallback item.
+    let part: FlatPart?
+    let path: Path?
+    /// Old vector item drawn transformed onto the flat canvas (procedural
+    /// pieces the flat manifest does not cover yet).
+    let legacy: ArtItem?
+}
+
+enum DressUpFlat {
+    static var isAvailable: Bool { DressUpFlatArt.shared != nil }
+
+    /// Every layer of the look, back to front. Mirrors DollPainter.layers
+    /// semantics: expression swaps eyes/mouth, a worn torso layer hides the
+    /// underlayer sleeves/collar, and a hair split front only shows when no
+    /// hairFront pick is worn.
+    static func layers(_ look: Look, _ expression: Expression,
+                       art: DressUpFlatArt? = .shared,
+                       dressArt: DressUpArt = .shared) -> [FlatLayer] {
+        guard let art else { return [] }
+        let manifest = art.manifest
+        var picks = look.picks
+        picks["bg"] = nil
+        switch expression {
+        case .normal:
+            break
+        case .blink:
+            picks["eyes"] = nil
+            picks["special"] = "eyes_closed"
+        case .happy:
+            picks["eyes"] = nil
+            picks["mouth"] = "m_open"
+            picks["special"] = "eyes_happy"
+        }
+        let torsoWorn = ["dress", "top", "outer"].contains { picks[$0] != nil }
+        var out: [FlatLayer] = []
+        var order = 0
+        for (index, part) in manifest.body.enumerated() {
+            if torsoWorn && (part.role == "underSleeve" || part.role == "underCollar") {
+                continue
+            }
+            out.append(FlatLayer(z: part.z ?? 20, order: order, itemID: "body",
+                                 category: "body", part: part,
+                                 path: art.bodyPath(index), legacy: nil))
+            order += 1
+        }
+        for (category, itemID) in picks.sorted(by: { $0.key < $1.key }) {
+            if let item = manifest.items[itemID] {
+                let paths = art.paths(item: itemID)
+                for (index, part) in item.parts.enumerated() {
+                    if part.role == "hairSplitFront" && picks["hairFront"] != nil {
+                        continue
+                    }
+                    out.append(FlatLayer(z: part.z ?? item.z, order: order,
+                                         itemID: itemID, category: category,
+                                         part: part, path: paths[safe: index],
+                                         legacy: nil))
+                    order += 1
+                }
+            } else if let legacy = dressArt.items[itemID] {
+                // Procedural / uncovered piece: keep it wearable on the flat
+                // girl via the old vector shapes at their old z.
+                let z = legacy.layers.map(\.z).min() ?? 30
+                out.append(FlatLayer(z: z, order: order, itemID: itemID,
+                                     category: category, part: nil, path: nil,
+                                     legacy: legacy))
+                order += 1
+            }
+        }
+        return out.sorted { ($0.z, $0.order) < ($1.z, $1.order) }
+    }
+
+    // MARK: Tint resolution
+
+    /// The color a flat part is drawn with for this look. Cloth items keep
+    /// their traced colors until the player picks a color (colors/mixed) —
+    /// then the dominant hue family (main/shade/light) tints and the accent
+    /// hues stay fixed, like the old c/a paint roles.
+    static func rgb(for part: FlatPart, category: String, look: Look,
+                    dressArt: DressUpArt = .shared) -> RGB? {
+        let traced = part.fill.map(RGB.init(hex:))
+        guard let role = part.tintRole else { return traced }
+        switch role {
+        case "skin":
+            return dressArt.skin[safe: look.skin] ?? traced
+        case "skinShade":
+            return (dressArt.skin[safe: look.skin]).map(Shades.shade) ?? traced
+        case "hair", "hairShade", "hairLight":
+            let base = look.mixed["hair"].map(RGB.init(hex:))
+                ?? dressArt.hair[safe: look.hair]
+            guard let base else { return traced }
+            switch role {
+            case "hairShade": return Shades.shade(base)
+            case "hairLight": return Shades.light(base)
+            default: return base
+            }
+        case "eye":
+            // Keep the navy-oval read: mostly story navy, tinted by eye color.
+            let eye = look.mixed["eye"].map(RGB.init(hex:))
+                ?? dressArt.eye[safe: look.eye]
+            guard let eye else { return traced }
+            return Shades.ink.mix(eye, 0.55)
+        case "main", "shade", "light":
+            guard look.colors[category] != nil || look.mixed[category] != nil else {
+                return traced
+            }
+            let base = look.mixed[category].map(RGB.init(hex:))
+                ?? dressArt.cloth[safe: look.colors[category] ?? 0]
+            guard let base else { return traced }
+            switch role {
+            case "shade": return Shades.shade(base)
+            case "light": return Shades.light(base)
+            default: return base
+            }
+        default:
+            return traced
+        }
+    }
+
+    static func strokeRGB(for part: FlatPart, category: String, look: Look,
+                          dressArt: DressUpArt = .shared) -> RGB? {
+        guard part.stroke != nil else { return nil }
+        // Brows follow hair color; other strokes keep their traced color.
+        if part.tintRole == "hair" || part.tintRole == "hairShade" {
+            return rgb(for: part, category: category, look: look, dressArt: dressArt)
+        }
+        return part.stroke.map(RGB.init(hex:))
+    }
+
+    // MARK: Coordinate mapping (old 600x900 doll box -> flat 1024 canvas)
+
+    /// Callers frame the doll with boxes in old art coordinates; map the box
+    /// onto the flat girl so every existing crop (stage, head, torso) keeps
+    /// framing the same part of her.
+    static func flatBox(_ old: CGRect) -> CGRect {
+        CGRect(x: 512 + (old.minX - 300) * 1.25,
+               y: 128 + (old.minY - 118) * 1.16,
+               width: old.width * 1.25,
+               height: old.height * 1.16)
+    }
+
+    /// Old doll coordinates -> flat canvas (legacy items, beauty strokes).
+    static var legacyTransform: CGAffineTransform {
+        CGAffineTransform(a: 1.3, b: 0, c: 0, d: 1.16,
+                          tx: 512 - 300 * 1.3, ty: 492 - 410 * 1.16)
+    }
+
+    /// Face-local old coordinates -> flat face (makeup strokes were painted
+    /// on the old face: eyes (238/362,326), lips (300,388)).
+    static var faceTransform: CGAffineTransform {
+        // x: 300 -> 512, eye spacing 124 -> 160; y: 326 -> 395, lips 388 -> 440
+        CGAffineTransform(a: 160.0 / 124.0, b: 0, c: 0, d: 45.0 / 62.0,
+                          tx: 512 - 300 * 160.0 / 124.0,
+                          ty: 395 - 326 * 45.0 / 62.0)
+    }
+
+    static let flatHands = [CGPoint(x: 358, y: 692), CGPoint(x: 666, y: 692)]
+}
+
+// MARK: - Painting
+
+enum DressUpFlatPainter {
+    /// Draws the flat girl (and her pet) for `look`, framed by an old-art
+    /// box. Returns false when the flat manifest is unavailable so the caller
+    /// paints the old doll instead.
+    @discardableResult
+    static func paintDoll(_ look: Look, _ expression: Expression, box: CGRect? = nil,
+                          in ctx: inout GraphicsContext, size: CGSize,
+                          t: Double = 0, motion: DollMotion? = nil) -> Bool {
+        guard let art = DressUpFlatArt.shared else { return false }
+        let flatBox = box.map(DressUpFlat.flatBox)
+            ?? CGRect(x: 120, y: 40, width: 784, height: 900)
+        ArtPainter.fit(&ctx, box: flatBox, into: size)
+        var g = ctx
+        if let motion {
+            // Breath + dance, about her feet (same feel as LiveDollPainter).
+            let breath = 1 + 0.005 * CGFloat(sin(t * 2.1))
+            let mv = motion.danceMove(t)
+            g.translateBy(x: 512 + mv.dx * 1.25, y: 880 + mv.dy * 1.16)
+            if mv.lean != 0 { g.rotate(by: .degrees(mv.lean)) }
+            g.scaleBy(x: mv.flip, y: breath)
+            g.translateBy(x: -512, y: -880)
+        }
+        let layers = DressUpFlat.layers(look, expression, art: art)
+        BeautyPainter.interleaveFlat(layers, z: { $0.z }, look: look, t: t, in: g) { layer in
+            draw(layer, look: look, t: t, motion: motion, in: g)
+        }
+        if let pet = look.pet {
+            var pose = PetPose()
+            if motion != nil {
+                pose.squash = 1 + 0.012 * CGFloat(sin(t * 2.6 + 1))
+                pose.flap = CGFloat(sin(t * 5))
+                pose.time = t
+                if (t + 0.7).truncatingRemainder(dividingBy: 4.3) < 0.14 { pose.eyes = "blink" }
+                if expression == .happy { pose.eyes = "happy"; pose.mouth = "grin" }
+            }
+            var petCtx = ctx
+            if let motion, motion.dancing {
+                let mv = motion.danceMove(t - 0.18)
+                petCtx.translateBy(x: -mv.dx * 0.75, y: mv.dy * 0.8)
+                pose.squash = 1 + 0.08 * CGFloat(sin(t * 2 * .pi * 2.5))
+                pose.tilt = -mv.lean * 1.4
+                pose.eyes = "happy"; pose.mouth = "grin"
+            }
+            drawCompanion(pet, pose: pose, in: petCtx)
+        }
+        return true
+    }
+
+    private static func draw(_ layer: FlatLayer, look: Look, t: Double,
+                             motion: DollMotion?, in ctx: GraphicsContext) {
+        if let legacy = layer.legacy {
+            var g = ctx
+            g.concatenate(DressUpFlat.legacyTransform)
+            let paints = look.paints(for: legacy)
+            for l in legacy.layers.sorted(by: { $0.z < $1.z }) {
+                ArtPainter.draw(l.shapes, paints, in: g)
+            }
+            return
+        }
+        guard let part = layer.part, let path = layer.path else { return }
+        var g = ctx
+        if let opacity = part.opacity { g.opacity = opacity }
+        if let clip = part.clipRect { g.clip(to: Path(clip)) }
+        if let motion, LiveDollPainter.wings.contains(layer.itemID) {
+            let speed = layer.itemID == "w_butterfly" ? 7.0 : 4.5
+            let flap = CGFloat(sin(t * speed))
+            g.translateBy(x: 512, y: 470)
+            g.scaleBy(x: 1 + 0.06 * flap, y: 1 - 0.015 * flap)
+            g.translateBy(x: -512, y: -470 - 3 * flap)
+        }
+        let fill = DressUpFlat.rgb(for: part, category: layer.category, look: look)
+        if let motion, let sway = sway(for: layer, motion: motion) {
+            drawSwaying(path, fill: fill, sway: sway, in: g)
+        } else if let fill {
+            g.fill(path, with: .color(fill.color))
+        }
+        if let stroke = DressUpFlat.strokeRGB(for: part, category: layer.category, look: look) {
+            g.stroke(path, with: .color(stroke.color),
+                     style: StrokeStyle(lineWidth: CGFloat(part.strokeWidth ?? 4),
+                                        lineCap: .round, lineJoin: .round))
+        }
+        // Fabric pattern over the tintable family, like the old patterned shapes.
+        if part.tintRole == "main" || part.tintRole == "shade",
+           let item = DressUpArt.shared.items[layer.itemID], item.patternable,
+           let pattern = look.patterns[layer.category] {
+            var p = g
+            p.clip(to: path)
+            let base = DressUpFlat.rgb(for: part, category: layer.category, look: look)
+                ?? Shades.white
+            let patternPath = DressUpPatterns.path(for: pattern)
+                .applying(CGAffineTransform(a: 1024.0 / 600.0, b: 0, c: 0,
+                                            d: 1024.0 / 900.0, tx: 0, ty: 0))
+            p.fill(patternPath, with: .color(Shades.pattern(base).color))
+        }
+        if t > 0, LiveDollPainter.sparkly.contains(layer.itemID),
+           part.tintRole == "main" {
+            twinkles(in: part.bboxRect, seed: layer.itemID, t: t, in: g)
+        }
+    }
+
+    // Fabric sway, same band-skew as LiveDollPainter with flat pivots.
+    private struct FlatSway {
+        let pivot: CGFloat
+        let length: CGFloat
+        let a: Double
+        let b: Double
+        let flare: Double
+        func offset(_ y: CGFloat) -> CGFloat {
+            let d = max(0, y - pivot)
+            let u = d / length
+            return d * CGFloat(a) + d * u * CGFloat(b - a)
+        }
+        func scale(_ y: CGFloat) -> CGFloat { 1 + CGFloat(flare) * max(0, y - pivot) / length }
+    }
+
+    private static func sway(for layer: FlatLayer, motion m: DollMotion) -> FlatSway? {
+        switch layer.category {
+        case "dress":
+            return FlatSway(pivot: 620, length: 260, a: m.skirtA.x, b: m.skirtB.x, flare: m.flare.x)
+        case "bottom" where !LiveDollPainter.stiff.contains(layer.itemID):
+            return FlatSway(pivot: 620, length: 240, a: m.skirtA.x, b: m.skirtB.x, flare: m.flare.x)
+        case "outer" where layer.itemID == "o_cape", "back" where layer.itemID == "w_cape":
+            return FlatSway(pivot: 540, length: 340, a: m.skirtA.x * 0.7,
+                            b: m.skirtB.x * 0.8, flare: m.flare.x * 0.5)
+        case "hairBack":
+            return FlatSway(pivot: 480, length: 380, a: m.hairA.x, b: m.hairB.x,
+                            flare: m.flare.x * 0.25)
+        default:
+            return nil
+        }
+    }
+
+    private static func drawSwaying(_ path: Path, fill: RGB?, sway s: FlatSway,
+                                    in ctx: GraphicsContext) {
+        guard let fill else { return }
+        let bounds = path.boundingRect
+        var top = ctx
+        top.clip(to: Path(CGRect(x: -1000, y: -1000, width: 3000, height: s.pivot + 1000.5)))
+        top.fill(path, with: .color(fill.color))
+        guard bounds.maxY > s.pivot + 1 else { return }
+        let bands = max(4, min(14, Int((bounds.maxY - s.pivot) / 22)))
+        let h = (bounds.maxY - s.pivot) / CGFloat(bands)
+        for j in 0..<bands {
+            let y0 = s.pivot + CGFloat(j) * h
+            let y1 = y0 + h
+            let o0 = s.offset(y0), o1 = s.offset(y1)
+            let k = (o1 - o0) / h
+            let sc = s.scale((y0 + y1) / 2)
+            var g = ctx
+            g.clip(to: Path(CGRect(x: -1000, y: y0, width: 3000, height: h + 0.6)))
+            g.concatenate(CGAffineTransform(a: sc, b: 0, c: k, d: 1,
+                                            tx: 512 - 512 * sc + o0 - k * y0, ty: 0))
+            g.fill(path, with: .color(fill.color))
+        }
+    }
+
+    private static func twinkles(in box: CGRect, seed: String, t: Double,
+                                 in ctx: GraphicsContext) {
+        guard box.width > 20, box.height > 20 else { return }
+        var rng = SeededGenerator(seed: UInt64(abs(seed.hashValue)))
+        for i in 0..<3 {
+            let fx = 0.2 + 0.6 * Double(rng.next() % 1000) / 1000
+            let fy = 0.2 + 0.6 * Double(rng.next() % 1000) / 1000
+            let phase = t / 1.3 + Double(i) * 0.61
+            let u = phase - floor(phase)
+            guard u < 0.6 else { continue }
+            let life = sin(u / 0.6 * .pi)
+            let q = CGPoint(x: box.minX + box.width * fx, y: box.minY + box.height * fy)
+            let r = CGFloat(7 + 7 * life)
+            var g = ctx
+            g.translateBy(x: q.x, y: q.y)
+            g.blendMode = .plusLighter
+            g.rotate(by: .degrees(u * 90))
+            g.fill(Twinkle().path(in: CGRect(x: -r, y: -r, width: r * 2, height: r * 2)),
+                   with: .color(.white.opacity(life)))
+        }
+    }
+
+    // MARK: Scene / item thumbs
+
+    /// Backdrop PNG for a bg id, aspect-filled. False -> old scene painting.
+    @discardableResult
+    static func paintScene(_ bg: String, in ctx: inout GraphicsContext, size: CGSize) -> Bool {
+        guard let art = DressUpFlatArt.shared,
+              let image = art.backgroundImage(bg) else { return false }
+        let scale = max(size.width / image.size.width, size.height / image.size.height)
+        let w = image.size.width * scale
+        let h = image.size.height * scale
+        let rect = CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2,
+                          width: w, height: h)
+        ctx.draw(Image(uiImage: image), in: rect)
+        return true
+    }
+
+    /// One flat item on its own (tray thumbs), with the face under face items
+    /// like the old paintItem. False -> old item painting.
+    @discardableResult
+    static func paintItem(_ id: String, look: Look, in ctx: inout GraphicsContext,
+                          size: CGSize) -> Bool {
+        guard let art = DressUpFlatArt.shared, let item = art.manifest.items[id] else {
+            return false
+        }
+        if item.category == "bg" { return paintScene(id, in: &ctx, size: size) }
+        let headCategories: Set<String> = ["eyes", "brows", "mouth", "nose", "cheeks",
+                                           "makeup", "earrings", "glasses", "hairFront"]
+        let showHead = headCategories.contains(item.category) || item.category == "hairBack"
+        var box = item.thumbRect
+        if showHead {
+            box = CGRect(x: 250, y: 130, width: 524, height: 524)
+        }
+        ArtPainter.fit(&ctx, box: box, into: size)
+        func drawItem(_ itemID: String) {
+            guard let it = art.manifest.items[itemID] else { return }
+            let paths = art.paths(item: itemID)
+            for (index, part) in it.parts.enumerated() {
+                if part.role == "hairSplitFront" { continue }
+                guard let path = paths[safe: index] else { continue }
+                var g = ctx
+                if let clip = part.clipRect { g.clip(to: Path(clip)) }
+                if let fill = DressUpFlat.rgb(for: part, category: it.category, look: look) {
+                    g.fill(path, with: .color(fill.color))
+                }
+                if let stroke = DressUpFlat.strokeRGB(for: part, category: it.category, look: look) {
+                    g.stroke(path, with: .color(stroke.color),
+                             style: StrokeStyle(lineWidth: CGFloat(part.strokeWidth ?? 4),
+                                                lineCap: .round, lineJoin: .round))
+                }
+            }
+        }
+        if showHead && item.category != "hairBack" {
+            drawItem(look.picks["face"] ?? "face_round")
+            if item.category != "eyes" { drawItem(look.picks["eyes"] ?? "e_sparkle") }
+            if item.category != "mouth" { drawItem(look.picks["mouth"] ?? "m_smile") }
+        }
+        drawItem(id)
+        if item.category == "hairBack" {
+            // Back hair sits behind her head; show the head so the thumb reads
+            // as a hairstyle (same as the old paintItem).
+            drawItem(look.picks["face"] ?? "face_round")
+            drawItem(look.picks["eyes"] ?? "e_sparkle")
+            drawItem(look.picks["mouth"] ?? "m_smile")
+            if let front = look.picks["hairFront"] { drawItem(front) }
+        }
+        return true
+    }
+
+    // MARK: Pets
+
+    /// Flat pet in pet coordinates (600x660), with the existing wear items,
+    /// dye, polish, cheek sticker and sparkle drawn over it. Pose eye/mouth
+    /// swaps are baked into the flat art; squash/tilt/flap still apply.
+    /// False -> old pet painting (also when a preferred atlas is requested,
+    /// so PotionLab keeps its sprite rigs).
+    @discardableResult
+    static func paintPet(_ pet: PetLook, pose: PetPose = .still,
+                         furShading: GraphicsContext.Shading? = nil,
+                         under: ((GraphicsContext) -> Void)? = nil,
+                         over: ((GraphicsContext) -> Void)? = nil,
+                         in ctx: GraphicsContext) -> Bool {
+        guard let art = DressUpFlatArt.shared,
+              let flat = art.manifest.pets[pet.kind],
+              let animal = PetArt.shared.animals[pet.kind] else { return false }
+        var g = ctx
+        let feet = CGPoint(x: 300, y: PetArt.feetY)
+        g.translateBy(x: feet.x, y: feet.y)
+        if pose.tilt != 0 { g.rotate(by: .degrees(pose.tilt)) }
+        if pose.squash != 1 { g.scaleBy(x: 1 / sqrt(pose.squash), y: pose.squash) }
+        g.translateBy(x: -feet.x, y: -feet.y)
+
+        func wear(_ slot: String) {
+            guard let id = pet.wear[slot], let item = PetArt.shared.wear[id] else { return }
+            var w = g
+            // Place canonical wear on the flat pet via its manifest anchors.
+            switch slot {
+            case "hat":
+                let a = flat.anchors.hat
+                w.translateBy(x: CGFloat(a[safe: 0] ?? 300), y: CGFloat(a[safe: 1] ?? 150))
+                w.scaleBy(x: 0.92, y: 0.92)
+                w.translateBy(x: -300, y: -134)
+            case "glasses":
+                let a = flat.anchors.eyes
+                w.translateBy(x: 300, y: CGFloat(a[safe: 1] ?? 270))
+                w.scaleBy(x: 0.95, y: 0.95)
+                w.translateBy(x: -300, y: -270)
+            case "neck":
+                w.translateBy(x: 0, y: CGFloat(flat.anchors.neck) - 398)
+            case "body":
+                let sx = CGFloat(flat.anchors.wide)
+                w.translateBy(x: 300, y: CGFloat(flat.anchors.neck) - 380)
+                w.scaleBy(x: sx, y: 1)
+                w.translateBy(x: -300, y: 0)
+            case "back":
+                let k = CGFloat(flat.anchors.wide) * (1 + 0.07 * pose.flap)
+                w.translateBy(x: 300, y: CGFloat(flat.anchors.neck) + 40)
+                w.scaleBy(x: k, y: 1 - 0.02 * pose.flap)
+                w.translateBy(x: -300, y: -430)
+            default:
+                break
+            }
+            _ = animal
+            ArtPainter.draw(item.shapes, pet.paints(for: item), in: w)
+        }
+
+        let paths = art.paths(pet: pet.kind)
+        func body() {
+            for (index, part) in flat.parts.enumerated() {
+                guard let path = paths[safe: index],
+                      let fill = part.fill.map(RGB.init(hex:)) else { continue }
+                var p = g
+                if let opacity = part.opacity { p.opacity = opacity }
+                p.fill(path, with: .color(fill.color))
+            }
+        }
+        wear("back")
+        if let dyeFill = furShading ?? PetPainter.flatDyeShading(pet.dye) {
+            g.drawLayer { l in
+                l.clipToLayer { c in
+                    for path in paths { c.fill(path, with: .color(.white)) }
+                }
+                // body under the dye, drawn into the layer
+                for (index, part) in flat.parts.enumerated() {
+                    guard let path = paths[safe: index],
+                          let fill = part.fill.map(RGB.init(hex:)) else { continue }
+                    l.fill(path, with: .color(fill.color))
+                }
+                var c = l
+                c.blendMode = .color
+                c.fill(Path(CGRect(x: -100, y: -100, width: 800, height: 900)), with: dyeFill)
+                c.blendMode = .multiply
+                c.opacity = 0.35
+                c.fill(Path(CGRect(x: -100, y: -100, width: 800, height: 900)), with: dyeFill)
+            }
+        } else {
+            body()
+        }
+        under?(g)
+        wear("body")
+        if let n = pet.nails { PetPainter.flatPolish(n, in: g) }
+        wear("neck")
+        if let c = pet.cheek {
+            PetPainter.flatCheekSticker(c, eyeY: CGFloat(flat.anchors.eyes[safe: 1] ?? 270), in: g)
+        }
+        if pet.glitter { PetPainter.flatSparkleFur(time: pose.time, in: g) }
+        wear("glasses")
+        wear("hat")
+        over?(g)
+        return true
+    }
+
+    /// A flat pet at the flat girl's feet (1024 canvas coordinates).
+    static func drawCompanion(_ pet: PetLook, pose: PetPose = .still,
+                              in ctx: GraphicsContext) {
+        var g = ctx
+        let k: CGFloat = 0.68
+        let feet = CGPoint(x: 708, y: 892)
+        g.translateBy(x: feet.x - 300 * k, y: feet.y - PetArt.feetY * k)
+        g.scaleBy(x: k, y: k)
+        g.fill(Path(ellipseIn: CGRect(x: 170, y: 606, width: 260, height: 52)),
+               with: .color(Theme.ink.opacity(0.14)))
+        if !paintPet(pet, pose: pose, in: g) {
+            PetPainter.draw(pet, pose: pose, in: g)
+        }
+    }
+}
