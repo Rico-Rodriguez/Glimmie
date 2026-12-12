@@ -146,3 +146,64 @@ the staged customer atlas) is the fallback.
     python3 tools/storybook/bakery_flat.py sheet \
         App/Resources/Games/Storybook/storybook-bakery.json \
         --out-dir /tmp/sheets --plate-dir App/Resources/Games/Storybook
+
+## PetVet flat manifest
+
+`petvet_flat.py` takes `staging/petvet/` as source art and the shipped
+`PetVet/petvet.json` as the authority for ids, anchors, tool tips, tints
+and native drawing bounds. Run from the repository root with Python 3.10+
+and Pillow 9.1+:
+
+    python3 tools/storybook/petvet_flat.py build --petvet tools/storybook/staging/petvet \
+        --repo-petvet-json App/Resources/Games/PetVet/petvet.json \
+        --out-manifest App/Resources/Games/Storybook/storybook-petvet.json \
+        --out-plate-dir App/Resources/Games/Storybook
+    python3 tools/storybook/petvet_flat.py validate \
+        App/Resources/Games/Storybook/storybook-petvet.json \
+        --repo-petvet-json App/Resources/Games/PetVet/petvet.json \
+        --plate-dir App/Resources/Games/Storybook
+    python3 tools/storybook/petvet_flat.py sheet \
+        App/Resources/Games/Storybook/storybook-petvet.json \
+        --plate-dir App/Resources/Games/Storybook --out-dir build/petvet-sheets
+
+The bundle contains `storybook-petvet.json` (`glimmie.storybook-petvet.v1`),
+`petvet-exam.png` and `petvet-lobby.png`. The 98 vector entries comprise
+16 patients, 20 tools, 29 props, 8 finds, 19 code shapes and 6 room props.
+Category prefixes separate the bandage tool from the bandage prop.
+`tear` is retained for repo coverage; `heart` and `sparkle` are unused
+extras. The live lobby sign uses the supplied `heart_cross` glyph; the
+traced sign's heart obscures its cross in source paint order. The exam's
+baked badge is unchanged. Particle and wrap effects remain code. Tool tints are
+shelf accents, not recolors; bow, leaf and bug variants keep their own ids.
+
+`App/Sources/Games/PetVet/PetVetFlat.swift` validates the entire set
+and caches both plates and parsed paths. Any missing or invalid required
+art disables the set for all surfaces, including the drawer and finds;
+keep the legacy JSON and sprite atlases for that fallback. A patient's
+600×660 canvas has a centered, 540-unit maximum extent and feet at y=640.
+`petvet_flat_faces.py` registers traced features before the live eyes and
+mouth replace them, including in calm/open and tracking poses. Rooms keep
+their 1400×834 center crop. The bare room kit was not staged, so the lobby
+restores the wall and floor from the two staged interiors and keeps the
+scrolling seats and pulsing sign live.
+
+Placement caveat: `placement-exam.png` uses the game's actual 1024×834
+stage. The y=640 patient baseline lands at y=766.8 (834 − 50 − 20×0.86),
+in front of the cabinet rather than on its tabletop as in the staged
+mockup. Neither the gameplay transform nor the supplied exam plate was
+moved to match that illustration.
+
+The staged syrup and cream silhouettes put the preserved action tips on
+the bottle and lid, respectively. The live cold overlay crosses the eyes
+at the prescribed anchor and opacity. The staged brush and Super Vet
+traces also lose detail (bristles and cross respectively), and the
+Sparkle Bath badge is low contrast. These are visual QA caveats, not
+changes to interaction points or permission to redraw the source art.
+
+Compare `build/petvet-sheets/` with `tools/storybook/staging/petvet/sheets/`.
+The four `petvet-faces-*.png` sheets show every patient in all 11 face
+presets plus two look offsets. Check panda eye contrast, beak/snout edges,
+exam table placement, the seat row, the held stethoscope, pale overlays,
+tools, props and finds. The iOS suite includes
+`PetVetFlatTests` for geometry, rejection of incomplete art, old clinic
+saves, expression changes, treasure ownership and rendering.
