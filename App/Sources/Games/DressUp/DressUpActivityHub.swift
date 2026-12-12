@@ -30,48 +30,6 @@ enum DressUpActivity: String, CaseIterable, Identifiable {
     }
 }
 
-/// Custom magic star + pastel playhouse emblem for the bottom-stage Activities pill.
-struct PlayHubButtonArt: View {
-    var body: some View {
-        Canvas { ctx, size in
-            let w = size.width
-            let h = size.height
-
-            // Soft pastel playhouse on the left half
-            let houseX = w * 0.34
-            let houseBaseY = h * 0.78
-            let houseW = w * 0.30
-            let houseH = h * 0.34
-
-            let walls = Path(roundedRect: CGRect(x: houseX - houseW * 0.5, y: houseBaseY - houseH, width: houseW, height: houseH), cornerRadius: 5)
-            StorybookArt.fillAndStroke(ctx, walls, fill: Color(hex: 0xFFF9EE), stroke: Color(hex: 0x7A4E8F), width: 2.6)
-
-            var roof = Path()
-            roof.move(to: CGPoint(x: houseX - houseW * 0.68, y: houseBaseY - houseH + 3))
-            roof.addLine(to: CGPoint(x: houseX, y: houseBaseY - houseH - h * 0.24))
-            roof.addLine(to: CGPoint(x: houseX + houseW * 0.68, y: houseBaseY - houseH + 3))
-            roof.closeSubpath()
-            StorybookArt.fillAndStroke(ctx, roof, fill: Color(hex: 0xFF84B7), stroke: Color(hex: 0x7A4E8F), width: 2.6)
-
-            let doorW = houseW * 0.34
-            let doorH = houseH * 0.62
-            let door = Path(roundedRect: CGRect(x: houseX - doorW * 0.5, y: houseBaseY - doorH, width: doorW, height: doorH), cornerRadius: doorW * 0.5)
-            StorybookArt.fillAndStroke(ctx, door, fill: Color(hex: 0xFFE28A), stroke: Color(hex: 0x7A4E8F), width: 2)
-
-            // Big gleaming magic star on the right half
-            let starCenter = CGPoint(x: w * 0.72, y: h * 0.46)
-            let star = DressUpCulturalOutfits.starPath(center: starCenter, outer: h * 0.30, inner: h * 0.14)
-            StorybookArt.fillAndStroke(ctx, star, fill: Color(hex: 0xFFE678), stroke: Color(hex: 0xD98B2B), width: 2.6)
-            StorybookArt.highlight(ctx, in: CGRect(x: starCenter.x - 6, y: starCenter.y - 8, width: 8, height: 5), opacity: 0.75)
-
-            // Floating twinkles tying the playhouse and star together
-            StorybookArt.sparkle(ctx, at: CGPoint(x: w * 0.54, y: h * 0.24), radius: 7, color: .white)
-            StorybookArt.sparkle(ctx, at: CGPoint(x: w * 0.88, y: h * 0.72), radius: 5.5, color: Theme.lemon)
-            StorybookArt.sparkle(ctx, at: CGPoint(x: w * 0.14, y: h * 0.30), radius: 5, color: Theme.lemon)
-        }
-    }
-}
-
 /// Joyful zero-text 2x3 visual activity chooser for Makeup, Nails, Pets, Backyard Playhouse, Runway, and Photo Album.
 struct DressUpActivityHub: View {
     let look: Look
