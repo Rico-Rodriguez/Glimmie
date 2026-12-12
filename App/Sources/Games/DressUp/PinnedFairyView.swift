@@ -198,12 +198,44 @@ enum PinnedFairyPainter {
         g.fill(
             aura,
             with: .radialGradient(
-                Gradient(colors: [StorybookArt.color(spec.wing, alpha: 0.48), .clear]),
+                Gradient(colors: [StorybookArt.color(FairiesFlat.isAvailable ? 0xD4829C : spec.wing, alpha: 0.48), .clear]),
                 center: .zero,
                 startRadius: 8,
                 endRadius: 50
             )
         )
+
+        func drawWand() {
+            if let wand = look?.wand {
+                let handY: CGFloat = happy ? 11 : 21
+                let wave = CGFloat(sin(t * (happy ? 14 : 3.2))) * (happy ? 6 : 2.5)
+                FairyWingPainter.drawWand(
+                    g,
+                    design: wand,
+                    tip: CGPoint(x: 34 + wave, y: handY - 26),
+                    tail: CGPoint(x: 15, y: handY + 4),
+                    time: t,
+                    scale: 0.44,
+                    waveEnergy: happy ? 0.9 : 0.15
+                )
+            }
+        }
+        func drawSparkles() {
+            let sp = 0.55 + 0.45 * sin(t * 4.2)
+            StorybookArt.sparkle(g, at: CGPoint(x: -36, y: -28), radius: 6 * CGFloat(sp), color: Theme.lemon, opacity: 0.9)
+            StorybookArt.sparkle(g, at: CGPoint(x: 37, y: -18), radius: 5 * CGFloat(1.1 - sp * 0.4), color: .white, opacity: 0.95)
+        }
+
+        if let kind = FairyKind(rawValue: spec.id),
+           FairiesFlat.drawFairy(kind, mood: happy ? .giggle : .happy, blink: false, in: g,
+                                  design: look?.wingDesign, time: t, pinned: true) {
+            drawWand()
+            if let id = look?.accessoryID, let accessory = FairyAccessory(rawValue: id) {
+                FairiesFlat.drawAccessory(accessory, in: g, headScale: 0.9)
+            }
+            drawSparkles()
+            return
+        }
 
         FairyWingPainter.drawWings(
             g,
@@ -242,19 +274,7 @@ enum PinnedFairyPainter {
             width: 2
         )
 
-        if let wand = look?.wand {
-            let handY: CGFloat = happy ? 11 : 21
-            let wave = CGFloat(sin(t * (happy ? 14 : 3.2))) * (happy ? 6 : 2.5)
-            FairyWingPainter.drawWand(
-                g,
-                design: wand,
-                tip: CGPoint(x: 34 + wave, y: handY - 26),
-                tail: CGPoint(x: 15, y: handY + 4),
-                time: t,
-                scale: 0.44,
-                waveEnergy: happy ? 0.9 : 0.15
-            )
-        }
+        drawWand()
 
         for side in [-1.0, 1.0] as [CGFloat] {
             let handY: CGFloat = happy ? 11 : 21
@@ -317,9 +337,7 @@ enum PinnedFairyPainter {
             FairyWingPainter.drawAccessoryOnHead(g, accessoryID: accessoryID, headScale: 0.9)
         }
 
-        let sp = 0.55 + 0.45 * sin(t * 4.2)
-        StorybookArt.sparkle(g, at: CGPoint(x: -36, y: -28), radius: 6 * CGFloat(sp), color: Theme.lemon, opacity: 0.9)
-        StorybookArt.sparkle(g, at: CGPoint(x: 37, y: -18), radius: 5 * CGFloat(1.1 - sp * 0.4), color: .white, opacity: 0.95)
+        drawSparkles()
     }
 
     private static func drawBackHair(_ spec: PinnedFairySpec, in g: GraphicsContext) {
