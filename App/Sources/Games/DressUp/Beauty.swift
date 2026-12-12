@@ -406,18 +406,51 @@ enum BeautyPainter {
                            in ctx: GraphicsContext) {
         guard !look.makeup.isEmpty || !look.nails.isEmpty else { return }
         func hit(_ z: Double) -> Bool { a < z && z <= b }
-        if hit(skinZ) || hit(lipZ) || hit(glitterZ) {
+        // The flat head sits in front of the neckline at z36. Hand and
+        // nail coordinates, unlike makeup, stay in the original body rig.
+        let flatSkinZ = 36.5
+        if !look.makeup.isEmpty && (hit(flatSkinZ) || hit(lipZ) || hit(glitterZ)) {
             var g = ctx
-            g.concatenate(DressUpFlat.faceTransform)
-            if hit(skinZ) { skin(look, in: g) }
-            if hit(lipZ) { lips(look, in: g) }
-            if hit(glitterZ) { glitter(look.makeup, t: t, in: g) }
+            g.concatenate(DressUpFace.head)
+            let face = look.picks["face"] ?? "face_round"
+            if let contour = DressUpFlatArt.shared?.paths(item: face).max(by: {
+                $0.boundingRect.width < $1.boundingRect.width
+            }) {
+                g.clip(to: contour)
+            }
+            if hit(flatSkinZ) { flatCosmetics(look, tools: ["blush", "shadow"], in: g) }
+            if hit(lipZ) { flatCosmetics(look, tools: ["lip"], in: g) }
+            if hit(glitterZ) {
+                g.concatenate(DressUpFlat.faceTransform)
+                glitter(look.makeup, t: t, in: g)
+            }
         }
         if hit(skinZ) {
             dollNails(look, hands: [0, 1], centers: DressUpFlat.flatHands, scale: 1.7, in: ctx)
         }
         if hit(heldHandZ), look.picks["hold"] != nil {
             dollNails(look, hands: [1], centers: DressUpFlat.flatHands, scale: 1.7, in: ctx)
+        }
+    }
+
+    /// Preserve every saved path and hue, but transform the points before
+    /// stroking so the wide, short face mapping cannot flatten round dabs
+    /// into horizontal streaks. No airbrush blur or glossy lip highlight.
+    private static func flatCosmetics(_ look: Look, tools: [String], in ctx: GraphicsContext) {
+        for tool in tools {
+            let strokes = look.makeup.filter { $0.tool == tool && $0.hasPoints }
+            guard !strokes.isEmpty else { continue }
+            var g = ctx
+            if tool == "lip" { g.clip(to: lipsPath.applying(DressUpFlat.faceTransform)) }
+            let width: CGFloat = tool == "blush" ? 34 : (tool == "shadow" ? 16 : 11)
+            g.opacity *= tool == "blush" ? 0.32 : (tool == "shadow" ? 0.38 : 0.85)
+            g.drawLayer { paint in
+                for stroke in strokes {
+                    let line = smooth(stroke.points).applying(DressUpFlat.faceTransform)
+                    paint.stroke(line, with: .color(RGB(hex: stroke.color).color),
+                                 style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+                }
+            }
         }
     }
 
