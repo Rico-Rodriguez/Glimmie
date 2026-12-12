@@ -69,3 +69,28 @@ exposed in the UI until regenerated under template v2.
 
 `python3 tools/storybook/test_storybook_pipeline.py` (no vtracer needed).
 Tracing itself needs `pip install -r tools/storybook/requirements.txt`.
+
+## DressUp flat manifest
+
+`dressup_flat.py` converts the Dec 11 production assets (character-wardrobe
+wave 1+2, dressup-pets, backdrops-queue) into the bundled
+`App/Resources/Games/Storybook/storybook-dressup.json`
+(`glimmie.storybook-dressup.v1`: 222 items placed on the girl 1024 canvas,
+20 pets on the 600x660 pet canvas, body underlayer) plus 16 composed
+backdrop PNGs (`bg_*.png`, one per DressUp bg id). Runtime:
+`App/Sources/Games/DressUp/DressUpFlat.swift` — the shared girl is the
+DressUp model; old vector art in dressup.json is the fallback (and still
+draws the 12 procedural Hanbok/jewel-fairy pieces and pet wear).
+
+    python3 tools/storybook/dressup_flat.py build --wave1 DIR --wave2 DIR \
+        --pets DIR --backdrops DIR \
+        --dressup-json App/Resources/Games/DressUp/dressup.json \
+        --girl-json App/Resources/Games/Storybook/storybook-girl.json \
+        --out-manifest App/Resources/Games/Storybook/storybook-dressup.json \
+        --out-bg-dir App/Resources/Games/Storybook
+    python3 tools/storybook/dressup_flat.py validate \
+        App/Resources/Games/Storybook/storybook-dressup.json \
+        --dressup-json App/Resources/Games/DressUp/dressup.json
+    python3 tools/storybook/dressup_flat.py sheet \
+        App/Resources/Games/Storybook/storybook-dressup.json \
+        --out-dir /tmp/sheets --bg-dir App/Resources/Games/Storybook

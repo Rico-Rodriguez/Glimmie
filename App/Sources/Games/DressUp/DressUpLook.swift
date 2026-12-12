@@ -457,7 +457,13 @@ enum DollPainter {
     }
 
     static func paintDoll(_ look: Look, _ expression: Expression, box: CGRect? = nil, in ctx: inout GraphicsContext, size: CGSize,
-                          t: Double = 0) {
+                          t: Double = 0, flat: Bool = true) {
+        // Sunlit flat girl is the model; old vector doll is the fallback
+        // (and stays the BeautyStudio close-up, whose stroke mapping is in
+        // old doll coordinates).
+        if flat, DressUpFlatPainter.paintDoll(look, expression, box: box, in: &ctx, size: size, t: t) {
+            return
+        }
         let art = DressUpArt.shared
         ArtPainter.fit(&ctx, box: box ?? CGRect(origin: .zero, size: art.dollSize), into: size)
         BeautyPainter.interleave(layers(look, expression, art: art), z: { $0.0.z }, look: look, t: t, in: ctx) { l in
@@ -467,6 +473,7 @@ enum DollPainter {
     }
 
     static func paintScene(_ id: String, in ctx: inout GraphicsContext, size: CGSize) {
+        if DressUpFlatPainter.paintScene(id, in: &ctx, size: size) { return }
         let art = DressUpArt.shared
         guard let item = art.items[id] else { return }
         ArtPainter.fit(&ctx, box: CGRect(origin: .zero, size: art.sceneSize), into: size, fill: true)
@@ -476,6 +483,7 @@ enum DollPainter {
 
     /// One item on its own, framed by its thumbnail box (with a bare head under face items).
     static func paintItem(_ id: String, look: Look, in ctx: inout GraphicsContext, size: CGSize) {
+        if DressUpFlatPainter.paintItem(id, look: look, in: &ctx, size: size) { return }
         let art = DressUpArt.shared
         guard let item = art.items[id] else { return }
         if item.category == "bg" { paintScene(id, in: &ctx, size: size); return }

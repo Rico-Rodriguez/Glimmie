@@ -387,18 +387,55 @@ enum BeautyPainter {
         return Int(x & 0x7FFFFFFF)
     }
 
+    /// Flat-doll version of interleave: makeup strokes were painted on the
+    /// old face, so skin/lip/glitter passes draw under the old->flat face
+    /// transform and nails land on the flat hands.
+    static func interleaveFlat<T>(_ layers: [T], z: (T) -> Int, look: Look, t: Double = 0,
+                                  in ctx: GraphicsContext, draw: (T) -> Void) {
+        var prev = -Double.infinity
+        for l in layers {
+            let zz = Double(z(l))
+            passesFlat(look, from: prev, to: zz, t: t, in: ctx)
+            prev = zz
+            draw(l)
+        }
+        passesFlat(look, from: prev, to: .infinity, t: t, in: ctx)
+    }
+
+    static func passesFlat(_ look: Look, from a: Double, to b: Double, t: Double = 0,
+                           in ctx: GraphicsContext) {
+        guard !look.makeup.isEmpty || !look.nails.isEmpty else { return }
+        func hit(_ z: Double) -> Bool { a < z && z <= b }
+        if hit(skinZ) || hit(lipZ) || hit(glitterZ) {
+            var g = ctx
+            g.concatenate(DressUpFlat.faceTransform)
+            if hit(skinZ) { skin(look, in: g) }
+            if hit(lipZ) { lips(look, in: g) }
+            if hit(glitterZ) { glitter(look.makeup, t: t, in: g) }
+        }
+        if hit(skinZ) {
+            dollNails(look, hands: [0, 1], centers: DressUpFlat.flatHands, scale: 1.7, in: ctx)
+        }
+        if hit(heldHandZ), look.picks["hold"] != nil {
+            dollNails(look, hands: [1], centers: DressUpFlat.flatHands, scale: 1.7, in: ctx)
+        }
+    }
+
     /// Four tiny painted fingertips at the bottom of each little doll hand.
-    static func dollNails(_ look: Look, hands which: [Int], in ctx: GraphicsContext) {
+    static func dollNails(_ look: Look, hands which: [Int], centers: [CGPoint]? = nil,
+                          scale: CGFloat = 1, in ctx: GraphicsContext) {
         guard look.nails.contains(where: \.painted) else { return }
         for h in which {
-            let c = hands[h]
+            let c = (centers ?? hands)[h]
             let side: CGFloat = h == 0 ? 1 : -1
             for (k, ang) in [62.0, 84.0, 106.0, 128.0].enumerated() {
                 guard let nail = look.nails[safe: k + 1], nail.hasArt else { continue }
                 let a = (side > 0 ? ang : 180 - ang) * .pi / 180
-                let p = CGPoint(x: c.x + CGFloat(cos(a)) * 13.5, y: c.y + CGFloat(sin(a)) * 13.5)
+                let p = CGPoint(x: c.x + CGFloat(cos(a)) * 13.5 * scale,
+                                y: c.y + CGFloat(sin(a)) * 13.5 * scale)
                 var g = ctx
                 g.translateBy(x: p.x, y: p.y)
+                if scale != 1 { g.scaleBy(x: scale, y: scale) }
                 g.rotate(by: .radians(a + .pi / 2))
                 if nail.painted, let hex = nail.color {
                     let col = RGB(hex: hex)

@@ -662,7 +662,7 @@ final class BeautyWorld {
         if mode == .makeup {
             let expr: Expression = now < smileUntil ? .happy : (now < blinkUntil ? .blink : .normal)
             var d = ctx
-            DollPainter.paintDoll(look, expr, box: box, in: &d, size: size, t: now)
+            DollPainter.paintDoll(look, expr, box: box, in: &d, size: size, t: now, flat: false)
         } else {
             drawNails(in: g)
         }
