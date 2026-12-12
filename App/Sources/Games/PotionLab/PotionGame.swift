@@ -261,7 +261,7 @@ struct PotionLabView: View {
                         PotionSound.shared.stopLoops()
                     } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: pinnedRecipe == nil ? "heart.fill" : "pin.fill")
+                            ChromeIcon(name: pinnedRecipe == nil ? "heart.fill" : "pin.fill", size: 17)
                                 .foregroundStyle(Theme.pink)
                             PotionRecipeCard(kind: pinnedRecipe ?? sim.creatureWish, showBottle: true)
                                 .frame(width: 340)
@@ -421,8 +421,7 @@ struct PotionLabView: View {
             } label: {
                 ZStack {
                     Circle().fill(sim.hasActiveEffect ? Color(hex: 0x76DCFF) : Color.white.opacity(0.92))
-                    Image(systemName: "drop.fill")
-                        .font(.system(size: 25, weight: .bold))
+                    ChromeIcon(name: "drop.fill", size: 25)
                         .foregroundStyle(sim.hasActiveEffect ? .white : Color(hex: 0x56BFE8))
                 }
                 .frame(width: 54, height: 54)
@@ -687,8 +686,7 @@ struct PotionSpellbookView: View {
                         HStack(spacing: 8) {
                             ForEach(PotionKind.allCases) { kind in
                                 let found = StickerBook.shared.has(game: PotionSim.gameID, id: kind.rawValue)
-                                Image(systemName: found ? "star.fill" : "star")
-                                    .font(.system(size: 22, weight: .bold))
+                                ChromeIcon(name: found ? "star.fill" : "star", size: 22)
                                     .foregroundStyle(found ? Theme.lemon : Theme.ink.opacity(0.2))
                                     .shadow(color: found ? Theme.ink.opacity(0.22) : .clear, radius: 1, y: 1)
                             }
@@ -705,8 +703,7 @@ struct PotionSpellbookView: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     Button(action: close) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 26, weight: .heavy))
+                        ChromeIcon(name: "xmark", size: 26)
                             .foregroundStyle(.white)
                             .frame(width: 62, height: 62)
                             .background(Circle().fill(Theme.pink))
@@ -734,8 +731,7 @@ private struct PotionRecipeCard: View {
             HStack(spacing: 4) {
                 ForEach(Array(recipe.ingredients.enumerated()), id: \.offset) { idx, ing in
                     if idx > 0 {
-                        Image(systemName: "plus")
-                            .font(.system(size: 13, weight: .black))
+                        ChromeIcon(name: "plus", size: 13)
                             .foregroundStyle(Theme.ink.opacity(0.45))
                     }
                     ZStack {
@@ -749,18 +745,15 @@ private struct PotionRecipeCard: View {
                 }
 
                 if recipe.requiresBoil {
-                    Image(systemName: "plus")
-                        .font(.system(size: 13, weight: .black))
+                    ChromeIcon(name: "plus", size: 13)
                         .foregroundStyle(Theme.ink.opacity(0.45))
                     // Two bold flames visually match the 2-tap Boil setting on the burner dial.
                     ZStack {
                         Capsule().fill(Color(hex: 0xFFE3CA))
                         HStack(spacing: -2) {
-                            Image(systemName: "flame.fill")
-                                .font(.system(size: 22, weight: .bold))
+                            ChromeIcon(name: "flame.fill", size: 22)
                                 .foregroundStyle(Color(hex: 0xFF6B3D))
-                            Image(systemName: "flame.fill")
-                                .font(.system(size: 25, weight: .bold))
+                            ChromeIcon(name: "flame.fill", size: 25)
                                 .foregroundStyle(Color(hex: 0xFF5228))
                         }
                     }
@@ -769,13 +762,11 @@ private struct PotionRecipeCard: View {
                 }
 
                 if recipe.requiresMoonlit {
-                    Image(systemName: "plus")
-                        .font(.system(size: 13, weight: .black))
+                    ChromeIcon(name: "plus", size: 13)
                         .foregroundStyle(Theme.ink.opacity(0.45))
                     ZStack {
                         Circle().fill(Color(hex: 0x2F245C))
-                        Image(systemName: "moon.stars.fill")
-                            .font(.system(size: 20, weight: .bold))
+                        ChromeIcon(name: "moon.stars.fill", size: 20)
                             .foregroundStyle(Theme.lemon)
                     }
                     .frame(width: 42, height: 42)
@@ -785,8 +776,7 @@ private struct PotionRecipeCard: View {
 
             Spacer(minLength: 4)
 
-            Image(systemName: "arrow.right")
-                .font(.system(size: 16, weight: .black))
+            ChromeIcon(name: "arrow.right", size: 16)
                 .foregroundStyle(Theme.ink.opacity(0.42))
 
             // Spoiler-free: unfound shows a uniform lavender mystery silhouette; found shows the gleaming bottle!

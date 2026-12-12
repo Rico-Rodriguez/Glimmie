@@ -198,8 +198,7 @@ struct ColoringStudioView: View {
                         HStack(spacing: 10) {
                             ColoringStickerArtView(id: "star", showShadow: false)
                                 .frame(width: 44, height: 44)
-                            Image(systemName: "hand.point.up.left.fill")
-                                .font(.system(size: 28, weight: .bold))
+                            ChromeIcon(name: "hand.point.up.left.fill", size: 28)
                                 .foregroundStyle(Theme.ink.opacity(0.45))
                         }
                         .padding(.horizontal, 10)
@@ -364,8 +363,7 @@ struct ColoringStudioView: View {
                 } label: {
                     ZStack(alignment: .topTrailing) {
                         ColoringColorDot(color: custom, selected: studio.color == custom)
-                        Image(systemName: "sparkle")
-                            .font(.system(size: 13, weight: .black))
+                        ChromeIcon(name: "sparkle", size: 13)
                             .foregroundStyle(Theme.lemon)
                             .shadow(color: Theme.ink.opacity(0.35), radius: 1)
                             .offset(x: 2, y: -2)
@@ -403,7 +401,7 @@ struct ColoringStudioView: View {
         ZStack {
             Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { askClear = false }
             VStack(spacing: 24) {
-                Image(systemName: "trash.fill").font(.system(size: 60, weight: .bold)).foregroundStyle(Theme.ink)
+                ChromeIcon(name: "trash.fill", size: 60).foregroundStyle(Theme.ink)
                 HStack(spacing: 40) {
                     ColoringButton(icon: "xmark", tint: Theme.mint, size: 96) { askClear = false }
                     ColoringButton(icon: "checkmark", tint: Theme.peach, size: 96) {
@@ -641,8 +639,7 @@ private struct ColoringStickerItem: View {
                 Button {
                     studio.removeSticker(sticker.id)
                 } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 14, weight: .black))
+                    ChromeIcon(name: "xmark", size: 14)
                         .foregroundStyle(.white)
                         .frame(width: 30, height: 30)
                         .background(Circle().fill(Theme.pink))
@@ -713,8 +710,7 @@ private struct ColoringFillPop: View {
                 .frame(width: go ? 160 : 20, height: go ? 160 : 20)
             ForEach(0..<8, id: \.self) { i in
                 let a = Double(i) / 8 * 2 * .pi
-                Image(systemName: "sparkle")
-                    .font(.system(size: 18, weight: .bold))
+                ChromeIcon(name: "sparkle", size: 18)
                     .foregroundStyle(i % 2 == 0 ? Color.white : c)
                     .shadow(color: .black.opacity(0.25), radius: 1)
                     .offset(x: go ? CGFloat(cos(a) * 80) : 0, y: go ? CGFloat(sin(a) * 80) : 0)

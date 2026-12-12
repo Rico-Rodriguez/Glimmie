@@ -456,8 +456,7 @@ struct VetExamView: View {
         return GameTrayCard(cornerRadius: 30, paddingH: 10, paddingV: 10) {
             VStack(spacing: 8) {
                 HStack(spacing: 6) {
-                    Image(systemName: "stethoscope")
-                        .font(.system(size: 18, weight: .bold))
+                    ChromeIcon(name: "stethoscope", size: 18)
                         .foregroundStyle(hasNeeded ? Theme.pink : Theme.ink.opacity(0.6))
                     if hasNeeded {
                         Circle()
@@ -510,8 +509,7 @@ struct VetExamView: View {
             }
         } label: {
             ZStack(alignment: .topTrailing) {
-                Image(systemName: symbol)
-                    .font(.system(size: 20, weight: .bold))
+                ChromeIcon(name: symbol, size: 20)
                     .foregroundStyle(selected ? .white : Theme.ink.opacity(0.65))
                     .frame(width: 68, height: 38)
                     .background(

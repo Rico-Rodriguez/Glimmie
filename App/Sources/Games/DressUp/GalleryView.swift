@@ -49,8 +49,7 @@ struct GalleryView: View {
                             close()
                         }
                         Spacer()
-                        Image(systemName: "photo.on.rectangle.angled")
-                            .font(.system(size: 44, weight: .bold))
+                        ChromeIcon(name: "photo.on.rectangle.angled", size: 44)
                             .foregroundStyle(Color(hex: 0x46B7B0))
                         Spacer()
                         Color.clear.frame(width: GameChromeLayout.buttonSize, height: GameChromeLayout.buttonSize)
@@ -71,11 +70,9 @@ struct GalleryView: View {
                                     .frame(width: 176, height: 176)
                                     .overlay(Circle().stroke(Theme.blush, lineWidth: 5))
                                     .shadow(color: Theme.ink.opacity(0.14), radius: 10, y: 6)
-                                Image(systemName: "camera.fill")
-                                    .font(.system(size: 76, weight: .bold))
+                                ChromeIcon(name: "camera.fill", size: 76)
                                     .foregroundStyle(Theme.pink)
-                                Image(systemName: "sparkles")
-                                    .font(.system(size: 32, weight: .bold))
+                                ChromeIcon(name: "sparkles", size: 32)
                                     .foregroundStyle(Theme.lemon)
                                     .offset(x: 48, y: -44)
                             }
@@ -179,8 +176,7 @@ struct GalleryView: View {
                 Sound.shared.play(.whoosh, volume: 0.6)
                 withAnimation(.spring(response: 0.4)) { decorating = look }
             } label: {
-                Image(systemName: "star.fill")
-                    .font(.system(size: 22, weight: .heavy))
+                ChromeIcon(name: "star.fill", size: 22)
                     .foregroundStyle(.white)
                     .frame(width: 50, height: 50)
                     .background(Circle().fill(Color(hex: 0xFFB23E)))
@@ -204,8 +200,7 @@ struct GalleryView: View {
                             .resizable()
                             .scaledToFill()
                     } else {
-                        Image(systemName: "theatermasks.fill")
-                            .font(.system(size: 46, weight: .bold))
+                        ChromeIcon(name: "theatermasks.fill", size: 46)
                             .foregroundStyle(Theme.lilac)
                     }
                 }
@@ -243,8 +238,7 @@ struct GalleryView: View {
             .offset(x: -6, y: 8)
         }
         .overlay(alignment: .bottomTrailing) {
-            Image(systemName: "house.fill")
-                .font(.system(size: 20, weight: .heavy))
+            ChromeIcon(name: "house.fill", size: 20)
                 .foregroundStyle(.white)
                 .frame(width: 46, height: 46)
                 .background(Circle().fill(Theme.lilac))
@@ -321,8 +315,7 @@ struct GalleryView: View {
                 armDelete(id)
             }
         } label: {
-            Image(systemName: confirming == id ? "trash.fill" : "xmark")
-                .font(.system(size: confirming == id ? 24 : 18, weight: .heavy))
+            ChromeIcon(name: confirming == id ? "trash.fill" : "xmark", size: confirming == id ? 24 : 18)
                 .foregroundStyle(.white)
                 .frame(width: confirming == id ? 58 : 42, height: confirming == id ? 58 : 42)
                 .background(Circle().fill(confirming == id ? Color(hex: 0xE8475A) : Theme.ink.opacity(0.35)))
@@ -333,8 +326,7 @@ struct GalleryView: View {
     }
 
     private func saveBadge(id: UUID) -> some View {
-        Image(systemName: savedToPhotos.contains(id) ? "checkmark" : "square.and.arrow.down.fill")
-            .font(.system(size: 20, weight: .heavy))
+        ChromeIcon(name: savedToPhotos.contains(id) ? "checkmark" : "square.and.arrow.down.fill", size: 20)
             .foregroundStyle(.white)
             .frame(width: 50, height: 50)
             .background(Circle().fill(savedToPhotos.contains(id) ? Color(hex: 0x6CCB8B) : Color(hex: 0x46B7B0)))

@@ -1241,12 +1241,10 @@ struct BeautyStudio: View {
                             .frame(width: 84, height: 68)
                     }
                     HStack(spacing: 5) {
-                        Image(systemName: "drop.fill")
-                            .font(.system(size: 26, weight: .bold))
+                        ChromeIcon(name: "drop.fill", size: 26)
                             .foregroundStyle(.white)
                         if dry {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 18, weight: .heavy))
+                            ChromeIcon(name: "sparkles", size: 18)
                                 .foregroundStyle(Theme.lemon)
                         }
                     }
@@ -1262,8 +1260,7 @@ struct BeautyStudio: View {
     }
 
     private func panelLabel(_ symbol: String, _ tint: Color) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 26, weight: .bold))
+        ChromeIcon(name: symbol, size: 26)
             .foregroundStyle(.white)
             .frame(width: 64, height: 56)
             .background(Capsule().fill(tint))
@@ -1278,8 +1275,7 @@ struct BeautyStudio: View {
             mode = m
             tick += 1
         } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 26, weight: .bold))
+            ChromeIcon(name: symbol, size: 26)
                 .foregroundStyle(world.mode == m ? .white : Theme.pink)
                 .frame(width: 58, height: 54)
                 .background(RoundedRectangle(cornerRadius: 20, style: .continuous)

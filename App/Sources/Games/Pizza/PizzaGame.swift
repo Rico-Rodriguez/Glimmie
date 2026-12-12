@@ -382,8 +382,7 @@ private struct PizzaHeartsBadge: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "heart.fill")
-                .font(.system(size: 28, weight: .black))
+            ChromeIcon(name: "heart.fill", size: 28)
                 .foregroundStyle(Theme.pink)
             Text("\(hearts)")
                 .font(.system(size: 26, weight: .heavy, design: .rounded))
@@ -507,8 +506,7 @@ private struct PizzaActionButtonView: View {
     private var iconContent: some View {
         switch stage {
         case .dough:
-            Image(systemName: "arrow.right")
-                .font(.system(size: 48, weight: .heavy))
+            ChromeIcon(name: "arrow.right", size: 48)
                 .foregroundStyle(ready ? Color.white : Theme.pink)
         case .prep:
             Canvas { ctx, size in
@@ -527,8 +525,7 @@ private struct PizzaActionButtonView: View {
             }
             .allowsHitTesting(false)
         case .slice:
-            Image(systemName: "arrow.right")
-                .font(.system(size: 46, weight: .heavy))
+            ChromeIcon(name: "arrow.right", size: 46)
                 .foregroundStyle(.white)
         }
     }
@@ -605,26 +602,22 @@ private struct PizzaPictorialCue: View {
         Group {
             switch kind {
             case .rollDough:
-                Image(systemName: "hand.point.up.left.fill")
-                    .font(.system(size: 56))
+                ChromeIcon(name: "hand.point.up.left.fill", size: 56)
                     .foregroundStyle(.white)
                     .shadow(color: Theme.ink.opacity(0.35), radius: 6, y: 3)
                     .offset(x: animate ? 62 : -62, y: animate ? -22 : 22)
                     .position(PGeo.center)
             case .paintSauce:
-                Image(systemName: "hand.point.up.left.fill")
-                    .font(.system(size: 52))
+                ChromeIcon(name: "hand.point.up.left.fill", size: 52)
                     .foregroundStyle(.white)
                     .shadow(color: Theme.ink.opacity(0.35), radius: 6, y: 3)
                     .offset(x: animate ? 72 : -72, y: animate ? -36 : 36)
                     .position(PGeo.center)
             case .goToppings(let tabX):
                 VStack(spacing: -6) {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 24, weight: .black))
+                    ChromeIcon(name: "heart.fill", size: 24)
                         .foregroundStyle(Theme.pink)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 32, weight: .black))
+                    ChromeIcon(name: "chevron.down", size: 32)
                         .foregroundStyle(Theme.lemon)
                 }
                 .shadow(color: Theme.ink.opacity(0.35), radius: 5, y: 3)
@@ -637,8 +630,7 @@ private struct PizzaPictorialCue: View {
                         .frame(width: 106, height: 106)
                         .scaleEffect(animate ? 1.28 : 0.86)
                         .opacity(animate ? 0.12 : 0.88)
-                    Image(systemName: "flame.fill")
-                        .font(.system(size: 36, weight: .bold))
+                    ChromeIcon(name: "flame.fill", size: 36)
                         .foregroundStyle(Color(hex: 0xFFE378))
                         .shadow(color: Color(hex: 0xFF6A2A).opacity(0.6), radius: 6)
                         .scaleEffect(animate ? 1.15 : 0.92)
@@ -651,8 +643,7 @@ private struct PizzaPictorialCue: View {
                         .frame(width: 148, height: 148)
                         .scaleEffect(animate ? 1.26 : 0.88)
                         .opacity(animate ? 0.14 : 0.9)
-                    Image(systemName: "hand.tap.fill")
-                        .font(.system(size: 52))
+                    ChromeIcon(name: "hand.tap.fill", size: 52)
                         .foregroundStyle(.white)
                         .shadow(color: Theme.ink.opacity(0.4), radius: 6, y: 3)
                 }
@@ -663,8 +654,7 @@ private struct PizzaPictorialCue: View {
                         .stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [12, 12]))
                         .frame(width: 260, height: 2)
                         .rotationEffect(.degrees(-25))
-                    Image(systemName: "hand.point.up.left.fill")
-                        .font(.system(size: 54))
+                    ChromeIcon(name: "hand.point.up.left.fill", size: 54)
                         .foregroundStyle(.white)
                         .shadow(color: Theme.ink.opacity(0.38), radius: 6, y: 3)
                         .offset(x: animate ? 96 : -96, y: animate ? -46 : 46)
@@ -672,11 +662,9 @@ private struct PizzaPictorialCue: View {
                 .position(PGeo.center)
             case .serveSlice:
                 HStack(spacing: -6) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 36, weight: .black))
+                    ChromeIcon(name: "chevron.right", size: 36)
                         .foregroundStyle(.white.opacity(0.92))
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 36, weight: .black))
+                    ChromeIcon(name: "chevron.right", size: 36)
                         .foregroundStyle(Theme.lemon)
                 }
                 .shadow(color: Theme.ink.opacity(0.35), radius: 5, y: 3)
@@ -966,11 +954,9 @@ struct PizzaView: View {
                 } label: {
                     GameDockTile(size: 76, selected: false, tint: Color(hex: 0xFFF5D8), cornerRadius: 22) {
                         ZStack {
-                            Image(systemName: "arrow.up.circle.fill")
-                                .font(.system(size: 36, weight: .bold))
+                            ChromeIcon(name: "arrow.up.circle.fill", size: 36)
                                 .foregroundStyle(Theme.pink)
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 16, weight: .bold))
+                            ChromeIcon(name: "sparkles", size: 16)
                                 .foregroundStyle(Color(hex: 0xF5A822))
                                 .offset(x: 20, y: -20)
                         }
@@ -1007,8 +993,7 @@ struct PizzaView: View {
                             )
                             .overlay(alignment: .topTrailing) {
                                 if needsToppingBadge {
-                                    Image(systemName: "heart.fill")
-                                        .font(.system(size: 13, weight: .black))
+                                    ChromeIcon(name: "heart.fill", size: 13)
                                         .foregroundStyle(.white)
                                         .frame(width: 22, height: 22)
                                         .background(Circle().fill(Theme.pink))
@@ -1143,11 +1128,9 @@ struct PizzaView: View {
             } label: {
                 GameDockTile(size: 74, selected: false, tint: Color(hex: 0xFFF5D2), cornerRadius: 22) {
                     ZStack {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 34, weight: .bold))
+                        ChromeIcon(name: "sparkles", size: 34)
                             .foregroundStyle(Color(hex: 0xF0A41C))
-                        Image(systemName: "arrow.down")
-                            .font(.system(size: 16, weight: .black))
+                        ChromeIcon(name: "arrow.down", size: 16)
                             .foregroundStyle(Theme.pink)
                             .offset(y: 22)
                     }
@@ -1178,8 +1161,7 @@ struct PizzaView: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     if wanted {
-                        Image(systemName: "heart.fill")
-                            .font(.system(size: 14, weight: .bold))
+                        ChromeIcon(name: "heart.fill", size: 14)
                             .foregroundStyle(Theme.pink)
                             .padding(4)
                             .background(Circle().fill(.white))
@@ -1235,8 +1217,7 @@ struct PizzaView: View {
                 sim.stoke()
             } label: {
                 GameDockTile(size: 76, selected: false, pulsing: true, tint: Color(hex: 0xFFF0D4), cornerRadius: 22) {
-                    Image(systemName: "flame.fill")
-                        .font(.system(size: 40, weight: .bold))
+                    ChromeIcon(name: "flame.fill", size: 40)
                         .foregroundStyle(Color(hex: 0xFF6B24))
                 }
             }

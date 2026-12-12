@@ -454,8 +454,7 @@ struct FairiesView: View {
                     } label: {
                         ZStack {
                             Circle().fill(current.canUndoWingStroke ? .white : Theme.cream)
-                            Image(systemName: "arrow.uturn.backward")
-                                .font(.system(size: 22, weight: .black))
+                            ChromeIcon(name: "arrow.uturn.backward", size: 22)
                                 .foregroundStyle(current.canUndoWingStroke ? Theme.pink : Theme.ink.opacity(0.28))
                         }
                         .frame(width: 52, height: 52)
@@ -785,8 +784,7 @@ struct FairiesView: View {
                             ? LinearGradient(colors: [Color(hex: 0xFFF2A6), Color(hex: 0xFFC93C)], startPoint: .top, endPoint: .bottom)
                             : LinearGradient(colors: [.white, Theme.cream], startPoint: .top, endPoint: .bottom)
                     )
-                Image(systemName: pinned ? "star.fill" : "star")
-                    .font(.system(size: size * 0.45, weight: .black))
+                ChromeIcon(name: pinned ? "star.fill" : "star", size: size * 0.45)
                     .foregroundStyle(pinned ? .white : Color(hex: 0xE6A424))
                     .shadow(color: pinned ? Color(hex: 0xB9770E).opacity(0.45) : .clear, radius: 2, y: 1)
             }
@@ -802,8 +800,7 @@ struct FairiesView: View {
     private var pinCornerBadge: some View {
         ZStack {
             Circle().fill(Color(hex: 0xFFB830))
-            Image(systemName: "star.fill")
-                .font(.system(size: 10, weight: .black))
+            ChromeIcon(name: "star.fill", size: 10)
                 .foregroundStyle(.white)
         }
         .frame(width: 20, height: 20)
