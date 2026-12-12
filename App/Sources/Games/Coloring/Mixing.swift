@@ -272,7 +272,7 @@ struct ColoringMixer: View {
             .overlay(Circle().stroke(.white, lineWidth: 5))
             .overlay {
                 if picked == nil {
-                    Image(systemName: "hand.point.up.left.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(Theme.ink.opacity(0.35))
+                    ChromeIcon(name: "hand.point.up.left.fill", size: 26).foregroundStyle(Theme.ink.opacity(0.35))
                 }
             }
             .shadow(color: Theme.ink.opacity(0.2), radius: 3, y: 2)

@@ -275,8 +275,7 @@ struct PhotoStudio: View {
             ForEach(look.stickers) { s in sticker(s, in: size) }
             if let f = look.frame { PhotoFrameView(frame: f) }
             if moving != nil {
-                Image(systemName: overBin ? "trash.fill" : "trash")
-                    .font(.system(size: overBin ? 40 : 32, weight: .bold))
+                ChromeIcon(name: overBin ? "trash.fill" : "trash", size: overBin ? 40 : 32)
                     .foregroundStyle(.white)
                     .frame(width: 86, height: 86)
                     .background(Circle().fill(overBin ? Color(hex: 0xE8475A) : Theme.ink.opacity(0.45)))

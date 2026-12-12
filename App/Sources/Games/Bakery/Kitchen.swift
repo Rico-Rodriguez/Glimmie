@@ -104,8 +104,7 @@ struct KitchenView: View {
                         .overlay(Circle().stroke(i < step ? Theme.mint : i == step ? Theme.pink : Color.clear, lineWidth: 5))
                         .overlay(alignment: .bottomTrailing) {
                             if i < step {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 13, weight: .black))
+                                ChromeIcon(name: "checkmark", size: 13)
                                     .foregroundStyle(.white)
                                     .frame(width: 24, height: 24)
                                     .background(Circle().fill(Color(hex: 0x4FBF72)))
@@ -125,8 +124,7 @@ struct KitchenView: View {
             }
             Spacer()
             Button(action: next) {
-                Image(systemName: step == steps.count - 1 ? "bell.fill" : "arrow.right")
-                    .font(.system(size: 40, weight: .heavy))
+                ChromeIcon(name: step == steps.count - 1 ? "bell.fill" : "arrow.right", size: 40)
                     .foregroundStyle(.white)
                     .frame(width: 92, height: 92)
                     .background(Circle().fill(Color(hex: 0x6CCB8B)))
@@ -468,8 +466,7 @@ struct MixStepView: View {
                         .offset(y: 50)
                     }
                     if isIn {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 26, weight: .black))
+                        ChromeIcon(name: "checkmark", size: 26)
                             .foregroundStyle(.white)
                             .frame(width: 48, height: 48)
                             .background(Circle().fill(Color(hex: 0x4FBF72)))

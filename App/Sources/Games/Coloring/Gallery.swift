@@ -174,8 +174,7 @@ struct ColoringGalleryView: View {
             HStack(spacing: 16) {
                 ColoringButton(icon: "chevron.backward", tint: Theme.lilac, size: GameChromeLayout.buttonSize, action: onBack)
                 Spacer()
-                Image(systemName: "photo.on.rectangle.angled")
-                    .font(.system(size: 38, weight: .bold))
+                ChromeIcon(name: "photo.on.rectangle.angled", size: 38)
                     .foregroundStyle(Theme.ink)
                 Spacer()
                 Color.clear.frame(width: GameChromeLayout.buttonSize, height: GameChromeLayout.buttonSize)
@@ -291,7 +290,7 @@ private struct ColoringArtViewer: View {
             if askDelete {
                 Color.black.opacity(0.3).ignoresSafeArea()
                 VStack(spacing: 24) {
-                    Image(systemName: "trash.fill").font(.system(size: 60, weight: .bold)).foregroundStyle(Theme.ink)
+                    ChromeIcon(name: "trash.fill", size: 60).foregroundStyle(Theme.ink)
                     HStack(spacing: 40) {
                         ColoringButton(icon: "xmark", tint: Theme.mint, size: 96) { askDelete = false }
                         ColoringButton(icon: "checkmark", tint: Theme.peach, size: 96) {
@@ -337,8 +336,7 @@ struct ColoringButton: View {
             Sound.shared.play(.tap, volume: 0.5)
             action()
         } label: {
-            Image(systemName: icon)
-                .font(.system(size: size * 0.42, weight: .bold))
+            ChromeIcon(name: icon, size: size * 0.42)
                 .foregroundStyle(.white)
                 .frame(width: size, height: size)
                 .background(Circle().fill(tint))

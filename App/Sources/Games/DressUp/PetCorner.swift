@@ -201,8 +201,7 @@ struct PetCornerView: View {
             } label: {
                 ZStack {
                     Circle().fill(along ? Theme.eucalyptusShade : Theme.pink)
-                    Image(systemName: along ? "pawprint.circle.fill" : "figure.stand")
-                        .font(.system(size: along ? 30 : 27, weight: .bold))
+                    ChromeIcon(name: along ? "pawprint.circle.fill" : "figure.stand", size: along ? 30 : 27)
                         .foregroundStyle(.white)
                 }
                 .frame(width: GameChromeLayout.buttonSize, height: GameChromeLayout.buttonSize)
@@ -228,8 +227,7 @@ struct PetCornerView: View {
         let crowns = min(5, love / 5)
         return HStack(spacing: 6) {
             ForEach(0..<5, id: \.self) { i in
-                Image(systemName: i < filled ? "heart.fill" : "heart")
-                    .font(.system(size: 28, weight: .bold))
+                ChromeIcon(name: i < filled ? "heart.fill" : "heart", size: 28)
                     .foregroundStyle(i < filled ? Theme.pink : Theme.pink.opacity(0.32))
                     .scaleEffect(i == filled - 1 ? 1.14 : 1)
             }
@@ -342,8 +340,7 @@ struct PetCornerView: View {
         return ZStack(alignment: .topTrailing) {
             Group {
                 if id == "bed" {
-                    Image(systemName: "moon.stars.fill")
-                        .font(.system(size: 40, weight: .bold))
+                    ChromeIcon(name: "moon.stars.fill", size: 40)
                         .foregroundStyle(Color(hex: 0x6B6FD6))
                 } else {
                     PetPropThumb(name: id).padding(compact ? 6 : 8)
@@ -354,8 +351,7 @@ struct PetCornerView: View {
             .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.white.opacity(0.92)))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(tileTint(id), lineWidth: 3))
             if fav {
-                Image(systemName: "heart.fill")
-                    .font(.system(size: 20, weight: .bold))
+                ChromeIcon(name: "heart.fill", size: 20)
                     .foregroundStyle(Theme.pink)
                     .padding(5)
             }
@@ -582,10 +578,10 @@ struct PetCornerView: View {
                         ChromeIcon(name: "sparkles", size: 34).foregroundStyle(Theme.lemonShade)
                     }
                     salonButton(selected: pet.cheek == nil, action: { pamper { $0.cheek = nil } }) {
-                        Image(systemName: "face.smiling").font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.pink.opacity(0.7))
+                        ChromeIcon(name: "face.smiling", size: 30).foregroundStyle(Theme.pink.opacity(0.7))
                     }
                     salonButton(selected: pet.cheek == "heart", action: { pamper { $0.cheek = "heart" } }) {
-                        Image(systemName: "heart.fill").font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.pink)
+                        ChromeIcon(name: "heart.fill", size: 30).foregroundStyle(Theme.pink)
                     }
                     salonButton(selected: pet.cheek == "star", action: { pamper { $0.cheek = "star" } }) {
                         ChromeIcon(name: "star.fill", size: 30).foregroundStyle(Theme.lemonShade)
@@ -645,8 +641,7 @@ struct PetCornerView: View {
                                 .stroke(p == kind ? Theme.pink : Theme.blush, lineWidth: p == kind ? 6 : 3))
                             .overlay(alignment: .topTrailing) {
                                 if look.pet?.kind == p {
-                                    Image(systemName: "pawprint.circle.fill")
-                                        .font(.system(size: 18, weight: .bold))
+                                    ChromeIcon(name: "pawprint.circle.fill", size: 18)
                                         .foregroundStyle(.white)
                                         .padding(5)
                                         .background(Circle().fill(Theme.eucalyptusShade))

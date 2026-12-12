@@ -148,23 +148,20 @@ struct ColorMixer: View {
                             .frame(width: 66, height: 70)
                             .offset(y: 6)
                     } else {
-                        Image(systemName: "drop")
-                            .font(.system(size: 34, weight: .bold))
+                        ChromeIcon(name: "drop", size: 34)
                             .foregroundStyle(Theme.pink.opacity(0.5))
                     }
                 }
                 .overlay(alignment: .top) {
                     if next == i {
-                        Image(systemName: "arrowtriangle.down.fill")
-                            .font(.system(size: 18))
+                        ChromeIcon(name: "arrowtriangle.down.fill", size: 18)
                             .foregroundStyle(Theme.pink)
                             .offset(y: -20)
                     }
                 }
                 HStack(spacing: 3) {
                     ForEach(0..<drops[i], id: \.self) { _ in
-                        Image(systemName: "drop.fill")
-                            .font(.system(size: 14, weight: .bold))
+                        ChromeIcon(name: "drop.fill", size: 14)
                             .foregroundStyle(pots[i]?.color ?? Theme.blush)
                     }
                 }

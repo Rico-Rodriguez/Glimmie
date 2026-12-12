@@ -174,8 +174,7 @@ struct DressUpActivityHub: View {
                 if activity == .gallery && hasGalleryItems {
                     ZStack {
                         Circle().fill(Theme.pink)
-                        Image(systemName: "sparkle")
-                            .font(.system(size: 14, weight: .black))
+                        ChromeIcon(name: "sparkle", size: 14)
                             .foregroundStyle(Theme.lemon)
                     }
                     .frame(width: 30, height: 30)
@@ -571,11 +570,9 @@ private struct PhotoAlbumCardArt: View {
                 .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
 
                 HStack(spacing: 6) {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 13, weight: .bold))
+                    ChromeIcon(name: "heart.fill", size: 13)
                         .foregroundStyle(Theme.pink)
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 12, weight: .bold))
+                    ChromeIcon(name: "star.fill", size: 12)
                         .foregroundStyle(Theme.lemon)
                 }
                 .padding(.bottom, 2)

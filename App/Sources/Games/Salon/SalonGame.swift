@@ -962,8 +962,7 @@ private struct SalonMyDollButton: View {
                 .overlay(Circle().stroke(.white, lineWidth: 4.5))
                 .shadow(color: Theme.ink.opacity(0.24), radius: 6, y: 4)
 
-                Image(systemName: "heart.fill")
-                    .font(.system(size: 13, weight: .bold))
+                ChromeIcon(name: "heart.fill", size: 13)
                     .foregroundStyle(.white)
                     .frame(width: 24, height: 24)
                     .background(Circle().fill(Theme.pink))
@@ -1117,8 +1116,7 @@ private struct SalonPhotoWall: View {
                     }
                     if store.photos.isEmpty {
                         Spacer()
-                        Image(systemName: "camera.fill")
-                            .font(.system(size: 90, weight: .bold))
+                        ChromeIcon(name: "camera.fill", size: 90)
                             .foregroundStyle(Theme.pink.opacity(0.5))
                         Spacer()
                     } else {
@@ -1143,8 +1141,7 @@ private struct SalonPhotoWall: View {
                                             Sound.shared.tap()
                                             saveToPhotos(v)
                                         } label: {
-                                            Image(systemName: savedToPhotos.contains(v.id) ? "checkmark" : "square.and.arrow.down.fill")
-                                                .font(.system(size: 15, weight: .bold))
+                                            ChromeIcon(name: savedToPhotos.contains(v.id) ? "checkmark" : "square.and.arrow.down.fill", size: 15)
                                                 .foregroundStyle(.white)
                                                 .frame(width: 40, height: 40)
                                                 .background(Circle().fill(savedToPhotos.contains(v.id) ? Theme.eucalyptusShade : Theme.mintShade))

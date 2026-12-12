@@ -124,8 +124,7 @@ struct WantedBadge: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay(alignment: .topTrailing) {
             if on {
-                Image(systemName: "heart.fill")
-                    .font(.system(size: size * 0.5, weight: .heavy))
+                ChromeIcon(name: "heart.fill", size: size * 0.5)
                     .foregroundStyle(.white)
                     .frame(width: size, height: size)
                     .background(Circle().fill(Theme.pink))
@@ -166,8 +165,7 @@ struct OrderParts: View {
                     .overlay(Circle().stroke(ticked(p) ? Color(hex: 0x6CCB8B) : Theme.blush, lineWidth: ticked(p) ? 5 : 3))
                     .overlay(alignment: .bottomTrailing) {
                         if ticked(p) {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: item * 0.24, weight: .black))
+                            ChromeIcon(name: "checkmark", size: item * 0.24)
                                 .foregroundStyle(.white)
                                 .frame(width: item * 0.42, height: item * 0.42)
                                 .background(Circle().fill(Color(hex: 0x4FBF72)))
@@ -246,12 +244,10 @@ struct StarRating: View {
     var body: some View {
         HStack(spacing: size * 0.12) {
             ForEach(0..<3, id: \.self) { i in
-                Image(systemName: "star.fill")
-                    .font(.system(size: size, weight: .black))
+                ChromeIcon(name: "star.fill", size: size)
                     .foregroundStyle(i < filled ? Color(hex: 0xFFC94A) : Color(hex: 0xEDE4F0))
                     .overlay(
-                        Image(systemName: "star")
-                            .font(.system(size: size, weight: .black))
+                        ChromeIcon(name: "star", size: size)
                             .foregroundStyle(i < filled ? Color(hex: 0xE89A1E) : Color(hex: 0xCDBFD6))
                     )
                     .shadow(color: Theme.ink.opacity(0.25), radius: 4, y: 3)

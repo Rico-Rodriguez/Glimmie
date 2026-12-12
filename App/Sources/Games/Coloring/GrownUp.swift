@@ -123,7 +123,7 @@ struct ColoringGrownUpView: View {
                                     if let c = t.pages.first, let img = store.thumbnail(c) {
                                         Image(uiImage: img).resizable().scaledToFill()
                                     } else {
-                                        Image(systemName: "heart.fill").foregroundStyle(Theme.pink)
+                                        ChromeIcon(name: "heart.fill", size: 17).foregroundStyle(Theme.pink)
                                     }
                                 }
                                 .frame(width: 54, height: 54)
@@ -186,7 +186,10 @@ struct ColoringGrownUpView: View {
                                 }
                                 .aspectRatio(4 / 3, contentMode: .fit)
                                 Button { askDeletePage = p } label: {
-                                    Image(systemName: "xmark.circle.fill").font(.system(size: 30)).foregroundStyle(.white, Theme.peach)
+                                    ChromeIcon(name: "xmark", size: 30)
+                                        .foregroundStyle(Theme.cream)
+                                        .background(Circle().fill(Theme.peach))
+                                        .accessibilityLabel("Delete page")
                                 }
                                 .padding(4)
                             }
@@ -199,7 +202,7 @@ struct ColoringGrownUpView: View {
     }
 
     private func label(_ text: String, icon: String, tint: Color) -> some View {
-        Label(text, systemImage: icon)
+        Label { Text(text) } icon: { ChromeIcon(name: icon, size: 18) }
             .font(.system(size: 20, weight: .bold, design: .rounded))
             .foregroundStyle(.white)
             .padding(.horizontal, 18).padding(.vertical, 12)
@@ -212,7 +215,7 @@ struct ColoringGrownUpView: View {
 
     private func smallButton(_ icon: String, tint: Color = Theme.lilac, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 20, weight: .bold)).foregroundStyle(.white)
+            ChromeIcon(name: icon, size: 20).foregroundStyle(.white)
                 .frame(width: 46, height: 46).background(Circle().fill(tint))
         }
         .buttonStyle(Squish())

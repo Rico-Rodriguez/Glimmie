@@ -292,8 +292,7 @@ struct ShopView: View {
                             .frame(width: 190, height: 150)
                             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 62))
                             .overlay(alignment: .bottomTrailing) {
-                                Image(systemName: "play.circle.fill")
-                                    .font(.system(size: 38)).foregroundStyle(Theme.mint)
+                                ChromeIcon(name: "play.circle.fill", size: 38).foregroundStyle(Theme.mint)
                             }
                     }
                     .buttonStyle(Squish())

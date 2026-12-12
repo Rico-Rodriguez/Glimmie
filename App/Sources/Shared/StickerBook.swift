@@ -270,12 +270,10 @@ struct StickerBookButton: View {
                 let t = now.timeIntervalSinceReferenceDate
                 ZStack {
                     Circle().fill(Theme.lilac)
-                    Image(systemName: "book.closed.fill")
-                        .font(.system(size: size * 0.42, weight: .bold))
+                    ChromeIcon(name: "book.closed.fill", size: size * 0.42)
                         .foregroundStyle(Theme.cream)
                     if fresh {
-                        Image(systemName: "sparkle")
-                            .font(.system(size: size * 0.3, weight: .heavy))
+                        ChromeIcon(name: "sparkle", size: size * 0.3)
                             .foregroundStyle(Theme.lemon)
                             .rotationEffect(.radians(t * 1.5))
                             .scaleEffect(CGFloat(0.8 + 0.25 * sin(t * 5)))
@@ -510,8 +508,7 @@ private struct LockedHintBadge: View {
                 .fill(tint.opacity(0.32))
             Circle()
                 .stroke(.white, lineWidth: 2)
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 13, weight: .heavy))
+            ChromeIcon(name: "magnifyingglass", size: 13)
                 .foregroundStyle(Theme.ink.opacity(0.55))
         }
         .frame(width: 28, height: 28)

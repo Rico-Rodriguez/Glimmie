@@ -674,8 +674,7 @@ struct AquariumView: View {
                     Sound.shared.play(.pop, volume: 0.5)
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) { drawerOpen = false }
                 } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 22, weight: .heavy))
+                    ChromeIcon(name: "xmark", size: 22)
                         .foregroundStyle(.white)
                         .frame(width: 52, height: 52)
                         .background(Circle().fill(Theme.pink))
@@ -692,8 +691,7 @@ struct AquariumView: View {
 
     private func drawerChevron(systemName: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 16, weight: .heavy))
+            ChromeIcon(name: systemName, size: 16)
                 .foregroundStyle(Theme.pink)
                 .frame(width: 26, height: 64)
                 .background(
@@ -1035,13 +1033,11 @@ private struct AquaDayNightButton: View {
                     }
                     .clipShape(Circle())
 
-                    Image(systemName: lightsOn ? "sun.max.fill" : "moon.stars.fill")
-                        .font(.system(size: size * 0.38, weight: .bold))
+                    ChromeIcon(name: lightsOn ? "sun.max.fill" : "moon.stars.fill", size: size * 0.38)
                         .foregroundStyle(.white)
                         .offset(x: -size * 0.13, y: -size * 0.12)
 
-                    Image(systemName: lightsOn ? "moon.stars.fill" : "sun.max.fill")
-                        .font(.system(size: size * 0.23, weight: .bold))
+                    ChromeIcon(name: lightsOn ? "moon.stars.fill" : "sun.max.fill", size: size * 0.23)
                         .foregroundStyle(lightsOn ? Color(hex: 0xFFF2A8) : .white)
                         .offset(x: size * 0.20, y: size * 0.19)
                 }
