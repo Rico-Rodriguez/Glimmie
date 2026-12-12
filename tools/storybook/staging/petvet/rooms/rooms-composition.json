@@ -1,0 +1,178 @@
+{
+ "exam": {
+  "design": [
+   1400,
+   834
+  ],
+  "plate": "rooms/exam.png",
+  "base": "backdrop-kit plate-petvet-mint",
+  "shapes": [
+   {
+    "kind": "ellipse",
+    "rect": [
+     350,
+     690,
+     1050,
+     780
+    ],
+    "fill": "#DCF2EC",
+    "alpha": 160,
+    "note": "mint rug"
+   },
+   {
+    "kind": "kitProp",
+    "id": "poster_paw",
+    "rect": [
+     90,
+     120,
+     330,
+     390
+    ]
+   },
+   {
+    "kind": "kitProp",
+    "id": "shelf_jars",
+    "rect": [
+     1010,
+     150,
+     1330,
+     330
+    ]
+   },
+   {
+    "kind": "kitProp",
+    "id": "clinic_sign",
+    "rect": [
+     380,
+     60,
+     540,
+     220
+    ]
+   },
+   {
+    "kind": "kitProp",
+    "id": "plant",
+    "rect": [
+     1180,
+     520,
+     1360,
+     760
+    ]
+   },
+   {
+    "kind": "kitProp",
+    "id": "scale_platform",
+    "rect": [
+     60,
+     600,
+     340,
+     770
+    ]
+   },
+   {
+    "kind": "kitProp",
+    "id": "exam_table",
+    "rect": [
+     320,
+     570,
+     1080,
+     800
+    ],
+    "note": "patient 600x660 sits centered, feet ~y560 design"
+   }
+  ]
+ },
+ "lobby": {
+  "design": [
+   1400,
+   834
+  ],
+  "plate": "rooms/lobby.png",
+  "base": "backdrop-kit plate-petvet-mint",
+  "shapes": [
+   {
+    "kind": "ellipse",
+    "rect": [
+     150,
+     700,
+     1250,
+     790
+    ],
+    "fill": "#DCF2EC",
+    "alpha": 160,
+    "note": "mint rug"
+   },
+   {
+    "kind": "kitProp",
+    "id": "clinic_sign",
+    "rect": [
+     600,
+     60,
+     800,
+     260
+    ]
+   },
+   {
+    "kind": "kitProp",
+    "id": "poster_paw",
+    "rect": [
+     80,
+     130,
+     300,
+     380
+    ]
+   },
+   {
+    "kind": "kitProp",
+    "id": "plant",
+    "rect": [
+     1170,
+     500,
+     1360,
+     760
+    ]
+   },
+   {
+    "kind": "kitProp",
+    "id": "shelf_jars",
+    "rect": [
+     1020,
+     160,
+     1340,
+     330
+    ]
+   },
+   {
+    "kind": "kitProp",
+    "id": "seat",
+    "rect": [
+     180,
+     560,
+     500,
+     790
+    ],
+    "note": "seat units 320, frame 280x280 in repo; row scrolls, 3 shown"
+   },
+   {
+    "kind": "kitProp",
+    "id": "seat",
+    "rect": [
+     540,
+     560,
+     860,
+     790
+    ]
+   },
+   {
+    "kind": "kitProp",
+    "id": "seat",
+    "rect": [
+     900,
+     560,
+     1220,
+     790
+    ]
+   }
+  ]
+ }
+}
