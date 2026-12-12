@@ -101,8 +101,7 @@ private struct VetSign: View {
                 Image(systemName: "heart.fill")
                     .font(.system(size: 40, weight: .bold))
                     .foregroundStyle(Theme.pink)
-                Image(systemName: "cross.fill")
-                    .font(.system(size: 18, weight: .bold))
+                ChromeIcon(name: "cross.fill", size: 18)
                     .foregroundStyle(Theme.cream)
                     .offset(y: -1)
             }
