@@ -701,7 +701,7 @@ private struct Tray: View {
             swatches
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream.opacity(0.96)))
+        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.oat))
         .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.blush, lineWidth: 4))
         .shadow(color: Theme.ledge, radius: 0, y: 4)
         .overlay {
@@ -791,9 +791,9 @@ private struct Tray: View {
                             cat = c.id
                         } label: {
                             DressUpGlyph(id: c.id)
-                                .padding(7)
+                                .padding(3)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 68)
+                                .frame(height: 74)
                                 .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
                                     .fill(cat == c.id ? Theme.skyWash : Theme.cream))
                                 .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -901,10 +901,22 @@ private struct Tray: View {
         .padding(.top, 2)
     }
 
+    // Give small collections an entire shelf. Larger collections retain
+    // the compact scrolling grid, including the grouped face sections.
+    private var smallShelf: Bool {
+        group != "me" && group != "sets" && (art.category(cat)?.availableItems.count ?? 0) <= 8
+    }
+
+    private var shelfColumns: [GridItem] {
+        guard smallShelf else { return columns }
+        let count = art.category(cat)?.availableItems.count ?? 0
+        return Array(repeating: GridItem(.flexible(), spacing: 14), count: count <= 5 ? 2 : 3)
+    }
+
     private func itemGrid(for categoryID: String) -> some View {
         let c = art.category(categoryID)
         let selected = categoryID == "bg" ? store.current.bg : store.current.picks[categoryID]
-        return LazyVGrid(columns: columns, spacing: 12) {
+        return LazyVGrid(columns: shelfColumns, spacing: smallShelf ? 16 : 12) {
             if let c, !c.required {
                 cell(selected: selected == nil) {
                     ChromeIcon(name: "xmark", size: 34)
@@ -1000,8 +1012,8 @@ private struct Tray: View {
                                      action: @escaping () -> Void) -> some View {
         Button(action: action) {
             content()
-                .padding(scene ? 0 : 8)
-                .frame(height: 98)
+                .padding(scene ? 0 : (smallShelf ? 5 : 8))
+                .frame(height: smallShelf ? 134 : 98)
                 .frame(maxWidth: .infinity)
                 .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(selected ? Theme.skyWash : Theme.cream))
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
