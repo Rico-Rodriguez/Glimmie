@@ -566,7 +566,7 @@ enum SpaPainter {
     static func drawGirl(_ ctx: GraphicsContext, sim: SpaSim) {
         let expr = sim.spaExpression()
         let dollExpr = sim.expression()
-        guard let allLayers = sim.layers[dollExpr] else { return }
+        guard let allOps = sim.drawOps[dollExpr] else { return }
 
         // Solidly clip her lower body behind the clawfoot tub front instead of fading like a ghost.
         var clipped = ctx
@@ -577,12 +577,12 @@ enum SpaPainter {
         g.scaleBy(x: SGeo.dollScale, y: SGeo.dollScale)
 
         let customMouth = expr == .surprised || expr == .sneeze
-        let drawLayers = customMouth ? allLayers.filter { $0.2.category != "mouth" } : allLayers
+        let drawOps = customMouth ? allOps.filter { $0.item.category != "mouth" } : allOps
 
         var prev = -Double.infinity
         var drewMask = false
-        for (layer, p, _) in drawLayers {
-            let zz = Double(layer.z)
+        for op in drawOps {
+            let zz = Double(op.z)
             if !drewMask && zz >= 40 {
                 BeautyPainter.passes(sim.look, from: prev, to: 39.5, t: sim.time, in: g)
                 prev = 39.5
@@ -591,7 +591,10 @@ enum SpaPainter {
             }
             BeautyPainter.passes(sim.look, from: prev, to: zz, t: sim.time, in: g)
             prev = zz
-            ArtPainter.draw(layer.shapes, p, in: g)
+            switch op {
+            case .vector(let layer, let p, _): ArtPainter.draw(layer.shapes, p, in: g)
+            case .sprite(let ref, _): _ = DollSpriteArt.draw(ref, in: g)
+            }
         }
         if !drewMask {
             drawMask(g, sim: sim)
