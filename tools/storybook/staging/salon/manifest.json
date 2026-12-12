@@ -1,0 +1,4823 @@
+{
+ "game": "salon",
+ "date": "2026-12-11",
+ "asset_only": true,
+ "wired_shipped": false,
+ "repo_readonly": "mothership-wsl /mnt/c/Users/rico2/Glimmie HEAD 126ae53; atlas 41 sprites designHeight834 artBox600x660 canvas1200; SalonTool 12, clips atlas15/HairClip14+scrunchie, SalonFind 6",
+ "client_decision": "NB3 Flow NOT used. Shared girl + salon cape reuse evaluated: repo client is DressUp doll layers (ClientPainter) with head ellipse center(300,287) rx142 ry137, capeBottom720, floor752, chair rect x115 y408 w370 h306, base 212,698,176x66. A generated hero would break identity and strand-sim scalp alignment. Delivered seated doll-coord client (bald sim-ready + hairref static fallback + 6 expressions + skin) authored from shared girl palette/features. Flow lock never claimed.",
+ "coverage": {
+  "queue_items": 47,
+  "client_hero": 1,
+  "room": 8,
+  "chair": 3,
+  "tools": 12,
+  "clips": 15,
+  "cape_hair": 2,
+  "finds": 6,
+  "remaining": 0,
+  "extras": [
+   "tool-star-dryer",
+   "tool-scissor-half",
+   "client-skin flat replacement",
+   "6 expressions",
+   "hair state locks x6",
+   "fx/filler props x9"
+  ]
+ },
+ "generated_units": 8,
+ "accepted_units": 8,
+ "rejected_units": 0,
+ "rejected_cells": [
+  "s-clips duplicate pearl barrette (hand-boxed out)",
+  "s-clips extra gold medallion (royalDaenggi split; ribbon kept, medallion not saved)"
+ ],
+ "reused": [
+  "7 clips exact from character-wardrobe wave1",
+  "berry backdrop plate + components",
+  "shared girl identity/palette/features"
+ ],
+ "route": "local Ideogram 4.6 Dev Q6_K ComfyUI PC template v2: 4 sprite pages seeds 20261701-04 + 4 singles 20261711-14, 1024, 12 steps; cream-key slice, vtracer 6/16/8/20, palette-snap exact+0.82/1.12, grouped parts; code-shape client/cape/hair/finds; backdrop-kit room",
+ "hair_strand_sim_replacement": {
+  "keep": "70-lock Verlet strand sim (back/nape/side/fringe kinds), physics, dye/glitter per-point color, curl/wet/tangle/gloss state, clips/ties pony-braid-bun, yaw turn",
+  "replace": "watercolor hair-texture glaze + client-skin glaze removed; HairPainter draws each lock as flat two-plane ribbon: base fill = per-point dye/natural color palette-snapped, shade plane = 0.82x on shadow side, optional cream gloss stripe only when gloss high; no gradient/texture/gloss wash",
+  "states": "dry/wet(darker 0.82x + sky droplets)/curly(spring ribbon)/straight/tangled/glossy reference locks in cape-hair/hair-lock-*; dye colors snap to Sunlit dye set, rainbow = per-lock palette cycle, natural = DressUp hair palette",
+  "paint_order": "chair-back -> hair back locks -> client head/cape -> side/fringe locks -> clips/ties -> tools/FX; chair-front arms over cape sides when facing front per repo rects",
+  "tint": "hair fill tintable per point; cape primary/shade tintable (capeColors), collar cream fixed"
+ },
+ "dye_palette_sunlit": [
+  "#D4829C",
+  "#F6DEE6",
+  "#E2857E",
+  "#F2A45A",
+  "#F4CF65",
+  "#8CB88E",
+  "#8EC7BA",
+  "#74B3E0",
+  "#DCEEFB",
+  "#8E9ED6",
+  "#E3E8F8",
+  "#2E4057",
+  "#F4EBD9",
+  "#C9A47A"
+ ],
+ "tool_tip_anchors_100box": {
+  "comb": [
+   42,
+   28
+  ],
+  "shampoo": [
+   21,
+   22
+  ],
+  "shower": [
+   40,
+   58
+  ],
+  "towel": [
+   50,
+   54
+  ],
+  "dryer": [
+   8,
+   36
+  ],
+  "straightener": [
+   50,
+   22
+  ],
+  "curler": [
+   36,
+   36
+  ],
+  "scissors": [
+   50,
+   20
+  ],
+  "dye": [
+   42,
+   18
+  ],
+  "glitter": [
+   50,
+   22
+  ],
+  "grow": [
+   50,
+   18
+  ],
+  "clips": [
+   50,
+   50
+  ]
+ },
+ "assets": [
+  {
+   "id": "tool-comb",
+   "bbox": [
+    66,
+    71,
+    315,
+    317
+   ],
+   "size": [
+    249,
+    246
+   ],
+   "png": "tools/tool-comb.png",
+   "svg": "tools/tool-comb.svg",
+   "svg_bytes": 5516,
+   "paths": 3,
+   "parts": [
+    {
+     "fill": "#8EC7BA",
+     "paths": 2
+    },
+    {
+     "fill": "#74A398",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#8EC7BA",
+    "#74A398"
+   ],
+   "dominant": [
+    {
+     "fill": "#8EC7BA",
+     "share": 0.832
+    },
+    {
+     "fill": "#74A398",
+     "share": 0.039
+    },
+    {
+     "fill": "#DDF0DE",
+     "share": 0.031
+    },
+    {
+     "fill": "#B4C6C1",
+     "share": 0.021
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.02
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.755,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools1",
+   "seed": 20261701,
+   "category": "tools",
+   "cell": [
+    0,
+    0
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a wide-tooth hair comb in eucalyptus sage tilted diagonally, thick spine at top, long rounded teeth pointing down, no face",
+   "prompt_file": "pages/s-tools1.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-shampoo",
+   "bbox": [
+    429,
+    60,
+    594,
+    322
+   ],
+   "size": [
+    165,
+    262
+   ],
+   "png": "tools/tool-shampoo.png",
+   "svg": "tools/tool-shampoo.svg",
+   "svg_bytes": 2984,
+   "paths": 5,
+   "parts": [
+    {
+     "fill": "#D4829C",
+     "paths": 2
+    },
+    {
+     "fill": "#FCE8D2",
+     "paths": 2
+    },
+    {
+     "fill": "#CEBEAC",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#D4829C",
+    "#FCE8D2",
+    "#CEBEAC"
+   ],
+   "dominant": [
+    {
+     "fill": "#D4829C",
+     "share": 0.61
+    },
+    {
+     "fill": "#FCE8D2",
+     "share": 0.257
+    },
+    {
+     "fill": "#F9DCD9",
+     "share": 0.046
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.034
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.013
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.431,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools1",
+   "seed": 20261701,
+   "category": "tools",
+   "cell": [
+    0,
+    1
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a shampoo pump bottle in dusty berry pink with cream pump nozzle at top left and a plain cream oval label with a small bubble circle, no face, no text",
+   "prompt_file": "pages/s-tools1.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-shower",
+   "bbox": [
+    712,
+    84,
+    958,
+    302
+   ],
+   "size": [
+    246,
+    218
+   ],
+   "png": "tools/tool-shower.png",
+   "svg": "tools/tool-shower.svg",
+   "svg_bytes": 3129,
+   "paths": 2,
+   "parts": [
+    {
+     "fill": "#81C8FA",
+     "paths": 1
+    },
+    {
+     "fill": "#74B3E0",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#81C8FA",
+    "#74B3E0"
+   ],
+   "dominant": [
+    {
+     "fill": "#81C8FA",
+     "share": 0.717
+    },
+    {
+     "fill": "#74B3E0",
+     "share": 0.191
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.044
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.024
+    },
+    {
+     "fill": "#E3E8F8",
+     "share": 0.009
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.673,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools1",
+   "seed": 20261701,
+   "category": "tools",
+   "cell": [
+    0,
+    2
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a handheld shower head in Heeler sky blue seen from the side, round sprinkler face at lower left with small dot holes, curved handle rising to top right with a looping hose, no water, no face",
+   "prompt_file": "pages/s-tools1.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-towel",
+   "bbox": [
+    63,
+    435,
+    316,
+    585
+   ],
+   "size": [
+    253,
+    150
+   ],
+   "png": "tools/tool-towel.png",
+   "svg": "tools/tool-towel.svg",
+   "svg_bytes": 7662,
+   "paths": 9,
+   "parts": [
+    {
+     "fill": "#CEBEAC",
+     "paths": 3
+    },
+    {
+     "fill": "#C76B88",
+     "paths": 2
+    },
+    {
+     "fill": "#FCE8D2",
+     "paths": 2
+    },
+    {
+     "fill": "#AD6A7F",
+     "paths": 2
+    }
+   ],
+   "fills_snapped": [
+    "#CEBEAC",
+    "#C76B88",
+    "#FCE8D2",
+    "#AD6A7F"
+   ],
+   "dominant": [
+    {
+     "fill": "#FCE8D2",
+     "share": 0.294
+    },
+    {
+     "fill": "#AD6A7F",
+     "share": 0.198
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.186
+    },
+    {
+     "fill": "#D4829C",
+     "share": 0.132
+    },
+    {
+     "fill": "#CEBEAC",
+     "share": 0.074
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.402,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools1",
+   "seed": 20261701,
+   "category": "tools",
+   "cell": [
+    1,
+    0
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a neat stack of two folded fluffy towels, cream on top of dusty berry, rounded edges with one stripe band, no face",
+   "prompt_file": "pages/s-tools1.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-dryer",
+   "bbox": [
+    393,
+    403,
+    630,
+    623
+   ],
+   "size": [
+    237,
+    220
+   ],
+   "png": "tools/tool-dryer.png",
+   "svg": "tools/tool-dryer.svg",
+   "svg_bytes": 3793,
+   "paths": 5,
+   "parts": [
+    {
+     "fill": "#9FB0EF",
+     "paths": 2
+    },
+    {
+     "fill": "#7789CA",
+     "paths": 2
+    },
+    {
+     "fill": "#F4CF65",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#9FB0EF",
+    "#7789CA",
+    "#F4CF65"
+   ],
+   "dominant": [
+    {
+     "fill": "#9FB0EF",
+     "share": 0.739
+    },
+    {
+     "fill": "#8E9ED6",
+     "share": 0.138
+    },
+    {
+     "fill": "#7789CA",
+     "share": 0.029
+    },
+    {
+     "fill": "#7481AF",
+     "share": 0.027
+    },
+    {
+     "fill": "#B4C3CD",
+     "share": 0.015
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.6,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools1",
+   "seed": 20261701,
+   "category": "tools",
+   "cell": [
+    1,
+    1
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a hair dryer in periwinkle seen from the side, nozzle pointing left, round back vent on the right, short handle going down, two small buttercup buttons, no face",
+   "prompt_file": "pages/s-tools1.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-straightener",
+   "bbox": [
+    753,
+    374,
+    919,
+    647
+   ],
+   "size": [
+    166,
+    273
+   ],
+   "png": "tools/tool-straightener.png",
+   "svg": "tools/tool-straightener.svg",
+   "svg_bytes": 4496,
+   "paths": 5,
+   "parts": [
+    {
+     "fill": "#D78F71",
+     "paths": 3
+    },
+    {
+     "fill": "#C2655E",
+     "paths": 2
+    }
+   ],
+   "fills_snapped": [
+    "#D78F71",
+    "#C2655E"
+   ],
+   "dominant": [
+    {
+     "fill": "#D97169",
+     "share": 0.802
+    },
+    {
+     "fill": "#C2655E",
+     "share": 0.081
+    },
+    {
+     "fill": "#F9DCD9",
+     "share": 0.016
+    },
+    {
+     "fill": "#E2857E",
+     "share": 0.016
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.016
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.687,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools1",
+   "seed": 20261701,
+   "category": "tools",
+   "cell": [
+    1,
+    2
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a hair straightener iron standing vertical in terracotta rose, two long flat plates slightly open at the top like a V, hinge and handle at the bottom, no face",
+   "prompt_file": "pages/s-tools1.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-curler",
+   "bbox": [
+    138,
+    677,
+    235,
+    984
+   ],
+   "size": [
+    97,
+    307
+   ],
+   "png": "tools/tool-curler.png",
+   "svg": "tools/tool-curler.svg",
+   "svg_bytes": 5217,
+   "paths": 8,
+   "parts": [
+    {
+     "fill": "#F2A45A",
+     "paths": 3
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 1
+    },
+    {
+     "fill": "#F3B397",
+     "paths": 1
+    },
+    {
+     "fill": "#C68649",
+     "paths": 2
+    },
+    {
+     "fill": "#74A398",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F2A45A",
+    "#8EC7BA",
+    "#F3B397",
+    "#C68649",
+    "#74A398"
+   ],
+   "dominant": [
+    {
+     "fill": "#F2A45A",
+     "share": 0.516
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.27
+    },
+    {
+     "fill": "#C68649",
+     "share": 0.054
+    },
+    {
+     "fill": "#F0A07E",
+     "share": 0.028
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.025
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.653,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools1",
+   "seed": 20261701,
+   "category": "tools",
+   "cell": [
+    2,
+    0
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a curling iron wand standing vertical, long honey apricot barrel with a spiral groove line, clamp lever near the top, sage handle at the bottom, no face",
+   "prompt_file": "pages/s-tools1.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-scissors",
+   "bbox": [
+    435,
+    697,
+    587,
+    975
+   ],
+   "size": [
+    152,
+    278
+   ],
+   "png": "tools/tool-scissors.png",
+   "svg": "tools/tool-scissors.svg",
+   "svg_bytes": 4655,
+   "paths": 5,
+   "parts": [
+    {
+     "fill": "#D1D1D1",
+     "paths": 1
+    },
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    },
+    {
+     "fill": "#B5C4B6",
+     "paths": 2
+    },
+    {
+     "fill": "#F4CF65",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#D1D1D1",
+    "#D4829C",
+    "#B5C4B6",
+    "#F4CF65"
+   ],
+   "dominant": [
+    {
+     "fill": "#D1D1D1",
+     "share": 0.405
+    },
+    {
+     "fill": "#D4829C",
+     "share": 0.34
+    },
+    {
+     "fill": "#B5C4B6",
+     "share": 0.061
+    },
+    {
+     "fill": "#F6DEE6",
+     "share": 0.026
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.023
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.797,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools1",
+   "seed": 20261701,
+   "category": "tools",
+   "cell": [
+    2,
+    1
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "open hairdressing scissors standing vertical, two long silver-blue blades pointing up and slightly apart, dusty berry finger rings at the bottom, small buttercup pivot dot, no face",
+   "prompt_file": "pages/s-tools1.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-dye",
+   "bbox": [
+    770,
+    721,
+    901,
+    953
+   ],
+   "size": [
+    131,
+    232
+   ],
+   "png": "tools/tool-dye.png",
+   "svg": "tools/tool-dye.svg",
+   "svg_bytes": 4572,
+   "paths": 6,
+   "parts": [
+    {
+     "fill": "#FCE8D2",
+     "paths": 2
+    },
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    },
+    {
+     "fill": "#D1D1D1",
+     "paths": 1
+    },
+    {
+     "fill": "#B5C4B6",
+     "paths": 1
+    },
+    {
+     "fill": "#AD6A7F",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#FCE8D2",
+    "#D4829C",
+    "#D1D1D1",
+    "#B5C4B6",
+    "#AD6A7F"
+   ],
+   "dominant": [
+    {
+     "fill": "#FCE8D2",
+     "share": 0.282
+    },
+    {
+     "fill": "#D4829C",
+     "share": 0.195
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.127
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.084
+    },
+    {
+     "fill": "#AD6A7F",
+     "share": 0.063
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.566,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools1",
+   "seed": 20261701,
+   "category": "tools",
+   "cell": [
+    2,
+    2
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a hair dye tint brush standing vertical, wide flat bristles at the top coated in dusty berry, cream handle below, no bowl, no face",
+   "prompt_file": "pages/s-tools1.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-glitter",
+   "bbox": [
+    87,
+    111,
+    286,
+    291
+   ],
+   "size": [
+    199,
+    180
+   ],
+   "png": "tools/tool-glitter.png",
+   "svg": "tools/tool-glitter.svg",
+   "svg_bytes": 2950,
+   "paths": 4,
+   "parts": [
+    {
+     "fill": "#F4CF65",
+     "paths": 1
+    },
+    {
+     "fill": "#F3C242",
+     "paths": 2
+    },
+    {
+     "fill": "#F1DCB6",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F4CF65",
+    "#F3C242",
+    "#F1DCB6"
+   ],
+   "dominant": [
+    {
+     "fill": "#F4CF65",
+     "share": 0.319
+    },
+    {
+     "fill": "#F3C242",
+     "share": 0.259
+    },
+    {
+     "fill": "#F1DCB6",
+     "share": 0.195
+    },
+    {
+     "fill": "#FFE771",
+     "share": 0.177
+    },
+    {
+     "fill": "#D9AE3B",
+     "share": 0.02
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.375,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools2",
+   "seed": 20261702,
+   "category": "tools",
+   "cell": [
+    0,
+    0
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a small round glitter jar in buttercup yellow with a star-shaped lid and tiny sparkle dots on the glass, no face, no text",
+   "prompt_file": "pages/s-tools2.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-grow",
+   "bbox": [
+    425,
+    79,
+    600,
+    307
+   ],
+   "size": [
+    175,
+    228
+   ],
+   "png": "tools/tool-grow.png",
+   "svg": "tools/tool-grow.svg",
+   "svg_bytes": 4946,
+   "paths": 9,
+   "parts": [
+    {
+     "fill": "#9FB0EF",
+     "paths": 4
+    },
+    {
+     "fill": "#8E9ED6",
+     "paths": 2
+    },
+    {
+     "fill": "#BC9164",
+     "paths": 1
+    },
+    {
+     "fill": "#BCB09A",
+     "paths": 1
+    },
+    {
+     "fill": "#E3E8F8",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#9FB0EF",
+    "#8E9ED6",
+    "#BC9164",
+    "#BCB09A",
+    "#E3E8F8"
+   ],
+   "dominant": [
+    {
+     "fill": "#9FB0EF",
+     "share": 0.65
+    },
+    {
+     "fill": "#8E9ED6",
+     "share": 0.191
+    },
+    {
+     "fill": "#BC9164",
+     "share": 0.058
+    },
+    {
+     "fill": "#E3E8F8",
+     "share": 0.025
+    },
+    {
+     "fill": "#B4C3CD",
+     "share": 0.019
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.533,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools2",
+   "seed": 20261702,
+   "category": "tools",
+   "cell": [
+    0,
+    1
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a magic hair-grow potion bottle in periwinkle with a round belly, narrow neck, honey-oak cork stopper at the top and a small leaf emblem on the belly, no face",
+   "prompt_file": "pages/s-tools2.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-clips",
+   "bbox": [
+    712,
+    117,
+    968,
+    281
+   ],
+   "size": [
+    256,
+    164
+   ],
+   "png": "tools/tool-clips.png",
+   "svg": "tools/tool-clips.svg",
+   "svg_bytes": 7731,
+   "paths": 14,
+   "parts": [
+    {
+     "fill": "#D78F71",
+     "paths": 2
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 2
+    },
+    {
+     "fill": "#F4CF65",
+     "paths": 1
+    },
+    {
+     "fill": "#72B6A6",
+     "paths": 3
+    },
+    {
+     "fill": "#C68649",
+     "paths": 3
+    },
+    {
+     "fill": "#FFB764",
+     "paths": 3
+    }
+   ],
+   "fills_snapped": [
+    "#D78F71",
+    "#8EC7BA",
+    "#F4CF65",
+    "#72B6A6",
+    "#C68649",
+    "#FFB764"
+   ],
+   "dominant": [
+    {
+     "fill": "#D78F71",
+     "share": 0.268
+    },
+    {
+     "fill": "#F4CF65",
+     "share": 0.262
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.237
+    },
+    {
+     "fill": "#C68649",
+     "share": 0.047
+    },
+    {
+     "fill": "#74A398",
+     "share": 0.031
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.638,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools2",
+   "seed": 20261702,
+   "category": "tools",
+   "cell": [
+    0,
+    2
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a small pile of three hair clips together, a terracotta bow clip, a buttercup star clip and a sky butterfly clip overlapping, no faces",
+   "prompt_file": "pages/s-tools2.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-star-dryer",
+   "bbox": [
+    59,
+    400,
+    303,
+    638
+   ],
+   "size": [
+    244,
+    238
+   ],
+   "png": "tools/tool-star-dryer.png",
+   "svg": "tools/tool-star-dryer.svg",
+   "svg_bytes": 8875,
+   "paths": 11,
+   "parts": [
+    {
+     "fill": "#D4829C",
+     "paths": 2
+    },
+    {
+     "fill": "#AD6A7F",
+     "paths": 3
+    },
+    {
+     "fill": "#F4CF65",
+     "paths": 1
+    },
+    {
+     "fill": "#B2607A",
+     "paths": 3
+    },
+    {
+     "fill": "#F2A45A",
+     "paths": 2
+    }
+   ],
+   "fills_snapped": [
+    "#D4829C",
+    "#AD6A7F",
+    "#F4CF65",
+    "#B2607A",
+    "#F2A45A"
+   ],
+   "dominant": [
+    {
+     "fill": "#D4829C",
+     "share": 0.266
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.231
+    },
+    {
+     "fill": "#B2607A",
+     "share": 0.192
+    },
+    {
+     "fill": "#F4CF65",
+     "share": 0.18
+    },
+    {
+     "fill": "#AD6A7F",
+     "share": 0.049
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.61,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools2",
+   "seed": 20261702,
+   "category": "tools",
+   "cell": [
+    1,
+    0
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a hair dryer in dusty berry seen from the side, nozzle pointing left, a big buttercup yellow star badge on its round body, short handle going down, no face",
+   "prompt_file": "pages/s-tools2.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "tool-scissor-half",
+   "bbox": [
+    436,
+    401,
+    588,
+    636
+   ],
+   "size": [
+    152,
+    235
+   ],
+   "png": "tools/tool-scissor-half.png",
+   "svg": "tools/tool-scissor-half.svg",
+   "svg_bytes": 4029,
+   "paths": 5,
+   "parts": [
+    {
+     "fill": "#B4C3CD",
+     "paths": 2
+    },
+    {
+     "fill": "#D1D1D1",
+     "paths": 1
+    },
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    },
+    {
+     "fill": "#AD6A7F",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#B4C3CD",
+    "#D1D1D1",
+    "#D4829C",
+    "#AD6A7F"
+   ],
+   "dominant": [
+    {
+     "fill": "#B4C3CD",
+     "share": 0.263
+    },
+    {
+     "fill": "#D4829C",
+     "share": 0.255
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.233
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.064
+    },
+    {
+     "fill": "#AD6A7F",
+     "share": 0.04
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.802,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools2",
+   "seed": 20261702,
+   "category": "tools",
+   "cell": [
+    1,
+    1
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "exactly one half of hairdressing scissors standing vertical, one long silver-blue blade pointing up, one dusty berry finger ring at the bottom, no second blade, no face",
+   "prompt_file": "pages/s-tools2.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "fx-foam-bubbles",
+   "bbox": [
+    730,
+    419,
+    944,
+    620
+   ],
+   "size": [
+    214,
+    201
+   ],
+   "png": "tools/fx-foam-bubbles.png",
+   "svg": "tools/fx-foam-bubbles.svg",
+   "svg_bytes": 4861,
+   "paths": 3,
+   "parts": [
+    {
+     "fill": "#DCF2EC",
+     "paths": 2
+    },
+    {
+     "fill": "#D1D1D1",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#DCF2EC",
+    "#D1D1D1"
+   ],
+   "dominant": [
+    {
+     "fill": "#DCF2EC",
+     "share": 0.74
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.16
+    },
+    {
+     "fill": "#F7FFF8",
+     "share": 0.047
+    },
+    {
+     "fill": "#E3E8F8",
+     "share": 0.021
+    },
+    {
+     "fill": "#DDF0DE",
+     "share": 0.014
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.627,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools2",
+   "seed": 20261702,
+   "category": "filler",
+   "cell": [
+    1,
+    2
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a cluster of five round soap foam bubbles in pale sky and cream, different sizes overlapping, no face",
+   "prompt_file": "pages/s-tools2.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "fx-sparkles",
+   "bbox": [
+    66,
+    738,
+    301,
+    945
+   ],
+   "size": [
+    235,
+    207
+   ],
+   "png": "tools/fx-sparkles.png",
+   "svg": "tools/fx-sparkles.svg",
+   "svg_bytes": 2142,
+   "paths": 3,
+   "parts": [
+    {
+     "fill": "#FFB764",
+     "paths": 2
+    },
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#FFB764",
+    "#D4829C"
+   ],
+   "dominant": [
+    {
+     "fill": "#F2A45A",
+     "share": 0.468
+    },
+    {
+     "fill": "#FFB764",
+     "share": 0.264
+    },
+    {
+     "fill": "#D4829C",
+     "share": 0.116
+    },
+    {
+     "fill": "#EF9240",
+     "share": 0.063
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.014
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.755,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools2",
+   "seed": 20261702,
+   "category": "filler",
+   "cell": [
+    2,
+    0
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "three four-point sparkle stars in buttercup and dusty berry, one big and two small, no face",
+   "prompt_file": "pages/s-tools2.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "fx-water-drops",
+   "bbox": [
+    400,
+    761,
+    623,
+    924
+   ],
+   "size": [
+    223,
+    163
+   ],
+   "png": "tools/fx-water-drops.png",
+   "svg": "tools/fx-water-drops.svg",
+   "svg_bytes": 3773,
+   "paths": 7,
+   "parts": [
+    {
+     "fill": "#81C8FA",
+     "paths": 2
+    },
+    {
+     "fill": "#74B3E0",
+     "paths": 3
+    },
+    {
+     "fill": "#DCEEFB",
+     "paths": 2
+    }
+   ],
+   "fills_snapped": [
+    "#81C8FA",
+    "#74B3E0",
+    "#DCEEFB"
+   ],
+   "dominant": [
+    {
+     "fill": "#81C8FA",
+     "share": 0.647
+    },
+    {
+     "fill": "#DCEEFB",
+     "share": 0.119
+    },
+    {
+     "fill": "#74B3E0",
+     "share": 0.116
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.084
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.02
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.643,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools2",
+   "seed": 20261702,
+   "category": "filler",
+   "cell": [
+    2,
+    1
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "three teardrop water droplets in Heeler sky blue with pale highlight ovals, no faces",
+   "prompt_file": "pages/s-tools2.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "fx-foam-mound",
+   "bbox": [
+    714,
+    749,
+    961,
+    928
+   ],
+   "size": [
+    247,
+    179
+   ],
+   "png": "tools/fx-foam-mound.png",
+   "svg": "tools/fx-foam-mound.svg",
+   "svg_bytes": 3461,
+   "paths": 4,
+   "parts": [
+    {
+     "fill": "#F4EBD9",
+     "paths": 2
+    },
+    {
+     "fill": "#E6D7BC",
+     "paths": 2
+    }
+   ],
+   "fills_snapped": [
+    "#F4EBD9",
+    "#E6D7BC"
+   ],
+   "dominant": [
+    {
+     "fill": "#F4EBD9",
+     "share": 0.838
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.109
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.052
+    },
+    {
+     "fill": "#DDF0DE",
+     "share": 0.001
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.507,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-tools2",
+   "seed": 20261702,
+   "category": "filler",
+   "cell": [
+    2,
+    2
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a fluffy mound of white-cream shampoo foam with three round bubbles on top, no face",
+   "prompt_file": "pages/s-tools2.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "clip-pearl",
+   "bbox": [
+    31,
+    172,
+    271,
+    227
+   ],
+   "size": [
+    240,
+    55
+   ],
+   "png": "clips/clip-pearl.png",
+   "svg": "clips/clip-pearl.svg",
+   "svg_bytes": 4321,
+   "paths": 6,
+   "parts": [
+    {
+     "fill": "#F4EBD9",
+     "paths": 2
+    },
+    {
+     "fill": "#D8C5A3",
+     "paths": 2
+    },
+    {
+     "fill": "#BC9164",
+     "paths": 1
+    },
+    {
+     "fill": "#A8825A",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F4EBD9",
+    "#D8C5A3",
+    "#BC9164",
+    "#A8825A"
+   ],
+   "dominant": [
+    {
+     "fill": "#F4EBD9",
+     "share": 0.539
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.168
+    },
+    {
+     "fill": "#BC9164",
+     "share": 0.098
+    },
+    {
+     "fill": "#FDF8EE",
+     "share": 0.086
+    },
+    {
+     "fill": "#C9A47A",
+     "share": 0.023
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.691,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-clips",
+   "seed": 20261703,
+   "category": "clips",
+   "cell": [
+    0,
+    0
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a horizontal pearl barrette, a row of seven round cream pearls on a thin honey-oak bar, no face",
+   "prompt_file": "pages/s-clips.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "clip-ribbon",
+   "bbox": [
+    561,
+    84,
+    768,
+    336
+   ],
+   "size": [
+    207,
+    252
+   ],
+   "png": "clips/clip-ribbon.png",
+   "svg": "clips/clip-ribbon.svg",
+   "svg_bytes": 4473,
+   "paths": 2,
+   "parts": [
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    },
+    {
+     "fill": "#AD6A7F",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#D4829C",
+    "#AD6A7F"
+   ],
+   "dominant": [
+    {
+     "fill": "#D4829C",
+     "share": 0.682
+    },
+    {
+     "fill": "#914E64",
+     "share": 0.129
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.084
+    },
+    {
+     "fill": "#AD6A7F",
+     "share": 0.054
+    },
+    {
+     "fill": "#CCB4B1",
+     "share": 0.013
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.61,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-clips",
+   "seed": 20261703,
+   "category": "clips",
+   "cell": [
+    0,
+    1
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a dusty berry ribbon bow with two long flowing ribbon tails hanging down, no face",
+   "prompt_file": "pages/s-clips.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "clip-daenggi",
+   "bbox": [
+    848,
+    65,
+    942,
+    360
+   ],
+   "size": [
+    94,
+    295
+   ],
+   "png": "clips/clip-daenggi.png",
+   "svg": "clips/clip-daenggi.svg",
+   "svg_bytes": 4129,
+   "paths": 11,
+   "parts": [
+    {
+     "fill": "#D4829C",
+     "paths": 4
+    },
+    {
+     "fill": "#AD6A7F",
+     "paths": 2
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 1
+    },
+    {
+     "fill": "#CFCBC3",
+     "paths": 2
+    },
+    {
+     "fill": "#914E64",
+     "paths": 2
+    }
+   ],
+   "fills_snapped": [
+    "#D4829C",
+    "#AD6A7F",
+    "#8EC7BA",
+    "#CFCBC3",
+    "#914E64"
+   ],
+   "dominant": [
+    {
+     "fill": "#D4829C",
+     "share": 0.649
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.17
+    },
+    {
+     "fill": "#914E64",
+     "share": 0.053
+    },
+    {
+     "fill": "#AD6A7F",
+     "share": 0.025
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.021
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.431,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-clips",
+   "seed": 20261703,
+   "category": "clips",
+   "cell": [
+    0,
+    2
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a traditional Korean daenggi hair ribbon, one long vertical dusty berry ribbon strip with a small embroidered flower medallion near the top and a pointed swallowtail end at the bottom, no face",
+   "prompt_file": "pages/s-clips.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "clip-royalDaenggi",
+   "bbox": [
+    38,
+    375,
+    197,
+    672
+   ],
+   "size": [
+    159,
+    297
+   ],
+   "png": "clips/clip-royalDaenggi.png",
+   "svg": "clips/clip-royalDaenggi.svg",
+   "svg_bytes": 10625,
+   "paths": 14,
+   "parts": [
+    {
+     "fill": "#F4CF65",
+     "paths": 5
+    },
+    {
+     "fill": "#D97169",
+     "paths": 3
+    },
+    {
+     "fill": "#C2655E",
+     "paths": 2
+    },
+    {
+     "fill": "#B0755C",
+     "paths": 2
+    },
+    {
+     "fill": "#D78F71",
+     "paths": 2
+    }
+   ],
+   "fills_snapped": [
+    "#F4CF65",
+    "#D97169",
+    "#C2655E",
+    "#B0755C",
+    "#D78F71"
+   ],
+   "dominant": [
+    {
+     "fill": "#D97169",
+     "share": 0.421
+    },
+    {
+     "fill": "#9F524D",
+     "share": 0.165
+    },
+    {
+     "fill": "#F4CF65",
+     "share": 0.129
+    },
+    {
+     "fill": "#FFE771",
+     "share": 0.095
+    },
+    {
+     "fill": "#C2655E",
+     "share": 0.063
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.452,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-clips",
+   "seed": 20261703,
+   "category": "clips",
+   "cell": [
+    1,
+    0
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "an ornate royal Korean daenggi hair ribbon, one long vertical terracotta rose ribbon with buttercup gold trim edges, a round gold medallion with a heart at the top and small tassels at the bottom, no face",
+   "prompt_file": "pages/s-clips.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "clip-pastelBow",
+   "bbox": [
+    482,
+    435,
+    706,
+    611
+   ],
+   "size": [
+    224,
+    176
+   ],
+   "png": "clips/clip-pastelBow.png",
+   "svg": "clips/clip-pastelBow.svg",
+   "svg_bytes": 4961,
+   "paths": 4,
+   "parts": [
+    {
+     "fill": "#E6D7BC",
+     "paths": 2
+    },
+    {
+     "fill": "#CCB4B1",
+     "paths": 2
+    }
+   ],
+   "fills_snapped": [
+    "#E6D7BC",
+    "#CCB4B1"
+   ],
+   "dominant": [
+    {
+     "fill": "#E6D7BC",
+     "share": 0.495
+    },
+    {
+     "fill": "#CCB4B1",
+     "share": 0.154
+    },
+    {
+     "fill": "#F1DCB6",
+     "share": 0.134
+    },
+    {
+     "fill": "#F9DCD9",
+     "share": 0.123
+    },
+    {
+     "fill": "#F3B397",
+     "share": 0.032
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.525,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-clips",
+   "seed": 20261703,
+   "category": "clips",
+   "cell": [
+    1,
+    1
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a soft pastel pink bow clip with rounded loops and a cream center knot, short ribbon tails, no face",
+   "prompt_file": "pages/s-clips.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "clip-heartJewel",
+   "bbox": [
+    732,
+    472,
+    995,
+    570
+   ],
+   "size": [
+    263,
+    98
+   ],
+   "png": "clips/clip-heartJewel.png",
+   "svg": "clips/clip-heartJewel.svg",
+   "svg_bytes": 11255,
+   "paths": 20,
+   "parts": [
+    {
+     "fill": "#E1B788",
+     "paths": 4
+    },
+    {
+     "fill": "#C76B88",
+     "paths": 3
+    },
+    {
+     "fill": "#D8C5A3",
+     "paths": 5
+    },
+    {
+     "fill": "#914E64",
+     "paths": 3
+    },
+    {
+     "fill": "#C9A47A",
+     "paths": 4
+    },
+    {
+     "fill": "#CFCBC3",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#E1B788",
+    "#C76B88",
+    "#D8C5A3",
+    "#914E64",
+    "#C9A47A",
+    "#CFCBC3"
+   ],
+   "dominant": [
+    {
+     "fill": "#E1B788",
+     "share": 0.323
+    },
+    {
+     "fill": "#C9A47A",
+     "share": 0.088
+    },
+    {
+     "fill": "#D4829C",
+     "share": 0.075
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.069
+    },
+    {
+     "fill": "#914E64",
+     "share": 0.065
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.656,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-clips",
+   "seed": 20261703,
+   "category": "clips",
+   "cell": [
+    1,
+    2
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a horizontal gold barrette bar with one big faceted dusty berry heart jewel in the center and two small buttercup gems beside it, no face",
+   "prompt_file": "pages/s-clips.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "clip-twig",
+   "bbox": [
+    32,
+    772,
+    280,
+    884
+   ],
+   "size": [
+    248,
+    112
+   ],
+   "png": "clips/clip-twig.png",
+   "svg": "clips/clip-twig.svg",
+   "svg_bytes": 5607,
+   "paths": 5,
+   "parts": [
+    {
+     "fill": "#BC9164",
+     "paths": 2
+    },
+    {
+     "fill": "#B5C4B6",
+     "paths": 1
+    },
+    {
+     "fill": "#D78F71",
+     "paths": 1
+    },
+    {
+     "fill": "#74A398",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#BC9164",
+    "#B5C4B6",
+    "#D78F71",
+    "#74A398"
+   ],
+   "dominant": [
+    {
+     "fill": "#8EC7BA",
+     "share": 0.401
+    },
+    {
+     "fill": "#A97A52",
+     "share": 0.093
+    },
+    {
+     "fill": "#A8825A",
+     "share": 0.076
+    },
+    {
+     "fill": "#74A398",
+     "share": 0.059
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.051
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.761,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-clips",
+   "seed": 20261703,
+   "category": "clips",
+   "cell": [
+    2,
+    0
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a small curved honey-oak twig hair pin with three eucalyptus sage leaves and two tiny terracotta berries, horizontal, no face",
+   "prompt_file": "pages/s-clips.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "clip-scrunchie",
+   "bbox": [
+    382,
+    699,
+    642,
+    955
+   ],
+   "size": [
+    260,
+    256
+   ],
+   "png": "clips/clip-scrunchie.png",
+   "svg": "clips/clip-scrunchie.svg",
+   "svg_bytes": 7342,
+   "paths": 2,
+   "parts": [
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    },
+    {
+     "fill": "#914E64",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#D4829C",
+    "#914E64"
+   ],
+   "dominant": [
+    {
+     "fill": "#D4829C",
+     "share": 0.589
+    },
+    {
+     "fill": "#914E64",
+     "share": 0.268
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.058
+    },
+    {
+     "fill": "#AD6A7F",
+     "share": 0.052
+    },
+    {
+     "fill": "#F6DEE6",
+     "share": 0.009
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.514,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-clips",
+   "seed": 20261703,
+   "category": "clips",
+   "cell": [
+    2,
+    1
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a ruched fabric scrunchie hair tie seen from above, a wavy dusty berry donut ring with soft folds and a darker berry shade plane, empty center hole, no face",
+   "prompt_file": "pages/s-clips.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "filler-hairtie-bow",
+   "bbox": [
+    751,
+    710,
+    975,
+    948
+   ],
+   "size": [
+    224,
+    238
+   ],
+   "png": "tools/filler-hairtie-bow.png",
+   "svg": "tools/filler-hairtie-bow.svg",
+   "svg_bytes": 5697,
+   "paths": 8,
+   "parts": [
+    {
+     "fill": "#9FB0EF",
+     "paths": 2
+    },
+    {
+     "fill": "#FFE771",
+     "paths": 2
+    },
+    {
+     "fill": "#C9A47A",
+     "paths": 1
+    },
+    {
+     "fill": "#8E9ED6",
+     "paths": 3
+    }
+   ],
+   "fills_snapped": [
+    "#9FB0EF",
+    "#FFE771",
+    "#C9A47A",
+    "#8E9ED6"
+   ],
+   "dominant": [
+    {
+     "fill": "#9FB0EF",
+     "share": 0.558
+    },
+    {
+     "fill": "#FFE771",
+     "share": 0.144
+    },
+    {
+     "fill": "#8E9ED6",
+     "share": 0.066
+    },
+    {
+     "fill": "#74B3E0",
+     "share": 0.051
+    },
+    {
+     "fill": "#C9A47A",
+     "share": 0.034
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.731,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-clips",
+   "seed": 20261703,
+   "category": "filler",
+   "cell": [
+    2,
+    2
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "an elastic hair tie ring in sky blue with a small buttercup bow tied on top, no face",
+   "prompt_file": "pages/s-clips.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "pendant",
+   "bbox": [
+    103,
+    110,
+    253,
+    273
+   ],
+   "size": [
+    150,
+    163
+   ],
+   "png": "room/pendant.png",
+   "svg": "room/pendant.svg",
+   "svg_bytes": 1918,
+   "paths": 4,
+   "parts": [
+    {
+     "fill": "#F3B397",
+     "paths": 1
+    },
+    {
+     "fill": "#E6D7BC",
+     "paths": 2
+    },
+    {
+     "fill": "#F2A45A",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F3B397",
+    "#E6D7BC",
+    "#F2A45A"
+   ],
+   "dominant": [
+    {
+     "fill": "#F3B397",
+     "share": 0.65
+    },
+    {
+     "fill": "#FFC8A9",
+     "share": 0.136
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.098
+    },
+    {
+     "fill": "#F2A45A",
+     "share": 0.032
+    },
+    {
+     "fill": "#F1DCB6",
+     "share": 0.027
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.675,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-room",
+   "seed": 20261704,
+   "category": "room",
+   "cell": [
+    0,
+    0
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a pendant lamp shade in peach blossom terracotta, dome bell shape with a cream bulb circle under it and a short cord stub on top, no face",
+   "prompt_file": "pages/s-room.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "bottles-left",
+   "bbox": [
+    369,
+    146,
+    655,
+    269
+   ],
+   "size": [
+    286,
+    123
+   ],
+   "png": "room/bottles-left.png",
+   "svg": "room/bottles-left.svg",
+   "svg_bytes": 12226,
+   "paths": 16,
+   "parts": [
+    {
+     "fill": "#9FB0EF",
+     "paths": 5
+    },
+    {
+     "fill": "#9FDED0",
+     "paths": 1
+    },
+    {
+     "fill": "#FFC8A9",
+     "paths": 3
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 2
+    },
+    {
+     "fill": "#F0A07E",
+     "paths": 1
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 1
+    },
+    {
+     "fill": "#D1D1D1",
+     "paths": 1
+    },
+    {
+     "fill": "#7789CA",
+     "paths": 1
+    },
+    {
+     "fill": "#D78F71",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#9FB0EF",
+    "#9FDED0",
+    "#FFC8A9",
+    "#F4EBD9",
+    "#F0A07E",
+    "#8EC7BA",
+    "#D1D1D1",
+    "#7789CA",
+    "#D78F71"
+   ],
+   "dominant": [
+    {
+     "fill": "#9FB0EF",
+     "share": 0.185
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.147
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.105
+    },
+    {
+     "fill": "#FFC8A9",
+     "share": 0.087
+    },
+    {
+     "fill": "#F3B397",
+     "share": 0.082
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.58,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-room",
+   "seed": 20261704,
+   "category": "room",
+   "cell": [
+    0,
+    1
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a group of three salon bottles standing in a row on an invisible shelf line, a round peach perfume flask, a mint pump bottle and a periwinkle tonic jar, plain labels, no faces, no text",
+   "prompt_file": "pages/s-room.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "bottles-right",
+   "bbox": [
+    749,
+    126,
+    941,
+    267
+   ],
+   "size": [
+    192,
+    141
+   ],
+   "png": "room/bottles-right.png",
+   "svg": "room/bottles-right.svg",
+   "svg_bytes": 6678,
+   "paths": 9,
+   "parts": [
+    {
+     "fill": "#F2A45A",
+     "paths": 2
+    },
+    {
+     "fill": "#9FB0EF",
+     "paths": 2
+    },
+    {
+     "fill": "#FFE771",
+     "paths": 1
+    },
+    {
+     "fill": "#F9DCD9",
+     "paths": 2
+    },
+    {
+     "fill": "#9FDED0",
+     "paths": 1
+    },
+    {
+     "fill": "#8E9ED6",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F2A45A",
+    "#9FB0EF",
+    "#FFE771",
+    "#F9DCD9",
+    "#9FDED0",
+    "#8E9ED6"
+   ],
+   "dominant": [
+    {
+     "fill": "#F2A45A",
+     "share": 0.255
+    },
+    {
+     "fill": "#9FB0EF",
+     "share": 0.148
+    },
+    {
+     "fill": "#F4CF65",
+     "share": 0.107
+    },
+    {
+     "fill": "#FCE8D2",
+     "share": 0.079
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.074
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.631,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-room",
+   "seed": 20261704,
+   "category": "room",
+   "cell": [
+    0,
+    2
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a group of salon items standing in a row, a honey-oak cup holding two hair brushes, a sky blue pump bottle and a buttercup perfume flask, plain labels, no faces, no text",
+   "prompt_file": "pages/s-room.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "counter-ledge",
+   "bbox": [
+    34,
+    468,
+    323,
+    571
+   ],
+   "size": [
+    289,
+    103
+   ],
+   "png": "room/counter-ledge.png",
+   "svg": "room/counter-ledge.svg",
+   "svg_bytes": 1910,
+   "paths": 3,
+   "parts": [
+    {
+     "fill": "#F2A45A",
+     "paths": 2
+    },
+    {
+     "fill": "#C68649",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F2A45A",
+    "#C68649"
+   ],
+   "dominant": [
+    {
+     "fill": "#F2A45A",
+     "share": 0.648
+    },
+    {
+     "fill": "#C68649",
+     "share": 0.288
+    },
+    {
+     "fill": "#D8C5A3",
+     "share": 0.013
+    },
+    {
+     "fill": "#F3B397",
+     "share": 0.012
+    },
+    {
+     "fill": "#BD885B",
+     "share": 0.012
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.42,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-room",
+   "seed": 20261704,
+   "category": "room",
+   "cell": [
+    1,
+    0
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "one long horizontal honey-oak timber counter ledge plank seen from the front, thick top slab with a darker apron board under it, wide and low, no objects on it, no face",
+   "prompt_file": "pages/s-room.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "filler-plant",
+   "bbox": [
+    429,
+    429,
+    595,
+    605
+   ],
+   "size": [
+    166,
+    176
+   ],
+   "png": "tools/filler-plant.png",
+   "svg": "tools/filler-plant.svg",
+   "svg_bytes": 7086,
+   "paths": 8,
+   "parts": [
+    {
+     "fill": "#8EC7BA",
+     "paths": 4
+    },
+    {
+     "fill": "#F0A07E",
+     "paths": 1
+    },
+    {
+     "fill": "#8CB88E",
+     "paths": 2
+    },
+    {
+     "fill": "#D97169",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#8EC7BA",
+    "#F0A07E",
+    "#8CB88E",
+    "#D97169"
+   ],
+   "dominant": [
+    {
+     "fill": "#8EC7BA",
+     "share": 0.307
+    },
+    {
+     "fill": "#74A398",
+     "share": 0.192
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.176
+    },
+    {
+     "fill": "#8CB88E",
+     "share": 0.059
+    },
+    {
+     "fill": "#F0A07E",
+     "share": 0.057
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.607,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-room",
+   "seed": 20261704,
+   "category": "filler",
+   "cell": [
+    1,
+    1
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a potted plant with round sage leaves in a terracotta pot, no face",
+   "prompt_file": "pages/s-room.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "filler-heart-frame",
+   "bbox": [
+    760,
+    437,
+    933,
+    602
+   ],
+   "size": [
+    173,
+    165
+   ],
+   "png": "tools/filler-heart-frame.png",
+   "svg": "tools/filler-heart-frame.svg",
+   "svg_bytes": 1509,
+   "paths": 3,
+   "parts": [
+    {
+     "fill": "#F4CF65",
+     "paths": 1
+    },
+    {
+     "fill": "#F7FFF8",
+     "paths": 1
+    },
+    {
+     "fill": "#9FDED0",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F4CF65",
+    "#F7FFF8",
+    "#9FDED0"
+   ],
+   "dominant": [
+    {
+     "fill": "#F4CF65",
+     "share": 0.517
+    },
+    {
+     "fill": "#F7FFF8",
+     "share": 0.292
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.089
+    },
+    {
+     "fill": "#F1DCB6",
+     "share": 0.023
+    },
+    {
+     "fill": "#FFE771",
+     "share": 0.015
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.501,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-room",
+   "seed": 20261704,
+   "category": "filler",
+   "cell": [
+    1,
+    2
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a heart-shaped picture frame in buttercup with a pale sky center and a tiny sage hill inside, no face",
+   "prompt_file": "pages/s-room.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "filler-towel-rail",
+   "bbox": [
+    57,
+    774,
+    299,
+    891
+   ],
+   "size": [
+    242,
+    117
+   ],
+   "png": "tools/filler-towel-rail.png",
+   "svg": "tools/filler-towel-rail.svg",
+   "svg_bytes": 3036,
+   "paths": 4,
+   "parts": [
+    {
+     "fill": "#E6D7BC",
+     "paths": 1
+    },
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    },
+    {
+     "fill": "#F2A45A",
+     "paths": 1
+    },
+    {
+     "fill": "#BC9164",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#E6D7BC",
+    "#D4829C",
+    "#F2A45A",
+    "#BC9164"
+   ],
+   "dominant": [
+    {
+     "fill": "#E6D7BC",
+     "share": 0.348
+    },
+    {
+     "fill": "#FCE8D2",
+     "share": 0.254
+    },
+    {
+     "fill": "#F2A45A",
+     "share": 0.1
+    },
+    {
+     "fill": "#F9DCD9",
+     "share": 0.073
+    },
+    {
+     "fill": "#D4829C",
+     "share": 0.057
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.623,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-room",
+   "seed": 20261704,
+   "category": "filler",
+   "cell": [
+    2,
+    0
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a horizontal honey-oak towel rail bar with one folded cream towel with a dusty berry stripe hanging over it, no face",
+   "prompt_file": "pages/s-room.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "filler-rug",
+   "bbox": [
+    395,
+    760,
+    630,
+    907
+   ],
+   "size": [
+    235,
+    147
+   ],
+   "png": "tools/filler-rug.png",
+   "svg": "tools/filler-rug.svg",
+   "svg_bytes": 1505,
+   "paths": 2,
+   "parts": [
+    {
+     "fill": "#F9DCD9",
+     "paths": 1
+    },
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F9DCD9",
+    "#D4829C"
+   ],
+   "dominant": [
+    {
+     "fill": "#F9DCD9",
+     "share": 0.497
+    },
+    {
+     "fill": "#FCE8D2",
+     "share": 0.169
+    },
+    {
+     "fill": "#D4829C",
+     "share": 0.09
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.087
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.082
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.446,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-room",
+   "seed": 20261704,
+   "category": "filler",
+   "cell": [
+    2,
+    1
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a flat oval rug seen from above in oat linen with a dusty berry border ring, no face",
+   "prompt_file": "pages/s-room.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "filler-stool",
+   "bbox": [
+    779,
+    757,
+    916,
+    917
+   ],
+   "size": [
+    137,
+    160
+   ],
+   "png": "tools/filler-stool.png",
+   "svg": "tools/filler-stool.svg",
+   "svg_bytes": 5098,
+   "paths": 5,
+   "parts": [
+    {
+     "fill": "#D78F71",
+     "paths": 2
+    },
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    },
+    {
+     "fill": "#AD6A7F",
+     "paths": 1
+    },
+    {
+     "fill": "#C68649",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#D78F71",
+    "#D4829C",
+    "#AD6A7F",
+    "#C68649"
+   ],
+   "dominant": [
+    {
+     "fill": "#F2A45A",
+     "share": 0.355
+    },
+    {
+     "fill": "#D4829C",
+     "share": 0.217
+    },
+    {
+     "fill": "#AD6A7F",
+     "share": 0.205
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.046
+    },
+    {
+     "fill": "#C68649",
+     "share": 0.037
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.571,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "s-room",
+   "seed": 20261704,
+   "category": "filler",
+   "cell": [
+    2,
+    2
+   ],
+   "route": "local-sprite-page",
+   "prompt_desc": "a small round salon stool with a dusty berry cushion seat and honey-oak legs, front view, no face",
+   "prompt_file": "pages/s-room.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "chair-front",
+   "bbox": [
+    157,
+    117,
+    869,
+    909
+   ],
+   "size": [
+    712,
+    792
+   ],
+   "png": "chair/chair-front.png",
+   "svg": "chair/chair-front.svg",
+   "svg_bytes": 13597,
+   "paths": 6,
+   "parts": [
+    {
+     "fill": "#AD6A7F",
+     "paths": 2
+    },
+    {
+     "fill": "#914E64",
+     "paths": 2
+    },
+    {
+     "fill": "#D4829C",
+     "paths": 2
+    }
+   ],
+   "fills_snapped": [
+    "#AD6A7F",
+    "#914E64",
+    "#D4829C"
+   ],
+   "dominant": [
+    {
+     "fill": "#914E64",
+     "share": 0.528
+    },
+    {
+     "fill": "#AD6A7F",
+     "share": 0.364
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.047
+    },
+    {
+     "fill": "#ED91AE",
+     "share": 0.033
+    },
+    {
+     "fill": "#D4829C",
+     "share": 0.017
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.32,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "chair-front",
+   "seed": 20261711,
+   "category": "chair",
+   "route": "local-single",
+   "prompt_file": "pages/chair-front.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "chair-back",
+   "bbox": [
+    169,
+    100,
+    853,
+    935
+   ],
+   "size": [
+    684,
+    835
+   ],
+   "png": "chair/chair-back.png",
+   "svg": "chair/chair-back.svg",
+   "svg_bytes": 7856,
+   "paths": 4,
+   "parts": [
+    {
+     "fill": "#914E64",
+     "paths": 2
+    },
+    {
+     "fill": "#C76B88",
+     "paths": 1
+    },
+    {
+     "fill": "#9FDED0",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#914E64",
+    "#C76B88",
+    "#9FDED0"
+   ],
+   "dominant": [
+    {
+     "fill": "#914E64",
+     "share": 0.836
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.09
+    },
+    {
+     "fill": "#5B534C",
+     "share": 0.047
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.015
+    },
+    {
+     "fill": "#B4C6C1",
+     "share": 0.002
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.19,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "chair-back",
+   "seed": 20261712,
+   "category": "chair",
+   "route": "local-single",
+   "prompt_file": "pages/chair-back.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "chair-base",
+   "bbox": [
+    222,
+    116,
+    803,
+    914
+   ],
+   "size": [
+    581,
+    798
+   ],
+   "png": "chair/chair-base.png",
+   "svg": "chair/chair-base.svg",
+   "svg_bytes": 4426,
+   "paths": 4,
+   "parts": [
+    {
+     "fill": "#BABECB",
+     "paths": 2
+    },
+    {
+     "fill": "#8E9ED6",
+     "paths": 1
+    },
+    {
+     "fill": "#7481AF",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#BABECB",
+    "#8E9ED6",
+    "#7481AF"
+   ],
+   "dominant": [
+    {
+     "fill": "#BABECB",
+     "share": 0.412
+    },
+    {
+     "fill": "#8E9ED6",
+     "share": 0.411
+    },
+    {
+     "fill": "#B4C3CD",
+     "share": 0.134
+    },
+    {
+     "fill": "#7481AF",
+     "share": 0.03
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.007
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.734,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "chair-base",
+   "seed": 20261713,
+   "category": "chair",
+   "route": "local-single",
+   "prompt_file": "pages/chair-base.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "vanity-mirror",
+   "bbox": [
+    248,
+    107,
+    773,
+    919
+   ],
+   "size": [
+    525,
+    812
+   ],
+   "png": "room/vanity-mirror.png",
+   "svg": "room/vanity-mirror.svg",
+   "svg_bytes": 10267,
+   "paths": 6,
+   "parts": [
+    {
+     "fill": "#DCEEFB",
+     "paths": 2
+    },
+    {
+     "fill": "#F2A45A",
+     "paths": 2
+    },
+    {
+     "fill": "#C68649",
+     "paths": 1
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#DCEEFB",
+    "#F2A45A",
+    "#C68649",
+    "#F4EBD9"
+   ],
+   "dominant": [
+    {
+     "fill": "#DCEEFB",
+     "share": 0.628
+    },
+    {
+     "fill": "#F2A45A",
+     "share": 0.266
+    },
+    {
+     "fill": "#F3C242",
+     "share": 0.029
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.029
+    },
+    {
+     "fill": "#FFB764",
+     "share": 0.013
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.184,
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center rest anchor"
+   },
+   "page": "vanity-mirror",
+   "seed": 20261714,
+   "category": "room",
+   "route": "local-single",
+   "prompt_file": "pages/vanity-mirror.prompt.txt",
+   "settings": "Ideogram-4.6-dev-Q6_K.gguf ComfyUI PC, 1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider, template v2 faceless",
+   "paint_order": "vtracer layer order, parts grouped by snapped fill back-to-front as listed in parts[]",
+   "tint_role": "primary/dominant fill tintable; shade plane 0.82x; accents fixed. tool-dye bristles = tint part (repo tints bristles); clips role tinted/base per atlas",
+   "qa": {
+    "face_bleed": "none (visual raw pages + sheets)",
+    "near_black_frac": 0.0,
+    "transparent": true,
+    "palette": "SVG fills snapped exact Sunlit + 0.82/1.12 shade planes"
+   }
+  },
+  {
+   "id": "clip-bow",
+   "category": "clips",
+   "route": "reuse character-wardrobe wave1",
+   "source": "character-wardrobe/wardrobe/items/clip-bow-terracotta",
+   "seed": 20261221,
+   "png": "clips/clip-bow.png",
+   "svg": "clips/clip-bow.svg",
+   "size": [
+    242,
+    143
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "clip center; attach at strand node"
+   },
+   "tint_role": "tinted (atlas role)",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "clip-flower",
+   "category": "clips",
+   "route": "reuse character-wardrobe wave1",
+   "source": "character-wardrobe/wardrobe/items/clip-flower-apricot",
+   "seed": 20261221,
+   "png": "clips/clip-flower.png",
+   "svg": "clips/clip-flower.svg",
+   "size": [
+    201,
+    212
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "clip center; attach at strand node"
+   },
+   "tint_role": "tinted (atlas role)",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "clip-star",
+   "category": "clips",
+   "route": "reuse character-wardrobe wave1",
+   "source": "character-wardrobe/wardrobe/items/clip-star-buttercup",
+   "seed": 20261221,
+   "png": "clips/clip-star.png",
+   "svg": "clips/clip-star.svg",
+   "size": [
+    196,
+    187
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "clip center; attach at strand node"
+   },
+   "tint_role": "tinted (atlas role)",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "clip-heart",
+   "category": "clips",
+   "route": "reuse character-wardrobe wave1",
+   "source": "character-wardrobe/wardrobe/items/clip-heart-terracotta",
+   "seed": 20261221,
+   "png": "clips/clip-heart.png",
+   "svg": "clips/clip-heart.svg",
+   "size": [
+    193,
+    164
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "clip center; attach at strand node"
+   },
+   "tint_role": "tinted (atlas role)",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "clip-butterfly",
+   "category": "clips",
+   "route": "reuse character-wardrobe wave1",
+   "source": "character-wardrobe/wardrobe/items/clip-butterfly-sky",
+   "seed": 20261221,
+   "png": "clips/clip-butterfly.png",
+   "svg": "clips/clip-butterfly.svg",
+   "size": [
+    234,
+    183
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "clip center; attach at strand node"
+   },
+   "tint_role": "tinted (atlas role)",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "clip-daisy",
+   "category": "clips",
+   "route": "reuse character-wardrobe wave1",
+   "source": "character-wardrobe/wardrobe/items/clip-daisy-terracotta",
+   "seed": 20261221,
+   "png": "clips/clip-daisy.png",
+   "svg": "clips/clip-daisy.svg",
+   "size": [
+    319,
+    331
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "clip center; attach at strand node"
+   },
+   "tint_role": "tinted (atlas role)",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "clip-leaf",
+   "category": "clips",
+   "route": "reuse character-wardrobe wave1",
+   "source": "character-wardrobe/wardrobe/items/clip-leaf-sage",
+   "seed": 20261221,
+   "png": "clips/clip-leaf.png",
+   "svg": "clips/clip-leaf.svg",
+   "size": [
+    227,
+    132
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "clip center; attach at strand node"
+   },
+   "tint_role": "tinted (atlas role)",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "client-expr-blink",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/client-expr-blink.png",
+   "svg": "client/client-expr-blink.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#5E94BE",
+    "#74B3E0",
+    "#E8B48C",
+    "#F3B397",
+    "#F4CF65",
+    "#F9CCAB",
+    "#FDF8EE",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "client-expr-closed",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/client-expr-closed.png",
+   "svg": "client/client-expr-closed.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#5E94BE",
+    "#74B3E0",
+    "#E8B48C",
+    "#F3B397",
+    "#F4CF65",
+    "#F9CCAB",
+    "#FDF8EE",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "client-expr-laugh",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/client-expr-laugh.png",
+   "svg": "client/client-expr-laugh.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#5E94BE",
+    "#74B3E0",
+    "#8A4B3A",
+    "#E2857E",
+    "#E8B48C",
+    "#F3B397",
+    "#F4CF65",
+    "#F9CCAB",
+    "#FDF8EE",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "client-expr-neutral",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/client-expr-neutral.png",
+   "svg": "client/client-expr-neutral.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#2E4057",
+    "#5E94BE",
+    "#74B3E0",
+    "#E8B48C",
+    "#F3B397",
+    "#F4CF65",
+    "#F9CCAB",
+    "#FDF8EE",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "client-expr-surprised",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/client-expr-surprised.png",
+   "svg": "client/client-expr-surprised.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#2E4057",
+    "#5E94BE",
+    "#74B3E0",
+    "#8A4B3A",
+    "#E8B48C",
+    "#F3B397",
+    "#F4CF65",
+    "#F9CCAB",
+    "#FDF8EE",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "client-expr-wink",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/client-expr-wink.png",
+   "svg": "client/client-expr-wink.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#2E4057",
+    "#5E94BE",
+    "#74B3E0",
+    "#E8B48C",
+    "#F3B397",
+    "#F4CF65",
+    "#F9CCAB",
+    "#FDF8EE",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "client-head",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/client-head.png",
+   "svg": "client/client-head.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#E8B48C",
+    "#F9CCAB"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "client-hero-hairref",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/client-hero-hairref.png",
+   "svg": "client/client-hero-hairref.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#2E4057",
+    "#5E94BE",
+    "#74B3E0",
+    "#8A6E58",
+    "#A3856E",
+    "#B69780",
+    "#E8B48C",
+    "#F3B397",
+    "#F4CF65",
+    "#F9CCAB",
+    "#FDF8EE",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "client-hero",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/client-hero.png",
+   "svg": "client/client-hero.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#2E4057",
+    "#5E94BE",
+    "#74B3E0",
+    "#E8B48C",
+    "#F3B397",
+    "#F4CF65",
+    "#F9CCAB",
+    "#FDF8EE",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "client-skin",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/client-skin.png",
+   "svg": "client/client-skin.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#E8B48C",
+    "#F9CCAB"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "features-blink",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/features-blink.png",
+   "svg": "client/features-blink.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#F3B397",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "features-closed",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/features-closed.png",
+   "svg": "client/features-closed.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#F3B397",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "features-laugh",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/features-laugh.png",
+   "svg": "client/features-laugh.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#8A4B3A",
+    "#E2857E",
+    "#F3B397",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "features-neutral",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/features-neutral.png",
+   "svg": "client/features-neutral.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#2E4057",
+    "#F3B397",
+    "#FDF8EE",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "features-surprised",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/features-surprised.png",
+   "svg": "client/features-surprised.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#2E4057",
+    "#8A4B3A",
+    "#F3B397",
+    "#FDF8EE",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "features-wink",
+   "category": "client",
+   "route": "code-shape shared girl",
+   "png": "client/features-wink.png",
+   "svg": "client/features-wink.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#2E4057",
+    "#F3B397",
+    "#FDF8EE",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "n/a character navy oval eyes single catch-dot, no lashes/sclera/anime",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "cape",
+   "category": "cape/hair",
+   "route": "code-shape",
+   "png": "cape-hair/cape.png",
+   "svg": "cape-hair/cape.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#5E94BE",
+    "#74B3E0",
+    "#F4CF65",
+    "#FDF8EE"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "hair-back-mass",
+   "category": "cape/hair",
+   "route": "code-shape",
+   "png": "cape-hair/hair-back-mass.png",
+   "svg": "cape-hair/hair-back-mass.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#8A6E58",
+    "#A3856E"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "hair-fringe",
+   "category": "cape/hair",
+   "route": "code-shape",
+   "png": "cape-hair/hair-fringe.png",
+   "svg": "cape-hair/hair-fringe.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#A3856E",
+    "#B69780"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "hair-lock-curly",
+   "category": "cape/hair",
+   "route": "code-shape",
+   "png": "cape-hair/hair-lock-curly.png",
+   "svg": "cape-hair/hair-lock-curly.svg",
+   "size": [
+    200,
+    300
+   ],
+   "fills_snapped": [
+    "#A3856E",
+    "#B69780"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "hair-lock-dry",
+   "category": "cape/hair",
+   "route": "code-shape",
+   "png": "cape-hair/hair-lock-dry.png",
+   "svg": "cape-hair/hair-lock-dry.svg",
+   "size": [
+    200,
+    300
+   ],
+   "fills_snapped": [
+    "#A3856E",
+    "#B69780"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "hair-lock-glossy",
+   "category": "cape/hair",
+   "route": "code-shape",
+   "png": "cape-hair/hair-lock-glossy.png",
+   "svg": "cape-hair/hair-lock-glossy.svg",
+   "size": [
+    200,
+    300
+   ],
+   "fills_snapped": [
+    "#A3856E",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "hair-lock-straight",
+   "category": "cape/hair",
+   "route": "code-shape",
+   "png": "cape-hair/hair-lock-straight.png",
+   "svg": "cape-hair/hair-lock-straight.svg",
+   "size": [
+    200,
+    300
+   ],
+   "fills_snapped": [
+    "#A3856E",
+    "#B69780"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "hair-lock-tangled",
+   "category": "cape/hair",
+   "route": "code-shape",
+   "png": "cape-hair/hair-lock-tangled.png",
+   "svg": "cape-hair/hair-lock-tangled.svg",
+   "size": [
+    200,
+    300
+   ],
+   "fills_snapped": [
+    "#8A6E58"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "hair-lock-wet",
+   "category": "cape/hair",
+   "route": "code-shape",
+   "png": "cape-hair/hair-lock-wet.png",
+   "svg": "cape-hair/hair-lock-wet.svg",
+   "size": [
+    200,
+    300
+   ],
+   "fills_snapped": [
+    "#74B3E0",
+    "#8A6E58"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "hair-side-l",
+   "category": "cape/hair",
+   "route": "code-shape",
+   "png": "cape-hair/hair-side-l.png",
+   "svg": "cape-hair/hair-side-l.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#A3856E",
+    "#B69780"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "hair-side-r",
+   "category": "cape/hair",
+   "route": "code-shape",
+   "png": "cape-hair/hair-side-r.png",
+   "svg": "cape-hair/hair-side-r.svg",
+   "size": [
+    600,
+    900
+   ],
+   "fills_snapped": [
+    "#8A6E58",
+    "#A3856E"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "hair-texture",
+   "category": "cape/hair",
+   "route": "code-shape",
+   "png": "cape-hair/hair-texture.png",
+   "svg": "cape-hair/hair-texture.svg",
+   "size": [
+    400,
+    400
+   ],
+   "fills_snapped": [
+    "#A3856E",
+    "#B69780"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "doll coords 600x900 head center (300,287) rx142 ry137 capeBottom720"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "find-bubbleWash",
+   "category": "finds",
+   "route": "code-shape",
+   "png": "finds/find-bubbleWash.png",
+   "svg": "finds/find-bubbleWash.svg",
+   "size": [
+    200,
+    200
+   ],
+   "fills_snapped": [
+    "#74B3E0",
+    "#D4829C",
+    "#DCEEFB",
+    "#FDF8EE"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "100x100 centered -50..50"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "find-firstCut",
+   "category": "finds",
+   "route": "code-shape",
+   "png": "finds/find-firstCut.png",
+   "svg": "finds/find-firstCut.svg",
+   "size": [
+    200,
+    200
+   ],
+   "fills_snapped": [
+    "#74B3E0",
+    "#8E9ED6",
+    "#F4CF65",
+    "none"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "100x100 centered -50..50"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "find-rainbowStylist",
+   "category": "finds",
+   "route": "code-shape",
+   "png": "finds/find-rainbowStylist.png",
+   "svg": "finds/find-rainbowStylist.svg",
+   "size": [
+    200,
+    200
+   ],
+   "fills_snapped": [
+    "#74B3E0",
+    "#8CB88E",
+    "#8E9ED6",
+    "#E2857E",
+    "#F2A45A",
+    "#F4CF65",
+    "#FDF8EE"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "100x100 centered -50..50"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "find-salonStar",
+   "category": "finds",
+   "route": "code-shape",
+   "png": "finds/find-salonStar.png",
+   "svg": "finds/find-salonStar.svg",
+   "size": [
+    200,
+    200
+   ],
+   "fills_snapped": [
+    "#8CB88E",
+    "#D4829C",
+    "#E2857E",
+    "#F4CF65"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "100x100 centered -50..50"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "find-sparkleCrown",
+   "category": "finds",
+   "route": "code-shape",
+   "png": "finds/find-sparkleCrown.png",
+   "svg": "finds/find-sparkleCrown.svg",
+   "size": [
+    200,
+    200
+   ],
+   "fills_snapped": [
+    "#74B3E0",
+    "#D4829C",
+    "#F2A45A",
+    "#F4CF65"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "100x100 centered -50..50"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "find-updoArtist",
+   "category": "finds",
+   "route": "code-shape",
+   "png": "finds/find-updoArtist.png",
+   "svg": "finds/find-updoArtist.svg",
+   "size": [
+    200,
+    200
+   ],
+   "fills_snapped": [
+    "#2E4057",
+    "#A3856E",
+    "#B69780",
+    "#F4CF65",
+    "#F9CCAB"
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "100x100 centered -50..50"
+   },
+   "paint_order": "SVG document order, grouped part ids",
+   "tint_role": "cape primary/shade tintable; skin/hair palette tintable; features navy fixed",
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "wallpaper",
+   "category": "room",
+   "route": "backdrop-kit berry plate / authored tile",
+   "png": "room/wallpaper.png",
+   "svg": null,
+   "size": [
+    1536,
+    961
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "wallpaper fits wallBounds; wainscot tile 112x166; floor tile 176x105.6"
+   },
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "wallpaper-tile",
+   "category": "room",
+   "route": "backdrop-kit berry plate / authored tile",
+   "png": "room/wallpaper-tile.png",
+   "svg": null,
+   "size": [
+    584,
+    961
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "wallpaper fits wallBounds; wainscot tile 112x166; floor tile 176x105.6"
+   },
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "wainscot",
+   "category": "room",
+   "route": "backdrop-kit berry plate / authored tile",
+   "png": "room/wainscot.png",
+   "svg": "room/wainscot.svg",
+   "size": [
+    448,
+    664
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "wallpaper fits wallBounds; wainscot tile 112x166; floor tile 176x105.6"
+   },
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "floor",
+   "category": "room",
+   "route": "backdrop-kit berry plate / authored tile",
+   "png": "room/floor.png",
+   "svg": "room/floor.svg",
+   "size": [
+    704,
+    424
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "wallpaper fits wallBounds; wainscot tile 112x166; floor tile 176x105.6"
+   },
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  },
+  {
+   "id": "room-plate-berry",
+   "category": "room",
+   "route": "backdrop-kit berry plate / authored tile",
+   "png": "room/room-plate-berry.png",
+   "svg": null,
+   "size": [
+    1536,
+    1152
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "wallpaper fits wallBounds; wainscot tile 112x166; floor tile 176x105.6"
+   },
+   "qa": {
+    "face_bleed": "none",
+    "near_black_frac": 0.0
+   }
+  }
+ ],
+ "defects": [
+  "s-clips layout 4-across top + duplicate pearl + split royalDaenggi medallion; hand-boxed, medallion rejected",
+  "tool-scissor-half generated as full small scissors; left blade+ring cropped to true half",
+  "chair-base pole too tall; middle section removed (581x418), still stretch-fits repo 176x66 rect",
+  "chair-back mint sliver at bottom cropped",
+  "counter-ledge is thick perspective slab; repo fits it into height-30 shelf rect (stretch-flattens) - placement proof shows unstretched",
+  "bottles-left has 6 bottles (prompt 3), wide group; fits repo 106x65 rect by stretch",
+  "client hairref fringe reads helmet-like; static fallback only, strand sim is primary hair",
+  "cape shade plane hard vertical split (two-plane by design); one cape dot clipped at shade edge",
+  "clip-pearl thin/small in cell (240x55) - scale up at wiring"
+ ],
+ "qa": "visual all 8 raw gens + tools/clips sheets cream+berry + room/chair/client sheets cream+berry + placement proof on berry plate; faceless tools/clips/room/chair/mirror, client navy ovals single catch-dot no lashes/sclera/anime, near-black 0.0 all sliced, no text/gradients/watercolor/gloss; all SVGs render cairosvg"
+}
