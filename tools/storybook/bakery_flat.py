@@ -138,7 +138,7 @@ TINT_FILLS = {
     "shaker": {"#81C8FA": "main"},
     "pipingbag": {"#F4EBD9": "main", "#E6D7BC": "shade"},
     "sauce": {"#C2655E": "main"},
-    "saucebottle": {"#D78F71": "main", "#B96D67": "shade", "#E2857E": "main"},
+    "saucebottle": {"#D97169": "main", "#F0A07E": "light"},
     "scoop": {"#F4EBD9": "main", "#E6D7BC": "shade"},
     "liner": {"#E2857E": "main", "#B96D67": "shade", "#D78F71": "light"},
     "cupcake_top": {"#D78F71": "main"},
