@@ -24,8 +24,8 @@ struct UnpackingModeIcon: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Image(systemName: "shippingbox.fill")
-                .font(.system(size: 22, weight: .bold))
+            ChromeIcon(name: "shippingbox.fill", size: 22)
+                .accessibilityLabel("Unpacking")
                 .foregroundStyle(selected ? .white : Theme.ink.opacity(0.68))
             ChromeIcon(name: "sparkle", size: 11)
                 .foregroundStyle(selected ? Theme.lemon : Theme.pink)
@@ -67,8 +67,8 @@ struct UnpackingRoomCard: View {
                 VStack {
                     Spacer()
                     HStack {
-                        Image(systemName: roomID.badgeSymbol)
-                            .font(.system(size: 18, weight: .bold))
+                        ChromeIcon(name: roomID.badgeSymbol, size: 18)
+                            .accessibilityLabel(roomID.rawValue)
                             .foregroundStyle(.white)
                             .frame(width: 40, height: 40)
                             .background(Circle().fill(Color(hex: roomID.accentHex)))
@@ -249,8 +249,8 @@ struct UnpackingPlayView: View {
     private var progressTray: some View {
         GameTrayCard(cornerRadius: 26, paddingH: 14, paddingV: 8) {
             HStack(spacing: 10) {
-                Image(systemName: roomID.badgeSymbol)
-                    .font(.system(size: 20, weight: .bold))
+                ChromeIcon(name: roomID.badgeSymbol, size: 20)
+                    .accessibilityLabel(roomID.rawValue)
                     .foregroundStyle(.white)
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Color(hex: roomID.accentHex)))

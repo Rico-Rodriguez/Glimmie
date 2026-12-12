@@ -208,8 +208,8 @@ struct PetCornerView: View {
                 .frame(width: GameChromeLayout.buttonSize, height: GameChromeLayout.buttonSize)
                 .overlay(Circle().stroke(Theme.cream, lineWidth: 4.5))
                 .overlay(alignment: .bottomTrailing) {
-                    Image(systemName: along ? "checkmark.circle.fill" : "pawprint.circle.fill")
-                        .font(.system(size: 20, weight: .bold))
+                    ChromeIcon(name: along ? "checkmark.circle.fill" : "pawprint.circle.fill", size: 20)
+                        .accessibilityLabel(along ? "Selected" : "Pet")
                         .foregroundStyle(along ? .white : Theme.lemon)
                         .background(Circle().fill(along ? Theme.eucalyptus : Theme.pinkShade).padding(2))
                         .offset(x: 3, y: 3)
@@ -295,8 +295,8 @@ struct PetCornerView: View {
         case .care: PetPropThumb(name: "bone").padding(6)
         case .closet: PetThumb(pet: dressedSample, box: CGRect(x: 100, y: -20, width: 400, height: 420))
         case .salon:
-            Image(systemName: "paintpalette.fill")
-                .font(.system(size: 40, weight: .bold))
+            ChromeIcon(name: "paintpalette.fill", size: 40)
+                .accessibilityLabel("Pet salon")
                 .foregroundStyle(.white)
         case .pets: PetThumb(pet: PetLook(kind: kind == "puppy" ? "kitty" : "puppy"), box: CGRect(x: 90, y: 30, width: 420, height: 420))
         }
@@ -412,8 +412,8 @@ struct PetCornerView: View {
                 setPet(PetLook.random(kind: kind))
                 life.cheer()
             } label: {
-                Image(systemName: "dice.fill")
-                    .font(.system(size: 28, weight: .bold))
+                ChromeIcon(name: "dice.fill", size: 28)
+                    .accessibilityLabel("Random pet outfit")
                     .foregroundStyle(.white)
                     .frame(width: 62, height: 62)
                     .background(Circle().fill(Theme.lilac))
@@ -608,8 +608,8 @@ struct PetCornerView: View {
     }
 
     private func salonHeader(_ symbol: String, _ tint: Color) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 24, weight: .bold))
+        ChromeIcon(name: symbol, size: 24)
+            .accessibilityLabel(symbol == "drop.fill" ? "Color" : (symbol == "sparkles" ? "Decorations" : "Paws"))
             .foregroundStyle(tint)
             .padding(.leading, 6)
     }

@@ -414,8 +414,8 @@ struct PhotoStudio: View {
             Sound.shared.play(.tap)
             tab = i
         } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 34, weight: .bold))
+            ChromeIcon(name: symbol, size: 34)
+                .accessibilityLabel(i == 0 ? "Stickers" : "Frames")
                 .foregroundStyle(tab == i ? .white : tint)
                 .frame(width: 82, height: 64)
                 .background(RoundedRectangle(cornerRadius: 22, style: .continuous)

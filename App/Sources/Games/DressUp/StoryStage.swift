@@ -960,10 +960,9 @@ struct StoryStage: View {
                 .overlay(alignment: .top) {
                     if a.isFrozen {
                         HStack(spacing: 4) {
-                            Image(systemName: "sparkles")
-                            Image(systemName: "music.note")
+                            ChromeIcon(name: "sparkles", size: 20)
+                            ChromeIcon(name: "music.note", size: 20)
                         }
-                        .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(Color(hex: 0x70C6FF))
                         .shadow(color: .white, radius: 2)
                         .offset(y: -18 - freezeLift)
@@ -1286,8 +1285,8 @@ struct StoryStage: View {
             Sound.shared.play(.tap)
             tab = i
         } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 24, weight: .bold))
+            ChromeIcon(name: symbol, size: 24)
+                .accessibilityLabel(["Scenes", "People", "Pets", "Props"][i])
                 .foregroundStyle(tab == i ? .white : tint)
                 .frame(width: 66, height: 68)
                 .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
