@@ -1,0 +1,6424 @@
+{
+ "generated": "2026-12-11",
+ "scope": "PetVet Sunlit Storybook asset-only, not wired/shipped",
+ "queue": {
+  "items": 85,
+  "patients": 16,
+  "tools": 20,
+  "ailments": 10,
+  "props_rooms": 31,
+  "finds": 8,
+  "gen_units_est": 21
+ },
+ "coverage": {
+  "patients": "16/16 reused dressup-pets",
+  "tools": "20/20 new",
+  "ailments": "10/10 via overlay props {'mud': 'mud', 'thorns': 'thorn', 'scrape': 'scrape', 'cold': 'drip', 'toothache': 'swelling', 'fleas': 'bug', 'rash': 'rash', 'tummy': 'swirl', 'sprain': 'bump', 'leaves': 'leaf'}",
+  "props": "29/29 exact petvet.json props (20 generated bases incl seat/medal/bubbles/etc + 9 tint/reuse variants) + 6 extra room props",
+  "rooms": "2/2 exam+lobby backdrop-kit mint compositions",
+  "finds": "8/8 code badges",
+  "remaining": "none"
+ },
+ "generations": {
+  "units": 5,
+  "pages": [
+   "pv-tools1 20261501",
+   "pv-tools2 20261502",
+   "pv-tools3 20261503",
+   "pv-props1 20261504",
+   "pv-props2 20261505"
+  ],
+  "accepted_cells": 45,
+  "rejected_cells": 1,
+  "rejected": "pv-tools2 extra cream jar (rejected/); stethoscope split recomposited, no regen",
+  "queue_note": "ComfyUI queue empty at submit, jobs queued, nothing restarted/killed; ~39s/page, 192s total"
+ },
+ "repo": {
+  "patient_canvas": [
+   600,
+   660
+  ],
+  "room_design": [
+   1400,
+   834
+  ],
+  "anchors": {
+   "forehead": [
+    300,
+    168
+   ],
+   "headL": [
+    190,
+    205
+   ],
+   "headR": [
+    410,
+    205
+   ],
+   "cheekL": [
+    196,
+    322
+   ],
+   "cheekR": [
+    404,
+    322
+   ],
+   "nose": [
+    300,
+    308
+   ],
+   "mouth": [
+    300,
+    334
+   ],
+   "chest": [
+    300,
+    412
+   ],
+   "tummy": [
+    300,
+    500
+   ],
+   "sideL": [
+    200,
+    455
+   ],
+   "sideR": [
+    400,
+    455
+   ],
+   "pawL": [
+    222,
+    505
+   ],
+   "pawR": [
+    378,
+    505
+   ],
+   "lowL": [
+    252,
+    560
+   ],
+   "lowR": [
+    348,
+    560
+   ],
+   "footL": [
+    226,
+    604
+   ],
+   "footR": [
+    374,
+    604
+   ]
+  },
+  "eyes": [
+   "open",
+   "sparkle",
+   "sad",
+   "tired",
+   "blink",
+   "happy",
+   "wince"
+  ],
+  "mouths": [
+   "smile",
+   "grin",
+   "frown",
+   "wavy",
+   "ouch",
+   "o",
+   "yum",
+   "wide"
+  ],
+  "note": "read-only via SSH mothership-wsl Downloads/Glimmie petvet.json + PetVetModel/Lobby/Finds; checkout HEAD older than wiring branch, enums exact; no repo writes"
+ },
+ "rooms": {
+  "exam": {
+   "design": [
+    1400,
+    834
+   ],
+   "plate": "rooms/exam.png",
+   "base": "backdrop-kit plate-petvet-mint",
+   "shapes": [
+    {
+     "kind": "ellipse",
+     "rect": [
+      350,
+      690,
+      1050,
+      780
+     ],
+     "fill": "#DCF2EC",
+     "alpha": 160,
+     "note": "mint rug"
+    },
+    {
+     "kind": "kitProp",
+     "id": "poster_paw",
+     "rect": [
+      90,
+      120,
+      330,
+      390
+     ]
+    },
+    {
+     "kind": "kitProp",
+     "id": "shelf_jars",
+     "rect": [
+      1010,
+      150,
+      1330,
+      330
+     ]
+    },
+    {
+     "kind": "kitProp",
+     "id": "clinic_sign",
+     "rect": [
+      380,
+      60,
+      540,
+      220
+     ]
+    },
+    {
+     "kind": "kitProp",
+     "id": "plant",
+     "rect": [
+      1180,
+      520,
+      1360,
+      760
+     ]
+    },
+    {
+     "kind": "kitProp",
+     "id": "scale_platform",
+     "rect": [
+      60,
+      600,
+      340,
+      770
+     ]
+    },
+    {
+     "kind": "kitProp",
+     "id": "exam_table",
+     "rect": [
+      320,
+      570,
+      1080,
+      800
+     ],
+     "note": "patient 600x660 sits centered, feet ~y560 design"
+    }
+   ]
+  },
+  "lobby": {
+   "design": [
+    1400,
+    834
+   ],
+   "plate": "rooms/lobby.png",
+   "base": "backdrop-kit plate-petvet-mint",
+   "shapes": [
+    {
+     "kind": "ellipse",
+     "rect": [
+      150,
+      700,
+      1250,
+      790
+     ],
+     "fill": "#DCF2EC",
+     "alpha": 160,
+     "note": "mint rug"
+    },
+    {
+     "kind": "kitProp",
+     "id": "clinic_sign",
+     "rect": [
+      600,
+      60,
+      800,
+      260
+     ]
+    },
+    {
+     "kind": "kitProp",
+     "id": "poster_paw",
+     "rect": [
+      80,
+      130,
+      300,
+      380
+     ]
+    },
+    {
+     "kind": "kitProp",
+     "id": "plant",
+     "rect": [
+      1170,
+      500,
+      1360,
+      760
+     ]
+    },
+    {
+     "kind": "kitProp",
+     "id": "shelf_jars",
+     "rect": [
+      1020,
+      160,
+      1340,
+      330
+     ]
+    },
+    {
+     "kind": "kitProp",
+     "id": "seat",
+     "rect": [
+      180,
+      560,
+      500,
+      790
+     ],
+     "note": "seat units 320, frame 280x280 in repo; row scrolls, 3 shown"
+    },
+    {
+     "kind": "kitProp",
+     "id": "seat",
+     "rect": [
+      540,
+      560,
+      860,
+      790
+     ]
+    },
+    {
+     "kind": "kitProp",
+     "id": "seat",
+     "rect": [
+      900,
+      560,
+      1220,
+      790
+     ]
+    }
+   ]
+  }
+ },
+ "assets": [
+  {
+   "id": "puppy",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/puppy.png|svg",
+   "png": "patients/puppy.png",
+   "svg": "patients/puppy.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     248,
+     224
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#334761",
+     "#729674",
+     "#A48664",
+     "#C8C0B1",
+     "#C9A47A",
+     "#F4EBD9",
+     "#FDF8EE"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 8614
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "kitty",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/kitty.png|svg",
+   "png": "patients/kitty.png",
+   "svg": "patients/kitty.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     210,
+     230
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#334761",
+     "#729674",
+     "#B96D67",
+     "#C68649",
+     "#F2A45A",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 7148
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "bunny",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/bunny.png|svg",
+   "png": "patients/bunny.png",
+   "svg": "patients/bunny.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     209,
+     274
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#334761",
+     "#729674",
+     "#8CB88E",
+     "#B96D67",
+     "#C8C0B1",
+     "#C9A47A",
+     "#F4EBD9",
+     "#FDF8EE"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 7359
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "piglet",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/piglet.png|svg",
+   "png": "patients/piglet.png",
+   "svg": "patients/piglet.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     258,
+     274
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#B96D67",
+     "#E1B788",
+     "#E2857E",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 7817
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "panda",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/panda.png|svg",
+   "png": "patients/panda.png",
+   "svg": "patients/panda.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     220,
+     226
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#334761",
+     "#8CB88E",
+     "#D1D1D1",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 6519
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "fox",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/fox.png|svg",
+   "png": "patients/fox.png",
+   "svg": "patients/fox.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     251,
+     231
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#334761",
+     "#729674",
+     "#B96D67",
+     "#C68649",
+     "#F2A45A",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 8922
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "hamster",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/hamster.png|svg",
+   "png": "patients/hamster.png",
+   "svg": "patients/hamster.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     225,
+     223
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#334761",
+     "#729674",
+     "#B96D67",
+     "#C68649",
+     "#E1B788",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 7675
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "lamb",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/lamb.png|svg",
+   "png": "patients/lamb.png",
+   "svg": "patients/lamb.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     276,
+     305
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#A48664",
+     "#C9A47A",
+     "#CFCBC3",
+     "#E1B788",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 13059
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "bear",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/bear.png|svg",
+   "png": "patients/bear.png",
+   "svg": "patients/bear.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     218,
+     229
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#334761",
+     "#A48664",
+     "#C9A47A",
+     "#CFCBC3",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 5925
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "duckling",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/duckling.png|svg",
+   "png": "patients/duckling.png",
+   "svg": "patients/duckling.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     203,
+     227
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#729674",
+     "#C68649",
+     "#F2A45A",
+     "#F4CF65",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 4913
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "frog",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/frog.png|svg",
+   "png": "patients/frog.png",
+   "svg": "patients/frog.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     259,
+     285
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#729674",
+     "#9CCE9F",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 8086
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "mouse",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/mouse.png|svg",
+   "png": "patients/mouse.png",
+   "svg": "patients/mouse.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     306,
+     303
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#5F92B7",
+     "#B96D67",
+     "#CFCBC3",
+     "#D1D1D1",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 8133
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "koala",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/koala.png|svg",
+   "png": "patients/koala.png",
+   "svg": "patients/koala.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     318,
+     278
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#5F92B7",
+     "#CFCBC3",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 7303
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "penguin",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/penguin.png|svg",
+   "png": "patients/penguin.png",
+   "svg": "patients/penguin.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     208,
+     279
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#334761",
+     "#C8A952",
+     "#F4CF65",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 4608
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "unicorn",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/unicorn.png|svg",
+   "png": "patients/unicorn.png",
+   "svg": "patients/unicorn.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     494,
+     683
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#334761",
+     "#81C8FA",
+     "#C9A47A",
+     "#E1B788",
+     "#E2857E",
+     "#F4CF65",
+     "#F4EBD9",
+     "#FFE771"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 11518
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "fawn",
+   "category": "patient",
+   "status": "accepted-reused",
+   "route": "reuse dressup-pets (same species/front sitting pose, navy oval eyes+catch-dot)",
+   "source": "../dressup-pets/pets/fawn.png|svg",
+   "png": "patients/fawn.png",
+   "svg": "patients/fawn.svg",
+   "anchor": "bottom-center feet; normalize to patient canvas 600x660, feet y~640, center x300",
+   "repo_anchors": {
+    "forehead": [
+     300,
+     168
+    ],
+    "headL": [
+     190,
+     205
+    ],
+    "headR": [
+     410,
+     205
+    ],
+    "cheekL": [
+     196,
+     322
+    ],
+    "cheekR": [
+     404,
+     322
+    ],
+    "nose": [
+     300,
+     308
+    ],
+    "mouth": [
+     300,
+     334
+    ],
+    "chest": [
+     300,
+     412
+    ],
+    "tummy": [
+     300,
+     500
+    ],
+    "sideL": [
+     200,
+     455
+    ],
+    "sideR": [
+     400,
+     455
+    ],
+    "pawL": [
+     222,
+     505
+    ],
+    "pawR": [
+     378,
+     505
+    ],
+    "lowL": [
+     252,
+     560
+    ],
+    "lowR": [
+     348,
+     560
+    ],
+    "footL": [
+     226,
+     604
+    ],
+    "footR": [
+     374,
+     604
+    ]
+   },
+   "expression_states": "code/eyes_{open,sparkle,sad,tired,blink,happy,wince} + code/mouth_{smile,grin,frown,wavy,ouch,o,yum,wide} + cheeks (shared, swap over baked face at wiring; repo eye centers ~(238,270)/(362,270), mouth (300,334) in 600x660)",
+   "tint_role": "primary fur fill tintable; cream belly/muzzle + navy eyes fixed",
+   "qa": {
+    "size": [
+     490,
+     768
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#334761",
+     "#B96D67",
+     "#C9A47A",
+     "#CFCBC3",
+     "#F2A45A",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 13252
+   },
+   "defects": "inherited dressup notes (unicorn oat body, mouse/koala sky-grey, panda navy patches); piglet/koala/mouse catch-dots tiny; frog nostril dots"
+  },
+  {
+   "id": "sponge",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools1",
+   "seed": 20261501,
+   "cell": [
+    0,
+    0
+   ],
+   "prompt_file": "pages/pv-tools1.prompt.txt",
+   "description": "one rounded rectangular buttercup yellow bath sponge with small cream bubble dots on top",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/sponge.png",
+   "svg": "tools/sponge.svg",
+   "bbox_in_source": [
+    68,
+    116,
+    314,
+    297
+   ],
+   "parts": [
+    {
+     "fill": "#F4CF65",
+     "paths": 1
+    },
+    {
+     "fill": "#FCE8D2",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F4CF65",
+     "share": 0.477
+    },
+    {
+     "fill": "#F3C242",
+     "share": 0.42
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.032
+    },
+    {
+     "fill": "#FCE8D2",
+     "share": 0.021
+    },
+    {
+     "fill": "#FFE771",
+     "share": 0.019
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     246,
+     181
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#F4CF65",
+     "#FCE8D2"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2215
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "shower",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools1",
+   "seed": 20261501,
+   "cell": [
+    0,
+    1
+   ],
+   "prompt_file": "pages/pv-tools1.prompt.txt",
+   "description": "one sky blue shower head on a curved hose with three pale sky water droplet shapes below it",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/shower.png",
+   "svg": "tools/shower.svg",
+   "bbox_in_source": [
+    385,
+    97,
+    617,
+    318
+   ],
+   "parts": [
+    {
+     "fill": "#81C8FA",
+     "paths": 1
+    },
+    {
+     "fill": "#DCF2EC",
+     "paths": 2
+    },
+    {
+     "fill": "#74B3E0",
+     "paths": 2
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#81C8FA",
+     "share": 0.747
+    },
+    {
+     "fill": "#74B3E0",
+     "share": 0.074
+    },
+    {
+     "fill": "#DCEEFB",
+     "share": 0.064
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.061
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.038
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     232,
+     221
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#74B3E0",
+     "#81C8FA",
+     "#DCF2EC"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2737
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "towel",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools1",
+   "seed": 20261501,
+   "cell": [
+    0,
+    2
+   ],
+   "prompt_file": "pages/pv-tools1.prompt.txt",
+   "description": "one neatly folded mint green towel stack, two folded layers with cream stripe edges",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/towel.png",
+   "svg": "tools/towel.svg",
+   "bbox_in_source": [
+    692,
+    98,
+    953,
+    316
+   ],
+   "parts": [
+    {
+     "fill": "#8EC7BA",
+     "paths": 3
+    },
+    {
+     "fill": "#72B6A6",
+     "paths": 2
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 2
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#8EC7BA",
+     "share": 0.519
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.226
+    },
+    {
+     "fill": "#72B6A6",
+     "share": 0.089
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.06
+    },
+    {
+     "fill": "#B4C6C1",
+     "share": 0.046
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     261,
+     218
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#72B6A6",
+     "#8EC7BA",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 5795
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "tweezers",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools1",
+   "seed": 20261501,
+   "cell": [
+    1,
+    0
+   ],
+   "prompt_file": "pages/pv-tools1.prompt.txt",
+   "description": "one pair of pale sky-grey metal tweezers, two long tapered arms joined at the top, diagonal",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/tweezers.png",
+   "svg": "tools/tweezers.svg",
+   "bbox_in_source": [
+    87,
+    386,
+    300,
+    634
+   ],
+   "parts": [
+    {
+     "fill": "#D1D1D1",
+     "paths": 1
+    },
+    {
+     "fill": "#CFCBC3",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#D1D1D1",
+     "share": 0.51
+    },
+    {
+     "fill": "#CFCBC3",
+     "share": 0.395
+    },
+    {
+     "fill": "#BABECB",
+     "share": 0.031
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.028
+    },
+    {
+     "fill": "#DDF0DE",
+     "share": 0.026
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     213,
+     248
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#CFCBC3",
+     "#D1D1D1"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 3148
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "swab",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools1",
+   "seed": 20261501,
+   "cell": [
+    1,
+    1
+   ],
+   "prompt_file": "pages/pv-tools1.prompt.txt",
+   "description": "one cotton swab stick diagonal, honey-oak stick with a fluffy cream cotton ball tip",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/swab.png",
+   "svg": "tools/swab.svg",
+   "bbox_in_source": [
+    397,
+    399,
+    617,
+    623
+   ],
+   "parts": [
+    {
+     "fill": "#C7927B",
+     "paths": 2
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#BC9164",
+     "share": 0.536
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.375
+    },
+    {
+     "fill": "#D8C5A3",
+     "share": 0.021
+    },
+    {
+     "fill": "#C9A47A",
+     "share": 0.02
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.019
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     220,
+     224
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#C7927B",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 1951
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bandage",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools1",
+   "seed": 20261501,
+   "cell": [
+    1,
+    2
+   ],
+   "prompt_file": "pages/pv-tools1.prompt.txt",
+   "description": "one adhesive bandage strip diagonal, oat cream strip with a terracotta rose center pad and cream dots",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/bandage.png",
+   "svg": "tools/bandage.svg",
+   "bbox_in_source": [
+    709,
+    397,
+    937,
+    624
+   ],
+   "parts": [
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#D97169",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F4EBD9",
+     "share": 0.696
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.233
+    },
+    {
+     "fill": "#D8C5A3",
+     "share": 0.035
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.021
+    },
+    {
+     "fill": "#FCE8D2",
+     "share": 0.006
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     228,
+     227
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#D97169",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 1760
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "thermometer",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools1",
+   "seed": 20261501,
+   "cell": [
+    2,
+    0
+   ],
+   "prompt_file": "pages/pv-tools1.prompt.txt",
+   "description": "one rounded thermometer, cream white body, terracotta red bulb and column, plain tick dots, no numbers",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/thermometer.png",
+   "svg": "tools/thermometer.svg",
+   "bbox_in_source": [
+    136,
+    702,
+    247,
+    939
+   ],
+   "parts": [
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#D97169",
+     "paths": 1
+    },
+    {
+     "fill": "#C7927B",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F4EBD9",
+     "share": 0.65
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.192
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.072
+    },
+    {
+     "fill": "#D8C5A3",
+     "share": 0.022
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.021
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     111,
+     237
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#C7927B",
+     "#D97169",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 1697
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "syrup",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools1",
+   "seed": 20261501,
+   "cell": [
+    2,
+    1
+   ],
+   "prompt_file": "pages/pv-tools1.prompt.txt",
+   "description": "one small medicine syrup bottle, terracotta rose liquid, cream cap, blank oat label, no text, a small spoon beside it",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/syrup.png",
+   "svg": "tools/syrup.svg",
+   "bbox_in_source": [
+    393,
+    716,
+    617,
+    924
+   ],
+   "parts": [
+    {
+     "fill": "#D97169",
+     "paths": 1
+    },
+    {
+     "fill": "#F1DCB6",
+     "paths": 1
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#D8C5A3",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F4EBD9",
+     "share": 0.332
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.32
+    },
+    {
+     "fill": "#D8C5A3",
+     "share": 0.172
+    },
+    {
+     "fill": "#F1DCB6",
+     "share": 0.128
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.022
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     224,
+     208
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#D8C5A3",
+     "#D97169",
+     "#F1DCB6",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 4912
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "tissue",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools1",
+   "seed": 20261501,
+   "cell": [
+    2,
+    2
+   ],
+   "prompt_file": "pages/pv-tools1.prompt.txt",
+   "description": "one cream tissue pulled up from a mint tissue box with a terracotta stripe, blank, no text",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/tissue.png",
+   "svg": "tools/tissue.svg",
+   "bbox_in_source": [
+    714,
+    702,
+    934,
+    926
+   ],
+   "parts": [
+    {
+     "fill": "#9FDED0",
+     "paths": 3
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#D97169",
+     "paths": 1
+    },
+    {
+     "fill": "#72B6A6",
+     "paths": 1
+    },
+    {
+     "fill": "#D8C5A3",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F4EBD9",
+     "share": 0.28
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.267
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.201
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.166
+    },
+    {
+     "fill": "#D8C5A3",
+     "share": 0.017
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     220,
+     224
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#72B6A6",
+     "#9FDED0",
+     "#D8C5A3",
+     "#D97169",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 5397
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "toothbrush",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools2",
+   "seed": 20261502,
+   "cell": [
+    0,
+    0
+   ],
+   "prompt_file": "pages/pv-tools2.prompt.txt",
+   "description": "one sky blue toothbrush diagonal with cream bristles and a small mint toothpaste blob",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/toothbrush.png",
+   "svg": "tools/toothbrush.svg",
+   "bbox_in_source": [
+    111,
+    114,
+    292,
+    287
+   ],
+   "parts": [
+    {
+     "fill": "#9FB0EF",
+     "paths": 2
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 2
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 2
+    },
+    {
+     "fill": "#74B3E0",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#8EC7BA",
+     "share": 0.2
+    },
+    {
+     "fill": "#9FB0EF",
+     "share": 0.157
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.148
+    },
+    {
+     "fill": "#74B3E0",
+     "share": 0.138
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.091
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     181,
+     173
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#74B3E0",
+     "#8EC7BA",
+     "#9FB0EF",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 5468
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "icepack",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools2",
+   "seed": 20261502,
+   "cell": [
+    0,
+    1
+   ],
+   "prompt_file": "pages/pv-tools2.prompt.txt",
+   "description": "one rounded square sky blue ice pack with a cream snowflake shape in the center",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/icepack.png",
+   "svg": "tools/icepack.svg",
+   "bbox_in_source": [
+    426,
+    115,
+    598,
+    287
+   ],
+   "parts": [
+    {
+     "fill": "#81C8FA",
+     "paths": 1
+    },
+    {
+     "fill": "#74B3E0",
+     "paths": 1
+    },
+    {
+     "fill": "#FDF8EE",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#81C8FA",
+     "share": 0.642
+    },
+    {
+     "fill": "#74B3E0",
+     "share": 0.205
+    },
+    {
+     "fill": "#FDF8EE",
+     "share": 0.092
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.02
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.019
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     172,
+     172
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#74B3E0",
+     "#81C8FA",
+     "#FDF8EE"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2479
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "comb",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools2",
+   "seed": 20261502,
+   "cell": [
+    0,
+    2
+   ],
+   "prompt_file": "pages/pv-tools2.prompt.txt",
+   "description": "one terracotta rose pet comb, a spine bar with many short rounded teeth below",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/comb.png",
+   "svg": "tools/comb.svg",
+   "bbox_in_source": [
+    731,
+    151,
+    921,
+    243
+   ],
+   "parts": [
+    {
+     "fill": "#D97169",
+     "paths": 1
+    },
+    {
+     "fill": "#E2857E",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#E2857E",
+     "share": 0.426
+    },
+    {
+     "fill": "#C2655E",
+     "share": 0.305
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.108
+    },
+    {
+     "fill": "#B96D67",
+     "share": 0.048
+    },
+    {
+     "fill": "#F9DCD9",
+     "share": 0.017
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     190,
+     92
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#D97169",
+     "#E2857E"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2937
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "cream",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools2",
+   "seed": 20261502,
+   "cell": [
+    1,
+    0
+   ],
+   "prompt_file": "pages/pv-tools2.prompt.txt",
+   "description": "one small open ointment cream jar, mint jar with a swirled cream white dollop and its lid beside it, blank, no text",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/cream.png",
+   "svg": "tools/cream.svg",
+   "bbox_in_source": [
+    423,
+    346,
+    600,
+    475
+   ],
+   "parts": [
+    {
+     "fill": "#8EC7BA",
+     "paths": 4
+    },
+    {
+     "fill": "#DDF0DE",
+     "paths": 3
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#72B6A6",
+     "paths": 3
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#8EC7BA",
+     "share": 0.421
+    },
+    {
+     "fill": "#72B6A6",
+     "share": 0.175
+    },
+    {
+     "fill": "#DDF0DE",
+     "share": 0.173
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.112
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.031
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     177,
+     129
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#72B6A6",
+     "#8EC7BA",
+     "#DDF0DE",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 5037
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "stethoscope",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools2",
+   "seed": 20261502,
+   "cell": [
+    1,
+    1
+   ],
+   "prompt_file": "pages/pv-tools2.prompt.txt",
+   "description": "one stethoscope, navy curved tube forming a U, sky earpieces at top, round terracotta chest disc at bottom",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/stethoscope.png",
+   "svg": "tools/stethoscope.svg",
+   "bbox_in_source": [
+    104,
+    540,
+    575,
+    719
+   ],
+   "parts": [
+    {
+     "fill": "#E2857E",
+     "paths": 1
+    },
+    {
+     "fill": "#334761",
+     "paths": 3
+    },
+    {
+     "fill": "#B96D67",
+     "paths": 1
+    },
+    {
+     "fill": "#BABECB",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#334761",
+     "share": 0.338
+    },
+    {
+     "fill": "#E2857E",
+     "share": 0.275
+    },
+    {
+     "fill": "#B96D67",
+     "share": 0.112
+    },
+    {
+     "fill": "#C2655E",
+     "share": 0.068
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.064
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     240,
+     280
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#3E5077",
+     "#788195",
+     "#AAAFBB",
+     "#BEC8D2",
+     "#C27470",
+     "#E18579"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 14086
+   },
+   "defects": "stethoscope generated split (U + disc separate cells); recomposited + retraced"
+  },
+  {
+   "id": "wrap",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools2",
+   "seed": 20261502,
+   "cell": [
+    1,
+    2
+   ],
+   "prompt_file": "pages/pv-tools2.prompt.txt",
+   "description": "one roll of oat cream gauze wrap bandage with a loose unrolled strip curling beside it",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/wrap.png",
+   "svg": "tools/wrap.svg",
+   "bbox_in_source": [
+    751,
+    554,
+    927,
+    704
+   ],
+   "parts": [
+    {
+     "fill": "#FCE8D2",
+     "paths": 2
+    },
+    {
+     "fill": "#D8C5A3",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#FCE8D2",
+     "share": 0.642
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.178
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.086
+    },
+    {
+     "fill": "#D8C5A3",
+     "share": 0.082
+    },
+    {
+     "fill": "#F9DCD9",
+     "share": 0.006
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     176,
+     150
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#D8C5A3",
+     "#FCE8D2"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2752
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "brush",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools2",
+   "seed": 20261502,
+   "cell": [
+    2,
+    0
+   ],
+   "prompt_file": "pages/pv-tools2.prompt.txt",
+   "description": "one honey-oak wooden pet brush oval with cream bristle dots and a handle",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/brush.png",
+   "svg": "tools/brush.svg",
+   "bbox_in_source": [
+    91,
+    784,
+    310,
+    899
+   ],
+   "parts": [
+    {
+     "fill": "#F3B397",
+     "paths": 1
+    },
+    {
+     "fill": "#D78F71",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F3B397",
+     "share": 0.414
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.138
+    },
+    {
+     "fill": "#F2A45A",
+     "share": 0.126
+    },
+    {
+     "fill": "#C68649",
+     "share": 0.096
+    },
+    {
+     "fill": "#BD885B",
+     "share": 0.048
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     219,
+     115
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#D78F71",
+     "#F3B397"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 1565
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "treat",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools2",
+   "seed": 20261502,
+   "cell": [
+    2,
+    1
+   ],
+   "prompt_file": "pages/pv-tools2.prompt.txt",
+   "description": "one honey-oak dog bone biscuit treat, classic bone shape with a shade plane",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/treat.png",
+   "svg": "tools/treat.svg",
+   "bbox_in_source": [
+    422,
+    787,
+    601,
+    894
+   ],
+   "parts": [
+    {
+     "fill": "#F2A45A",
+     "paths": 1
+    },
+    {
+     "fill": "#BD885B",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F2A45A",
+     "share": 0.593
+    },
+    {
+     "fill": "#C68649",
+     "share": 0.287
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.041
+    },
+    {
+     "fill": "#BD885B",
+     "share": 0.014
+    },
+    {
+     "fill": "#FFC8A9",
+     "share": 0.009
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     179,
+     107
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#BD885B",
+     "#F2A45A"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 1310
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bow",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools2",
+   "seed": 20261502,
+   "cell": [
+    2,
+    2
+   ],
+   "prompt_file": "pages/pv-tools2.prompt.txt",
+   "description": "one dusty berry pink ribbon bow, two loops and a center knot with short tails",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/bow.png",
+   "svg": "tools/bow.svg",
+   "bbox_in_source": [
+    742,
+    775,
+    910,
+    907
+   ],
+   "parts": [
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    },
+    {
+     "fill": "#AD6A7F",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#D4829C",
+     "share": 0.689
+    },
+    {
+     "fill": "#AD6A7F",
+     "share": 0.133
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.099
+    },
+    {
+     "fill": "#CCB4B1",
+     "share": 0.019
+    },
+    {
+     "fill": "#F9DCD9",
+     "share": 0.017
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     168,
+     132
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#AD6A7F",
+     "#D4829C"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2466
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "spray",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools3",
+   "seed": 20261503,
+   "cell": [
+    0,
+    0
+   ],
+   "prompt_file": "pages/pv-tools3.prompt.txt",
+   "description": "one mint spray bottle with a sky trigger nozzle and three small pale droplet shapes, blank label, no text",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/spray.png",
+   "svg": "tools/spray.svg",
+   "bbox_in_source": [
+    125,
+    76,
+    305,
+    334
+   ],
+   "parts": [
+    {
+     "fill": "#9FDED0",
+     "paths": 1
+    },
+    {
+     "fill": "#81C8FA",
+     "paths": 1
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#74B3E0",
+     "paths": 2
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 2
+    },
+    {
+     "fill": "#D1D1D1",
+     "paths": 2
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#9FDED0",
+     "share": 0.45
+    },
+    {
+     "fill": "#81C8FA",
+     "share": 0.18
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.156
+    },
+    {
+     "fill": "#74B3E0",
+     "share": 0.087
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.043
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     180,
+     258
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#74B3E0",
+     "#81C8FA",
+     "#8EC7BA",
+     "#9FDED0",
+     "#D1D1D1",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 6278
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "feather",
+   "category": "tool (VetTool)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K ComfyUI template v2 faceless",
+   "page": "pv-tools3",
+   "seed": 20261503,
+   "cell": [
+    0,
+    1
+   ],
+   "prompt_file": "pages/pv-tools3.prompt.txt",
+   "description": "one soft sky blue feather diagonal with a cream center shaft and simple barbs",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler, BasicGuider",
+   "png": "tools/feather.png",
+   "svg": "tools/feather.svg",
+   "bbox_in_source": [
+    393,
+    86,
+    624,
+    329
+   ],
+   "parts": [
+    {
+     "fill": "#81C8FA",
+     "paths": 1
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#81C8FA",
+     "share": 0.82
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.101
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.032
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.021
+    },
+    {
+     "fill": "#DDF0DE",
+     "share": 0.009
+    }
+   ],
+   "paint_order": "vtracer layer order, paths grouped by snapped fill in <g id=part-*> under <g id>",
+   "anchor": "bottom-center rest anchor (tool held/dragged in exam; tray icon contain-fit)",
+   "tint_role": "dominant fill tintable, shade plane 0.82x",
+   "qa": {
+    "size": [
+     231,
+     243
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#81C8FA",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 3234
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "mud",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props1",
+   "seed": 20261504,
+   "prompt_file": "pages/pv-props1.prompt.txt",
+   "description": "one splat blob of honey-oak brown mud with three small satellite mud dots",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/mud.png",
+   "svg": "props/mud.svg",
+   "bbox_in_source": [
+    74,
+    108,
+    292,
+    293
+   ],
+   "parts": [
+    {
+     "fill": "#C7927B",
+     "paths": 2
+    },
+    {
+     "fill": "#A48664",
+     "paths": 2
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#C7927B",
+     "share": 0.626
+    },
+    {
+     "fill": "#B1A185",
+     "share": 0.182
+    },
+    {
+     "fill": "#A48664",
+     "share": 0.149
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.012
+    },
+    {
+     "fill": "#BCB09A",
+     "share": 0.009
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     218,
+     185
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#A48664",
+     "#C7927B"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 3092
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bubbles",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-tools3",
+   "seed": 20261503,
+   "prompt_file": "pages/pv-tools3.prompt.txt",
+   "description": "a cluster of five pale sky soap bubbles of different sizes with tiny cream shine dots, no faces",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/bubbles.png",
+   "svg": "props/bubbles.svg",
+   "bbox_in_source": [
+    390,
+    405,
+    625,
+    643
+   ],
+   "parts": [
+    {
+     "fill": "#DCF2EC",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#DCF2EC",
+     "share": 0.637
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.225
+    },
+    {
+     "fill": "#DDF0DE",
+     "share": 0.121
+    },
+    {
+     "fill": "#B4C3CD",
+     "share": 0.011
+    },
+    {
+     "fill": "#FDF8EE",
+     "share": 0.003
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     235,
+     238
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#DCF2EC"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 1925
+   },
+   "defects": "cast reads slightly boot-like; chill/tear/bubbles pale on cream (fine on mint/fur)"
+  },
+  {
+   "id": "thorn",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props1",
+   "seed": 20261504,
+   "prompt_file": "pages/pv-props1.prompt.txt",
+   "description": "one sharp sage green thorn spike diagonal with two small leaves at its base",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/thorn.png",
+   "svg": "props/thorn.svg",
+   "bbox_in_source": [
+    424,
+    105,
+    603,
+    295
+   ],
+   "parts": [
+    {
+     "fill": "#9CCE9F",
+     "paths": 2
+    },
+    {
+     "fill": "#74A398",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#74A398",
+     "share": 0.532
+    },
+    {
+     "fill": "#9CCE9F",
+     "share": 0.211
+    },
+    {
+     "fill": "#8CB88E",
+     "share": 0.171
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.018
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.017
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     179,
+     190
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#74A398",
+     "#9CCE9F"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 3082
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "scrape",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props1",
+   "seed": 20261504,
+   "prompt_file": "pages/pv-props1.prompt.txt",
+   "description": "one terracotta rose scrape patch, a soft oval with three short darker scratch lines",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/scrape.png",
+   "svg": "props/scrape.svg",
+   "bbox_in_source": [
+    734,
+    128,
+    952,
+    281
+   ],
+   "parts": [
+    {
+     "fill": "#E2857E",
+     "paths": 1
+    },
+    {
+     "fill": "#C2655E",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#E2857E",
+     "share": 0.629
+    },
+    {
+     "fill": "#C2655E",
+     "share": 0.233
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.079
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.026
+    },
+    {
+     "fill": "#F3B397",
+     "share": 0.006
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     218,
+     153
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#C2655E",
+     "#E2857E"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 1793
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "scrapeClean",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props1",
+   "seed": 20261504,
+   "prompt_file": "pages/pv-props1.prompt.txt",
+   "description": "one pale terracotta pink healing scrape patch, a soft oval with one tiny cream sparkle",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/scrapeClean.png",
+   "svg": "props/scrapeClean.svg",
+   "bbox_in_source": [
+    72,
+    440,
+    290,
+    596
+   ],
+   "parts": [
+    {
+     "fill": "#E6D7BC",
+     "paths": 1
+    },
+    {
+     "fill": "#F3B397",
+     "paths": 1
+    },
+    {
+     "fill": "#FCE8D2",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#E6D7BC",
+     "share": 0.347
+    },
+    {
+     "fill": "#FFC8A9",
+     "share": 0.318
+    },
+    {
+     "fill": "#F3B397",
+     "share": 0.241
+    },
+    {
+     "fill": "#F1DCB6",
+     "share": 0.037
+    },
+    {
+     "fill": "#FCE8D2",
+     "share": 0.02
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     218,
+     156
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#E6D7BC",
+     "#F3B397",
+     "#FCE8D2"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2663
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bandage",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-tools1",
+   "seed": 20261501,
+   "prompt_file": "pages/pv-tools1.prompt.txt",
+   "description": "one adhesive bandage strip diagonal, oat cream strip with a terracotta rose center pad and cream dots",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/bandage.png",
+   "svg": "props/bandage.svg",
+   "bbox_in_source": [
+    709,
+    397,
+    937,
+    624
+   ],
+   "parts": [
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#D97169",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F4EBD9",
+     "share": 0.696
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.233
+    },
+    {
+     "fill": "#D8C5A3",
+     "share": 0.035
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.021
+    },
+    {
+     "fill": "#FCE8D2",
+     "share": 0.006
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     228,
+     227
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#D97169",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 1760
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bug",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props1",
+   "seed": 20261504,
+   "prompt_file": "pages/pv-props1.prompt.txt",
+   "description": "one small round sage green flea bug seen from above, oval body with six tiny legs and two antennae, blank with no face and no eyes",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/bug.png",
+   "svg": "props/bug.svg",
+   "bbox_in_source": [
+    432,
+    428,
+    595,
+    608
+   ],
+   "parts": [
+    {
+     "fill": "#9CCE9F",
+     "paths": 2
+    },
+    {
+     "fill": "#74A398",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#8CB88E",
+     "share": 0.566
+    },
+    {
+     "fill": "#74A398",
+     "share": 0.253
+    },
+    {
+     "fill": "#9CCE9F",
+     "share": 0.121
+    },
+    {
+     "fill": "#DDF0DE",
+     "share": 0.015
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.012
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     163,
+     180
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#74A398",
+     "#9CCE9F"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 3190
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bugGreen",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "tint variant of base prop (hue remap PNG + SVG fill remap)",
+   "page": null,
+   "seed": null,
+   "prompt_file": null,
+   "description": "tint variant bugGreen",
+   "settings": null,
+   "png": "props/bugGreen.png",
+   "svg": "props/bugGreen.svg",
+   "bbox_in_source": null,
+   "parts": null,
+   "dominant": null,
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     163,
+     180
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#89A38A",
+     "#B2CEB4"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 3195
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bugPink",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "tint variant of base prop (hue remap PNG + SVG fill remap)",
+   "page": null,
+   "seed": null,
+   "prompt_file": null,
+   "description": "tint variant bugPink",
+   "settings": null,
+   "png": "props/bugPink.png",
+   "svg": "props/bugPink.svg",
+   "bbox_in_source": null,
+   "parts": null,
+   "dominant": null,
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     163,
+     180
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#A3818C",
+     "#CEAAB5"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 3194
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "leaf",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props1",
+   "seed": 20261504,
+   "prompt_file": "pages/pv-props1.prompt.txt",
+   "description": "one eucalyptus sage green leaf diagonal with a cream center vein",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/leaf.png",
+   "svg": "props/leaf.svg",
+   "bbox_in_source": [
+    749,
+    430,
+    935,
+    610
+   ],
+   "parts": [
+    {
+     "fill": "#8CB88E",
+     "paths": 1
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#74A398",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#8CB88E",
+     "share": 0.739
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.096
+    },
+    {
+     "fill": "#74A398",
+     "share": 0.06
+    },
+    {
+     "fill": "#9CCE9F",
+     "share": 0.045
+    },
+    {
+     "fill": "#B5C4B6",
+     "share": 0.016
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     186,
+     180
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#74A398",
+     "#8CB88E",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2085
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "leafGold",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "tint variant of base prop (hue remap PNG + SVG fill remap)",
+   "page": null,
+   "seed": null,
+   "prompt_file": null,
+   "description": "tint variant leafGold",
+   "settings": null,
+   "png": "props/leafGold.png",
+   "svg": "props/leafGold.svg",
+   "bbox_in_source": null,
+   "parts": null,
+   "dominant": null,
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     186,
+     180
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#A39670",
+     "#B8AB89",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2089
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "leafRed",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "tint variant of base prop (hue remap PNG + SVG fill remap)",
+   "page": null,
+   "seed": null,
+   "prompt_file": null,
+   "description": "tint variant leafRed",
+   "settings": null,
+   "png": "props/leafRed.png",
+   "svg": "props/leafRed.svg",
+   "bbox_in_source": null,
+   "parts": null,
+   "dominant": null,
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     186,
+     180
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#A37F7D",
+     "#B89794",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2088
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "rash",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props1",
+   "seed": 20261504,
+   "prompt_file": "pages/pv-props1.prompt.txt",
+   "description": "one dusty berry pink rash patch, a soft irregular oval with small darker pink dots",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/rash.png",
+   "svg": "props/rash.svg",
+   "bbox_in_source": [
+    80,
+    751,
+    287,
+    913
+   ],
+   "parts": [
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    },
+    {
+     "fill": "#B2607A",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#D4829C",
+     "share": 0.476
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.334
+    },
+    {
+     "fill": "#B2607A",
+     "share": 0.116
+    },
+    {
+     "fill": "#AD6A7F",
+     "share": 0.043
+    },
+    {
+     "fill": "#CCB4B1",
+     "share": 0.008
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     207,
+     162
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#B2607A",
+     "#D4829C"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2221
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "swelling",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props1",
+   "seed": 20261504,
+   "prompt_file": "pages/pv-props1.prompt.txt",
+   "description": "one plump dusty berry pink swelling bump dome with a soft shade plane",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/swelling.png",
+   "svg": "props/swelling.svg",
+   "bbox_in_source": [
+    403,
+    744,
+    621,
+    920
+   ],
+   "parts": [
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    },
+    {
+     "fill": "#B2607A",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#D4829C",
+     "share": 0.59
+    },
+    {
+     "fill": "#B2607A",
+     "share": 0.247
+    },
+    {
+     "fill": "#C76B88",
+     "share": 0.11
+    },
+    {
+     "fill": "#AD6A7F",
+     "share": 0.024
+    },
+    {
+     "fill": "#CCB4B1",
+     "share": 0.009
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     218,
+     176
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#B2607A",
+     "#D4829C"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 1149
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bump",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props1",
+   "seed": 20261504,
+   "prompt_file": "pages/pv-props1.prompt.txt",
+   "description": "one round terracotta rose bump ball with a small buttercup star sparkle beside it",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/bump.png",
+   "svg": "props/bump.svg",
+   "bbox_in_source": [
+    749,
+    744,
+    953,
+    920
+   ],
+   "parts": [
+    {
+     "fill": "#E2857E",
+     "paths": 1
+    },
+    {
+     "fill": "#C2655E",
+     "paths": 1
+    },
+    {
+     "fill": "#FFE771",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#E2857E",
+     "share": 0.578
+    },
+    {
+     "fill": "#C2655E",
+     "share": 0.196
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.127
+    },
+    {
+     "fill": "#FFE771",
+     "share": 0.042
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.021
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     204,
+     176
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#C2655E",
+     "#E2857E",
+     "#FFE771"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2106
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "cast",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-tools3",
+   "seed": 20261503,
+   "prompt_file": "pages/pv-tools3.prompt.txt",
+   "description": "one oat cream plaster cast for a small leg, rounded tube shape wider at the top, with a terracotta heart drawn on it",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/cast.png",
+   "svg": "props/cast.svg",
+   "bbox_in_source": [
+    734,
+    709,
+    914,
+    952
+   ],
+   "parts": [
+    {
+     "fill": "#FCE8D2",
+     "paths": 1
+    },
+    {
+     "fill": "#D97169",
+     "paths": 1
+    },
+    {
+     "fill": "#E6D7BC",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#FCE8D2",
+     "share": 0.557
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.15
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.144
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.134
+    },
+    {
+     "fill": "#C2655E",
+     "share": 0.003
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     180,
+     243
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#D97169",
+     "#E6D7BC",
+     "#FCE8D2"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2576
+   },
+   "defects": "cast reads slightly boot-like; chill/tear/bubbles pale on cream (fine on mint/fur)"
+  },
+  {
+   "id": "swirl",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props2",
+   "seed": 20261505,
+   "prompt_file": "pages/pv-props2.prompt.txt",
+   "description": "one periwinkle spiral swirl curl, a flat spiral ribbon shape",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/swirl.png",
+   "svg": "props/swirl.svg",
+   "bbox_in_source": [
+    94,
+    100,
+    307,
+    311
+   ],
+   "parts": [
+    {
+     "fill": "#9FB0EF",
+     "paths": 1
+    },
+    {
+     "fill": "#8E9ED6",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#9FB0EF",
+     "share": 0.744
+    },
+    {
+     "fill": "#8E9ED6",
+     "share": 0.129
+    },
+    {
+     "fill": "#7789CA",
+     "share": 0.071
+    },
+    {
+     "fill": "#B4C3CD",
+     "share": 0.017
+    },
+    {
+     "fill": "#E3E8F8",
+     "share": 0.015
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     213,
+     211
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#8E9ED6",
+     "#9FB0EF"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2856
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "drip",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props2",
+   "seed": 20261505,
+   "prompt_file": "pages/pv-props2.prompt.txt",
+   "description": "one pale sky water drip droplet falling with two tiny satellite droplets",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/drip.png",
+   "svg": "props/drip.svg",
+   "bbox_in_source": [
+    435,
+    106,
+    574,
+    310
+   ],
+   "parts": [
+    {
+     "fill": "#9FDED0",
+     "paths": 2
+    },
+    {
+     "fill": "#81C8FA",
+     "paths": 2
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#9FDED0",
+     "share": 0.701
+    },
+    {
+     "fill": "#81C8FA",
+     "share": 0.173
+    },
+    {
+     "fill": "#74B3E0",
+     "share": 0.047
+    },
+    {
+     "fill": "#DCEEFB",
+     "share": 0.031
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.021
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     139,
+     204
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#81C8FA",
+     "#9FDED0"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2058
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "rednose",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-tools3",
+   "seed": 20261503,
+   "prompt_file": "pages/pv-tools3.prompt.txt",
+   "description": "one round terracotta red clown-like nose ball with a small cream shine dot, plain ball only",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/rednose.png",
+   "svg": "props/rednose.svg",
+   "bbox_in_source": [
+    407,
+    729,
+    608,
+    930
+   ],
+   "parts": [
+    {
+     "fill": "#D97169",
+     "paths": 1
+    },
+    {
+     "fill": "#C2655E",
+     "paths": 1
+    },
+    {
+     "fill": "#F3B397",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#D97169",
+     "share": 0.727
+    },
+    {
+     "fill": "#C2655E",
+     "share": 0.223
+    },
+    {
+     "fill": "#F3B397",
+     "share": 0.024
+    },
+    {
+     "fill": "#E2857E",
+     "share": 0.005
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.005
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     201,
+     201
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#C2655E",
+     "#D97169",
+     "#F3B397"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 1362
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "chill",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-tools3",
+   "seed": 20261503,
+   "prompt_file": "pages/pv-tools3.prompt.txt",
+   "description": "one pale sky snowflake with six simple rounded arms",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/chill.png",
+   "svg": "props/chill.svg",
+   "bbox_in_source": [
+    79,
+    715,
+    305,
+    940
+   ],
+   "parts": [
+    {
+     "fill": "#DCF2EC",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#DCF2EC",
+     "share": 0.86
+    },
+    {
+     "fill": "#DDF0DE",
+     "share": 0.133
+    },
+    {
+     "fill": "#FDF8EE",
+     "share": 0.004
+    },
+    {
+     "fill": "#E3E8F8",
+     "share": 0.002
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.001
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     226,
+     225
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#DCF2EC"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 5923
+   },
+   "defects": "cast reads slightly boot-like; chill/tear/bubbles pale on cream (fine on mint/fur)"
+  },
+  {
+   "id": "tear",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-tools3",
+   "seed": 20261503,
+   "prompt_file": "pages/pv-tools3.prompt.txt",
+   "description": "one large pale sky teardrop water drop with a cream shine dot",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/tear.png",
+   "svg": "props/tear.svg",
+   "bbox_in_source": [
+    732,
+    405,
+    908,
+    644
+   ],
+   "parts": [
+    {
+     "fill": "#DCF2EC",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#DCF2EC",
+     "share": 0.795
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.113
+    },
+    {
+     "fill": "#B4C3CD",
+     "share": 0.064
+    },
+    {
+     "fill": "#DDF0DE",
+     "share": 0.024
+    },
+    {
+     "fill": "#FDF8EE",
+     "share": 0.003
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     176,
+     239
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#DCF2EC"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 825
+   },
+   "defects": "cast reads slightly boot-like; chill/tear/bubbles pale on cream (fine on mint/fur)"
+  },
+  {
+   "id": "medal",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-tools3",
+   "seed": 20261503,
+   "prompt_file": "pages/pv-tools3.prompt.txt",
+   "description": "one buttercup gold round medal with a terracotta heart in the center hanging from a sky and cream ribbon",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/medal.png",
+   "svg": "props/medal.svg",
+   "bbox_in_source": [
+    107,
+    396,
+    277,
+    649
+   ],
+   "parts": [
+    {
+     "fill": "#F4CF65",
+     "paths": 1
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#D97169",
+     "paths": 1
+    },
+    {
+     "fill": "#81C8FA",
+     "paths": 1
+    },
+    {
+     "fill": "#E6D7BC",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F3C242",
+     "share": 0.307
+    },
+    {
+     "fill": "#F4CF65",
+     "share": 0.248
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.123
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.1
+    },
+    {
+     "fill": "#81C8FA",
+     "share": 0.1
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     170,
+     253
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#81C8FA",
+     "#D97169",
+     "#E6D7BC",
+     "#F4CF65",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 4337
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "seat",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-tools3",
+   "seed": 20261503,
+   "prompt_file": "pages/pv-tools3.prompt.txt",
+   "description": "one round plump mint green cushion pet chair seen from front, wide oval seat cushion with a low curved backrest and short honey-oak legs",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/seat.png",
+   "svg": "props/seat.svg",
+   "bbox_in_source": [
+    690,
+    99,
+    949,
+    322
+   ],
+   "parts": [
+    {
+     "fill": "#9FDED0",
+     "paths": 1
+    },
+    {
+     "fill": "#72B6A6",
+     "paths": 1
+    },
+    {
+     "fill": "#F0A07E",
+     "paths": 1
+    },
+    {
+     "fill": "#C8A952",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#9FDED0",
+     "share": 0.45
+    },
+    {
+     "fill": "#72B6A6",
+     "share": 0.435
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.03
+    },
+    {
+     "fill": "#9CCE9F",
+     "share": 0.02
+    },
+    {
+     "fill": "#F2A45A",
+     "share": 0.018
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     259,
+     223
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#72B6A6",
+     "#9FDED0",
+     "#C8A952",
+     "#F0A07E"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 4344
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bow0",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props2",
+   "seed": 20261505,
+   "prompt_file": "pages/pv-props2.prompt.txt",
+   "description": "one terracotta rose ribbon bow with two loops, center knot and tails",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/bow0.png",
+   "svg": "props/bow0.svg",
+   "bbox_in_source": [
+    716,
+    104,
+    932,
+    302
+   ],
+   "parts": [
+    {
+     "fill": "#E2857E",
+     "paths": 1
+    },
+    {
+     "fill": "#C2655E",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#D97169",
+     "share": 0.66
+    },
+    {
+     "fill": "#C2655E",
+     "share": 0.154
+    },
+    {
+     "fill": "#E2857E",
+     "share": 0.122
+    },
+    {
+     "fill": "#F9DCD9",
+     "share": 0.009
+    },
+    {
+     "fill": "#B96D67",
+     "share": 0.008
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     216,
+     198
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#C2655E",
+     "#E2857E"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2928
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bow1",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "tint variant of base prop (hue remap PNG + SVG fill remap)",
+   "page": null,
+   "seed": null,
+   "prompt_file": null,
+   "description": "tint variant bow1",
+   "settings": null,
+   "png": "props/bow1.png",
+   "svg": "props/bow1.svg",
+   "bbox_in_source": null,
+   "parts": null,
+   "dominant": null,
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     216,
+     198
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#6A9DC2",
+     "#8ABDE2"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2928
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bow2",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "tint variant of base prop (hue remap PNG + SVG fill remap)",
+   "page": null,
+   "seed": null,
+   "prompt_file": null,
+   "description": "tint variant bow2",
+   "settings": null,
+   "png": "props/bow2.png",
+   "svg": "props/bow2.svg",
+   "bbox_in_source": null,
+   "parts": null,
+   "dominant": null,
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     216,
+     198
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#C2A657",
+     "#E2C677"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2928
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bow3",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "tint variant of base prop (hue remap PNG + SVG fill remap)",
+   "page": null,
+   "seed": null,
+   "prompt_file": null,
+   "description": "tint variant bow3",
+   "settings": null,
+   "png": "props/bow3.png",
+   "svg": "props/bow3.svg",
+   "bbox_in_source": null,
+   "parts": null,
+   "dominant": null,
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     216,
+     198
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#96C298",
+     "#B6E2B8"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2928
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bow4",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "tint variant of base prop (hue remap PNG + SVG fill remap)",
+   "page": null,
+   "seed": null,
+   "prompt_file": null,
+   "description": "tint variant bow4",
+   "settings": null,
+   "png": "props/bow4.png",
+   "svg": "props/bow4.svg",
+   "bbox_in_source": null,
+   "parts": null,
+   "dominant": null,
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     216,
+     198
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#8492C2",
+     "#A4B2E2"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2928
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bow5",
+   "category": "prop/ailment-overlay (petvet.json props)",
+   "status": "accepted",
+   "route": "tint variant of base prop (hue remap PNG + SVG fill remap)",
+   "page": null,
+   "seed": null,
+   "prompt_file": null,
+   "description": "tint variant bow5",
+   "settings": null,
+   "png": "props/bow5.png",
+   "svg": "props/bow5.svg",
+   "bbox_in_source": null,
+   "parts": null,
+   "dominant": null,
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "center (overlay decal at VetAnchors point, units ~120; seat units 320 frame 280x280)",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     216,
+     198
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#C27B91",
+     "#E29BB1"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2928
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "exam_table",
+   "category": "room prop (extra, lobby/exam)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props2",
+   "seed": 20261505,
+   "prompt_file": "pages/pv-props2.prompt.txt",
+   "description": "one veterinary exam table front view, cream padded top ledge on a mint cabinet base with two drawers and round knobs, no face",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/exam_table.png",
+   "svg": "props/exam_table.svg",
+   "bbox_in_source": [
+    62,
+    430,
+    337,
+    589
+   ],
+   "parts": [
+    {
+     "fill": "#D1D1D1",
+     "paths": 2
+    },
+    {
+     "fill": "#E6D7BC",
+     "paths": 1
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#9FDED0",
+     "share": 0.348
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.186
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.148
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.143
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.138
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "bottom-center",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     275,
+     159
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#8EC7BA",
+     "#D1D1D1",
+     "#E6D7BC",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 8129
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "clinic_sign",
+   "category": "room prop (extra, lobby/exam)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props2",
+   "seed": 20261505,
+   "prompt_file": "pages/pv-props2.prompt.txt",
+   "description": "one round cream clinic sign plaque with a terracotta heart and a cream medical cross inside the heart, no text",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/clinic_sign.png",
+   "svg": "props/clinic_sign.svg",
+   "bbox_in_source": [
+    405,
+    395,
+    620,
+    610
+   ],
+   "parts": [
+    {
+     "fill": "#F4EBD9",
+     "paths": 2
+    },
+    {
+     "fill": "#E2857E",
+     "paths": 1
+    },
+    {
+     "fill": "#E6D7BC",
+     "paths": 1
+    },
+    {
+     "fill": "#B96D67",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F4EBD9",
+     "share": 0.569
+    },
+    {
+     "fill": "#E2857E",
+     "share": 0.226
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.069
+    },
+    {
+     "fill": "#D97169",
+     "share": 0.054
+    },
+    {
+     "fill": "#FCE8D2",
+     "share": 0.045
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "bottom-center",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     215,
+     215
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#B96D67",
+     "#E2857E",
+     "#E6D7BC",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 3309
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "shelf_jars",
+   "category": "room prop (extra, lobby/exam)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props2",
+   "seed": 20261505,
+   "prompt_file": "pages/pv-props2.prompt.txt",
+   "description": "one honey-oak wall shelf with three blank medicine jars in sky mint and terracotta with cream lids, no text",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/shelf_jars.png",
+   "svg": "props/shelf_jars.svg",
+   "bbox_in_source": [
+    680,
+    431,
+    968,
+    580
+   ],
+   "parts": [
+    {
+     "fill": "#F2A45A",
+     "paths": 2
+    },
+    {
+     "fill": "#9FDED0",
+     "paths": 2
+    },
+    {
+     "fill": "#9FB0EF",
+     "paths": 1
+    },
+    {
+     "fill": "#E2857E",
+     "paths": 2
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 3
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 1
+    },
+    {
+     "fill": "#8E9ED6",
+     "paths": 1
+    },
+    {
+     "fill": "#F3B397",
+     "paths": 2
+    },
+    {
+     "fill": "#E6D7BC",
+     "paths": 4
+    },
+    {
+     "fill": "#C68649",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F2A45A",
+     "share": 0.248
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.247
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.074
+    },
+    {
+     "fill": "#9FB0EF",
+     "share": 0.074
+    },
+    {
+     "fill": "#E2857E",
+     "share": 0.048
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "bottom-center",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     288,
+     149
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#8E9ED6",
+     "#8EC7BA",
+     "#9FB0EF",
+     "#9FDED0",
+     "#C68649",
+     "#E2857E",
+     "#E6D7BC",
+     "#F2A45A",
+     "#F3B397",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 15225
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "plant",
+   "category": "room prop (extra, lobby/exam)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props2",
+   "seed": 20261505,
+   "prompt_file": "pages/pv-props2.prompt.txt",
+   "description": "one potted plant, terracotta pot with sage green rounded leaves",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/plant.png",
+   "svg": "props/plant.svg",
+   "bbox_in_source": [
+    97,
+    686,
+    301,
+    927
+   ],
+   "parts": [
+    {
+     "fill": "#8CB88E",
+     "paths": 1
+    },
+    {
+     "fill": "#F2A45A",
+     "paths": 1
+    },
+    {
+     "fill": "#B5C4B6",
+     "paths": 1
+    },
+    {
+     "fill": "#66A395",
+     "paths": 2
+    },
+    {
+     "fill": "#C68649",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F2A45A",
+     "share": 0.369
+    },
+    {
+     "fill": "#9CCE9F",
+     "share": 0.146
+    },
+    {
+     "fill": "#8CB88E",
+     "share": 0.144
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.07
+    },
+    {
+     "fill": "#729674",
+     "share": 0.061
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "bottom-center",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     204,
+     241
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#66A395",
+     "#8CB88E",
+     "#B5C4B6",
+     "#C68649",
+     "#F2A45A"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 5291
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "poster_paw",
+   "category": "room prop (extra, lobby/exam)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props2",
+   "seed": 20261505,
+   "prompt_file": "pages/pv-props2.prompt.txt",
+   "description": "one cream wall poster rectangle with a large mint paw print shape in the center, no text",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/poster_paw.png",
+   "svg": "props/poster_paw.svg",
+   "bbox_in_source": [
+    404,
+    684,
+    621,
+    926
+   ],
+   "parts": [
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#9FDED0",
+     "paths": 2
+    },
+    {
+     "fill": "#E6D7BC",
+     "paths": 1
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#F4EBD9",
+     "share": 0.572
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.306
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.059
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.031
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.008
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "bottom-center",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     217,
+     242
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#8EC7BA",
+     "#9FDED0",
+     "#E6D7BC",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 4537
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "scale_platform",
+   "category": "room prop (extra, lobby/exam)",
+   "status": "accepted",
+   "route": "local-sprite-page Ideogram 4.6 Dev Q6_K template v2 faceless",
+   "page": "pv-props2",
+   "seed": 20261505,
+   "prompt_file": "pages/pv-props2.prompt.txt",
+   "description": "one flat round mint weighing scale platform disc with a small cream dial dome at the back edge, plain dots, no numbers",
+   "settings": "1024x1024, 12 steps, mu1.25 std2.25 alpha0.25, euler",
+   "png": "props/scale_platform.png",
+   "svg": "props/scale_platform.svg",
+   "bbox_in_source": [
+    709,
+    730,
+    940,
+    892
+   ],
+   "parts": [
+    {
+     "fill": "#9FDED0",
+     "paths": 2
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 3
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 2
+    },
+    {
+     "fill": "#E6D7BC",
+     "paths": 1
+    }
+   ],
+   "dominant": [
+    {
+     "fill": "#9FDED0",
+     "share": 0.473
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.231
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.101
+    },
+    {
+     "fill": "#72B6A6",
+     "share": 0.057
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.053
+    }
+   ],
+   "paint_order": "vtracer layer order grouped by fill; overlays paint above patient body, below tools",
+   "anchor": "bottom-center",
+   "tint_role": "base shape tintable (bug/leaf/bow variants delivered pre-tinted)",
+   "qa": {
+    "size": [
+     231,
+     162
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#8EC7BA",
+     "#9FDED0",
+     "#E6D7BC",
+     "#F4EBD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 4625
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "firstHeal",
+   "category": "finds sticker (PetVetFind)",
+   "status": "accepted",
+   "route": "code-shape composition (wash badge + traced icon paths embedded)",
+   "png": "finds/firstHeal.png",
+   "svg": "finds/firstHeal.svg",
+   "anchor": "center",
+   "paint_order": "badge wash, ring, icon",
+   "tint_role": "wash tintable per find",
+   "qa": {
+    "size": [
+     400,
+     400
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#E2857E",
+     "#F9DCD9",
+     "#FDF8EE"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 540
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "sparkleBath",
+   "category": "finds sticker (PetVetFind)",
+   "status": "accepted",
+   "route": "code-shape composition (wash badge + traced icon paths embedded)",
+   "png": "finds/sparkleBath.png",
+   "svg": "finds/sparkleBath.svg",
+   "anchor": "center",
+   "paint_order": "badge wash, ring, icon",
+   "tint_role": "wash tintable per find",
+   "qa": {
+    "size": [
+     400,
+     400
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#DCEEFB",
+     "#DCF2EC"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2065
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "gentleDoctor",
+   "category": "finds sticker (PetVetFind)",
+   "status": "accepted",
+   "route": "code-shape composition (wash badge + traced icon paths embedded)",
+   "png": "finds/gentleDoctor.png",
+   "svg": "finds/gentleDoctor.svg",
+   "anchor": "center",
+   "paint_order": "badge wash, ring, icon",
+   "tint_role": "wash tintable per find",
+   "qa": {
+    "size": [
+     400,
+     400
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#3E5077",
+     "#788195",
+     "#AAAFBB",
+     "#BEC8D2",
+     "#C27470",
+     "#DCF2EC",
+     "#E18579"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 14226
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "sweetTooth",
+   "category": "finds sticker (PetVetFind)",
+   "status": "accepted",
+   "route": "code-shape composition (wash badge + traced icon paths embedded)",
+   "png": "finds/sweetTooth.png",
+   "svg": "finds/sweetTooth.svg",
+   "anchor": "center",
+   "paint_order": "badge wash, ring, icon",
+   "tint_role": "wash tintable per find",
+   "qa": {
+    "size": [
+     400,
+     400
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#BD885B",
+     "#F2A45A",
+     "#FCE8D2"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 1450
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "tummyHero",
+   "category": "finds sticker (PetVetFind)",
+   "status": "accepted",
+   "route": "code-shape composition (wash badge + traced icon paths embedded)",
+   "png": "finds/tummyHero.png",
+   "svg": "finds/tummyHero.svg",
+   "anchor": "center",
+   "paint_order": "badge wash, ring, icon",
+   "tint_role": "wash tintable per find",
+   "qa": {
+    "size": [
+     400,
+     400
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#8E9ED6",
+     "#9FB0EF",
+     "#E3E8F8"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2994
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "bowStylist",
+   "category": "finds sticker (PetVetFind)",
+   "status": "accepted",
+   "route": "code-shape composition (wash badge + traced icon paths embedded)",
+   "png": "finds/bowStylist.png",
+   "svg": "finds/bowStylist.svg",
+   "anchor": "center",
+   "paint_order": "badge wash, ring, icon",
+   "tint_role": "wash tintable per find",
+   "qa": {
+    "size": [
+     400,
+     400
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#AD6A7F",
+     "#D4829C",
+     "#F6DEE6"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 2606
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "clinicStar",
+   "category": "finds sticker (PetVetFind)",
+   "status": "accepted",
+   "route": "code-shape composition (wash badge + traced icon paths embedded)",
+   "png": "finds/clinicStar.png",
+   "svg": "finds/clinicStar.svg",
+   "anchor": "center",
+   "paint_order": "badge wash, ring, icon",
+   "tint_role": "wash tintable per find",
+   "qa": {
+    "size": [
+     400,
+     400
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#81C8FA",
+     "#D97169",
+     "#E6D7BC",
+     "#F4CF65",
+     "#F4EBD9",
+     "#FDF2CC"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 4477
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "superVet",
+   "category": "finds sticker (PetVetFind)",
+   "status": "accepted",
+   "route": "code-shape composition (wash badge + traced icon paths embedded)",
+   "png": "finds/superVet.png",
+   "svg": "finds/superVet.svg",
+   "anchor": "center",
+   "paint_order": "badge wash, ring, icon",
+   "tint_role": "wash tintable per find",
+   "qa": {
+    "size": [
+     400,
+     400
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#B96D67",
+     "#E2857E",
+     "#E6D7BC",
+     "#F4EBD9",
+     "#F9DCD9"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 3446
+   },
+   "defects": "none noted"
+  },
+  {
+   "id": "cheeks",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/cheeks.png",
+   "svg": "code/cheeks.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     300,
+     80
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#E2857E"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 241
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "eyes_blink",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/eyes_blink.png",
+   "svg": "code/eyes_blink.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     248,
+     120
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [],
+    "svg_parse": "ok",
+    "svg_bytes": 346
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "eyes_happy",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/eyes_happy.png",
+   "svg": "code/eyes_happy.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     248,
+     120
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [],
+    "svg_parse": "ok",
+    "svg_bytes": 346
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "eyes_open",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/eyes_open.png",
+   "svg": "code/eyes_open.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     248,
+     120
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#FDF8EE"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 298
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "eyes_sad",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/eyes_sad.png",
+   "svg": "code/eyes_sad.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     248,
+     120
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#FDF8EE"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 487
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "eyes_sparkle",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/eyes_sparkle.png",
+   "svg": "code/eyes_sparkle.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     248,
+     120
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#FDF8EE"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 384
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "eyes_tired",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/eyes_tired.png",
+   "svg": "code/eyes_tired.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     248,
+     120
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#FDF8EE"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 464
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "eyes_wince",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/eyes_wince.png",
+   "svg": "code/eyes_wince.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     248,
+     120
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [],
+    "svg_parse": "ok",
+    "svg_bytes": 346
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "heart",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/heart.png",
+   "svg": "code/heart.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     200,
+     200
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#D4829C"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 209
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "heart_cross",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/heart_cross.png",
+   "svg": "code/heart_cross.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     200,
+     200
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#E2857E",
+     "#FDF8EE"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 299
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "mouth_frown",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/mouth_frown.png",
+   "svg": "code/mouth_frown.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     160,
+     100
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [],
+    "svg_parse": "ok",
+    "svg_bytes": 212
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "mouth_grin",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/mouth_grin.png",
+   "svg": "code/mouth_grin.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     160,
+     100
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#E2857E"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 203
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "mouth_o",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/mouth_o.png",
+   "svg": "code/mouth_o.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     160,
+     100
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 145
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "mouth_ouch",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/mouth_ouch.png",
+   "svg": "code/mouth_ouch.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     160,
+     100
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 146
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "mouth_smile",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/mouth_smile.png",
+   "svg": "code/mouth_smile.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     160,
+     100
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [],
+    "svg_parse": "ok",
+    "svg_bytes": 212
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "mouth_wavy",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/mouth_wavy.png",
+   "svg": "code/mouth_wavy.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     160,
+     100
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [],
+    "svg_parse": "ok",
+    "svg_bytes": 199
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "mouth_wide",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/mouth_wide.png",
+   "svg": "code/mouth_wide.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     160,
+     100
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 146
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "mouth_yum",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/mouth_yum.png",
+   "svg": "code/mouth_yum.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     160,
+     100
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#2E4057",
+     "#E2857E"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 202
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  },
+  {
+   "id": "sparkle",
+   "category": "expression/code shape",
+   "status": "accepted",
+   "route": "authored code shape (navy #2E4057, single catch-dot, no lashes/sclera)",
+   "png": "code/sparkle.png",
+   "svg": "code/sparkle.svg",
+   "anchor": "center; eyes pair centers x62/186 in 248x120, scale to repo eye spacing 124 in 600 canvas",
+   "paint_order": "above patient body, replaces baked eyes/mouth at wiring",
+   "tint_role": "fixed navy/cream",
+   "qa": {
+    "size": [
+     200,
+     200
+    ],
+    "near_black_frac": 0.0,
+    "transparent_corners": true,
+    "fills": [
+     "#F4CF65"
+    ],
+    "svg_parse": "ok",
+    "svg_bytes": 182
+   },
+   "defects": "eyes_sad brows read stern; mouth_ouch=wide grin variant"
+  }
+ ],
+ "sheets": [
+  "finds-code-cream.png",
+  "finds-code-mint.png",
+  "patients-cream.png",
+  "patients-mint.png",
+  "placement-exam.png",
+  "placement-lobby.png",
+  "props-cream.png",
+  "props-mint.png",
+  "tools-cream.png",
+  "tools-mint.png"
+ ]
+}

@@ -1,0 +1,3332 @@
+[
+ {
+  "id": "sponge",
+  "bbox": [
+   68,
+   116,
+   314,
+   297
+  ],
+  "size": [
+   246,
+   181
+  ],
+  "png": "tools/sponge.png",
+  "svg": "tools/sponge.svg",
+  "svg_bytes": 2215,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#F4CF65",
+    "paths": 1
+   },
+   {
+    "fill": "#FCE8D2",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4CF65",
+   "#FCE8D2"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4CF65",
+    "share": 0.477
+   },
+   {
+    "fill": "#F3C242",
+    "share": 0.42
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.032
+   },
+   {
+    "fill": "#FCE8D2",
+    "share": 0.021
+   },
+   {
+    "fill": "#FFE771",
+    "share": 0.019
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.382,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools1",
+  "seed": 20261501,
+  "category": "tool",
+  "cell": [
+   0,
+   0
+  ],
+  "description": "one rounded rectangular buttercup yellow bath sponge with small cream bubble dots on top",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "shower",
+  "bbox": [
+   385,
+   97,
+   617,
+   318
+  ],
+  "size": [
+   232,
+   221
+  ],
+  "png": "tools/shower.png",
+  "svg": "tools/shower.svg",
+  "svg_bytes": 2737,
+  "paths": 5,
+  "parts": [
+   {
+    "fill": "#81C8FA",
+    "paths": 1
+   },
+   {
+    "fill": "#DCF2EC",
+    "paths": 2
+   },
+   {
+    "fill": "#74B3E0",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#81C8FA",
+   "#DCF2EC",
+   "#74B3E0"
+  ],
+  "dominant": [
+   {
+    "fill": "#81C8FA",
+    "share": 0.747
+   },
+   {
+    "fill": "#74B3E0",
+    "share": 0.074
+   },
+   {
+    "fill": "#DCEEFB",
+    "share": 0.064
+   },
+   {
+    "fill": "#DCF2EC",
+    "share": 0.061
+   },
+   {
+    "fill": "#9FDED0",
+    "share": 0.038
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.604,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools1",
+  "seed": 20261501,
+  "category": "tool",
+  "cell": [
+   0,
+   1
+  ],
+  "description": "one sky blue shower head on a curved hose with three pale sky water droplet shapes below it",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "towel",
+  "bbox": [
+   692,
+   98,
+   953,
+   316
+  ],
+  "size": [
+   261,
+   218
+  ],
+  "png": "tools/towel.png",
+  "svg": "tools/towel.svg",
+  "svg_bytes": 5795,
+  "paths": 7,
+  "parts": [
+   {
+    "fill": "#8EC7BA",
+    "paths": 3
+   },
+   {
+    "fill": "#72B6A6",
+    "paths": 2
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#8EC7BA",
+   "#72B6A6",
+   "#F4EBD9"
+  ],
+  "dominant": [
+   {
+    "fill": "#8EC7BA",
+    "share": 0.519
+   },
+   {
+    "fill": "#9FDED0",
+    "share": 0.226
+   },
+   {
+    "fill": "#72B6A6",
+    "share": 0.089
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.06
+   },
+   {
+    "fill": "#B4C6C1",
+    "share": 0.046
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.468,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools1",
+  "seed": 20261501,
+  "category": "tool",
+  "cell": [
+   0,
+   2
+  ],
+  "description": "one neatly folded mint green towel stack, two folded layers with cream stripe edges",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "tweezers",
+  "bbox": [
+   87,
+   386,
+   300,
+   634
+  ],
+  "size": [
+   213,
+   248
+  ],
+  "png": "tools/tweezers.png",
+  "svg": "tools/tweezers.svg",
+  "svg_bytes": 3148,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#D1D1D1",
+    "paths": 1
+   },
+   {
+    "fill": "#CFCBC3",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#D1D1D1",
+   "#CFCBC3"
+  ],
+  "dominant": [
+   {
+    "fill": "#D1D1D1",
+    "share": 0.51
+   },
+   {
+    "fill": "#CFCBC3",
+    "share": 0.395
+   },
+   {
+    "fill": "#BABECB",
+    "share": 0.031
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.028
+   },
+   {
+    "fill": "#DDF0DE",
+    "share": 0.026
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.794,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools1",
+  "seed": 20261501,
+  "category": "tool",
+  "cell": [
+   1,
+   0
+  ],
+  "description": "one pair of pale sky-grey metal tweezers, two long tapered arms joined at the top, diagonal",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "swab",
+  "bbox": [
+   397,
+   399,
+   617,
+   623
+  ],
+  "size": [
+   220,
+   224
+  ],
+  "png": "tools/swab.png",
+  "svg": "tools/swab.svg",
+  "svg_bytes": 1951,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#C7927B",
+    "paths": 2
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#C7927B",
+   "#F4EBD9"
+  ],
+  "dominant": [
+   {
+    "fill": "#BC9164",
+    "share": 0.536
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.375
+   },
+   {
+    "fill": "#D8C5A3",
+    "share": 0.021
+   },
+   {
+    "fill": "#C9A47A",
+    "share": 0.02
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.019
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.882,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools1",
+  "seed": 20261501,
+  "category": "tool",
+  "cell": [
+   1,
+   1
+  ],
+  "description": "one cotton swab stick diagonal, honey-oak stick with a fluffy cream cotton ball tip",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "bandage",
+  "bbox": [
+   709,
+   397,
+   937,
+   624
+  ],
+  "size": [
+   228,
+   227
+  ],
+  "png": "tools/bandage.png",
+  "svg": "tools/bandage.svg",
+  "svg_bytes": 1760,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#D97169",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4EBD9",
+   "#D97169"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.696
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.233
+   },
+   {
+    "fill": "#D8C5A3",
+    "share": 0.035
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.021
+   },
+   {
+    "fill": "#FCE8D2",
+    "share": 0.006
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.628,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools1",
+  "seed": 20261501,
+  "category": "tool",
+  "cell": [
+   1,
+   2
+  ],
+  "description": "one adhesive bandage strip diagonal, oat cream strip with a terracotta rose center pad and cream dots",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "thermometer",
+  "bbox": [
+   136,
+   702,
+   247,
+   939
+  ],
+  "size": [
+   111,
+   237
+  ],
+  "png": "tools/thermometer.png",
+  "svg": "tools/thermometer.svg",
+  "svg_bytes": 1697,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#D97169",
+    "paths": 1
+   },
+   {
+    "fill": "#C7927B",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4EBD9",
+   "#D97169",
+   "#C7927B"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.65
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.192
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.072
+   },
+   {
+    "fill": "#D8C5A3",
+    "share": 0.022
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.021
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.529,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools1",
+  "seed": 20261501,
+  "category": "tool",
+  "cell": [
+   2,
+   0
+  ],
+  "description": "one rounded thermometer, cream white body, terracotta red bulb and column, plain tick dots, no numbers",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "syrup",
+  "bbox": [
+   393,
+   716,
+   617,
+   924
+  ],
+  "size": [
+   224,
+   208
+  ],
+  "png": "tools/syrup.png",
+  "svg": "tools/syrup.svg",
+  "svg_bytes": 4912,
+  "paths": 4,
+  "parts": [
+   {
+    "fill": "#D97169",
+    "paths": 1
+   },
+   {
+    "fill": "#F1DCB6",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#D8C5A3",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#D97169",
+   "#F1DCB6",
+   "#F4EBD9",
+   "#D8C5A3"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.332
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.32
+   },
+   {
+    "fill": "#D8C5A3",
+    "share": 0.172
+   },
+   {
+    "fill": "#F1DCB6",
+    "share": 0.128
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.022
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.58,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools1",
+  "seed": 20261501,
+  "category": "tool",
+  "cell": [
+   2,
+   1
+  ],
+  "description": "one small medicine syrup bottle, terracotta rose liquid, cream cap, blank oat label, no text, a small spoon beside it",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "tissue",
+  "bbox": [
+   714,
+   702,
+   934,
+   926
+  ],
+  "size": [
+   220,
+   224
+  ],
+  "png": "tools/tissue.png",
+  "svg": "tools/tissue.svg",
+  "svg_bytes": 5397,
+  "paths": 7,
+  "parts": [
+   {
+    "fill": "#9FDED0",
+    "paths": 3
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#D97169",
+    "paths": 1
+   },
+   {
+    "fill": "#72B6A6",
+    "paths": 1
+   },
+   {
+    "fill": "#D8C5A3",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9FDED0",
+   "#F4EBD9",
+   "#D97169",
+   "#72B6A6",
+   "#D8C5A3"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.28
+   },
+   {
+    "fill": "#8EC7BA",
+    "share": 0.267
+   },
+   {
+    "fill": "#9FDED0",
+    "share": 0.201
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.166
+   },
+   {
+    "fill": "#D8C5A3",
+    "share": 0.017
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.367,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools1",
+  "seed": 20261501,
+  "category": "tool",
+  "cell": [
+   2,
+   2
+  ],
+  "description": "one cream tissue pulled up from a mint tissue box with a terracotta stripe, blank, no text",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "toothbrush",
+  "bbox": [
+   111,
+   114,
+   292,
+   287
+  ],
+  "size": [
+   181,
+   173
+  ],
+  "png": "tools/toothbrush.png",
+  "svg": "tools/toothbrush.svg",
+  "svg_bytes": 5468,
+  "paths": 7,
+  "parts": [
+   {
+    "fill": "#9FB0EF",
+    "paths": 2
+   },
+   {
+    "fill": "#8EC7BA",
+    "paths": 2
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 2
+   },
+   {
+    "fill": "#74B3E0",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9FB0EF",
+   "#8EC7BA",
+   "#F4EBD9",
+   "#74B3E0"
+  ],
+  "dominant": [
+   {
+    "fill": "#8EC7BA",
+    "share": 0.2
+   },
+   {
+    "fill": "#9FB0EF",
+    "share": 0.157
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.148
+   },
+   {
+    "fill": "#74B3E0",
+    "share": 0.138
+   },
+   {
+    "fill": "#9FDED0",
+    "share": 0.091
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.776,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools2",
+  "seed": 20261502,
+  "category": "tool",
+  "cell": [
+   0,
+   0
+  ],
+  "description": "one sky blue toothbrush diagonal with cream bristles and a small mint toothpaste blob",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "icepack",
+  "bbox": [
+   426,
+   115,
+   598,
+   287
+  ],
+  "size": [
+   172,
+   172
+  ],
+  "png": "tools/icepack.png",
+  "svg": "tools/icepack.svg",
+  "svg_bytes": 2479,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#81C8FA",
+    "paths": 1
+   },
+   {
+    "fill": "#74B3E0",
+    "paths": 1
+   },
+   {
+    "fill": "#FDF8EE",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#81C8FA",
+   "#74B3E0",
+   "#FDF8EE"
+  ],
+  "dominant": [
+   {
+    "fill": "#81C8FA",
+    "share": 0.642
+   },
+   {
+    "fill": "#74B3E0",
+    "share": 0.205
+   },
+   {
+    "fill": "#FDF8EE",
+    "share": 0.092
+   },
+   {
+    "fill": "#DCF2EC",
+    "share": 0.02
+   },
+   {
+    "fill": "#9FDED0",
+    "share": 0.019
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.371,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools2",
+  "seed": 20261502,
+  "category": "tool",
+  "cell": [
+   0,
+   1
+  ],
+  "description": "one rounded square sky blue ice pack with a cream snowflake shape in the center",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "comb",
+  "bbox": [
+   731,
+   151,
+   921,
+   243
+  ],
+  "size": [
+   190,
+   92
+  ],
+  "png": "tools/comb.png",
+  "svg": "tools/comb.svg",
+  "svg_bytes": 2937,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#D97169",
+    "paths": 1
+   },
+   {
+    "fill": "#E2857E",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#D97169",
+   "#E2857E"
+  ],
+  "dominant": [
+   {
+    "fill": "#E2857E",
+    "share": 0.426
+   },
+   {
+    "fill": "#C2655E",
+    "share": 0.305
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.108
+   },
+   {
+    "fill": "#B96D67",
+    "share": 0.048
+   },
+   {
+    "fill": "#F9DCD9",
+    "share": 0.017
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.544,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools2",
+  "seed": 20261502,
+  "category": "tool",
+  "cell": [
+   0,
+   2
+  ],
+  "description": "one terracotta rose pet comb, a spine bar with many short rounded teeth below",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "cream",
+  "bbox": [
+   423,
+   346,
+   600,
+   475
+  ],
+  "size": [
+   177,
+   129
+  ],
+  "png": "tools/cream.png",
+  "svg": "tools/cream.svg",
+  "svg_bytes": 5037,
+  "paths": 11,
+  "parts": [
+   {
+    "fill": "#8EC7BA",
+    "paths": 4
+   },
+   {
+    "fill": "#DDF0DE",
+    "paths": 3
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#72B6A6",
+    "paths": 3
+   }
+  ],
+  "fills_snapped": [
+   "#8EC7BA",
+   "#DDF0DE",
+   "#F4EBD9",
+   "#72B6A6"
+  ],
+  "dominant": [
+   {
+    "fill": "#8EC7BA",
+    "share": 0.421
+   },
+   {
+    "fill": "#72B6A6",
+    "share": 0.175
+   },
+   {
+    "fill": "#DDF0DE",
+    "share": 0.173
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.112
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.031
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.639,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools2",
+  "seed": 20261502,
+  "category": "tool",
+  "cell": [
+   1,
+   0
+  ],
+  "description": "one small open ointment cream jar, mint jar with a swirled cream white dollop and its lid beside it, blank, no text",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "stethoscope",
+  "bbox": [
+   104,
+   540,
+   575,
+   719
+  ],
+  "size": [
+   471,
+   179
+  ],
+  "png": "tools/stethoscope.png",
+  "svg": "tools/stethoscope.svg",
+  "svg_bytes": 4011,
+  "paths": 6,
+  "parts": [
+   {
+    "fill": "#E2857E",
+    "paths": 1
+   },
+   {
+    "fill": "#334761",
+    "paths": 3
+   },
+   {
+    "fill": "#B96D67",
+    "paths": 1
+   },
+   {
+    "fill": "#BABECB",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#E2857E",
+   "#334761",
+   "#B96D67",
+   "#BABECB"
+  ],
+  "dominant": [
+   {
+    "fill": "#334761",
+    "share": 0.338
+   },
+   {
+    "fill": "#E2857E",
+    "share": 0.275
+   },
+   {
+    "fill": "#B96D67",
+    "share": 0.112
+   },
+   {
+    "fill": "#C2655E",
+    "share": 0.068
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.064
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.839,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools2",
+  "seed": 20261502,
+  "category": "tool",
+  "cell": [
+   1,
+   1
+  ],
+  "description": "one stethoscope, navy curved tube forming a U, sky earpieces at top, round terracotta chest disc at bottom",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "wrap",
+  "bbox": [
+   751,
+   554,
+   927,
+   704
+  ],
+  "size": [
+   176,
+   150
+  ],
+  "png": "tools/wrap.png",
+  "svg": "tools/wrap.svg",
+  "svg_bytes": 2752,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#FCE8D2",
+    "paths": 2
+   },
+   {
+    "fill": "#D8C5A3",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#FCE8D2",
+   "#D8C5A3"
+  ],
+  "dominant": [
+   {
+    "fill": "#FCE8D2",
+    "share": 0.642
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.178
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.086
+   },
+   {
+    "fill": "#D8C5A3",
+    "share": 0.082
+   },
+   {
+    "fill": "#F9DCD9",
+    "share": 0.006
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.615,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools2",
+  "seed": 20261502,
+  "category": "tool",
+  "cell": [
+   1,
+   2
+  ],
+  "description": "one roll of oat cream gauze wrap bandage with a loose unrolled strip curling beside it",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "brush",
+  "bbox": [
+   91,
+   784,
+   310,
+   899
+  ],
+  "size": [
+   219,
+   115
+  ],
+  "png": "tools/brush.png",
+  "svg": "tools/brush.svg",
+  "svg_bytes": 1565,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#F3B397",
+    "paths": 1
+   },
+   {
+    "fill": "#D78F71",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F3B397",
+   "#D78F71"
+  ],
+  "dominant": [
+   {
+    "fill": "#F3B397",
+    "share": 0.414
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.138
+   },
+   {
+    "fill": "#F2A45A",
+    "share": 0.126
+   },
+   {
+    "fill": "#C68649",
+    "share": 0.096
+   },
+   {
+    "fill": "#BD885B",
+    "share": 0.048
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.6,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools2",
+  "seed": 20261502,
+  "category": "tool",
+  "cell": [
+   2,
+   0
+  ],
+  "description": "one honey-oak wooden pet brush oval with cream bristle dots and a handle",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "treat",
+  "bbox": [
+   422,
+   787,
+   601,
+   894
+  ],
+  "size": [
+   179,
+   107
+  ],
+  "png": "tools/treat.png",
+  "svg": "tools/treat.svg",
+  "svg_bytes": 1310,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#F2A45A",
+    "paths": 1
+   },
+   {
+    "fill": "#BD885B",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F2A45A",
+   "#BD885B"
+  ],
+  "dominant": [
+   {
+    "fill": "#F2A45A",
+    "share": 0.593
+   },
+   {
+    "fill": "#C68649",
+    "share": 0.287
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.041
+   },
+   {
+    "fill": "#BD885B",
+    "share": 0.014
+   },
+   {
+    "fill": "#FFC8A9",
+    "share": 0.009
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.535,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools2",
+  "seed": 20261502,
+  "category": "tool",
+  "cell": [
+   2,
+   1
+  ],
+  "description": "one honey-oak dog bone biscuit treat, classic bone shape with a shade plane",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "bow",
+  "bbox": [
+   742,
+   775,
+   910,
+   907
+  ],
+  "size": [
+   168,
+   132
+  ],
+  "png": "tools/bow.png",
+  "svg": "tools/bow.svg",
+  "svg_bytes": 2466,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#D4829C",
+    "paths": 1
+   },
+   {
+    "fill": "#AD6A7F",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#D4829C",
+   "#AD6A7F"
+  ],
+  "dominant": [
+   {
+    "fill": "#D4829C",
+    "share": 0.689
+   },
+   {
+    "fill": "#AD6A7F",
+    "share": 0.133
+   },
+   {
+    "fill": "#C76B88",
+    "share": 0.099
+   },
+   {
+    "fill": "#CCB4B1",
+    "share": 0.019
+   },
+   {
+    "fill": "#F9DCD9",
+    "share": 0.017
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.584,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools2",
+  "seed": 20261502,
+  "category": "tool",
+  "cell": [
+   2,
+   2
+  ],
+  "description": "one dusty berry pink ribbon bow, two loops and a center knot with short tails",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "spray",
+  "bbox": [
+   125,
+   76,
+   305,
+   334
+  ],
+  "size": [
+   180,
+   258
+  ],
+  "png": "tools/spray.png",
+  "svg": "tools/spray.svg",
+  "svg_bytes": 6278,
+  "paths": 9,
+  "parts": [
+   {
+    "fill": "#9FDED0",
+    "paths": 1
+   },
+   {
+    "fill": "#81C8FA",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#74B3E0",
+    "paths": 2
+   },
+   {
+    "fill": "#8EC7BA",
+    "paths": 2
+   },
+   {
+    "fill": "#D1D1D1",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#9FDED0",
+   "#81C8FA",
+   "#F4EBD9",
+   "#74B3E0",
+   "#8EC7BA",
+   "#D1D1D1"
+  ],
+  "dominant": [
+   {
+    "fill": "#9FDED0",
+    "share": 0.45
+   },
+   {
+    "fill": "#81C8FA",
+    "share": 0.18
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.156
+   },
+   {
+    "fill": "#74B3E0",
+    "share": 0.087
+   },
+   {
+    "fill": "#DCF2EC",
+    "share": 0.043
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.571,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools3",
+  "seed": 20261503,
+  "category": "tool",
+  "cell": [
+   0,
+   0
+  ],
+  "description": "one mint spray bottle with a sky trigger nozzle and three small pale droplet shapes, blank label, no text",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "feather",
+  "bbox": [
+   393,
+   86,
+   624,
+   329
+  ],
+  "size": [
+   231,
+   243
+  ],
+  "png": "tools/feather.png",
+  "svg": "tools/feather.svg",
+  "svg_bytes": 3234,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#81C8FA",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#81C8FA",
+   "#F4EBD9"
+  ],
+  "dominant": [
+   {
+    "fill": "#81C8FA",
+    "share": 0.82
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.101
+   },
+   {
+    "fill": "#9FDED0",
+    "share": 0.032
+   },
+   {
+    "fill": "#DCF2EC",
+    "share": 0.021
+   },
+   {
+    "fill": "#DDF0DE",
+    "share": 0.009
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.689,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools3",
+  "seed": 20261503,
+  "category": "tool",
+  "cell": [
+   0,
+   1
+  ],
+  "description": "one soft sky blue feather diagonal with a cream center shaft and simple barbs",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "seat",
+  "bbox": [
+   690,
+   99,
+   949,
+   322
+  ],
+  "size": [
+   259,
+   223
+  ],
+  "png": "props/seat.png",
+  "svg": "props/seat.svg",
+  "svg_bytes": 4344,
+  "paths": 4,
+  "parts": [
+   {
+    "fill": "#9FDED0",
+    "paths": 1
+   },
+   {
+    "fill": "#72B6A6",
+    "paths": 1
+   },
+   {
+    "fill": "#F0A07E",
+    "paths": 1
+   },
+   {
+    "fill": "#C8A952",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9FDED0",
+   "#72B6A6",
+   "#F0A07E",
+   "#C8A952"
+  ],
+  "dominant": [
+   {
+    "fill": "#9FDED0",
+    "share": 0.45
+   },
+   {
+    "fill": "#72B6A6",
+    "share": 0.435
+   },
+   {
+    "fill": "#8EC7BA",
+    "share": 0.03
+   },
+   {
+    "fill": "#9CCE9F",
+    "share": 0.02
+   },
+   {
+    "fill": "#F2A45A",
+    "share": 0.018
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.413,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools3",
+  "seed": 20261503,
+  "category": "prop",
+  "cell": [
+   0,
+   2
+  ],
+  "description": "one round plump mint green cushion pet chair seen from front, wide oval seat cushion with a low curved backrest and short honey-oak legs",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "medal",
+  "bbox": [
+   107,
+   396,
+   277,
+   649
+  ],
+  "size": [
+   170,
+   253
+  ],
+  "png": "props/medal.png",
+  "svg": "props/medal.svg",
+  "svg_bytes": 4337,
+  "paths": 5,
+  "parts": [
+   {
+    "fill": "#F4CF65",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#D97169",
+    "paths": 1
+   },
+   {
+    "fill": "#81C8FA",
+    "paths": 1
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4CF65",
+   "#F4EBD9",
+   "#D97169",
+   "#81C8FA",
+   "#E6D7BC"
+  ],
+  "dominant": [
+   {
+    "fill": "#F3C242",
+    "share": 0.307
+   },
+   {
+    "fill": "#F4CF65",
+    "share": 0.248
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.123
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.1
+   },
+   {
+    "fill": "#81C8FA",
+    "share": 0.1
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.5,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools3",
+  "seed": 20261503,
+  "category": "prop",
+  "cell": [
+   1,
+   0
+  ],
+  "description": "one buttercup gold round medal with a terracotta heart in the center hanging from a sky and cream ribbon",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "bubbles",
+  "bbox": [
+   390,
+   405,
+   625,
+   643
+  ],
+  "size": [
+   235,
+   238
+  ],
+  "png": "props/bubbles.png",
+  "svg": "props/bubbles.svg",
+  "svg_bytes": 1925,
+  "paths": 1,
+  "parts": [
+   {
+    "fill": "#DCF2EC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#DCF2EC"
+  ],
+  "dominant": [
+   {
+    "fill": "#DCF2EC",
+    "share": 0.637
+   },
+   {
+    "fill": "#D1D1D1",
+    "share": 0.225
+   },
+   {
+    "fill": "#DDF0DE",
+    "share": 0.121
+   },
+   {
+    "fill": "#B4C3CD",
+    "share": 0.011
+   },
+   {
+    "fill": "#FDF8EE",
+    "share": 0.003
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.591,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools3",
+  "seed": 20261503,
+  "category": "prop",
+  "cell": [
+   1,
+   1
+  ],
+  "description": "a cluster of five pale sky soap bubbles of different sizes with tiny cream shine dots, no faces",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "tear",
+  "bbox": [
+   732,
+   405,
+   908,
+   644
+  ],
+  "size": [
+   176,
+   239
+  ],
+  "png": "props/tear.png",
+  "svg": "props/tear.svg",
+  "svg_bytes": 825,
+  "paths": 1,
+  "parts": [
+   {
+    "fill": "#DCF2EC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#DCF2EC"
+  ],
+  "dominant": [
+   {
+    "fill": "#DCF2EC",
+    "share": 0.795
+   },
+   {
+    "fill": "#D1D1D1",
+    "share": 0.113
+   },
+   {
+    "fill": "#B4C3CD",
+    "share": 0.064
+   },
+   {
+    "fill": "#DDF0DE",
+    "share": 0.024
+   },
+   {
+    "fill": "#FDF8EE",
+    "share": 0.003
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.506,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools3",
+  "seed": 20261503,
+  "category": "prop",
+  "cell": [
+   1,
+   2
+  ],
+  "description": "one large pale sky teardrop water drop with a cream shine dot",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "chill",
+  "bbox": [
+   79,
+   715,
+   305,
+   940
+  ],
+  "size": [
+   226,
+   225
+  ],
+  "png": "props/chill.png",
+  "svg": "props/chill.svg",
+  "svg_bytes": 5923,
+  "paths": 1,
+  "parts": [
+   {
+    "fill": "#DCF2EC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#DCF2EC"
+  ],
+  "dominant": [
+   {
+    "fill": "#DCF2EC",
+    "share": 0.86
+   },
+   {
+    "fill": "#DDF0DE",
+    "share": 0.133
+   },
+   {
+    "fill": "#FDF8EE",
+    "share": 0.004
+   },
+   {
+    "fill": "#E3E8F8",
+    "share": 0.002
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.001
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.642,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools3",
+  "seed": 20261503,
+  "category": "prop",
+  "cell": [
+   2,
+   0
+  ],
+  "description": "one pale sky snowflake with six simple rounded arms",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "rednose",
+  "bbox": [
+   407,
+   729,
+   608,
+   930
+  ],
+  "size": [
+   201,
+   201
+  ],
+  "png": "props/rednose.png",
+  "svg": "props/rednose.svg",
+  "svg_bytes": 1362,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#D97169",
+    "paths": 1
+   },
+   {
+    "fill": "#C2655E",
+    "paths": 1
+   },
+   {
+    "fill": "#F3B397",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#D97169",
+   "#C2655E",
+   "#F3B397"
+  ],
+  "dominant": [
+   {
+    "fill": "#D97169",
+    "share": 0.727
+   },
+   {
+    "fill": "#C2655E",
+    "share": 0.223
+   },
+   {
+    "fill": "#F3B397",
+    "share": 0.024
+   },
+   {
+    "fill": "#E2857E",
+    "share": 0.005
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.005
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.425,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools3",
+  "seed": 20261503,
+  "category": "prop",
+  "cell": [
+   2,
+   1
+  ],
+  "description": "one round terracotta red clown-like nose ball with a small cream shine dot, plain ball only",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "cast",
+  "bbox": [
+   734,
+   709,
+   914,
+   952
+  ],
+  "size": [
+   180,
+   243
+  ],
+  "png": "props/cast.png",
+  "svg": "props/cast.svg",
+  "svg_bytes": 2576,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#FCE8D2",
+    "paths": 1
+   },
+   {
+    "fill": "#D97169",
+    "paths": 1
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#FCE8D2",
+   "#D97169",
+   "#E6D7BC"
+  ],
+  "dominant": [
+   {
+    "fill": "#FCE8D2",
+    "share": 0.557
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.15
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.144
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.134
+   },
+   {
+    "fill": "#C2655E",
+    "share": 0.003
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.425,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-tools3",
+  "seed": 20261503,
+  "category": "prop",
+  "cell": [
+   2,
+   2
+  ],
+  "description": "one oat cream plaster cast for a small leg, rounded tube shape wider at the top, with a terracotta heart drawn on it",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "mud",
+  "bbox": [
+   74,
+   108,
+   292,
+   293
+  ],
+  "size": [
+   218,
+   185
+  ],
+  "png": "props/mud.png",
+  "svg": "props/mud.svg",
+  "svg_bytes": 3092,
+  "paths": 4,
+  "parts": [
+   {
+    "fill": "#C7927B",
+    "paths": 2
+   },
+   {
+    "fill": "#A48664",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#C7927B",
+   "#A48664"
+  ],
+  "dominant": [
+   {
+    "fill": "#C7927B",
+    "share": 0.626
+   },
+   {
+    "fill": "#B1A185",
+    "share": 0.182
+   },
+   {
+    "fill": "#A48664",
+    "share": 0.149
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.012
+   },
+   {
+    "fill": "#BCB09A",
+    "share": 0.009
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.516,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props1",
+  "seed": 20261504,
+  "category": "overlay",
+  "cell": [
+   0,
+   0
+  ],
+  "description": "one splat blob of honey-oak brown mud with three small satellite mud dots",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "thorn",
+  "bbox": [
+   424,
+   105,
+   603,
+   295
+  ],
+  "size": [
+   179,
+   190
+  ],
+  "png": "props/thorn.png",
+  "svg": "props/thorn.svg",
+  "svg_bytes": 3082,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#9CCE9F",
+    "paths": 2
+   },
+   {
+    "fill": "#74A398",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9CCE9F",
+   "#74A398"
+  ],
+  "dominant": [
+   {
+    "fill": "#74A398",
+    "share": 0.532
+   },
+   {
+    "fill": "#9CCE9F",
+    "share": 0.211
+   },
+   {
+    "fill": "#8CB88E",
+    "share": 0.171
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.018
+   },
+   {
+    "fill": "#D1D1D1",
+    "share": 0.017
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.789,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props1",
+  "seed": 20261504,
+  "category": "overlay",
+  "cell": [
+   0,
+   1
+  ],
+  "description": "one sharp sage green thorn spike diagonal with two small leaves at its base",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "scrape",
+  "bbox": [
+   734,
+   128,
+   952,
+   281
+  ],
+  "size": [
+   218,
+   153
+  ],
+  "png": "props/scrape.png",
+  "svg": "props/scrape.svg",
+  "svg_bytes": 1793,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#E2857E",
+    "paths": 1
+   },
+   {
+    "fill": "#C2655E",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#E2857E",
+   "#C2655E"
+  ],
+  "dominant": [
+   {
+    "fill": "#E2857E",
+    "share": 0.629
+   },
+   {
+    "fill": "#C2655E",
+    "share": 0.233
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.079
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.026
+   },
+   {
+    "fill": "#F3B397",
+    "share": 0.006
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.462,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props1",
+  "seed": 20261504,
+  "category": "overlay",
+  "cell": [
+   0,
+   2
+  ],
+  "description": "one terracotta rose scrape patch, a soft oval with three short darker scratch lines",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "scrapeClean",
+  "bbox": [
+   72,
+   440,
+   290,
+   596
+  ],
+  "size": [
+   218,
+   156
+  ],
+  "png": "props/scrapeClean.png",
+  "svg": "props/scrapeClean.svg",
+  "svg_bytes": 2663,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   },
+   {
+    "fill": "#F3B397",
+    "paths": 1
+   },
+   {
+    "fill": "#FCE8D2",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#E6D7BC",
+   "#F3B397",
+   "#FCE8D2"
+  ],
+  "dominant": [
+   {
+    "fill": "#E6D7BC",
+    "share": 0.347
+   },
+   {
+    "fill": "#FFC8A9",
+    "share": 0.318
+   },
+   {
+    "fill": "#F3B397",
+    "share": 0.241
+   },
+   {
+    "fill": "#F1DCB6",
+    "share": 0.037
+   },
+   {
+    "fill": "#FCE8D2",
+    "share": 0.02
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.471,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props1",
+  "seed": 20261504,
+  "category": "overlay",
+  "cell": [
+   1,
+   0
+  ],
+  "description": "one pale terracotta pink healing scrape patch, a soft oval with one tiny cream sparkle",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "bug",
+  "bbox": [
+   432,
+   428,
+   595,
+   608
+  ],
+  "size": [
+   163,
+   180
+  ],
+  "png": "props/bug.png",
+  "svg": "props/bug.svg",
+  "svg_bytes": 3190,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#9CCE9F",
+    "paths": 2
+   },
+   {
+    "fill": "#74A398",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9CCE9F",
+   "#74A398"
+  ],
+  "dominant": [
+   {
+    "fill": "#8CB88E",
+    "share": 0.566
+   },
+   {
+    "fill": "#74A398",
+    "share": 0.253
+   },
+   {
+    "fill": "#9CCE9F",
+    "share": 0.121
+   },
+   {
+    "fill": "#DDF0DE",
+    "share": 0.015
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.012
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.556,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props1",
+  "seed": 20261504,
+  "category": "overlay",
+  "cell": [
+   1,
+   1
+  ],
+  "description": "one small round sage green flea bug seen from above, oval body with six tiny legs and two antennae, blank with no face and no eyes",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "leaf",
+  "bbox": [
+   749,
+   430,
+   935,
+   610
+  ],
+  "size": [
+   186,
+   180
+  ],
+  "png": "props/leaf.png",
+  "svg": "props/leaf.svg",
+  "svg_bytes": 2085,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#8CB88E",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#74A398",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#8CB88E",
+   "#F4EBD9",
+   "#74A398"
+  ],
+  "dominant": [
+   {
+    "fill": "#8CB88E",
+    "share": 0.739
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.096
+   },
+   {
+    "fill": "#74A398",
+    "share": 0.06
+   },
+   {
+    "fill": "#9CCE9F",
+    "share": 0.045
+   },
+   {
+    "fill": "#B5C4B6",
+    "share": 0.016
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.546,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props1",
+  "seed": 20261504,
+  "category": "overlay",
+  "cell": [
+   1,
+   2
+  ],
+  "description": "one eucalyptus sage green leaf diagonal with a cream center vein",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "rash",
+  "bbox": [
+   80,
+   751,
+   287,
+   913
+  ],
+  "size": [
+   207,
+   162
+  ],
+  "png": "props/rash.png",
+  "svg": "props/rash.svg",
+  "svg_bytes": 2221,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#D4829C",
+    "paths": 1
+   },
+   {
+    "fill": "#B2607A",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#D4829C",
+   "#B2607A"
+  ],
+  "dominant": [
+   {
+    "fill": "#D4829C",
+    "share": 0.476
+   },
+   {
+    "fill": "#C76B88",
+    "share": 0.334
+   },
+   {
+    "fill": "#B2607A",
+    "share": 0.116
+   },
+   {
+    "fill": "#AD6A7F",
+    "share": 0.043
+   },
+   {
+    "fill": "#CCB4B1",
+    "share": 0.008
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.454,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props1",
+  "seed": 20261504,
+  "category": "overlay",
+  "cell": [
+   2,
+   0
+  ],
+  "description": "one dusty berry pink rash patch, a soft irregular oval with small darker pink dots",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "swelling",
+  "bbox": [
+   403,
+   744,
+   621,
+   920
+  ],
+  "size": [
+   218,
+   176
+  ],
+  "png": "props/swelling.png",
+  "svg": "props/swelling.svg",
+  "svg_bytes": 1149,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#D4829C",
+    "paths": 1
+   },
+   {
+    "fill": "#B2607A",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#D4829C",
+   "#B2607A"
+  ],
+  "dominant": [
+   {
+    "fill": "#D4829C",
+    "share": 0.59
+   },
+   {
+    "fill": "#B2607A",
+    "share": 0.247
+   },
+   {
+    "fill": "#C76B88",
+    "share": 0.11
+   },
+   {
+    "fill": "#AD6A7F",
+    "share": 0.024
+   },
+   {
+    "fill": "#CCB4B1",
+    "share": 0.009
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.479,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props1",
+  "seed": 20261504,
+  "category": "overlay",
+  "cell": [
+   2,
+   1
+  ],
+  "description": "one plump dusty berry pink swelling bump dome with a soft shade plane",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "bump",
+  "bbox": [
+   749,
+   744,
+   953,
+   920
+  ],
+  "size": [
+   204,
+   176
+  ],
+  "png": "props/bump.png",
+  "svg": "props/bump.svg",
+  "svg_bytes": 2106,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#E2857E",
+    "paths": 1
+   },
+   {
+    "fill": "#C2655E",
+    "paths": 1
+   },
+   {
+    "fill": "#FFE771",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#E2857E",
+   "#C2655E",
+   "#FFE771"
+  ],
+  "dominant": [
+   {
+    "fill": "#E2857E",
+    "share": 0.578
+   },
+   {
+    "fill": "#C2655E",
+    "share": 0.196
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.127
+   },
+   {
+    "fill": "#FFE771",
+    "share": 0.042
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.021
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.493,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props1",
+  "seed": 20261504,
+  "category": "overlay",
+  "cell": [
+   2,
+   2
+  ],
+  "description": "one round terracotta rose bump ball with a small buttercup star sparkle beside it",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "swirl",
+  "bbox": [
+   94,
+   100,
+   307,
+   311
+  ],
+  "size": [
+   213,
+   211
+  ],
+  "png": "props/swirl.png",
+  "svg": "props/swirl.svg",
+  "svg_bytes": 2856,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#9FB0EF",
+    "paths": 1
+   },
+   {
+    "fill": "#8E9ED6",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9FB0EF",
+   "#8E9ED6"
+  ],
+  "dominant": [
+   {
+    "fill": "#9FB0EF",
+    "share": 0.744
+   },
+   {
+    "fill": "#8E9ED6",
+    "share": 0.129
+   },
+   {
+    "fill": "#7789CA",
+    "share": 0.071
+   },
+   {
+    "fill": "#B4C3CD",
+    "share": 0.017
+   },
+   {
+    "fill": "#E3E8F8",
+    "share": 0.015
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.527,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props2",
+  "seed": 20261505,
+  "category": "overlay",
+  "cell": [
+   0,
+   0
+  ],
+  "description": "one periwinkle spiral swirl curl, a flat spiral ribbon shape",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "drip",
+  "bbox": [
+   435,
+   106,
+   574,
+   310
+  ],
+  "size": [
+   139,
+   204
+  ],
+  "png": "props/drip.png",
+  "svg": "props/drip.svg",
+  "svg_bytes": 2058,
+  "paths": 4,
+  "parts": [
+   {
+    "fill": "#9FDED0",
+    "paths": 2
+   },
+   {
+    "fill": "#81C8FA",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#9FDED0",
+   "#81C8FA"
+  ],
+  "dominant": [
+   {
+    "fill": "#9FDED0",
+    "share": 0.701
+   },
+   {
+    "fill": "#81C8FA",
+    "share": 0.173
+   },
+   {
+    "fill": "#74B3E0",
+    "share": 0.047
+   },
+   {
+    "fill": "#DCEEFB",
+    "share": 0.031
+   },
+   {
+    "fill": "#DCF2EC",
+    "share": 0.021
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.66,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props2",
+  "seed": 20261505,
+  "category": "overlay",
+  "cell": [
+   0,
+   1
+  ],
+  "description": "one pale sky water drip droplet falling with two tiny satellite droplets",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "bow0",
+  "bbox": [
+   716,
+   104,
+   932,
+   302
+  ],
+  "size": [
+   216,
+   198
+  ],
+  "png": "props/bow0.png",
+  "svg": "props/bow0.svg",
+  "svg_bytes": 2928,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#E2857E",
+    "paths": 1
+   },
+   {
+    "fill": "#C2655E",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#E2857E",
+   "#C2655E"
+  ],
+  "dominant": [
+   {
+    "fill": "#D97169",
+    "share": 0.66
+   },
+   {
+    "fill": "#C2655E",
+    "share": 0.154
+   },
+   {
+    "fill": "#E2857E",
+    "share": 0.122
+   },
+   {
+    "fill": "#F9DCD9",
+    "share": 0.009
+   },
+   {
+    "fill": "#B96D67",
+    "share": 0.008
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.493,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props2",
+  "seed": 20261505,
+  "category": "prop",
+  "cell": [
+   0,
+   2
+  ],
+  "description": "one terracotta rose ribbon bow with two loops, center knot and tails",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "exam_table",
+  "bbox": [
+   62,
+   430,
+   337,
+   589
+  ],
+  "size": [
+   275,
+   159
+  ],
+  "png": "props/exam_table.png",
+  "svg": "props/exam_table.svg",
+  "svg_bytes": 8129,
+  "paths": 5,
+  "parts": [
+   {
+    "fill": "#D1D1D1",
+    "paths": 2
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#8EC7BA",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#D1D1D1",
+   "#E6D7BC",
+   "#F4EBD9",
+   "#8EC7BA"
+  ],
+  "dominant": [
+   {
+    "fill": "#9FDED0",
+    "share": 0.348
+   },
+   {
+    "fill": "#D1D1D1",
+    "share": 0.186
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.148
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.143
+   },
+   {
+    "fill": "#8EC7BA",
+    "share": 0.138
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.332,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props2",
+  "seed": 20261505,
+  "category": "prop",
+  "cell": [
+   1,
+   0
+  ],
+  "description": "one veterinary exam table front view, cream padded top ledge on a mint cabinet base with two drawers and round knobs, no face",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "clinic_sign",
+  "bbox": [
+   405,
+   395,
+   620,
+   610
+  ],
+  "size": [
+   215,
+   215
+  ],
+  "png": "props/clinic_sign.png",
+  "svg": "props/clinic_sign.svg",
+  "svg_bytes": 3309,
+  "paths": 5,
+  "parts": [
+   {
+    "fill": "#F4EBD9",
+    "paths": 2
+   },
+   {
+    "fill": "#E2857E",
+    "paths": 1
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   },
+   {
+    "fill": "#B96D67",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4EBD9",
+   "#E2857E",
+   "#E6D7BC",
+   "#B96D67"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.569
+   },
+   {
+    "fill": "#E2857E",
+    "share": 0.226
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.069
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.054
+   },
+   {
+    "fill": "#FCE8D2",
+    "share": 0.045
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.412,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props2",
+  "seed": 20261505,
+  "category": "prop",
+  "cell": [
+   1,
+   1
+  ],
+  "description": "one round cream clinic sign plaque with a terracotta heart and a cream medical cross inside the heart, no text",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "shelf_jars",
+  "bbox": [
+   680,
+   431,
+   968,
+   580
+  ],
+  "size": [
+   288,
+   149
+  ],
+  "png": "props/shelf_jars.png",
+  "svg": "props/shelf_jars.svg",
+  "svg_bytes": 15225,
+  "paths": 19,
+  "parts": [
+   {
+    "fill": "#F2A45A",
+    "paths": 2
+   },
+   {
+    "fill": "#9FDED0",
+    "paths": 2
+   },
+   {
+    "fill": "#9FB0EF",
+    "paths": 1
+   },
+   {
+    "fill": "#E2857E",
+    "paths": 2
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 3
+   },
+   {
+    "fill": "#8EC7BA",
+    "paths": 1
+   },
+   {
+    "fill": "#8E9ED6",
+    "paths": 1
+   },
+   {
+    "fill": "#F3B397",
+    "paths": 2
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 4
+   },
+   {
+    "fill": "#C68649",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F2A45A",
+   "#9FDED0",
+   "#9FB0EF",
+   "#E2857E",
+   "#F4EBD9",
+   "#8EC7BA",
+   "#8E9ED6",
+   "#F3B397",
+   "#E6D7BC",
+   "#C68649"
+  ],
+  "dominant": [
+   {
+    "fill": "#F2A45A",
+    "share": 0.248
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.247
+   },
+   {
+    "fill": "#9FDED0",
+    "share": 0.074
+   },
+   {
+    "fill": "#9FB0EF",
+    "share": 0.074
+   },
+   {
+    "fill": "#E2857E",
+    "share": 0.048
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.524,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props2",
+  "seed": 20261505,
+  "category": "prop",
+  "cell": [
+   1,
+   2
+  ],
+  "description": "one honey-oak wall shelf with three blank medicine jars in sky mint and terracotta with cream lids, no text",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "plant",
+  "bbox": [
+   97,
+   686,
+   301,
+   927
+  ],
+  "size": [
+   204,
+   241
+  ],
+  "png": "props/plant.png",
+  "svg": "props/plant.svg",
+  "svg_bytes": 5291,
+  "paths": 6,
+  "parts": [
+   {
+    "fill": "#8CB88E",
+    "paths": 1
+   },
+   {
+    "fill": "#F2A45A",
+    "paths": 1
+   },
+   {
+    "fill": "#B5C4B6",
+    "paths": 1
+   },
+   {
+    "fill": "#66A395",
+    "paths": 2
+   },
+   {
+    "fill": "#C68649",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#8CB88E",
+   "#F2A45A",
+   "#B5C4B6",
+   "#66A395",
+   "#C68649"
+  ],
+  "dominant": [
+   {
+    "fill": "#F2A45A",
+    "share": 0.369
+   },
+   {
+    "fill": "#9CCE9F",
+    "share": 0.146
+   },
+   {
+    "fill": "#8CB88E",
+    "share": 0.144
+   },
+   {
+    "fill": "#8EC7BA",
+    "share": 0.07
+   },
+   {
+    "fill": "#729674",
+    "share": 0.061
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.525,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props2",
+  "seed": 20261505,
+  "category": "prop",
+  "cell": [
+   2,
+   0
+  ],
+  "description": "one potted plant, terracotta pot with sage green rounded leaves",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "poster_paw",
+  "bbox": [
+   404,
+   684,
+   621,
+   926
+  ],
+  "size": [
+   217,
+   242
+  ],
+  "png": "props/poster_paw.png",
+  "svg": "props/poster_paw.svg",
+  "svg_bytes": 4537,
+  "paths": 5,
+  "parts": [
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#9FDED0",
+    "paths": 2
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   },
+   {
+    "fill": "#8EC7BA",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4EBD9",
+   "#9FDED0",
+   "#E6D7BC",
+   "#8EC7BA"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.572
+   },
+   {
+    "fill": "#9FDED0",
+    "share": 0.306
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.059
+   },
+   {
+    "fill": "#8EC7BA",
+    "share": 0.031
+   },
+   {
+    "fill": "#D1D1D1",
+    "share": 0.008
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.244,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props2",
+  "seed": 20261505,
+  "category": "prop",
+  "cell": [
+   2,
+   1
+  ],
+  "description": "one cream wall poster rectangle with a large mint paw print shape in the center, no text",
+  "route": "local-sprite-page"
+ },
+ {
+  "id": "scale_platform",
+  "bbox": [
+   709,
+   730,
+   940,
+   892
+  ],
+  "size": [
+   231,
+   162
+  ],
+  "png": "props/scale_platform.png",
+  "svg": "props/scale_platform.svg",
+  "svg_bytes": 4625,
+  "paths": 8,
+  "parts": [
+   {
+    "fill": "#9FDED0",
+    "paths": 2
+   },
+   {
+    "fill": "#8EC7BA",
+    "paths": 3
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 2
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9FDED0",
+   "#8EC7BA",
+   "#F4EBD9",
+   "#E6D7BC"
+  ],
+  "dominant": [
+   {
+    "fill": "#9FDED0",
+    "share": 0.473
+   },
+   {
+    "fill": "#8EC7BA",
+    "share": 0.231
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.101
+   },
+   {
+    "fill": "#72B6A6",
+    "share": 0.057
+   },
+   {
+    "fill": "#D1D1D1",
+    "share": 0.053
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.494,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center rest anchor"
+  },
+  "page": "pv-props2",
+  "seed": 20261505,
+  "category": "prop",
+  "cell": [
+   2,
+   2
+  ],
+  "description": "one flat round mint weighing scale platform disc with a small cream dial dome at the back edge, plain dots, no numbers",
+  "route": "local-sprite-page"
+ }
+]
