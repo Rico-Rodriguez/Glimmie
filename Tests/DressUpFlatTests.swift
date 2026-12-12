@@ -19,8 +19,14 @@ final class DressUpFlatTests: XCTestCase {
         let art = DressUpArt.shared
         XCTAssertEqual(manifest.schema, FlatManifest.schemaID)
         XCTAssertEqual(manifest.validationErrors(), [])
+        // The 12 procedural Hanbok / jewel-fairy pieces have no flat asset
+        // yet; they stay wearable as legacy layers (tested below).
+        let procedural: Set<String> = ["t_jeogori", "b_chima", "n_norigae", "h_jokduri",
+                                       "h_daenggi", "d_jewelfairy", "h_hearttiara",
+                                       "w_jewelwings", "p_starwand", "p_heartcompact",
+                                       "h_hanbokCrown", "p_fairyWand"]
         for category in art.categories where category.id != "skin" && category.id != "bg" {
-            for id in category.items {
+            for id in category.items where !procedural.contains(id) {
                 let item = try XCTUnwrap(manifest.items[id],
                                          "missing flat item \(id) (\(category.id))")
                 XCTAssertEqual(item.category, category.id, id)

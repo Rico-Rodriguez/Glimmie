@@ -325,14 +325,18 @@ def classify_tints(parts, color_source):
         return
 
     if color_source == "hair":
-        # every hair fill tints; brows are navy strokes but follow hair color
-        fills = sorted({c for _, c in colored}, key=lum)
+        # every hair fill tints; brows are navy strokes but follow hair color.
+        # Largest-area fill is the main tone, darker = shade, lighter = light.
+        by_fill = {}
         for p, c in colored:
-            if len(fills) == 1:
+            by_fill[c] = by_fill.get(c, 0) + p["area"]
+        main_fill = max(by_fill, key=by_fill.get)
+        for p, c in colored:
+            if c == main_fill:
                 p["tintRole"] = "hair"
-            elif c == fills[0]:
+            elif lum(c) < lum(main_fill) - 0.03:
                 p["tintRole"] = "hairShade"
-            elif c == fills[-1]:
+            elif lum(c) > lum(main_fill) + 0.03:
                 p["tintRole"] = "hairLight"
             else:
                 p["tintRole"] = "hair"
@@ -547,8 +551,11 @@ def build_item(item_id, category, color_source, svg_path, png_path=None,
             w, h, shapes = load_svg(svg_path)
             groups = {"l": [], "r": []}
             for s in shapes:
-                bb = subs_bbox(s["subs"])
-                groups["l" if bb[0] + bb[2] / 2 < w / 2 else "r"].append(s)
+                # a pair is often ONE path with two subpaths: split by subpath
+                for sub in s["subs"]:
+                    bb = subs_bbox([sub])
+                    side = "l" if bb[0] + bb[2] / 2 < w / 2 else "r"
+                    groups[side].append({**s, "subs": [sub]})
             for side, group in groups.items():
                 if not group:
                     continue
