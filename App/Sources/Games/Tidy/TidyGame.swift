@@ -570,8 +570,7 @@ struct TidyLevelPicker: View {
                         UnpackingModeIcon(selected: mode == .unpacking)
                     }
                     modePillButton(for: .classic, label: "Classic Tidy Mode") {
-                        Image(systemName: "square.stack.3d.up.fill")
-                            .font(.system(size: 21, weight: .bold))
+                        ChromeIcon(name: "square.stack.3d.up.fill", size: 21)
                             .foregroundStyle(mode == .classic ? .white : Theme.ink.opacity(0.62))
                     }
                 }

@@ -812,8 +812,7 @@ struct StoryStage: View {
             }
 
             if movingActor != nil || movingTreat != nil {
-                Image(systemName: overBin ? "trash.fill" : "trash")
-                    .font(.system(size: overBin ? 40 : 32, weight: .bold))
+                ChromeIcon(name: overBin ? "trash.fill" : "trash", size: overBin ? 40 : 32)
                     .foregroundStyle(.white)
                     .frame(width: 88, height: 88)
                     .background(Circle().fill(overBin ? Color(hex: 0xE8475A) : Theme.ink.opacity(0.45)))
@@ -915,8 +914,7 @@ struct StoryStage: View {
                     }
                 }
             } label: {
-                Image(systemName: frozen ? "snowflake" : "pause.fill")
-                    .font(.system(size: 18, weight: .black))
+                ChromeIcon(name: frozen ? "snowflake" : "pause.fill", size: 18)
                     .foregroundStyle(.white)
                     .frame(width: 42, height: 42)
                     .background(Circle().fill(frozen ? Color(hex: 0x62B6FF) : Color(hex: 0x9B79E0)))

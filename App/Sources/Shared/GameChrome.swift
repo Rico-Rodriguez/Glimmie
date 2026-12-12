@@ -11,9 +11,7 @@ enum GameChromeLayout {
 }
 
 /// A flat, drawn chrome glyph in the storybook language: chunky rounded shapes, no gloss, no
-/// gradients. Keyed by SF Symbol name so call sites read the same as before; unknown names fall
-/// back to the SF Symbol itself, so game buttons with other symbols keep working. The glyph is
-/// filled with the current foreground style, like an SF Symbol, and sized to a `size` square.
+/// gradients. The names are also used by the coloring-page import format.
 struct ChromeIcon: View {
     let name: String
     var size: CGFloat = 24
@@ -21,6 +19,8 @@ struct ChromeIcon: View {
     var body: some View {
         glyph
             .frame(width: size, height: size)
+            // Preserve the localized VoiceOver semantics of system images for icon-only controls.
+            .accessibilityRepresentation { Image(systemName: name) }
     }
 
     @ViewBuilder private var glyph: some View {
@@ -29,6 +29,7 @@ struct ChromeIcon: View {
         case "music.note": musicNote
         case "square.grid.2x2.fill": grid
         case "arrow.counterclockwise": resetArrow
+        case "arrow.clockwise": resetArrow.scaleEffect(x: -1, y: 1)
         case "camera.fill": camera
         case "arrow.uturn.backward": undoArrow
         case "wind": breeze
@@ -42,8 +43,8 @@ struct ChromeIcon: View {
         case "checkmark.circle.fill": checkmarkCircle
         case "chevron.left", "chevron.backward": chevron([(0.66, 0.16), (0.34, 0.50), (0.66, 0.84)])
         case "chevron.right", "chevron.forward": chevron([(0.34, 0.16), (0.66, 0.50), (0.34, 0.84)])
-        case "chevron.up": chevron([(0.16, 0.66), (0.50, 0.34), (0.84, 0.66)])
-        case "chevron.down": chevron([(0.16, 0.34), (0.50, 0.66), (0.84, 0.34)])
+        case "chevron.up", "chevron.compact.up": chevron([(0.16, 0.66), (0.50, 0.34), (0.84, 0.66)])
+        case "chevron.down", "chevron.compact.down": chevron([(0.16, 0.34), (0.50, 0.66), (0.84, 0.34)])
         case "play.fill": play
         case "star.fill": shape { Self.starPath(in: $0) }
         case "star": strokeShape(width: 0.11) { Self.starPath(in: $0) }
@@ -54,10 +55,15 @@ struct ChromeIcon: View {
         case "speaker.slash.fill": speakerSlash
         case "book.closed.fill": book
         case "magnifyingglass": magnifyingGlass
-        case "tray.and.arrow.down.fill": tray
+        case "tray.and.arrow.down.fill", "square.and.arrow.down.fill": tray
         default:
-            Image(systemName: name)
-                .font(.system(size: size * 0.92, weight: .bold))
+            if let drawing = ChromeDrawing.named[name] {
+                drawing
+            } else {
+                // An imported coloring category may specify a symbol outside the bundled catalog.
+                Image(systemName: name)
+                    .font(.system(size: size * 0.92, weight: .bold))
+            }
         }
     }
 
@@ -341,7 +347,7 @@ struct ChromeIcon: View {
 
     /// The darker second plane: a flat shade laid over the foreground colour.
     private func shadeShape(_ make: @escaping (CGRect) -> Path) -> some View {
-        ChromeGlyphPath(make: make).fill(Color.black.opacity(0.16))
+        ChromeGlyphPath(make: make).fill(Theme.ink.opacity(0.16))
     }
 
     private func strokeShape(width: CGFloat, _ make: @escaping (CGRect) -> Path) -> some View {

@@ -169,8 +169,7 @@ struct ColoringBookView: View {
                                         withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(firstID, anchor: .top) }
                                     }
                                 } label: {
-                                    Image(systemName: "chevron.compact.up")
-                                        .font(.system(size: 18, weight: .black))
+                                    ChromeIcon(name: "chevron.compact.up", size: 18)
                                         .foregroundStyle(Theme.pink.opacity(0.65))
                                         .frame(height: 18)
                                 }
@@ -205,8 +204,7 @@ struct ColoringBookView: View {
                                         withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(lastID, anchor: .bottom) }
                                     }
                                 } label: {
-                                    Image(systemName: "chevron.compact.down")
-                                        .font(.system(size: 18, weight: .black))
+                                    ChromeIcon(name: "chevron.compact.down", size: 18)
                                         .foregroundStyle(Theme.pink.opacity(0.65))
                                         .frame(height: 18)
                                 }
@@ -244,8 +242,7 @@ private struct CategoryTabIcon: View {
         if let cover = category.cover, let img = ColoringCatalog.thumbnail(cover) {
             Image(uiImage: img).resizable().scaledToFill().frame(width: 80, height: 80)
         } else {
-            Image(systemName: category.icon)
-                .font(.system(size: 32, weight: .bold))
+            ChromeIcon(name: category.icon, size: 32)
                 .foregroundStyle(.white)
         }
     }
@@ -270,8 +267,7 @@ struct GrownUpButton: View {
             choices = Array(pool.prefix(3)).sorted()
             askGate = true
         } label: {
-            Image(systemName: "gearshape.fill")
-                .font(.system(size: 24, weight: .bold))
+            ChromeIcon(name: "gearshape.fill", size: 24)
                 .foregroundStyle(.white)
                 .frame(width: 52, height: 52)
                 .background(Circle().fill(Theme.ink.opacity(0.35)))

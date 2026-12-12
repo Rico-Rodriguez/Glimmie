@@ -476,8 +476,7 @@ struct GardenView: View {
                 if readyBadge {
                     ZStack {
                         Circle().fill(Theme.lemon)
-                        Image(systemName: "sparkle")
-                            .font(.system(size: 10, weight: .black))
+                        ChromeIcon(name: "sparkle", size: 10)
                             .foregroundStyle(.white)
                     }
                     .frame(width: 18, height: 18)
@@ -780,8 +779,7 @@ struct GardenView: View {
                         dockMode = .hand
                     }
                 } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 18, weight: .heavy))
+                    ChromeIcon(name: "xmark", size: 18)
                         .foregroundStyle(.white)
                         .frame(width: 44, height: 44)
                         .background(Circle().fill(Theme.pink))
@@ -902,8 +900,7 @@ struct GardenView: View {
                         cancelActiveStockDrag()
                         sim.clearDraft()
                     } label: {
-                        Image(systemName: "arrow.uturn.backward")
-                            .font(.system(size: 22, weight: .heavy))
+                        ChromeIcon(name: "arrow.uturn.backward", size: 22)
                             .foregroundStyle(.white)
                             .frame(width: 52, height: 52)
                             .background(Circle().fill(Theme.peach))
@@ -921,8 +918,7 @@ struct GardenView: View {
                         sim.advanceToNextOrder(previousCustomer: sim.activeOrder?.customer)
                         sim.save()
                     } label: {
-                        Image(systemName: "person.2.fill")
-                            .font(.system(size: 27, weight: .bold))
+                        ChromeIcon(name: "person.2.fill", size: 27)
                             .frame(width: 62, height: 64)
                             .background(RoundedRectangle(cornerRadius: 18).fill(Theme.mint))
                     }
@@ -946,8 +942,7 @@ struct GardenView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .fill(Color(hex: 0xE8F9DF))
-                Image(systemName: "leaf.fill")
-                    .font(.system(size: 32, weight: .bold))
+                ChromeIcon(name: "leaf.fill", size: 32)
                     .foregroundStyle(Theme.ink)
                 .allowsHitTesting(false)
             }
@@ -1189,8 +1184,7 @@ private struct HybridAlmanacView: View {
                     HStack(spacing: 10) {
                         ForEach(HybridKind.allCases, id: \.self) { h in
                             let has = foundSet.contains(h)
-                            Image(systemName: has ? "star.fill" : "star")
-                                .font(.system(size: 26, weight: .bold))
+                            ChromeIcon(name: has ? "star.fill" : "star", size: 26)
                                 .foregroundStyle(has ? Theme.lemon : Theme.ink.opacity(0.2))
                                 .shadow(color: has ? Theme.ink.opacity(0.22) : .clear, radius: 1, y: 1)
                         }
@@ -1212,8 +1206,7 @@ private struct HybridAlmanacView: View {
                 .shadow(color: Theme.ink.opacity(0.32), radius: 18, y: 10)
                 .overlay(alignment: .topTrailing) {
                     Button(action: shut) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 26, weight: .heavy))
+                        ChromeIcon(name: "xmark", size: 26)
                             .foregroundStyle(.white)
                             .frame(width: 62, height: 62)
                             .background(Circle().fill(Theme.pink))
@@ -1254,12 +1247,10 @@ private struct HybridAlmanacView: View {
         } label: {
             HStack(spacing: 10) {
                 parentIcon(parentA)
-                Image(systemName: "plus")
-                    .font(.system(size: 20, weight: .black))
+                ChromeIcon(name: "plus", size: 20)
                     .foregroundStyle(Theme.pink)
                 parentIcon(parentB)
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 20, weight: .black))
+                ChromeIcon(name: "arrow.right", size: 20)
                     .foregroundStyle(Theme.lilac)
                 ZStack {
                     Circle()

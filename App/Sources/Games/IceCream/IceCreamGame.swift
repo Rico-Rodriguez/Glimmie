@@ -197,8 +197,7 @@ private struct ICDockPlate: View, Equatable {
         }
         .overlay(alignment: .topTrailing) {
             if wanted {
-                Image(systemName: "heart.fill")
-                    .font(.system(size: 18, weight: .black))
+                ChromeIcon(name: "heart.fill", size: 18)
                     .foregroundStyle(Theme.pink)
                     .padding(5)
                     .background(Circle().fill(.white))
@@ -235,8 +234,7 @@ private struct ICBaseInlineButton: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     if wanted {
-                        Image(systemName: "heart.fill")
-                            .font(.system(size: 16, weight: .black))
+                        ChromeIcon(name: "heart.fill", size: 16)
                             .foregroundStyle(Theme.pink)
                             .padding(4)
                             .background(Circle().fill(.white))
@@ -290,8 +288,7 @@ private struct ICStationSwitcher: View {
                         )
                         .overlay(alignment: .topTrailing) {
                             if isWanted {
-                                Image(systemName: "heart.fill")
-                                    .font(.system(size: 13, weight: .black))
+                                ChromeIcon(name: "heart.fill", size: 13)
                                     .foregroundStyle(.white)
                                     .frame(width: 22, height: 22)
                                     .background(Circle().fill(Theme.pink))
@@ -446,8 +443,7 @@ private struct ICServeBellButton: View {
                             .scaleEffect(bob ? 1.08 : 0.96)
                     }
                     Circle().fill(canServe ? Color(hex: 0xFFD84A) : Color(hex: 0xE5DDD2))
-                    Image(systemName: "bell.fill")
-                        .font(.system(size: 36, weight: .bold))
+                    ChromeIcon(name: "bell.fill", size: 36)
                         .foregroundStyle(.white)
                 }
                 .frame(width: 82, height: 82)
@@ -1322,8 +1318,7 @@ private struct ICOrderParts: View {
                             ICOrderParts.icon(g, part, order)
                         }
                         if ok {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 18, weight: .black))
+                            ChromeIcon(name: "checkmark.circle.fill", size: 18)
                                 .foregroundStyle(Color(hex: 0x3EBE5E))
                                 .background(Circle().fill(.white))
                                 .offset(x: 16, y: -14)
@@ -1402,8 +1397,7 @@ private struct ICFloatingHeart: View {
 
     var body: some View {
         let dx = CGFloat((index * 37) % 120) - 60
-        Image(systemName: "heart.fill")
-            .font(.system(size: CGFloat(30 + (index % 3) * 8), weight: .black))
+        ChromeIcon(name: "heart.fill", size: CGFloat(30 + (index % 3) * 8))
             .foregroundStyle(index % 2 == 0 ? Theme.pink : Color(hex: 0xFF6FA8))
             .offset(x: go ? dx * 1.4 : dx * 0.3, y: go ? -220 : 0)
             .opacity(go ? 0 : 1)

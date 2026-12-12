@@ -135,8 +135,7 @@ struct ColoringZoomControls: View {
             Sound.shared.play(.tap, volume: 0.45)
             action()
         } label: {
-            Image(systemName: icon)
-                .font(.system(size: 21, weight: .bold))
+            ChromeIcon(name: icon, size: 21)
                 .foregroundStyle(.white)
                 .frame(width: 48, height: 48)
                 .background(Circle().fill(tint))
