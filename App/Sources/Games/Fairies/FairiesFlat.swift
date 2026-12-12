@@ -202,8 +202,8 @@ final class FairiesFlat {
             switch id {
             case "station-cloudBed": pose = [-70, -55, 140, 100]; cut = 0
             case "station-rainbowSwing": pose = [-78, -53, 156, 113]; cut = 38
-            case "station-teacupBath": pose = [-78, -35, 156, 80]; cut = 0
-            case "station-treatTable": pose = [-70, -15, 140, 70]; cut = -5
+            case "station-teacupBath": pose = [-78, -35, 156, 80]; cut = -10
+            case "station-treatTable": pose = [-70, -43, 140, 96]; cut = -6
             case "station-danceStage": return item.repo == [-74, 4, 148, 44] && item.split == nil
             default: return false
             }
@@ -359,9 +359,20 @@ final class FairiesFlat {
         g.scaleBy(x: headScale, y: headScale)
         g.translateBy(x: CGFloat(pose[0]), y: CGFloat(pose[1]))
         g.rotate(by: .radians(pose[2]))
-        let d = 28 * 1.2 * CGFloat(pose[3])
+        // Fit art within the on-head mount, not the square tray box:
+        // the flower and star fasten below their centers. This keeps the
+        // original mount points and clears both stage and pinned eyes.
+        let side: CGFloat, y: CGFloat
+        switch accessory {
+        case .bow: side = 24; y = 0
+        case .crown: side = 28; y = 0
+        case .flower: side = 23; y = -6
+        case .starClip: side = 21; y = -9
+        case .daenggiRibbon: side = 21; y = 0
+        }
+        let d = side * 1.2 * CGFloat(pose[3])
         return draw("acc-" + accessory.rawValue, in: g,
-                    rect: CGRect(x: -d / 2, y: -d / 2, width: d, height: d))
+                    rect: CGRect(x: -d / 2, y: y - d / 2, width: d, height: d))
     }
 
     /// Only the exposed wing pixels are paintable. The body, hair, face,
@@ -442,10 +453,32 @@ final class FairiesFlat {
         }
         let lips = rect(face.mouth)
         ctx.fill(Path(lips.insetBy(dx: -0.4, dy: -0.4)), with: .color(cover))
-        var pair = left.union(right)
-        if eyes != "eyes_open" { pair = pair.insetBy(dx: 0, dy: pair.height * 0.25) }
-        draw(eyes, in: ctx, rect: pair, stretch: true)
-        draw(mouth, in: ctx, rect: lips)
+        if eyes == "eyes_open" {
+            // The authored pair has 26 × 38 eyes at x = 35 and 85.
+            // Register each half to its own detected center. Stretching the
+            // pair to the full measured span flattened wide-set eyes.
+            let scale = max(6.5, left.height, right.height) * 1.06 / 38
+            for (index, eye) in [left, right].enumerated() {
+                let origin = eye.midX - (index == 0 ? 13 : 63) * scale
+                let pair = CGRect(x: origin, y: eye.midY - 19 * scale,
+                                  width: 76 * scale, height: 38 * scale)
+                var half = ctx
+                half.clip(to: Path(CGRect(x: eye.midX - 19 * scale, y: pair.minY - 0.4,
+                                          width: 38 * scale, height: pair.height + 0.8)))
+                draw(eyes, in: half, rect: pair)
+            }
+        } else {
+            let pair = left.union(right)
+            draw(eyes, in: ctx, rect: pair.insetBy(dx: 0, dy: pair.height * 0.25), stretch: true)
+        }
+        // A smile's short box would squash the open mouth or shrink the O
+        // into a dot. Grow only the painted plane, never the cover patch.
+        var mouthBox = lips
+        if mouth != "mouth_smile" {
+            let h = mouth == "mouth_o" ? 3.0 : min(3.3, lips.width * 30 / 44)
+            mouthBox = lips.insetBy(dx: 0, dy: (lips.height - h) / 2)
+        }
+        draw(mouth, in: ctx, rect: mouthBox)
         return true
     }
 }

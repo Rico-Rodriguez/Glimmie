@@ -79,8 +79,8 @@ COVERAGE = {k: [k + ("_" if k in ("eyes", "mouth") else "-") + v
 STATIONS = {
     "station-cloudBed": ([-70, -55, 140, 100], 0),
     "station-rainbowSwing": ([-78, -53, 156, 113], 38),
-    "station-teacupBath": ([-78, -35, 156, 80], 0),
-    "station-treatTable": ([-70, -15, 140, 70], -5),
+    "station-teacupBath": ([-78, -35, 156, 80], -10),
+    "station-treatTable": ([-70, -43, 140, 96], -6),
     "station-danceStage": ([-74, 4, 148, 44], None),
 }
 

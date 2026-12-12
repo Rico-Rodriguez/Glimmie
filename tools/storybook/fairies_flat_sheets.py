@@ -16,6 +16,20 @@ from fairies_wing_masks import design
 PAPER, WASH, BERRY, INK = "#FDF8EE", "#F6DEE6", "#D4829C", "#2E4057"
 KINDS = "heart star berry cloud ribbon moon melody peach dewdrop honey blossom silk".split()
 HAIR = "twinPuffs curls bob twinPuffs twinTails curls twinTails twinTails bob twinPuffs bob braidCrown".split()
+SALON_COLORS = [
+    ("#D4829C", "#B2607A", "#E2857E"),
+    ("#F4CF65", "#D9AE3B", "#F4CF65"),
+    ("#E2857E", "#C2655E", "#D4829C"),
+    ("#74B3E0", "#4E8EC0", "#DCEEFB"),
+    ("#8E9ED6", "#6B7BB5", "#D4829C"),
+    ("#6B7BB5", "#2E4057", "#F4CF65"),
+    ("#8EC7BA", "#66A395", "#2E4057"),
+    ("#F3B397", "#D78F71", "#F3B397"),
+    ("#74B3E0", "#4E8EC0", "#74B3E0"),
+    ("#F2A45A", "#D6833A", "#F4CF65"),
+    ("#F6DEE6", "#D4829C", "#D4829C"),
+    ("#D4829C", "#2E4057", "#F4CF65"),
+]
 SPOTS = [
     ("cloudBed", 288, 306, -14, "sleepy"), ("rainbowSwing", 736, 302, 8, "giggle"),
     ("danceStage", 512, 404, -32, "celebrate"), ("teacupBath", 300, 492, -18, "happy"),
@@ -141,12 +155,17 @@ class Painter:
 
     def accessory(self, im, name, x, y, k):
         dx, dy, scale, angle = ACCESSORIES[name]
-        self.icon(im, "acc-" + name, x + k*dx, y + k*dy, k*scale*1.2*28, rotation=angle)
+        side, lift = {"bow": (24, 0), "crown": (28, 0), "flower": (23, 6),
+                      "starClip": (21, 9), "daenggiRibbon": (21, 0)}[name]
+        self.icon(im, "acc-" + name, x + k*dx, y + k*(dy-lift), k*scale*1.2*side, rotation=angle)
 
     def fairy(self, im, kind, x, y, k, mood="happy", acc=None, wings=None, wand=None, pinned=False):
         key = "fairy-" + kind
         item = self.items[key]
         dest = self.art(im, key, _at(x, y, k, item["repo"]))
+        if wings is not None:
+            center, half = ((x, y+12*k), (44, 34)) if pinned else ((x, y+10*k), (46, 34))
+            design(im, center, (half[0]*k, half[1]*k), k, item, dest, masked=wings, items=self.items)
         face = item["face"]
         draw = ImageDraw.Draw(im)
         for a, b, w, h in face["eyes"]:
@@ -157,19 +176,29 @@ class Painter:
         eyes = {"blink": "closed", "sleepy": "sleepy", "giggle": "happy"}.get(mood, "open")
         mouth = {"sleepy": "o", "giggle": "open", "celebrate": "open"}.get(mood, "smile")
         left, right = face["eyes"]
-        top = min(left[1], right[1])
-        h = max(left[1]+left[3], right[1]+right[3]) - top
-        box = [left[0], top, right[0] + right[2] - left[0], h]
-        if eyes != "open":
-            box[1] += h / 4
-            box[3] = h / 2
-        self.art(im, "eyes_" + eyes, _at(x, y, k, box), stretch=True)
-        self.art(im, "mouth_" + mouth, _at(x, y, k, face["mouth"]))
-        if wings is not None:
-            center, half = ((x, y+12*k), (44, 34)) if pinned else ((x, y+10*k), (46, 34))
-            design(im, center, (half[0]*k, half[1]*k), k, item, dest, masked=wings, items=self.items)
+        if eyes == "open":
+            # The coupled 76 x 38 eye sprite has centers at 13 and 63.
+            # Preserve the ovals independently of each fairy's eye spacing.
+            h = max(6.5, left[3], right[3]) * 1.06
+            s = h / 38
+            for i, (a, b, w, hh) in enumerate(face["eyes"]):
+                cx, cy = a+w/2, b+hh/2
+                rect = [cx-(13+50*i)*s, cy-h/2, 76*s, h]
+                clip = [cx-19*s, cy-h/2-.4, 38*s, h+.8]
+                self.art(im, "eyes_open", _at(x, y, k, rect), stretch=True, clip=_at(x, y, k, clip))
+        else:
+            top = min(left[1], right[1])
+            h = max(left[1]+left[3], right[1]+right[3]) - top
+            box = [left[0], top+h/4, right[0]+right[2]-left[0], h/2]
+            self.art(im, "eyes_" + eyes, _at(x, y, k, box), stretch=True)
+        a, b, w, h = face["mouth"]
+        mh = {"open": min(3.3, w*30/44), "o": 3.0}.get(mouth, h)
+        self.art(im, "mouth_" + mouth, _at(x, y, k, [a, b+(h-mh)/2, w, mh]))
         if wand is not None:
-            self.wand(im, wand, (x+40*k, y-11*k), (x+20*k, y+20*k), .34*k)
+            if pinned:
+                self.wand(im, wand, (x+34*k, y-5*k), (x+15*k, y+25*k), .44*k)
+            else:
+                self.wand(im, wand, (x+40*k, y-11*k), (x+20*k, y+20*k), .34*k)
         if acc:
             self.accessory(im, acc, x, y, k*(.9 if pinned else 1))
 
@@ -183,6 +212,10 @@ class Painter:
         self.fairy(im, kind, x, y+offset*k, k*.94, mood)
         if split:
             self.art(im, key, rect, clip=_at(x, y, k, split["front"]))
+        if name == "treatTable":
+            for n in range(3):
+                self.art(im, "treat-macaron", _at(x, y, k, [-46, -1-n*10, 32, 18]))
+            self.art(im, "treat-bungeoppang", _at(x, y, k, [4, 8-44/3, 44, 44*2/3]))
 
     def wand(self, im, i, tip, tail, scale):
         topper, shaft, ribbon = [sorted(n for n in self.items if n.startswith(prefix + "-"))[i]
@@ -251,7 +284,7 @@ def sheet(manifest, plate_dir, out_dir):
     for row, kind in enumerate(KINDS):
         for col, name in enumerate(ACCESSORIES):
             x, y = 92+184*col, 119+156*row
-            p.fairy(im, kind, x, y, 1.35, acc=name)
+            p.fairy(im, kind, x, y, 1.35, acc=name, wings=True)
             _label(im, x, y+54, kind)
     save(im, "accessories")
 
@@ -268,7 +301,8 @@ def sheet(manifest, plate_dir, out_dir):
         for col, k in enumerate((.94, .68, 1.65, 1.72, .56, 1.4)):
             x, y = 92+184*col, 132+198*row
             pinned = col == 5
-            p.fairy(im, kind, x, y, k, wings=True, pinned=pinned, acc="bow" if pinned else None)
+            p.fairy(im, kind, x, y, k, wings=True, pinned=pinned, acc="bow" if pinned else None,
+                    wand=row % 5 if pinned else None)
             _label(im, x, y+73, kind)
     save(im, "call-site-scales")
 
@@ -303,11 +337,15 @@ def sheet(manifest, plate_dir, out_dir):
         design(im, (x, y), (248, 184), 1, p.items[key], dest, masked=True, items=p.items)
         dress = "M-14,-14 C-24,6 -32,26 -30,42 Q0,52 30,42 C32,26 24,6 14,-14 Z"
         d = ImageDraw.Draw(im)
-        d.polygon(_flatten(_paths(dress), 1.55, 1.55, x, y+10)[0], fill=BERRY, outline=INK, width=2)
-        d.rounded_rectangle(_bounds(_at(x, y+10, 1.55, [-15, 2, 30, 10])), radius=6, fill=WASH)
+        fabric, trim, emblem = SALON_COLORS[i]
+        outline = tuple(round(c * .72) for c in bytes.fromhex(trim[1:]))
+        d.polygon(_flatten(_paths(dress), 1.55, 1.55, x, y+10)[0], fill=fabric, outline=outline, width=4)
+        d.rounded_rectangle(_bounds(_at(x, y+10, 1.55, [-15, 2, 30, 10])), radius=8, fill=trim)
+        for side in (-15, 1):
+            d.ellipse(_bounds(_at(x, y+10, 1.55, [side, -1, 14, 12])), fill=emblem, outline=outline, width=2)
         cy = y+10-32*1.55
         tint = p.items["fairy-"+kind]["hairTint"]
-        d.ellipse(_bounds(_at(x, cy, 1.55, [-23, -31, 46, 41])), fill=tint)
+        d.ellipse(_bounds(_at(x, cy, 1.55, [-23, -31, 46, 52])), fill=tint)
         p.art(im, "hair-"+HAIR[i], _at(x, cy, 1.55, [-32, -37, 64, 54]), tint=tint)
         p.accessory(im, "starClip", x, cy, 1.55)
         _label(im, x, y+195, kind)

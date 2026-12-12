@@ -241,7 +241,10 @@ clothes or background on a small fairy. The baked wings do not flap
 independently. Check the dense before/after proof at actual compact scale.
 
 The five stations retain their game anchors. Four have abutting front and
-back cutlines; the dance platform is a single back layer. The carousel,
+back cutlines; the dance platform is a single back layer. The bath splits
+at the cup rim (local y = -10). The treat station uses the gap between
+the chair and tabletop (y = -6), keeping the chair behind the fairy and
+the tabletop in front of its feet, under the live treats. The carousel,
 salon mirror, tea table, and live tea cup stay drawn in the game: the
 staged props would overlap the riders, wing workspace or tea state.
 `scene-chandelier` is live under the existing pulse; `tea-cupPlate` is

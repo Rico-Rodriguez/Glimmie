@@ -528,8 +528,9 @@ enum FairiesArt {
         var headCtx = c
         headCtx.translateBy(x: 0, y: -32)
         if FairiesFlat.isAvailable {
-            // Close the face opening in the standalone hair: the mirror shows the back.
-            headCtx.fill(Path(ellipseIn: CGRect(x: -23, y: -31, width: 46, height: 41)),
+            // Fill the standalone hair's face opening down to the collar. With the head
+            // at -32, its back ends at -11, overlapping the dress top (-14) by 3.
+            headCtx.fill(Path(ellipseIn: CGRect(x: -23, y: -31, width: 46, height: 52)),
                          with: .color(StorybookArt.color(p.hair)))
             FairiesFlat.draw("hair-\(kind.hairStyle.rawValue)", in: headCtx,
                              rect: CGRect(x: -32, y: -37, width: 64, height: 54),
