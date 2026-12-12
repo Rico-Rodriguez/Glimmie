@@ -20,6 +20,8 @@ targets:
         buildPhase: resources
       - path: App/Resources/Sounds
         buildPhase: resources
+      - path: App/Resources/Fonts
+        buildPhase: resources
       - path: App/Resources/Assets.xcassets
     settings:
       base:
@@ -35,7 +37,14 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Glimmie
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchImage
+        UIAppFonts:
+          - Fredoka-Medium.ttf
+          - Fredoka-SemiBold.ttf
+          - Fredoka-Bold.ttf
+          - PatrickHand-Regular.ttf
         UIViewControllerBasedStatusBarAppearance: false
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
