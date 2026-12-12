@@ -56,7 +56,7 @@ final class DressUpRescueProofTests: XCTestCase {
     /// background crops against the full viewport; the 480 pt tray + trailing
     /// inset are excluded. No animation, controls, pinned fairies or live data.
     @MainActor
-    private func stage(_ look: Look, width: CGFloat = 1112, expression: Expression = .normal) throws -> UIImage {
+    private func stage(_ look: Look, width: CGFloat = 1112, expression: Glimmie.Expression = .normal) throws -> UIImage {
         let column = width - 480 - 18
         let size = CGSize(width: column, height: 834)
         let fit = DressUpView.fittedDollSize(in: CGSize(width: column, height: 834 - 108))
