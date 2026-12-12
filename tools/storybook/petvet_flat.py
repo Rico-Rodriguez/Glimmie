@@ -5,7 +5,6 @@ import json
 import math
 from pathlib import Path
 import re
-import shutil
 import xml.etree.ElementTree as ET
 
 from PIL import Image, ImageDraw
@@ -173,8 +172,30 @@ def geometry(category, name, art, repo):
     return [0, 0, *art]
 
 
+def register_find(name, shapes):
+    """Keep the staged paths in order, with two badge-only paint corrections."""
+    if name == "sparkleBath":
+        # Mint wash disappeared on sky wash at sticker size. Rim only the
+        # outer contours (0.875 pt at 100 pt); keep all five glints open.
+        bubbles = shapes[-1]
+        contours = bubbles["subs"]
+        if len(shapes) != 3 or bubbles["fill"] != "#DCF2EC" or len(contours) != 10:
+            raise ValueError("sparkleBath: expected five staged bubbles with cut-outs")
+        bubbles["fill"] = "#66A395"
+        shapes.append(dict(subs=contours[::2], fill=None, stroke="#2E4057", strokeWidth=3.5))
+    elif name == "superVet":
+        # The grouped trace paints its cross *under* the heart. Reuse
+        # that exact contour last, in paper cream against terracotta shade.
+        if (len(shapes) != 7 or shapes[3]["fill"] != "#F4EBD9" or shapes[4]["fill"] != "#E2857E"
+                or not all(60 < v < 70 for v in subs_bbox(shapes[3]["subs"])[2:])):
+            raise ValueError("superVet: expected the staged cross behind the heart")
+        shapes[4]["fill"] = "#C2655E"
+        shapes.append(dict(shapes[3], fill="#FDF8EE"))
+
+
 def make_item(folder, entry, repo):
     from petvet_flat_faces import face_anchors
+    from petvet_tool_fit import fit_tool
 
     path = folder / entry["svg"]
     name = entry["id"]
@@ -184,6 +205,8 @@ def make_item(folder, entry, repo):
         category = "roomProp"
     loader = load_authored if category in ("find", "code") else load_svg
     w, h, shapes = loader(path)
+    if category == "find":
+        register_find(name, shapes)
     item = dict(category=category, art=[w, h], artRect=[0, 0, w, h],
                 coverage=category != "roomProp" and name not in EXTRAS,
                 repo=geometry(category, name, [w, h], repo),
@@ -205,6 +228,7 @@ def make_item(folder, entry, repo):
                     shape["subs"] = transform_subs(shape["subs"], -1, w, h)
                 else:
                     shape["subs"] = transform_subs(shape["subs"], 1, 0, 0, mirror_cx=w/2)
+        fit_tool(name, shapes)
     item["parts"] = [as_part(s) for s in shapes]
     if category in ("tool", "prop"):
         item["artRect"] = union_bbox([p["d"] for p in item["parts"]])
@@ -286,7 +310,6 @@ def compose_plates(folder, out, composition):
     """
     out.mkdir(parents=True, exist_ok=True)
     exam_path = folder / composition["exam"]["plate"]
-    shutil.copyfile(exam_path, out / "petvet-exam.png")
     with Image.open(exam_path) as exam, Image.open(folder / composition["lobby"]["plate"]) as src:
         if src.size != (2800, 1668) or exam.size != src.size:
             raise ValueError("room plates must be 2x 1400x834")
@@ -317,6 +340,18 @@ def compose_plates(folder, out, composition):
         rug = composition["lobby"]["shapes"][0]
         ImageDraw.Draw(lobby).ellipse(tuple(v*2 for v in rug["rect"]), fill=rug["fill"])
         lobby.save(out / "petvet-lobby.png")
+
+        # The old cabinet intersects the patient's body because the room
+        # crops independently of the stage. Recover its wall/trim from the
+        # seatless lobby. Fill the small strip below the original cabinet
+        # from the wood/mat immediately underneath, then restore the *exam*
+        # rug from the staged ellipse. No raster furniture is left here.
+        empty = exam.copy()
+        empty.paste(lobby.crop((1030, 1170, 1770, 1398)), (1030, 1170))
+        empty.paste(exam.crop((1080, 1564, 1720, 1578)), (1080, 1548))
+        rug = composition["exam"]["shapes"][0]
+        ImageDraw.Draw(empty).ellipse(tuple(v*2 for v in rug["rect"]), fill=rug["fill"])
+        empty.save(out / "petvet-exam.png")
 
 
 def check_color(color):
@@ -350,6 +385,10 @@ def validate(manifest, plate_dir, repo):
             raise ValueError(f"{key}: invalid metadata/geometry")
         if category == "tool" and (item["tip"], item["tint"]) != TOOLS[name]:
             raise ValueError(f"{key}: tip/tint changed")
+        if key == "roomProp:exam_table" and (
+                item["art"] != [275, 159] or item["artRect"] != [0, 0, 275, 159]
+                or not any(p["bbox"] == [13.7, 12.9, 248, 31.1] for p in item["parts"])):
+            raise ValueError("exam_table: tabletop no longer matches stage registration")
         if category == "patient":
             animal, face = repo["animals"][name], item["face"]
             if (item["eye"] != animal["eye"] or item["mouth"] != animal["mouth"]
@@ -421,6 +460,29 @@ def build(folder, repo, out_manifest, out):
     print(f"wrote {out_manifest} and plates in {out}")
 
 
+def draw_face_fx(draw, manifest, name, rect, opacity=.86, bubble_scale=.52):
+    """Exam proof: side snowflakes, plus rimmed bubbles at the live mouth offset."""
+    items = manifest["items"]
+    patient = items["patient:" + name]
+    px, py, w, h = rect
+
+    def outlined(prop, box, rim, alpha):
+        item = items["prop:" + prop]
+        x, y, width, height = box
+        sx, sy = width/item["artRect"][2], height/item["artRect"][3]
+        parts = [dict(p, stroke="#4E8EC0", strokeWidth=2*rim/(sx+sy),
+                      opacity=p.get("opacity", 1)*alpha) for p in item["parts"]]
+        draw_item(draw, dict(item, parts=parts),
+                  [px+x*w/600, py+y*h/660, width*w/600, height*h/660])
+
+    for cx in (119, 481):
+        outlined("chill", [cx-27, patient["eye"][1]-45, 54, 54], 2, opacity)
+    mx, my = patient["mouth"]
+    x, y, width, height = items["prop:bubbles"]["repo"]
+    outlined("bubbles", [mx+30+x*bubble_scale, my+12+y*bubble_scale,
+                         width*bubble_scale, height*bubble_scale], 3.5*bubble_scale, .9)
+
+
 def place(draw, item, cx, cy, scale):
     x, y, w, h = item["repo"]
     draw_item(draw, item, [cx+scale*x, cy+scale*y, w*scale, h*scale])
@@ -456,31 +518,40 @@ def sheet(manifest, out, plate_dir):
             draw.text((x+8, y+184), name, fill="#2E4057")
         canvas.save(out / f"{category}s.png")
 
-    # In-game placement, not the production illustrator's free-positioned
-    # mockup: centered 1024x834 crop, VetLayout.k=0.86, bottomMargin=50.
-    for name, plate in manifest["plates"].items():
-        with Image.open(plate_dir / plate["file"]) as source:
-            im = source.crop((376, 0, 2424, 1668)).resize((1024, 834), Image.Resampling.LANCZOS)
-        draw = ImageDraw.Draw(im, "RGBA")
-        if name == "exam":
-            k = 0.86
-            px, py = 512-300*k, 834-50-660*k
-            draw.ellipse((321, 751, 703, 786), fill=(91, 83, 76, 42))
-            draw_patient(draw, manifest, "puppy", [px, py, 600*k, 660*k], "poorly")
-            for prop, x, y, size, alpha in [("chill", 300, 262, 1, .6), ("bubbles", 330, 346, .52, .9),
-                                            ("mud", 200, 455, .85, 1), ("bandage", 378, 505, .68, 1)]:
-                item = items["prop:"+prop]
-                parts = [dict(p, opacity=p.get("opacity", 1)*alpha) for p in item["parts"]]
-                place(draw, dict(item, parts=parts), px+x*k, py+y*k, size*k)
-        else:
-            draw.ellipse((476, 14, 548, 86), fill="#FDF8EE", outline="#E6D7BC", width=3)
-            draw_item(draw, items["code:heart_cross"], [482, 20, 60, 60])
-            for i, animal in enumerate(manifest["order"][:4]):
-                cx, bottom = 40+125+i*(250+18), 834-58
-                place(draw, items["prop:seat"], cx, bottom-140, 280/320)
-                draw_patient(draw, manifest, animal, [cx-120, bottom-110-264, 240, 264],
-                             ("sad", "poorly", "giggle", "sad")[i])
-        im.save(out / f"placement-{name}.png")
+    # Live furniture uses the fitted GameStageMap, while the empty room
+    # uses VetDraw.room's center-crop. Prove two opposite aspect ratios and
+    # both extremes of traced paw position as well as the standard puppy.
+    from PIL import ImageOps
+    with Image.open(plate_dir / manifest["plates"]["exam"]["file"]) as source:
+        for suffix, animal, width, height in [("", "puppy", 1024, 834),
+                                              ("-narrow", "kitty", 940, 1024),
+                                              ("-wide", "fawn", 1600, 834)]:
+            im = ImageOps.fit(source, (width, height), Image.Resampling.LANCZOS)
+            draw = ImageDraw.Draw(im, "RGBA")
+            s = min(width/1024, height/834)
+            ox, oy = (width-1024*s)/2, (height-834*s)/2
+            draw_item(draw, items["roomProp:exam_table"], [ox+206*s, oy+708*s, 612*s, 250*s])
+            k = .86*s
+            px, py = width/2-300*k, oy+(834-50)*s-660*k
+            draw.ellipse((px+110*k, py+600*k, px+490*k, py+630*k), fill=(46, 64, 87, 31))
+            rect = [px, py, 600*k, 660*k]
+            draw_patient(draw, manifest, animal, rect, "poorly", exam=True)
+            for prop, x, y, size in [("mud", 200, 455, .85), ("bandage", 378, 505, .68)]:
+                place(draw, items["prop:"+prop], px+x*k, py+y*k, size*k)
+            draw_face_fx(draw, manifest, animal, rect)
+            im.save(out / f"placement-exam{suffix}.png")
+
+    with Image.open(plate_dir / manifest["plates"]["lobby"]["file"]) as source:
+        im = source.crop((376, 0, 2424, 1668)).resize((1024, 834), Image.Resampling.LANCZOS)
+    draw = ImageDraw.Draw(im, "RGBA")
+    draw.ellipse((476, 14, 548, 86), fill="#FDF8EE", outline="#E6D7BC", width=3)
+    draw_item(draw, items["code:heart_cross"], [482, 20, 60, 60])
+    for i, animal in enumerate(manifest["order"][:4]):
+        cx, bottom = 40+125+i*(250+18), 834-58
+        place(draw, items["prop:seat"], cx, bottom-140, 280/320)
+        draw_patient(draw, manifest, animal, [cx-120, bottom-110-264, 240, 264],
+                     ("sad", "poorly", "giggle", "sad")[i])
+    im.save(out / "placement-lobby.png")
     print(f"wrote patient, tool, prop, find and placement sheets to {out}")
 
 

@@ -151,7 +151,7 @@ PRESETS = {
 }
 
 
-def draw_patient(draw, manifest, name, rect, preset="calm", look=(0, 0)):
+def draw_patient(draw, manifest, name, rect, preset="calm", look=(0, 0), exam=False):
     """Proof renderer: same 600x660 coordinate system and paint order as Swift."""
     from petvet_flat import draw_item
     items = manifest["items"]
@@ -187,8 +187,12 @@ def draw_patient(draw, manifest, name, rect, preset="calm", look=(0, 0)):
             draw.bitmap((l, t), ImageChops.multiply(coat, clip), fill=face["rightCover"])
 
     draw_item(draw, patient, mapped(patient["repo"]))
-    c = 208/190
-    draw_item(draw, items["code:cheeks"], mapped([300-150*c, 322-40*c, 300*c, 80*c]))
+    cheeks = items["code:cheeks"]
+    c = 208/190 * (.65 if exam else 1)
+    for part, anchor, cx in zip(cheeks["parts"], (196, 404), (55, 245)):
+        alpha = part.get("opacity", 1) * (.65 if exam else 1)
+        draw_item(draw, dict(cheeks, parts=[dict(part, opacity=alpha)]),
+                  mapped([anchor-cx*c, 322-40*c, 300*c, 80*c]))
     ex, ey = patient["eye"]
     s = (600-2*ex)/124
     for box, cx, color in zip(face["eyes"], (ex, 600-ex),

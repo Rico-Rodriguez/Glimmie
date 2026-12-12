@@ -210,10 +210,16 @@ struct PetVetFlatManifest: Decodable, Equatable {
             return item.repo.matches(union(old))
         case "find":
             return item.repo == [-50, -50, 100, 100]
+        case "roomProp" where name == "exam_table":
+            // The contact surface is part of the registered trace, not
+            // the old room's decorative table rectangle.
+            return item.art == [275, 159] && item.artRect == [0, 0, 275, 159]
+                && item.parts.contains { $0.bbox == [13.7, 12.9, 248, 31.1] }
         case "code":
             if name.hasPrefix("eyes_") { return item.repo == [0, 0, 248, 120] }
             if name.hasPrefix("mouth_") { return item.repo == [-40, -25, 80, 50] }
-            return name != "cheeks" || item.repo == [0, 0, 300, 80]
+            return name != "cheeks" || (item.repo == [0, 0, 300, 80]
+                && item.parts.count == 2 && item.parts.allSatisfy { $0.fill != nil })
         default:
             return true
         }
@@ -286,6 +292,25 @@ enum PetVetFlat {
     }
 
     @discardableResult
+    static func drawExamTable(in ctx: GraphicsContext, size: CGSize,
+                              art: PetVetFlatArt? = .shared) -> Bool {
+        draw("roomProp:exam_table", in: ctx, rect: examTableRect(in: size), art: art)
+    }
+
+    // Room art fills and crops, while the patient lives on the *fitted*
+    // stage. Keep the tabletop at y=728…777 in stage units on every aspect,
+    // beneath the visible paw range (740…759) and the contact shadow.
+    static func examTableRect(in size: CGSize) -> CGRect {
+        let stage = GameStageMap(size: size)
+        return CGRect(origin: stage.screen(CGPoint(x: 206, y: 708)),
+                      size: CGSize(width: 612 * stage.scale, height: 250 * stage.scale))
+    }
+
+    // Patient-space paint only; neither puddles nor animation use this
+    // offset. The transparent source margins end above the y=640 pivot.
+    static let examContactShadow = CGRect(x: 110, y: 600, width: 380, height: 30)
+
+    @discardableResult
     static func drawClinicMark(in rect: CGRect, ctx: GraphicsContext,
                                art: PetVetFlatArt? = .shared) -> Bool {
         // The staged kit trace obscures its cross. Use the complete authored
@@ -313,11 +338,39 @@ enum PetVetFlat {
         return draw("prop:" + name, in: g, art: art)
     }
 
+    // Exam FX use the original snowflake and foam silhouettes, with a slim
+    // sky-shade edge so they remain legible on cream fur and the mint wall.
+    static func chillRects(eyeY: CGFloat) -> [CGRect] {
+        [CGFloat(119), 481].map { CGRect(x: $0 - 27, y: eyeY - 45, width: 54, height: 54) }
+    }
+
+    @discardableResult
+    static func drawChill(eyeY: CGFloat, t: Double, in ctx: GraphicsContext,
+                          art: PetVetFlatArt? = .shared) -> Bool {
+        guard let art else { return false }
+        var g = ctx
+        g.opacity *= 0.76 + 0.16 * sin(t * 4)
+        for rect in chillRects(eyeY: eyeY) {
+            draw("prop:chill", in: g, rect: rect, rim: 2, art: art)
+        }
+        return true
+    }
+
+    @discardableResult
+    static func drawBubbles(at center: CGPoint, scale: CGFloat, in ctx: GraphicsContext,
+                            art: PetVetFlatArt? = .shared) -> Bool {
+        var g = ctx
+        g.translateBy(x: center.x, y: center.y)
+        g.scaleBy(x: scale, y: scale)
+        g.opacity *= 0.9
+        return draw("prop:bubbles", in: g, rim: 3.5, art: art)
+    }
+
     /// Keep source paint order, including paths that share a color or group.
     /// Only panda eyes reverse ink and catch-dot on the dark patches.
     @discardableResult
     private static func draw(_ id: String, in ctx: GraphicsContext,
-                             rect: CGRect? = nil, reverseInk: Bool = false,
+                             rect: CGRect? = nil, rim: CGFloat? = nil, reverseInk: Bool = false,
                              browsOnly: Bool = false, puppyPatchOnly: Bool = false,
                              art: PetVetFlatArt?) -> Bool {
         guard let art, let item = art.manifest.items[id] else { return false }
@@ -346,6 +399,11 @@ enum PetVetFlat {
             var layer = g
             layer.opacity *= part.opacity ?? 1
             if let fill = part.fill { layer.fill(path, with: .color(paint(fill))) }
+            if let rim {
+                let width = 2 * rim / (dest.width / source.width + dest.height / source.height)
+                layer.stroke(path, with: .color(Color(hex: 0x4E8EC0)),
+                             style: StrokeStyle(lineWidth: width, lineJoin: .round))
+            }
             if let stroke = part.stroke {
                 let style = StrokeStyle(lineWidth: CGFloat(part.strokeWidth ?? 1),
                                         lineCap: .round, lineJoin: .round)
@@ -355,9 +413,12 @@ enum PetVetFlat {
         return true
     }
 
+    static let blushScale: CGFloat = 0.65
+    static let blushOpacity: Double = 0.65
+
     @discardableResult
     static func drawPatient(_ animal: VetAnimal, face: VetFace, look: CGVector = .zero,
-                            in ctx: GraphicsContext,
+                            in ctx: GraphicsContext, exam: Bool = false,
                             overlay: ((GraphicsContext) -> Void)? = nil,
                             top: ((GraphicsContext) -> Void)? = nil,
                             art: PetVetFlatArt? = .shared) -> Bool {
@@ -369,12 +430,20 @@ enum PetVetFlat {
         // Cheek centers are at 55,245 in the 300-wide artwork; map to the
         // original cheek anchors (196,322) and (404,322).
         let left = VetAnchors.point("cheekL"), right = VetAnchors.point("cheekR")
-        let blushScale = (right.x - left.x) / 190
-        var cheeks = ctx
-        cheeks.translateBy(x: (left.x + right.x) / 2, y: left.y)
-        cheeks.scaleBy(x: blushScale, y: blushScale)
-        cheeks.translateBy(x: -150, y: -40)
-        draw("code:cheeks", in: cheeks, art: art)
+        let cheekScale = (right.x - left.x) / 190 * (exam ? blushScale : 1)
+        if let cheeks = art.manifest.items["code:cheeks"] {
+            let paths = art.paths(item: "code:cheeks")
+            for (index, anchor) in [left, right].enumerated() {
+                let part = cheeks.parts[index]
+                guard let fill = part.fill else { continue }
+                var blush = ctx
+                blush.opacity *= (part.opacity ?? 1) * (exam ? blushOpacity : 1)
+                blush.translateBy(x: anchor.x, y: anchor.y)
+                blush.scaleBy(x: cheekScale, y: cheekScale)
+                blush.translateBy(x: index == 0 ? -55 : -245, y: -40)
+                blush.fill(paths[index], with: .color(RGB(hex: fill).color))
+            }
+        }
 
         // Clear even calm/open, so look, blinking and tool holds never
         // expose a second eye. Eye masks stay still as expressions move.

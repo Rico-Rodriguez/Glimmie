@@ -324,8 +324,9 @@ enum VetPatientPainter {
     }
 
     static func draw(_ animal: VetAnimal, face: VetFace, look: CGVector = .zero, in ctx: GraphicsContext,
+                     exam: Bool = false,
                      overlay: ((GraphicsContext) -> Void)? = nil, top: ((GraphicsContext) -> Void)? = nil) {
-        if PetVetFlat.drawPatient(animal, face: face, look: look, in: ctx, overlay: overlay, top: top) {
+        if PetVetFlat.drawPatient(animal, face: face, look: look, in: ctx, exam: exam, overlay: overlay, top: top) {
             return
         }
         if let (atlas, sprite) = rig(for: animal.id) {

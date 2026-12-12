@@ -112,7 +112,10 @@ struct VetExamView: View {
     var body: some View {
         ZStack {
             GameStage(background: {
-                Canvas { ctx, s in VetDraw.room("exam", size: s, in: ctx) }
+                Canvas { ctx, s in
+                    VetDraw.room("exam", size: s, in: ctx)
+                    PetVetFlat.drawExamTable(in: ctx, size: s)
+                }
             }) {
                 ZStack {
                     TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
@@ -1120,8 +1123,12 @@ struct VetExamView: View {
         var g = ctx
         g.translateBy(x: L.origin.x, y: L.origin.y)
         g.scaleBy(x: VetLayout.k, y: VetLayout.k)
-        g.fill(Path(ellipseIn: CGRect(x: 300 - 190 * (1 - dy / 160), y: 622, width: 380 * (1 - dy / 160), height: 40)),
-               with: .color(Theme.ink.opacity(0.12)))
+        var shadow = PetVetFlat.isAvailable
+            ? PetVetFlat.examContactShadow
+            : CGRect(x: 110, y: 622, width: 380, height: 40)
+        shadow.size.width *= 1 - dy / 160
+        shadow.origin.x = 300 - shadow.width / 2
+        g.fill(Path(ellipseIn: shadow), with: .color(Theme.ink.opacity(0.12)))
         effects.drawPuddle(g, floor: CGPoint(x: 300, y: 642), t: t)
 
         var p = g
@@ -1138,7 +1145,7 @@ struct VetExamView: View {
             look = CGVector(dx: v.dx / n * 6, dy: v.dy / n * 5)
         }
 
-        VetPatientPainter.draw(a, face: face(now), look: look, in: p, overlay: { c in
+        VetPatientPainter.draw(a, face: face(now), look: look, in: p, exam: true, overlay: { c in
             for (idx, s) in stickers.enumerated() {
                 let isPeeling = peelingIndex == idx
                 let offsetX = isPeeling ? peelingOffset.width / VetLayout.k : 0
@@ -1302,10 +1309,16 @@ struct VetExamView: View {
                 let bob = CGFloat(sin(t * 2.2)) * 4
                 VetDraw.prop("drip", at: CGPoint(x: n.x + 16, y: n.y + 24 + bob), scale: 0.7 + 0.08 * CGFloat(sin(t * 2.2)), in: c)
             }
-            VetDraw.prop("chill", at: CGPoint(x: 300, y: 262), scale: 1, opacity: 0.6 + 0.3 * sin(t * 4), in: c)
+            if !PetVetFlat.drawChill(eyeY: a.eye.y, t: t, in: c) {
+                VetDraw.prop("chill", at: CGPoint(x: 300, y: 262), scale: 1, opacity: 0.6 + 0.3 * sin(t * 4), in: c)
+            }
         }
         for s in visit.spots where s.ailment == .toothache && s.stage == 1 && s.progress > 0.05 {
-            VetDraw.prop("bubbles", at: CGPoint(x: a.mouth.x + 30, y: a.mouth.y + 12), scale: 0.3 + CGFloat(s.progress) * 0.35, opacity: 0.9, in: c)
+            let center = CGPoint(x: a.mouth.x + 30, y: a.mouth.y + 12)
+            let scale = 0.3 + CGFloat(s.progress) * 0.35
+            if !PetVetFlat.drawBubbles(at: center, scale: scale, in: c) {
+                VetDraw.prop("bubbles", at: center, scale: scale, opacity: 0.9, in: c)
+            }
         }
     }
 
