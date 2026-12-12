@@ -28,7 +28,7 @@ struct TreasureShopView: View {
     }
 
     private let columns = 3
-    private let cellHeight: CGFloat = 204
+    private let cellHeight: CGFloat = 216
     private static let gamesByID = Dictionary(uniqueKeysWithValues: GameRegistry.all.map { ($0.id, $0) })
 
     private var displayedTreasures: [Treasure] {
@@ -55,8 +55,7 @@ struct TreasureShopView: View {
             DesignCanvas {
                 VStack(spacing: 10) {
                     HStack(spacing: 16) {
-                        Image(systemName: "gift.fill")
-                            .font(.system(size: 42, weight: .bold))
+                        ChromeIcon(name: "gift.fill", size: 42)
                             .foregroundStyle(Theme.pink)
                         Spacer()
                         CoinCounter(game: "shop", height: 64)
@@ -97,8 +96,7 @@ struct TreasureShopView: View {
                 .paperLedge(Theme.timberShade, depth: 8)
                 .overlay(alignment: .topTrailing) {
                     Button(action: shut) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 28, weight: .heavy))
+                        ChromeIcon(name: "xmark", size: 28)
                             .foregroundStyle(Theme.cream)
                             .frame(width: 66, height: 66)
                             .background(Circle().fill(Theme.pink))
@@ -129,8 +127,7 @@ struct TreasureShopView: View {
                         stripProxy.scrollTo("filter-all", anchor: .leading)
                     }
                 } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 16, weight: .black))
+                    ChromeIcon(name: "chevron.left", size: 16)
                         .foregroundStyle(Theme.skyShade)
                         .frame(width: 28, height: 54)
                         .background(Capsule().fill(Theme.cream))
@@ -159,8 +156,7 @@ struct TreasureShopView: View {
                         }
                     }
                 } label: {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 16, weight: .black))
+                    ChromeIcon(name: "chevron.right", size: 16)
                         .foregroundStyle(Theme.skyShade)
                         .frame(width: 28, height: 54)
                         .background(Capsule().fill(Theme.cream))
@@ -179,15 +175,8 @@ struct TreasureShopView: View {
         } label: {
             ZStack {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Theme.apricot, Theme.lemon],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                Image(systemName: "sparkles")
-                    .font(.system(size: 30, weight: .bold))
+                    .fill(Theme.apricot)
+                ChromeIcon(name: "sparkles", size: 30)
                     .foregroundStyle(Theme.cream)
             }
             .frame(width: 58, height: 58)
@@ -323,24 +312,44 @@ struct TreasureShopView: View {
                 let b = bought[item.id].map { tl.date.timeIntervalSince($0) } ?? 10
                 let pop = b < 0.5 ? 0.18 * sin(b / 0.5 * .pi) : 0
                 ZStack {
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    // Arched display niche: tint-wash arch over cream, state-colored arch stroke.
+                    TreasureArchShape()
                         .fill(Theme.cream)
-                        .overlay(alignment: .bottom) {
-                            Rectangle()
-                                .fill(Theme.timber.opacity(0.35))
-                                .frame(height: 10)
+                        .overlay {
+                            if let g = gameEntry {
+                                TreasureArchShape().fill(g.tint.opacity(0.30))
+                            }
                         }
-                        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                                .stroke(owned ? Theme.eucalyptus : (afford ? Theme.lemon : Theme.blush), lineWidth: 4)
+                            TreasureArchShape()
+                                .stroke(owned ? Theme.eucalyptus : (afford ? Theme.lemon : Theme.blush), lineWidth: 5)
                         )
                         .paperLedge(Theme.timberShade.opacity(0.5), depth: 4)
                     TreasureArtView(item: item)
-                        .padding(.horizontal, 26)
-                        .padding(.top, 16)
-                        .padding(.bottom, 50)
+                        .padding(.horizontal, 34)
+                        .padding(.top, 30)
+                        .padding(.bottom, 66)
                         .rotationEffect(.radians(owned ? jig : 0))
+                    // Timber shelf plank the treasure stands on, with a darker ledge line under it.
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                            .fill(Theme.timber)
+                            .frame(height: 15)
+                            .overlay(alignment: .top) {
+                                Rectangle()
+                                    .fill(Theme.cream.opacity(0.35))
+                                    .frame(height: 3)
+                                    .padding(.horizontal, 6)
+                            }
+                        Rectangle()
+                            .fill(Theme.timberShade)
+                            .frame(height: 6)
+                            .padding(.horizontal, 5)
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.bottom, 13)
+                    .allowsHitTesting(false)
                     if b < 1 { SparkleBurst(colors: [Theme.lemon, Theme.pink, Theme.cream], count: 14, radius: 120) }
                     if let g = gameEntry {
                         ZStack {
@@ -352,19 +361,18 @@ struct TreasureShopView: View {
                         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.cream, lineWidth: 3))
                         .paperLedge(depth: 2)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .padding(10)
+                        .padding(.top, 16)
+                        .padding(.leading, 14)
                     }
                     Group {
                         if owned {
                             HStack(spacing: 8) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 40, weight: .bold))
+                                ChromeIcon(name: "checkmark.circle.fill", size: 40)
                                     .foregroundStyle(Theme.cream, Theme.eucalyptusShade)
                                 if onOpenGame != nil {
                                     ZStack {
                                         Circle().fill(Theme.pink)
-                                        Image(systemName: "play.fill")
-                                            .font(.system(size: 16, weight: .black))
+                                        ChromeIcon(name: "play.fill", size: 16)
                                             .foregroundStyle(Theme.cream)
                                     }
                                     .frame(width: 34, height: 34)
@@ -377,7 +385,7 @@ struct TreasureShopView: View {
                             HStack(spacing: 6) {
                                 CoinIcon().frame(width: 34, height: 34)
                                 Text("\(item.price)")
-                                    .font(.system(size: 30, weight: .heavy, design: .rounded))
+                                    .font(.storyDisplay(30))
                                     .foregroundStyle(Theme.ink)
                             }
                             .padding(.horizontal, 14).padding(.vertical, 5)
@@ -389,12 +397,40 @@ struct TreasureShopView: View {
                         }
                     }
                     .frame(maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, 10)
+                    .padding(.bottom, 30)
                 }
                 .frame(height: cellHeight)
                 .scaleEffect(CGFloat(1 + pop))
             }
         }
         .buttonStyle(Squish())
+    }
+}
+
+// MARK: - Arched display niche
+
+/// A picture-book arch: a half-ellipse dome over straight sides, with softly rounded bottom corners.
+private struct TreasureArchShape: Shape {
+    func path(in r: CGRect) -> Path {
+        let dome = min(r.width / 2, r.height * 0.46)
+        let corner: CGFloat = 12
+        let k: CGFloat = 0.5523 // cubic approximation of an ellipse arc
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.maxY - corner))
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + dome))
+        p.addCurve(to: CGPoint(x: r.midX, y: r.minY),
+                   control1: CGPoint(x: r.minX, y: r.minY + dome * (1 - k)),
+                   control2: CGPoint(x: r.midX - r.width / 2 * k, y: r.minY))
+        p.addCurve(to: CGPoint(x: r.maxX, y: r.minY + dome),
+                   control1: CGPoint(x: r.midX + r.width / 2 * k, y: r.minY),
+                   control2: CGPoint(x: r.maxX, y: r.minY + dome * (1 - k)))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - corner))
+        p.addQuadCurve(to: CGPoint(x: r.maxX - corner, y: r.maxY),
+                       control: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX + corner, y: r.maxY))
+        p.addQuadCurve(to: CGPoint(x: r.minX, y: r.maxY - corner),
+                       control: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
     }
 }
