@@ -264,6 +264,50 @@ final class SpriteAtlasTests: XCTestCase {
     }
 
     @MainActor
+    func testColoringRigsLoadAndRenderWithVectorFallback() throws {
+        let atlas = SpriteAtlas.coloring
+        let stickers = ColoringVectorSticker.allCases.map { "sticker-\($0.rawValue)" }
+        let tools = ["tool-crayon", "tool-eraser", "tool-fill", "tool-glitter", "tool-marker",
+                     "tool-paint", "tool-pencil", "tool-rainbow", "tool-stamps", "tool-stamps-heart",
+                     "tool-stamps-sparkle", "tool-stamps-star", "tool-stickers"]
+        // Eight stickers are still pending NB3 regeneration (their NB2.1 sources
+        // have opaque white backgrounds): they are absent from the atlas and
+        // render via the vector fallback. Expect 31 rigs until they land.
+        let pendingNB3 = ["sticker-star", "sticker-iceCream", "sticker-lollipop", "sticker-magicWand",
+                          "sticker-moon", "sticker-musicNote", "sticker-paw", "sticker-puppy"]
+        XCTAssertEqual(Set(atlas.spritesByID.keys),
+                       Set((stickers + tools).filter { !pendingNB3.contains($0) }))
+        for sprite in atlas.spritesByID.values {
+            try assertImage1200(atlas, sprite.image, sprite.id)
+            XCTAssertFalse(sprite.layers.isEmpty, sprite.id)
+            for part in sprite.layers {
+                try assertImage1200(atlas, part.image, part.id)
+            }
+        }
+
+        func renderSticker(_ sticker: ColoringVectorSticker) throws -> Data {
+            let canvas = Canvas { context, size in
+                ColoringVectorStickers.draw(sticker, in: context, size: size)
+            }
+            let renderer = ImageRenderer(content: canvas.frame(width: 108, height: 108))
+            return try XCTUnwrap(renderer.uiImage?.pngData())
+        }
+        XCTAssertFalse(try renderSticker(.balloon).isEmpty)
+        XCTAssertNotEqual(try renderSticker(.balloon), try renderSticker(.heart))
+        // A pending sticker still draws through the vector fallback.
+        XCTAssertFalse(try renderSticker(.star).isEmpty)
+        XCTAssertNotEqual(try renderSticker(.star), try renderSticker(.balloon))
+
+        func renderTool(_ tool: ColoringTool) throws -> Data {
+            let view = ColoringToolIcon(tool: tool, color: PaintColor(r: 1, g: 0.5, b: 0.75))
+            let renderer = ImageRenderer(content: view.frame(width: 108, height: 108))
+            return try XCTUnwrap(renderer.uiImage?.pngData())
+        }
+        XCTAssertFalse(try renderTool(.crayon).isEmpty)
+        XCTAssertNotEqual(try renderTool(.crayon), try renderTool(.pencil))
+    }
+
+    @MainActor
     func testPotionLabRigsRenderExpressionsAndKeepTheirLayersAligned() throws {
         let atlas = SpriteAtlas.potionLab
         XCTAssertEqual(Set(atlas.spritesByID.keys), ["dragon", "frog"])

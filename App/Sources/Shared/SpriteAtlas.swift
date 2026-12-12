@@ -124,6 +124,7 @@ final class SpriteAtlas {
     static let spa = SpriteAtlas(game: "Spa")
     static let tidy = SpriteAtlas(game: "Tidy")
     static let salon = SpriteAtlas(game: "Salon")
+    static let coloring = SpriteAtlas(game: "Coloring")
 
     let rootURL: URL?
     let artBox: CGSize
