@@ -134,6 +134,7 @@ final class TidyFlatTests: XCTestCase {
 
     // MARK: Fallback
 
+    @MainActor
     func testInvalidManifestFallsBack() throws {
         let manifest = try flat().manifest
         let broken = TidyFlatManifest(schema: "nope", id: manifest.id,
