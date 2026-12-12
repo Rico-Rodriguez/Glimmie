@@ -98,7 +98,10 @@ enum DressUpScene {
         var g = ctx
         g.clip(to: Path(CGRect(origin: .zero, size: size)))
         let frame = plate(in: size)
-        let picture = Image(uiImage: image)
+        // The old candy room has lollipop sticks baked into empty air.
+        // Use the clean bedroom plate and mount sweets on a timber rail.
+        let clean = bg == "bg_candy" ? DressUpFlatArt.shared?.backgroundImage("bg_bedroom") : nil
+        let picture = Image(uiImage: clean ?? image)
         if frame.minX > 0 {
             for edge in [frame.minX, frame.maxX] {
                 var margin = g
@@ -145,6 +148,17 @@ enum DressUpScene {
             bank(607, -118, 591, lawn)
             bank(715, 104, 678, ground)
             bank(786, -72, 743, night ? Theme.lilac.opacity(0.13) : paper.opacity(0.33))
+            if bg == "bg_park" || bg == "bg_garden" {
+                for x in [CGFloat(224), 822] {
+                    let y: CGFloat = x < 500 ? 112 : 178
+                    for delta in [CGFloat(-38), 0, 38] {
+                        g.fill(Path(ellipseIn: CGRect(x: x+delta, y: y+abs(delta)*0.42,
+                                                     width: 91, height: 49)), with: .color(paper.opacity(0.69)))
+                    }
+                }
+                flowers(in: g, x: 261, y: 747, color: Theme.peach)
+                flowers(in: g, x: 864, y: 693, color: Theme.lemon)
+            }
             if bg == "bg_garden" || bg == "bg_park" {
                 flowers(in: g, x: 72, y: 709, color: bg == "bg_garden" ? Theme.pink : Theme.lemon)
                 flowers(in: g, x: 1035, y: 678, color: Theme.apricot)
@@ -173,9 +187,34 @@ enum DressUpScene {
                 g.fill(Path(CGRect(x: 0, y: 0, width: 1200, height: 834)),
                        with: .color(paper.opacity(0.40)))
             }
+            if bg == "bg_bedroom" || bg == "bg_candy" {
+                // The bottom action bar lifts the live doll above the original
+                // plate's skirting. Carry the floor under her shoes and pet.
+                g.fill(Path(CGRect(x: 0, y: 580, width: 1200, height: 254)), with: .color(Theme.timber))
+                g.fill(Path(CGRect(x: 0, y: 566, width: 1200, height: 18)), with: .color(Theme.oat))
+                for y in stride(from: CGFloat(590), to: 834, by: 56) {
+                    g.fill(Path(CGRect(x: 0, y: y, width: 1200, height: 3)), with: .color(Theme.timberShade.opacity(0.54)))
+                }
+                let rug = CGRect(x: 54, y: 615, width: 854, height: 163)
+                g.fill(Path(ellipseIn: rug), with: .color(Theme.peachWash))
+                g.stroke(Path(ellipseIn: rug.insetBy(dx: 16, dy: 9)), with: .color(Theme.peach),
+                         style: StrokeStyle(lineWidth: 5, dash: [12, 7]))
+                if clean != nil {
+                    g.fill(Path(roundedRect: CGRect(x: 14, y: 397, width: 202, height: 17), cornerRadius: 6),
+                           with: .color(Theme.timberShade))
+                    for (i, c) in [Theme.pink, Theme.lemon, Theme.mint].enumerated() {
+                        let x = CGFloat(i)*60+55, y: CGFloat = i == 1 ? 269 : 303
+                        g.fill(Path(CGRect(x: x-4, y: y, width: 8, height: 397-y)), with: .color(paper))
+                        g.fill(Path(ellipseIn: CGRect(x: x-29, y: y-29, width: 58, height: 58)), with: .color(c))
+                        StorybookArt.heart(g, at: CGPoint(x: x, y: y), size: 25, color: paper)
+                    }
+                    g.fill(Path(roundedRect: CGRect(x: 30, y: 361, width: 170, height: 36), cornerRadius: 8),
+                           with: .color(Theme.skyShade))
+                }
+            }
             let x = (frame.minX + frame.width * (right ? 0.74 : 0.25)) * 1200 / size.width
-            beam(x - 92, 368, 192, right ? -326 : 326, 0.22)
-            bank(770, 56, 754, Theme.timberShade.opacity(0.13))
+            beam(x - 92, 329, 182, right ? -326 : 326, 0.28)
+            beam(x + 112, 329, 36, right ? -326 : 326, 0.2)
         default: break
         }
     }
