@@ -93,6 +93,12 @@ struct ChromeDrawing: View {
         "pin.fill": .init(fill: "M10 3 L21 8 L18 10 L16 15 L17 18 L6 13 L10 11 L12 6 Z", stroke: "M10 15 L6 21", width: 2),
         "book.fill": .init(fill: "M1 5 C5 3 8 4 11 6 V21 C8 18 4 18 1 19 Z M13 6 C16 4 20 3 23 5 V19 C19 18 16 18 13 21 Z"),
         // Status marks, activities and room badges
+        "cross.fill": .init(fill: "M9 2 H15 V9 H22 V15 H15 V22 H9 V15 H2 V9 H9 Z"),
+        "stethoscope": .init(dots: [(19, 11, 3.5), (19, 11, 1.2)],
+            stroke: "M5 3 H2 V7 C2 15 13 15 13 7 V3 H10 M7.5 13 V16 C7.5 23 19 23 19 16 V14", width: 2.3),
+        "bandage.fill": .init(
+            fill: "M3 14 L14 3 C19 -2 26 5 21 10 L10 21 C5 26 -2 19 3 14 Z M7 12 L12 17 L17 12 L12 7 Z",
+            dots: [(6, 17, 1.2), (18, 7, 1.2)]),
         "heart.fill": .init(fill: heart),
         "heart": .init(stroke: heart, width: 2.2),
         "drop": .init(stroke: "M12 2 C10 6 4 12 4 15 C4 25 20 25 20 15 C20 12 14 5 12 2 Z", width: 2.1),
