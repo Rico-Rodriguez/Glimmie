@@ -1,6 +1,11 @@
 import SwiftUI
 
 enum GardenPainter {
+    // Props share the original geometry. Select their inks atomically with the plate.
+    private static func chapter(_ ink: UInt32, fallback: UInt32) -> UInt32 {
+        GardenFlat.isAvailable ? ink : fallback
+    }
+
     /// Full-bleed backdrop behind the 1024 x 834 garden canvas (sky, sun/moon, rainbow, hills, picket fence, lawns).
     static func drawBackdrop(_ ctx: GraphicsContext, map: GameStageMap, sim: GardenSim) {
         var g = ctx
@@ -13,12 +18,80 @@ enum GardenPainter {
             height: map.size.height / map.scale
         )
         let t = CGFloat(sim.time)
-        sky(g, r, sim, t)
-        hills(g, r, sim, t)
-        fence(g, r, sim)
-        backLawn(g, r, sim, t)
-        frontLawn(g, r, sim, t)
+        if GardenFlat.drawBackdrop(g, in: r) {
+            backyard(g, r, sim, t)
+        } else {
+            sky(g, r, sim, t)
+            hills(g, r, sim, t)
+            fence(g, r, sim)
+            backLawn(g, r, sim, t)
+            frontLawn(g, r, sim, t)
+        }
         backdropAtmosphere(g, r, sim, t)
+    }
+
+    // Use the same aspect-fill as the cached plate. Its tiny printed sun sits
+    // under a distant cloud so the live sun/moon remains at the tappable anchor.
+    private static func backyard(_ g: GraphicsContext, _ r: CGRect, _ sim: GardenSim, _ t: CGFloat) {
+        let scale = max(r.width / 2048, r.height / 1536)
+        let c = CGPoint(x: r.midX + 243 * scale, y: r.midY - 271 * scale)
+        var cloud = Path()
+        let lobes: [(CGFloat, CGFloat, CGFloat)] = [(-53, 4, 39), (0, -13, 61), (53, 7, 41)]
+        for (dx, dy, radius) in lobes {
+            cloud.addEllipse(in: CGRect(x: c.x + (dx - radius) * scale, y: c.y + (dy - radius) * scale,
+                                        width: 2 * radius * scale, height: 2 * radius * scale))
+        }
+        g.fill(cloud, with: .color(Theme.skyWash))
+
+        var pal = seasonColors(sim.season)
+        let wash: Color
+        switch sim.season {
+        case .spring:
+            wash = Theme.eucalyptusWash.opacity(0.06)
+            pal.oakCrown = GRGB(0x8CB88E)
+            pal.blossomAccent = GRGB(0xF9DCD9)
+        case .summer:
+            wash = Theme.lemon.opacity(0.12)
+            pal.oakCrown = GRGB(0x67946A)
+            pal.blossomAccent = GRGB(0xF4CF65)
+        case .autumn:
+            wash = Theme.apricot.opacity(0.24)
+            pal.oakCrown = GRGB(0xF2A45A)
+            pal.blossomAccent = GRGB(0xC2655E)
+        case .winter:
+            wash = Theme.skyWash.opacity(0.52)
+            pal.oakCrown = GRGB(0x8EC7BA)
+            pal.blossomAccent = GRGB(0xFDF8EE)
+        }
+        g.fill(Path(r), with: .color(wash))
+        g.fill(Path(r), with: .color(Theme.ink.opacity(0.63 * Double(sim.night))))
+        skyDetails(g, r, sim, t)
+        // Wind can be selected without any moving plants. Use the existing gust
+        // and cloud drift rather than a new animation clock to make it legible.
+        if sim.wind > 0.4 {
+            var gusts = Path()
+            for i in 0..<5 {
+                let dx = CGFloat(i) * 206 + sim.cloudDrift
+                let x = r.minX - 104 + dx.truncatingRemainder(dividingBy: r.width + 104)
+                let y = 126 + 148 * gdRand(i, 83)
+                let reach = 62 + 38 * abs(sim.windNow)
+                gusts.move(to: CGPoint(x: x, y: y))
+                gusts.addCurve(to: CGPoint(x: x + reach, y: y - 7),
+                               control1: CGPoint(x: x + 30, y: y - 19),
+                               control2: CGPoint(x: x + reach - 30, y: y + 12))
+                gusts.move(to: CGPoint(x: x + 16, y: y + 8))
+                gusts.addQuadCurve(to: CGPoint(x: x + 52, y: y + 11), control: CGPoint(x: x + 36, y: y + 5))
+            }
+            g.stroke(gusts, with: .color(Theme.cream.opacity(Double(sim.wind - 0.4))),
+                     style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+        }
+        storybookTreehouse(g, sim, t, pal: pal)
+        fence(g, r, sim)
+        // No duplicate illustrated soil: the sim's live surface and roots sit
+        // in front. A thin strip of moving grass grounds the fence posts.
+        let leaf = GRGB(sim.season == .winter ? 0xDCEEFB : 0x8CB88E).mix(GRGB(0x2E4057), sim.night * 0.6)
+        grass(g, from: r.minX, to: r.maxX, y: 478, depth: 10, count: Int(r.width / 9),
+              sim: sim, t: t, color: leaf, salt: 5)
     }
 
     static func drawScene(_ ctx: GraphicsContext, sim: GardenSim) {
@@ -134,6 +207,10 @@ enum GardenPainter {
         let rect = CGRect(x: r.minX, y: r.minY, width: r.width, height: 520 - r.minY)
         g.fill(Path(rect), with: .linearGradient(Gradient(colors: [top.color, bottom.color]),
                                                  startPoint: CGPoint(x: 0, y: r.minY), endPoint: CGPoint(x: 0, y: 450)))
+        skyDetails(g, r, sim, t)
+    }
+
+    private static func skyDetails(_ g: GraphicsContext, _ r: CGRect, _ sim: GardenSim, _ t: CGFloat) {
 
         // Twinkling night stars and crescent moon (placed clear of top bar and oak treehouse).
         if sim.night > 0.01 {
@@ -151,9 +228,11 @@ enum GardenPainter {
                 g.fill(p, with: .color(.white.opacity(starA * (Double(k) + 0.5) / 4)))
             }
             let mc = GGeo.sunPos
-            g.fill(Path(ellipseIn: CGRect(x: mc.x - 104, y: mc.y - 104, width: 208, height: 208)),
-                   with: .radialGradient(Gradient(colors: [Color(hex: 0xFFF8D6, alpha: 0.32 * n), Color.white.opacity(0)]),
-                                         center: mc, startRadius: 18, endRadius: 104))
+            if !GardenFlat.isAvailable {
+                g.fill(Path(ellipseIn: CGRect(x: mc.x - 104, y: mc.y - 104, width: 208, height: 208)),
+                       with: .radialGradient(Gradient(colors: [Color(hex: 0xFFF8D6, alpha: 0.32 * n), Color.white.opacity(0)]),
+                                             center: mc, startRadius: 18, endRadius: 104))
+            }
             let moon = GardenPlants.crescentMoonPath(center: mc, radius: 36)
             g.fill(moon, with: .color(Color(hex: 0xFFF6D0, alpha: n)))
         }
@@ -162,10 +241,12 @@ enum GardenPainter {
         let sunA = Double((1 - sim.rain) * (1 - sim.night) * (1 - (sim.cloud - 0.12) * 0.45))
         if sunA > 0.01 {
             let c = GGeo.sunPos
-            let sunGlowHex: UInt32 = sim.season == .summer ? 0xFFE680 : 0xFFF3B0
-            g.fill(Path(ellipseIn: CGRect(x: c.x - 150, y: c.y - 150, width: 300, height: 300)),
-                   with: .radialGradient(Gradient(colors: [Color(hex: sunGlowHex, alpha: 0.55 * sunA), Color(hex: sunGlowHex, alpha: 0)]),
-                                         center: c, startRadius: 28, endRadius: 150))
+            if !GardenFlat.isAvailable {
+                let sunGlowHex: UInt32 = sim.season == .summer ? 0xFFE680 : 0xFFF3B0
+                g.fill(Path(ellipseIn: CGRect(x: c.x - 150, y: c.y - 150, width: 300, height: 300)),
+                       with: .radialGradient(Gradient(colors: [Color(hex: sunGlowHex, alpha: 0.55 * sunA), Color(hex: sunGlowHex, alpha: 0)]),
+                                             center: c, startRadius: 28, endRadius: 150))
+            }
             var rays = Path()
             for i in 0..<12 {
                 let a = CGFloat(i) / 12 * 2 * .pi + t * 0.08
@@ -176,15 +257,21 @@ enum GardenPainter {
             }
             g.fill(rays, with: .color(Color(hex: 0xF4CF65, alpha: 0.48 * sunA)))
             let disk = Path(ellipseIn: CGRect(x: c.x - 40, y: c.y - 40, width: 80, height: 80))
-            g.fill(disk, with: .radialGradient(Gradient(colors: [Color(hex: 0xFFFBD6, alpha: sunA), Color(hex: 0xFFC93C, alpha: sunA)]),
-                                               center: CGPoint(x: c.x - 10, y: c.y - 12), startRadius: 0, endRadius: 48))
-            g.stroke(disk, with: .color(StorybookArt.outline(for: 0xFFC93C, factor: 0.8).opacity(0.45 * sunA)), lineWidth: 2)
+            if GardenFlat.isAvailable {
+                g.fill(disk, with: .color(Theme.lemon.opacity(sunA)))
+            } else {
+                g.fill(disk, with: .radialGradient(Gradient(colors: [Color(hex: 0xFFFBD6, alpha: sunA), Color(hex: 0xFFC93C, alpha: sunA)]),
+                                                   center: CGPoint(x: c.x - 10, y: c.y - 12), startRadius: 0, endRadius: 48))
+                g.stroke(disk, with: .color(StorybookArt.outline(for: 0xFFC93C, factor: 0.8).opacity(0.45 * sunA)), lineWidth: 2)
+            }
         }
 
         // Rainbow arching gracefully across the upper sky after rain.
         let rb = sim.rainbow
         if rb > 0.01 {
-            let colors: [UInt32] = [0xFF6B7B, 0xFFA64D, 0xFFE15A, 0x76D676, 0x62B8FF, 0x8585F2, 0xBC84EB]
+            let colors: [UInt32] = GardenFlat.isAvailable
+                ? [0xE2857E, 0xF2A45A, 0xF4CF65, 0x8CB88E, 0x74B3E0, 0x8E9ED6, 0xD4829C]
+                : [0xFF6B7B, 0xFFA64D, 0xFFE15A, 0x76D676, 0x62B8FF, 0x8585F2, 0xBC84EB]
             for (i, hex) in colors.enumerated() {
                 let rad = CGFloat(456 - i * 12)
                 var arc = Path()
@@ -203,7 +290,16 @@ enum GardenPainter {
             let y = 114 + gdRand(i, 3) * 145
             let size = (0.76 + 0.5 * gdRand(i, 4)) * (1 + sim.rain * 0.45)
             let extra = i >= 4 ? Double(min(1, max(0, sim.cloud * 5 - CGFloat(i - 4)))) : 1
-            cloud(g, at: CGPoint(x: x, y: y), size: size, grey: sim.rain, night: sim.night, alpha: extra)
+            if GardenFlat.isAvailable {
+                // Keep the weather control readable even as the clouds drift past it.
+                let dx = (x - GGeo.sunPos.x) / (104 * size + 48)
+                let dy = (y - GGeo.sunPos.y) / (72 * size + 48)
+                let clear = min(1, dx * dx + dy * dy)
+                cloud(g, at: CGPoint(x: x, y: y), size: size * 0.74, grey: sim.rain, night: sim.night,
+                      alpha: extra * (0.58 + 0.30 * Double(sim.rain)) * Double(clear))
+            } else {
+                cloud(g, at: CGPoint(x: x, y: y), size: size, grey: sim.rain, night: sim.night, alpha: extra)
+            }
         }
     }
 
@@ -217,8 +313,13 @@ enum GardenPainter {
             let rr = p.2 * s
             path.addEllipse(in: CGRect(x: c.x + p.0 * s - rr, y: c.y + p.1 * s - rr, width: rr * 2, height: rr * 2))
         }
-        g.fill(path, with: .linearGradient(Gradient(colors: [top.color(alpha), bottom.color(alpha)]),
-                                           startPoint: CGPoint(x: c.x, y: c.y - 64 * s), endPoint: CGPoint(x: c.x, y: c.y + 36 * s)))
+        if GardenFlat.isAvailable {
+            let tone = GRGB(0xFDF8EE).mix(GRGB(0x8E9ED6), grey).mix(GRGB(0x6B7BB5), night)
+            g.fill(path, with: .color(tone.color(alpha)))
+        } else {
+            g.fill(path, with: .linearGradient(Gradient(colors: [top.color(alpha), bottom.color(alpha)]),
+                                               startPoint: CGPoint(x: c.x, y: c.y - 64 * s), endPoint: CGPoint(x: c.x, y: c.y + 36 * s)))
+        }
     }
 
     private static func hills(_ g: GraphicsContext, _ r: CGRect, _ sim: GardenSim, _ t: CGFloat) {
@@ -294,7 +395,7 @@ enum GardenPainter {
         tg.scaleBy(x: 1 - sim.treehouseBounce * 0.018, y: 1 + sim.treehouseBounce * 0.026)
 
         // Warm gnarled storybook oak trunk & twin boughs
-        let bark = GRGB(0x9C6B46).mix(GRGB(0x4F3D58), dusk)
+        let bark = GRGB(chapter(0xA8825A, fallback: 0x9C6B46)).mix(GRGB(chapter(0x2E4057, fallback: 0x4F3D58)), dusk)
         var trunk = Path()
         trunk.move(to: CGPoint(x: -36, y: 18))
         trunk.addQuadCurve(to: CGPoint(x: -20, y: -96), control: CGPoint(x: -22, y: -32))
@@ -307,12 +408,19 @@ enum GardenPainter {
         trunk.addQuadCurve(to: CGPoint(x: 22, y: -92), control: CGPoint(x: 48, y: -110))
         trunk.addQuadCurve(to: CGPoint(x: 38, y: 18), control: CGPoint(x: 24, y: -30))
         trunk.closeSubpath()
-        tg.fill(trunk, with: .linearGradient(Gradient(colors: [bark.shade(0.14).color, bark.color, bark.shade(-0.22).color]),
-                                             startPoint: CGPoint(x: -36, y: -60), endPoint: CGPoint(x: 36, y: -60)))
+        if GardenFlat.isAvailable {
+            tg.fill(trunk, with: .color(bark.color))
+            var shade = tg
+            shade.clip(to: trunk)
+            shade.fill(Path(CGRect(x: 3, y: -160, width: 90, height: 180)), with: .color(Theme.cocoa.opacity(0.26)))
+        } else {
+            tg.fill(trunk, with: .linearGradient(Gradient(colors: [bark.shade(0.14).color, bark.color, bark.shade(-0.22).color]),
+                                                 startPoint: CGPoint(x: -36, y: -60), endPoint: CGPoint(x: 36, y: -60)))
+        }
         tg.stroke(trunk, with: .color(bark.shade(-0.46).color), style: StrokeStyle(lineWidth: 2.2, lineJoin: .round))
         // Cozy oak tree hollow
         let hollow = Path(ellipseIn: CGRect(x: -9, y: -56, width: 16, height: 22))
-        tg.fill(hollow, with: .color(bark.shade(-0.55).color))
+        tg.fill(hollow, with: .color(GardenFlat.isAvailable ? Theme.cocoa : bark.shade(-0.55).color))
 
         // Lush layered seasonal oak canopy
         let crown = pal.oakCrown.mix(GRGB(0x4E7D5C), damp).mix(GRGB(0x304D68), dusk)
@@ -324,9 +432,16 @@ enum GardenPainter {
             let cy = p.1
             let rr = p.2
             let ell = Path(ellipseIn: CGRect(x: cx - rr, y: cy - rr, width: rr * 2, height: rr * 2))
-            tg.fill(ell, with: .radialGradient(Gradient(colors: [crown.shade(0.2).color, crown.color, crown.shade(-0.2).color]),
-                                               center: CGPoint(x: cx - rr * 0.3, y: cy - rr * 0.35), startRadius: 2, endRadius: rr * 1.25))
-            tg.stroke(ell, with: .color(crown.shade(-0.42).color(0.55)), lineWidth: 1.8)
+            if GardenFlat.isAvailable {
+                tg.fill(ell, with: .color(crown.color))
+                var plane = tg
+                plane.clip(to: ell)
+                plane.fill(ell.offsetBy(dx: -rr * 0.12, dy: -rr * 0.26), with: .color(Theme.cream.opacity(0.15)))
+            } else {
+                tg.fill(ell, with: .radialGradient(Gradient(colors: [crown.shade(0.2).color, crown.color, crown.shade(-0.2).color]),
+                                                   center: CGPoint(x: cx - rr * 0.3, y: cy - rr * 0.35), startRadius: 2, endRadius: rr * 1.25))
+                tg.stroke(ell, with: .color(crown.shade(-0.42).color(0.55)), lineWidth: 1.8)
+            }
         }
         if let accent = pal.blossomAccent {
             let dotC = accent.mix(GRGB(0x7082B2), dusk)
@@ -353,28 +468,30 @@ enum GardenPainter {
                 let ry = -98 + u * 96
                 let ox = ladderSway * u
                 let rung = Path(roundedRect: CGRect(x: -16 + ox, y: ry - 2.5, width: 32, height: 6), cornerRadius: 3)
-                StorybookArt.shape(tg, rung, hex: 0xD99B62, width: 1.8)
+                StorybookArt.shape(tg, rung, hex: chapter(0xC9A47A, fallback: 0xD99B62), width: 1.8)
             }
             // Support brackets
             for side in [-1.0, 1.0] as [CGFloat] {
                 var br = Path()
                 br.move(to: CGPoint(x: side * 18, y: -76))
                 br.addLine(to: CGPoint(x: side * 46, y: -98))
-                tg.stroke(br, with: .color(StorybookArt.outline(for: 0xC6884E)), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                tg.stroke(br, with: .color(StorybookArt.outline(for: chapter(0xA8825A, fallback: 0xC6884E))), style: StrokeStyle(lineWidth: 5, lineCap: .round))
             }
             // Cedar tree platform deck
             let deck = Path(roundedRect: CGRect(x: -58, y: -108, width: 116, height: 12), cornerRadius: 5)
-            StorybookArt.shape(tg, deck, hex: 0xDC9E64, width: 2.2)
-            StorybookArt.highlight(tg, in: CGRect(x: -48, y: -106, width: 96, height: 3), opacity: 0.35)
+            StorybookArt.shape(tg, deck, hex: chapter(0xC9A47A, fallback: 0xDC9E64), width: 2.2)
+            if !GardenFlat.isAvailable {
+                StorybookArt.highlight(tg, in: CGRect(x: -48, y: -106, width: 96, height: 3), opacity: 0.35)
+            }
         }
 
         // Stage 5: Rainbow curving slide & scalloped tea balcony!
         if stage >= 5 {
             // Tea balcony extension on the left
             let balcony = Path(roundedRect: CGRect(x: -94, y: -108, width: 42, height: 10), cornerRadius: 4)
-            StorybookArt.shape(tg, balcony, hex: 0xE6AC74, width: 2)
+            StorybookArt.shape(tg, balcony, hex: chapter(0xC9A47A, fallback: 0xE6AC74), width: 2)
             let rail = Path(roundedRect: CGRect(x: -92, y: -124, width: 38, height: 4), cornerRadius: 2)
-            StorybookArt.shape(tg, rail, hex: 0xFFF4E6, width: 1.6)
+            StorybookArt.shape(tg, rail, hex: chapter(0xFDF8EE, fallback: 0xFFF4E6), width: 1.6)
             for px in [-88.0, -74.0, -60.0] as [CGFloat] {
                 var post = Path()
                 post.move(to: CGPoint(x: px, y: -122))
@@ -401,7 +518,7 @@ enum GardenPainter {
         // Stage 2+: Pastel acorn-roof cabin with round window
         if stage >= 2 {
             let wall = Path(roundedRect: CGRect(x: -38, y: -164, width: 76, height: 58), cornerRadius: 8)
-            StorybookArt.shape(tg, wall, hex: 0xFFF3DE, width: 2.4)
+            StorybookArt.shape(tg, wall, hex: chapter(0xF4EBD9, fallback: 0xFFF3DE), width: 2.4)
             // Soft wood trim bands
             for wy in [-144.0, -124.0] as [CGFloat] {
                 var plank = Path()
@@ -415,20 +532,27 @@ enum GardenPainter {
             roof.addCurve(to: CGPoint(x: 48, y: -158), control1: CGPoint(x: -44, y: -210), control2: CGPoint(x: 44, y: -210))
             roof.addQuadCurve(to: CGPoint(x: -48, y: -158), control: CGPoint(x: 0, y: -150))
             roof.closeSubpath()
-            let roofHex: UInt32 = 0xE6889A
-            tg.fill(roof, with: .linearGradient(Gradient(colors: [Color(hex: 0xFFA4B6), Color(hex: roofHex), Color(hex: 0xC66478)]),
-                                                startPoint: CGPoint(x: 0, y: -206), endPoint: CGPoint(x: 0, y: -154)))
+            let roofHex: UInt32 = chapter(0xE2857E, fallback: 0xE6889A)
+            if GardenFlat.isAvailable {
+                tg.fill(roof, with: .color(Theme.pink))
+                var eave = tg
+                eave.clip(to: roof)
+                eave.fill(Path(CGRect(x: -50, y: -167, width: 100, height: 20)), with: .color(Theme.pinkShade))
+            } else {
+                tg.fill(roof, with: .linearGradient(Gradient(colors: [Color(hex: 0xFFA4B6), Color(hex: roofHex), Color(hex: 0xC66478)]),
+                                                    startPoint: CGPoint(x: 0, y: -206), endPoint: CGPoint(x: 0, y: -154)))
+            }
             tg.stroke(roof, with: .color(StorybookArt.outline(for: roofHex)), style: StrokeStyle(lineWidth: 2.4, lineJoin: .round))
             // Acorn stem finial
             var finial = Path()
             finial.move(to: CGPoint(x: 0, y: -198))
             finial.addQuadCurve(to: CGPoint(x: 7, y: -212), control: CGPoint(x: -2, y: -208))
-            tg.stroke(finial, with: .color(StorybookArt.outline(for: 0x9C6B46)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+            tg.stroke(finial, with: .color(StorybookArt.outline(for: chapter(0xA8825A, fallback: 0x9C6B46))), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
 
             // Round cozy window
             let winRect = CGRect(x: -16, y: -152, width: 32, height: 32)
-            let winFill = sim.night > 0.2 ? Color(hex: 0xFFE996) : Color(hex: 0xC6ECFF)
-            StorybookArt.fillAndStroke(tg, Path(ellipseIn: winRect), fill: winFill, stroke: StorybookArt.outline(for: 0xC98A54), width: 3)
+            let winFill = sim.night > 0.2 ? Color(hex: chapter(0xF4CF65, fallback: 0xFFE996)) : Color(hex: chapter(0xDCEEFB, fallback: 0xC6ECFF))
+            StorybookArt.fillAndStroke(tg, Path(ellipseIn: winRect), fill: winFill, stroke: StorybookArt.outline(for: chapter(0xA8825A, fallback: 0xC98A54)), width: 3)
 
             // Stage 5: Befriended critters peeking out window & tea balcony waving!
             let waving = sim.time - sim.treehousePoke < 2.6
@@ -436,10 +560,10 @@ enum GardenPainter {
                 let wave = waving ? sin(t * 16) * 5 : sin(t * 2.5) * 1.5
                 // Tiny bunny peeking in the round window
                 let bunnyHead = Path(ellipseIn: CGRect(x: -7, y: -140 + (waving ? -2 : 0), width: 14, height: 13))
-                tg.fill(bunnyHead, with: .color(GRGB(0xC9A27E).color))
+                tg.fill(bunnyHead, with: .color(GRGB(chapter(0xC9A47A, fallback: 0xC9A27E)).color))
                 for ex in [-4.5, 2.5] as [CGFloat] {
-                    tg.fill(Path(ellipseIn: CGRect(x: ex, y: -150, width: 4, height: 11)), with: .color(GRGB(0xC9A27E).color))
-                    tg.fill(Path(ellipseIn: CGRect(x: ex + 1, y: -148, width: 2, height: 7)), with: .color(GRGB(0xF6C6C1).color))
+                    tg.fill(Path(ellipseIn: CGRect(x: ex, y: -150, width: 4, height: 11)), with: .color(GRGB(chapter(0xC9A47A, fallback: 0xC9A27E)).color))
+                    tg.fill(Path(ellipseIn: CGRect(x: ex + 1, y: -148, width: 2, height: 7)), with: .color(GRGB(chapter(0xF9DCD9, fallback: 0xF6C6C1)).color))
                 }
                 tg.fill(Path(ellipseIn: CGRect(x: -3.5, y: -136, width: 2.2, height: 2.4)), with: .color(Color(hex: 0x2E4057)))
                 tg.fill(Path(ellipseIn: CGRect(x: 2, y: -136, width: 2.2, height: 2.4)), with: .color(Color(hex: 0x2E4057)))
@@ -447,13 +571,13 @@ enum GardenPainter {
                 var paw = Path()
                 paw.move(to: CGPoint(x: 6, y: -131))
                 paw.addLine(to: CGPoint(x: 11, y: -136 + wave * 0.5))
-                tg.stroke(paw, with: .color(GRGB(0xC9A27E).color), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                tg.stroke(paw, with: .color(GRGB(chapter(0xC9A47A, fallback: 0xC9A27E)).color), style: StrokeStyle(lineWidth: 3, lineCap: .round))
 
                 // Tiny bluebird waving on the left tea balcony
                 let birdY = -132 + (waving ? -abs(sin(t * 12)) * 5 : 0)
-                tg.fill(Path(ellipseIn: CGRect(x: -82, y: birdY, width: 14, height: 11)), with: .color(Color(hex: 0x5296E6)))
-                tg.fill(Path(ellipseIn: CGRect(x: -74, y: birdY - 6, width: 9, height: 9)), with: .color(Color(hex: 0x5296E6)))
-                tg.fill(Path(ellipseIn: CGRect(x: -69, y: birdY - 3, width: 2, height: 2)), with: .color(Color(hex: 0x2A2020)))
+                tg.fill(Path(ellipseIn: CGRect(x: -82, y: birdY, width: 14, height: 11)), with: .color(Color(hex: chapter(0x74B3E0, fallback: 0x5296E6))))
+                tg.fill(Path(ellipseIn: CGRect(x: -74, y: birdY - 6, width: 9, height: 9)), with: .color(Color(hex: chapter(0x74B3E0, fallback: 0x5296E6))))
+                tg.fill(Path(ellipseIn: CGRect(x: -69, y: birdY - 3, width: 2, height: 2)), with: .color(Color(hex: chapter(0x2E4057, fallback: 0x2A2020))))
             }
 
             // Window mullions
@@ -462,13 +586,13 @@ enum GardenPainter {
             cross.addLine(to: CGPoint(x: 14, y: -136))
             cross.move(to: CGPoint(x: 0, y: -150))
             cross.addLine(to: CGPoint(x: 0, y: -122))
-            tg.stroke(cross, with: .color(StorybookArt.outline(for: 0xC98A54).opacity(stage >= 5 ? 0.4 : 0.8)), lineWidth: 2)
+            tg.stroke(cross, with: .color(StorybookArt.outline(for: chapter(0xA8825A, fallback: 0xC98A54)).opacity(stage >= 5 ? 0.4 : 0.8)), lineWidth: 2)
         }
 
         // Stage 3+: Flower window box & colorful pennant bunting
         if stage >= 3 {
             let box = Path(roundedRect: CGRect(x: -20, y: -121, width: 40, height: 9), cornerRadius: 3)
-            StorybookArt.shape(tg, box, hex: 0x8CE0B0, width: 1.8)
+            StorybookArt.shape(tg, box, hex: chapter(0x8EC7BA, fallback: 0x8CE0B0), width: 1.8)
             let blooms: [(CGFloat, UInt32)] = [(-13, 0xE2857E), (-4, 0xF4CF65), (5, 0x8E9ED6), (13, 0xF3B397)]
             for (bx, hex) in blooms {
                 tg.fill(Path(ellipseIn: CGRect(x: bx - 4.5, y: -128, width: 9, height: 9)), with: .color(Color(hex: hex)))
@@ -507,7 +631,9 @@ enum GardenPainter {
                 tg.stroke(str, with: .color(Color(hex: 0x6E5A4C)), lineWidth: 1.4)
                 let orb = Path(ellipseIn: CGRect(x: lx - 7.5, y: ly, width: 15, height: 17))
                 StorybookArt.fillAndStroke(tg, orb, fill: Color(hex: l.2), stroke: StorybookArt.outline(for: l.2), width: 1.6)
-                StorybookArt.highlight(tg, in: CGRect(x: lx - 4, y: ly + 3, width: 4, height: 5), opacity: 0.75)
+                if !GardenFlat.isAvailable {
+                    StorybookArt.highlight(tg, in: CGRect(x: lx - 4, y: ly + 3, width: 4, height: 5), opacity: 0.75)
+                }
             }
 
             // Wind chimes beneath right bough
@@ -515,21 +641,21 @@ enum GardenPainter {
             let chimeY: CGFloat = -96
             let jingle = (sim.time - sim.treehousePoke < 1.5 ? sin(t * 24) * 5 : 0) + sim.windNow * 6
             let cap = Path(roundedRect: CGRect(x: chimeX - 9, y: chimeY, width: 18, height: 4), cornerRadius: 2)
-            StorybookArt.shape(tg, cap, hex: 0xFFD966, width: 1.4)
+            StorybookArt.shape(tg, cap, hex: chapter(0xF4CF65, fallback: 0xFFD966), width: 1.4)
             for k in -1...1 {
                 let cx = chimeX + CGFloat(k) * 5
                 var bar = Path()
                 bar.move(to: CGPoint(x: cx, y: chimeY + 4))
                 bar.addLine(to: CGPoint(x: cx + jingle * 0.5, y: chimeY + 18 + CGFloat(abs(k)) * 3))
-                tg.stroke(bar, with: .color(Color(hex: 0xD8F2FF)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+                tg.stroke(bar, with: .color(Color(hex: chapter(0xDCEEFB, fallback: 0xD8F2FF))), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
             }
         }
     }
 
     private static func fence(_ g: GraphicsContext, _ r: CGRect, _ sim: GardenSim) {
         let dusk = sim.night * 0.42
-        let paint = GRGB(0xFFFBF2).mix(GRGB(0xE8F5FF), sim.season == .winter ? 0.4 : 0).mix(GRGB(0x8D9AC4), dusk)
-        let line = GRGB(0xD7C5B2).mix(GRGB(0x525B84), dusk)
+        let paint = GRGB(chapter(0xFDF8EE, fallback: 0xFFFBF2)).mix(GRGB(0xE8F5FF), sim.season == .winter ? 0.4 : 0).mix(GRGB(0x8D9AC4), dusk)
+        let line = GRGB(chapter(0xD8C5A3, fallback: 0xD7C5B2)).mix(GRGB(0x525B84), dusk)
         for y in [426.0, 456.0] as [CGFloat] {
             let rail = Path(CGRect(x: r.minX, y: y, width: r.width, height: 8))
             g.fill(rail, with: .color(paint.shade(-0.1).color))
@@ -544,8 +670,12 @@ enum GardenPainter {
             p.addLine(to: CGPoint(x: x + 18, y: 416))
             p.addLine(to: CGPoint(x: x + 18, y: 478))
             p.closeSubpath()
-            g.fill(p, with: .linearGradient(Gradient(colors: [paint.color, paint.shade(-0.12).color]),
-                                            startPoint: CGPoint(x: x, y: 0), endPoint: CGPoint(x: x + 18, y: 0)))
+            if GardenFlat.isAvailable {
+                g.fill(p, with: .color(paint.color))
+            } else {
+                g.fill(p, with: .linearGradient(Gradient(colors: [paint.color, paint.shade(-0.12).color]),
+                                                startPoint: CGPoint(x: x, y: 0), endPoint: CGPoint(x: x + 18, y: 0)))
+            }
             g.stroke(p, with: .color(line.color(0.85)), style: StrokeStyle(lineWidth: 1.6, lineJoin: .round))
             if sim.season == .winter {
                 let cap = Path(ellipseIn: CGRect(x: x + 1, y: GGeo.fenceTopY - 6, width: 16, height: 8))
@@ -595,7 +725,8 @@ enum GardenPainter {
 
     private static func backdropAtmosphere(_ g: GraphicsContext, _ r: CGRect, _ sim: GardenSim, _ t: CGFloat) {
         if sim.rain > 0.01 {
-            g.fill(Path(r), with: .color(GRGB(0x4A5566).color(0.16 * Double(sim.rain))))
+            let rainTone = GardenFlat.isAvailable ? Theme.ink.opacity(0.22 * Double(sim.rain)) : GRGB(0x4A5566).color(0.16 * Double(sim.rain))
+            g.fill(Path(r), with: .color(rainTone))
             // Soft full-bleed rain streaks in the margins so wide screens stay seamless.
             var streaks = Path()
             let count = Int(32 * sim.rain)
@@ -606,7 +737,8 @@ enum GardenPainter {
                 streaks.move(to: CGPoint(x: x, y: y))
                 streaks.addLine(to: CGPoint(x: x - sim.windNow * 14 - 4, y: y - 22))
             }
-            g.stroke(streaks, with: .color(GRGB(0xE4EEF8).color(0.32 * Double(sim.rain))), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+            let drop = GardenFlat.isAvailable ? Theme.skyWash.opacity(0.8 * Double(sim.rain)) : GRGB(0xE4EEF8).color(0.32 * Double(sim.rain))
+            g.stroke(streaks, with: .color(drop), style: StrokeStyle(lineWidth: GardenFlat.isAvailable ? 2 : 1.5, lineCap: .round))
         }
     }
 
@@ -638,23 +770,25 @@ enum GardenPainter {
         GardenPlants.shadow(g, at: CGPoint(x: r.midX, y: r.maxY + 34), width: r.width * 0.96)
 
         // Cedar bench legs
-        let legColor: UInt32 = 0xB87946
+        let legColor: UInt32 = chapter(0xA8825A, fallback: 0xB87946)
         for lx in [r.minX + 16, r.maxX - 30] as [CGFloat] {
             let leg = Path(roundedRect: CGRect(x: lx, y: r.maxY - 2, width: 14, height: 36), cornerRadius: 4)
             StorybookArt.shape(g, leg, hex: legColor, width: 2.2)
         }
         // Lower crossbar
         let bar = Path(roundedRect: CGRect(x: r.minX + 24, y: r.maxY + 14, width: r.width - 48, height: 8), cornerRadius: 3)
-        StorybookArt.shape(g, bar, hex: 0xC68752, width: 2)
+        StorybookArt.shape(g, bar, hex: chapter(0xA8825A, fallback: 0xC68752), width: 2)
 
         // Cedar seat planks
         let seat = Path(roundedRect: r, cornerRadius: 7)
-        StorybookArt.shape(g, seat, hex: 0xDC9E64, width: 2.6)
-        StorybookArt.highlight(g, in: CGRect(x: r.minX + 10, y: r.minY + 3, width: r.width - 20, height: 4.5), opacity: 0.32)
+        StorybookArt.shape(g, seat, hex: chapter(0xC9A47A, fallback: 0xDC9E64), width: 2.6)
+        if !GardenFlat.isAvailable {
+            StorybookArt.highlight(g, in: CGRect(x: r.minX + 10, y: r.minY + 3, width: r.width - 20, height: 4.5), opacity: 0.32)
+        }
         var slat = Path()
         slat.move(to: CGPoint(x: r.minX + 8, y: r.midY + 1))
         slat.addLine(to: CGPoint(x: r.maxX - 8, y: r.midY + 1))
-        g.stroke(slat, with: .color(StorybookArt.outline(for: 0xDC9E64).opacity(0.45)), lineWidth: 1.5)
+        g.stroke(slat, with: .color(StorybookArt.outline(for: chapter(0xC9A47A, fallback: 0xDC9E64)).opacity(0.45)), lineWidth: 1.5)
 
         // Firefly Lantern Jar on the left end of the cedar bench
         let jc = GGeo.fireflyJar
@@ -677,8 +811,8 @@ enum GardenPainter {
         let jarBody = Path(roundedRect: CGRect(x: -13, y: -38, width: 26, height: 38), cornerRadius: 8)
         let jarTint = jarGlow > 0
             ? Color(hex: 0xF2FFC0, alpha: 0.42 + 0.28 * jarGlow)
-            : Color(hex: 0xDDF4FF, alpha: 0.48)
-        StorybookArt.fillAndStroke(jg, jarBody, fill: jarTint, stroke: Color(hex: 0x8EB8CC), width: 2.0)
+            : Color(hex: chapter(0xDCEEFB, fallback: 0xDDF4FF), alpha: 0.48)
+        StorybookArt.fillAndStroke(jg, jarBody, fill: jarTint, stroke: Color(hex: chapter(0x4E8EC0, fallback: 0x8EB8CC)), width: 2.0)
         // Caught glowing fireflies gently bobbing inside the jar
         for k in 0..<sim.caughtFireflies {
             let fx = sin(t * (2.2 + CGFloat(k % 3) * 0.6) + CGFloat(k) * 1.9) * 7.5
@@ -689,14 +823,16 @@ enum GardenPainter {
             jg.fill(Path(ellipseIn: CGRect(x: fx - 2.1, y: fy - 2.1, width: 4.2, height: 4.2)),
                     with: .color(Color(hex: 0xFFFFD6, alpha: Double(tw))))
         }
-        StorybookArt.highlight(jg, in: CGRect(x: -9, y: -32, width: 4.5, height: 18), opacity: 0.65)
+        if !GardenFlat.isAvailable {
+            StorybookArt.highlight(jg, in: CGRect(x: -9, y: -32, width: 4.5, height: 18), opacity: 0.65)
+        }
         // Jar neck twine & warm cork stopper
         let cork = Path(roundedRect: CGRect(x: -9, y: -45, width: 18, height: 8), cornerRadius: 3)
-        StorybookArt.shape(jg, cork, hex: 0xC89058, width: 1.8)
+        StorybookArt.shape(jg, cork, hex: chapter(0xA8825A, fallback: 0xC89058), width: 1.8)
         var neck = Path()
         neck.move(to: CGPoint(x: -11, y: -38))
         neck.addLine(to: CGPoint(x: 11, y: -38))
-        jg.stroke(neck, with: .color(Color(hex: 0xE6C488)), style: StrokeStyle(lineWidth: 2.8, lineCap: .round))
+        jg.stroke(neck, with: .color(Color(hex: chapter(0xD8C5A3, fallback: 0xE6C488))), style: StrokeStyle(lineWidth: 2.8, lineCap: .round))
 
         // Bouquet Vase sitting on the cedar bench
         let vc = GGeo.vase
@@ -726,14 +862,20 @@ enum GardenPainter {
         vaseBody.addCurve(to: CGPoint(x: 28, y: -22), control1: CGPoint(x: 22, y: 0), control2: CGPoint(x: 26, y: -8))
         vaseBody.addCurve(to: CGPoint(x: 16, y: -58), control1: CGPoint(x: 30, y: -38), control2: CGPoint(x: 14, y: -44))
         vaseBody.closeSubpath()
-        let ceramicHex: UInt32 = 0xD6F1FF
+        let ceramicHex: UInt32 = chapter(0xDCEEFB, fallback: 0xD6F1FF)
         StorybookArt.fillAndStroke(vg, vaseBody, fill: StorybookArt.color(ceramicHex), stroke: StorybookArt.outline(for: ceramicHex), width: 2.6)
 
-        // Soft glossy ceramic highlight
-        StorybookArt.highlight(vg, in: CGRect(x: -20, y: -38, width: 9, height: 22), opacity: 0.65)
+        if GardenFlat.isAvailable {
+            var ceramic = vg
+            ceramic.clip(to: vaseBody)
+            ceramic.fill(vaseBody.offsetBy(dx: 38, dy: 0), with: .color(Theme.sky.opacity(0.44)))
+        } else {
+            // Soft glossy ceramic highlight
+            StorybookArt.highlight(vg, in: CGRect(x: -20, y: -38, width: 9, height: 22), opacity: 0.65)
+        }
         // Cute pink rim & painted heart decal
         let rim = Path(roundedRect: CGRect(x: -21, y: -64, width: 42, height: 10), cornerRadius: 5)
-        StorybookArt.shape(vg, rim, hex: 0xFFB0CE, width: 2.2)
+        StorybookArt.shape(vg, rim, hex: chapter(0xD4829C, fallback: 0xFFB0CE), width: 2.2)
         StorybookArt.heart(vg, at: CGPoint(x: 0, y: -26), size: 16, color: Theme.pink, opacity: 0.85)
 
         // Gentle sparkle invitation when >= 3 flowers are ready to weave into a Flower Crown!
@@ -742,7 +884,7 @@ enum GardenPainter {
             vg.fill(
                 Path(ellipseIn: CGRect(x: -44, y: -116, width: 88, height: 88)),
                 with: .radialGradient(
-                    Gradient(colors: [Color(hex: 0xFFE58A, alpha: 0.34 * Double(glowP)), Color(hex: 0xFFB3D2, alpha: 0)]),
+                    Gradient(colors: [Color(hex: 0xFFE58A, alpha: 0.34 * Double(glowP)), Color(hex: chapter(0xD4829C, fallback: 0xFFB3D2), alpha: 0)]),
                     center: CGPoint(x: 0, y: -72), startRadius: 8, endRadius: 44
                 )
             )
@@ -759,7 +901,7 @@ enum GardenPainter {
             cg.fill(
                 Path(ellipseIn: CGRect(x: -28, y: -22, width: 56, height: 44)),
                 with: .radialGradient(
-                    Gradient(colors: [Color(hex: 0xFFE89A, alpha: 0.48), Color(hex: 0xFFB3D2, alpha: 0)]),
+                    Gradient(colors: [Color(hex: 0xFFE89A, alpha: 0.48), Color(hex: chapter(0xD4829C, fallback: 0xFFB3D2), alpha: 0)]),
                     center: .zero, startRadius: 4, endRadius: 28
                 )
             )
@@ -772,8 +914,10 @@ enum GardenPainter {
 
     private static func bedBackRim(_ g: GraphicsContext) {
         let rim = Path(roundedRect: CGRect(x: GGeo.bedLeft - 6, y: GGeo.soilY - 16, width: GGeo.bedRight - GGeo.bedLeft + 12, height: 20), cornerRadius: 6)
-        StorybookArt.shape(g, rim, hex: 0xC6884E, width: 2.4)
-        StorybookArt.highlight(g, in: CGRect(x: GGeo.bedLeft + 4, y: GGeo.soilY - 13, width: GGeo.bedRight - GGeo.bedLeft - 8, height: 4), opacity: 0.28)
+        StorybookArt.shape(g, rim, hex: chapter(0xA8825A, fallback: 0xC6884E), width: 2.4)
+        if !GardenFlat.isAvailable {
+            StorybookArt.highlight(g, in: CGRect(x: GGeo.bedLeft + 4, y: GGeo.soilY - 13, width: GGeo.bedRight - GGeo.bedLeft - 8, height: 4), opacity: 0.28)
+        }
     }
 
     static func soilPath(_ sim: GardenSim) -> Path {
@@ -789,8 +933,12 @@ enum GardenPainter {
 
     private static func soil(_ g: GraphicsContext, _ sim: GardenSim, _ t: CGFloat) {
         let path = soilPath(sim)
-        g.fill(path, with: .linearGradient(Gradient(colors: [GRGB(0xAB7C50).color, GRGB(0x885B3B).color, GRGB(0x613E28).color]),
-                                           startPoint: CGPoint(x: 0, y: GGeo.soilY - 24), endPoint: CGPoint(x: 0, y: GGeo.bedBottom)))
+        if GardenFlat.isAvailable {
+            g.fill(path, with: .color(Theme.timberShade))
+        } else {
+            g.fill(path, with: .linearGradient(Gradient(colors: [GRGB(0xAB7C50).color, GRGB(0x885B3B).color, GRGB(0x613E28).color]),
+                                               startPoint: CGPoint(x: 0, y: GGeo.soilY - 24), endPoint: CGPoint(x: 0, y: GGeo.bedBottom)))
+        }
         var c = g
         c.clip(to: path)
         for k in 0..<2 {
@@ -802,7 +950,7 @@ enum GardenPainter {
                 band.addLine(to: CGPoint(x: x, y: y0 + sin(x * 0.02 + CGFloat(k) * 2) * 5))
                 x += 24
             }
-            c.stroke(band, with: .color(Color.black.opacity(0.06)), lineWidth: 9)
+            c.stroke(band, with: .color((GardenFlat.isAvailable ? Theme.cocoa : Color.black).opacity(0.06)), lineWidth: 9)
         }
         var light = Path()
         var dark = Path()
@@ -813,15 +961,15 @@ enum GardenPainter {
             let r = CGRect(x: x, y: y, width: s, height: s * 0.8)
             if i % 2 == 0 { light.addEllipse(in: r) } else { dark.addEllipse(in: r) }
         }
-        c.fill(light, with: .color(GRGB(0xD2AC80).color(0.45)))
-        c.fill(dark, with: .color(GRGB(0x3E2414).color(0.38)))
+        c.fill(light, with: .color(GRGB(chapter(0xE6D7BC, fallback: 0xD2AC80)).color(0.45)))
+        c.fill(dark, with: .color(GRGB(chapter(0x5B534C, fallback: 0x3E2414)).color(0.38)))
         var shine = Path()
         for i in 0..<12 {
             let x = GGeo.bedLeft + 18 + gdRand(i, 21) * (GGeo.bedRight - GGeo.bedLeft - 36)
             let y = GGeo.soilY + 22 + gdRand(i, 22) * (GGeo.bedBottom - GGeo.soilY - 30)
             let w = 8 + gdRand(i, 23) * 11
             let rect = CGRect(x: x, y: y, width: w, height: w * 0.66)
-            let stone = GRGB(0xB6A89B).mix(GRGB(0x908275), gdRand(i, 24))
+            let stone = GRGB(chapter(0xD8C5A3, fallback: 0xB6A89B)).mix(GRGB(chapter(0xA8825A, fallback: 0x908275)), gdRand(i, 24))
             c.fill(Path(ellipseIn: rect), with: .color(stone.shade(-0.12).color))
             shine.addEllipse(in: CGRect(x: rect.minX + w * 0.18, y: rect.minY + w * 0.1, width: w * 0.45, height: w * 0.26))
         }
@@ -842,8 +990,12 @@ enum GardenPainter {
             soak.addLine(to: CGPoint(x: GGeo.colX(i), y: sim.h[i] + 2 + w * 68))
         }
         soak.closeSubpath()
-        c.fill(soak, with: .linearGradient(Gradient(colors: [GRGB(0x2A170C).color(0.6), GRGB(0x2A170C).color(0.24)]),
-                                           startPoint: CGPoint(x: 0, y: GGeo.soilY - 12), endPoint: CGPoint(x: 0, y: GGeo.bedBottom)))
+        if GardenFlat.isAvailable {
+            c.fill(soak, with: .color(Theme.cocoa.opacity(0.58)))
+        } else {
+            c.fill(soak, with: .linearGradient(Gradient(colors: [GRGB(0x2A170C).color(0.6), GRGB(0x2A170C).color(0.24)]),
+                                               startPoint: CGPoint(x: 0, y: GGeo.soilY - 12), endPoint: CGPoint(x: 0, y: GGeo.bedBottom)))
+        }
 
         // 6 cozy storybook soil mounds marking each plot clearly.
         for i in sim.plots.indices {
@@ -853,7 +1005,7 @@ enum GardenPainter {
             let pop = sim.plots[i].moundPop
             let mw: CGFloat = 76 + pop * 1.4
             let mh: CGFloat = 15 + pop * 0.8
-            let moundColor = GRGB(0xB6875A).mix(GRGB(0x52311E), w * 0.85)
+            let moundColor = GRGB(chapter(0xC9A47A, fallback: 0xB6875A)).mix(GRGB(chapter(0x5B534C, fallback: 0x52311E)), w * 0.85)
             let moundRect = CGRect(x: x - mw / 2, y: y - mh * 0.65, width: mw, height: mh)
             let mp = Path(ellipseIn: moundRect)
             g.fill(mp, with: .color(moundColor.color))
@@ -875,7 +1027,7 @@ enum GardenPainter {
             i0 = i1
         }
         for (k, line) in edge.enumerated() where !line.isEmpty {
-            let col = GRGB(0xC29669).mix(GRGB(0x3D2618), CGFloat(k) / CGFloat(levels - 1))
+            let col = GRGB(chapter(0xC9A47A, fallback: 0xC29669)).mix(GRGB(chapter(0x5B534C, fallback: 0x3D2618)), CGFloat(k) / CGFloat(levels - 1))
             g.stroke(line, with: .color(col.color), style: StrokeStyle(lineWidth: 3.6, lineCap: .round, lineJoin: .round))
         }
         puddles(g, sim, t)
@@ -907,8 +1059,12 @@ enum GardenPainter {
                 for k in i..<j where sim.h[k] > level { lastX = GGeo.colX(k) }
                 water.addLine(to: CGPoint(x: lastX + 2, y: level))
                 water.closeSubpath()
-                g.fill(water, with: .linearGradient(Gradient(colors: [GRGB(0xBFE2F7).color(0.82), GRGB(0x6E9CBE).color(0.72)]),
-                                                    startPoint: CGPoint(x: 0, y: level), endPoint: CGPoint(x: 0, y: deepest)))
+                if GardenFlat.isAvailable {
+                    g.fill(water, with: .color(Theme.sky.opacity(0.8)))
+                } else {
+                    g.fill(water, with: .linearGradient(Gradient(colors: [GRGB(0xBFE2F7).color(0.82), GRGB(0x6E9CBE).color(0.72)]),
+                                                        startPoint: CGPoint(x: 0, y: level), endPoint: CGPoint(x: 0, y: deepest)))
+                }
                 var shine = Path()
                 shine.move(to: CGPoint(x: GGeo.colX(i), y: level + 0.5))
                 shine.addLine(to: CGPoint(x: lastX, y: level + 0.5))
@@ -923,6 +1079,17 @@ enum GardenPainter {
         let surf = sim.surface(w.x)
         let head = CGPoint(x: w.x, y: min(GGeo.bedBottom - 10, surf + w.depth * (1 - w.peek) - 18 * w.peek))
         let wiggleAmp: CGFloat = sim.time - w.wiggle < 1.3 ? 6 : 2.5
+        if GardenFlat.isAvailable {
+            // Rotate about the traced face, not the canvas: the head tracks
+            // the same dig/peek location as the old articulated worm.
+            var body = g
+            body.translateBy(x: head.x, y: head.y)
+            body.scaleBy(x: w.dir < 0 ? -1 : 1, y: 1)
+            let wiggle = sin(w.phase * 2.2) * wiggleAmp / 28
+            body.rotate(by: .radians(Double(0.63 * (1 - w.peek) + wiggle)))
+            _ = GardenFlat.draw(body, "critter_worm", in: CGRect(x: -40, y: -8, width: 48, height: 44))
+            return
+        }
         var pts: [CGPoint] = []
         for j in 0..<11 {
             let k = CGFloat(j)
@@ -966,7 +1133,7 @@ enum GardenPainter {
                 let center = sim.pollenAnchor(plot: i) ?? CGPoint(x: base.x, y: base.y - max(24, hgt * 0.72))
                 let rr: CGFloat = 46 + sin(t * 3.2 + CGFloat(i)) * 4
                 let rColors: [Color] = [
-                    Color(hex: 0xFF8FB8, alpha: 0.4), Color(hex: 0xFFE37A, alpha: 0.35),
+                    Color(hex: chapter(0xD4829C, fallback: 0xFF8FB8), alpha: 0.4), Color(hex: 0xFFE37A, alpha: 0.35),
                     Color(hex: 0x8CE3B8, alpha: 0.3), Color(hex: 0x8EC8FF, alpha: 0.0)
                 ]
                 g.fill(Path(ellipseIn: CGRect(x: center.x - rr, y: center.y - rr, width: rr * 2, height: rr * 2)),
@@ -1033,7 +1200,9 @@ enum GardenPainter {
         sheen.addLine(to: CGPoint(x: 666, y: glassTop))
         sheen.addLine(to: CGPoint(x: 610, y: GGeo.bedBottom))
         sheen.closeSubpath()
-        g.fill(sheen, with: .color(.white.opacity(0.09)))
+        if !GardenFlat.isAvailable {
+            g.fill(sheen, with: .color(.white.opacity(0.09)))
+        }
 
         var edge = Path()
         edge.move(to: CGPoint(x: GGeo.bedLeft, y: glassTop))
@@ -1041,28 +1210,32 @@ enum GardenPainter {
         g.stroke(edge, with: .color(.white.opacity(0.45)), lineWidth: 2.2)
 
         // Storybook cedar corner posts & bottom beam with warm outlines
-        let postHex: UInt32 = 0xCE8E56
-        let capHex: UInt32 = 0xE2AA72
+        let postHex: UInt32 = chapter(0xA8825A, fallback: 0xCE8E56)
+        let capHex: UInt32 = chapter(0xC9A47A, fallback: 0xE2AA72)
         for x in [32.0, 816.0] as [CGFloat] {
             let post = Path(roundedRect: CGRect(x: x, y: 498, width: 24, height: 122), cornerRadius: 6)
             StorybookArt.shape(g, post, hex: postHex, width: 2.6)
-            StorybookArt.highlight(g, in: CGRect(x: x + 4, y: 514, width: 5, height: 90), opacity: 0.24)
+            if !GardenFlat.isAvailable {
+                StorybookArt.highlight(g, in: CGRect(x: x + 4, y: 514, width: 5, height: 90), opacity: 0.24)
+            }
             let cap = Path(roundedRect: CGRect(x: x - 4, y: 492, width: 32, height: 12), cornerRadius: 5)
             StorybookArt.shape(g, cap, hex: capHex, width: 2.4)
         }
         let beam = Path(roundedRect: CGRect(x: 32, y: GGeo.bedBottom - 6, width: 808, height: 22), cornerRadius: 7)
-        StorybookArt.shape(g, beam, hex: 0xD4955C, width: 2.6)
-        StorybookArt.highlight(g, in: CGRect(x: 46, y: GGeo.bedBottom - 3, width: 780, height: 4.5), opacity: 0.28)
+        StorybookArt.shape(g, beam, hex: chapter(0xC9A47A, fallback: 0xD4955C), width: 2.6)
+        if !GardenFlat.isAvailable {
+            StorybookArt.highlight(g, in: CGRect(x: 46, y: GGeo.bedBottom - 3, width: 780, height: 4.5), opacity: 0.28)
+        }
         var grain = Path()
         grain.move(to: CGPoint(x: 52, y: GGeo.bedBottom + 6))
         grain.addQuadCurve(to: CGPoint(x: 820, y: GGeo.bedBottom + 7), control: CGPoint(x: 436, y: GGeo.bedBottom + 3))
-        g.stroke(grain, with: .color(StorybookArt.outline(for: 0xD4955C).opacity(0.38)), lineWidth: 1.3)
+        g.stroke(grain, with: .color(StorybookArt.outline(for: chapter(0xC9A47A, fallback: 0xD4955C)).opacity(0.38)), lineWidth: 1.3)
     }
 
     private static func frontGrass(_ g: GraphicsContext, _ sim: GardenSim, _ t: CGFloat) {
         let pal = seasonColors(sim.season)
         let dusk = sim.night * 0.44
-        let col = pal.frontTop.shade(-0.08).mix(GRGB(0x28455C), dusk)
+        let col = (GardenFlat.isAvailable ? GRGB(sim.season == .winter ? 0xDCEEFB : 0x8CB88E) : pal.frontTop).shade(-0.08).mix(GRGB(0x28455C), dusk)
         grass(g, from: 20, to: 1004, y: GGeo.bedBottom + 14, depth: 10, count: 130, sim: sim, t: t, color: col, salt: 31)
     }
 
@@ -1088,7 +1261,7 @@ enum GardenPainter {
         // Cozy perspective gingham blanket cloth
         let rect = CGRect(x: -sz.width / 2, y: -sz.height / 2, width: sz.width, height: sz.height)
         let cloth = Path(roundedRect: rect, cornerRadius: 18)
-        pg.fill(cloth, with: .color(Color(hex: 0xFFF8EE)))
+        pg.fill(cloth, with: .color(Color(hex: chapter(0xFDF8EE, fallback: 0xFFF8EE))))
         var clipG = pg
         clipG.clip(to: cloth)
         let sq: CGFloat = 18
@@ -1101,9 +1274,9 @@ enum GardenPainter {
                 let cell = Path(CGRect(x: gx, y: gy, width: sq, height: sq))
                 let even = (colIdx + rowIdx) % 2 == 0
                 if even {
-                    clipG.fill(cell, with: .color(Color(hex: 0xFF9AB8, alpha: 0.52)))
+                    clipG.fill(cell, with: .color(Color(hex: chapter(0xE2857E, fallback: 0xFF9AB8), alpha: 0.52)))
                 } else if colIdx % 2 == 0 || rowIdx % 2 == 0 {
-                    clipG.fill(cell, with: .color(Color(hex: 0xFFC8DA, alpha: 0.42)))
+                    clipG.fill(cell, with: .color(Color(hex: chapter(0xF9DCD9, fallback: 0xFFC8DA), alpha: 0.42)))
                 }
                 gy += sq
                 rowIdx += 1
@@ -1112,7 +1285,7 @@ enum GardenPainter {
             colIdx += 1
         }
         // Cream stitched trim & storybook outline
-        pg.stroke(cloth, with: .color(StorybookArt.outline(for: 0xFF8FB8)), lineWidth: 2.6)
+        pg.stroke(cloth, with: .color(StorybookArt.outline(for: chapter(0xD4829C, fallback: 0xFF8FB8))), lineWidth: 2.6)
         let stitch = Path(roundedRect: rect.insetBy(dx: 5, dy: 5), cornerRadius: 14)
         pg.stroke(stitch, with: .color(.white.opacity(0.88)), style: StrokeStyle(lineWidth: 1.6, dash: [5, 4]))
 
@@ -1337,11 +1510,13 @@ enum GardenPainter {
                 StorybookArt.sparkle(pg, at: c, radius: 14, color: Theme.pink, opacity: 1)
                 StorybookArt.sparkle(pg, at: c, radius: 7, color: .white, opacity: 1)
             case .worm:
+                if GardenFlat.draw(pg, "critter_worm", in: CGRect(x: c.x - 15, y: c.y - 15, width: 30, height: 30)) { continue }
                 var body = Path()
                 body.move(to: CGPoint(x: c.x - 10, y: c.y + 6))
                 body.addQuadCurve(to: CGPoint(x: c.x + 10, y: c.y - 4), control: CGPoint(x: c.x, y: c.y - 10))
                 pg.stroke(body, with: .color(Color(hex: 0xF298A8)), style: StrokeStyle(lineWidth: 8, lineCap: .round))
             case .ladybug:
+                if GardenFlat.draw(pg, "critter_ladybug", in: CGRect(x: c.x - 13, y: c.y - 13, width: 26, height: 26)) { continue }
                 let shell = Path(ellipseIn: CGRect(x: c.x - 9, y: c.y - 8, width: 18, height: 16))
                 StorybookArt.shape(pg, shell, hex: 0xEE3A32, width: 2)
                 pg.fill(Path(ellipseIn: CGRect(x: c.x - 4, y: c.y - 3, width: 3, height: 3)), with: .color(Color(hex: 0x2A2020)))
@@ -1367,6 +1542,8 @@ enum GardenPainter {
         b.translateBy(x: p.x, y: p.y)
         b.scaleBy(x: scale, y: scale)
         b.rotate(by: .radians(Double(facing * 0.25)))
+        let box = CGRect(x: -22, y: perched ? -32 : -16, width: 44, height: 32)
+        if GardenFlat.draw(b, "critter_butterfly", in: box, bottom: perched) { return }
         for side in [-1.0, 1.0] as [CGFloat] {
             var w = b
             w.scaleBy(x: side * (0.18 + 0.82 * open), y: 1)
@@ -1400,7 +1577,7 @@ enum GardenPainter {
         var l = g
         l.translateBy(x: lb.p.x, y: lb.p.y)
         l.scaleBy(x: lb.dir < 0 ? -1 : 1, y: 1)
-        if !lb.flying {
+        if !lb.flying && !GardenFlat.isAvailable {
             for k in 0..<3 {
                 let step = sin(lb.walk * 0.9 + CGFloat(k) * 2) * 1.5
                 var leg = Path()
@@ -1417,23 +1594,30 @@ enum GardenPainter {
                 wing.fill(Path(ellipseIn: wr), with: .color(.white.opacity(0.5 * Double(lb.open))))
             }
         }
-        l.fill(Path(ellipseIn: CGRect(x: 6, y: -8, width: 7, height: 7)), with: .color(GRGB(0x2A2020).color))
-        let shell = Path { p in
-            p.move(to: CGPoint(x: -9, y: 0))
-            p.addQuadCurve(to: CGPoint(x: 9, y: 0), control: CGPoint(x: 0, y: -20))
-            p.closeSubpath()
+        if GardenFlat.isAvailable {
+            var bug = l
+            let tilt = lb.flying ? -0.5 * lb.open : sin(lb.walk * 0.9) * 0.05
+            bug.rotate(by: .radians(Double(tilt)))
+            _ = GardenFlat.draw(bug, "critter_ladybug", in: CGRect(x: -10, y: -22, width: 20, height: 22), bottom: true)
+        } else {
+            l.fill(Path(ellipseIn: CGRect(x: 6, y: -8, width: 7, height: 7)), with: .color(GRGB(0x2A2020).color))
+            let shell = Path { p in
+                p.move(to: CGPoint(x: -9, y: 0))
+                p.addQuadCurve(to: CGPoint(x: 9, y: 0), control: CGPoint(x: 0, y: -20))
+                p.closeSubpath()
+            }
+            var sh = l
+            if lb.open > 0.05 { sh.rotate(by: .radians(Double(-0.5 * lb.open))) }
+            sh.fill(shell, with: .radialGradient(Gradient(colors: [GRGB(0xFF6A5E).color, GRGB(0xD12A22).color]),
+                                                 center: CGPoint(x: -3, y: -7), startRadius: 0, endRadius: 12))
+            for d in [CGPoint(x: -4, y: -5), CGPoint(x: 3, y: -6), CGPoint(x: 0, y: -2.5)] {
+                sh.fill(Path(ellipseIn: CGRect(x: d.x - 1.6, y: d.y - 1.6, width: 3.2, height: 3.2)), with: .color(GRGB(0x2A2020).color))
+            }
+            var mid = Path()
+            mid.move(to: CGPoint(x: 0, y: -9.5))
+            mid.addLine(to: CGPoint(x: 0, y: 0))
+            sh.stroke(mid, with: .color(GRGB(0x2A2020).color), lineWidth: 0.8)
         }
-        var sh = l
-        if lb.open > 0.05 { sh.rotate(by: .radians(Double(-0.5 * lb.open))) }
-        sh.fill(shell, with: .radialGradient(Gradient(colors: [GRGB(0xFF6A5E).color, GRGB(0xD12A22).color]),
-                                             center: CGPoint(x: -3, y: -7), startRadius: 0, endRadius: 12))
-        for d in [CGPoint(x: -4, y: -5), CGPoint(x: 3, y: -6), CGPoint(x: 0, y: -2.5)] {
-            sh.fill(Path(ellipseIn: CGRect(x: d.x - 1.6, y: d.y - 1.6, width: 3.2, height: 3.2)), with: .color(GRGB(0x2A2020).color))
-        }
-        var mid = Path()
-        mid.move(to: CGPoint(x: 0, y: -9.5))
-        mid.addLine(to: CGPoint(x: 0, y: 0))
-        sh.stroke(mid, with: .color(GRGB(0x2A2020).color), lineWidth: 0.8)
 
         for b in sim.butterflies {
             butterfly(g, at: b.p, phase: b.phase, perched: b.perch != nil, facing: b.v.dx >= 0 ? 1 : -1, look: b.look)
@@ -1442,23 +1626,25 @@ enum GardenPainter {
             var bg = g
             bg.translateBy(x: bee.p.x, y: bee.p.y)
             bg.scaleBy(x: bee.v.dx < 0 ? -1 : 1, y: 1)
-            let flap = abs(sin(bee.phase))
-            for o in [-3.0, 3.0] as [CGFloat] {
-                let wr = CGRect(x: o - 5, y: -14 - 6 * flap, width: 10, height: 6 + 8 * flap)
-                bg.fill(Path(ellipseIn: wr), with: .color(.white.opacity(0.75)))
-                bg.stroke(Path(ellipseIn: wr), with: .color(GRGB(0x9FC0D6).color(0.6)), lineWidth: 0.8)
+            if !GardenFlat.draw(bg, "critter_bee", in: CGRect(x: -13, y: -17, width: 26, height: 24)) {
+                let flap = abs(sin(bee.phase))
+                for o in [-3.0, 3.0] as [CGFloat] {
+                    let wr = CGRect(x: o - 5, y: -14 - 6 * flap, width: 10, height: 6 + 8 * flap)
+                    bg.fill(Path(ellipseIn: wr), with: .color(.white.opacity(0.75)))
+                    bg.stroke(Path(ellipseIn: wr), with: .color(GRGB(0x9FC0D6).color(0.6)), lineWidth: 0.8)
+                }
+                let body = Path(ellipseIn: CGRect(x: -11, y: -7, width: 22, height: 14))
+                bg.fill(body, with: .radialGradient(Gradient(colors: [GRGB(0xFFE36A).color, GRGB(0xF2B500).color]),
+                                                    center: CGPoint(x: 2, y: -3), startRadius: 0, endRadius: 14))
+                bg.clip(to: body)
+                for x in [-4.0, 2.0] as [CGFloat] {
+                    bg.fill(Path(CGRect(x: x, y: -8, width: 3.2, height: 16)), with: .color(GRGB(0x3B2F2F).color))
+                }
+                var face = g
+                face.translateBy(x: bee.p.x, y: bee.p.y)
+                face.scaleBy(x: bee.v.dx < 0 ? -1 : 1, y: 1)
+                face.fill(Path(ellipseIn: CGRect(x: 6, y: -3.5, width: 2.6, height: 3)), with: .color(GRGB(0x2A2020).color))
             }
-            let body = Path(ellipseIn: CGRect(x: -11, y: -7, width: 22, height: 14))
-            bg.fill(body, with: .radialGradient(Gradient(colors: [GRGB(0xFFE36A).color, GRGB(0xF2B500).color]),
-                                                center: CGPoint(x: 2, y: -3), startRadius: 0, endRadius: 14))
-            bg.clip(to: body)
-            for x in [-4.0, 2.0] as [CGFloat] {
-                bg.fill(Path(CGRect(x: x, y: -8, width: 3.2, height: 16)), with: .color(GRGB(0x3B2F2F).color))
-            }
-            var face = g
-            face.translateBy(x: bee.p.x, y: bee.p.y)
-            face.scaleBy(x: bee.v.dx < 0 ? -1 : 1, y: 1)
-            face.fill(Path(ellipseIn: CGRect(x: 6, y: -3.5, width: 2.6, height: 3)), with: .color(GRGB(0x2A2020).color))
             if sim.time <= bee.flourishUntil {
                 drawPollenOrb(g, at: CGPoint(x: bee.p.x, y: bee.p.y + 11), time: t * 1.4, scale: 0.72)
             }
@@ -1473,7 +1659,7 @@ enum GardenPainter {
         b.translateBy(x: c.x, y: c.y + 28)
         b.scaleBy(x: 1 - sim.basketBounce * 0.03, y: 1 + sim.basketBounce * 0.05)
         b.translateBy(x: 0, y: -28)
-        let wicker = GRGB(0xDAA05C)
+        let wicker = GRGB(GardenFlat.isAvailable ? 0xC9A47A : 0xDAA05C)
         GardenPlants.shadow(b, at: CGPoint(x: 0, y: 28), width: 126)
         var handle = Path()
         handle.move(to: CGPoint(x: -48, y: -10))
@@ -1497,8 +1683,12 @@ enum GardenPainter {
         front.addLine(to: CGPoint(x: 44, y: 28))
         front.addQuadCurve(to: CGPoint(x: -44, y: 28), control: CGPoint(x: 0, y: 36))
         front.closeSubpath()
-        b.fill(front, with: .linearGradient(Gradient(colors: [wicker.shade(0.14).color, wicker.shade(-0.22).color]),
-                                            startPoint: CGPoint(x: 0, y: -10), endPoint: CGPoint(x: 0, y: 32)))
+        if GardenFlat.isAvailable {
+            b.fill(front, with: .color(wicker.color))
+        } else {
+            b.fill(front, with: .linearGradient(Gradient(colors: [wicker.shade(0.14).color, wicker.shade(-0.22).color]),
+                                                startPoint: CGPoint(x: 0, y: -10), endPoint: CGPoint(x: 0, y: 32)))
+        }
         var weave = b
         weave.clip(to: front)
         for k in 0..<5 {
@@ -1514,7 +1704,7 @@ enum GardenPainter {
         }
         b.stroke(front, with: .color(StorybookArt.outline(for: 0xDAA05C)), style: StrokeStyle(lineWidth: 2.4, lineJoin: .round))
         let rim = Path(roundedRect: CGRect(x: -59, y: -15, width: 118, height: 9), cornerRadius: 4.5)
-        StorybookArt.shape(b, rim, hex: 0xE2AA66, width: 2.2)
+        StorybookArt.shape(b, rim, hex: GardenFlat.isAvailable ? 0xE1B788 : 0xE2AA66, width: 2.2)
     }
 
     // MARK: Night glows & pictorial hints
@@ -1666,9 +1856,13 @@ enum GardenPainter {
                 drop.move(to: CGPoint(x: c.x, y: c.y - 12))
                 drop.addCurve(to: CGPoint(x: c.x, y: c.y + 10), control1: CGPoint(x: c.x + 5, y: c.y - 4), control2: CGPoint(x: c.x + 10, y: c.y + 10))
                 drop.addCurve(to: CGPoint(x: c.x, y: c.y - 12), control1: CGPoint(x: c.x - 10, y: c.y + 10), control2: CGPoint(x: c.x - 5, y: c.y - 4))
-                g.fill(drop, with: .linearGradient(Gradient(colors: [Color(hex: 0x9FD8FF, alpha: a), Color(hex: 0x3F8FE0, alpha: a)]),
-                                                   startPoint: CGPoint(x: c.x, y: c.y - 12), endPoint: CGPoint(x: c.x, y: c.y + 10)))
-                g.fill(Path(ellipseIn: CGRect(x: c.x - 4, y: c.y, width: 3.2, height: 4.8)), with: .color(.white.opacity(0.85 * a)))
+                var icon = g
+                icon.opacity *= a
+                if !GardenFlat.draw(icon, "fx_raindrop", in: CGRect(x: c.x - 11, y: c.y - 12, width: 22, height: 22)) {
+                    g.fill(drop, with: .linearGradient(Gradient(colors: [Color(hex: 0x9FD8FF, alpha: a), Color(hex: 0x3F8FE0, alpha: a)]),
+                                                       startPoint: CGPoint(x: c.x, y: c.y - 12), endPoint: CGPoint(x: c.x, y: c.y + 10)))
+                    g.fill(Path(ellipseIn: CGRect(x: c.x - 4, y: c.y, width: 3.2, height: 4.8)), with: .color(.white.opacity(0.85 * a)))
+                }
             } else if case .ripe(let ripe) = sim.plots[i].stage, sim.tool == nil {
                 let tw = max(0, sin(t * 2.5 + CGFloat(i) * 1.7))
                 if tw > 0.12 {
@@ -1745,6 +1939,19 @@ enum GardenPainter {
     }
 
     static func shovel(_ c: GraphicsContext, load: CGFloat) {
+        if GardenFlat.draw(c, "tool_shovel", in: CGRect(x: -35, y: -192, width: 70, height: 196), bottom: true) {
+            if load > 1 {
+                let s = min(1.35, sqrt(load / 550))
+                let mound = CGRect(x: -22 * s, y: -32 - 18 * s, width: 44 * s, height: 28 * s)
+                c.fill(Path(ellipseIn: mound), with: .color(Color(hex: 0xA8825A)))
+                for k in 0..<5 {
+                    let x = mound.minX + mound.width * gdRand(k, 61)
+                    let y = mound.minY + mound.height * 0.5 * gdRand(k, 62)
+                    c.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 4, height: 3)), with: .color(Color(hex: 0xC9A47A)))
+                }
+            }
+            return
+        }
         var shaft = Path()
         shaft.move(to: CGPoint(x: 0, y: -52))
         shaft.addLine(to: CGPoint(x: 0, y: -168))
@@ -1782,6 +1989,9 @@ enum GardenPainter {
     }
 
     static func can(_ c: GraphicsContext) {
+        // In the fitted trace the rose is 14pt right and 16pt down from
+        // the box origin. Keep it on the simulation's (-112, -6) outlet.
+        if GardenFlat.draw(c, "tool_can", in: CGRect(x: -126, y: -22, width: 206, height: 128)) { return }
         let teal = GRGB(0x4FC0A8)
         var spout = Path()
         spout.move(to: CGPoint(x: -34, y: 70))
@@ -1817,6 +2027,26 @@ enum GardenPainter {
     }
 
     static func packet(_ c: GraphicsContext, kind: PlantKind) {
+        if GardenFlat.isAvailable {
+            let stripe: UInt32
+            switch kind {
+            case .sunflower: stripe = 0xF4CF65
+            case .tulip: stripe = 0xD4829C
+            case .daisy: stripe = 0xE6D7BC
+            case .lavender: stripe = 0x8E9ED6
+            case .carrot: stripe = 0xF2A45A
+            case .tomato: stripe = 0xD97169
+            case .strawberry: stripe = 0xAD6A7F
+            case .pumpkin: stripe = 0xD6833A
+            }
+            _ = GardenFlat.draw(c, "tool_seedPacket", in: CGRect(x: -32, y: -42, width: 64, height: 84),
+                                tints: ["packet": Color(hex: stripe)])
+            // Cover the baked sunflower medallion: a preschooler needs a
+            // species picture, not eight otherwise identical color chips.
+            c.fill(Path(ellipseIn: CGRect(x: -18, y: -18, width: 36, height: 36)), with: .color(Color(hex: 0xFDF8EE)))
+            GardenPlants.drawCrop(c, kind: kind, variant: 0, at: .zero, size: 0.58, rot: 0)
+            return
+        }
         let (paper, band) = kind.packet
         var bag = Path()
         bag.move(to: CGPoint(x: -30, y: -40))
@@ -1875,17 +2105,21 @@ enum GardenPainter {
     }
 
     private static func farmstandStallBack(_ g: GraphicsContext, t: CGFloat) {
-        let postHex: UInt32 = 0xC68650
+        let postHex: UInt32 = GardenFlat.isAvailable ? 0xC9A47A : 0xC68650
         for px in [92.0, 908.0] as [CGFloat] {
             let post = Path(roundedRect: CGRect(x: px, y: 144, width: 24, height: 356), cornerRadius: 6)
             StorybookArt.shape(g, post, hex: postHex, width: 2.6)
-            StorybookArt.highlight(g, in: CGRect(x: px + 4, y: 158, width: 5, height: 320), opacity: 0.25)
+            if !GardenFlat.isAvailable {
+                StorybookArt.highlight(g, in: CGRect(x: px + 4, y: 158, width: 5, height: 320), opacity: 0.25)
+            }
         }
         var buntingRope = Path()
         buntingRope.move(to: CGPoint(x: 112, y: 170))
         buntingRope.addQuadCurve(to: CGPoint(x: 912, y: 170), control: CGPoint(x: 512, y: 204))
         g.stroke(buntingRope, with: .color(Color(hex: 0xFFF4E6)), lineWidth: 2.2)
-        let flagHexes: [UInt32] = [0xFF9AC0, 0xFFE37A, 0x8CE3B8, 0x9CCBFF, 0xD2BCFF]
+        let flagHexes: [UInt32] = GardenFlat.isAvailable
+            ? [0xD4829C, 0xF4CF65, 0x8EC7BA, 0x74B3E0, 0x8E9ED6]
+            : [0xFF9AC0, 0xFFE37A, 0x8CE3B8, 0x9CCBFF, 0xD2BCFF]
         for i in 0..<11 {
             let u = CGFloat(i + 1) / 12
             let pt = GardenPlants.quad(CGPoint(x: 112, y: 170), CGPoint(x: 512, y: 204), CGPoint(x: 912, y: 170), u)
@@ -1903,8 +2137,8 @@ enum GardenPainter {
         let awningRect = CGRect(x: 74, y: 96, width: 876, height: 64)
         let stripeCount = 12
         let stripeW = awningRect.width / CGFloat(stripeCount)
-        let pinkHex: UInt32 = 0xFF94B8
-        let creamHex: UInt32 = 0xFFF8EE
+        let pinkHex: UInt32 = GardenFlat.isAvailable ? 0xE2857E : 0xFF94B8
+        let creamHex: UInt32 = GardenFlat.isAvailable ? 0xFDF8EE : 0xFFF8EE
         for i in 0..<stripeCount {
             let sx = awningRect.minX + CGFloat(i) * stripeW
             let hex = i % 2 == 0 ? pinkHex : creamHex
@@ -1915,23 +2149,27 @@ enum GardenPainter {
             g.stroke(scallop, with: .color(StorybookArt.outline(for: pinkHex).opacity(0.65)), lineWidth: 2)
         }
         let topRail = Path(roundedRect: CGRect(x: awningRect.minX - 6, y: awningRect.minY - 4, width: awningRect.width + 12, height: 12), cornerRadius: 6)
-        StorybookArt.shape(g, topRail, hex: 0xDC9E64, width: 2.2)
-        StorybookArt.highlight(g, in: CGRect(x: awningRect.minX + 18, y: awningRect.minY + 12, width: awningRect.width - 36, height: 8), opacity: 0.25)
+        StorybookArt.shape(g, topRail, hex: chapter(0xA8825A, fallback: 0xDC9E64), width: 2.2)
+        if !GardenFlat.isAvailable {
+            StorybookArt.highlight(g, in: CGRect(x: awningRect.minX + 18, y: awningRect.minY + 12, width: awningRect.width - 36, height: 8), opacity: 0.25)
+        }
     }
 
     private static func farmstandCounter(_ g: GraphicsContext) {
         let r = GGeo.Farmstand.counterRect
         let apron = Path(roundedRect: CGRect(x: r.minX + 14, y: r.minY + 18, width: r.width - 28, height: r.height + 16), cornerRadius: 16)
-        StorybookArt.shape(g, apron, hex: 0xD4955C, width: 2.8)
+        StorybookArt.shape(g, apron, hex: chapter(0xC9A47A, fallback: 0xD4955C), width: 2.8)
         for panelIdx in 0..<4 {
             let pw = (r.width - 76) / 4
             let px = r.minX + 26 + CGFloat(panelIdx) * (pw + 8)
             let panel = Path(roundedRect: CGRect(x: px, y: r.minY + 36, width: pw, height: r.height - 22), cornerRadius: 12)
-            StorybookArt.fillAndStroke(g, panel, fill: Color(hex: 0xE6B07A, alpha: 0.48), stroke: StorybookArt.outline(for: 0xC6884E).opacity(0.55), width: 2)
+            StorybookArt.fillAndStroke(g, panel, fill: Color(hex: chapter(0xE1B788, fallback: 0xE6B07A), alpha: 0.48), stroke: StorybookArt.outline(for: chapter(0xA8825A, fallback: 0xC6884E)).opacity(0.55), width: 2)
         }
         let topSlab = Path(roundedRect: CGRect(x: r.minX - 8, y: r.minY - 6, width: r.width + 16, height: 34), cornerRadius: 14)
-        StorybookArt.shape(g, topSlab, hex: 0xE8B47E, width: 2.8)
-        StorybookArt.highlight(g, in: CGRect(x: r.minX + 12, y: r.minY - 1, width: r.width - 24, height: 7), opacity: 0.38)
+        StorybookArt.shape(g, topSlab, hex: chapter(0xE1B788, fallback: 0xE8B47E), width: 2.8)
+        if !GardenFlat.isAvailable {
+            StorybookArt.highlight(g, in: CGRect(x: r.minX + 12, y: r.minY - 1, width: r.width - 24, height: 7), opacity: 0.38)
+        }
     }
 
     private static func farmstandOrderCloud(_ g: GraphicsContext, order: FarmstandOrder, draft: FarmstandDraft, t: CGFloat) {
@@ -1944,7 +2182,7 @@ enum GardenPainter {
         let cardH: CGFloat = 104
         let cardRect = CGRect(x: center.x - cardW / 2, y: center.y - cardH / 2, width: cardW, height: cardH)
         let card = Path(roundedRect: cardRect, cornerRadius: 34)
-        StorybookArt.fillAndStroke(g, card, fill: .white.opacity(0.97), stroke: match.allMatched ? Color(hex: 0x5FD49A) : Theme.blush, width: match.allMatched ? 4.5 : 3.5)
+        StorybookArt.fillAndStroke(g, card, fill: .white.opacity(0.97), stroke: match.allMatched ? Color(hex: chapter(0x67946A, fallback: 0x5FD49A)) : Theme.blush, width: match.allMatched ? 4.5 : 3.5)
 
         let dot1 = Path(ellipseIn: CGRect(x: center.x - 16, y: cardRect.maxY + 6, width: 16, height: 16))
         let dot2 = Path(ellipseIn: CGRect(x: center.x - 12, y: cardRect.maxY + 26, width: 10, height: 10))
@@ -1963,12 +2201,12 @@ enum GardenPainter {
             let sc = CGPoint(x: startX + CGFloat(idx) * spacing, y: center.y + 8)
             let ok = idx < match.slotMatched.count && match.slotMatched[idx]
             let circle = Path(ellipseIn: CGRect(x: sc.x - 26, y: sc.y - 26, width: 52, height: 52))
-            StorybookArt.fillAndStroke(g, circle, fill: ok ? Color(hex: 0xE8FFF2) : Theme.cream, stroke: ok ? Color(hex: 0x45C486) : Theme.blush, width: ok ? 3.2 : 2.2)
+            StorybookArt.fillAndStroke(g, circle, fill: ok ? Color(hex: chapter(0xDDF0DE, fallback: 0xE8FFF2)) : Theme.cream, stroke: ok ? Color(hex: chapter(0x67946A, fallback: 0x45C486)) : Theme.blush, width: ok ? 3.2 : 2.2)
             GardenPlants.drawRequirement(g, requirement: req, at: sc, size: 0.88, time: t)
             if ok {
                 let ckC = CGPoint(x: sc.x + 17, y: sc.y - 17)
                 let ckBg = Path(ellipseIn: CGRect(x: ckC.x - 10, y: ckC.y - 10, width: 20, height: 20))
-                StorybookArt.fillAndStroke(g, ckBg, fill: Color(hex: 0x3CC48A), stroke: .white, width: 2.2)
+                StorybookArt.fillAndStroke(g, ckBg, fill: Color(hex: chapter(0x67946A, fallback: 0x3CC48A)), stroke: .white, width: 2.2)
                 var ck = Path()
                 ck.move(to: CGPoint(x: ckC.x - 4.5, y: ckC.y + 0.5))
                 ck.addLine(to: CGPoint(x: ckC.x - 1, y: ckC.y + 4))
@@ -1982,6 +2220,11 @@ enum GardenPainter {
         var c = g
         c.translateBy(x: p.x, y: p.y)
         c.scaleBy(x: s, y: s)
+        if GardenFlat.isAvailable {
+            let id = kind == .farmBasket ? "farmstand_basket" : "farmstand_" + kind.rawValue
+            GardenFlat.draw(c, id, in: CGRect(x: -18, y: -18, width: 36, height: 36))
+            return
+        }
         switch kind {
         case .bouquet:
             var cone = Path()
@@ -2024,51 +2267,94 @@ enum GardenPainter {
         }
     }
 
+    private static func wrapTints(_ wrap: WrapPaperStyle) -> [String: Color] {
+        ["wrap": Color(hex: wrap.primaryHex), "accent": Color(hex: wrap.accentHex),
+         "fold": GRGB(wrap.primaryHex).shade(-0.16).color]
+    }
+
+    private static func ribbonTints(_ ribbon: BouquetRibbonColor) -> [String: Color] {
+        ["ribbon": Color(hex: ribbon.hex), "knot": GRGB(ribbon.hex).shade(-0.16).color]
+    }
+
+    private static func lidTints(_ lid: JamLidColor) -> [String: Color] {
+        ["stripe": Color(hex: lid.stripeHex), "lid": Color(hex: lid.primaryHex)]
+    }
+
+    /// Only the wrapping is a fixed part of a bouquet. Clip the printed
+    /// flowers off the upright cone, then layer its bow in front of the
+    /// stems. Empty slots must never look like the player's produce.
+    private static func flatBouquet(_ g: GraphicsContext, wrap: WrapPaperStyle, ribbon: BouquetRibbonColor,
+                                    items: [HarvestItem], time t: CGFloat) {
+        for (index, slot) in GGeo.Farmstand.bouquetSlotOffsets.enumerated() {
+            if index < items.count {
+                var stem = g
+                stem.translateBy(x: 0, y: -10)
+                let angle = atan2(slot.x, -slot.y - 10) + sin(t * 2.1 + CGFloat(index)) * 0.03
+                GardenPlants.drawBouquetItem(stem, item: items[index], angle: angle,
+                                             stemLength: hypot(slot.x, slot.y + 10), time: t)
+            } else {
+                let ring = Path(ellipseIn: CGRect(x: slot.x - 24, y: slot.y - 24, width: 48, height: 48))
+                g.stroke(ring, with: .color(Theme.cream), style: StrokeStyle(lineWidth: 2.6, dash: [6, 5]))
+            }
+        }
+        var front = g
+        front.clip(to: Path(CGRect(x: -106, y: -63, width: 212, height: 136)))
+        front.translateBy(x: 0, y: -70)
+        front.rotate(by: .degrees(-40))
+        let colors = wrapTints(wrap).merging(ribbonTints(ribbon)) { old, _ in old }
+        GardenFlat.draw(front, "farmstand_bouquet", in: CGRect(x: -97, y: -102, width: 194, height: 204),
+                        tints: colors, roles: ["wrap", "accent", "knot", "ribbon"])
+    }
+
     private static func drawBouquetWrapCone(_ g: GraphicsContext, at center: CGPoint, wrap: WrapPaperStyle, ribbon: BouquetRibbonColor, items: [HarvestItem], dewSpritzed: Bool, scale: CGFloat, t: CGFloat) {
         var cg = g
         cg.translateBy(x: center.x, y: center.y)
         cg.scaleBy(x: scale, y: scale)
 
-        var back = Path()
-        back.move(to: CGPoint(x: -76, y: -56))
-        back.addQuadCurve(to: CGPoint(x: 76, y: -56), control: CGPoint(x: 0, y: -84))
-        back.addLine(to: CGPoint(x: 24, y: 58))
-        back.addLine(to: CGPoint(x: -24, y: 58))
-        back.closeSubpath()
-        StorybookArt.fillAndStroke(cg, back, fill: StorybookArt.color(wrap.primaryHex), stroke: StorybookArt.outline(for: wrap.accentHex), width: 2.8)
+        if GardenFlat.isAvailable {
+            flatBouquet(cg, wrap: wrap, ribbon: ribbon, items: items, time: t)
+        } else {
+            var back = Path()
+            back.move(to: CGPoint(x: -76, y: -56))
+            back.addQuadCurve(to: CGPoint(x: 76, y: -56), control: CGPoint(x: 0, y: -84))
+            back.addLine(to: CGPoint(x: 24, y: 58))
+            back.addLine(to: CGPoint(x: -24, y: 58))
+            back.closeSubpath()
+            StorybookArt.fillAndStroke(cg, back, fill: StorybookArt.color(wrap.primaryHex), stroke: StorybookArt.outline(for: wrap.accentHex), width: 2.8)
 
-        for idx in 0..<FarmstandDraft.maxItems where idx >= items.count {
-            let off = GGeo.Farmstand.bouquetSlotOffsets[idx]
-            let ring = Path(ellipseIn: CGRect(x: off.x - 24, y: off.y - 24, width: 48, height: 48))
-            cg.stroke(ring, with: .color(.white.opacity(0.85)), style: StrokeStyle(lineWidth: 2.6, dash: [6, 5]))
+            for idx in 0..<FarmstandDraft.maxItems where idx >= items.count {
+                let off = GGeo.Farmstand.bouquetSlotOffsets[idx]
+                let ring = Path(ellipseIn: CGRect(x: off.x - 24, y: off.y - 24, width: 48, height: 48))
+                cg.stroke(ring, with: .color(.white.opacity(0.85)), style: StrokeStyle(lineWidth: 2.6, dash: [6, 5]))
+            }
+
+            let angles: [CGFloat] = [-0.34, 0, 0.34]
+            let lengths: [CGFloat] = [84, 98, 84]
+            for (idx, item) in items.enumerated() where idx < 3 {
+                var fg = cg
+                let xOff = CGFloat(idx - 1) * 14
+                fg.translateBy(x: items.count == 1 ? 0 : xOff, y: -12)
+                let ang = items.count == 1 ? 0 : angles[idx]
+                let sway = sin(t * 2.1 + CGFloat(idx)) * 0.03
+                GardenPlants.drawBouquetItem(fg, item: item, angle: ang + sway, stemLength: lengths[idx], time: t)
+            }
+
+            var front = Path()
+            front.move(to: CGPoint(x: -66, y: -22))
+            front.addQuadCurve(to: CGPoint(x: 66, y: -22), control: CGPoint(x: 0, y: 4))
+            front.addLine(to: CGPoint(x: 22, y: 66))
+            front.addQuadCurve(to: CGPoint(x: -22, y: 66), control: CGPoint(x: 0, y: 74))
+            front.closeSubpath()
+            cg.fill(front, with: .color(StorybookArt.color(wrap.primaryHex)))
+            var pat = cg
+            pat.clip(to: front)
+            drawWrapPattern(pat, style: wrap, in: CGRect(x: -70, y: -30, width: 140, height: 108))
+            cg.stroke(front, with: .color(StorybookArt.outline(for: wrap.accentHex)), style: StrokeStyle(lineWidth: 2.8, lineJoin: .round))
+
+            let band = Path(roundedRect: CGRect(x: -34, y: 26, width: 68, height: 14), cornerRadius: 7)
+            StorybookArt.shape(cg, band, hex: ribbon.hex, width: 2.2)
+            TreasureArt.ribbonBow(cg, cx: 0, cy: 33, scale: 1.05, fill: StorybookArt.color(ribbon.hex), stroke: StorybookArt.outline(for: ribbon.hex))
         }
-
-        let angles: [CGFloat] = [-0.34, 0, 0.34]
-        let lengths: [CGFloat] = [84, 98, 84]
-        for (idx, item) in items.enumerated() where idx < 3 {
-            var fg = cg
-            let xOff = CGFloat(idx - 1) * 14
-            fg.translateBy(x: items.count == 1 ? 0 : xOff, y: -12)
-            let ang = items.count == 1 ? 0 : angles[idx]
-            let sway = sin(t * 2.1 + CGFloat(idx)) * 0.03
-            GardenPlants.drawBouquetItem(fg, item: item, angle: ang + sway, stemLength: lengths[idx], time: t)
-        }
-
-        var front = Path()
-        front.move(to: CGPoint(x: -66, y: -22))
-        front.addQuadCurve(to: CGPoint(x: 66, y: -22), control: CGPoint(x: 0, y: 4))
-        front.addLine(to: CGPoint(x: 22, y: 66))
-        front.addQuadCurve(to: CGPoint(x: -22, y: 66), control: CGPoint(x: 0, y: 74))
-        front.closeSubpath()
-        cg.fill(front, with: .color(StorybookArt.color(wrap.primaryHex)))
-        var pat = cg
-        pat.clip(to: front)
-        drawWrapPattern(pat, style: wrap, in: CGRect(x: -70, y: -30, width: 140, height: 108))
-        cg.stroke(front, with: .color(StorybookArt.outline(for: wrap.accentHex)), style: StrokeStyle(lineWidth: 2.8, lineJoin: .round))
-
-        let band = Path(roundedRect: CGRect(x: -34, y: 26, width: 68, height: 14), cornerRadius: 7)
-        StorybookArt.shape(cg, band, hex: ribbon.hex, width: 2.2)
-        TreasureArt.ribbonBow(cg, cx: 0, cy: 33, scale: 1.05, fill: StorybookArt.color(ribbon.hex), stroke: StorybookArt.outline(for: ribbon.hex))
 
         if dewSpritzed {
             let spots: [(CGFloat, CGFloat)] = [(-44, -84), (42, -88), (0, -112), (-22, -60), (26, -54)]
@@ -2134,11 +2420,11 @@ enum GardenPainter {
         sg.translateBy(x: sim.farmstandSpritzPos.x, y: sim.farmstandSpritzPos.y)
         sg.rotate(by: .radians(Double(sim.farmstandSpritzTilt)))
         let bottle = Path(roundedRect: CGRect(x: -22, y: -12, width: 44, height: 54), cornerRadius: 16)
-        StorybookArt.fillAndStroke(sg, bottle, fill: Color(hex: 0xB8ECFF, alpha: 0.92), stroke: StorybookArt.outline(for: 0x68BFE8), width: 2.6)
+        StorybookArt.fillAndStroke(sg, bottle, fill: Color(hex: GardenFlat.isAvailable ? 0xDCEEFB : 0xB8ECFF, alpha: 0.92), stroke: StorybookArt.outline(for: GardenFlat.isAvailable ? 0x74B3E0 : 0x68BFE8), width: 2.6)
         let neck = Path(roundedRect: CGRect(x: -10, y: -28, width: 20, height: 18), cornerRadius: 4)
-        StorybookArt.shape(sg, neck, hex: 0xFF9AC0, width: 2.2)
+        StorybookArt.shape(sg, neck, hex: GardenFlat.isAvailable ? 0xD4829C : 0xFF9AC0, width: 2.2)
         let nozzle = Path(roundedRect: CGRect(x: -26, y: -36, width: 38, height: 12), cornerRadius: 5)
-        StorybookArt.shape(sg, nozzle, hex: 0xFFE37A, width: 2.2)
+        StorybookArt.shape(sg, nozzle, hex: GardenFlat.isAvailable ? 0xF4CF65 : 0xFFE37A, width: 2.2)
         StorybookArt.sparkle(sg, at: CGPoint(x: 0, y: 14), radius: 11, color: .white, opacity: 0.92)
         if !draft.dewSpritzed && !draft.items.isEmpty && !sim.farmstandSpritzHeld {
             let pulse = 0.75 + 0.25 * sin(t * 5)
@@ -2149,10 +2435,16 @@ enum GardenPainter {
             let pt = GGeo.Farmstand.wrapSwatchCenters[idx]
             let selected = draft.wrap == style
             let circle = Path(ellipseIn: CGRect(x: pt.x - 19, y: pt.y - 19, width: 38, height: 38))
-            g.fill(circle, with: .color(StorybookArt.color(style.primaryHex)))
-            var clip = g
-            clip.clip(to: circle)
-            drawWrapPattern(clip, style: style, in: CGRect(x: pt.x - 20, y: pt.y - 20, width: 40, height: 40))
+            if GardenFlat.isAvailable {
+                g.fill(circle, with: .color(Theme.cream))
+                GardenFlat.draw(g, "farmstand_wrapPaper", in: CGRect(x: pt.x - 18, y: pt.y - 16, width: 36, height: 32),
+                                tints: wrapTints(style))
+            } else {
+                g.fill(circle, with: .color(StorybookArt.color(style.primaryHex)))
+                var clip = g
+                clip.clip(to: circle)
+                drawWrapPattern(clip, style: style, in: CGRect(x: pt.x - 20, y: pt.y - 20, width: 40, height: 40))
+            }
             g.stroke(circle, with: .color(selected ? Theme.lemon : .white), lineWidth: selected ? 4.5 : 2.8)
         }
 
@@ -2161,7 +2453,10 @@ enum GardenPainter {
             let selected = draft.ribbon == col
             let circle = Path(ellipseIn: CGRect(x: pt.x - 19, y: pt.y - 19, width: 38, height: 38))
             StorybookArt.fillAndStroke(g, circle, fill: .white, stroke: selected ? Theme.lemon : Theme.blush, width: selected ? 4.5 : 2.6)
-            TreasureArt.ribbonBow(g, cx: pt.x, cy: pt.y, scale: 0.56, fill: StorybookArt.color(col.hex), stroke: StorybookArt.outline(for: col.hex))
+            if !GardenFlat.draw(g, "farmstand_ribbon", in: CGRect(x: pt.x - 16, y: pt.y - 16, width: 32, height: 32),
+                                tints: ribbonTints(col)) {
+                TreasureArt.ribbonBow(g, cx: pt.x, cy: pt.y, scale: 0.56, fill: StorybookArt.color(col.hex), stroke: StorybookArt.outline(for: col.hex))
+            }
         }
     }
 
@@ -2172,7 +2467,19 @@ enum GardenPainter {
 
         let jarRect = CGRect(x: -54, y: -50, width: 108, height: 114)
         let jarPath = Path(roundedRect: jarRect, cornerRadius: 24)
-        StorybookArt.fillAndStroke(cg, jarPath, fill: Color(hex: 0xEBF9FF, alpha: 0.62), stroke: Color(hex: 0x8EBAD2), width: 3)
+        let flat = GardenFlat.isAvailable
+        let vessel = CGRect(x: -68, y: -70, width: 136, height: 136)
+        if flat {
+            // Hide the sealed cap until pressing finishes. Use the traced
+            // glass and inner fill even for an empty or half-full jar.
+            var glass = cg
+            glass.clip(to: Path(CGRect(x: -59, y: -22, width: 118, height: 92)))
+            GardenFlat.draw(glass, "farmstand_jamJar", in: vessel,
+                            tints: ["glass": Color(hex: 0x8EC7BA), "jam": Color(hex: 0xDCF2EC)],
+                            roles: ["glass", "jam"])
+        } else {
+            StorybookArt.fillAndStroke(cg, jarPath, fill: Color(hex: 0xEBF9FF, alpha: 0.62), stroke: Color(hex: 0x8EBAD2), width: 3)
+        }
 
         var inner = cg
         inner.clip(to: Path(roundedRect: jarRect.insetBy(dx: 5, dy: 5), cornerRadius: 19))
@@ -2188,8 +2495,14 @@ enum GardenPainter {
             jam.addQuadCurve(to: CGPoint(x: jarRect.maxX, y: waveY), control: CGPoint(x: 0, y: waveY - sin(t * 4) * 5))
             jam.addLine(to: CGPoint(x: jarRect.maxX, y: jarRect.maxY))
             jam.closeSubpath()
-            let grad = Gradient(colors: [jamCol.shade(0.16).color, jamCol.color, jamCol.shade(-0.22).color])
-            inner.fill(jam, with: .linearGradient(grad, startPoint: CGPoint(x: 0, y: waveY), endPoint: CGPoint(x: 0, y: jarRect.maxY)))
+            if flat {
+                var fill = cg
+                fill.clip(to: jam)
+                GardenFlat.draw(fill, "farmstand_jamJar", in: vessel, tints: ["jam": jamCol.color], roles: ["jam"])
+            } else {
+                let grad = Gradient(colors: [jamCol.shade(0.16).color, jamCol.color, jamCol.shade(-0.22).color])
+                inner.fill(jam, with: .linearGradient(grad, startPoint: CGPoint(x: 0, y: waveY), endPoint: CGPoint(x: 0, y: jarRect.maxY)))
+            }
             for k in 0..<7 {
                 let sx = -36 + gdRand(k, 45) * 72
                 let sy = waveY + 10 + gdRand(k, 46) * max(8, fillH - 16)
@@ -2208,6 +2521,24 @@ enum GardenPainter {
                 ig.scaleBy(x: 1 + press * 0.25, y: squishY)
                 GardenPlants.drawHarvestItem(ig, item: item, at: .zero, size: 0.76, rot: CGFloat(idx - 1) * 0.25, time: t)
             }
+        }
+
+        if flat {
+            if press >= 0.99 {
+                var colors = lidTints(draft.lid)
+                colors["jam"] = jamCol.color
+                colors["glass"] = jamCol.shade(-0.18).color
+                GardenFlat.draw(cg, "farmstand_jamJar", in: vessel, tints: colors)
+                StorybookArt.sparkle(cg, at: CGPoint(x: 40, y: -74), radius: 9, color: Theme.lemon, opacity: 0.95)
+            } else {
+                let rim = Path(roundedRect: CGRect(x: -60, y: -27, width: 120, height: 10), cornerRadius: 5)
+                StorybookArt.fillAndStroke(cg, rim, fill: Color(hex: 0xDCF2EC), stroke: Color(hex: 0x66A395), width: 2)
+            }
+            if press >= 0.5 {
+                GardenFlat.draw(cg, "farmstand_jamJar", in: vessel, roles: ["label"])
+                StorybookArt.heart(cg, at: CGPoint(x: 0, y: 18), size: 18, color: jamCol.color)
+            }
+            return
         }
 
         StorybookArt.highlight(cg, in: CGRect(x: -42, y: -34, width: 14, height: 68), opacity: 0.58)
@@ -2262,11 +2593,11 @@ enum GardenPainter {
         if !draft.items.isEmpty && draft.pressProgress < 0.99 {
             let py = GGeo.Farmstand.plungerTopY + draft.pressProgress * GGeo.Farmstand.plungerTravelY
             let shaft = Path(roundedRect: CGRect(x: c.x - 8, y: py - 24, width: 16, height: 68), cornerRadius: 6)
-            StorybookArt.shape(g, shaft, hex: 0xD4955C, width: 2.2)
+            StorybookArt.shape(g, shaft, hex: GardenFlat.isAvailable ? 0xC9A47A : 0xD4955C, width: 2.2)
             let handle = Path(roundedRect: CGRect(x: c.x - 42, y: py - 42, width: 84, height: 22), cornerRadius: 11)
-            StorybookArt.shape(g, handle, hex: 0xFF8FB8, width: 2.6)
+            StorybookArt.shape(g, handle, hex: GardenFlat.isAvailable ? 0xD4829C : 0xFF8FB8, width: 2.6)
             let disc = Path(roundedRect: CGRect(x: c.x - 36, y: py + 38, width: 72, height: 14), cornerRadius: 7)
-            StorybookArt.shape(g, disc, hex: 0xE2AA72, width: 2.2)
+            StorybookArt.shape(g, disc, hex: GardenFlat.isAvailable ? 0xE1B788 : 0xE2AA72, width: 2.2)
             let bob = sin(t * 5.2) * 5
             var arrow = Path()
             arrow.move(to: CGPoint(x: c.x - 10, y: py - 58 + bob))
@@ -2279,11 +2610,17 @@ enum GardenPainter {
             let pt = GGeo.Farmstand.lidSwatchCenters[idx]
             let selected = draft.lid == lid
             let circle = Path(ellipseIn: CGRect(x: pt.x - 21, y: pt.y - 21, width: 42, height: 42))
-            g.fill(circle, with: .color(StorybookArt.color(lid.primaryHex)))
-            var lc = g
-            lc.clip(to: circle)
-            lc.fill(Path(CGRect(x: pt.x - 6, y: pt.y - 22, width: 12, height: 44)), with: .color(StorybookArt.color(lid.stripeHex, alpha: 0.45)))
-            lc.fill(Path(CGRect(x: pt.x - 22, y: pt.y - 6, width: 44, height: 12)), with: .color(StorybookArt.color(lid.stripeHex, alpha: 0.45)))
+            if GardenFlat.isAvailable {
+                g.fill(circle, with: .color(Theme.cream))
+                GardenFlat.draw(g, "farmstand_jamJar", in: CGRect(x: pt.x - 19, y: pt.y - 8, width: 38, height: 38),
+                                tints: lidTints(lid), roles: ["stripe", "lid"])
+            } else {
+                g.fill(circle, with: .color(StorybookArt.color(lid.primaryHex)))
+                var lc = g
+                lc.clip(to: circle)
+                lc.fill(Path(CGRect(x: pt.x - 6, y: pt.y - 22, width: 12, height: 44)), with: .color(StorybookArt.color(lid.stripeHex, alpha: 0.45)))
+                lc.fill(Path(CGRect(x: pt.x - 22, y: pt.y - 6, width: 44, height: 12)), with: .color(StorybookArt.color(lid.stripeHex, alpha: 0.45)))
+            }
             g.stroke(circle, with: .color(selected ? Theme.lemon : .white), lineWidth: selected ? 4.5 : 2.8)
         }
     }
@@ -2293,13 +2630,23 @@ enum GardenPainter {
         cg.translateBy(x: center.x, y: center.y)
         cg.scaleBy(x: scale, y: scale)
 
-        var handle = Path()
-        handle.move(to: CGPoint(x: -96, y: -12))
-        handle.addCurve(to: CGPoint(x: 96, y: -12), control1: CGPoint(x: -88, y: -102), control2: CGPoint(x: 88, y: -102))
-        cg.stroke(handle, with: .color(StorybookArt.outline(for: 0xDAA05C)), style: StrokeStyle(lineWidth: 14, lineCap: .round))
-        cg.stroke(handle, with: .color(Color(hex: 0xE2AA66)), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+        if GardenFlat.isAvailable {
+            let handle = Path { p in
+                p.move(to: CGPoint(x: -84, y: -13))
+                p.addCurve(to: CGPoint(x: 84, y: -13), control1: CGPoint(x: -84, y: -116),
+                           control2: CGPoint(x: 84, y: -116))
+            }
+            cg.stroke(handle, with: .color(Color(hex: 0xC9A47A)), style: StrokeStyle(lineWidth: 10, lineCap: .round))
+            cg.fill(Path(ellipseIn: CGRect(x: -90, y: -22, width: 180, height: 34)), with: .color(Color(hex: 0xA8825A)))
+        } else {
+            var handle = Path()
+            handle.move(to: CGPoint(x: -96, y: -12))
+            handle.addCurve(to: CGPoint(x: 96, y: -12), control1: CGPoint(x: -88, y: -102), control2: CGPoint(x: 88, y: -102))
+            cg.stroke(handle, with: .color(StorybookArt.outline(for: 0xDAA05C)), style: StrokeStyle(lineWidth: 14, lineCap: .round))
+            cg.stroke(handle, with: .color(Color(hex: 0xE2AA66)), style: StrokeStyle(lineWidth: 9, lineCap: .round))
 
-        cg.fill(Path(ellipseIn: CGRect(x: -108, y: -28, width: 216, height: 34)), with: .color(Color(hex: 0x8F5E34)))
+            cg.fill(Path(ellipseIn: CGRect(x: -108, y: -28, width: 216, height: 34)), with: .color(Color(hex: 0x8F5E34)))
+        }
 
         let arranged = draft.arrangedBasketSlots()
         for (slotIdx, itemOpt) in arranged.enumerated() {
@@ -2311,6 +2658,18 @@ enum GardenPainter {
                 let ring = Path(ellipseIn: CGRect(x: off.x - 24, y: off.y - 24, width: 48, height: 48))
                 cg.stroke(ring, with: .color(.white.opacity(0.8)), style: StrokeStyle(lineWidth: 2.5, dash: [6, 5]))
             }
+        }
+
+        if GardenFlat.isAvailable {
+            // Only the wicker front is part of the crafting vessel. Its
+            // factory-filled vegetables belong on the small badge, not
+            // on top of the live slots.
+            let box = CGRect(x: -101, y: -122, width: 202, height: 190)
+            let art = GardenFlat.fittedRect("farmstand_basket", in: box, bottom: true)
+            let cut = art.minY + art.height * 0.56
+            cg.clip(to: Path(CGRect(x: art.minX, y: cut, width: art.width, height: art.maxY - cut)))
+            GardenFlat.draw(cg, "farmstand_basket", in: box, bottom: true)
+            return
         }
 
         var front = Path()
@@ -2355,34 +2714,51 @@ enum GardenPainter {
 
         if active {
             let glowR: CGFloat = readyGlow ? 72 : 58
-            bg.fill(
-                Path(ellipseIn: CGRect(x: -glowR, y: -glowR, width: glowR * 2, height: glowR * 2)),
-                with: .radialGradient(
-                    Gradient(colors: [Color(hex: readyGlow ? 0xFFE37A : 0xFFB8D4, alpha: readyGlow ? 0.65 : 0.4), Color.white.opacity(0)]),
-                    center: .zero, startRadius: 10, endRadius: glowR
+            if GardenFlat.isAvailable {
+                let halo = Path(ellipseIn: CGRect(x: -glowR, y: -glowR, width: glowR * 2, height: glowR * 2))
+                bg.fill(halo, with: .color(Color(hex: readyGlow ? 0xF4CF65 : 0xD4829C, alpha: readyGlow ? 0.42 : 0.22)))
+            } else {
+                bg.fill(
+                    Path(ellipseIn: CGRect(x: -glowR, y: -glowR, width: glowR * 2, height: glowR * 2)),
+                    with: .radialGradient(
+                        Gradient(colors: [Color(hex: readyGlow ? 0xFFE37A : 0xFFB8D4, alpha: readyGlow ? 0.65 : 0.4), Color.white.opacity(0)]),
+                        center: .zero, startRadius: 10, endRadius: glowR
+                    )
                 )
-            )
+            }
         }
 
+        if GardenFlat.isAvailable {
+            // Bridge the gap from the bell foot to the slab and connect
+            // the push button to its dome without moving the tap target.
+            bg.fill(Path(roundedRect: CGRect(x: -38, y: 36, width: 76, height: 21), cornerRadius: 6),
+                    with: .color(Color(hex: 0xA8825A)))
+            bg.fill(Path(CGRect(x: -4, y: -34, width: 8, height: 13)), with: .color(Color(hex: 0xD9AE3B)))
+        }
         GardenPlants.shadow(bg, at: CGPoint(x: 0, y: 40), width: 92)
         let base = Path(roundedRect: CGRect(x: -44, y: 24, width: 88, height: 16), cornerRadius: 8)
-        StorybookArt.shape(bg, base, hex: 0xC68650, width: 2.4)
+        StorybookArt.shape(bg, base, hex: chapter(0xC9A47A, fallback: 0xC68650), width: 2.4)
 
         let knob = Path(roundedRect: CGRect(x: -11, y: -44, width: 22, height: 12), cornerRadius: 6)
-        StorybookArt.shape(bg, knob, hex: 0xFFE68A, width: 2.2)
+        StorybookArt.shape(bg, knob, hex: chapter(0xF4CF65, fallback: 0xFFE68A), width: 2.2)
 
         var dome = Path()
         dome.move(to: CGPoint(x: -40, y: 26))
         dome.addCurve(to: CGPoint(x: 40, y: 26), control1: CGPoint(x: -42, y: -44), control2: CGPoint(x: 42, y: -44))
         dome.closeSubpath()
-        let domeHex: UInt32 = active ? 0xFFD452 : 0xE8D8C4
-        bg.fill(dome, with: .radialGradient(
-            Gradient(colors: [StorybookArt.tint(for: domeHex, amount: 0.45), StorybookArt.color(domeHex), StorybookArt.shade(for: domeHex, factor: 0.86)]),
-            center: CGPoint(x: -14, y: -12), startRadius: 4, endRadius: 56
-        ))
-        bg.stroke(dome, with: .color(StorybookArt.outline(for: domeHex)), style: StrokeStyle(lineWidth: 2.8, lineJoin: .round))
-        StorybookArt.highlight(bg, in: CGRect(x: -24, y: -22, width: 16, height: 22), opacity: 0.45)
-        StorybookArt.heart(bg, at: CGPoint(x: 0, y: 4), size: 22, color: active ? Theme.pink : Color(hex: 0xC8B8A8))
+        if GardenFlat.isAvailable {
+            StorybookArt.shape(bg, dome, hex: active ? 0xF4CF65 : 0xE6D7BC, width: 2.8)
+            StorybookArt.heart(bg, at: CGPoint(x: 0, y: 4), size: 22, color: Color(hex: active ? 0xB2607A : 0xA8825A))
+        } else {
+            let domeHex: UInt32 = active ? 0xFFD452 : 0xE8D8C4
+            bg.fill(dome, with: .radialGradient(
+                Gradient(colors: [StorybookArt.tint(for: domeHex, amount: 0.45), StorybookArt.color(domeHex), StorybookArt.shade(for: domeHex, factor: 0.86)]),
+                center: CGPoint(x: -14, y: -12), startRadius: 4, endRadius: 56
+            ))
+            bg.stroke(dome, with: .color(StorybookArt.outline(for: domeHex)), style: StrokeStyle(lineWidth: 2.8, lineJoin: .round))
+            StorybookArt.highlight(bg, in: CGRect(x: -24, y: -22, width: 16, height: 22), opacity: 0.45)
+            StorybookArt.heart(bg, at: CGPoint(x: 0, y: 4), size: 22, color: active ? Theme.pink : Color(hex: 0xC8B8A8))
+        }
 
         if readyGlow {
             StorybookArt.sparkle(bg, at: CGPoint(x: -44, y: -28), radius: 10, color: Theme.lemon, opacity: 0.95)
@@ -2419,7 +2795,7 @@ enum GardenPainter {
             let pop = min(1, max(0.2, (elapsed - CGFloat(i) * 0.12) / 0.28))
             let r: CGFloat = 24 * pop
             let star = TreasureArt.starPath(cx: pt.x, cy: pt.y, outer: r, inner: r * 0.48)
-            StorybookArt.fillAndStroke(g, star, fill: Color(hex: 0xFFD94A), stroke: StorybookArt.outline(for: 0xF0A820), width: 2.6)
+            StorybookArt.fillAndStroke(g, star, fill: Color(hex: chapter(0xF4CF65, fallback: 0xFFD94A)), stroke: StorybookArt.outline(for: chapter(0xD9AE3B, fallback: 0xF0A820)), width: 2.6)
             StorybookArt.sparkle(g, at: CGPoint(x: pt.x - r * 0.35, y: pt.y - r * 0.35), radius: 5.5, color: .white, opacity: 0.9)
         }
     }
@@ -2460,6 +2836,10 @@ enum GardenDecorPainter {
         if !d.held { GardenPlants.shadow(c, at: .zero, width: d.kind.size.width * 0.9) }
         c.rotate(by: .radians(Double(d.tilt)))
         c.scaleBy(x: 1 - d.squash * 0.08, y: 1 + d.squash * 0.12)
+        if GardenFlat.isAvailable {
+            flat(c, d, time: t, night: night, wind: wind)
+            return
+        }
         switch d.kind {
         case .pinwheel: pinwheel(c, spin: d.spin)
         case .lantern: lantern(c, lit: d.lit, night: night, t: t)
@@ -2473,6 +2853,104 @@ enum GardenDecorPainter {
         case .rainbow: TreasureArt.rainbow(c)
         case .unicorn: TreasureArt.unicorn(c)
         case .lotus: lotus(c, night: night, t: t)
+        }
+    }
+
+    /// The fence-line toys have rigid heads and extendible posts. These
+    /// splits leave the moving parts round and the poles on the ground.
+    private static func flat(_ c: GraphicsContext, _ d: GDecor, time t: CGFloat, night: CGFloat, wind: CGFloat) {
+        let size = d.kind.size
+        let rect = CGRect(x: -size.width / 2, y: -size.height, width: size.width, height: size.height)
+        let id = "decor_" + d.kind.rawValue
+        let fit = GardenFlat.fittedRect(id, in: rect, bottom: true)
+        switch d.kind {
+        case .pinwheel:
+            let hub = CGPoint(x: fit.minX + 0.505 * fit.width, y: rect.minY + 0.283 * fit.height)
+            let base = rect.minY + 0.612 * fit.height
+            var post = c
+            post.clip(to: Path(CGRect(x: rect.minX, y: base, width: rect.width, height: -base)))
+            GardenFlat.drawWithStem(post, id, in: rect, split: 0.68, height: size.height)
+            let stem = CGRect(x: hub.x - 3.5, y: hub.y, width: 7, height: base - hub.y + 1)
+            c.fill(Path(stem), with: .color(Color(hex: 0xC7927B)))
+
+            var rotor = c
+            rotor.translateBy(x: hub.x, y: hub.y)
+            rotor.rotate(by: .radians(Double(d.spin)))
+            rotor.translateBy(x: -hub.x, y: -hub.y)
+            // Follow the inner edges of the lower blades so not even a
+            // sliver of post turns with the wheel.
+            var blades = Path()
+            blades.move(to: CGPoint(x: -35, y: -150))
+            blades.addLine(to: CGPoint(x: 35, y: -150))
+            blades.addLine(to: CGPoint(x: 35, y: -82))
+            blades.addLine(to: CGPoint(x: 13, y: -82))
+            blades.addLine(to: CGPoint(x: 6, y: -100))
+            blades.addLine(to: CGPoint(x: -3, y: -88))
+            blades.addLine(to: CGPoint(x: -35, y: -88))
+            blades.closeSubpath()
+            rotor.clip(to: blades)
+            GardenFlat.drawWithStem(rotor, id, in: rect, split: 0.68, height: size.height)
+        case .flag:
+            let pivot = CGPoint(x: rect.minX + 0.211 * fit.width, y: rect.minY + 0.35 * fit.height)
+            var post = c
+            post.clip(to: Path(CGRect(x: rect.minX, y: rect.minY, width: pivot.x - rect.minX, height: size.height)))
+            GardenFlat.drawWithStem(post, id, in: rect, split: 0.60, height: size.height)
+            var cloth = c
+            cloth.translateBy(x: pivot.x, y: pivot.y)
+            let wave = sin(t * (5 + wind * 5) - 6.4) * (4 + wind * 8)
+            // Shear only the free end; both hoist corners stay attached.
+            cloth.concatenate(CGAffineTransform(a: 1, b: wave / (rect.maxX - pivot.x), c: 0, d: 1, tx: 0, ty: 0))
+            cloth.translateBy(x: -pivot.x, y: -pivot.y)
+            cloth.clip(to: Path(CGRect(x: pivot.x - 0.4, y: rect.minY, width: rect.maxX - pivot.x + 1, height: size.height)))
+            GardenFlat.drawWithStem(cloth, id, in: rect, split: 0.60, height: size.height)
+        case .lantern:
+            GardenFlat.drawWithStem(c, id, in: rect, split: 0.68, height: 133)
+            let flicker = 0.85 + 0.15 * sin(t * 13) * sin(t * 7.3)
+            if d.lit {
+                let light = CGRect(x: -13, y: -109, width: 26, height: 26)
+                c.fill(Path(ellipseIn: light), with: .color(Color(hex: 0xFDF2CC, alpha: 0.58 * Double(flicker))))
+                StorybookArt.sparkle(c, at: CGPoint(x: 0, y: -96), radius: 9 * flicker, color: Theme.cream)
+            } else {
+                for side in [-1, 1] as [CGFloat] {
+                    var glass = Path()
+                    glass.move(to: CGPoint(x: side * 1.5, y: -108))
+                    glass.addLine(to: CGPoint(x: side * 16.5, y: -108))
+                    glass.addLine(to: CGPoint(x: side * 12, y: -81))
+                    glass.addLine(to: CGPoint(x: side * 1.5, y: -81))
+                    glass.closeSubpath()
+                    c.fill(glass, with: .color(Color(hex: 0xE3E8F8)))
+                }
+            }
+        case .birdhouse:
+            GardenFlat.drawWithStem(c, id, in: rect, split: 0.68, height: 162)
+            let peek = CGFloat(Double(t) - d.poke)
+            if peek >= 0 && peek < 2.6 {
+                let k = min(gdEase(peek / 0.25), gdEase((2.6 - peek) / 0.3))
+                var bird = c
+                bird.clip(to: Path(ellipseIn: CGRect(x: -10, y: -138, width: 20, height: 20)))
+                let frame = CGRect(x: -25, y: -135 + 20 * (1 - k), width: 34, height: 27)
+                GardenFlat.draw(bird, "visitor_bluebird", in: frame)
+            }
+        case .birdbath:
+            GardenFlat.draw(c, id, in: rect, bottom: true)
+            // Replace the baked water plane even when the bowl is dry.
+            let bowl = CGRect(x: -43, y: fit.minY + 3, width: 86, height: 13)
+            c.fill(Path(ellipseIn: bowl), with: .color(Color(hex: 0xCEBEAC)))
+            if d.water > 0.02 {
+                let k = 1 - d.water
+                let water = bowl.insetBy(dx: 16 * k, dy: 1 + 2 * k).offsetBy(dx: 0, dy: 1)
+                c.fill(Path(ellipseIn: water), with: .color(Color(hex: 0x74B3E0)))
+                let ripple = CGRect(x: -20 + sin(t) * 4, y: water.midY - 1, width: 18, height: 2)
+                c.fill(Path(ellipseIn: ripple), with: .color(Color(hex: 0xDCEEFB)))
+            }
+        case .lotus, .crystal:
+            GardenFlat.draw(c, id, in: rect, bottom: true)
+            let pulse = 0.9 + 0.1 * sin(t * 2.4 + CGFloat(d.id))
+            let glow = CGRect(x: -28, y: fit.minY - 14, width: 56, height: 56)
+            c.fill(Path(ellipseIn: glow), with: .color(Color(hex: 0xFDF2CC, alpha: Double(night * pulse) * 0.27)))
+            StorybookArt.sparkle(c, at: CGPoint(x: 15, y: fit.minY + 6), radius: 7 * pulse, color: Theme.cream, opacity: Double(night))
+        case .mushroom, .flamingo, .bunny, .rainbow, .unicorn:
+            GardenFlat.draw(c, id, in: rect, bottom: true)
         }
     }
 
