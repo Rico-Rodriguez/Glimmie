@@ -690,8 +690,7 @@ struct StoryStage: View {
                             lastTickDate = Date()
                         }
                     } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 13, weight: .black))
+                        ChromeIcon(name: "xmark", size: 13)
                             .foregroundStyle(.white)
                             .frame(width: 26, height: 26)
                             .background(Circle().fill(Color(hex: 0xE8475A)))
@@ -970,8 +969,7 @@ struct StoryStage: View {
                         .offset(y: -18 - freezeLift)
                         .allowsHitTesting(false)
                     } else if a.armsUp {
-                        Image(systemName: "sparkle")
-                            .font(.system(size: 22, weight: .black))
+                        ChromeIcon(name: "sparkle", size: 22)
                             .foregroundStyle(Theme.lemon)
                             .shadow(color: .white, radius: 2)
                             .offset(y: -24 - bounceLift)
@@ -1415,23 +1413,16 @@ struct PlayhouseBackdropView: View {
         // Warm sunny Queensland sky
         ctx.fill(
             Path(CGRect(origin: .zero, size: size)),
-            with: .linearGradient(
-                Gradient(colors: [Color(hex: 0x8ED8FF), Color(hex: 0xD2F1FF), Color(hex: 0xFFF7DA)]),
-                startPoint: .zero,
-                endPoint: CGPoint(x: 0, y: h * 0.62)
-            )
+            with: .color(Theme.skyWash)
         )
 
         // Glowing warm sun in top-right sky
         let sunC = CGPoint(x: w * 0.84, y: h * 0.16)
         ctx.fill(
             Path(ellipseIn: CGRect(x: sunC.x - 110, y: sunC.y - 110, width: 220, height: 220)),
-            with: .radialGradient(
-                Gradient(colors: [Color(hex: 0xFFF3A8).opacity(0.65), .clear]),
-                center: sunC, startRadius: 12, endRadius: 110
-            )
+            with: .color(Theme.lemonWash.opacity(0.45))
         )
-        StorybookArt.shape(ctx, Path(ellipseIn: CGRect(x: sunC.x - 36, y: sunC.y - 36, width: 72, height: 72)), hex: 0xFFE378, width: 3.5)
+        StorybookArt.shape(ctx, Path(ellipseIn: CGRect(x: sunC.x - 36, y: sunC.y - 36, width: 72, height: 72)), hex: 0xF4CF65, width: 3.5)
 
         // Fluffy storybook clouds
         for (cx, cy, s) in [(w * 0.22, h * 0.14, 1.0), (w * 0.56, h * 0.11, 0.82)] as [(CGFloat, CGFloat, CGFloat)] {
@@ -1449,7 +1440,7 @@ struct PlayhouseBackdropView: View {
         hillBack.addLine(to: CGPoint(x: w, y: h))
         hillBack.addLine(to: CGPoint(x: 0, y: h))
         hillBack.closeSubpath()
-        ctx.fill(hillBack, with: .color(Color(hex: 0xA8E39B)))
+        ctx.fill(hillBack, with: .color(Color(hex: 0x8CB88E)))
 
         var lawn = Path()
         lawn.move(to: CGPoint(x: 0, y: h * 0.53))
@@ -1457,22 +1448,22 @@ struct PlayhouseBackdropView: View {
         lawn.addLine(to: CGPoint(x: w, y: h))
         lawn.addLine(to: CGPoint(x: 0, y: h))
         lawn.closeSubpath()
-        ctx.fill(lawn, with: .color(Color(hex: 0x8ED985)))
+        ctx.fill(lawn, with: .color(Theme.eucalyptusShade))
 
         // Flowering backyard blossom / poinciana tree on the left
         let trunk = Path(roundedRect: CGRect(x: w * 0.08, y: h * 0.25, width: w * 0.045, height: h * 0.32), cornerRadius: 12)
-        StorybookArt.shape(ctx, trunk, hex: 0xB87E56, width: 3.5)
+        StorybookArt.shape(ctx, trunk, hex: 0xA8825A, width: 3.5)
         for (px, py, r, col) in [
-            (w * 0.05, h * 0.24, 62.0, 0x80CE7A),
-            (w * 0.13, h * 0.20, 74.0, 0x95DC8B),
-            (w * 0.20, h * 0.26, 56.0, 0x7BC974),
+            (w * 0.05, h * 0.24, 62.0, 0x67946A),
+            (w * 0.13, h * 0.20, 74.0, 0x8CB88E),
+            (w * 0.20, h * 0.26, 56.0, 0x67946A),
         ] as [(CGFloat, CGFloat, CGFloat, UInt32)] {
             StorybookArt.shape(ctx, Path(ellipseIn: CGRect(x: px - r, y: py - r * 0.78, width: r * 2, height: r * 1.56)), hex: col, width: 3.5)
         }
         // Little pink blossom clusters in the tree canopy
         for (bx, by) in [(w * 0.07, h * 0.22), (w * 0.14, h * 0.16), (w * 0.18, h * 0.25), (w * 0.11, h * 0.27)] as [(CGFloat, CGFloat)] {
-            ctx.fill(DressUpCulturalOutfits.flowerPath(center: CGPoint(x: bx, y: by), radius: 13), with: .color(Color(hex: 0xFFC2DC)))
-            ctx.fill(Path(ellipseIn: CGRect(x: bx - 4, y: by - 4, width: 8, height: 8)), with: .color(Color(hex: 0xFFE680)))
+            ctx.fill(DressUpCulturalOutfits.flowerPath(center: CGPoint(x: bx, y: by), radius: 13), with: .color(Color(hex: 0xF9DCD9)))
+            ctx.fill(Path(ellipseIn: CGRect(x: bx - 4, y: by - 4, width: 8, height: 8)), with: .color(Color(hex: 0xF4CF65)))
         }
 
         // Cozy cream picket garden fence across backyard
@@ -1480,46 +1471,42 @@ struct PlayhouseBackdropView: View {
         let picketW: CGFloat = max(24, w / 34)
         for x in stride(from: CGFloat(0), to: w + picketW, by: picketW * 1.25) {
             let p = Path(roundedRect: CGRect(x: x, y: fenceY, width: picketW * 0.9, height: h * 0.14), cornerRadius: 6)
-            StorybookArt.fillAndStroke(ctx, p, fill: Color(hex: 0xFFF7EA), stroke: Color(hex: 0xDFC7AA), width: 2.2)
+            StorybookArt.fillAndStroke(ctx, p, fill: Color(hex: 0xFDF8EE), stroke: Color(hex: 0xD8C5A3), width: 2.2)
         }
         let fenceRail = Path(roundedRect: CGRect(x: 0, y: fenceY + h * 0.04, width: w, height: 12), cornerRadius: 4)
-        StorybookArt.fillAndStroke(ctx, fenceRail, fill: Color(hex: 0xFFFDF8), stroke: Color(hex: 0xDFC7AA), width: 2.2)
+        StorybookArt.fillAndStroke(ctx, fenceRail, fill: Color(hex: 0xFDF8EE), stroke: Color(hex: 0xD8C5A3), width: 2.2)
 
         // Warm honey-cedar timber veranda deck floor
         let deckY = h * 0.61
         let deckRect = CGRect(x: 0, y: deckY, width: w, height: h - deckY)
         ctx.fill(
             Path(deckRect),
-            with: .linearGradient(
-                Gradient(colors: [Color(hex: 0xF5C994), Color(hex: 0xE7B076)]),
-                startPoint: CGPoint(x: 0, y: deckY),
-                endPoint: CGPoint(x: 0, y: h)
-            )
+            with: .color(Theme.timber)
         )
         for row in 0..<7 {
             let py = deckY + CGFloat(row) * ((h - deckY) / 6.5)
             var plank = Path()
             plank.move(to: CGPoint(x: 0, y: py))
             plank.addLine(to: CGPoint(x: w, y: py))
-            ctx.stroke(plank, with: .color(Color(hex: 0xC68B53).opacity(0.45)), style: StrokeStyle(lineWidth: 2.5))
+            ctx.stroke(plank, with: .color(Color(hex: 0xA8825A).opacity(0.45)), style: StrokeStyle(lineWidth: 2.5))
         }
 
         // White veranda deck railing posts & rail
         let railTopY = deckY - h * 0.10
         let topBeam = Path(roundedRect: CGRect(x: 0, y: railTopY, width: w, height: 14), cornerRadius: 6)
-        StorybookArt.fillAndStroke(ctx, topBeam, fill: Color(hex: 0xFFFDF9), stroke: Color(hex: 0xD8C2B0), width: 2.6)
+        StorybookArt.fillAndStroke(ctx, topBeam, fill: Color(hex: 0xFDF8EE), stroke: Color(hex: 0xD8C5A3), width: 2.6)
         for i in 0...14 {
             let bx = CGFloat(i) * (w / 14)
             let baluster = Path(roundedRect: CGRect(x: bx - 5, y: railTopY + 12, width: 10, height: h * 0.10), cornerRadius: 4)
-            StorybookArt.fillAndStroke(ctx, baluster, fill: Color(hex: 0xFFFBF3), stroke: Color(hex: 0xD8C2B0), width: 2)
+            StorybookArt.fillAndStroke(ctx, baluster, fill: Color(hex: 0xFDF8EE), stroke: Color(hex: 0xD8C5A3), width: 2)
         }
 
         // Festive pastel porch bunting flags overhead
         var stringPath = Path()
         stringPath.move(to: CGPoint(x: 0, y: h * 0.04))
         stringPath.addQuadCurve(to: CGPoint(x: w, y: h * 0.04), control: CGPoint(x: w * 0.5, y: h * 0.15))
-        ctx.stroke(stringPath, with: .color(Color(hex: 0xC8A89A)), style: StrokeStyle(lineWidth: 2.5))
-        let flagHexes: [UInt32] = [0xFF9EC0, 0xFFE38A, 0x9FE3CF, 0x9CCBFF, 0xD2C0FF]
+        ctx.stroke(stringPath, with: .color(Color(hex: 0xD8C5A3)), style: StrokeStyle(lineWidth: 2.5))
+        let flagHexes: [UInt32] = [0xE2857E, 0xF4CF65, 0x8EC7BA, 0x74B3E0, 0xE3E8F8]
         for i in 1..<11 {
             let u = CGFloat(i) / 11.0
             let fx = w * u
@@ -1537,16 +1524,16 @@ struct PlayhouseBackdropView: View {
         StorybookArt.fillAndStroke(
             ctx,
             Path(ellipseIn: rugRect),
-            fill: Color(hex: 0xFFF3E2),
-            stroke: Color(hex: 0xE4A57B),
+            fill: Color(hex: 0xFDF8EE),
+            stroke: Color(hex: 0xF3B397),
             width: 4
         )
         let innerRug = rugRect.insetBy(dx: 24, dy: 14)
         StorybookArt.fillAndStroke(
             ctx,
             Path(ellipseIn: innerRug),
-            fill: Color(hex: 0xFFE0EC),
-            stroke: Color(hex: 0xA8E8CF),
+            fill: Color(hex: 0xF9DCD9),
+            stroke: Color(hex: 0x8EC7BA),
             width: 5
         )
 
@@ -1559,9 +1546,9 @@ struct PlayhouseBackdropView: View {
                 p.addLine(to: CGPoint(x: px - 18, y: deckY + 24))
                 p.closeSubpath()
             }
-            StorybookArt.shape(ctx, pot, hex: 0xE68A66, width: 3)
+            StorybookArt.shape(ctx, pot, hex: 0xD78F71, width: 3)
             let bush = Path(ellipseIn: CGRect(x: px - 26, y: deckY - 40, width: 52, height: 34))
-            StorybookArt.shape(ctx, bush, hex: 0x7ED389, width: 3)
+            StorybookArt.shape(ctx, bush, hex: 0x8CB88E, width: 3)
             ctx.fill(DressUpCulturalOutfits.flowerPath(center: CGPoint(x: px - 8, y: deckY - 26), radius: 9), with: .color(.white))
             ctx.fill(DressUpCulturalOutfits.flowerPath(center: CGPoint(x: px + 10, y: deckY - 22), radius: 9), with: .color(Theme.lemon))
         }
@@ -1573,40 +1560,32 @@ struct PlayhouseBackdropView: View {
         // Creamy sunlit living room walls
         ctx.fill(
             Path(CGRect(origin: .zero, size: size)),
-            with: .linearGradient(
-                Gradient(colors: [Color(hex: 0xFFF7E9), Color(hex: 0xFFEEDB)]),
-                startPoint: .zero,
-                endPoint: CGPoint(x: 0, y: h * 0.65)
-            )
+            with: .color(Theme.cream)
         )
 
         // Soft cream wainscoting paneling on lower wall
         let wainscotY = h * 0.44
-        ctx.fill(Path(CGRect(x: 0, y: wainscotY, width: w, height: h * 0.22)), with: .color(Color(hex: 0xFFFDF8)))
+        ctx.fill(Path(CGRect(x: 0, y: wainscotY, width: w, height: h * 0.22)), with: .color(Theme.oat))
         var trim = Path()
         trim.move(to: CGPoint(x: 0, y: wainscotY))
         trim.addLine(to: CGPoint(x: w, y: wainscotY))
-        ctx.stroke(trim, with: .color(Color(hex: 0xE2CBB2)), style: StrokeStyle(lineWidth: 5))
+        ctx.stroke(trim, with: .color(Color(hex: 0xD8C5A3)), style: StrokeStyle(lineWidth: 5))
 
         // Big sunny bay window looking out onto the garden
         let winRect = CGRect(x: w * 0.28, y: h * 0.08, width: w * 0.44, height: h * 0.36)
         ctx.fill(
             Path(roundedRect: winRect, cornerRadius: 24),
-            with: .linearGradient(
-                Gradient(colors: [Color(hex: 0x99DCFF), Color(hex: 0xDCF5FF)]),
-                startPoint: CGPoint(x: winRect.midX, y: winRect.minY),
-                endPoint: CGPoint(x: winRect.midX, y: winRect.maxY)
-            )
+            with: .color(Theme.skyWash)
         )
         // Green tree & cloud glimpsed through the window
         var winCtx = ctx
         winCtx.clip(to: Path(roundedRect: winRect, cornerRadius: 24))
-        winCtx.fill(Path(ellipseIn: CGRect(x: winRect.minX - 20, y: winRect.maxY - 68, width: 170, height: 110)), with: .color(Color(hex: 0x95DC8B)))
-        winCtx.fill(Path(ellipseIn: CGRect(x: winRect.maxX - 130, y: winRect.maxY - 54, width: 160, height: 90)), with: .color(Color(hex: 0x82CE7C)))
+        winCtx.fill(Path(ellipseIn: CGRect(x: winRect.minX - 20, y: winRect.maxY - 68, width: 170, height: 110)), with: .color(Color(hex: 0x8CB88E)))
+        winCtx.fill(Path(ellipseIn: CGRect(x: winRect.maxX - 130, y: winRect.maxY - 54, width: 160, height: 90)), with: .color(Color(hex: 0x67946A)))
         winCtx.fill(Path(ellipseIn: CGRect(x: winRect.midX - 40, y: winRect.minY + 26, width: 90, height: 34)), with: .color(.white.opacity(0.9)))
 
         ctx.stroke(Path(roundedRect: winRect, cornerRadius: 24), with: .color(.white), style: StrokeStyle(lineWidth: 10))
-        ctx.stroke(Path(roundedRect: winRect, cornerRadius: 24), with: .color(Color(hex: 0xDBC5AE)), style: StrokeStyle(lineWidth: 3))
+        ctx.stroke(Path(roundedRect: winRect, cornerRadius: 24), with: .color(Color(hex: 0xD8C5A3)), style: StrokeStyle(lineWidth: 3))
         var paneCross = Path()
         paneCross.move(to: CGPoint(x: winRect.midX, y: winRect.minY))
         paneCross.addLine(to: CGPoint(x: winRect.midX, y: winRect.maxY))
@@ -1624,25 +1603,21 @@ struct PlayhouseBackdropView: View {
                 p.addQuadCurve(to: CGPoint(x: cx - side * 8, y: winRect.maxY + 18), control: CGPoint(x: cx + side * 10, y: winRect.maxY + 32))
                 p.closeSubpath()
             }
-            StorybookArt.fillAndStroke(ctx, drape, fill: Color(hex: 0xFFE5EE, alpha: 0.9), stroke: Color(hex: 0xE6B0C6), width: 2.8)
+            StorybookArt.fillAndStroke(ctx, drape, fill: Color(hex: 0xF9DCD9, alpha: 0.9), stroke: Color(hex: 0xD4829C), width: 2.8)
         }
 
         // Warm honey timber floorboards
         let floorY = h * 0.62
         ctx.fill(
             Path(CGRect(x: 0, y: floorY, width: w, height: h - floorY)),
-            with: .linearGradient(
-                Gradient(colors: [Color(hex: 0xF4CFA0), Color(hex: 0xE5B682)]),
-                startPoint: CGPoint(x: 0, y: floorY),
-                endPoint: CGPoint(x: 0, y: h)
-            )
+            with: .color(Theme.timber)
         )
         for row in 0..<7 {
             let py = floorY + CGFloat(row) * ((h - floorY) / 6.5)
             var line = Path()
             line.move(to: CGPoint(x: 0, y: py))
             line.addLine(to: CGPoint(x: w, y: py))
-            ctx.stroke(line, with: .color(Color(hex: 0xC68E58).opacity(0.38)), style: StrokeStyle(lineWidth: 2.5))
+            ctx.stroke(line, with: .color(Color(hex: 0xA8825A).opacity(0.38)), style: StrokeStyle(lineWidth: 2.5))
         }
 
         // Soft diagonal sunbeam falling across the living room floor
@@ -1654,26 +1629,22 @@ struct PlayhouseBackdropView: View {
         beam.closeSubpath()
         ctx.fill(
             beam,
-            with: .linearGradient(
-                Gradient(colors: [Color(hex: 0xFFF7C4).opacity(0.36), Color(hex: 0xFFF7C4).opacity(0.06)]),
-                startPoint: CGPoint(x: w * 0.5, y: winRect.maxY),
-                endPoint: CGPoint(x: w * 0.5, y: h)
-            )
+            with: .color(Theme.lemonWash.opacity(0.24))
         )
 
         // Cozy plush pastel sofa on the left-center
         let sofaRect = CGRect(x: w * 0.14, y: floorY - 92, width: w * 0.36, height: 96)
-        StorybookArt.shape(ctx, Path(roundedRect: sofaRect, cornerRadius: 28), hex: 0xAED7FF, width: 3.5)
+        StorybookArt.shape(ctx, Path(roundedRect: sofaRect, cornerRadius: 28), hex: 0x74B3E0, width: 3.5)
         let cushionRect = CGRect(x: sofaRect.minX + 18, y: sofaRect.midY - 8, width: sofaRect.width - 36, height: 48)
-        StorybookArt.shape(ctx, Path(roundedRect: cushionRect, cornerRadius: 18), hex: 0xC9E6FF, width: 3)
+        StorybookArt.shape(ctx, Path(roundedRect: cushionRect, cornerRadius: 18), hex: 0xDCEEFB, width: 3)
         // Polka-dot throw cushions
-        StorybookArt.shape(ctx, Path(roundedRect: CGRect(x: sofaRect.minX + 26, y: sofaRect.minY + 18, width: 48, height: 44), cornerRadius: 14), hex: 0xFFB6D2, width: 2.8)
-        StorybookArt.shape(ctx, Path(roundedRect: CGRect(x: sofaRect.maxX - 74, y: sofaRect.minY + 18, width: 48, height: 44), cornerRadius: 14), hex: 0xFFE58A, width: 2.8)
+        StorybookArt.shape(ctx, Path(roundedRect: CGRect(x: sofaRect.minX + 26, y: sofaRect.minY + 18, width: 48, height: 44), cornerRadius: 14), hex: 0xE2857E, width: 2.8)
+        StorybookArt.shape(ctx, Path(roundedRect: CGRect(x: sofaRect.maxX - 74, y: sofaRect.minY + 18, width: 48, height: 44), cornerRadius: 14), hex: 0xF4CF65, width: 2.8)
 
         // Wooden playroom cubby shelf with stacked pastel blocks on the right
         let shelfRect = CGRect(x: w * 0.72, y: floorY - 88, width: w * 0.19, height: 92)
-        StorybookArt.shape(ctx, Path(roundedRect: shelfRect, cornerRadius: 14), hex: 0xE6B98A, width: 3.2)
-        let blockColors: [UInt32] = [0xFF9EC0, 0xFFE38A, 0x9FE3CF]
+        StorybookArt.shape(ctx, Path(roundedRect: shelfRect, cornerRadius: 14), hex: 0xC9A47A, width: 3.2)
+        let blockColors: [UInt32] = [0xE2857E, 0xF4CF65, 0x8EC7BA]
         for (i, hex) in blockColors.enumerated() {
             let b = CGRect(x: shelfRect.minX + 18 + CGFloat(i) * 38, y: shelfRect.minY - 26, width: 30, height: 26)
             StorybookArt.shape(ctx, Path(roundedRect: b, cornerRadius: 6), hex: hex, width: 2.5)
@@ -1681,8 +1652,8 @@ struct PlayhouseBackdropView: View {
 
         // Round braided sunny playroom rug
         let rug = CGRect(x: w * 0.20, y: h * 0.72, width: w * 0.60, height: h * 0.21)
-        StorybookArt.fillAndStroke(ctx, Path(ellipseIn: rug), fill: Color(hex: 0xFFECC6), stroke: Color(hex: 0xF5A882), width: 5)
-        StorybookArt.fillAndStroke(ctx, Path(ellipseIn: rug.insetBy(dx: 28, dy: 14)), fill: Color(hex: 0xFFF8E8), stroke: Color(hex: 0x9FE3CF), width: 4)
+        StorybookArt.fillAndStroke(ctx, Path(ellipseIn: rug), fill: Color(hex: 0xFDF2CC), stroke: Color(hex: 0xF3B397), width: 5)
+        StorybookArt.fillAndStroke(ctx, Path(ellipseIn: rug.insetBy(dx: 28, dy: 14)), fill: Color(hex: 0xFDF8EE), stroke: Color(hex: 0x8EC7BA), width: 4)
     }
 }
 

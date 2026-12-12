@@ -33,6 +33,8 @@ struct FlatPart: Decodable, Equatable {
     /// Per-part z override (body parts, hair split fronts).
     let z: Int?
 
+    var paintOpacity: Double { opacity ?? 1 }
+
     var bboxRect: CGRect {
         guard bbox.count == 4 else { return .zero }
         return CGRect(x: bbox[0], y: bbox[1], width: bbox[2], height: bbox[3])
@@ -405,7 +407,7 @@ enum DressUpFlatPainter {
         }
         guard let part = layer.part, let path = layer.path else { return }
         var g = ctx
-        if let opacity = part.opacity { g.opacity = opacity }
+        g.opacity *= part.paintOpacity
         if let clip = part.clipRect { g.clip(to: Path(clip)) }
         if let motion, LiveDollPainter.wings.contains(layer.itemID) {
             let speed = layer.itemID == "w_butterfly" ? 7.0 : 4.5
@@ -538,6 +540,26 @@ enum DressUpFlatPainter {
         return true
     }
 
+    /// Draw split strands after the face, unless an explicit fringe replaces them.
+    static func hairPreviewParts(_ id: String, look: Look, art: DressUpFlatArt) -> [(id: String, index: Int)] {
+        func parts(_ key: String, split: Bool = false) -> [(String, Int)] {
+            guard let item = art.manifest.items[key] else { return [] }
+            return item.parts.indices.compactMap { i in
+                ((item.parts[i].role == "hairSplitFront") == split) ? (key, i) : nil
+            }
+        }
+        var result = parts(id)
+        result += parts(look.picks["face"] ?? "face_round")
+        result += parts(look.picks["eyes"] ?? "e_sparkle")
+        result += parts(look.picks["mouth"] ?? "m_smile")
+        if let front = look.picks["hairFront"] {
+            result += parts(front)
+        } else {
+            result += parts(id, split: true)
+        }
+        return result
+    }
+
     /// One flat item on its own (tray thumbs), with the face under face items
     /// like the old paintItem. False -> old item painting.
     @discardableResult
@@ -555,38 +577,39 @@ enum DressUpFlatPainter {
             box = CGRect(x: 250, y: 130, width: 524, height: 524)
         }
         ArtPainter.fit(&ctx, box: box, into: size)
-        func drawItem(_ itemID: String) {
-            guard let it = art.manifest.items[itemID] else { return }
-            let paths = art.paths(item: itemID)
-            for (index, part) in it.parts.enumerated() {
-                if part.role == "hairSplitFront" { continue }
-                guard let path = paths[safe: index] else { continue }
-                var g = ctx
-                if let clip = part.clipRect { g.clip(to: Path(clip)) }
-                if let fill = DressUpFlat.rgb(for: part, category: it.category, look: look) {
-                    g.fill(path, with: .color(fill.color))
-                }
-                if let stroke = DressUpFlat.strokeRGB(for: part, category: it.category, look: look) {
-                    g.stroke(path, with: .color(stroke.color),
-                             style: StrokeStyle(lineWidth: CGFloat(part.strokeWidth ?? 4),
-                                                lineCap: .round, lineJoin: .round))
-                }
+        func drawPart(_ itemID: String, index: Int) {
+            guard let it = art.manifest.items[itemID], let part = it.parts[safe: index] else { return }
+            guard let path = art.paths(item: itemID)[safe: index] else { return }
+            var g = ctx
+            g.opacity *= part.paintOpacity
+            if let clip = part.clipRect { g.clip(to: Path(clip)) }
+            if let fill = DressUpFlat.rgb(for: part, category: it.category, look: look) {
+                g.fill(path, with: .color(fill.color))
+            }
+            if let stroke = DressUpFlat.strokeRGB(for: part, category: it.category, look: look) {
+                g.stroke(path, with: .color(stroke.color),
+                         style: StrokeStyle(lineWidth: CGFloat(part.strokeWidth ?? 4),
+                                            lineCap: .round, lineJoin: .round))
             }
         }
-        if showHead && item.category != "hairBack" {
+        func drawItem(_ itemID: String) {
+            guard let it = art.manifest.items[itemID] else { return }
+            for i in it.parts.indices where it.parts[i].role != "hairSplitFront" {
+                drawPart(itemID, index: i)
+            }
+        }
+        if item.category == "hairBack" {
+            for part in hairPreviewParts(id, look: look, art: art) {
+                drawPart(part.id, index: part.index)
+            }
+            return true
+        }
+        if showHead {
             drawItem(look.picks["face"] ?? "face_round")
             if item.category != "eyes" { drawItem(look.picks["eyes"] ?? "e_sparkle") }
             if item.category != "mouth" { drawItem(look.picks["mouth"] ?? "m_smile") }
         }
         drawItem(id)
-        if item.category == "hairBack" {
-            // Back hair sits behind her head; show the head so the thumb reads
-            // as a hairstyle (same as the old paintItem).
-            drawItem(look.picks["face"] ?? "face_round")
-            drawItem(look.picks["eyes"] ?? "e_sparkle")
-            drawItem(look.picks["mouth"] ?? "m_smile")
-            if let front = look.picks["hairFront"] { drawItem(front) }
-        }
         return true
     }
 

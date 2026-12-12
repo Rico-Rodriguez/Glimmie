@@ -118,10 +118,12 @@ final class TidyFlatTests: XCTestCase {
             for ci in 0..<8 {
                 let rgb = TidyFlat.rgb(for: main, colorIndex: ci)
                 seen.insert("\(rgb.r)-\(rgb.g)-\(rgb.b)")
-                // Hue identity: tinted main stays closest to its palette color.
-                let palette = TidyPalette.c(ci)
-                XCTAssertEqual(rgb.r, palette.r + (1 - palette.r) * 0.16,
-                               accuracy: 0.001, "\(id) color \(ci)")
+                let expected: [UInt32] = [0xE2857E, 0xF2A45A, 0xF4CF65, 0x8CB88E,
+                                          0x66A395, 0x74B3E0, 0x8E9ED6, 0xD4829C]
+                let token = TRGB(expected[ci])
+                XCTAssertEqual(rgb.r, token.r)
+                XCTAssertEqual(rgb.g, token.g)
+                XCTAssertEqual(rgb.b, token.b)
             }
             XCTAssertEqual(seen.count, 8, "\(id) colors must all differ")
         }

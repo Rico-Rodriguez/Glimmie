@@ -54,6 +54,24 @@ ROOM_DESIGN = [1024, 834]
 FRONT_SCENES = {"fridge", "drawer", "bathroom", "pencilCase", "socks",
                 "backpack", "crate"}
 
+# Source traces contain a small, known set of near-token colors. Use authored
+# replacements rather than RGB nearest-neighbor (which flattens the eraser's
+# two planes into one). Apply *after* looking up tintRole by source color.
+ITEM_FILL_MAP = {
+    "#334761": "#6B7BB5", "#4A443E": "#5B534C", "#576494": "#6B7BB5",
+    "#74A398": "#66A395", "#81C8FA": "#DCEEFB", "#896A49": "#5B534C",
+    "#8A6443": "#A8825A", "#914E64": "#B2607A", "#9CCE9F": "#8CB88E",
+    "#9F524D": "#C2655E", "#9FB0EF": "#8E9ED6", "#9FDED0": "#DCF2EC",
+    "#A48664": "#C9A47A", "#AD6A7F": "#B2607A", "#B1A185": "#A8825A",
+    "#B4C6C1": "#8EC7BA", "#B5C4B6": "#8CB88E", "#B96D67": "#C2655E",
+    "#BABECB": "#8E9ED6", "#BC9164": "#A8825A", "#BCB09A": "#D8C5A3",
+    "#C68649": "#D6833A", "#CFC6A7": "#E6D7BC", "#CFCBC3": "#E6D7BC",
+    "#D1D1D1": "#E3E8F8", "#D97169": "#E2857E", "#E1B788": "#E6D7BC",
+    "#EF9240": "#D6833A", "#F0A07E": "#F3B397", "#F3C242": "#F4CF65",
+    "#FFB764": "#F2A45A", "#FFE771": "#FDF2CC",
+}
+
+
 # Per-kind tint family: fill hex -> role. Only the body-color fills tint;
 # accents, natural materials and picture contents keep traced colors.
 TINT_FILLS = {
@@ -163,7 +181,7 @@ def build(tidy_dir, out_manifest, out_plate_dir):
         parts = []
         for fill, d in raw_parts:
             subs = parse_path(d)  # raises on anything the runtime can't parse
-            part = {"d": emit_path(subs), "fill": fill.upper(),
+            part = {"d": emit_path(subs), "fill": ITEM_FILL_MAP.get(fill.upper(), fill.upper()),
                     "bbox": [round(v, 1) for v in subs_bbox(subs)]}
             role = tints.get(fill.upper())
             if role:
@@ -309,25 +327,29 @@ def validate(manifest, plate_dir=None):
 
 # ---------------------------------------------------------------- sheets
 
-PALETTE = [(0xF2, 0x66, 0x5F), (0xFF, 0x9F, 0x4A), (0xFF, 0xD3, 0x4E),
-           (0x72, 0xC9, 0x6F), (0x4C, 0xC3, 0xC0), (0x5E, 0x9B, 0xF2),
-           (0xA7, 0x7D, 0xEB), (0xFF, 0x8D, 0xC2), (0xB5, 0x7D, 0x52),
-           (0xF7, 0xF3, 0xEC), (0x9F, 0xE3, 0xCF), (0xC9, 0xD2, 0xDE)]
-
-
-def _mix(rgb, other, t):
-    return tuple(round(a + (b - a) * t) for a, b in zip(rgb, other))
+# Matches TidyPalette.families: main, shade, light in saved-index order.
+TINT_FAMILIES = [
+    ("#E2857E", "#C2655E", "#F9DCD9"),
+    ("#F2A45A", "#D6833A", "#FCE8D2"),
+    ("#F4CF65", "#D9AE3B", "#FDF2CC"),
+    ("#8CB88E", "#67946A", "#DDF0DE"),
+    ("#66A395", "#5B534C", "#8EC7BA"),
+    ("#74B3E0", "#4E8EC0", "#DCEEFB"),
+    ("#8E9ED6", "#6B7BB5", "#E3E8F8"),
+    ("#D4829C", "#B2607A", "#F6DEE6"),
+    ("#C9A47A", "#A8825A", "#E6D7BC"),
+    ("#F4EBD9", "#D8C5A3", "#FDF8EE"),
+    ("#8EC7BA", "#66A395", "#DCF2EC"),
+    ("#E3E8F8", "#8E9ED6", "#FDF8EE"),
+]
 
 
 def tint_rgb(role, color_index):
-    base = PALETTE[color_index % len(PALETTE)]
-    if role == "main":
-        return _mix(base, (255, 255, 255), 0.16)
-    if role == "shade":
-        return tuple(round(c * 0.82) for c in base)
-    if role == "light":
-        return _mix(base, (255, 255, 255), 0.55)
-    return None
+    roles = ("main", "shade", "light")
+    if role not in roles:
+        return None
+    value = TINT_FAMILIES[color_index % len(TINT_FAMILIES)][roles.index(role)]
+    return tuple(bytes.fromhex(value[1:]))
 
 
 def _flatten(subs, sx, sy, tx, ty):

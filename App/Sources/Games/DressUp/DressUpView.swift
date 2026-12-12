@@ -355,29 +355,22 @@ struct DressUpView: View {
                         .frame(width: 118, height: 64)
                         .background(
                             Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [Color(hex: 0xD8BEFF), Color(hex: 0xFFA7CF)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
+                                .fill(Theme.lilac)
                         )
-                        .overlay(Capsule().stroke(.white, lineWidth: 4))
-                        .shadow(color: Theme.ink.opacity(0.22), radius: 6, y: 4)
+                        .overlay(Capsule().stroke(Theme.cream, lineWidth: 4))
+                        .shadow(color: Theme.ledge, radius: 0, y: 4)
                 }
                 .buttonStyle(Squish())
                 .scaleEffect(galleryBounce ? 1.12 : 1)
                 .accessibilityLabel("Activities")
 
                 Button(action: snap) {
-                    Image(systemName: "camera.fill")
-                        .font(.system(size: 28, weight: .bold))
-                        .foregroundStyle(.white)
+                    ChromeIcon(name: "camera.fill", size: 28)
+                        .foregroundStyle(Theme.cream)
                         .frame(width: 64, height: 64)
                         .background(Circle().fill(Theme.pink))
                         .overlay(Circle().stroke(Theme.cream, lineWidth: 4))
-                        .shadow(color: Theme.ink.opacity(0.22), radius: 6, y: 4)
+                        .shadow(color: Theme.ledge, radius: 0, y: 4)
                 }
                 .buttonStyle(Squish())
                 .accessibilityLabel("Take Photo")
@@ -395,15 +388,14 @@ struct DressUpView: View {
                             .clipShape(Circle())
                             .overlay(Circle().stroke(Theme.cream, lineWidth: 3.5))
                             .overlay(alignment: .bottomTrailing) {
-                                Image(systemName: "sparkles")
-                                    .font(.system(size: 13, weight: .black))
-                                    .foregroundStyle(.white)
+                                ChromeIcon(name: "sparkles", size: 13)
+                                    .foregroundStyle(Theme.cream)
                                     .frame(width: 22, height: 22)
                                     .background(Circle().fill(Theme.lemon))
                                     .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
                                     .offset(x: 4, y: 4)
                             }
-                            .shadow(color: Theme.ink.opacity(0.22), radius: 5, y: 3)
+                            .shadow(color: Theme.ledge, radius: 0, y: 4)
                     }
                     .buttonStyle(Squish())
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
@@ -418,13 +410,12 @@ struct DressUpView: View {
 
                     if store.canUndo {
                         Button(action: undoLook) {
-                            Image(systemName: "arrow.uturn.backward")
-                                .font(.system(size: 25, weight: .black))
-                                .foregroundStyle(.white)
+                            ChromeIcon(name: "arrow.uturn.backward", size: 25)
+                                .foregroundStyle(Theme.cream)
                                 .frame(width: 58, height: 58)
                                 .background(Circle().fill(Theme.sky))
-                                .overlay(Circle().stroke(.white, lineWidth: 4))
-                                .shadow(color: Theme.ink.opacity(0.2), radius: 6, y: 4)
+                                .overlay(Circle().stroke(Theme.cream, lineWidth: 4))
+                                .shadow(color: Theme.ledge, radius: 0, y: 4)
                         }
                         .buttonStyle(Squish())
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
@@ -706,7 +697,7 @@ private struct Tray: View {
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream.opacity(0.96)))
         .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.blush, lineWidth: 4))
-        .shadow(color: Theme.ink.opacity(0.18), radius: 16, y: 8)
+        .shadow(color: Theme.ledge, radius: 0, y: 4)
         .overlay {
             if mixing {
                 let mixerCat = effectiveSwatchCategory ?? cat
@@ -763,7 +754,7 @@ private struct Tray: View {
         default:
             SceneView(bg: store.current.bg)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white, lineWidth: 3))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.cream, lineWidth: 3))
                 .padding(4)
         }
     }
@@ -905,12 +896,10 @@ private struct Tray: View {
                         .frame(width: 30, height: 30)
                 }
                 if categoryID == "hairFront" {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 13, weight: .bold))
+                    ChromeIcon(name: "sparkles", size: 13)
                         .foregroundStyle(Theme.pink)
                 } else if categoryID == "hairBack" {
-                    Image(systemName: "wind")
-                        .font(.system(size: 13, weight: .bold))
+                    ChromeIcon(name: "wind", size: 13)
                         .foregroundStyle(Theme.lilac)
                 } else if categoryID == "makeup" {
                     Twinkle()
@@ -936,8 +925,7 @@ private struct Tray: View {
         return LazyVGrid(columns: columns, spacing: 12) {
             if let c, !c.required {
                 cell(selected: selected == nil) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 34, weight: .heavy))
+                    ChromeIcon(name: "xmark", size: 34)
                         .foregroundStyle(Theme.pink.opacity(0.7))
                 } action: {
                     Sound.shared.play(.whoosh, volume: 0.6)
@@ -1029,10 +1017,10 @@ private struct Tray: View {
                 .padding(scene ? 0 : 8)
                 .frame(height: 98)
                 .frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(selected ? Theme.blush : Color(hex: 0xFFF7FA)))
+                .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(selected ? Theme.blush : Theme.cream))
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .stroke(selected ? Theme.pink : Color(hex: 0xF5DDE8), lineWidth: selected ? 6 : 3))
+                    .stroke(selected ? Theme.pink : Theme.blush, lineWidth: selected ? 6 : 3))
         }
         .buttonStyle(Squish())
     }
@@ -1094,12 +1082,11 @@ private struct Tray: View {
                 Sound.shared.play(.whoosh, volume: 0.6)
                 withAnimation(.spring(response: 0.35)) { mixing = true }
             } label: {
-                Image(systemName: "paintpalette.fill")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(.white)
+                ChromeIcon(name: "paintpalette.fill", size: 26)
+                    .foregroundStyle(Theme.cream)
                     .frame(width: 50, height: 50)
-                    .background(Circle().fill(AngularGradient(colors: [Theme.pink, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac, Theme.pink], center: .center)))
-                    .overlay(Circle().stroke(.white, lineWidth: 3))
+                    .background(Circle().fill(Theme.pink))
+                    .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
                     .padding(4)
             }
             .buttonStyle(Squish())
@@ -1119,7 +1106,7 @@ private struct Tray: View {
                             } label: {
                                 swatch(c, on: mine == hex)
                                     .overlay(alignment: .bottomTrailing) {
-                                        Image(systemName: "drop.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                                        ChromeIcon(name: "drop.fill", size: 13).foregroundStyle(Theme.cream)
                                             .padding(3).background(Circle().fill(Theme.ink.opacity(0.45))).offset(x: 2, y: 2)
                                     }
                             }
@@ -1153,7 +1140,7 @@ private struct Tray: View {
             .fill(c.color)
             .frame(width: 50, height: 50)
             .overlay(Circle().stroke(Shades.outline(c).color.opacity(0.5), lineWidth: 2))
-            .overlay(Circle().stroke(.white, lineWidth: on ? 5 : 0).padding(3))
+            .overlay(Circle().stroke(Theme.cream, lineWidth: on ? 5 : 0).padding(3))
             .overlay(Circle().stroke(Theme.pink, lineWidth: on ? 4 : 0).padding(-3))
             .padding(4)
     }
@@ -1198,16 +1185,10 @@ private struct OutfitSetsGroupIcon: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [Color(hex: 0xFFF4D9), Color(hex: 0xFFE6F4)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+                .fill(Theme.lemonWash)
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(.white, lineWidth: 3)
+                        .stroke(Theme.cream, lineWidth: 3)
                 )
                 .padding(5)
 
@@ -1216,7 +1197,7 @@ private struct OutfitSetsGroupIcon: View {
 
             Twinkle()
                 .fill(Theme.lemon)
-                .overlay(Twinkle().stroke(Color(hex: 0xE29B2E), lineWidth: 1.5))
+                .overlay(Twinkle().stroke(Theme.lemonShade, lineWidth: 1.5))
                 .frame(width: 22, height: 22)
                 .offset(x: -24, y: -23)
 
@@ -1440,8 +1421,7 @@ private struct MusicNotes: View {
     var body: some View {
         ZStack {
             ForEach(0..<10, id: \.self) { i in
-                Image(systemName: i % 2 == 0 ? "music.note" : "music.quarternote.3")
-                    .font(.system(size: CGFloat(30 + (i % 3) * 10), weight: .bold))
+                ChromeIcon(name: "music.note", size: CGFloat(30 + (i % 3) * 10))
                     .foregroundStyle([Theme.pink, Theme.mintShade, Theme.lilac, Theme.lemonShade][i % 4])
                     .offset(x: CGFloat((i * 97) % 360 - 180) + (go ? CGFloat(i % 2 == 0 ? 30 : -30) : 0),
                             y: go ? -200 - CGFloat(i * 14) : 120)

@@ -467,7 +467,7 @@ struct TidyLevelPicker: View {
                                 if mode == .classic && !store.done.isEmpty {
                                     RoundButton(
                                         symbol: "die.face.5.fill",
-                                        tint: Color(hex: 0xFFB84D),
+                                        tint: Theme.apricot,
                                         size: GameChromeLayout.buttonSize
                                     ) {
                                         Sound.shared.play(.sparkle, volume: 0.5)
@@ -584,8 +584,7 @@ struct TidyLevelPicker: View {
                     HStack(spacing: 5) {
                         ForEach(UnpackingRoomID.allCases) { roomID in
                             let lit = unpackingStore.isCompleted(roomID)
-                            Image(systemName: lit ? "star.fill" : "star")
-                                .font(.system(size: 15, weight: .bold))
+                            ChromeIcon(name: lit ? "star.fill" : "star", size: 15)
                                 .foregroundStyle(lit ? Theme.lemon : Theme.ink.opacity(0.22))
                                 .shadow(color: lit ? Theme.ink.opacity(0.28) : .clear, radius: 1, y: 1)
                         }
@@ -643,17 +642,16 @@ struct TidyLevelPicker: View {
                                 page = tab
                             }
                         } label: {
-                            Image(systemName: tab.symbol)
-                                .font(.system(size: 19, weight: .bold))
+                            ChromeIcon(name: tab.symbol, size: 19)
                                 .foregroundStyle(selected ? .white : Theme.ink.opacity(0.6))
                                 .frame(width: 48, height: 34)
                                 .background(
                                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(selected ? Color(hex: 0xA77DEB) : Color.white)
+                                        .fill(selected ? Theme.lilac : Color.white)
                                 )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .stroke(selected ? Color(hex: 0xA77DEB) : Theme.blush, lineWidth: 2)
+                                        .stroke(selected ? Theme.lilac : Theme.blush, lineWidth: 2)
                                 )
                         }
                         .buttonStyle(Squish())
@@ -667,8 +665,7 @@ struct TidyLevelPicker: View {
                 HStack(spacing: 3) {
                     ForEach(pageLevels) { lvl in
                         let lit = store.done.contains(lvl.id)
-                        Image(systemName: lit ? "star.fill" : "star")
-                            .font(.system(size: 13, weight: .bold))
+                        ChromeIcon(name: lit ? "star.fill" : "star", size: 13)
                             .foregroundStyle(lit ? Theme.lemon : Theme.ink.opacity(0.22))
                             .shadow(color: lit ? Theme.ink.opacity(0.28) : .clear, radius: 1, y: 1)
                     }
@@ -707,8 +704,7 @@ private struct TidyLevelCard: View {
                     .stroke(glow ? Theme.pink : .white, lineWidth: glow ? 5.5 : 4.5))
                 .shadow(color: Theme.ink.opacity(0.18), radius: 8, y: 6)
                 if done {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 24, weight: .bold))
+                    ChromeIcon(name: "star.fill", size: 24)
                         .foregroundStyle(Theme.lemon)
                         .shadow(color: Theme.ink.opacity(0.35), radius: 0, y: 2)
                         .padding(9)
@@ -731,7 +727,7 @@ struct TidyMusicButton: View {
     var size: CGFloat = GameChromeLayout.buttonSize
 
     var body: some View {
-        RoundButton(symbol: store.music ? "music.note" : "speaker.slash.fill", tint: Color(hex: 0xA77DEB), size: size) {
+        RoundButton(symbol: store.music ? "music.note" : "speaker.slash.fill", tint: Theme.lilac, size: size) {
             store.music.toggle()
             store.save()
             Sound.shared.tap()
@@ -829,12 +825,12 @@ struct TidyPlayView: View {
                         },
                         trailing: {
                             HStack(spacing: 12) {
-                                RoundButton(symbol: "square.grid.2x2.fill", tint: Color(hex: 0xA77DEB), size: GameChromeLayout.buttonSize) {
+                                RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: GameChromeLayout.buttonSize) {
                                     Sound.shared.tap()
                                     levels()
                                 }
                                 if canShuffleRoom {
-                                    RoundButton(symbol: "die.face.5.fill", tint: Color(hex: 0xFFB84D), size: GameChromeLayout.buttonSize) {
+                                    RoundButton(symbol: "die.face.5.fill", tint: Theme.apricot, size: GameChromeLayout.buttonSize) {
                                         Sound.shared.play(.sparkle, volume: 0.5)
                                         Sound.shared.tap()
                                         shuffle()
@@ -898,12 +894,11 @@ struct TidyPlayView: View {
         return Button {
             handleResetTap()
         } label: {
-            Image(systemName: "arrow.counterclockwise")
-                .font(.system(size: size * 0.42, weight: .bold))
-                .foregroundStyle(confirmReset ? .white : Color(hex: 0x4CC3C0))
+            ChromeIcon(name: "arrow.counterclockwise", size: size * 0.42)
+                .foregroundStyle(confirmReset ? .white : Theme.mintShade)
                 .frame(width: size, height: size)
                 .background(Circle().fill(confirmReset ? Theme.pink : Color.white))
-                .overlay(Circle().stroke(confirmReset ? Color.white : Color(hex: 0x4CC3C0).opacity(0.35), lineWidth: 4.5))
+                .overlay(Circle().stroke(confirmReset ? Color.white : Theme.mintShade.opacity(0.35), lineWidth: 4.5))
                 .shadow(color: (confirmReset ? Theme.pink : Theme.ink).opacity(0.28), radius: confirmReset ? 9 : 6, y: 4)
         }
         .buttonStyle(Squish())
@@ -938,11 +933,11 @@ struct TidyPlayView: View {
         VStack {
             Spacer()
             HStack(spacing: 34) {
-                RoundButton(symbol: "arrow.counterclockwise", tint: Color(hex: 0x4CC3C0), size: 96) {
+                RoundButton(symbol: "arrow.counterclockwise", tint: Theme.mintShade, size: 96) {
                     Sound.shared.tap()
                     replay()
                 }
-                RoundButton(symbol: "die.face.5.fill", tint: Color(hex: 0xFFB84D), size: 96) {
+                RoundButton(symbol: "die.face.5.fill", tint: Theme.apricot, size: 96) {
                     Sound.shared.play(.sparkle, volume: 0.5)
                     Sound.shared.tap()
                     shuffle()
@@ -952,16 +947,15 @@ struct TidyPlayView: View {
                     Sound.shared.tap()
                     next()
                 } label: {
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 64, weight: .heavy))
-                        .foregroundStyle(.white)
+                    ChromeIcon(name: "chevron.right", size: 64)
+                        .foregroundStyle(Theme.ink)
                         .frame(width: 150, height: 150)
-                        .background(Circle().fill(LinearGradient(colors: [Color(hex: 0xFF9FC8), Theme.pink], startPoint: .top, endPoint: .bottom)))
+                        .background(Circle().fill(Theme.timber))
                         .overlay(Circle().stroke(.white, lineWidth: 8))
                         .shadow(color: Theme.ink.opacity(0.3), radius: 10, y: 8)
                 }
                 .buttonStyle(Squish())
-                RoundButton(symbol: "square.grid.2x2.fill", tint: Color(hex: 0xA77DEB), size: 96) {
+                RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: 96) {
                     Sound.shared.tap()
                     levels()
                 }
@@ -1071,9 +1065,9 @@ enum TidyRenderer {
         var c = ctx
         let lifted = b.lift > 0.02
         if lifted {
-            c.addFilter(.shadow(color: Color(hex: 0x3A2248, alpha: 0.28 * Double(b.lift)), radius: 3 + 9 * b.lift, x: 6 * b.lift, y: 10 + 18 * b.lift))
+            c.addFilter(.shadow(color: Color(hex: 0x5B534C, alpha: 0.28 * Double(b.lift)), radius: 3 + 9 * b.lift, x: 6 * b.lift, y: 10 + 18 * b.lift))
         } else if topDown && b.state == .placed {
-            c.addFilter(.shadow(color: Color(hex: 0x3A2248, alpha: 0.22), radius: 3, x: 2, y: 4))
+            c.addFilter(.shadow(color: Color(hex: 0x5B534C, alpha: 0.22), radius: 3, x: 2, y: 4))
         }
         c.drawLayer { l in
             l.translateBy(x: b.pos.x, y: b.pos.y)
@@ -1172,9 +1166,9 @@ enum TidyRenderer {
         let r = width / 2
         c.fill(Path(ellipseIn: CGRect(x: -r, y: -r, width: width, height: width)),
                with: .radialGradient(Gradient(stops: [
-                   .init(color: Color(hex: 0x3A2248, alpha: alpha), location: 0),
-                   .init(color: Color(hex: 0x3A2248, alpha: alpha * 0.6), location: 0.55),
-                   .init(color: Color(hex: 0x3A2248, alpha: 0), location: 1),
+                   .init(color: Color(hex: 0x5B534C, alpha: alpha), location: 0),
+                   .init(color: Color(hex: 0x5B534C, alpha: alpha * 0.6), location: 0.55),
+                   .init(color: Color(hex: 0x5B534C, alpha: 0), location: 1),
                ]), center: .zero, startRadius: 0, endRadius: r))
     }
 

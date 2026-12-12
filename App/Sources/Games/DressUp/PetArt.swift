@@ -382,16 +382,34 @@ enum PetPainter {
 
     // MARK: Salon
 
-    static let dyes: [RGB] = ["#FF8FB8", "#FF8A73", "#FFD86E", "#8FE0A4", "#7FD6E8", "#7FA8FF", "#B89CFF", "#F2A6FF"].map { RGB(hex: $0) }
+    static let dyes: [RGB] = ["#E2857E", "#F2A45A", "#F4CF65", "#8CB88E", "#8EC7BA", "#74B3E0", "#8E9ED6", "#D4829C"].map { RGB(hex: $0) }
     static let cheeks = ["heart", "star"]
 
     private static func dyeShading(_ i: Int?) -> GraphicsContext.Shading? {
         guard let i else { return nil }
         if let c = dyes[safe: i] { return .color(c.color) }
         guard i == dyes.count else { return nil }
-        let rainbow = ["#FF8FB8", "#FFB27A", "#FFE27A", "#8FE0A4", "#7FC8FF", "#B89CFF"].map { RGB(hex: $0).color }
-        return .linearGradient(Gradient(colors: rainbow), startPoint: CGPoint(x: 120, y: 60), endPoint: CGPoint(x: 480, y: 620))
+        return .tiledImage(rainbowTile)
     }
+
+    static let rainbowBands: [Color] = [Theme.pink, Theme.apricot, Theme.lemon, Theme.eucalyptus, Theme.sky, Theme.lilac]
+
+    // One narrow, opaque tile spans the 660-point pet design space. The same
+    // six solid bands appear on the salon bottle and every coat rendering path.
+    private static let rainbowTile: Image = {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 660), format: format)
+        let tile = renderer.image { context in
+            for (index, color) in rainbowBands.enumerated() {
+                context.cgContext.setFillColor(UIColor(color).cgColor)
+                let height = 660 / CGFloat(rainbowBands.count)
+                context.cgContext.fill(CGRect(x: 0, y: CGFloat(index) * height, width: 1, height: height))
+            }
+        }
+        return Image(uiImage: tile)
+    }()
 
     /// A dye swatch (for the salon shelf).
     static func dyeSwatch(_ i: Int) -> GraphicsContext.Shading? { dyeShading(i) }

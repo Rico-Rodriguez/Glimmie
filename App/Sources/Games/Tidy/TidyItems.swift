@@ -34,24 +34,28 @@ struct TRGB {
 }
 
 enum TidyPalette {
-    static let colors: [TRGB] = [
-        TRGB(0xF2665F), // 0 red
-        TRGB(0xFF9F4A), // 1 orange
-        TRGB(0xFFD34E), // 2 yellow
-        TRGB(0x72C96F), // 3 green
-        TRGB(0x4CC3C0), // 4 teal
-        TRGB(0x5E9BF2), // 5 blue
-        TRGB(0xA77DEB), // 6 purple
-        TRGB(0xFF8DC2), // 7 pink
-        TRGB(0xB57D52), // 8 brown
-        TRGB(0xF7F3EC), // 9 white
-        TRGB(0x9FE3CF), // 10 mint
-        TRGB(0xC9D2DE), // 11 silver
+    // Save/slot color indices are stable. Each role uses an authored shade,
+    // never a white mix or a multiplied RGB approximation.
+    static let families: [(main: TRGB, shade: TRGB, light: TRGB)] = [
+        (TRGB(0xE2857E), TRGB(0xC2655E), TRGB(0xF9DCD9)), // red
+        (TRGB(0xF2A45A), TRGB(0xD6833A), TRGB(0xFCE8D2)), // orange
+        (TRGB(0xF4CF65), TRGB(0xD9AE3B), TRGB(0xFDF2CC)), // yellow
+        (TRGB(0x8CB88E), TRGB(0x67946A), TRGB(0xDDF0DE)), // green
+        (TRGB(0x66A395), TRGB(0x5B534C), TRGB(0x8EC7BA)), // deep teal
+        (TRGB(0x74B3E0), TRGB(0x4E8EC0), TRGB(0xDCEEFB)), // blue
+        (TRGB(0x8E9ED6), TRGB(0x6B7BB5), TRGB(0xE3E8F8)), // purple
+        (TRGB(0xD4829C), TRGB(0xB2607A), TRGB(0xF6DEE6)), // pink
+        (TRGB(0xC9A47A), TRGB(0xA8825A), TRGB(0xE6D7BC)), // brown
+        (TRGB(0xF4EBD9), TRGB(0xD8C5A3), TRGB(0xFDF8EE)), // white
+        (TRGB(0x8EC7BA), TRGB(0x66A395), TRGB(0xDCF2EC)), // mint
+        (TRGB(0xE3E8F8), TRGB(0x8E9ED6), TRGB(0xFDF8EE)), // silver
     ]
-    static func c(_ i: Int) -> TRGB {
-        let n = colors.count
-        return colors[((i % n) + n) % n]
+    static let colors = families.map { $0.main }
+    static func family(_ i: Int) -> (main: TRGB, shade: TRGB, light: TRGB) {
+        let n = families.count
+        return families[((i % n) + n) % n]
     }
+    static func c(_ i: Int) -> TRGB { family(i).main }
 }
 
 enum TidyMaterial { case ceramic, glass, metal, wood, plush, plastic, paper, food }

@@ -238,11 +238,11 @@ enum TidyFlat {
     /// Tint-family parts recolor (main/shade/light planes of the palette
     /// color); everything else keeps its traced fill.
     static func rgb(for part: TidyFlatPart, colorIndex: Int) -> TRGB {
-        let base = TidyPalette.c(colorIndex)
+        let family = TidyPalette.family(colorIndex)
         switch part.tintRole {
-        case "main": return base.mix(.white, 0.16)
-        case "shade": return TRGB(r: base.r * 0.82, g: base.g * 0.82, b: base.b * 0.82)
-        case "light": return base.mix(.white, 0.55)
+        case "main": return family.main
+        case "shade": return family.shade
+        case "light": return family.light
         default:
             let hex = part.fill.hasPrefix("#") ? String(part.fill.dropFirst()) : part.fill
             return TRGB(UInt32(hex, radix: 16) ?? 0xF4EBD9)
@@ -269,7 +269,7 @@ enum TidyFlat {
         if id == "teddy" {
             // The traced teddy has no distinct bow fill; the old art colored
             // the bow by palette index, so draw it as a flat overlay.
-            let bow = TidyPalette.c(colorIndex).mix(.white, 0.16)
+            let bow = TidyPalette.c(colorIndex)
             let cy = -size.height * 0.04
             let w = size.width * 0.19
             let h = size.height * 0.075

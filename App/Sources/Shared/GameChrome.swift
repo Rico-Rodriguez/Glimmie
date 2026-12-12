@@ -25,6 +25,16 @@ struct ChromeIcon: View {
 
     @ViewBuilder private var glyph: some View {
         switch name {
+        case "dice.fill", "die.face.5.fill": die
+        case "music.note": musicNote
+        case "square.grid.2x2.fill": grid
+        case "arrow.counterclockwise": resetArrow
+        case "camera.fill": camera
+        case "arrow.uturn.backward": undoArrow
+        case "wind": breeze
+        case "paintpalette.fill": palette
+        case "drop.fill": drop
+        case "shippingbox.fill": parcel
         case "house.fill": house
         case "gift.fill": gift
         case "xmark": xmark
@@ -52,6 +62,110 @@ struct ChromeIcon: View {
     }
 
     // MARK: Glyphs (drawn in a unit square, chunky enough to read at 16 pt)
+
+    private var undoArrow: some View {
+        strokeShape(width: 0.13) { r in
+            var p = Self.poly(r, [(0.36, 0.10), (0.12, 0.33), (0.36, 0.56)], close: false)
+            p.move(to: Self.pt(r, 0.13, 0.33))
+            p.addLine(to: Self.pt(r, 0.58, 0.33))
+            p.addQuadCurve(to: Self.pt(r, 0.86, 0.85), control: Self.pt(r, 0.93, 0.33))
+            return p
+        }
+    }
+
+    private var breeze: some View {
+        strokeShape(width: 0.11) { r in
+            var p = Path()
+            p.move(to: Self.pt(r, 0.09, 0.38))
+            p.addLine(to: Self.pt(r, 0.65, 0.38))
+            p.addCurve(to: Self.pt(r, 0.58, 0.17), control1: Self.pt(r, 0.97, 0.38), control2: Self.pt(r, 0.78, -0.05))
+            p.move(to: Self.pt(r, 0.19, 0.62))
+            p.addLine(to: Self.pt(r, 0.74, 0.62))
+            p.addCurve(to: Self.pt(r, 0.67, 0.83), control1: Self.pt(r, 1.02, 0.62), control2: Self.pt(r, 0.86, 1.05))
+            return p
+        }
+    }
+
+    private var palette: some View {
+        cutoutShape { r in
+            var p = Path(ellipseIn: Self.rect(r, 0.04, 0.08, 0.92, 0.84))
+            for (x, y) in [(0.20, 0.39), (0.39, 0.22), (0.63, 0.28)] as [(CGFloat, CGFloat)] {
+                p.addEllipse(in: Self.rect(r, x, y, 0.15, 0.15))
+            }
+            p.addEllipse(in: Self.rect(r, 0.53, 0.55, 0.25, 0.21))
+            return p
+        }
+    }
+
+    private var drop: some View {
+        shape { r in
+            var p = Path()
+            p.move(to: Self.pt(r, 0.50, 0.04))
+            p.addCurve(to: Self.pt(r, 0.50, 0.95), control1: Self.pt(r, 0.35, 0.27), control2: Self.pt(r, -0.19, 0.94))
+            p.addCurve(to: Self.pt(r, 0.50, 0.04), control1: Self.pt(r, 1.19, 0.94), control2: Self.pt(r, 0.65, 0.27))
+            return p
+        }
+    }
+
+    private var parcel: some View {
+        cutoutShape { r in
+            var p = Path(roundedRect: Self.rect(r, 0.06, 0.14, 0.88, 0.72), cornerRadius: r.width * 0.09)
+            p.addRect(Self.rect(r, 0.41, 0.14, 0.18, 0.28))
+            p.addRect(Self.rect(r, 0.18, 0.64, 0.27, 0.09))
+            return p
+        }
+    }
+
+    private var die: some View {
+        cutoutShape { r in
+            var p = Path(roundedRect: Self.rect(r, 0.06, 0.06, 0.88, 0.88), cornerRadius: r.width * 0.18)
+            let dots: [(CGFloat, CGFloat)] = [(0.28, 0.28), (0.72, 0.28), (0.50, 0.50), (0.28, 0.72), (0.72, 0.72)]
+            for (x, y) in dots {
+                p.addEllipse(in: Self.rect(r, x - 0.075, y - 0.075, 0.15, 0.15))
+            }
+            return p
+        }
+    }
+
+    private var grid: some View {
+        shape { r in
+            var p = Path()
+            for x: CGFloat in [0.06, 0.55] {
+                for y: CGFloat in [0.06, 0.55] {
+                    p.addPath(Path(roundedRect: Self.rect(r, x, y, 0.39, 0.39), cornerRadius: r.width * 0.07))
+                }
+            }
+            return p
+        }
+    }
+
+    private var musicNote: some View {
+        shape { r in
+            var p = Path(ellipseIn: Self.rect(r, 0.13, 0.60, 0.46, 0.32))
+            p.addPath(Self.poly(r, [(0.46, 0.76), (0.46, 0.14), (0.86, 0.06), (0.86, 0.30), (0.59, 0.36), (0.59, 0.76)]))
+            return p
+        }
+    }
+
+    private var camera: some View {
+        cutoutShape { r in
+            var p = Path(roundedRect: Self.rect(r, 0.04, 0.25, 0.92, 0.57), cornerRadius: r.width * 0.12)
+            p.addPath(Self.poly(r, [(0.28, 0.25), (0.36, 0.12), (0.64, 0.12), (0.72, 0.25)]))
+            p.addEllipse(in: Self.rect(r, 0.36, 0.39, 0.28, 0.28))
+            return p
+        }
+    }
+
+    private var resetArrow: some View {
+        strokeShape(width: 0.12) { r in
+            var p = Path()
+            p.move(to: Self.pt(r, 0.22, 0.34))
+            p.addQuadCurve(to: Self.pt(r, 0.84, 0.48), control: Self.pt(r, 0.70, -0.05))
+            p.addQuadCurve(to: Self.pt(r, 0.27, 0.77), control: Self.pt(r, 0.94, 1.04))
+            p.addPath(Self.poly(r, [(0.22, 0.12), (0.20, 0.37), (0.46, 0.38)], close: false))
+            return p
+        }
+    }
 
     private var house: some View {
         cutoutShape { r in
