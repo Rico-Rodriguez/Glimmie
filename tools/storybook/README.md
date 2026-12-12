@@ -216,3 +216,47 @@ exam table placement, the seat row, the held stethoscope, pale overlays,
 tools, props and finds. The iOS suite includes
 `PetVetFlatTests` for geometry, rejection of incomplete art, old clinic
 saves, expression changes, treasure ownership and rendering.
+
+## Fairies flat art
+
+```sh
+python -B tools/storybook/fairies_flat.py build --fairies tools/storybook/staging/fairies --out-manifest App/Resources/Games/Storybook/storybook-fairies.json --out-plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/fairies_flat.py validate App/Resources/Games/Storybook/storybook-fairies.json
+python -B tools/storybook/fairies_flat.py sheet App/Resources/Games/Storybook/storybook-fairies.json --out-dir build/fairies-sheets
+```
+
+Use a Python environment with Pillow and the existing storybook converter
+dependencies. The bundle has 128 vector items, 12 face registrations,
+27 wing masks and one 1536×1152 berry plate. The runtime validates and
+caches the entire set; if a required asset or the plate is missing or
+invalid, all Fairies surfaces use the legacy art together.
+
+The exposed wing mask is in the staged trace's art coordinates. A painted
+fairy draws the visible wings first, applies the saved design under the
+intersection of that mask and the canonical wing paths, then draws the
+foreground body from the complementary mask. No saved point, span, hit
+test, stamp budget or transform changed. Paint outside the visible wing
+is still saved and editable in the salon; it does not cover the face,
+clothes or background on a small fairy. The baked wings do not flap
+independently. Check the dense before/after proof at actual compact scale.
+
+The five stations retain their game anchors. Four have abutting front and
+back cutlines; the dance platform is a single back layer. The carousel,
+salon mirror, tea table, and live tea cup stay drawn in the game: the
+staged props would overlap the riders, wing workspace or tea state.
+`scene-chandelier` is live under the existing pulse; `tea-cupPlate` is
+used as the compact hanbok tea prop, not as a replacement for the
+animated cup. The wand uses the staged topper and angle-corrected shaft
+with the original moving ribbon at its collar; the five staged ribbons
+are used in the tray. The shell, night background, salon and tea rooms,
+and tea/salon state animations remain code-drawn.
+
+Unused extras include the three base wings (the per-kinds are used), the
+split hair pieces, standalone emblems, `cheeks` (already baked), the
+shelf arch and the three unused static scene props listed above. Code
+effects stay live where they carry position or timing; the staged glow
+is used for the wand. The staged defects listed in the wiring brief were
+not redrawn. Compare `build/fairies-sheets/` against
+`tools/storybook/staging/fairies/sheets/`; `FairiesFlatTests` also runs
+actual SwiftUI renders, validates the whole bundle, and checks canonical
+geometry, unchanged saves and mask containment.
