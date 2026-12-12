@@ -60,7 +60,15 @@ final class BakeryArt {
     }
 
     /// Draws one sprite into `ctx` (already in the sprite's own coordinates), in color `c`.
+    /// Sunlit flat art (BakeryFlat) when available; old vector art otherwise.
     func draw(_ name: String, _ c: RGB = RGB(1, 1, 1), in ctx: GraphicsContext) {
+        if BakeryFlat.draw(name, color: c, in: ctx) { return }
+        drawOld(name, c, in: ctx)
+    }
+
+    /// The old vector sprite, bypassing flat art (the oven dial needle,
+    /// which rotates over the flat dial face).
+    func drawOld(_ name: String, _ c: RGB = RGB(1, 1, 1), in ctx: GraphicsContext) {
         guard let shapes = sprites[name] else { return }
         let paints = PaintSet(main: c, accent: c, skin: c, pattern: nil)
         for s in shapes {
@@ -91,8 +99,10 @@ final class BakeryArt {
         draw(name, c, in: g)
     }
 
-    /// Draws a customer using layered Nano Banana 3 parts (`base`, `eyes_*`, `mouth_*`) when staged, falling back to vectors.
+    /// Draws a customer: Sunlit flat art with expression swaps when
+    /// available, else layered Nano Banana 3 parts when staged, else vectors.
     func drawCustomer(_ name: String, eyes: String = "open", mouth: String = "smile", in ctx: GraphicsContext) {
+        if BakeryFlat.drawCustomer(name, eyes: eyes, mouth: mouth, in: ctx) { return }
         let atlas = SpriteAtlas.bakery
         if let sprite = atlas.sprite("cust_\(name)"), let parts = sprite.bakeryParts {
             let rect = atlas.bakeryDrawRect(for: sprite, bottomTarget: 448, side: 440)

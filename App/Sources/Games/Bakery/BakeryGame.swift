@@ -512,6 +512,28 @@ private struct FloatingHeart: View {
 struct ShopBackground: View {
     var body: some View {
         ZStack(alignment: .top) {
+            if let backdrop = BakeryFlat.plateImage("backdrop"),
+               let awning = BakeryFlat.plateImage("awning") {
+                // Sunlit flat shop: apricot backdrop plate (its baked window
+                // is the left one), raster awning tiles, one flat window.
+                GeometryReader { geo in
+                    let s = geo.size.height / 834
+                    Canvas { ctx, size in
+                        ctx.draw(Image(uiImage: backdrop),
+                                 in: CGRect(origin: .zero, size: size))
+                        let tileW = size.width / 2
+                        let tileH = tileW * 441 / 1536
+                        for tx in [CGFloat(0), tileW] {
+                            ctx.draw(Image(uiImage: awning),
+                                     in: CGRect(x: tx, y: 0, width: tileW, height: tileH))
+                        }
+                        var g = ctx
+                        g.translateBy(x: size.width * 0.78, y: 150 * s)
+                        g.scaleBy(x: s * 0.8, y: s * 0.8)
+                        BakeryArt.shared.draw("window", in: g)
+                    }
+                }
+            } else {
             Canvas { ctx, size in
                 ctx.fill(
                     Path(CGRect(origin: .zero, size: size)),
@@ -563,6 +585,7 @@ struct ShopBackground: View {
                         BakeryArt.shared.draw("window", in: g)
                     }
                 }
+            }
             }
         }
         .ignoresSafeArea()
