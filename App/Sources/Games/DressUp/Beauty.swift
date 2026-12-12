@@ -220,11 +220,11 @@ enum BeautyPainter {
     /// eyes and clothes), lipstick under the mouth line, glitter over the eye makeup.
     static let skinZ = 20.5, lipZ = 40.5, glitterZ = 42.5, heldHandZ = 70.5
 
-    static let lipsCenter = CGPoint(x: 300, y: 388)
+    static let lipsCenter = CGPoint(x: 300, y: 368)
     static let lipsSize = CGSize(width: 64, height: 30)
     static var lipsPath: Path { Path(ellipseIn: CGRect(x: lipsCenter.x - lipsSize.width / 2, y: lipsCenter.y - lipsSize.height / 2,
                                                        width: lipsSize.width, height: lipsSize.height)) }
-    static let eyes = [CGPoint(x: 238, y: 326), CGPoint(x: 362, y: 326)]
+    static let eyes = [CGPoint(x: 240, y: 318), CGPoint(x: 360, y: 318)]
     static let hands = [CGPoint(x: 221, y: 548), CGPoint(x: 379, y: 548)]
 
     /// Draws every pass whose place lies in (from, to].
@@ -318,26 +318,23 @@ enum BeautyPainter {
         }
     }
 
-    /// Lipstick: only inside the lips, satiny, with a glossy highlight where it is.
+    /// Keep existing saved lipstick points in the mouth region without
+    /// changing the saved stroke or adding a glossy plane.
+    static func lipLine(_ stroke: BeautyStroke) -> Path {
+        let path = smooth(stroke.points)
+        guard let first = stroke.points.first, first.y > 382 else { return path }
+        return path.applying(CGAffineTransform(translationX: 0, y: -20))
+    }
+
     static func lips(_ look: Look, in ctx: GraphicsContext) {
         let strokes = look.makeup.filter { $0.tool == "lip" }
         guard !strokes.isEmpty else { return }
         var g = ctx
         g.clip(to: faceClip(look))
         g.clip(to: lipsPath)
-        g.drawLayer { l in
-            l.addFilter(.blur(radius: 1.2))
-            for s in strokes {
-                let c = RGB(hex: s.color)
-                l.stroke(smooth(s.points), with: .color(c.color.opacity(0.9)),
-                         style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
-            }
-            // the gloss shows only on the painted parts
-            l.blendMode = .sourceAtop
-            l.fill(Path(ellipseIn: CGRect(x: lipsCenter.x - 20, y: lipsCenter.y - 11, width: 22, height: 7)),
-                   with: .color(.white.opacity(0.45)))
-            l.fill(Path(ellipseIn: CGRect(x: lipsCenter.x + 6, y: lipsCenter.y + 4, width: 12, height: 4)),
-                   with: .color(.white.opacity(0.3)))
+        for stroke in strokes {
+            g.stroke(lipLine(stroke), with: .color(RGB(hex: stroke.color).color.opacity(0.9)),
+                     style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
         }
     }
 
@@ -446,7 +443,8 @@ enum BeautyPainter {
             g.opacity *= tool == "blush" ? 0.32 : (tool == "shadow" ? 0.38 : 0.85)
             g.drawLayer { paint in
                 for stroke in strokes {
-                    let line = smooth(stroke.points).applying(DressUpFlat.faceTransform)
+                    let line = (tool == "lip" ? lipLine(stroke) : smooth(stroke.points))
+                        .applying(DressUpFlat.faceTransform)
                     paint.stroke(line, with: .color(RGB(hex: stroke.color).color),
                                  style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
                 }

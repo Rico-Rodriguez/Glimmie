@@ -1,119 +1,115 @@
+"""Face B. Shared 600x900 vectors; the Storybook converter projects the same
+paths onto the 1024 canvas. c and a are the category's main and accent inks."""
 from geom import *
 from body import EYE_L, MOUTH
 
+PAPER = '#FDF8EE'
 LASH = '#2E4057'
+ROSE = '#E2857E'
 
-def eye_shapes(cx, cy, flip, style):
-    """One eye. flip=1 for the doll's right eye (screen right)."""
-    def X(x): return cx + (x - cx) * (1 if not flip else -1)
-    rx, ry = style.get('rx', 35), style.get('ry', 44)
-    oy = style.get('oy', 4)
-    S = []
-    # clean warm sclera
-    S.append({'d': ellipse(cx, cy + oy, rx + 4, ry + 1.5), 'f': '#FDF8EE'})
-    # flat two-plane storybook iris
-    S.append({'d': ellipse(cx, cy + oy, rx * 0.96, ry * 0.96), 'f': 'c'})
-    S.append({'d': ellipse(cx, cy + oy + ry * 0.14, rx * 0.72, ry * 0.66), 'f': 'c.l', 'o': 0.32})
-    # pupil
-    pr = style.get('pupil', 0.50)
-    if style.get('starPupil'):
-        S.append({'d': star(cx, cy + oy + 2, rx * 0.5, 0.5, round_=0.4), 'f': 'c.d'})
-    elif style.get('heartPupil'):
-        S.append({'d': heart(cx, cy + oy + 2, rx * 0.46), 'f': 'c.d'})
-    else:
-        S.append({'d': ellipse(cx, cy + oy + 2, rx * pr, ry * pr * 1.06), 'f': 'c.d'})
-    # single crisp cream catch-dot (replaces cluttered multi-bubble anime gloss)
-    S.append({'d': circle(X(cx - rx * 0.28), cy + oy - ry * 0.30, rx * 0.21), 'f': '#FDF8EE'})
-    if style.get('sparkle'):
-        S.append({'d': circle(X(cx + rx * 0.26), cy + oy + ry * 0.28, rx * 0.10), 'f': '#FDF8EE', 'o': 0.85})
-    # upper lash: clean, soft arch in warm story-navy
-    top = cy + oy - ry - 3
-    lid = style.get('lid', 0)  # sleepy lid drop
-    t = top + lid
-    lash = [(X(cx - rx - 8), cy + oy - ry * 0.25 + lid * 0.4), (X(cx - rx * 0.6), t + 2), (X(cx), t - 2),
-            (X(cx + rx * 0.62), t + 2), (X(cx + rx + 5), cy + oy - ry * 0.3 + lid * 0.5),
-            (X(cx + rx * 0.6), t + 8), (X(cx), t + 6), (X(cx - rx * 0.6), t + 9), (X(cx - rx - 2), cy + oy - ry * 0.12 + lid * 0.4)]
-    if lid:
-        S.append({'d': smooth_closed([(X(cx - rx - 8), cy + oy - ry * 0.25 + lid * 0.4), (X(cx), t - 30), (X(cx + rx + 6), cy + oy - ry * 0.3 + lid * 0.5),
-                                      (X(cx + rx * 0.6), t + 8), (X(cx), t + 6), (X(cx - rx * 0.6), t + 9)]), 'f': 'skin'})
-    S.append({'d': smooth_closed(lash), 'f': LASH})
-    fl = style.get('flick', 1)
-    if fl:
-        S.append({'d': smooth_closed([(X(cx - rx - 5), cy + oy - ry * 0.34 + lid * 0.4), (X(cx - rx - 16 * fl), cy + oy - ry * 0.56 + lid * 0.4),
-                                      (X(cx - rx - 3), cy + oy - ry * 0.10 + lid * 0.4)], 0.6), 'f': LASH})
-    if style.get('lashes'):
-        for k in (0, 1):
-            S.append({'d': smooth_open([(X(cx - rx * (0.2 + 0.45 * k)), t + 2), (X(cx - rx * (0.3 + 0.5 * k)), t - 9 - 2 * k)]), 's': LASH, 'w': 3.5})
-    return S
 
-def eyes_item(id_, style, name=None):
-    S = eye_shapes(EYE_L[0], EYE_L[1], False, style) + eye_shapes(600 - EYE_L[0], EYE_L[1], True, style)
-    return {'id': id_, 'cat': 'eyes', 'color': 'eye', 'layers': [{'z': 40, 'shapes': S}]}
+def feature(id_, cat, z, shapes, color=None):
+    return {'id': id_, 'cat': cat, 'color': color, 'layers': [{'z': z, 'shapes': shapes}]}
+
+
+def line(d, w=5, ink='c', opacity=1):
+    return {'d': d, 's': ink, 'w': w, 'o': opacity}
+
+
+def shut(happy=False, dreamy=False):
+    y = EYE_L[1]
+    arc = [(219, y + 5), (240, y - 12), (261, y + 5)] if happy else [
+        (220, y - 3), (240, y + (4 if dreamy else 7)), (260, y - 3)]
+    return [line(both(smooth_open(arc, 1.45)), 7, LASH),
+            line(both(smooth_open([(211, y - 4), (216, y), arc[0]])), 4, LASH)]
+
 
 def closed_eyes_item():
-    S = []
-    for flip in (False, True):
-        cx = EYE_L[0] if not flip else 600 - EYE_L[0]
-        def X(x): return cx + (x - cx) * (-1 if flip else 1)
-        S.append({'d': smooth_open([(X(cx - 32), EYE_L[1] + 14), (cx, EYE_L[1] + 30), (X(cx + 30), EYE_L[1] + 16)]), 's': LASH, 'w': 6})
-        S.append({'d': smooth_open([(X(cx - 32), EYE_L[1] + 14), (X(cx - 44), EYE_L[1] + 4)]), 's': LASH, 'w': 5})
-    return {'id': 'eyes_closed', 'cat': 'special', 'color': None, 'layers': [{'z': 40, 'shapes': S}]}
+    return feature('eyes_closed', 'special', 40, shut())
 
-def mouth_item(id_, shapes):
-    return {'id': id_, 'cat': 'mouth', 'color': None, 'layers': [{'z': 41, 'shapes': shapes}]}
 
-ML = '#7D4E52'; MIN = '#C2655E'; TONGUE = '#E2857E'
+def happy_eyes():
+    return feature('eyes_happy', 'special', 40, shut(True))
+
+
+def eyes_item(id_, style):
+    if id_ in ('e_sleepy', 'e_dreamy'):
+        return feature(id_, 'eyes', 40, shut(id_ == 'e_dreamy', True), 'eye')
+    rx, ry, flicks = style or (23, 28, 2)
+    shapes = []
+    for side in (-1, 1):
+        x, y = 300 + side * (300 - EYE_L[0]), EYE_L[1]
+        shapes.append({'d': ellipse(x, y, rx, ry), 'f': 'c'})
+        # Every lash grows out of the oval. Both reflections face the light.
+        for k in range(flicks):
+            a = x + side * (rx - 6)
+            b = y - ry * .53 + 7 * k
+            shapes.append(line(smooth_open([(a, b), (a + side * 9, b + 1),
+                                           (a + side * (17 - k * 2), b - 5)]),
+                               5.2 - .9 * k))
+        if id_ in ('e_heart', 'e_star'):
+            emblem = heart(x + 5, y + 8, 8) if id_ == 'e_heart' else star(x + 5, y + 8, 9)
+            shapes.append({'d': emblem, 'f': ROSE if id_ == 'e_heart' else '#F4CF65'})
+        shapes.append({'d': circle(x - rx * .30, y - ry * .35, rx * .29), 'f': PAPER})
+    return feature(id_, 'eyes', 40, shapes, 'eye')
+
 
 def mouths():
-    mx, my = MOUTH
-    out = []
-    out.append(mouth_item('m_smile', [{'d': smooth_open([(mx - 13, my - 2), (mx, my + 7), (mx + 13, my - 2)]), 's': ML, 'w': 4.5}]))
-    out.append(mouth_item('m_open', [
-        {'d': smooth_closed([(mx - 16, my - 4), (mx, my - 2), (mx + 16, my - 4), (mx + 9, my + 12), (mx, my + 15), (mx - 9, my + 12)]), 'f': MIN, 's': ML, 'w': 3.5},
-        {'d': ellipse(mx, my + 10, 8, 4.5), 'f': TONGUE}]))
-    out.append(mouth_item('m_cat', [{'d': smooth_open([(mx - 15, my - 3), (mx - 8, my + 5), (mx, my - 1)]) + ' ' + smooth_open([(mx, my - 1), (mx + 8, my + 5), (mx + 15, my - 3)]), 's': ML, 'w': 4}]))
-    out.append(mouth_item('m_o', [{'d': ellipse(mx, my + 3, 7, 8), 'f': MIN, 's': ML, 'w': 3.5}]))
-    out.append(mouth_item('m_grin', [
-        {'d': smooth_closed([(mx - 20, my - 5), (mx, my - 3), (mx + 20, my - 5), (mx + 10, my + 12), (mx, my + 14), (mx - 10, my + 12)]), 'f': MIN, 's': ML, 'w': 3.5},
-        {'d': smooth_closed([(mx - 14, my - 3), (mx + 14, my - 3), (mx + 10, my + 2), (mx - 10, my + 2)]), 'f': '#FFFFFF'},
-        {'d': ellipse(mx, my + 10, 9, 4), 'f': TONGUE}]))
-    out.append(mouth_item('m_tongue', [
-        {'d': smooth_open([(mx - 14, my - 2), (mx, my + 5), (mx + 14, my - 2)]), 's': ML, 'w': 4.5},
-        {'d': smooth_closed([(mx + 1, my + 3), (mx + 12, my + 1), (mx + 13, my + 12), (mx + 7, my + 16)]), 'f': TONGUE, 's': ML, 'w': 3}]))
-    out.append(mouth_item('m_fang', [
-        {'d': smooth_open([(mx - 15, my - 2), (mx, my + 6), (mx + 15, my - 2)]), 's': ML, 'w': 4.5},
-        {'d': poly([(mx + 4, my + 3), (mx + 11, my + 1), (mx + 8, my + 10)]), 'f': '#FFFFFF', 's': ML, 'w': 2.5}]))
-    out.append(mouth_item('m_pout', [{'d': smooth_open([(mx - 9, my + 4), (mx, my), (mx + 9, my + 4)]), 's': ML, 'w': 4.5}]))
-    out.append(mouth_item('m_wavy', [{'d': smooth_open([(mx - 16, my + 2), (mx - 8, my - 3), (mx, my + 3), (mx + 8, my - 3), (mx + 16, my + 2)]), 's': ML, 'w': 4}]))
-    out.append(mouth_item('m_kiss', [{'d': heart(mx, my + 2, 9), 'f': '#F0607E', 's': ML, 'w': 3}]))
-    out.append(mouth_item('m_big', [
-        {'d': smooth_closed([(mx - 22, my - 6), (mx, my - 4), (mx + 22, my - 6), (mx + 14, my + 16), (mx, my + 20), (mx - 14, my + 16)]), 'f': MIN, 's': ML, 'w': 3.5},
-        {'d': ellipse(mx, my + 14, 12, 6), 'f': TONGUE}]))
-    out.append(mouth_item('m_tiny', [{'d': smooth_open([(mx - 6, my + 1), (mx, my + 4), (mx + 6, my + 1)]), 's': ML, 'w': 4}]))
-    return out
+    x, y = MOUTH
+    def smile(w, h):
+        return line(smooth_open([(x-w, y-5), (x, y+h), (x+w, y-5)], 1.4), 5.6)
+    def open_smile(w, h, teeth=False):
+        d = (f'M{300-w} {y-10} C{300-w} {y-8} {300+w} {y-8} {300+w} {y-10} '
+             f'C{300+w} {y+h} {300-w} {y+h} {300-w} {y-10} Z')
+        tongue = smooth_closed([(300-.55*w, y+.41*h), (300, y+.18*h),
+                                (300+.55*w, y+.41*h), (300, y+.62*h)], 1.3)
+        parts = [{'d': d, 'f': 'c'}, {'d': tongue, 'f': 'a'}]
+        if teeth:
+            parts.append({'d': 'M277 359 C279 369 321 369 323 359 C312 360 288 360 277 359 Z',
+                          'f': PAPER})
+        return parts
+    shapes = {
+        'm_smile': open_smile(23, 19),
+        'm_open': [smile(20, 7)],
+        'm_cat': [line(both('M281 365 C285 374 296 373 300 367'), 5)],
+        'm_o': [{'d': ellipse(x, y, 11, 14), 'f': 'c'},
+                {'d': ellipse(x, y + 8, 6, 3.5), 'f': 'a'}],
+        'm_grin': open_smile(31, 35, True),
+        'm_tongue': [smile(19, 4), {'d': 'M298 371 C297 389 317 387 314 367 Z', 'f': 'a'}],
+        'm_fang': [smile(20, 6), {'d': 'M304 374 L313 370 L311 381 Z',
+                                   'f': PAPER, 's': 'c', 'w': 2}],
+        'm_pout': [line('M287 372 C295 363 305 363 313 372', 5.5),
+                   line('M296 378 L304 378', 3, 'a')],
+        'm_wavy': [line(smooth_open([(281, 369), (290, 365), (300, 370),
+                                     (310, 365), (319, 369)]), 4.5)],
+        'm_kiss': [{'d': heart(x, y, 11), 'f': 'a', 's': 'c', 'w': 2}],
+        'm_big': open_smile(34, 39),
+        'm_tiny': [line('M289 366 C296 371 304 371 311 366', 4.5)]}
+    return [feature(k, 'mouth', 41, v) for k, v in shapes.items()]
+
 
 def blushes():
-    out = []
-    L, R = (204, 374), (396, 374)
-    def item(id_, S): return {'id': id_, 'cat': 'cheeks', 'color': None, 'layers': [{'z': 39, 'shapes': S}]}
-    out.append(item('b_none', []))
-    out.append(item('b_soft', [{'d': ellipse(*L, 26, 14) + ' ' + ellipse(*R, 26, 14), 'f': '#F3B397', 'o': 0.52}]))
-    out.append(item('b_lines', [{'d': ellipse(*L, 26, 14) + ' ' + ellipse(*R, 26, 14), 'f': '#F3B397', 'o': 0.42}] +
-                    [{'d': smooth_open([(x - 4 + i * 9, 368), (x - 9 + i * 9, 380)]), 's': '#E2857E', 'w': 3} for x in (L[0], R[0]) for i in (-1, 0, 1)]))
-    out.append(item('b_freckles', [{'d': ' '.join(circle(x + dx, 368 + dy, 2.6) for x in (L[0] + 6, R[0] - 6) for dx, dy in ((-10, 0), (0, -6), (10, 0), (-4, 8), (6, 7))), 'f': '#B47350', 'o': 0.78}]))
-    out.append(item('b_hearts', [{'d': heart(L[0], L[1], 11) + ' ' + heart(R[0], R[1], 11), 'f': '#E2857E', 'o': 0.78}]))
-    out.append(item('b_stars', [{'d': star(L[0] - 4, L[1], 12, 0.5) + ' ' + star(R[0] + 4, R[1], 12, 0.5), 'f': '#F4CF65', 's': '#D9AE3B', 'w': 2}]))
-    out.append(item('b_rosy', [{'d': ellipse(*L, 30, 17) + ' ' + ellipse(*R, 30, 17), 'f': '#E2857E', 'o': 0.46}]))
-    return out
+    def flush(rx, ry, opacity):
+        return {'d': both(ellipse(204, 349, rx, ry)), 'f': 'c', 'o': opacity}
+    freckles = ' '.join(circle(x, y, 2.7) for x, y in
+                        [(195, 347), (204, 342), (213, 346), (201, 354), (211, 355)])
+    shapes = {
+        'b_none': [],
+        'b_soft': [flush(24.5, 14, .45)],
+        'b_lines': [flush(22, 12, .31), line(both('M198 345 L195 351 M207 345 L204 351'), 3, 'a', .53)],
+        'b_freckles': [flush(24, 13, .26), {'d': both(freckles), 'f': 'a', 'o': .83}],
+        'b_hearts': [flush(24, 13, .29), {'d': both(heart(204, 348, 11)), 'f': ROSE}],
+        'b_stars': [flush(24, 13, .29), {'d': both(star(204, 348, 11)), 'f': '#F4CF65'}],
+        'b_rosy': [flush(26, 16, .70)]}
+    return [feature(k, 'cheeks', 39, v) for k, v in shapes.items()]
+
 
 def brows():
-    out = []
-    def item(id_, d, w=5):
-        return {'id': id_, 'cat': 'brows', 'color': 'hair', 'layers': [{'z': 56, 'shapes': [{'d': d, 's': 'c.o', 'w': w, 'o': 0.85}]}]}
-    out.append(item('br_soft', both(smooth_open([(212, 272), (234, 266), (256, 270)]))))
-    out.append(item('br_happy', both(smooth_open([(212, 268), (234, 257), (256, 262)]))))
-    out.append(item('br_worried', both(smooth_open([(214, 260), (236, 262), (258, 270)]))))
-    out.append(item('br_angry', both(smooth_open([(214, 260), (236, 266), (256, 274)]))))
-    out.append(item('br_short', both(smooth_open([(226, 264), (242, 262)])), 7))
-    out.append({'id': 'br_none', 'cat': 'brows', 'color': 'hair', 'layers': []})
-    return out
+    arcs = {'br_soft': 'M226 269 C236 263 248 264 256 271',
+            'br_happy': 'M226 264 C235 256 248 256 256 265',
+            'br_worried': 'M226 274 C237 275 249 272 255 264',
+            'br_angry': 'M226 265 C238 265 247 269 255 276',
+            'br_short': 'M230 269 C236 266 243 266 248 269',
+            'br_none': None}
+    return [feature(k, 'brows', 56, [line(both(d), 5.2, 'c', .73)] if d else [], 'hair')
+            for k, d in arcs.items()]

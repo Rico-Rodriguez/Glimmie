@@ -46,7 +46,9 @@ final class DressUpFitTests: XCTestCase {
             }
             if id == "h_bunny" {
                 XCTAssertEqual(box.midX, 512, accuracy: 2)
-                XCTAssertLessThan(box.width, 265)
+                // A low, broad band hugging the crown, not tall ears perched on a ball.
+                XCTAssertEqual(box.width, 305 * 1.18, accuracy: 2)
+                XCTAssertLessThan(box.height, box.width * 0.75)
             }
         }
         for (faceID, face) in art.manifest.items where face.category == "face" {

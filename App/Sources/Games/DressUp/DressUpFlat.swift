@@ -219,7 +219,8 @@ enum DressUpFlat {
             picks["mouth"] = "m_open"
             picks["special"] = "eyes_happy"
         }
-        if picks["special"] != nil && picks["makeup"] == "mk_liner" {
+        if (picks["special"] != nil || ["e_sleepy", "e_dreamy"].contains(picks["eyes"] ?? "")),
+           ["mk_shadow", "mk_liner"].contains(picks["makeup"] ?? "") {
             picks["makeup"] = nil  // the closed-eye stroke replaces the open lash
         }
         // A stale save can carry separates as well as a dress. Resolve that
@@ -286,21 +287,23 @@ enum DressUpFlat {
             return dressArt.skin[safe: look.skin] ?? traced
         case "skinShade":
             return (dressArt.skin[safe: look.skin]).map(Shades.shade) ?? traced
-        case "hair", "hairShade", "hairLight":
+        case "hair", "hairShade", "hairLight", "hairDeep":
             let base = look.mixed["hair"].map(RGB.init(hex:))
                 ?? dressArt.hair[safe: look.hair]
             guard let base else { return traced }
             switch role {
-            case "hairShade": return Shades.shade(base)
+            case "hairShade": return base.mix(Shades.ink, 0.26)
+            case "hairDeep": return base.mix(Shades.ink, 0.47)
             case "hairLight": return Shades.light(base)
             default: return base
             }
-        case "eye":
-            // Keep the navy-oval read: mostly story navy, tinted by eye color.
-            let eye = look.mixed["eye"].map(RGB.init(hex:))
-                ?? dressArt.eye[safe: look.eye]
-            guard let eye else { return traced }
-            return Shades.ink.mix(eye, 0.18)
+        case "eye", "brow", "complexion", "complexionAccent", "cheek", "cheekAccent",
+             "mouth", "mouthAccent", "nose":
+            let hair = role == "brow"
+            let base = look.mixed[hair ? "hair" : "eye"].map(RGB.init(hex:))
+                ?? (hair ? dressArt.hair[safe: look.hair] : dressArt.eye[safe: look.eye]) ?? Shades.ink
+            guard let colors = DressUpFace.inks(category, tone: look.skin, base: base) else { return traced }
+            return role.hasSuffix("Accent") ? colors.accent : colors.main
         case "main", "shade", "light":
             guard look.colors[category] != nil || look.mixed[category] != nil else {
                 return traced
@@ -321,8 +324,7 @@ enum DressUpFlat {
     static func strokeRGB(for part: FlatPart, category: String, look: Look,
                           dressArt: DressUpArt = .shared) -> RGB? {
         guard part.stroke != nil else { return nil }
-        // Brows follow hair color; other strokes keep their traced color.
-        if part.tintRole == "hair" || part.tintRole == "hairShade" {
+        if part.tintRole != nil {
             return rgb(for: part, category: category, look: look, dressArt: dressArt)
         }
         return part.stroke.map(RGB.init(hex:))
@@ -346,14 +348,9 @@ enum DressUpFlat {
                           tx: 512 - 300 * 1.3, ty: 492 - 410 * 1.16)
     }
 
-    /// Face-local old coordinates -> flat face (makeup strokes were painted
-    /// on the old face: eyes (238/362,326), lips (300,388)).
-    static var faceTransform: CGAffineTransform {
-        // x: 300 -> 512, eye spacing 124 -> 160; y: 326 -> 395, lips 388 -> 440
-        CGAffineTransform(a: 160.0 / 124.0, b: 0, c: 0, d: 45.0 / 62.0,
-                          tx: 512 - 300 * 160.0 / 124.0,
-                          ty: 395 - 326 * 45.0 / 62.0)
-    }
+    /// The exact same projection used by dressup_flat.py install_head.
+    static let faceTransform = CGAffineTransform(a: 1.25, b: 0, c: 0, d: 1.25,
+                                                  tx: 512 - 300 * 1.25, ty: 538 - 422 * 1.25)
 
     static let flatHands = [CGPoint(x: 358, y: 692), CGPoint(x: 666, y: 692)]
 }
@@ -423,7 +420,7 @@ enum DressUpFlatPainter {
                              motion: DollMotion?, in ctx: GraphicsContext) {
         if let legacy = layer.legacy {
             var g = ctx
-            g.concatenate(DressUpFlat.legacyTransform)
+            g.concatenate(DressUpFace.isHead(layer.category) ? DressUpFlat.faceTransform : DressUpFlat.legacyTransform)
             let paints = look.paints(for: legacy)
             for l in legacy.layers.sorted(by: { $0.z < $1.z }) {
                 ArtPainter.draw(l.shapes, paints, in: g)
@@ -431,15 +428,14 @@ enum DressUpFlatPainter {
             return
         }
         guard let part = layer.part, let path = layer.path else { return }
-        if DressUpFace.paint(layer.itemID, part: part, path: path, look: look, in: ctx) { return }
         var g = ctx
         g.opacity *= part.paintOpacity
         if let art = DressUpFlatArt.shared, let item = art.manifest.items[layer.itemID] {
             g.concatenate(DressUpFit.transform(id: layer.itemID, item: item, part: part,
                                               look: look, art: art))
         }
-        if layer.category == "hairBack" || layer.category == "hairFront" {
-            DressUpFlatHair.register(layer, in: &g)
+        if layer.z == DressUpFlatHair.crownZ {
+            g.clip(to: Path(CGRect(x: 0, y: 0, width: 1024, height: 228)))
         } else if let clip = part.clipRect {
             g.clip(to: Path(clip))
         }
@@ -450,7 +446,7 @@ enum DressUpFlatPainter {
             g.scaleBy(x: 1 + 0.06 * flap, y: 1 - 0.015 * flap)
             g.translateBy(x: -512, y: -470 - 3 * flap)
         }
-        let fill = DressUpFlat.rgb(for: part, category: layer.category, look: look)
+        let fill = part.fill == nil ? nil : DressUpFlat.rgb(for: part, category: layer.category, look: look)
         if let motion, let sway = sway(for: layer, motion: motion) {
             drawSwaying(path, fill: fill, sway: sway, in: g)
         } else if let fill {
@@ -579,17 +575,17 @@ enum DressUpFlatPainter {
     }
 
     /// Zoom in on a feature instead of shrinking every unrelated pick
-    /// into each little cell. Coordinates match DressUpFace.paint.
+    /// into each little cell. Coordinates match the projected B anchors.
     static func detailBox(_ id: String, category: String) -> CGRect? {
         let y: CGFloat, side: CGFloat
         switch category {
-        case "eyes": (y, side) = (395, 300)
-        case "brows": (y, side) = (344, 300)
-        case "mouth": (y, side) = (446, 144)
-        case "nose": (y, side) = (414, 66)
-        case "cheeks": (y, side) = (441, 346)
+        case "eyes": (y, side) = (408, 300)
+        case "brows": (y, side) = (345, 300)
+        case "mouth": (y, side) = (471, 124)
+        case "nose": (y, side) = (431, 66)
+        case "cheeks": (y, side) = (447, 346)
         case "makeup":
-            (y, side) = id == "mk_liner" || id == "mk_shadow" ? (388, 310) : (445, 366)
+            (y, side) = id == "mk_liner" || id == "mk_shadow" ? (388, 310) : (447, 366)
         default: return nil
         }
         return CGRect(x: 512 - side / 2, y: y - side / 2, width: side, height: side)
@@ -626,14 +622,13 @@ enum DressUpFlatPainter {
         func drawPart(_ itemID: String, index: Int) {
             guard let it = art.manifest.items[itemID], let part = it.parts[safe: index] else { return }
             guard let path = art.paths(item: itemID)[safe: index] else { return }
-            if DressUpFace.paint(itemID, part: part, path: path, look: look, in: ctx) { return }
             var g = ctx
             g.opacity *= part.paintOpacity
             guard DressUpFit.visible(itemID, part) else { return }
             if it.category == "earrings", part.bboxRect.midX > 512 { return }
             g.concatenate(DressUpFit.transform(id: itemID, item: it, part: part, look: look, art: art))
             if let clip = part.clipRect { g.clip(to: Path(clip)) }
-            if let fill = DressUpFlat.rgb(for: part, category: it.category, look: look) {
+            if part.fill != nil, let fill = DressUpFlat.rgb(for: part, category: it.category, look: look) {
                 g.fill(path, with: .color(fill.color))
             }
             if let stroke = DressUpFlat.strokeRGB(for: part, category: it.category, look: look) {
@@ -653,7 +648,12 @@ enum DressUpFlatPainter {
         if underEyes || item.category == "face" {
             drawItem(look.picks["eyes"] ?? "e_sparkle")
         }
-        if item.category == "face" { drawItem(look.picks["mouth"] ?? "m_smile") }
+        if item.category == "face" {
+            drawItem(look.picks["brows"] ?? "br_soft")
+            drawItem(look.picks["nose"] ?? "n_dot")
+            drawItem(look.picks["mouth"] ?? "m_smile")
+            drawItem(look.picks["cheeks"] ?? "b_soft")
+        }
         return true
     }
 

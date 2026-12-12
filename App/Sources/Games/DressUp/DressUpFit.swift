@@ -28,7 +28,11 @@ enum DressUpFit {
         case "underSleeve", "underCollar":
             return upper ? [] : [(part, path)]
         case "under":
-            var result: [(FlatPart, Path)] = []
+            // A small, round neck behind every collar connects the raised chin
+            // to both the starter tunic and the dressed shoulder silhouette.
+            let neck = Path(roundedRect: CGRect(x: 480, y: 490, width: 64, height: 68),
+                            cornerRadius: 28)
+            var result: [(FlatPart, Path)] = [(piece("neckBridge", skin: true, z: 19), neck)]
             if upper && picks["dress"] != "d_bunnypj" {
                 var arms = Path()
                 arms.move(to: CGPoint(x: 374, y: 651))
@@ -129,29 +133,29 @@ enum DressUpFit {
             let face = art.manifest.items[look.picks["face"] ?? "face_round"]
             let ear = face?.parts[safe: left ? 0 : 1]?.bboxRect
             let x = ear?.midX ?? (left ? 307 : 717)
-            let y = (ear?.midY ?? 405) + 12
+            let y = (ear?.midY ?? 425) + 9
             return CGAffineTransform(a: 0.66, b: 0, c: 0, d: 0.66,
                                      tx: x - 0.66 * (left ? 318 : 706), ty: y - 0.66 * b.minY)
-        case "glasses": return fit(304, 339, 112)
+        case "glasses": return fit(294, 352, 112)
         case "neck":
             return id == "n_scarf" ? fit(200, 540, 104) : fit(140, 538, 94)
         case "hat":
             switch id {
-            case "h_bunny": return fit(216, 25, 235)
-            case "h_earmuffs": return fit(501, 131, 334)
-            case "h_cat", "h_bear", "h_fox": return fit(326, 92, 195)
-            case "h_sunhat": return fit(480, 54, 211)
-            case "h_beret": return fit(395, 82, 165)
-            case "h_cap", "h_beanie": return fit(415, 48, 242)
-            case "h_partyhat": return fit(164, 24, 177)
-            case "h_pointy", "h_witch": return fit(319, 22, 209)
-            case "h_unicorn": return fit(290, 24, 244)
-            case "h_tiara": return fit(289, 104, 123)
-            case "h_crown", "h_starcrown": return fit(205, 84, 130)
-            case "h_halo": return fit(181, 40, 92)
-            case "h_bigbow": return fit(149, 152, 105, x: 651)
-            case "h_sunflower", "h_flowers": return fit(124, 163, 124, x: 676)
-            case "h_twobows": return fit(394, 171, 113)
+            case "h_bunny": return fit(305, 77, 178)
+            case "h_earmuffs": return fit(446, 175, 313)
+            case "h_cat", "h_bear", "h_fox": return fit(326, 111, 159)
+            case "h_sunhat": return fit(480, 103, 185)
+            case "h_beret": return fit(395, 117, 155)
+            case "h_cap", "h_beanie": return fit(436, 95, 201)
+            case "h_partyhat": return fit(164, 52, 171)
+            case "h_pointy", "h_witch": return fit(336, 45, 204)
+            case "h_unicorn": return fit(290, 66, 211)
+            case "h_tiara": return fit(289, 135, 123)
+            case "h_crown", "h_starcrown": return fit(205, 105, 130)
+            case "h_halo": return fit(181, 67, 82)
+            case "h_bigbow": return fit(149, 183, 105, x: 633)
+            case "h_sunflower", "h_flowers": return fit(124, 187, 124, x: 661)
+            case "h_twobows": return fit(368, 190, 104)
             case "h_clips": return fit(197, 156, 120)
             default: return fit(311, 294 - min(224, b.height), min(224, b.height))
             }

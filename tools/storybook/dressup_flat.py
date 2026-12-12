@@ -954,7 +954,7 @@ def compose_look(manifest, picks, expression="normal"):
         if not item:
             continue
         for p in item["parts"]:
-            layers.append((item["z"], item_id, p))
+            layers.append((p.get("z", item["z"]), item_id, p))
     out = []
     for z, item_id, p in sorted(layers, key=lambda t: t[0]):
         if torso_worn and p.get("role") in ("underSleeve", "underCollar"):
@@ -1119,6 +1119,64 @@ def sheet(manifest, out_dir, bg_dir=None):
 # ---------------------------------------------------------------- main
 
 
+# Project the approved DressUp head once at build time. No per-style cell
+# registration or corrective lash geometry in the game. The raw art is also
+# consumed by Salon, Spa, BeautyStudio and the vector fallback.
+HEAD_CATEGORIES = {"hairBack", "hairFront", "face", "eyes", "special",
+                   "nose", "mouth", "brows", "cheeks", "makeup"}
+
+
+def install_head(manifest, dressup):
+    for key, item in dressup["items"].items():
+        cat = item["cat"]
+        if cat not in HEAD_CATEGORIES:
+            continue
+        if cat in ("hairBack", "hairFront"):
+            roles = {"c": ("hair", "#8F5A3E"), "c.s": ("hairShade", "#764F40"),
+                     "c.d": ("hairDeep", "#614E4A"), "c.l": ("hairLight", "#B77B5B"),
+                     "c.o": ("hairDeep", "#614E4A")}
+        else:
+            name, hue, accent = {
+                "face": ("complexion", "#D98D65", "#C2655E"),
+                "eyes": ("eye", "#2E4057", None),
+                "special": ("eye", "#2E4057", None),
+                "brows": ("brow", "#764F40", None),
+                "nose": ("nose", "#C2655E", None),
+                "mouth": ("mouth", "#893C36", "#E2857E"),
+                "cheeks": ("cheek", "#EF735E", "#A45D42"),
+                "makeup": ("main", dressup["palettes"]["cloth"][item.get("default", 0)], None)
+            }[cat]
+            roles = {"skin": ("skin", "#E9AE86"), "c": (name, hue), "a": (name+"Accent", accent)}
+        parts = []
+        for layer in item["layers"]:
+            for shape in layer["shapes"]:
+                tint = None
+
+                def ink(slot):
+                    nonlocal tint
+                    raw = shape.get(slot)
+                    if raw is None or raw.startswith("#"):
+                        return raw
+                    tint, default = roles[raw]
+                    assert default, (key, raw)
+                    return default
+
+                p = make_parts([{"subs": parse_path(shape["d"]), "fill": ink("f"),
+                                 "stroke": ink("s"), "strokeWidth": shape.get("w"),
+                                 "opacity": shape.get("o", 1)}], 1.25, 512-300*1.25, 538-422*1.25)[0]
+                if tint:
+                    p["tintRole"] = tint
+                if cat == "hairBack" and layer["z"] >= 40:
+                    p.update(role="hairSplitFront", z=49)
+                parts.append(p)
+        bbox = union_bbox(parts) if parts else [332, 195, 360, 343]
+        z = SPECIAL_Z[key] if cat == "special" else CATEGORY_Z[cat]
+        if key in ("mk_shadow", "mk_liner"):
+            z = 39
+        manifest["items"][key] = {"category": cat, "z": z, "bbox": bbox,
+                                  "thumb": thumb_box(bbox), "parts": strip_areas(parts)}
+
+
 def cmd_build(args):
     dressup = json.load(open(args.dressup_json))
     cat_of = {i: v["cat"] for i, v in dressup["items"].items()}
@@ -1182,6 +1240,7 @@ def cmd_build(args):
         "pets": pets,
         "backgrounds": backgrounds,
     }
+    install_head(manifest, dressup)
     errors = validate(manifest, dressup)
     if errors:
         print("VALIDATION ERRORS:")
@@ -1204,6 +1263,9 @@ def main():
     for name in ("wave1", "wave2", "pets", "backdrops", "dressup-json",
                  "girl-json", "out-manifest", "out-bg-dir"):
         b.add_argument("--" + name, required=True)
+    h = sub.add_parser("head", help="Refresh only head vectors from the generated wardrobe")
+    h.add_argument("manifest")
+    h.add_argument("--dressup-json", required=True)
     v = sub.add_parser("validate")
     v.add_argument("manifest")
     v.add_argument("--dressup-json")
@@ -1215,6 +1277,16 @@ def main():
     if args.cmd == "build":
         return cmd_build(args)
     manifest = json.load(open(args.manifest))
+    if args.cmd == "head":
+        dressup = json.load(open(args.dressup_json))
+        install_head(manifest, dressup)
+        errors = validate(manifest, dressup)
+        if errors:
+            raise ValueError(errors)
+        with open(args.manifest, "w") as output:
+            json.dump(manifest, output, separators=(",", ":"))
+        print("Projected", sum(i["category"] in HEAD_CATEGORIES for i in manifest["items"].values()), "head items")
+        return 0
     if args.cmd == "validate":
         dressup = json.load(open(args.dressup_json)) if args.dressup_json else None
         errors = validate(manifest, dressup)
