@@ -127,8 +127,14 @@ struct VetSeat: View {
         let sick = !visit.healed && !visit.spots.isEmpty
         Button(action: tap) {
             ZStack(alignment: .bottom) {
+                Ellipse().fill(Theme.cocoa.opacity(0.16))
+                    .frame(width: 217, height: 25)
+                    .offset(y: -9)
                 VetPropPicture(prop: "seat", units: 320)
                     .frame(width: 280, height: 280)
+                Ellipse().fill(Theme.cocoa.opacity(0.18))
+                    .frame(width: 158, height: 20)
+                    .offset(y: -116)
                 VetPatientPicture(
                     animal: animal,
                     face: sick ? (visit.has(.cold) || visit.has(.tummy) ? .poorly : .sad) : .giggle,
@@ -152,8 +158,7 @@ struct VetSeat: View {
                 if clinic.healedCount(animal) > 0 {
                     HStack(spacing: 3) {
                         ForEach(0..<min(5, clinic.healedCount(animal)), id: \.self) { _ in
-                            Image(systemName: "heart.fill")
-                                .font(.system(size: 18, weight: .bold))
+                            ChromeIcon(name: "heart.fill", size: 18)
                                 .foregroundStyle(Theme.pink)
                         }
                     }
@@ -195,7 +200,7 @@ private struct VetThought: View {
                 Capsule()
                     .fill(Theme.cream)
                     .overlay(Capsule().stroke(Theme.blush, lineWidth: 3))
-                    .shadow(color: Theme.ink.opacity(0.14), radius: 5, y: 3)
+                    .paperLedge(Theme.ledge, depth: 3)
                 Circle()
                     .fill(Theme.cream)
                     .overlay(Circle().stroke(Theme.blush, lineWidth: 2.5))
@@ -228,7 +233,7 @@ private struct VetHappyBadge: View {
             Capsule()
                 .fill(Theme.cream)
                 .overlay(Capsule().stroke(Theme.mint, lineWidth: 3))
-                .shadow(color: Theme.ink.opacity(0.14), radius: 4, y: 2)
+                .paperLedge(Theme.ledge, depth: 3)
         )
     }
 }
