@@ -17,12 +17,12 @@ concurrency:
 
 jobs:
   tests:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_tests
+    if: github.ref == 'refs/heads/astra/refinement-pass' && github.event_name == 'workflow_dispatch' && inputs.run_tests
     name: Unit tests
     strategy:
       fail-fast: false
       matrix:
-        snapshot: [before, after]
+        snapshot: [after]
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -48,7 +48,7 @@ jobs:
         run: |
           set -o pipefail
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) for x in d[k] if 'iPad' in x['name']))")
-          xcodebuild test -only-testing:GlimmieTests/RefinementProofTests -project Glimmie.xcodeproj -scheme Glimmie -configuration Debug \
+          xcodebuild test -project Glimmie.xcodeproj -scheme Glimmie -configuration Debug \
             -destination "id=$UDID" -derivedDataPath testbuild CODE_SIGNING_ALLOWED=NO \
             | tee test.log | grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)"
       - uses: actions/upload-artifact@v5

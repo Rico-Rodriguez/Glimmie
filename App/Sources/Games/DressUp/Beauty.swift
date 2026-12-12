@@ -506,7 +506,7 @@ enum CloseHand {
         p.addCurve(to: CGPoint(x: 413, y: 753), control1: CGPoint(x: 508, y: 608), control2: CGPoint(x: 376, y: 567))
         p.closeSubpath()
         return p
-    }
+    }()
 
     /// Maps nail coordinates (u -1...1 across, v 0...1 cuticle to tip) into hand space.
     static func nailTransform(_ i: Int) -> CGAffineTransform {
