@@ -38,7 +38,7 @@ enum WingBrushColor: String, CaseIterable, Codable, Equatable, Hashable, Identif
         switch self {
         case .rosePearl: return 0xFF88C4
         case .peachGlow: return 0xFFA886
-        case .butterStar: return 0xFFE066
+        case .butterStar: return 0xF4CF65
         case .mintDew: return 0x7AE4C4
         case .skyOpal: return 0x7AC8FF
         case .lilacMist: return 0xC49CFF
@@ -99,7 +99,7 @@ enum WingStampKind: String, CaseIterable, Codable, Equatable, Hashable, Identifi
     var accentHex: UInt32 {
         switch self {
         case .dewdrop: return 0x86E0FF
-        case .star: return 0xFFE066
+        case .star: return 0xF4CF65
         case .heart: return 0xFF7CB6
         case .blossom: return 0xFFAAD2
         case .crescent: return 0xD4B8FF
@@ -212,7 +212,7 @@ enum WandTopper: String, CaseIterable, Codable, Equatable, Hashable, Identifiabl
         switch self {
         case .heartGem: return 0xFF6BA8
         case .starBurst: return 0xFFD447
-        case .crescentMoon: return 0xB89EFF
+        case .crescentMoon: return 0x8E9ED6
         case .blossomCrown: return 0xFF9AC8
         case .butterflyCrystal: return 0x7CE6D8
         }
@@ -260,11 +260,11 @@ enum WandRibbon: String, CaseIterable, Codable, Equatable, Hashable, Identifiabl
 
     var colors: [UInt32] {
         switch self {
-        case .roseSilk: return [0xFF8EC2, 0xFFD2E8]
-        case .rainbowStream: return [0xFF8EC2, 0xFFE07D, 0x8CE6CC, 0x9CCBFF]
-        case .starlightGold: return [0xFFE07D, 0xFFF6C4]
-        case .celadonJade: return [0x8AE0C4, 0xFF9AB8]
-        case .lavenderMist: return [0xC6A4FF, 0xFFD4EE]
+        case .roseSilk: return [0xD4829C, 0xF6DEE6]
+        case .rainbowStream: return [0xD4829C, 0xF4CF65, 0x8EC7BA, 0x74B3E0]
+        case .starlightGold: return [0xF4CF65, 0xFDF2CC]
+        case .celadonJade: return [0x8EC7BA, 0xD4829C]
+        case .lavenderMist: return [0x8E9ED6, 0xF6DEE6]
         }
     }
 }
@@ -886,13 +886,13 @@ enum FairyWingPainter {
         c.scaleBy(x: scale, y: scale)
         switch accessoryID {
         case "bow":
-            let outline = StorybookArt.outline(for: 0xFF6FA8)
+            let outline = StorybookArt.outline(for: 0xD4829C)
             for side in [-1.0, 1.0] as [CGFloat] {
                 let loop = Path(ellipseIn: CGRect(x: side < 0 ? -18 : 2, y: -9, width: 16, height: 16))
-                StorybookArt.fillAndStroke(c, loop, fill: StorybookArt.color(0xFF8EC2), stroke: outline, width: 2.4)
+                StorybookArt.fillAndStroke(c, loop, fill: StorybookArt.color(0xD4829C), stroke: outline, width: 2.4)
             }
             let knot = Path(ellipseIn: CGRect(x: -5.5, y: -5.5, width: 11, height: 11))
-            StorybookArt.fillAndStroke(c, knot, fill: StorybookArt.color(0xFFD2E8), stroke: outline, width: 2.2)
+            StorybookArt.fillAndStroke(c, knot, fill: StorybookArt.color(0xF6DEE6), stroke: outline, width: 2.2)
 
         case "crown":
             var crown = Path()

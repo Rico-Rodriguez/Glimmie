@@ -10,6 +10,276 @@ enum GameChromeLayout {
     static let dockY: CGFloat = 740
 }
 
+/// A flat, drawn chrome glyph in the storybook language: chunky rounded shapes, no gloss, no
+/// gradients. Keyed by SF Symbol name so call sites read the same as before; unknown names fall
+/// back to the SF Symbol itself, so game buttons with other symbols keep working. The glyph is
+/// filled with the current foreground style, like an SF Symbol, and sized to a `size` square.
+struct ChromeIcon: View {
+    let name: String
+    var size: CGFloat = 24
+
+    var body: some View {
+        glyph
+            .frame(width: size, height: size)
+    }
+
+    @ViewBuilder private var glyph: some View {
+        switch name {
+        case "house.fill": house
+        case "gift.fill": gift
+        case "xmark": xmark
+        case "checkmark": checkmark
+        case "checkmark.circle.fill": checkmarkCircle
+        case "chevron.left", "chevron.backward": chevron([(0.66, 0.16), (0.34, 0.50), (0.66, 0.84)])
+        case "chevron.right", "chevron.forward": chevron([(0.34, 0.16), (0.66, 0.50), (0.34, 0.84)])
+        case "chevron.up": chevron([(0.16, 0.66), (0.50, 0.34), (0.84, 0.66)])
+        case "chevron.down": chevron([(0.16, 0.34), (0.50, 0.66), (0.84, 0.34)])
+        case "play.fill": play
+        case "star.fill": shape { Self.starPath(in: $0) }
+        case "star": strokeShape(width: 0.11) { Self.starPath(in: $0) }
+        case "sparkle": Twinkle().fill(.foreground).padding(size * 0.05)
+        case "sparkles": sparkles
+        case "crown.fill": crown
+        case "speaker.wave.2.fill": speakerWave
+        case "speaker.slash.fill": speakerSlash
+        case "book.closed.fill": book
+        case "magnifyingglass": magnifyingGlass
+        case "tray.and.arrow.down.fill": tray
+        default:
+            Image(systemName: name)
+                .font(.system(size: size * 0.92, weight: .bold))
+        }
+    }
+
+    // MARK: Glyphs (drawn in a unit square, chunky enough to read at 16 pt)
+
+    private var house: some View {
+        cutoutShape { r in
+            var p = Self.poly(r, [(0.50, 0.06), (0.94, 0.44), (0.81, 0.44), (0.81, 0.90),
+                                  (0.19, 0.90), (0.19, 0.44), (0.06, 0.44)])
+            p.addPath(Path(roundedRect: Self.rect(r, 0.42, 0.60, 0.16, 0.30), cornerRadius: r.width * 0.07))
+            return p
+        }
+    }
+
+    private var gift: some View {
+        ZStack {
+            shape { r in
+                var p = Path()
+                // Bow: two flat leaf loops meeting at the knot.
+                p.move(to: Self.pt(r, 0.50, 0.28))
+                p.addQuadCurve(to: Self.pt(r, 0.16, 0.12), control: Self.pt(r, 0.30, 0.00))
+                p.addQuadCurve(to: Self.pt(r, 0.50, 0.28), control: Self.pt(r, 0.22, 0.32))
+                p.move(to: Self.pt(r, 0.50, 0.28))
+                p.addQuadCurve(to: Self.pt(r, 0.84, 0.12), control: Self.pt(r, 0.70, 0.00))
+                p.addQuadCurve(to: Self.pt(r, 0.50, 0.28), control: Self.pt(r, 0.78, 0.32))
+                p.closeSubpath()
+                return p
+            }
+            shape { r in Path(roundedRect: Self.rect(r, 0.16, 0.42, 0.68, 0.48), cornerRadius: r.width * 0.06) }
+            shape { r in Path(roundedRect: Self.rect(r, 0.09, 0.28, 0.82, 0.18), cornerRadius: r.width * 0.06) }
+            shadeShape { r in Self.rectPath(r, 0.44, 0.28, 0.12, 0.62) }
+            shadeShape { r in Path(ellipseIn: Self.rect(r, 0.43, 0.20, 0.14, 0.14)) }
+        }
+    }
+
+    private var xmark: some View {
+        strokeShape(width: 0.17) { r in
+            var p = Path()
+            p.move(to: Self.pt(r, 0.24, 0.24))
+            p.addLine(to: Self.pt(r, 0.76, 0.76))
+            p.move(to: Self.pt(r, 0.76, 0.24))
+            p.addLine(to: Self.pt(r, 0.24, 0.76))
+            return p
+        }
+    }
+
+    private var checkmark: some View {
+        strokeShape(width: 0.18) { r in
+            Self.poly(r, [(0.16, 0.56), (0.42, 0.78), (0.86, 0.24)], close: false)
+        }
+    }
+
+    private var checkmarkCircle: some View {
+        cutoutShape { r in
+            var p = Path(ellipseIn: Self.rect(r, 0.05, 0.05, 0.90, 0.90))
+            p.addPath(Self.poly(r, [(0.24, 0.48), (0.45, 0.68), (0.76, 0.32),
+                                    (0.83, 0.40), (0.45, 0.80), (0.17, 0.56)]))
+            return p
+        }
+    }
+
+    private func chevron(_ points: [(CGFloat, CGFloat)]) -> some View {
+        strokeShape(width: 0.19) { r in Self.poly(r, points, close: false) }
+    }
+
+    private var play: some View {
+        shape { r in
+            var p = Path()
+            p.move(to: Self.pt(r, 0.32, 0.20))
+            p.addLine(to: Self.pt(r, 0.32, 0.74))
+            p.addQuadCurve(to: Self.pt(r, 0.45, 0.84), control: Self.pt(r, 0.32, 0.87))
+            p.addLine(to: Self.pt(r, 0.77, 0.59))
+            p.addQuadCurve(to: Self.pt(r, 0.77, 0.41), control: Self.pt(r, 0.89, 0.50))
+            p.addLine(to: Self.pt(r, 0.45, 0.16))
+            p.addQuadCurve(to: Self.pt(r, 0.32, 0.20), control: Self.pt(r, 0.32, 0.13))
+            p.closeSubpath()
+            return p
+        }
+    }
+
+    private var sparkles: some View {
+        ZStack {
+            Twinkle().fill(.foreground)
+                .frame(width: size * 0.64, height: size * 0.64)
+                .offset(x: -size * 0.14, y: -size * 0.14)
+            Twinkle().fill(.foreground)
+                .frame(width: size * 0.36, height: size * 0.36)
+                .offset(x: size * 0.27, y: size * 0.25)
+            Circle().fill(.foreground)
+                .frame(width: size * 0.10, height: size * 0.10)
+                .offset(x: size * 0.31, y: -size * 0.29)
+        }
+    }
+
+    private var crown: some View {
+        ZStack {
+            shape { r in
+                Self.poly(r, [(0.11, 0.76), (0.06, 0.28), (0.32, 0.50), (0.50, 0.20),
+                              (0.68, 0.50), (0.94, 0.28), (0.89, 0.76)])
+            }
+            shape { r in Path(roundedRect: Self.rect(r, 0.14, 0.82, 0.72, 0.10), cornerRadius: r.width * 0.05) }
+        }
+    }
+
+    private var speakerWave: some View {
+        ZStack {
+            shape { r in
+                Self.poly(r, [(0.08, 0.40), (0.26, 0.40), (0.50, 0.18),
+                              (0.50, 0.82), (0.26, 0.60), (0.08, 0.60)])
+            }
+            strokeShape(width: 0.11) { r in
+                var p = Path()
+                for radius in [0.19, 0.33] as [CGFloat] {
+                    let center = Self.pt(r, 0.50, 0.50)
+                    let start = Angle.degrees(-48)
+                    p.move(to: CGPoint(x: center.x + r.width * radius * CGFloat(cos(start.radians)),
+                                       y: center.y + r.width * radius * CGFloat(sin(start.radians))))
+                    p.addArc(center: center, radius: r.width * radius,
+                             startAngle: start, endAngle: .degrees(48), clockwise: false)
+                }
+                return p
+            }
+        }
+    }
+
+    private var speakerSlash: some View {
+        ZStack {
+            shape { r in
+                Self.poly(r, [(0.08, 0.40), (0.26, 0.40), (0.50, 0.18),
+                              (0.50, 0.82), (0.26, 0.60), (0.08, 0.60)])
+            }
+            strokeShape(width: 0.14) { r in
+                Self.poly(r, [(0.60, 0.30), (0.90, 0.72)], close: false)
+            }
+        }
+    }
+
+    private var book: some View {
+        ZStack {
+            shape { r in Path(roundedRect: Self.rect(r, 0.24, 0.08, 0.58, 0.84), cornerRadius: r.width * 0.09) }
+            shadeShape { r in Path(roundedRect: Self.rect(r, 0.32, 0.14, 0.06, 0.72), cornerRadius: r.width * 0.03) }
+            shadeShape { r in Path(roundedRect: Self.rect(r, 0.47, 0.32, 0.24, 0.08), cornerRadius: r.width * 0.04) }
+            shadeShape { r in Path(roundedRect: Self.rect(r, 0.47, 0.52, 0.24, 0.08), cornerRadius: r.width * 0.04) }
+        }
+    }
+
+    private var magnifyingGlass: some View {
+        strokeShape(width: 0.15) { r in
+            var p = Path(ellipseIn: Self.rect(r, 0.12, 0.12, 0.58, 0.58))
+            p.move(to: Self.pt(r, 0.60, 0.60))
+            p.addLine(to: Self.pt(r, 0.87, 0.87))
+            return p
+        }
+    }
+
+    private var tray: some View {
+        ZStack {
+            shape { r in
+                Self.poly(r, [(0.43, 0.06), (0.57, 0.06), (0.57, 0.34), (0.72, 0.34),
+                              (0.50, 0.56), (0.28, 0.34), (0.43, 0.34)])
+            }
+            shape { r in Self.poly(r, [(0.06, 0.60), (0.94, 0.60), (0.85, 0.90), (0.15, 0.90)]) }
+            shadeShape { r in Path(roundedRect: Self.rect(r, 0.20, 0.68, 0.60, 0.08), cornerRadius: r.width * 0.04) }
+        }
+    }
+
+    // MARK: Drawing helpers
+
+    private func shape(_ make: @escaping (CGRect) -> Path) -> some View {
+        ChromeGlyphPath(make: make).fill(.foreground)
+    }
+
+    /// Like `shape`, but subpaths punch holes (even-odd), e.g. the house door.
+    private func cutoutShape(_ make: @escaping (CGRect) -> Path) -> some View {
+        ChromeGlyphPath(make: make).fill(.foreground, style: FillStyle(eoFill: true))
+    }
+
+    /// The darker second plane: a flat shade laid over the foreground colour.
+    private func shadeShape(_ make: @escaping (CGRect) -> Path) -> some View {
+        ChromeGlyphPath(make: make).fill(Color.black.opacity(0.16))
+    }
+
+    private func strokeShape(width: CGFloat, _ make: @escaping (CGRect) -> Path) -> some View {
+        ChromeGlyphPath(make: make)
+            .stroke(.foreground, style: StrokeStyle(lineWidth: size * width, lineCap: .round, lineJoin: .round))
+    }
+
+    private static func pt(_ r: CGRect, _ x: CGFloat, _ y: CGFloat) -> CGPoint {
+        CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * y)
+    }
+
+    private static func rect(_ r: CGRect, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
+        CGRect(x: r.minX + r.width * x, y: r.minY + r.height * y, width: r.width * w, height: r.height * h)
+    }
+
+    private static func rectPath(_ r: CGRect, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> Path {
+        Path(rect(r, x, y, w, h))
+    }
+
+    private static func poly(_ r: CGRect, _ points: [(CGFloat, CGFloat)], close: Bool = true) -> Path {
+        var p = Path()
+        guard let first = points.first else { return p }
+        p.move(to: pt(r, first.0, first.1))
+        for point in points.dropFirst() {
+            p.addLine(to: pt(r, point.0, point.1))
+        }
+        if close { p.closeSubpath() }
+        return p
+    }
+
+    private static func starPath(in r: CGRect) -> Path {
+        let center = pt(r, 0.50, 0.52)
+        let outer = min(r.width, r.height) * 0.47
+        let inner = outer * 0.44
+        var p = Path()
+        for i in 0..<10 {
+            let radius = i % 2 == 0 ? outer : inner
+            let angle = -Double.pi / 2 + Double(i) * Double.pi / 5
+            let point = CGPoint(x: center.x + radius * CGFloat(cos(angle)),
+                                y: center.y + radius * CGFloat(sin(angle)))
+            if i == 0 { p.move(to: point) } else { p.addLine(to: point) }
+        }
+        p.closeSubpath()
+        return p
+    }
+}
+
+private struct ChromeGlyphPath: Shape {
+    let make: (CGRect) -> Path
+    func path(in rect: CGRect) -> Path { make(rect) }
+}
+
 enum StorybookArt {
     private static func rgb(_ hex: UInt32) -> (Double, Double, Double) {
         (
@@ -70,7 +340,7 @@ enum StorybookArt {
     }
 
     static func highlight(_ g: GraphicsContext, in rect: CGRect, opacity: Double = 0.45) {
-        g.fill(Path(ellipseIn: rect), with: .color(.white.opacity(opacity)))
+        g.fill(Path(ellipseIn: rect), with: .color(Theme.cream.opacity(opacity)))
     }
 
     static func sparkle(
@@ -417,8 +687,7 @@ struct ReturnDropBadge: View {
         ZStack {
             Circle()
                 .fill(hovered ? Theme.pink : Theme.apricot)
-            Image(systemName: "tray.and.arrow.down.fill")
-                .font(.system(size: 30, weight: .bold))
+            ChromeIcon(name: "tray.and.arrow.down.fill", size: 34)
                 .foregroundStyle(Theme.cream)
         }
         .frame(width: 72, height: 72)
@@ -512,8 +781,7 @@ struct ProtectedResetButton: View {
         } label: {
             ZStack {
                 Circle().fill(armed ? confirmTint : Theme.cream)
-                Image(systemName: armed ? confirmSymbol : symbol)
-                    .font(.system(size: size * 0.4, weight: .bold))
+                ChromeIcon(name: armed ? confirmSymbol : symbol, size: size * 0.46)
                     .foregroundStyle(armed ? Theme.cream : activeTint)
             }
             .frame(width: size, height: size)

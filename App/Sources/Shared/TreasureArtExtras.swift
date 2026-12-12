@@ -13,7 +13,7 @@ extension TreasureArt {
         g.fill(
             oval(0, -64, 52, 48),
             with: .radialGradient(
-                Gradient(colors: [Color(hex: 0xFFE99A).opacity(0.75), Color(hex: 0xFFD4EC).opacity(0.32), .clear]),
+                Gradient(colors: [Color(hex: 0xFFE99A).opacity(0.75), Color(hex: 0xF6DEE6).opacity(0.32), .clear]),
                 center: CGPoint(x: 0, y: -64),
                 startRadius: 6,
                 endRadius: 52
@@ -53,8 +53,8 @@ extension TreasureArt {
         core.closeSubpath()
         g.fill(core, with: .color(Color(hex: 0xFFFBE6)))
 
-        petal(-44, 20, 56, -16, Color(hex: 0xFF9AC2), roseLine)
-        petal(44, 20, 56, -16, Color(hex: 0xFF9AC2), roseLine)
+        petal(-44, 20, 56, -16, Color(hex: 0xE2857E), roseLine)
+        petal(44, 20, 56, -16, Color(hex: 0xE2857E), roseLine)
         petal(-22, 22, 62, -16, Color(hex: 0xFFB3CF), blushLine)
         petal(22, 22, 62, -16, Color(hex: 0xFFB3CF), blushLine)
         petal(0, 23, 60, -14, Color(hex: 0xFFD4E5), blushLine)
@@ -74,7 +74,7 @@ extension TreasureArt {
     static let koiBridgeSize = CGSize(width: 148, height: 96)
 
     static func koiBridge(_ g: GraphicsContext) {
-        let aquaLine = StorybookArt.outline(for: 0x7ED8EC)
+        let aquaLine = StorybookArt.outline(for: 0x74B3E0)
         let red = Color(hex: 0xFF6E82)
         let redLine = StorybookArt.outline(for: 0xE6526A)
 
@@ -145,7 +145,7 @@ extension TreasureArt {
     static let hanbokCrownSize = CGSize(width: 124, height: 104)
 
     static func hanbokCrown(_ g: GraphicsContext) {
-        let silkLine = StorybookArt.outline(for: 0xFF8FB8)
+        let silkLine = StorybookArt.outline(for: 0xE2857E)
         let plum = Color(hex: 0x674A82)
         let plumLine = StorybookArt.outline(for: 0x52386B)
         let pearlYs: [CGFloat] = [-20, -12, -4.5]
@@ -191,11 +191,11 @@ extension TreasureArt {
 
         let gems: [(CGFloat, CGFloat, CGFloat, Color, UInt32)] = [
             (0, -46, 8, pink, 0xFF7FA8),
-            (-20, -42, 6, sky, 0x82C0FF),
+            (-20, -42, 6, sky, 0x74B3E0),
             (20, -42, 6, mint, 0x82DCB8),
             (-24, -19, 4.5, lemon, 0xFFCF4A),
-            (0, -16, 5.2, Color(hex: 0xFF7CA8), 0xE85888),
-            (24, -19, 4.5, lilac, 0xB89EFF),
+            (0, -16, 5.2, Color(hex: 0xD4829C), 0xE85888),
+            (24, -19, 4.5, lilac, 0x8E9ED6),
         ]
         for (gx, gy, gr, c, hex) in gems {
             blob(g, oval(gx, gy, gr, gr), c, StorybookArt.outline(for: hex), 2)
@@ -221,7 +221,7 @@ extension TreasureArt {
             )
         )
 
-        let wingSkyLine = StorybookArt.outline(for: 0x8CC8FF)
+        let wingSkyLine = StorybookArt.outline(for: 0x74B3E0)
         let wingLilacLine = StorybookArt.outline(for: 0xC4A8FF)
         for side in [-1.0, 1.0] as [CGFloat] {
             var upper = Path()
@@ -249,7 +249,7 @@ extension TreasureArt {
         }
         blob(g, starPath(cx: 0, cy: -8, outer: 9, inner: 4.5), gold, goldLine, 2)
 
-        let pinkLine = StorybookArt.outline(for: 0xFF8FB8)
+        let pinkLine = StorybookArt.outline(for: 0xE2857E)
         for side in [-1.0, 1.0] as [CGFloat] {
             var tail = Path()
             tail.move(to: CGPoint(x: side * 4, y: -64))
@@ -335,7 +335,7 @@ extension TreasureArt {
 
         let drops: [(CGFloat, CGFloat, CGFloat, CGFloat, Color, UInt32)] = [
             (-44, -62, -40, 20, sky, 0x86C4FF),
-            (44, -62, -40, 20, lilac, 0xB89EFF),
+            (44, -62, -40, 20, lilac, 0x8E9ED6),
             (0, -42, -16, 28, pink, 0xFF7EB4),
         ]
         for (dx, yTop, yHeart, sz, col, hex) in drops {
@@ -357,7 +357,7 @@ extension TreasureArt {
     static let carouselSize = CGSize(width: 132, height: 134)
 
     static func carousel(_ g: GraphicsContext) {
-        let pinkLine = StorybookArt.outline(for: 0xFF8FB8)
+        let pinkLine = StorybookArt.outline(for: 0xE2857E)
 
         blob(g, rrect(-54, -12, 108, 12, 6), gold, goldLine, 2.5)
         blob(g, rrect(-48, -22, 96, 12, 5), Color(hex: 0xFFE6F0), pinkLine, 2.4)
@@ -382,7 +382,7 @@ extension TreasureArt {
 
         let cloudSeats: [(CGFloat, CGFloat, Color, UInt32)] = [
             (-38, -52, Color(hex: 0xE6F6FF), 0x98D2FF),
-            (38, -44, Color(hex: 0xFFEAF4), 0xFF9EC6),
+            (38, -44, Color(hex: 0xFFEAF4), 0xE2857E),
         ]
         let cloudPuffs: [(CGFloat, CGFloat, CGFloat)] = [(-11, 2, 8.5), (0, -4, 11), (11, 2, 8.5), (0, 4, 9)]
         for (cx, cy, tint, outlineHex) in cloudSeats {
@@ -425,7 +425,7 @@ extension TreasureArt {
 
         for i in 0..<6 {
             let sx = -47.5 + CGFloat(i) * 19
-            blob(g, oval(sx, -86, 10, 6.5), i % 2 == 0 ? lemon : Color(hex: 0xFFB8D4), goldLine, 2)
+            blob(g, oval(sx, -86, 10, 6.5), i % 2 == 0 ? lemon : Color(hex: 0xF6DEE6), goldLine, 2)
         }
         blob(g, starPath(cx: 0, cy: -124, outer: 10, inner: 4.8), gold, goldLine, 2.2)
         twinkle(g, -52, -114, 5)
@@ -491,7 +491,7 @@ extension TreasureArt {
         }
 
         blob(g, oval(8, -11, 13, 4), gold, goldLine, 1.8)
-        blossom(g, cx: 8, cy: -16, r: 8, petal: Color(hex: 0xFFB8D4), stroke: StorybookArt.outline(for: 0xFF8FB8), center: lemon)
+        blossom(g, cx: 8, cy: -16, r: 8, petal: Color(hex: 0xF6DEE6), stroke: StorybookArt.outline(for: 0xE2857E), center: lemon)
 
         twinkle(g, -24, -84, 5)
         twinkle(g, 46, -78, 4.2)
@@ -565,7 +565,7 @@ extension TreasureArt {
         let duckLine = StorybookArt.outline(for: 0xE6A428)
         let billLine = StorybookArt.outline(for: 0xFF8B58)
 
-        blob(g, oval(0, -8, 52, 8), Color(hex: 0xC6F2FF), StorybookArt.outline(for: 0x7ED8EC), 2.2)
+        blob(g, oval(0, -8, 52, 8), Color(hex: 0xC6F2FF), StorybookArt.outline(for: 0x74B3E0), 2.2)
 
         let body = Path { p in
             p.move(to: CGPoint(x: -48, y: -54))
@@ -607,7 +607,7 @@ extension TreasureArt {
             CGPoint(x: 0, y: -22), CGPoint(x: 7, y: -10), CGPoint(x: 17, y: -18), CGPoint(x: 14, y: 0),
         ])
         blob(crownCtx, crown, Color(hex: 0xFFE370), goldLine, 2.4)
-        blob(crownCtx, oval(0, -8, 4.2, 4.2), pink, StorybookArt.outline(for: 0xFF7CA8), 1.6)
+        blob(crownCtx, oval(0, -8, 4.2, 4.2), pink, StorybookArt.outline(for: 0xD4829C), 1.6)
         for px in [-17.0, 0.0, 17.0] as [CGFloat] {
             let py: CGFloat = px == 0 ? -22 : -18
             blob(crownCtx, oval(px, py, 3, 3), .white, goldLine, 1.5)
@@ -648,12 +648,12 @@ extension TreasureArt {
         }
 
         let bubbles: [(CGFloat, CGFloat, CGFloat, Color, UInt32)] = [
-            (-24, -80, 12, pink, 0xFF8FB8),
-            (22, -78, 11, mint, 0x88DEC4),
-            (-6, -86, 14, Color(hex: 0xFFB8E2), 0xF08AC8),
-            (10, -84, 11, sky, 0x8CC8FF),
-            (-16, -104, 6, Color(hex: 0xFFD4EC), 0xF08AC8),
-            (18, -102, 5.2, mint, 0x88DEC4),
+            (-24, -80, 12, pink, 0xE2857E),
+            (22, -78, 11, mint, 0x8EC7BA),
+            (-6, -86, 14, Color(hex: 0xF6DEE6), 0xD4829C),
+            (10, -84, 11, sky, 0x74B3E0),
+            (-16, -104, 6, Color(hex: 0xF6DEE6), 0xD4829C),
+            (18, -102, 5.2, mint, 0x8EC7BA),
         ]
         for (bx, by, br, col, hex) in bubbles {
             blob(g, oval(bx, by, br, br), col, StorybookArt.outline(for: hex), 2.2)
@@ -668,7 +668,7 @@ extension TreasureArt {
         blob(g, rrect(-36, -65, 72, 6, 3), gold, goldLine, 1.8)
 
         blob(g, heartPath(cx: 0, cy: -39, size: 34), gold, goldLine, 2.4)
-        blob(g, heartPath(cx: 0, cy: -39, size: 26), Color(hex: 0xFF6EA8), StorybookArt.outline(for: 0xE64B88), 2)
+        blob(g, heartPath(cx: 0, cy: -39, size: 26), Color(hex: 0xD4829C), StorybookArt.outline(for: 0xB2607A), 2)
         g.fill(oval(-4.5, -43, 4.5, 3), with: .color(.white.opacity(0.7)))
 
         twinkle(g, 0, -114, 6)
@@ -682,7 +682,7 @@ extension TreasureArt {
 
     static func fairyLadle(_ g: GraphicsContext) {
         let ladleLine = StorybookArt.outline(for: 0xB89CF2)
-        let pinkLine = StorybookArt.outline(for: 0xFF8FB8)
+        let pinkLine = StorybookArt.outline(for: 0xE2857E)
 
         g.fill(
             oval(30, -104, 28, 28),
@@ -717,11 +717,11 @@ extension TreasureArt {
 
         blob(g, oval(-19, -26, 29, 9), gold, goldLine, 2.2)
         g.fill(oval(-19, -26, 24, 6), with: .color(mint))
-        g.fill(oval(-16, -26, 14, 3.5), with: .color(Color(hex: 0xFFB8E2).opacity(0.85)))
+        g.fill(oval(-16, -26, 14, 3.5), with: .color(Color(hex: 0xF6DEE6).opacity(0.85)))
         g.fill(oval(-26, -27, 6, 2), with: .color(.white.opacity(0.8)))
 
-        blob(g, oval(-34, -46, 5, 5), Color(hex: 0xFFB8E2), pinkLine, 1.8)
-        blob(g, oval(-18, -56, 4, 4), mint, StorybookArt.outline(for: 0x86DCC2), 1.6)
+        blob(g, oval(-34, -46, 5, 5), Color(hex: 0xF6DEE6), pinkLine, 1.8)
+        blob(g, oval(-18, -56, 4, 4), mint, StorybookArt.outline(for: 0x8EC7BA), 1.6)
 
         blob(g, starPath(cx: 30, cy: -104, outer: 18, inner: 8.5), gold, goldLine, 2.6)
         g.fill(starPath(cx: 30, cy: -104, outer: 10, inner: 4.8), with: .color(Color(hex: 0xFFF7C2)))
@@ -738,7 +738,7 @@ extension TreasureArt {
         let crust = Color(hex: 0xF7BE56)
         let crustLight = Color(hex: 0xFFD980)
         let crustLine = StorybookArt.outline(for: 0xD9962C)
-        let glazeLine = StorybookArt.outline(for: 0xFF82B0)
+        let glazeLine = StorybookArt.outline(for: 0xD4829C)
 
         blob(g, oval(0, -8, 56, 7.5), Color(hex: 0xFFE6F0), StorybookArt.outline(for: 0xF2A6C4), 2.2)
 
@@ -778,7 +778,7 @@ extension TreasureArt {
         glaze.addCurve(to: CGPoint(x: 0, y: -50), control1: CGPoint(x: 12, y: -44), control2: CGPoint(x: 6, y: -54))
         glaze.addCurve(to: CGPoint(x: -24, y: -60), control1: CGPoint(x: -8, y: -44), control2: CGPoint(x: -18, y: -50))
         glaze.closeSubpath()
-        blob(g, glaze, Color(hex: 0xFF9EC6), glazeLine, 2.2)
+        blob(g, glaze, Color(hex: 0xE2857E), glazeLine, 2.2)
 
         let sprinkles: [(CGFloat, CGFloat, Color)] = [(-10, -61, lemon), (4, -64, mint), (18, -60, sky), (-2, -56, .white)]
         for (sx, sy, col) in sprinkles {
@@ -813,7 +813,7 @@ extension TreasureArt {
         g.fill(
             oval(0, -52, 56, 40),
             with: .radialGradient(
-                Gradient(colors: [Color(hex: 0xFFF3A8).opacity(0.72), Color(hex: 0xFFD4EC).opacity(0.3), .clear]),
+                Gradient(colors: [Color(hex: 0xFFF3A8).opacity(0.72), Color(hex: 0xF6DEE6).opacity(0.3), .clear]),
                 center: CGPoint(x: 0, y: -52),
                 startRadius: 6,
                 endRadius: 56
@@ -885,7 +885,7 @@ extension TreasureArt {
 
         // Side pink gems & headband pearls
         for gx in [-28.0, 28.0] as [CGFloat] {
-            blob(g, oval(gx, -30, 6.5, 6.5), pink, StorybookArt.outline(for: 0xFF7CA8), 2)
+            blob(g, oval(gx, -30, 6.5, 6.5), pink, StorybookArt.outline(for: 0xD4829C), 2)
             g.fill(oval(gx - 2, -32, 2.2, 1.6), with: .color(.white.opacity(0.8)))
         }
         for bx in [-34.0, -17.0, 17.0, 34.0] as [CGFloat] {
@@ -904,7 +904,7 @@ extension TreasureArt {
     static func unicornCone(_ g: GraphicsContext) {
         let coneTan = Color(hex: 0xF0B870)
         let coneLine = StorybookArt.outline(for: 0xD48E40)
-        let pinkLine = StorybookArt.outline(for: 0xFF8FB8)
+        let pinkLine = StorybookArt.outline(for: 0xE2857E)
 
         g.fill(
             oval(0, -82, 48, 44),
@@ -974,7 +974,7 @@ extension TreasureArt {
         }
 
         // Swirled pastel scoops (mint + strawberry + lilac cloud)
-        blob(g, oval(-13, -72, 19, 15), mint, StorybookArt.outline(for: 0x86DCC2), 2.5)
+        blob(g, oval(-13, -72, 19, 15), mint, StorybookArt.outline(for: 0x8EC7BA), 2.5)
         blob(g, oval(13, -72, 19, 15), sky, StorybookArt.outline(for: 0x88C4F2), 2.5)
         blob(g, oval(0, -86, 23, 18), Color(hex: 0xFFB4D2), pinkLine, 2.6)
         g.fill(oval(-8, -93, 8, 4.5), with: .color(.white.opacity(0.68)))
@@ -1039,8 +1039,8 @@ extension TreasureArt {
         blob(g, drizzle, Color(hex: 0xFFFDF8), StorybookArt.outline(for: 0xF0D8BE), 2)
 
         let mochi: [(CGFloat, Color, UInt32)] = [
-            (-32, pink, 0xFF8FB8), (-16, mint, 0x8AE0C4),
-            (0, lemon, 0xFFE38A), (16, lilac, 0xC9B6FF), (32, peach, 0xFFC09F),
+            (-32, pink, 0xE2857E), (-16, mint, 0x8EC7BA),
+            (0, lemon, 0xF4CF65), (16, lilac, 0x8E9ED6), (32, peach, 0xF3B397),
         ]
         for (mx, col, hex) in mochi {
             blob(g, oval(mx, -42, 7, 5.5), col, StorybookArt.outline(for: hex), 2)
@@ -1066,7 +1066,7 @@ extension TreasureArt {
             CGPoint(x: 0, y: -116), CGPoint(x: 6, y: -105), CGPoint(x: 15, y: -112), CGPoint(x: 13, y: -96),
         ])
         blob(g, crown, gold, goldLine, 2.2)
-        blob(g, oval(0, -102, 3.6, 3.6), pink, StorybookArt.outline(for: 0xFF7CA8), 1.5)
+        blob(g, oval(0, -102, 3.6, 3.6), pink, StorybookArt.outline(for: 0xD4829C), 1.5)
 
         twinkle(g, -44, -98, 5)
         twinkle(g, 48, -110, 4.5)
@@ -1187,7 +1187,7 @@ extension TreasureArt {
 
     static func starStamp(_ g: GraphicsContext) {
         let mintLine = StorybookArt.outline(for: 0x80D4B8)
-        let pinkLine = StorybookArt.outline(for: 0xFF8FB8)
+        let pinkLine = StorybookArt.outline(for: 0xE2857E)
 
         blob(g, rrect(-34, -9, 68, 8, 4), gold, goldLine, 2.4)
 
@@ -1218,7 +1218,7 @@ extension TreasureArt {
         for (px, py) in pearls {
             blob(g, oval(px, py, 4.5, 4.5), .white, goldLine, 2)
         }
-        blob(g, heartPath(cx: 0, cy: -86, size: 22), Color(hex: 0xFF6FA8), StorybookArt.outline(for: 0xE64D88), 2.2)
+        blob(g, heartPath(cx: 0, cy: -86, size: 22), Color(hex: 0xD4829C), StorybookArt.outline(for: 0xE64D88), 2.2)
         g.fill(oval(-3.5, -89, 3.4, 2.2), with: .color(.white.opacity(0.75)))
 
         twinkle(g, -42, -88, 5)
@@ -1278,10 +1278,10 @@ extension TreasureArt {
             )
         )
         b.fill(oval(-5, -50, 3.5, 7), with: .color(.white.opacity(0.55)))
-        strokePath(b, bristles, StorybookArt.outline(for: 0xFF8FB8), 2.8)
+        strokePath(b, bristles, StorybookArt.outline(for: 0xE2857E), 2.8)
 
-        blob(g, oval(48, -96, 5.5, 5.5), pink, StorybookArt.outline(for: 0xFF7CA8), 1.8)
-        blob(g, oval(44, -74, 4.5, 4.5), sky, StorybookArt.outline(for: 0x82C0FF), 1.8)
+        blob(g, oval(48, -96, 5.5, 5.5), pink, StorybookArt.outline(for: 0xD4829C), 1.8)
+        blob(g, oval(44, -74, 4.5, 4.5), sky, StorybookArt.outline(for: 0x74B3E0), 1.8)
         twinkle(g, -34, -84, 5.5)
         twinkle(g, 18, -118, 5)
     }
@@ -1291,9 +1291,9 @@ extension TreasureArt {
     static let heartScopeSize = CGSize(width: 124, height: 118)
 
     static func heartScope(_ g: GraphicsContext) {
-        let pinkLine = StorybookArt.outline(for: 0xFF7CA8)
+        let pinkLine = StorybookArt.outline(for: 0xD4829C)
         let metalLine = StorybookArt.outline(for: 0xB8AED8)
-        let mintLine = StorybookArt.outline(for: 0x7ED4B8)
+        let mintLine = StorybookArt.outline(for: 0x8EC7BA)
 
         var arms = Path()
         arms.move(to: CGPoint(x: -40, y: -102))
@@ -1319,7 +1319,7 @@ extension TreasureArt {
 
         blob(g, oval(34, -46, 22, 22), gold, goldLine, 2.8)
         blob(g, oval(34, -46, 17, 17), Color(hex: 0xFFF2F8), pinkLine, 2)
-        blob(g, heartPath(cx: 34, cy: -45, size: 26), Color(hex: 0xFF6EA8), StorybookArt.outline(for: 0xE64B88), 2.2)
+        blob(g, heartPath(cx: 34, cy: -45, size: 26), Color(hex: 0xD4829C), StorybookArt.outline(for: 0xB2607A), 2.2)
         g.fill(oval(30, -49, 4, 2.6), with: .color(.white.opacity(0.75)))
 
         twinkle(g, 46, -78, 5.5)
@@ -1332,7 +1332,7 @@ extension TreasureArt {
     static let bowBandageSize = CGSize(width: 136, height: 94)
 
     static func bowBandage(_ g: GraphicsContext) {
-        let pinkLine = StorybookArt.outline(for: 0xFF88B4)
+        let pinkLine = StorybookArt.outline(for: 0xE2857E)
 
         var b = g
         b.translateBy(x: 0, y: -36)
@@ -1360,9 +1360,9 @@ extension TreasureArt {
             tail.move(to: CGPoint(x: side * 5, y: -56))
             tail.addQuadCurve(to: CGPoint(x: side * 20, y: -38), control: CGPoint(x: side * 16, y: -48))
             strokePath(g, tail, pinkLine, 7.5)
-            strokePath(g, tail, Color(hex: 0xFF7CA8), 4)
+            strokePath(g, tail, Color(hex: 0xD4829C), 4)
         }
-        ribbonBow(g, cx: 0, cy: -62, scale: 1.25, fill: Color(hex: 0xFF82B0), stroke: pinkLine)
+        ribbonBow(g, cx: 0, cy: -62, scale: 1.25, fill: Color(hex: 0xD4829C), stroke: pinkLine)
 
         g.fill(heartPath(cx: -44, cy: -74, size: 13), with: .color(pink))
         g.fill(heartPath(cx: 46, cy: -76, size: 11), with: .color(lilac))
@@ -1422,7 +1422,7 @@ extension TreasureArt {
     static let starDryerSize = CGSize(width: 134, height: 114)
 
     static func starDryer(_ g: GraphicsContext) {
-        let pinkLine = StorybookArt.outline(for: 0xFF7CA8)
+        let pinkLine = StorybookArt.outline(for: 0xD4829C)
 
         for (i, col) in [pink, lemon, mint, sky].enumerated() {
             let y0 = -84 + CGFloat(i) * 9.5
@@ -1445,7 +1445,7 @@ extension TreasureArt {
             p.closeSubpath()
         }
         blob(g, handle, Color(hex: 0xFFA2C6), pinkLine, 2.8)
-        blob(g, oval(-11, -34, 4, 4), mint, StorybookArt.outline(for: 0x7ED4B8), 1.6)
+        blob(g, oval(-11, -34, 4, 4), mint, StorybookArt.outline(for: 0x8EC7BA), 1.6)
         blob(g, oval(-12, -22, 4, 4), lemon, goldLine, 1.6)
 
         let nozzle = poly([
@@ -1479,8 +1479,8 @@ extension TreasureArt {
 
     static func starBroom(_ g: GraphicsContext) {
         let strawLine = StorybookArt.outline(for: 0xDFA636)
-        let mintLine = StorybookArt.outline(for: 0x7ED4B8)
-        let pinkLine = StorybookArt.outline(for: 0xFF8FB8)
+        let mintLine = StorybookArt.outline(for: 0x8EC7BA)
+        let pinkLine = StorybookArt.outline(for: 0xE2857E)
 
         g.fill(
             oval(-4, -30, 48, 30),
@@ -1590,8 +1590,8 @@ extension TreasureArt {
         tie.move(to: CGPoint(x: 4, y: -54))
         tie.addQuadCurve(to: CGPoint(x: 11, y: -34), control: CGPoint(x: 12, y: -44))
         strokePath(g, tie, chimaLine, 6)
-        strokePath(g, tie, Color(hex: 0xFF7CA8), 3)
-        blob(g, oval(3, -55, 5, 4), Color(hex: 0xFF7CA8), chimaLine, 1.8)
+        strokePath(g, tie, Color(hex: 0xD4829C), 3)
+        blob(g, oval(3, -55, 5, 4), Color(hex: 0xD4829C), chimaLine, 1.8)
 
         for side in [-1.0, 1.0] as [CGFloat] {
             blob(g, oval(side * 21, -108, 10.5, 10.5), fur, furLine, 2.6)

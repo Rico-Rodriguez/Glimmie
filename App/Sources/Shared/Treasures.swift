@@ -306,7 +306,7 @@ enum TreasureArt {
             fin.addQuadCurve(to: CGPoint(x: 8, y: -68), control: CGPoint(x: -6, y: -74))
             fin.addLine(to: CGPoint(x: 24, y: -76))
             fin.closeSubpath()
-            blob(g, fin, Color(hex: 0x7CE6F4), aquaLine, 2.4)
+            blob(g, fin, Color(hex: 0x74B3E0), aquaLine, 2.4)
             for (sx, sy, ex, ey) in [(22.0, -108.0, 9.0, -104.0), (19.0, -94.0, 4.0, -88.0), (16.0, -80.0, 7.0, -73.0)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
                 var ray = Path()
                 ray.move(to: CGPoint(x: sx, y: sy))
@@ -334,7 +334,7 @@ enum TreasureArt {
             g.stroke(s, with: .color(goldLine.opacity(0.7)), lineWidth: 1.6)
         }
         let mane: [(CGFloat, CGFloat, CGFloat, Color)] = underwater
-            ? [(30, -112, 8, Color(hex: 0x7CE6F4)), (24, -100, 8, mint), (20, -88, 8, sky),
+            ? [(30, -112, 8, Color(hex: 0x74B3E0)), (24, -100, 8, mint), (20, -88, 8, sky),
                (16, -76, 7.5, lilac), (13, -65, 7, pink)]
             : [(30, -112, 8, pink), (24, -100, 8, peach), (20, -88, 8, lemon),
                (16, -76, 7.5, mint), (13, -65, 7, sky)]
@@ -413,10 +413,10 @@ enum TreasureArt {
             p.stroke(body, with: .color(edge), style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
         }
         if underwater {
-            crystal(-20, 20, 42, -18, mint, StorybookArt.outline(for: 0x9FE3CF))
-            crystal(22, 18, 38, 20, sky, StorybookArt.outline(for: 0x9CCBFF))
-            crystal(0, 24, 66, 0, Color(hex: 0x7CE6F4), StorybookArt.outline(for: 0x7CE6F4))
-            blob(g, oval(0, -3, 34, 7), Color(hex: 0xA8DCE8), StorybookArt.outline(for: 0xA8DCE8), 2.5)
+            crystal(-20, 20, 42, -18, mint, StorybookArt.outline(for: 0x8EC7BA))
+            crystal(22, 18, 38, 20, sky, StorybookArt.outline(for: 0x74B3E0))
+            crystal(0, 24, 66, 0, Color(hex: 0x74B3E0), StorybookArt.outline(for: 0x74B3E0))
+            blob(g, oval(0, -3, 34, 7), Color(hex: 0xDCEEFB), StorybookArt.outline(for: 0xDCEEFB), 2.5)
             for (bx, by, br) in [(-33.0, -14.0, 5.2), (-25.0, -30.0, 3.6), (32.0, -16.0, 5.6),
                                  (25.0, -34.0, 3.8), (-12.0, -11.0, 3.2), (14.0, -10.0, 3.4)] as [(CGFloat, CGFloat, CGFloat)] {
                 aquaBubble(g, cx: bx, cy: by, r: br)
