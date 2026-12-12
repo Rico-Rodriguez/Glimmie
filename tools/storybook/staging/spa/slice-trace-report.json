@@ -1,0 +1,1212 @@
+[
+ {
+  "id": "toy-duck",
+  "bbox": [
+   57,
+   83,
+   329,
+   320
+  ],
+  "size": [
+   272,
+   237
+  ],
+  "png": "toys/toy-duck.png",
+  "svg": "toys/toy-duck.svg",
+  "svg_bytes": 2368,
+  "paths": 6,
+  "parts": [
+   {
+    "fill": "#F4CF65",
+    "paths": 1
+   },
+   {
+    "fill": "#F3C242",
+    "paths": 1
+   },
+   {
+    "fill": "#D78F71",
+    "paths": 1
+   },
+   {
+    "fill": "#53857A",
+    "paths": 1
+   },
+   {
+    "fill": "#334761",
+    "paths": 1
+   },
+   {
+    "fill": "#74A398",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4CF65",
+   "#F3C242",
+   "#D78F71",
+   "#53857A",
+   "#334761",
+   "#74A398"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4CF65",
+    "share": 0.767
+   },
+   {
+    "fill": "#F3C242",
+    "share": 0.154
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.017
+   },
+   {
+    "fill": "#FFE771",
+    "share": 0.01
+   },
+   {
+    "fill": "#F1DCB6",
+    "share": 0.008
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.524,
+  "page": "s-toys-masks",
+  "seed": 20261501,
+  "category": "toys",
+  "cell": [
+   0,
+   0
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: bath toys and face masks. The three animal toys have simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes; every other item is an inanimate object with NO face, NO eyes, NO mouth, NO cheeks: top row one round buttercup yellow rubber duck bath toy side view with apricot beak and small wing plane, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes, one small toy sailboat with terracotta rose hull, honey-oak mast and cream triangular sail with sky stripe, no face, one round Heeler sky blue toy whale side view with cream belly and small water spout droplets, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes; middle row one sage green toy turtle side view with honey-oak patterned shell dome and small flippers, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes, one flat sage green cucumber face-mask oval blob with two cucumber slice circles on top, no face, one flat dusty berry pink strawberry face-mask oval blob with small strawberry on top, no face; bottom row one flat buttercup honey face-mask oval blob with small honey dipper shape on top, no face, one flat periwinkle blueberry face-mask oval blob with three blueberry circles on top, no face, one sky blue soap pump bottle with cream pump top and terracotta heart label shape, no face, no text.\nseed=20261501",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#F4CF65",
+   "#F3C242",
+   "#D78F71",
+   "#53857A",
+   "#334761",
+   "#74A398"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [
+   "float (density/bob in code)",
+   "held",
+   "submerged tint in code"
+  ],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ },
+ {
+  "id": "toy-boat",
+  "bbox": [
+   407,
+   82,
+   623,
+   318
+  ],
+  "size": [
+   216,
+   236
+  ],
+  "png": "toys/toy-boat.png",
+  "svg": "toys/toy-boat.svg",
+  "svg_bytes": 3555,
+  "paths": 6,
+  "parts": [
+   {
+    "fill": "#D78F71",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 2
+   },
+   {
+    "fill": "#C7927B",
+    "paths": 1
+   },
+   {
+    "fill": "#81C8FA",
+    "paths": 1
+   },
+   {
+    "fill": "#A48664",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#D78F71",
+   "#F4EBD9",
+   "#C7927B",
+   "#81C8FA",
+   "#A48664"
+  ],
+  "dominant": [
+   {
+    "fill": "#D78F71",
+    "share": 0.441
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.168
+   },
+   {
+    "fill": "#C7927B",
+    "share": 0.103
+   },
+   {
+    "fill": "#FCE8D2",
+    "share": 0.068
+   },
+   {
+    "fill": "#81C8FA",
+    "share": 0.056
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.653,
+  "page": "s-toys-masks",
+  "seed": 20261501,
+  "category": "toys",
+  "cell": [
+   0,
+   1
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: bath toys and face masks. The three animal toys have simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes; every other item is an inanimate object with NO face, NO eyes, NO mouth, NO cheeks: top row one round buttercup yellow rubber duck bath toy side view with apricot beak and small wing plane, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes, one small toy sailboat with terracotta rose hull, honey-oak mast and cream triangular sail with sky stripe, no face, one round Heeler sky blue toy whale side view with cream belly and small water spout droplets, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes; middle row one sage green toy turtle side view with honey-oak patterned shell dome and small flippers, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes, one flat sage green cucumber face-mask oval blob with two cucumber slice circles on top, no face, one flat dusty berry pink strawberry face-mask oval blob with small strawberry on top, no face; bottom row one flat buttercup honey face-mask oval blob with small honey dipper shape on top, no face, one flat periwinkle blueberry face-mask oval blob with three blueberry circles on top, no face, one sky blue soap pump bottle with cream pump top and terracotta heart label shape, no face, no text.\nseed=20261501",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#D78F71",
+   "#F4EBD9",
+   "#C7927B",
+   "#81C8FA",
+   "#A48664"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [
+   "float (density/bob in code)",
+   "held",
+   "submerged tint in code"
+  ],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ },
+ {
+  "id": "toy-whale",
+  "bbox": [
+   690,
+   88,
+   996,
+   318
+  ],
+  "size": [
+   306,
+   230
+  ],
+  "png": "toys/toy-whale.png",
+  "svg": "toys/toy-whale.svg",
+  "svg_bytes": 3340,
+  "paths": 6,
+  "parts": [
+   {
+    "fill": "#81C8FA",
+    "paths": 3
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   },
+   {
+    "fill": "#576494",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#81C8FA",
+   "#E6D7BC",
+   "#576494"
+  ],
+  "dominant": [
+   {
+    "fill": "#81C8FA",
+    "share": 0.688
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.177
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.074
+   },
+   {
+    "fill": "#74B3E0",
+    "share": 0.011
+   },
+   {
+    "fill": "#DCF2EC",
+    "share": 0.008
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.551,
+  "page": "s-toys-masks",
+  "seed": 20261501,
+  "category": "toys",
+  "cell": [
+   0,
+   2
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: bath toys and face masks. The three animal toys have simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes; every other item is an inanimate object with NO face, NO eyes, NO mouth, NO cheeks: top row one round buttercup yellow rubber duck bath toy side view with apricot beak and small wing plane, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes, one small toy sailboat with terracotta rose hull, honey-oak mast and cream triangular sail with sky stripe, no face, one round Heeler sky blue toy whale side view with cream belly and small water spout droplets, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes; middle row one sage green toy turtle side view with honey-oak patterned shell dome and small flippers, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes, one flat sage green cucumber face-mask oval blob with two cucumber slice circles on top, no face, one flat dusty berry pink strawberry face-mask oval blob with small strawberry on top, no face; bottom row one flat buttercup honey face-mask oval blob with small honey dipper shape on top, no face, one flat periwinkle blueberry face-mask oval blob with three blueberry circles on top, no face, one sky blue soap pump bottle with cream pump top and terracotta heart label shape, no face, no text.\nseed=20261501",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#81C8FA",
+   "#E6D7BC",
+   "#576494"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [
+   "float (density/bob in code)",
+   "held",
+   "submerged tint in code"
+  ],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ },
+ {
+  "id": "toy-turtle",
+  "bbox": [
+   29,
+   429,
+   343,
+   607
+  ],
+  "size": [
+   314,
+   178
+  ],
+  "png": "toys/toy-turtle.png",
+  "svg": "toys/toy-turtle.svg",
+  "svg_bytes": 6978,
+  "paths": 8,
+  "parts": [
+   {
+    "fill": "#A48664",
+    "paths": 1
+   },
+   {
+    "fill": "#9CCE9F",
+    "paths": 2
+   },
+   {
+    "fill": "#B1A185",
+    "paths": 2
+   },
+   {
+    "fill": "#74A398",
+    "paths": 2
+   },
+   {
+    "fill": "#53857A",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#A48664",
+   "#9CCE9F",
+   "#B1A185",
+   "#74A398",
+   "#53857A"
+  ],
+  "dominant": [
+   {
+    "fill": "#9CCE9F",
+    "share": 0.329
+   },
+   {
+    "fill": "#A48664",
+    "share": 0.205
+   },
+   {
+    "fill": "#B1A185",
+    "share": 0.188
+   },
+   {
+    "fill": "#C9A47A",
+    "share": 0.144
+   },
+   {
+    "fill": "#8CB88E",
+    "share": 0.045
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.519,
+  "page": "s-toys-masks",
+  "seed": 20261501,
+  "category": "toys",
+  "cell": [
+   1,
+   0
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: bath toys and face masks. The three animal toys have simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes; every other item is an inanimate object with NO face, NO eyes, NO mouth, NO cheeks: top row one round buttercup yellow rubber duck bath toy side view with apricot beak and small wing plane, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes, one small toy sailboat with terracotta rose hull, honey-oak mast and cream triangular sail with sky stripe, no face, one round Heeler sky blue toy whale side view with cream belly and small water spout droplets, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes; middle row one sage green toy turtle side view with honey-oak patterned shell dome and small flippers, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes, one flat sage green cucumber face-mask oval blob with two cucumber slice circles on top, no face, one flat dusty berry pink strawberry face-mask oval blob with small strawberry on top, no face; bottom row one flat buttercup honey face-mask oval blob with small honey dipper shape on top, no face, one flat periwinkle blueberry face-mask oval blob with three blueberry circles on top, no face, one sky blue soap pump bottle with cream pump top and terracotta heart label shape, no face, no text.\nseed=20261501",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#A48664",
+   "#9CCE9F",
+   "#B1A185",
+   "#74A398",
+   "#53857A"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [
+   "float (density/bob in code)",
+   "held",
+   "submerged tint in code"
+  ],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ },
+ {
+  "id": "tool-soap",
+  "bbox": [
+   764,
+   710,
+   904,
+   941
+  ],
+  "size": [
+   140,
+   231
+  ],
+  "png": "tools/tool-soap.png",
+  "svg": "tools/tool-soap.svg",
+  "svg_bytes": 4616,
+  "paths": 5,
+  "parts": [
+   {
+    "fill": "#81C8FA",
+    "paths": 2
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#D78F71",
+    "paths": 1
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#81C8FA",
+   "#F4EBD9",
+   "#D78F71",
+   "#E6D7BC"
+  ],
+  "dominant": [
+   {
+    "fill": "#81C8FA",
+    "share": 0.477
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.226
+   },
+   {
+    "fill": "#FCE8D2",
+    "share": 0.122
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.069
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.038
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.459,
+  "page": "s-toys-masks",
+  "seed": 20261501,
+  "category": "tools",
+  "cell": [
+   2,
+   2
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: bath toys and face masks. The three animal toys have simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes; every other item is an inanimate object with NO face, NO eyes, NO mouth, NO cheeks: top row one round buttercup yellow rubber duck bath toy side view with apricot beak and small wing plane, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes, one small toy sailboat with terracotta rose hull, honey-oak mast and cream triangular sail with sky stripe, no face, one round Heeler sky blue toy whale side view with cream belly and small water spout droplets, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes; middle row one sage green toy turtle side view with honey-oak patterned shell dome and small flippers, simple navy oval eyes each with one tiny white catch-dot, no eyelashes, no white sclera, no anime eyes, one flat sage green cucumber face-mask oval blob with two cucumber slice circles on top, no face, one flat dusty berry pink strawberry face-mask oval blob with small strawberry on top, no face; bottom row one flat buttercup honey face-mask oval blob with small honey dipper shape on top, no face, one flat periwinkle blueberry face-mask oval blob with three blueberry circles on top, no face, one sky blue soap pump bottle with cream pump top and terracotta heart label shape, no face, no text.\nseed=20261501",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#81C8FA",
+   "#F4EBD9",
+   "#D78F71",
+   "#E6D7BC"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ },
+ {
+  "id": "tool-sponge",
+  "bbox": [
+   106,
+   136,
+   297,
+   318
+  ],
+  "size": [
+   191,
+   182
+  ],
+  "png": "tools/tool-sponge.png",
+  "svg": "tools/tool-sponge.svg",
+  "svg_bytes": 5634,
+  "paths": 7,
+  "parts": [
+   {
+    "fill": "#E6D7BC",
+    "paths": 4
+   },
+   {
+    "fill": "#8CB88E",
+    "paths": 1
+   },
+   {
+    "fill": "#FEFFFF",
+    "paths": 1
+   },
+   {
+    "fill": "#74A398",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#E6D7BC",
+   "#8CB88E",
+   "#FEFFFF",
+   "#74A398"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.33
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.219
+   },
+   {
+    "fill": "#FEFFFF",
+    "share": 0.153
+   },
+   {
+    "fill": "#72B6A6",
+    "share": 0.123
+   },
+   {
+    "fill": "#DDF0DE",
+    "share": 0.04
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.428,
+  "page": "s-tools",
+  "seed": 20261502,
+  "category": "tools",
+  "cell": [
+   0,
+   0
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: spa bath tools, all inanimate objects with NO faces, NO eyes, NO mouths, NO cheeks, NO characters: top row one round cream bath sponge with sage band and three flat white foam bubbles on top, no face, one sky blue handheld shower head with honey-oak handle and flat pale blue water droplets below, no face, one small dusty berry face-mask jar with cream lid and a flat mask brush leaning beside it, no face, no text; middle row two overlapping sage green cucumber slices with pale centers and seed dots, no face, one folded oat linen towel stack with sky stripe edge, no face, one cream sheep-towel hat: round fluffy scalloped towel cap with two small oat ear flaps, empty hat only, no face, no head; bottom row one periwinkle mist spray bottle with cream trigger sprayer and flat droplet shapes, no face, no text, one bubble wand with honey-oak handle, terracotta star ring top and three pale sky bubbles, no face, one round bath bomb sphere, dusty berry pink with cream swirl band and small bubbles around base, no face.\nseed=20261502",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#E6D7BC",
+   "#8CB88E",
+   "#FEFFFF",
+   "#74A398"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [
+   "foam tint cloud/berry/lavender/mint in code",
+   "foam amount scale"
+  ],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ },
+ {
+  "id": "tool-shower",
+  "bbox": [
+   436,
+   102,
+   560,
+   332
+  ],
+  "size": [
+   124,
+   230
+  ],
+  "png": "tools/tool-shower.png",
+  "svg": "tools/tool-shower.svg",
+  "svg_bytes": 3507,
+  "paths": 6,
+  "parts": [
+   {
+    "fill": "#9FB0EF",
+    "paths": 3
+   },
+   {
+    "fill": "#F2A45A",
+    "paths": 1
+   },
+   {
+    "fill": "#D78F71",
+    "paths": 1
+   },
+   {
+    "fill": "#74B3E0",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9FB0EF",
+   "#F2A45A",
+   "#D78F71",
+   "#74B3E0"
+  ],
+  "dominant": [
+   {
+    "fill": "#81C8FA",
+    "share": 0.367
+   },
+   {
+    "fill": "#F2A45A",
+    "share": 0.175
+   },
+   {
+    "fill": "#C68649",
+    "share": 0.134
+   },
+   {
+    "fill": "#9FB0EF",
+    "share": 0.107
+   },
+   {
+    "fill": "#74B3E0",
+    "share": 0.081
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.692,
+  "page": "s-tools",
+  "seed": 20261502,
+  "category": "tools",
+  "cell": [
+   0,
+   1
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: spa bath tools, all inanimate objects with NO faces, NO eyes, NO mouths, NO cheeks, NO characters: top row one round cream bath sponge with sage band and three flat white foam bubbles on top, no face, one sky blue handheld shower head with honey-oak handle and flat pale blue water droplets below, no face, one small dusty berry face-mask jar with cream lid and a flat mask brush leaning beside it, no face, no text; middle row two overlapping sage green cucumber slices with pale centers and seed dots, no face, one folded oat linen towel stack with sky stripe edge, no face, one cream sheep-towel hat: round fluffy scalloped towel cap with two small oat ear flaps, empty hat only, no face, no head; bottom row one periwinkle mist spray bottle with cream trigger sprayer and flat droplet shapes, no face, no text, one bubble wand with honey-oak handle, terracotta star ring top and three pale sky bubbles, no face, one round bath bomb sphere, dusty berry pink with cream swirl band and small bubbles around base, no face.\nseed=20261502",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#9FB0EF",
+   "#F2A45A",
+   "#D78F71",
+   "#74B3E0"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ },
+ {
+  "id": "tool-cucumbers",
+  "bbox": [
+   98,
+   438,
+   305,
+   596
+  ],
+  "size": [
+   207,
+   158
+  ],
+  "png": "tools/tool-cucumbers.png",
+  "svg": "tools/tool-cucumbers.svg",
+  "svg_bytes": 3400,
+  "paths": 4,
+  "parts": [
+   {
+    "fill": "#8EC7BA",
+    "paths": 1
+   },
+   {
+    "fill": "#D1D1D1",
+    "paths": 1
+   },
+   {
+    "fill": "#72B6A6",
+    "paths": 1
+   },
+   {
+    "fill": "#DDF0DE",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#8EC7BA",
+   "#D1D1D1",
+   "#72B6A6",
+   "#DDF0DE"
+  ],
+  "dominant": [
+   {
+    "fill": "#D1D1D1",
+    "share": 0.501
+   },
+   {
+    "fill": "#8EC7BA",
+    "share": 0.266
+   },
+   {
+    "fill": "#DDF0DE",
+    "share": 0.074
+   },
+   {
+    "fill": "#DCF2EC",
+    "share": 0.044
+   },
+   {
+    "fill": "#B4C6C1",
+    "share": 0.024
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.501,
+  "page": "s-tools",
+  "seed": 20261502,
+  "category": "tools",
+  "cell": [
+   1,
+   0
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: spa bath tools, all inanimate objects with NO faces, NO eyes, NO mouths, NO cheeks, NO characters: top row one round cream bath sponge with sage band and three flat white foam bubbles on top, no face, one sky blue handheld shower head with honey-oak handle and flat pale blue water droplets below, no face, one small dusty berry face-mask jar with cream lid and a flat mask brush leaning beside it, no face, no text; middle row two overlapping sage green cucumber slices with pale centers and seed dots, no face, one folded oat linen towel stack with sky stripe edge, no face, one cream sheep-towel hat: round fluffy scalloped towel cap with two small oat ear flaps, empty hat only, no face, no head; bottom row one periwinkle mist spray bottle with cream trigger sprayer and flat droplet shapes, no face, no text, one bubble wand with honey-oak handle, terracotta star ring top and three pale sky bubbles, no face, one round bath bomb sphere, dusty berry pink with cream swirl band and small bubbles around base, no face.\nseed=20261502",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#8EC7BA",
+   "#D1D1D1",
+   "#72B6A6",
+   "#DDF0DE"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ },
+ {
+  "id": "tool-towel",
+  "bbox": [
+   386,
+   430,
+   638,
+   606
+  ],
+  "size": [
+   252,
+   176
+  ],
+  "png": "tools/tool-towel.png",
+  "svg": "tools/tool-towel.svg",
+  "svg_bytes": 5298,
+  "paths": 4,
+  "parts": [
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#81C8FA",
+    "paths": 1
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   },
+   {
+    "fill": "#74B3E0",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4EBD9",
+   "#81C8FA",
+   "#E6D7BC",
+   "#74B3E0"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.683
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.189
+   },
+   {
+    "fill": "#81C8FA",
+    "share": 0.088
+   },
+   {
+    "fill": "#74B3E0",
+    "share": 0.008
+   },
+   {
+    "fill": "#9FDED0",
+    "share": 0.007
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.509,
+  "page": "s-tools",
+  "seed": 20261502,
+  "category": "tools",
+  "cell": [
+   1,
+   1
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: spa bath tools, all inanimate objects with NO faces, NO eyes, NO mouths, NO cheeks, NO characters: top row one round cream bath sponge with sage band and three flat white foam bubbles on top, no face, one sky blue handheld shower head with honey-oak handle and flat pale blue water droplets below, no face, one small dusty berry face-mask jar with cream lid and a flat mask brush leaning beside it, no face, no text; middle row two overlapping sage green cucumber slices with pale centers and seed dots, no face, one folded oat linen towel stack with sky stripe edge, no face, one cream sheep-towel hat: round fluffy scalloped towel cap with two small oat ear flaps, empty hat only, no face, no head; bottom row one periwinkle mist spray bottle with cream trigger sprayer and flat droplet shapes, no face, no text, one bubble wand with honey-oak handle, terracotta star ring top and three pale sky bubbles, no face, one round bath bomb sphere, dusty berry pink with cream swirl band and small bubbles around base, no face.\nseed=20261502",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#F4EBD9",
+   "#81C8FA",
+   "#E6D7BC",
+   "#74B3E0"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ },
+ {
+  "id": "tool-sheepTowel",
+  "bbox": [
+   681,
+   433,
+   942,
+   586
+  ],
+  "size": [
+   261,
+   153
+  ],
+  "png": "tools/tool-sheepTowel.png",
+  "svg": "tools/tool-sheepTowel.svg",
+  "svg_bytes": 4480,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   },
+   {
+    "fill": "#E1B788",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4EBD9",
+   "#E6D7BC",
+   "#E1B788"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.693
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.175
+   },
+   {
+    "fill": "#E1B788",
+    "share": 0.098
+   },
+   {
+    "fill": "#CFCBC3",
+    "share": 0.016
+   },
+   {
+    "fill": "#F0A07E",
+    "share": 0.007
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.611,
+  "page": "s-tools",
+  "seed": 20261502,
+  "category": "tools",
+  "cell": [
+   1,
+   2
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: spa bath tools, all inanimate objects with NO faces, NO eyes, NO mouths, NO cheeks, NO characters: top row one round cream bath sponge with sage band and three flat white foam bubbles on top, no face, one sky blue handheld shower head with honey-oak handle and flat pale blue water droplets below, no face, one small dusty berry face-mask jar with cream lid and a flat mask brush leaning beside it, no face, no text; middle row two overlapping sage green cucumber slices with pale centers and seed dots, no face, one folded oat linen towel stack with sky stripe edge, no face, one cream sheep-towel hat: round fluffy scalloped towel cap with two small oat ear flaps, empty hat only, no face, no head; bottom row one periwinkle mist spray bottle with cream trigger sprayer and flat droplet shapes, no face, no text, one bubble wand with honey-oak handle, terracotta star ring top and three pale sky bubbles, no face, one round bath bomb sphere, dusty berry pink with cream swirl band and small bubbles around base, no face.\nseed=20261502",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#F4EBD9",
+   "#E6D7BC",
+   "#E1B788"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [
+   "sheepTowelOn + FoamTint tint in code"
+  ],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ },
+ {
+  "id": "tool-mist",
+  "bbox": [
+   136,
+   683,
+   303,
+   921
+  ],
+  "size": [
+   167,
+   238
+  ],
+  "png": "tools/tool-mist.png",
+  "svg": "tools/tool-mist.svg",
+  "svg_bytes": 6169,
+  "paths": 10,
+  "parts": [
+   {
+    "fill": "#9FB0EF",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#DCEEFB",
+    "paths": 1
+   },
+   {
+    "fill": "#8E9ED6",
+    "paths": 1
+   },
+   {
+    "fill": "#F2A45A",
+    "paths": 2
+   },
+   {
+    "fill": "#9FDED0",
+    "paths": 2
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   },
+   {
+    "fill": "#C68649",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9FB0EF",
+   "#F4EBD9",
+   "#DCEEFB",
+   "#8E9ED6",
+   "#F2A45A",
+   "#9FDED0",
+   "#E6D7BC",
+   "#C68649"
+  ],
+  "dominant": [
+   {
+    "fill": "#9FB0EF",
+    "share": 0.372
+   },
+   {
+    "fill": "#DCEEFB",
+    "share": 0.199
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.136
+   },
+   {
+    "fill": "#8E9ED6",
+    "share": 0.126
+   },
+   {
+    "fill": "#F2A45A",
+    "share": 0.044
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.582,
+  "page": "s-tools",
+  "seed": 20261502,
+  "category": "tools",
+  "cell": [
+   2,
+   0
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: spa bath tools, all inanimate objects with NO faces, NO eyes, NO mouths, NO cheeks, NO characters: top row one round cream bath sponge with sage band and three flat white foam bubbles on top, no face, one sky blue handheld shower head with honey-oak handle and flat pale blue water droplets below, no face, one small dusty berry face-mask jar with cream lid and a flat mask brush leaning beside it, no face, no text; middle row two overlapping sage green cucumber slices with pale centers and seed dots, no face, one folded oat linen towel stack with sky stripe edge, no face, one cream sheep-towel hat: round fluffy scalloped towel cap with two small oat ear flaps, empty hat only, no face, no head; bottom row one periwinkle mist spray bottle with cream trigger sprayer and flat droplet shapes, no face, no text, one bubble wand with honey-oak handle, terracotta star ring top and three pale sky bubbles, no face, one round bath bomb sphere, dusty berry pink with cream swirl band and small bubbles around base, no face.\nseed=20261502",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#9FB0EF",
+   "#F4EBD9",
+   "#DCEEFB",
+   "#8E9ED6",
+   "#F2A45A",
+   "#9FDED0",
+   "#E6D7BC",
+   "#C68649"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ },
+ {
+  "id": "tool-wand",
+  "bbox": [
+   458,
+   668,
+   576,
+   923
+  ],
+  "size": [
+   118,
+   255
+  ],
+  "png": "tools/tool-wand.png",
+  "svg": "tools/tool-wand.svg",
+  "svg_bytes": 4017,
+  "paths": 7,
+  "parts": [
+   {
+    "fill": "#F0A07E",
+    "paths": 3
+   },
+   {
+    "fill": "#DCEEFB",
+    "paths": 2
+   },
+   {
+    "fill": "#9FDED0",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#F0A07E",
+   "#DCEEFB",
+   "#9FDED0"
+  ],
+  "dominant": [
+   {
+    "fill": "#F2A45A",
+    "share": 0.429
+   },
+   {
+    "fill": "#DCEEFB",
+    "share": 0.173
+   },
+   {
+    "fill": "#F0A07E",
+    "share": 0.093
+   },
+   {
+    "fill": "#C68649",
+    "share": 0.084
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.078
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.731,
+  "page": "s-tools",
+  "seed": 20261502,
+  "category": "tools",
+  "cell": [
+   2,
+   1
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: spa bath tools, all inanimate objects with NO faces, NO eyes, NO mouths, NO cheeks, NO characters: top row one round cream bath sponge with sage band and three flat white foam bubbles on top, no face, one sky blue handheld shower head with honey-oak handle and flat pale blue water droplets below, no face, one small dusty berry face-mask jar with cream lid and a flat mask brush leaning beside it, no face, no text; middle row two overlapping sage green cucumber slices with pale centers and seed dots, no face, one folded oat linen towel stack with sky stripe edge, no face, one cream sheep-towel hat: round fluffy scalloped towel cap with two small oat ear flaps, empty hat only, no face, no head; bottom row one periwinkle mist spray bottle with cream trigger sprayer and flat droplet shapes, no face, no text, one bubble wand with honey-oak handle, terracotta star ring top and three pale sky bubbles, no face, one round bath bomb sphere, dusty berry pink with cream swirl band and small bubbles around base, no face.\nseed=20261502",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#F0A07E",
+   "#DCEEFB",
+   "#9FDED0"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ },
+ {
+  "id": "bomb-base",
+  "bbox": [
+   712,
+   704,
+   911,
+   889
+  ],
+  "size": [
+   199,
+   185
+  ],
+  "png": "bombs/bomb-base.png",
+  "svg": "bombs/bomb-base.svg",
+  "svg_bytes": 3747,
+  "paths": 5,
+  "parts": [
+   {
+    "fill": "#D4829C",
+    "paths": 2
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#AD6A7F",
+    "paths": 1
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#D4829C",
+   "#F4EBD9",
+   "#AD6A7F",
+   "#E6D7BC"
+  ],
+  "dominant": [
+   {
+    "fill": "#D4829C",
+    "share": 0.41
+   },
+   {
+    "fill": "#C76B88",
+    "share": 0.229
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.171
+   },
+   {
+    "fill": "#AD6A7F",
+    "share": 0.115
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.04
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.42,
+  "page": "s-tools",
+  "seed": 20261502,
+  "category": "bombs",
+  "cell": [
+   2,
+   2
+  ],
+  "route": "local-sprite-page",
+  "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor, no paper grain, no gloss, no black outlines, no black ink; story navy #2E4057 only for tiny details. Palette: warm paper cream #FDF8EE, Heeler sky #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6. Bold chunky shapes readable at small size. No text, letters, numbers, watermark. A sprite sheet of exactly nine separate items in a neat 3 by 3 grid, wide even spacing, each centered in its cell, plain solid warm paper cream #FDF8EE background, no grid lines: spa bath tools, all inanimate objects with NO faces, NO eyes, NO mouths, NO cheeks, NO characters: top row one round cream bath sponge with sage band and three flat white foam bubbles on top, no face, one sky blue handheld shower head with honey-oak handle and flat pale blue water droplets below, no face, one small dusty berry face-mask jar with cream lid and a flat mask brush leaning beside it, no face, no text; middle row two overlapping sage green cucumber slices with pale centers and seed dots, no face, one folded oat linen towel stack with sky stripe edge, no face, one cream sheep-towel hat: round fluffy scalloped towel cap with two small oat ear flaps, empty hat only, no face, no head; bottom row one periwinkle mist spray bottle with cream trigger sprayer and flat droplet shapes, no face, no text, one bubble wand with honey-oak handle, terracotta star ring top and three pale sky bubbles, no face, one round bath bomb sphere, dusty berry pink with cream swirl band and small bubbles around base, no face.\nseed=20261502",
+  "settings": "Ideogram 4.6 Dev Q6_K ComfyUI PC, 1024, 12 steps; vtracer color_precision6 layer16 speckle8 max20; palette-snap exact+0.82/1.12",
+  "paint_order": [
+   "#D4829C",
+   "#F4EBD9",
+   "#AD6A7F",
+   "#E6D7BC"
+  ],
+  "tint_role": "primary fill tintable; shade plane 0.82x; accents fixed",
+  "states": [
+   "neutral base; tint per BombKind (see bomb-* variants)"
+  ],
+  "qa": {
+   "face_bleed": "none; animal toys navy oval eyes + catch-dot, objects faceless (visual)",
+   "near_black_frac": 0.0
+  },
+  "known_defects": "none noted (visual QA both pages)",
+  "status": "accepted"
+ }
+]
