@@ -1,0 +1,16 @@
+{
+ "plate": "backdrop/plate-garden-backyard.png",
+ "size": [
+  2048,
+  1536
+ ],
+ "route": "backdrop-kit composition, 0 gens",
+ "components": [
+  "backdrops-queue/components/hills-panorama.png (sky/hills/gum trees, scaled 2048x1024)",
+  "flat sage lawn bands #8CB88E/#67946A/#7FA982 (code polygons)",
+  "backdrops-queue/components/sunbeam-overlay.png"
+ ],
+ "also": "backdrop/plate-garden-sage-kit.png = kit chapter plate reused verbatim",
+ "seasons_weather": "spring/summer/autumn/winter + sun/rain/wind/night = tint overlays in code (repo GardenSeason/Weather), no extra plates",
+ "anchor": "scale-to-fill, horizon ~55% height, soil beds/plots sit on lawn lower third"
+}
