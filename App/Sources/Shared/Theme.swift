@@ -65,6 +65,17 @@ extension View {
     }
 }
 
+extension Font {
+    /// Fredoka Bold — display headings and chapter titles (docs/art/glimmie-storybook-design.md §4).
+    static func storyDisplay(_ size: CGFloat) -> Font { .custom("FredokaLight-Bold", size: size) }
+    /// Fredoka SemiBold — tile labels, prices, counters.
+    static func storyLabel(_ size: CGFloat) -> Font { .custom("FredokaLight-SemiBold", size: size) }
+    /// Fredoka Medium — softer labels where SemiBold is too heavy.
+    static func storyMedium(_ size: CGFloat) -> Font { .custom("FredokaLight-Medium", size: size) }
+    /// Patrick Hand — handwritten bookplate accents, parent/decorative headers only.
+    static func storyAccent(_ size: CGFloat) -> Font { .custom("PatrickHand-Regular", size: size) }
+}
+
 /// Lays a screen out at an iPad-sized design height (834 pt) and scales it to fit,
 /// so one layout works on every iPad and on iPhones in landscape.
 struct DesignCanvas<Content: View>: View {
@@ -94,8 +105,7 @@ struct HomeButton: View {
             Sound.shared.play(.whoosh, volume: 0.6)
             action()
         } label: {
-            Image(systemName: "house.fill")
-                .font(.system(size: size * 0.42, weight: .bold))
+            ChromeIcon(name: "house.fill", size: size * 0.46)
                 .foregroundStyle(Theme.cream)
                 .frame(width: size, height: size)
                 .background(Circle().fill(Theme.pink))
@@ -165,8 +175,7 @@ struct RoundButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: size * 0.42, weight: .bold))
+            ChromeIcon(name: symbol, size: size * 0.46)
                 .foregroundStyle(tint)
                 .frame(width: size, height: size)
                 .background(Circle().fill(Theme.cream))

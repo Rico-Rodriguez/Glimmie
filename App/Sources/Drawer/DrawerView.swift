@@ -164,8 +164,7 @@ private struct SoundMuteButton: View {
         Button(action: action) {
             ZStack {
                 Circle().fill(Theme.cream)
-                Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                    .font(.system(size: 26, weight: .bold))
+                ChromeIcon(name: muted ? "speaker.slash.fill" : "speaker.wave.2.fill", size: 30)
                     .foregroundStyle(muted ? Theme.cocoa.opacity(0.45) : Theme.skyShade)
             }
             .frame(width: 64, height: 64)
@@ -192,8 +191,7 @@ private struct TreasureShopButton: View {
                 ZStack {
                     Circle()
                         .fill(Theme.pink)
-                    Image(systemName: "gift.fill")
-                        .font(.system(size: 20, weight: .bold))
+                    ChromeIcon(name: "gift.fill", size: 24)
                         .foregroundStyle(Theme.cream)
                 }
                 .frame(width: 44, height: 44)
@@ -204,8 +202,7 @@ private struct TreasureShopButton: View {
                             .fill(Theme.lemon)
                             .frame(width: 16, height: 16)
                             .overlay(
-                                Image(systemName: "sparkle")
-                                    .font(.system(size: 9, weight: .black))
+                                ChromeIcon(name: "sparkle", size: 11)
                                     .foregroundStyle(Theme.cream)
                             )
                             .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
@@ -228,7 +225,7 @@ private struct Title: View {
                 .foregroundStyle(Theme.ink)
             TitleOrnament(flip: true)
         }
-        .font(.system(size: 42, weight: .heavy, design: .rounded))
+        .font(.storyDisplay(42))
         .shadow(color: Theme.blush, radius: 0, x: 0, y: 3)
     }
 }
@@ -277,8 +274,6 @@ private struct GameTile: View {
                     ZStack {
                         RoundedRectangle(cornerRadius: 42, style: .continuous)
                             .fill(game.tint)
-                        RoundedRectangle(cornerRadius: 42, style: .continuous)
-                            .fill(LinearGradient(colors: [Theme.cream.opacity(0.45), .clear], startPoint: .topLeading, endPoint: .bottomTrailing))
                         game.icon()
                             .padding(22)
                     }
@@ -295,8 +290,7 @@ private struct GameTile: View {
                     if hasNewSticker {
                         ZStack {
                             Circle().fill(Theme.lilac)
-                            Image(systemName: "star.fill")
-                                .font(.system(size: 16, weight: .black))
+                            ChromeIcon(name: "star.fill", size: 18)
                                 .foregroundStyle(Theme.lemon)
                         }
                         .frame(width: 34, height: 34)
@@ -306,8 +300,7 @@ private struct GameTile: View {
                     } else if isStickerComplete {
                         ZStack {
                             Circle().fill(Theme.lemonWash)
-                            Image(systemName: "crown.fill")
-                                .font(.system(size: 15, weight: .black))
+                            ChromeIcon(name: "crown.fill", size: 18)
                                 .foregroundStyle(Theme.lemonShade)
                         }
                         .frame(width: 32, height: 32)
@@ -320,8 +313,7 @@ private struct GameTile: View {
                     if hasNewTreasure {
                         ZStack {
                             Circle().fill(Theme.pink)
-                            Image(systemName: "gift.fill")
-                                .font(.system(size: 15, weight: .black))
+                            ChromeIcon(name: "gift.fill", size: 18)
                                 .foregroundStyle(Theme.cream)
                         }
                         .frame(width: 34, height: 34)
@@ -332,7 +324,7 @@ private struct GameTile: View {
                 }
 
                 Text(game.title)
-                    .font(.system(size: min(28, max(20, size * 0.12)), weight: .heavy, design: .rounded))
+                    .font(.storyLabel(min(28, max(20, size * 0.12))))
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)

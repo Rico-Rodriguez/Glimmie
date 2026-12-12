@@ -339,8 +339,7 @@ struct StickerToast: View {
             ForEach(0..<10, id: \.self) { i in
                 let ang = CGFloat(i) / 10 * 2 * .pi
                 let r = 40 + 120 * min(1, a / 0.7)
-                Image(systemName: "star.fill")
-                    .font(.system(size: 26))
+                ChromeIcon(name: "star.fill", size: 26)
                     .foregroundStyle(i % 2 == 0 ? Theme.lemon : Theme.pink)
                     .offset(x: cos(ang) * r, y: sin(ang) * r)
                     .opacity(Double(max(0, 1 - a / 0.9)))
@@ -370,8 +369,7 @@ private struct TabUnseenBadge: View {
                 Circle()
                     .fill(Theme.lilac)
                     .overlay(Circle().stroke(.white, lineWidth: 2.5))
-                Image(systemName: "star.fill")
-                    .font(.system(size: 13, weight: .black))
+                ChromeIcon(name: "star.fill", size: 13)
                     .foregroundStyle(Theme.lemon)
                     .rotationEffect(.radians(active ? sin(t * 2.4) * 0.18 : 0))
                     .scaleEffect(CGFloat(active ? 0.88 + 0.18 * sin(t * 5) : 1))
@@ -484,8 +482,7 @@ private struct NewStickerBadge: View {
                 Circle()
                     .fill(Theme.lemon)
                     .overlay(Circle().stroke(Theme.cream, lineWidth: 2.5))
-                Image(systemName: "star.fill")
-                    .font(.system(size: 13, weight: .black))
+                ChromeIcon(name: "star.fill", size: 13)
                     .foregroundStyle(Theme.cream)
             }
             .frame(width: 28, height: 28)
@@ -556,22 +553,18 @@ struct StickerBookView: View {
                 .ignoresSafeArea()
                 .onTapGesture(perform: shut)
             DesignCanvas {
-                HStack(spacing: 0) {
-                    tabs
-                    Rectangle()
-                        .fill(Theme.blush)
-                        .frame(width: 2)
-                    pageView
+                ZStack(alignment: .trailing) {
+                    bookSpread
+                        .frame(width: 940, height: 680)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    ribbonTabs
+                        .padding(.top, 64)
+                        .padding(.bottom, 20)
                 }
-                .frame(width: 940, height: 680)
-                .background(Theme.cream)
-                .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 36, style: .continuous).stroke(Theme.timber, lineWidth: 8))
-                .paperLedge(Theme.timberShade, depth: 8)
+                .frame(width: 980, height: 680)
                 .overlay(alignment: .topTrailing) {
                     Button(action: shut) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 28, weight: .heavy))
+                        ChromeIcon(name: "xmark", size: 28)
                             .foregroundStyle(Theme.cream)
                             .frame(width: 66, height: 66)
                             .background(Circle().fill(Theme.pink))
@@ -619,100 +612,61 @@ struct StickerBookView: View {
         close()
     }
 
-    private var tabs: some View {
+    /// Ribbon bookmark tabs down the right edge of the cover, one per game page. The selected
+    /// ribbon reaches further out; the rest sit shorter and dimmer, tucked into the book.
+    private var ribbonTabs: some View {
         ScrollViewReader { proxy in
-            VStack(spacing: 4) {
-                Button {
-                    Sound.shared.tap()
-                    if let first = StickerBook.pages.first {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                            proxy.scrollTo(first.id, anchor: .top)
-                        }
-                    }
-                } label: {
-                    Image(systemName: "chevron.up")
-                        .font(.system(size: 14, weight: .black))
-                        .foregroundStyle(Theme.ink.opacity(0.55))
-                        .frame(width: 92, height: 22)
-                        .background(Capsule().fill(.white.opacity(0.75)))
-                }
-                .buttonStyle(Squish())
-                .padding(.top, 10)
-
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(spacing: 14) {
-                        ForEach(StickerBook.pages) { g in
-                            let selected = page == g.id
-                            let unseen = book.hasUnseen(game: g.id)
-                            let complete = book.isPageComplete(game: g.id, stickers: g.stickers)
-                            Button {
-                                guard page != g.id else { return }
-                                Sound.shared.play(.flip, volume: 0.6)
-                                openPage(g.id, playSparkleIfComplete: true)
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { page = g.id }
-                            } label: {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 3.5) {
+                    ForEach(StickerBook.pages) { g in
+                        let selected = page == g.id
+                        let unseen = book.hasUnseen(game: g.id)
+                        let complete = book.isPageComplete(game: g.id, stickers: g.stickers)
+                        Button {
+                            guard page != g.id else { return }
+                            Sound.shared.play(.flip, volume: 0.6)
+                            openPage(g.id, playSparkleIfComplete: true)
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { page = g.id }
+                        } label: {
+                            ZStack(alignment: .leading) {
+                                RibbonTabShape()
+                                    .fill(g.tint)
+                                    .overlay(RibbonTabShape().stroke(Theme.cream, lineWidth: 2.5))
+                                    .paperLedge(Theme.timberShade.opacity(0.45), depth: 2)
                                 ZStack {
-                                    RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.cream)
-                                    ZStack {
-                                        RoundedRectangle(cornerRadius: 18, style: .continuous).fill(g.tint)
-                                        g.icon().padding(6)
-                                    }
-                                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                                    .padding(5)
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.cream)
+                                    g.icon().padding(3)
                                 }
-                                .frame(width: 92, height: 92)
-                                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                    .stroke(selected ? Theme.skyShade : Theme.blush, lineWidth: selected ? 5 : 3))
-                                .overlay(alignment: .topTrailing) {
-                                    if unseen {
-                                        TabUnseenBadge(active: true)
-                                            .offset(x: 7, y: -7)
-                                    }
-                                }
-                                .overlay(alignment: .bottomTrailing) {
-                                    if complete {
-                                        TabCompleteBadge()
-                                            .offset(x: 7, y: 7)
-                                    }
-                                }
-                                .scaleEffect(selected ? 1.06 : 0.94)
-                                .paperLedge(selected ? Theme.skyShade : Theme.ledge, depth: 3)
+                                .frame(width: 32, height: 32)
+                                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                .padding(.leading, 5)
                             }
-                            .buttonStyle(Squish())
-                            .accessibilityLabel(g.title)
-                            .id(g.id)
+                            .frame(width: selected ? 76 : 60, height: 42)
+                            .opacity(selected ? 1 : 0.72)
+                            .overlay(alignment: .topTrailing) {
+                                if unseen {
+                                    TabUnseenBadge(active: true)
+                                        .offset(x: 2, y: -8)
+                                }
+                            }
+                            .overlay(alignment: .bottomTrailing) {
+                                if complete {
+                                    TabCompleteBadge()
+                                        .offset(x: 2, y: 8)
+                                }
+                            }
                         }
+                        .buttonStyle(Squish())
+                        .accessibilityLabel(g.title)
+                        .id(g.id)
+                        .frame(width: 84, alignment: .leading)
+                        .zIndex(unseen || complete ? 1 : 0)
                     }
-                    .padding(.vertical, 12)
-                    .padding(.horizontal, 24)
                 }
-
-                Button {
-                    Sound.shared.tap()
-                    if let last = StickerBook.pages.last {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                            proxy.scrollTo(last.id, anchor: .bottom)
-                        }
-                    }
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 14, weight: .black))
-                        .foregroundStyle(Theme.ink.opacity(0.55))
-                        .frame(width: 92, height: 22)
-                        .background(Capsule().fill(.white.opacity(0.75)))
-                }
-                .buttonStyle(Squish())
-                .padding(.bottom, 10)
+                .padding(.vertical, 10)
+                .padding(.trailing, 6)
             }
-            .frame(width: 140)
-            .frame(maxHeight: .infinity)
-            .background(Theme.oat)
-            .overlay(alignment: .trailing) {
-                LinearGradient(colors: [.clear, Theme.timberShade.opacity(0.16)], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: 18)
-                    .allowsHitTesting(false)
-            }
+            .frame(width: 90)
             .onAppear {
                 proxy.scrollTo(page, anchor: .center)
             }
@@ -720,7 +674,7 @@ struct StickerBookView: View {
     }
 
     private func starRows(for stickers: [Sticker], gameID: String) -> some View {
-        let rowCount = max(1, (stickers.count + 17) / 18)
+        let rowCount = max(1, (stickers.count + 7) / 8)
         let maxPerRow = max(1, (stickers.count + rowCount - 1) / rowCount)
         let rows: [[Sticker]] = stride(from: 0, to: stickers.count, by: maxPerRow).map {
             Array(stickers[$0..<min($0 + maxPerRow, stickers.count)])
@@ -732,8 +686,7 @@ struct StickerBookView: View {
                 HStack(spacing: starSpacing) {
                     ForEach(rows[r]) { s in
                         let has = book.has(game: gameID, id: s.id)
-                        Image(systemName: has ? "star.fill" : "star")
-                            .font(.system(size: starSize, weight: .bold))
+                        ChromeIcon(name: has ? "star.fill" : "star", size: starSize)
                             .foregroundStyle(has ? Theme.lemon : Theme.ink.opacity(0.2))
                             .shadow(color: has ? Theme.ink.opacity(0.25) : .clear, radius: 1, y: 1)
                     }
@@ -771,62 +724,34 @@ struct StickerBookView: View {
         .paperLedge(Theme.lemonShade, depth: 4)
     }
 
-    @ViewBuilder private var pageView: some View {
-        if let g = StickerBook.pages.first(where: { $0.id == page }) {
-            let stickers = g.stickers
-            let cols = stickers.count > 12 ? 5 : 4
-            let complete = book.isPageComplete(game: g.id, stickers: stickers)
-            VStack(spacing: 16) {
-                HStack(spacing: 16) {
-                    Spacer(minLength: 0)
-                    if complete {
-                        completionHeader(for: stickers, gameID: g.id)
-                    } else {
-                        starRows(for: stickers, gameID: g.id)
-                    }
-                    Spacer(minLength: 0)
-                    if let onOpenGame {
-                        Button {
-                            Sound.shared.play(.pop, volume: 0.7)
-                            Sound.shared.tap()
-                            close()
-                            onOpenGame(g.id)
-                        } label: {
-                            HStack(spacing: 8) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(g.tint)
-                                    g.icon().padding(4)
-                                }
-                                .frame(width: 42, height: 42)
-                                Image(systemName: "play.fill")
-                                    .font(.system(size: 18, weight: .black))
-                                    .foregroundStyle(Theme.eucalyptusShade)
-                            }
-                            .padding(.leading, 6)
-                            .padding(.trailing, 14)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(Theme.eucalyptusWash))
-                            .overlay(Capsule().stroke(Theme.eucalyptus, lineWidth: 2.5))
-                            .paperLedge(Theme.ledge, depth: 3)
-                        }
-                        .buttonStyle(Squish())
-                        .accessibilityLabel("Play \(g.title)")
-                    }
-                }
-                .padding(.top, complete ? 18 : 22)
-                .padding(.leading, 30)
-                .padding(.trailing, onOpenGame == nil ? 30 : 54)
+    /// The open book: timber cover edge around two cream pages, spine gutter down the middle.
+    /// Left page is the chapter plate for the selected game; right page holds its stickers.
+    private var bookSpread: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 36, style: .continuous)
+                .fill(Theme.timber)
+                .overlay(RoundedRectangle(cornerRadius: 36, style: .continuous)
+                    .stroke(Theme.timberShade, lineWidth: 3))
+                .paperLedge(Theme.timberShade, depth: 8)
+            pageSpread
+                .background(
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .fill(Theme.cream)
+                        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
+                            .stroke(Theme.blush, lineWidth: 2))
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                .padding(14)
+        }
+    }
 
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: cols), spacing: 14) {
-                        ForEach(stickers) { s in
-                            cell(g, s, found: book.has(game: g.id, id: s.id))
-                        }
-                    }
-                    .padding(.horizontal, 30)
-                    .padding(.top, 12)
-                    .padding(.bottom, 26)
-                }
+    @ViewBuilder private var pageSpread: some View {
+        if let g = StickerBook.pages.first(where: { $0.id == page }) {
+            HStack(spacing: 0) {
+                chapterPlate(g)
+                    .frame(width: 372)
+                spineGutter
+                stickerPage(g)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .id(g.id)
@@ -834,6 +759,101 @@ struct StickerBookView: View {
         } else {
             Color.clear
         }
+    }
+
+    /// Soft shadow falling into the spine, narrowing to a center line.
+    private var spineGutter: some View {
+        ZStack {
+            LinearGradient(
+                colors: [.clear, Theme.timberShade.opacity(0.20), Theme.timberShade.opacity(0.34),
+                         Theme.timberShade.opacity(0.20), .clear],
+                startPoint: .leading, endPoint: .trailing
+            )
+            Rectangle()
+                .fill(Theme.timberShade.opacity(0.4))
+                .frame(width: 2)
+        }
+        .frame(width: 28)
+        .allowsHitTesting(false)
+    }
+
+    private func chapterPlate(_ g: GameEntry) -> some View {
+        let stickers = g.stickers
+        let complete = book.isPageComplete(game: g.id, stickers: stickers)
+        let progress = book.progress(game: g.id, stickers: stickers)
+        return VStack(spacing: 14) {
+            ZStack {
+                ChapterArchShape()
+                    .fill(Theme.oat)
+                    .overlay(ChapterArchShape().fill(g.tint.opacity(0.32)))
+                    .overlay(ChapterArchShape().stroke(Theme.timber, lineWidth: 4))
+                    .paperLedge(Theme.timberShade.opacity(0.45), depth: 4)
+                g.icon()
+                    .padding(30)
+            }
+            .frame(width: 236, height: 252)
+            Text(g.title)
+                .font(.storyDisplay(34))
+                .foregroundStyle(Theme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+            Text("\(progress.found) / \(progress.total)")
+                .font(.storyAccent(21))
+                .foregroundStyle(Theme.cocoa)
+            if complete {
+                completionHeader(for: stickers, gameID: g.id)
+            } else {
+                starRows(for: stickers, gameID: g.id)
+            }
+            Spacer(minLength: 0)
+            if let onOpenGame {
+                Button {
+                    Sound.shared.play(.pop, volume: 0.7)
+                    Sound.shared.tap()
+                    close()
+                    onOpenGame(g.id)
+                } label: {
+                    HStack(spacing: 10) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(g.tint)
+                            g.icon().padding(4)
+                        }
+                        .frame(width: 42, height: 42)
+                        ChromeIcon(name: "play.fill", size: 20)
+                            .foregroundStyle(Theme.eucalyptusShade)
+                    }
+                    .padding(.leading, 7)
+                    .padding(.trailing, 20)
+                    .padding(.vertical, 7)
+                    .background(Capsule().fill(Theme.eucalyptusWash))
+                    .overlay(Capsule().stroke(Theme.eucalyptus, lineWidth: 2.5))
+                    .paperLedge(Theme.eucalyptusShade, depth: 3)
+                }
+                .buttonStyle(Squish())
+                .accessibilityLabel("Play \(g.title)")
+            }
+        }
+        .padding(.top, 30)
+        .padding(.horizontal, 26)
+        .padding(.bottom, 28)
+        .frame(maxHeight: .infinity)
+    }
+
+    private func stickerPage(_ g: GameEntry) -> some View {
+        let stickers = g.stickers
+        let cols = stickers.count > 12 ? 4 : 3
+        return ScrollView(.vertical, showsIndicators: false) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: cols), spacing: 14) {
+                ForEach(stickers) { s in
+                    cell(g, s, found: book.has(game: g.id, id: s.id))
+                }
+            }
+            .padding(.leading, 22)
+            .padding(.trailing, 46)
+            .padding(.top, 26)
+            .padding(.bottom, 26)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func cell(_ game: GameEntry, _ s: Sticker, found: Bool) -> some View {
@@ -870,7 +890,7 @@ struct StickerBookView: View {
                     if isNew {
                         NewStickerHalo()
                     }
-                    StickerArt(sticker: s, found: found, tint: found ? nil : game.tint)
+                    StickerArt(sticker: s, found: found, tint: found ? nil : Theme.timberShade)
                         .padding(14)
                         .rotationEffect(.radians(jig))
                         .scaleEffect(1 + scalePop)
@@ -893,6 +913,49 @@ struct StickerBookView: View {
     }
 }
 
+// MARK: - Ribbon and chapter shapes
+
+/// A ribbon bookmark: straight tab with a swallowtail notch cut into its outer end.
+private struct RibbonTabShape: Shape {
+    func path(in r: CGRect) -> Path {
+        let notch = min(13, r.height * 0.32)
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        p.addLine(to: CGPoint(x: r.maxX - notch, y: r.midY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// A picture-book arch for the chapter plate: half-ellipse dome over straight sides.
+private struct ChapterArchShape: Shape {
+    func path(in r: CGRect) -> Path {
+        let dome = min(r.width / 2, r.height * 0.46)
+        let corner: CGFloat = 14
+        let k: CGFloat = 0.5523 // cubic approximation of an ellipse arc
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.maxY - corner))
+        p.addLine(to: CGPoint(x: r.minX, y: r.minY + dome))
+        p.addCurve(to: CGPoint(x: r.midX, y: r.minY),
+                   control1: CGPoint(x: r.minX, y: r.minY + dome * (1 - k)),
+                   control2: CGPoint(x: r.midX - r.width / 2 * k, y: r.minY))
+        p.addCurve(to: CGPoint(x: r.maxX, y: r.minY + dome),
+                   control1: CGPoint(x: r.midX + r.width / 2 * k, y: r.minY),
+                   control2: CGPoint(x: r.maxX, y: r.minY + dome * (1 - k)))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - corner))
+        p.addQuadCurve(to: CGPoint(x: r.maxX - corner, y: r.maxY),
+                       control: CGPoint(x: r.maxX, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.minX + corner, y: r.maxY))
+        p.addQuadCurve(to: CGPoint(x: r.minX, y: r.maxY - corner),
+                       control: CGPoint(x: r.minX, y: r.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
 // MARK: - Twinkles
 
 /// Little four-point stars that come and go around something rare (a special plant, a rare fish).
@@ -910,7 +973,7 @@ enum Twinkles {
             s.addQuadCurve(to: CGPoint(x: c.x, y: c.y + r), control: c)
             s.addQuadCurve(to: CGPoint(x: c.x - r, y: c.y), control: c)
             s.addQuadCurve(to: CGPoint(x: c.x, y: c.y - r), control: c)
-            g.fill(s, with: .color(Color(.sRGB, red: 1, green: 0.953, blue: 0.627, opacity: alpha * Double(0.35 + 0.65 * k))))
+            g.fill(s, with: .color(Color(hex: 0xF4CF65, alpha: alpha * Double(0.35 + 0.65 * k))))
         }
     }
 }

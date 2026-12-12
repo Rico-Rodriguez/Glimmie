@@ -60,14 +60,20 @@ private struct NewTreasurePreview: View {
     var body: some View {
         HStack(spacing: 8) {
             if !treasures.isEmpty {
-                Image(systemName: "gift.fill").foregroundStyle(Theme.pink)
+                ChromeIcon(name: "gift.fill", size: 22).foregroundStyle(Theme.pink)
                 ForEach(treasures) { item in
                     TreasureArtView(item: item).frame(width: 45, height: 45)
                 }
             }
         }
         .padding(treasures.isEmpty ? 0 : 6)
-        .background(.thinMaterial, in: Capsule())
+        .background {
+            if !treasures.isEmpty {
+                Capsule().fill(Theme.cream)
+                    .overlay(Capsule().stroke(Theme.blush, lineWidth: 2.5))
+                    .paperLedge(depth: 3)
+            }
+        }
         .padding(.top, 88)
         .allowsHitTesting(false)
         .task {
