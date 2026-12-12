@@ -73,7 +73,7 @@ final class SpriteAtlasTests: XCTestCase {
             try assertImage1200(atlas, sp.image, "\(id)/base")
             XCTAssertEqual(sp.layers.count, 1, id)
             let layer = try XCTUnwrap(sp.layer(role: role), "\(id)/role:\(role)")
-            XCTAssertFalse(layer.bounds.isEmpty, "\(id) bounds")
+            XCTAssertTrue(layer.bounds.w > 0 && layer.bounds.h > 0, "\(id) bounds")
             try assertImage1200(atlas, layer.image, "\(id)/layer/\(role)")
             for (ek, expr) in sp.expressions {
                 try assertImage1200(atlas, expr.image, "\(id)/expr/\(ek)")
