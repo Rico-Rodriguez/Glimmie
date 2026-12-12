@@ -228,7 +228,7 @@ struct FairiesView: View {
                     } label: {
                         ZStack {
                             Circle()
-                                .fill(Color(hex: fairy.palette.wingInner))
+                                .fill(FairiesFlat.isAvailable ? Theme.berryWash : Color(hex: fairy.palette.wingInner))
                             Canvas { ctx, sz in
                                 _ = current.wingDesignVersion
                                 var g = ctx
@@ -321,7 +321,7 @@ struct FairiesView: View {
         return GameDockTile(
             size: 64,
             selected: isSelected,
-            tint: Color(hex: fairy.palette.wingInner),
+            tint: FairiesFlat.isAvailable ? Theme.berryWash : Color(hex: fairy.palette.wingInner),
             cornerRadius: 20
         ) {
             if !isDraggingThis {
@@ -728,7 +728,7 @@ struct FairiesView: View {
         return GameDockTile(
             size: 62,
             selected: wished,
-            tint: Color(hex: star.colorHex, alpha: 0.18),
+            tint: FairiesFlat.isAvailable ? Theme.mintWash : Color(hex: star.colorHex, alpha: 0.18),
             cornerRadius: 20
         ) {
             Canvas { ctx, sz in
@@ -748,7 +748,7 @@ struct FairiesView: View {
         return GameDockTile(
             size: 62,
             selected: wished,
-            tint: Color(hex: treat.accentHex, alpha: 0.18),
+            tint: FairiesFlat.isAvailable ? Theme.berryWash : Color(hex: treat.accentHex, alpha: 0.18),
             cornerRadius: 20
         ) {
             Canvas { ctx, sz in

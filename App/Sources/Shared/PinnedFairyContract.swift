@@ -466,8 +466,10 @@ enum FairyWingPainter {
         design: FairyWingDesign?,
         flap: CGFloat = 0,
         time t: Double = 0,
-        showVeins: Bool = true
+        showVeins: Bool = true,
+        drawBase: Bool = true
     ) {
+        guard drawBase || design?.isEmpty == false else { return }
         let upper = upperWingPath(halfSpan: wingHalfSpan)
         let lower = lowerWingPath(halfSpan: wingHalfSpan)
         var combined = upper
@@ -483,53 +485,55 @@ enum FairyWingPainter {
             wg.rotate(by: .radians(Double(side) * Double(flap) * 0.22))
             wg.scaleBy(x: side * (1 + 0.06 * flap), y: 1 - 0.03 * flap)
 
-            wg.fill(
-                upper,
-                with: .linearGradient(
-                    Gradient(colors: [
-                        StorybookArt.color(innerHex, alpha: 0.94),
-                        StorybookArt.color(baseHex, alpha: 0.88),
-                        StorybookArt.tint(for: baseHex, amount: 0.25).opacity(0.84),
-                    ]),
-                    startPoint: CGPoint(x: 0.08 * wingHalfSpan.width, y: 0),
-                    endPoint: CGPoint(x: 0.94 * wingHalfSpan.width, y: -0.68 * wingHalfSpan.height)
+            if drawBase {
+                wg.fill(
+                    upper,
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            StorybookArt.color(innerHex, alpha: 0.94),
+                            StorybookArt.color(baseHex, alpha: 0.88),
+                            StorybookArt.tint(for: baseHex, amount: 0.25).opacity(0.84),
+                        ]),
+                        startPoint: CGPoint(x: 0.08 * wingHalfSpan.width, y: 0),
+                        endPoint: CGPoint(x: 0.94 * wingHalfSpan.width, y: -0.68 * wingHalfSpan.height)
+                    )
                 )
-            )
-            wg.fill(
-                lower,
-                with: .linearGradient(
-                    Gradient(colors: [
-                        StorybookArt.color(innerHex, alpha: 0.9),
-                        StorybookArt.color(baseHex, alpha: 0.82),
-                    ]),
-                    startPoint: CGPoint(x: 0.1 * wingHalfSpan.width, y: 0.18 * wingHalfSpan.height),
-                    endPoint: CGPoint(x: 0.7 * wingHalfSpan.width, y: 0.76 * wingHalfSpan.height)
+                wg.fill(
+                    lower,
+                    with: .linearGradient(
+                        Gradient(colors: [
+                            StorybookArt.color(innerHex, alpha: 0.9),
+                            StorybookArt.color(baseHex, alpha: 0.82),
+                        ]),
+                        startPoint: CGPoint(x: 0.1 * wingHalfSpan.width, y: 0.18 * wingHalfSpan.height),
+                        endPoint: CGPoint(x: 0.7 * wingHalfSpan.width, y: 0.76 * wingHalfSpan.height)
+                    )
                 )
-            )
 
-            if showVeins {
-                var vein1 = Path()
-                vein1.move(to: CGPoint(x: 0.10 * wingHalfSpan.width, y: 0.02 * wingHalfSpan.height))
-                vein1.addQuadCurve(
-                    to: CGPoint(x: 0.80 * wingHalfSpan.width, y: -0.54 * wingHalfSpan.height),
-                    control: CGPoint(x: 0.42 * wingHalfSpan.width, y: -0.44 * wingHalfSpan.height)
-                )
-                var vein2 = Path()
-                vein2.move(to: CGPoint(x: 0.12 * wingHalfSpan.width, y: 0.06 * wingHalfSpan.height))
-                vein2.addQuadCurve(
-                    to: CGPoint(x: 0.74 * wingHalfSpan.width, y: -0.14 * wingHalfSpan.height),
-                    control: CGPoint(x: 0.46 * wingHalfSpan.width, y: -0.08 * wingHalfSpan.height)
-                )
-                var vein3 = Path()
-                vein3.move(to: CGPoint(x: 0.10 * wingHalfSpan.width, y: 0.22 * wingHalfSpan.height))
-                vein3.addQuadCurve(
-                    to: CGPoint(x: 0.56 * wingHalfSpan.width, y: 0.62 * wingHalfSpan.height),
-                    control: CGPoint(x: 0.36 * wingHalfSpan.width, y: 0.34 * wingHalfSpan.height)
-                )
-                let veinStyle = StrokeStyle(lineWidth: max(1.1, strokeW * 0.55), lineCap: .round)
-                wg.stroke(vein1, with: .color(.white.opacity(0.55)), style: veinStyle)
-                wg.stroke(vein2, with: .color(.white.opacity(0.45)), style: veinStyle)
-                wg.stroke(vein3, with: .color(.white.opacity(0.48)), style: veinStyle)
+                if showVeins {
+                    var vein1 = Path()
+                    vein1.move(to: CGPoint(x: 0.10 * wingHalfSpan.width, y: 0.02 * wingHalfSpan.height))
+                    vein1.addQuadCurve(
+                        to: CGPoint(x: 0.80 * wingHalfSpan.width, y: -0.54 * wingHalfSpan.height),
+                        control: CGPoint(x: 0.42 * wingHalfSpan.width, y: -0.44 * wingHalfSpan.height)
+                    )
+                    var vein2 = Path()
+                    vein2.move(to: CGPoint(x: 0.12 * wingHalfSpan.width, y: 0.06 * wingHalfSpan.height))
+                    vein2.addQuadCurve(
+                        to: CGPoint(x: 0.74 * wingHalfSpan.width, y: -0.14 * wingHalfSpan.height),
+                        control: CGPoint(x: 0.46 * wingHalfSpan.width, y: -0.08 * wingHalfSpan.height)
+                    )
+                    var vein3 = Path()
+                    vein3.move(to: CGPoint(x: 0.10 * wingHalfSpan.width, y: 0.22 * wingHalfSpan.height))
+                    vein3.addQuadCurve(
+                        to: CGPoint(x: 0.56 * wingHalfSpan.width, y: 0.62 * wingHalfSpan.height),
+                        control: CGPoint(x: 0.36 * wingHalfSpan.width, y: 0.34 * wingHalfSpan.height)
+                    )
+                    let veinStyle = StrokeStyle(lineWidth: max(1.1, strokeW * 0.55), lineCap: .round)
+                    wg.stroke(vein1, with: .color(.white.opacity(0.55)), style: veinStyle)
+                    wg.stroke(vein2, with: .color(.white.opacity(0.45)), style: veinStyle)
+                    wg.stroke(vein3, with: .color(.white.opacity(0.48)), style: veinStyle)
+                }
             }
 
             if let design, !design.isEmpty {
@@ -609,31 +613,36 @@ enum FairyWingPainter {
                 }
             }
 
-            StorybookArt.highlight(
-                wg,
-                in: CGRect(
-                    x: 0.28 * wingHalfSpan.width,
-                    y: -0.68 * wingHalfSpan.height,
-                    width: 0.36 * wingHalfSpan.width,
-                    height: 0.16 * wingHalfSpan.height
-                ),
-                opacity: 0.38
-            )
-            wg.stroke(
-                upper,
-                with: .color(outlineColor.opacity(0.78)),
-                style: StrokeStyle(lineWidth: strokeW, lineCap: .round, lineJoin: .round)
-            )
-            wg.stroke(
-                lower,
-                with: .color(outlineColor.opacity(0.72)),
-                style: StrokeStyle(lineWidth: strokeW * 0.92, lineCap: .round, lineJoin: .round)
-            )
+            if drawBase {
+                StorybookArt.highlight(
+                    wg,
+                    in: CGRect(
+                        x: 0.28 * wingHalfSpan.width,
+                        y: -0.68 * wingHalfSpan.height,
+                        width: 0.36 * wingHalfSpan.width,
+                        height: 0.16 * wingHalfSpan.height
+                    ),
+                    opacity: 0.38
+                )
+                wg.stroke(
+                    upper,
+                    with: .color(outlineColor.opacity(0.78)),
+                    style: StrokeStyle(lineWidth: strokeW, lineCap: .round, lineJoin: .round)
+                )
+                wg.stroke(
+                    lower,
+                    with: .color(outlineColor.opacity(0.72)),
+                    style: StrokeStyle(lineWidth: strokeW * 0.92, lineCap: .round, lineJoin: .round)
+                )
+            }
         }
     }
 
     static func drawStamp(_ g: GraphicsContext, kind: WingStampKind, radius r: CGFloat, tintHex: UInt32? = nil) {
         let hex = tintHex ?? kind.accentHex
+        if FairiesFlat.draw("stamp-\(kind.rawValue)", in: g,
+                            rect: CGRect(x: -r, y: -r, width: r * 2, height: r * 2),
+                            tint: String(format: "#%06X", hex & 0xffffff)) { return }
         let fill = StorybookArt.color(hex)
         let outline = StorybookArt.outline(for: hex)
         let lineW = max(1.2, r * 0.18)
@@ -730,57 +739,67 @@ enum FairyWingPainter {
             )
         }
 
-        var stick = Path()
-        stick.move(to: tail)
-        stick.addLine(to: tip)
-        let shaftOutline = StorybookArt.outline(for: design.shaft.accentHex)
-        g.stroke(stick, with: .color(shaftOutline), style: StrokeStyle(lineWidth: 13 * scale, lineCap: .round))
-        g.stroke(stick, with: .color(StorybookArt.color(design.shaft.primaryHex)), style: StrokeStyle(lineWidth: 8.5 * scale, lineCap: .round))
+        if FairiesFlat.isAvailable {
+            drawFlatShaft(g, shaft: design.shaft, tip: tip, tail: tail)
+        } else {
+            var stick = Path()
+            stick.move(to: tail)
+            stick.addLine(to: tip)
+            let shaftOutline = StorybookArt.outline(for: design.shaft.accentHex)
+            g.stroke(stick, with: .color(shaftOutline), style: StrokeStyle(lineWidth: 13 * scale, lineCap: .round))
+            g.stroke(stick, with: .color(StorybookArt.color(design.shaft.primaryHex)), style: StrokeStyle(lineWidth: 8.5 * scale, lineCap: .round))
 
-        switch design.shaft {
-        case .goldTwist, .lilacStar:
-            g.stroke(
-                stick,
-                with: .color(StorybookArt.color(design.shaft.accentHex, alpha: 0.7)),
-                style: StrokeStyle(lineWidth: 3.4 * scale, lineCap: .round, dash: [6 * scale, 9 * scale])
-            )
-        case .skyCrystal:
-            g.stroke(stick, with: .color(.white.opacity(0.75)), style: StrokeStyle(lineWidth: 2.6 * scale, lineCap: .round))
-        case .mintVine:
-            for k in 1...3 {
-                let u = CGFloat(k) * 0.22
-                let lx = tail.x + dx * u
-                let ly = tail.y + dy * u
-                let leafSide: CGFloat = k.isMultiple(of: 2) ? -1 : 1
-                let leaf = Path(ellipseIn: CGRect(x: lx + leafSide * 5 * scale - 4 * scale, y: ly - 3 * scale, width: 8 * scale, height: 6 * scale))
-                StorybookArt.fillAndStroke(g, leaf, fill: StorybookArt.color(0x7CE6A8), stroke: StorybookArt.outline(for: 0x56B882), width: 1.4 * scale)
+            switch design.shaft {
+            case .goldTwist, .lilacStar:
+                g.stroke(
+                    stick,
+                    with: .color(StorybookArt.color(design.shaft.accentHex, alpha: 0.7)),
+                    style: StrokeStyle(lineWidth: 3.4 * scale, lineCap: .round, dash: [6 * scale, 9 * scale])
+                )
+            case .skyCrystal:
+                g.stroke(stick, with: .color(.white.opacity(0.75)), style: StrokeStyle(lineWidth: 2.6 * scale, lineCap: .round))
+            case .mintVine:
+                for k in 1...3 {
+                    let u = CGFloat(k) * 0.22
+                    let lx = tail.x + dx * u
+                    let ly = tail.y + dy * u
+                    let leafSide: CGFloat = k.isMultiple(of: 2) ? -1 : 1
+                    let leaf = Path(ellipseIn: CGRect(x: lx + leafSide * 5 * scale - 4 * scale, y: ly - 3 * scale, width: 8 * scale, height: 6 * scale))
+                    StorybookArt.fillAndStroke(g, leaf, fill: StorybookArt.color(0x7CE6A8), stroke: StorybookArt.outline(for: 0x56B882), width: 1.4 * scale)
+                }
+            case .pearlPink:
+                g.stroke(stick, with: .color(.white.opacity(0.62)), style: StrokeStyle(lineWidth: 2.4 * scale, lineCap: .round))
             }
-        case .pearlPink:
-            g.stroke(stick, with: .color(.white.opacity(0.62)), style: StrokeStyle(lineWidth: 2.4 * scale, lineCap: .round))
+
+            let pomR = 7.5 * scale
+            StorybookArt.fillAndStroke(
+                g,
+                Path(ellipseIn: CGRect(x: tail.x - pomR, y: tail.y - pomR, width: pomR * 2, height: pomR * 2)),
+                fill: Theme.lemon,
+                stroke: StorybookArt.outline(for: 0xE6A93B),
+                width: 2.2 * scale
+            )
         }
 
-        let pomR = 7.5 * scale
-        StorybookArt.fillAndStroke(
-            g,
-            Path(ellipseIn: CGRect(x: tail.x - pomR, y: tail.y - pomR, width: pomR * 2, height: pomR * 2)),
-            fill: Theme.lemon,
-            stroke: StorybookArt.outline(for: 0xE6A93B),
-            width: 2.2 * scale
-        )
-
         let haloR = (30 + CGFloat(sin(t * 6.5)) * 4 + waveEnergy * 16) * scale
-        g.fill(
-            Path(ellipseIn: CGRect(x: tip.x - haloR, y: tip.y - haloR, width: haloR * 2, height: haloR * 2)),
-            with: .radialGradient(
-                Gradient(colors: [
-                    StorybookArt.color(0xFFF5B8, alpha: 0.72 + Double(waveEnergy) * 0.22),
-                    StorybookArt.color(design.topper.gemHex, alpha: 0),
-                ]),
-                center: tip,
-                startRadius: 3 * scale,
-                endRadius: haloR
+        var glow = g
+        glow.opacity = 0.38 + Double(waveEnergy) * 0.16
+        if !FairiesFlat.draw("fx_glow", in: glow, rect: CGRect(
+            x: tip.x - haloR, y: tip.y - haloR, width: haloR * 2, height: haloR * 2
+        )) {
+            g.fill(
+                Path(ellipseIn: CGRect(x: tip.x - haloR, y: tip.y - haloR, width: haloR * 2, height: haloR * 2)),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        StorybookArt.color(0xFFF5B8, alpha: 0.72 + Double(waveEnergy) * 0.22),
+                        StorybookArt.color(design.topper.gemHex, alpha: 0),
+                    ]),
+                    center: tip,
+                    startRadius: 3 * scale,
+                    endRadius: haloR
+                )
             )
-        )
+        }
 
         var head = g
         head.translateBy(x: tip.x, y: tip.y)
@@ -789,7 +808,28 @@ enum FairyWingPainter {
         drawWandTopper(head, topper: design.topper)
     }
 
+    /// Rotate the traced diagonal so both painted ends meet the saved anchors.
+    private static func drawFlatShaft(_ g: GraphicsContext, shaft: WandShaft, tip: CGPoint, tail: CGPoint) {
+        let mint = shaft == .mintVine
+        let aspect: CGFloat = mint ? 0.91 : 0.84
+        let rise: CGFloat = 0.90
+        let run = (mint ? CGFloat(0.74) : 0.81) * aspect
+        let length = hypot(tip.x - tail.x, tip.y - tail.y)
+        guard length > 0 else { return }
+        let height = length / hypot(run, rise)
+        let width = height * aspect
+        let rotation = atan2(tip.y - tail.y, tip.x - tail.x) - atan2(-rise, run)
+        var c = g
+        c.translateBy(x: tail.x, y: tail.y)
+        c.rotate(by: .radians(Double(rotation)))
+        FairiesFlat.draw("shaft-\(shaft.rawValue)", in: c,
+                         rect: CGRect(x: -0.05 * width, y: -0.95 * height, width: width, height: height),
+                         stretch: true)
+    }
+
     static func drawWandTopper(_ g: GraphicsContext, topper: WandTopper) {
+        if FairiesFlat.draw("topper-\(topper.rawValue)", in: g,
+                            rect: CGRect(x: -26, y: -26, width: 52, height: 52)) { return }
         let goldOutline = StorybookArt.outline(for: 0xE0A030)
         let gemFill = StorybookArt.color(topper.gemHex)
         let gemOutline = StorybookArt.outline(for: topper.gemHex)
@@ -884,6 +924,8 @@ enum FairyWingPainter {
     static func drawAccessory(_ g: GraphicsContext, accessoryID: String, scale: CGFloat = 1.0) {
         var c = g
         c.scaleBy(x: scale, y: scale)
+        if FairiesFlat.draw("acc-\(accessoryID)", in: c,
+                            rect: CGRect(x: -20, y: -20, width: 40, height: 40)) { return }
         switch accessoryID {
         case "bow":
             let outline = StorybookArt.outline(for: 0xD4829C)
