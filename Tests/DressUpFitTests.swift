@@ -1,0 +1,70 @@
+import SwiftUI
+import XCTest
+@testable import Glimmie
+
+final class DressUpFitTests: XCTestCase {
+    func testDressAndSeparatesUseOnlyTheirOwnSilhouettes() throws {
+        let art = try XCTUnwrap(DressUpFlatArt.shared)
+        func ids(_ category: String) -> [String] {
+            art.manifest.items.compactMap { $0.value.category == category ? $0.key : nil }
+        }
+        var look = Look.starter
+        // Include stale saves containing both a dress and separates.
+        for dress in ids("dress") {
+            look.picks = ["dress": dress, "top": "t_tee", "bottom": "b_skirt", "face": "face_round"]
+            let layers = DressUpFlat.layers(look, .normal, art: art)
+            XCTAssertFalse(layers.contains { $0.part?.role?.hasPrefix("under") == true }, dress)
+            XCTAssertFalse(layers.contains { $0.category == "top" || $0.category == "bottom" }, dress)
+            let hem = try XCTUnwrap(layers.last { $0.itemID == dress })
+            let face = try XCTUnwrap(layers.first { $0.category == "face" })
+            XCTAssertLessThan(hem.z, face.z, dress)
+        }
+        for top in ids("top") {
+            for bottom in ids("bottom") {
+                look.picks = ["top": top, "bottom": bottom, "outer": "o_cardigan"]
+                let layers = DressUpFlat.layers(look, .normal, art: art)
+                XCTAssertFalse(layers.contains { $0.part?.role?.hasPrefix("under") == true }, top + bottom)
+                let shirt = try XCTUnwrap(layers.first { $0.itemID == top })
+                let pants = try XCTUnwrap(layers.first { $0.itemID == bottom })
+                let outer = try XCTUnwrap(layers.first { $0.category == "outer" })
+                XCTAssertEqual(pants.z > shirt.z, bottom == "b_overalls", bottom)
+                XCTAssertLessThan(max(pants.z, shirt.z), outer.z)
+            }
+        }
+    }
+
+    func testHeadwearAndEarringsRegisterToTheDollAndPicker() throws {
+        let art = try XCTUnwrap(DressUpFlatArt.shared)
+        var look = Look.starter
+        for (id, item) in art.manifest.items where item.category == "hat" {
+            let box = DressUpFit.thumbnail(id: id, item: item, look: look, art: art)
+            for part in item.parts where DressUpFit.visible(id, part) {
+                let transform = DressUpFit.transform(id: id, item: item, part: part, look: look, art: art)
+                let r = part.bboxRect.applying(transform)
+                XCTAssertTrue(box.contains(r), id)
+                XCTAssertGreaterThanOrEqual(r.minY, 15, id)
+            }
+            if id == "h_bunny" {
+                XCTAssertEqual(box.midX, 512, accuracy: 2)
+                XCTAssertLessThan(box.width, 265)
+            }
+        }
+        for (faceID, face) in art.manifest.items where face.category == "face" {
+            look.picks["face"] = faceID
+            for (id, item) in art.manifest.items where item.category == "earrings" {
+                let box = DressUpFit.thumbnail(id: id, item: item, look: look, art: art)
+                for side in 0...1 {
+                    let ear = face.parts[side].bboxRect
+                    var ornament = CGRect.null
+                    for p in item.parts where (p.bboxRect.midX < 512) == (side == 0) {
+                        let t = DressUpFit.transform(id: id, item: item, part: p, look: look, art: art)
+                        ornament = ornament.union(p.bboxRect.applying(t))
+                    }
+                    XCTAssertEqual(ornament.midX, ear.midX, accuracy: 2, faceID + id)
+                    XCTAssertTrue(ear.contains(CGPoint(x: ornament.midX, y: ornament.minY)))
+                    XCTAssertEqual(box.contains(ornament), side == 0)
+                }
+            }
+        }
+    }
+}

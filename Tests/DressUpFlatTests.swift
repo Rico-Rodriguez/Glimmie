@@ -47,6 +47,28 @@ final class DressUpFlatTests: XCTestCase {
         }
     }
 
+    func testEveryHairPreviewIncludesFullStyleAndLayeredScalp() throws {
+        let art = try flat()
+        let styles = art.manifest.items.filter { ["hairBack", "hairFront"].contains($0.value.category) }
+        XCTAssertEqual(Set(styles.keys), Set(DressUpFlatHair.frames.keys))
+        for (id, item) in styles {
+            let preview = DressUpFlatHair.preview(id, look: .starter, art: art)
+            let frame = try XCTUnwrap(DressUpFlatHair.frames[id])
+            XCTAssertTrue(preview.box.contains(frame), id)
+            let face = try XCTUnwrap(preview.layers.firstIndex { $0.category == "face" })
+            let crowns = preview.layers.indices.filter { preview.layers[$0].z == DressUpFlatHair.crownZ }
+            XCTAssertEqual(crowns.count, 1, id)
+            let crown = try XCTUnwrap(crowns.first)
+            XCTAssertLessThan(face, crown, id)
+            XCTAssertTrue(preview.layers.prefix(face).contains { $0.category == "hairBack" }, id)
+            if item.category == "hairBack" {
+                XCTAssertTrue(preview.layers.prefix(face).contains { $0.itemID == id }, id)
+            } else {
+                XCTAssertTrue(preview.layers.dropFirst(crown + 1).contains { $0.itemID == id }, id)
+            }
+        }
+    }
+
     func testPickerAndDollPaintOpacityUsesAuthoredCheekAndNoseValues() throws {
         let items = try flat().manifest.items
         for (id, value) in [("b_rosy", 0.7), ("b_soft", 0.45), ("n_blush", 0.6)] {

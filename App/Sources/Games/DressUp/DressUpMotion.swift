@@ -400,6 +400,8 @@ struct SceneLife: View {
 
     private enum Kind { case stars, snow, bubbles, petals, leaves, none }
     private var kind: Kind {
+        // The storybook plates already have weather and planted details.
+        if DressUpFlatArt.shared?.backgroundImage(bg) != nil { return .none }
         switch bg {
         case "bg_night", "bg_space", "bg_castle", "bg_stage", "bg_rainbow", "bg_candy": return .stars
         case "bg_snow": return .snow
