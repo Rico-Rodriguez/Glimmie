@@ -150,6 +150,50 @@ jobs:
           xcodebuild test -project Glimmie.xcodeproj -scheme Glimmie -configuration Debug \
             -destination "id=$UDID" -derivedDataPath testbuild CODE_SIGNING_ALLOWED=NO \
             | tee test.log | grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)"
+      - name: Export DressUp rescue test images (review branch only)
+        if: github.ref == 'refs/heads/astra/dressup-rescue' && github.event_name == 'workflow_dispatch' && success()
+        run: |
+          set -euo pipefail
+          results=$(find testbuild/Logs/Test -name '*.xcresult' -print -quit)
+          test -n "$results"
+          xcrun xcresulttool export attachments --path "$results" --output-path "$RUNNER_TEMP/dressup-attachments"
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, os, shutil
+
+          src = Path(os.environ["RUNNER_TEMP"]) / "dressup-attachments"
+          out = src.parent / "dressup-proofs"
+          out.mkdir()
+          expected = {"reference-stage", "wardrobe", "hair-picker", "controls", "scenes"}
+
+          def collect(record):
+              if isinstance(record, list):
+                  for entry in record:
+                      collect(entry)
+              elif isinstance(record, dict):
+                  file = record.get("exportedFileName")
+                  if file:
+                      label = " ".join(str(x) for x in record.values() if isinstance(x, str))
+                      for name in expected:
+                          if "dressup-proof-" + name in label:
+                              image = src / Path(file).name
+                              if image.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")):
+                                  shutil.copyfile(image, out / (name + ".png"))
+                  for value in record.values():
+                      collect(value)
+
+          collect(json.loads((src / "manifest.json").read_text()))
+          found = {p.stem for p in out.glob("*.png")}
+          print("DressUp screenshots:", sorted(found))
+          assert found == expected, expected - found
+          PY
+      - uses: actions/upload-artifact@v5
+        if: github.ref == 'refs/heads/astra/dressup-rescue' && github.event_name == 'workflow_dispatch' && success()
+        with:
+          name: dressup-rescue-proofs
+          path: ${{ runner.temp }}/dressup-proofs/*.png
+          if-no-files-found: error
+          retention-days: 1
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
