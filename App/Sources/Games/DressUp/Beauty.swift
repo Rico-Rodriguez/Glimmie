@@ -220,11 +220,11 @@ enum BeautyPainter {
     /// eyes and clothes), lipstick under the mouth line, glitter over the eye makeup.
     static let skinZ = 20.5, lipZ = 40.5, glitterZ = 42.5, heldHandZ = 70.5
 
-    static let lipsCenter = CGPoint(x: 300, y: 388)
+    static let lipsCenter = CGPoint(x: 300, y: 368)
     static let lipsSize = CGSize(width: 64, height: 30)
     static var lipsPath: Path { Path(ellipseIn: CGRect(x: lipsCenter.x - lipsSize.width / 2, y: lipsCenter.y - lipsSize.height / 2,
                                                        width: lipsSize.width, height: lipsSize.height)) }
-    static let eyes = [CGPoint(x: 238, y: 326), CGPoint(x: 362, y: 326)]
+    static let eyes = [CGPoint(x: 240, y: 318), CGPoint(x: 360, y: 318)]
     static let hands = [CGPoint(x: 221, y: 548), CGPoint(x: 379, y: 548)]
 
     /// Draws every pass whose place lies in (from, to].
@@ -318,26 +318,23 @@ enum BeautyPainter {
         }
     }
 
-    /// Lipstick: only inside the lips, satiny, with a glossy highlight where it is.
+    // Lip coordinates in saves remain centered at 388. Use the same exact
+    // translation when drawing, adding points and wiping; never infer a
+    // stroke's age from its position or change any stored points in place.
+    static let lipOffset: CGFloat = 388 - lipsCenter.y
+    static func lipLine(_ stroke: BeautyStroke) -> Path {
+        smooth(stroke.points).applying(CGAffineTransform(translationX: 0, y: -lipOffset))
+    }
+
     static func lips(_ look: Look, in ctx: GraphicsContext) {
         let strokes = look.makeup.filter { $0.tool == "lip" }
         guard !strokes.isEmpty else { return }
         var g = ctx
         g.clip(to: faceClip(look))
         g.clip(to: lipsPath)
-        g.drawLayer { l in
-            l.addFilter(.blur(radius: 1.2))
-            for s in strokes {
-                let c = RGB(hex: s.color)
-                l.stroke(smooth(s.points), with: .color(c.color.opacity(0.9)),
-                         style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
-            }
-            // the gloss shows only on the painted parts
-            l.blendMode = .sourceAtop
-            l.fill(Path(ellipseIn: CGRect(x: lipsCenter.x - 20, y: lipsCenter.y - 11, width: 22, height: 7)),
-                   with: .color(.white.opacity(0.45)))
-            l.fill(Path(ellipseIn: CGRect(x: lipsCenter.x + 6, y: lipsCenter.y + 4, width: 12, height: 4)),
-                   with: .color(.white.opacity(0.3)))
+        for stroke in strokes {
+            g.stroke(lipLine(stroke), with: .color(RGB(hex: stroke.color).color.opacity(0.9)),
+                     style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
         }
     }
 
@@ -413,9 +410,9 @@ enum BeautyPainter {
             var g = ctx
             g.concatenate(DressUpFace.head)
             let face = look.picks["face"] ?? "face_round"
-            if let contour = DressUpFlatArt.shared?.paths(item: face).max(by: {
-                $0.boundingRect.width < $1.boundingRect.width
-            }) {
+            if let art = DressUpFlatArt.shared,
+               let i = art.manifest.items[face]?.parts.firstIndex(where: { $0.tintRole == "complexion" }),
+               let contour = art.paths(item: face)[safe: i] {
                 g.clip(to: contour)
             }
             if hit(flatSkinZ) { flatCosmetics(look, tools: ["blush", "shadow"], in: g) }
@@ -446,7 +443,8 @@ enum BeautyPainter {
             g.opacity *= tool == "blush" ? 0.32 : (tool == "shadow" ? 0.38 : 0.85)
             g.drawLayer { paint in
                 for stroke in strokes {
-                    let line = smooth(stroke.points).applying(DressUpFlat.faceTransform)
+                    let line = (tool == "lip" ? lipLine(stroke) : smooth(stroke.points))
+                        .applying(DressUpFlat.faceTransform)
                     paint.stroke(line, with: .color(RGB(hex: stroke.color).color),
                                  style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
                 }

@@ -6,21 +6,14 @@ import body, face, hair, clothes, extras, backgrounds, patterns, more, round2, p
 from colors import SKIN, HAIR, EYES, CLOTH
 
 def eye_styles():
-    return [
-        ('e_classic', {}), ('e_sparkle', {'sparkle': 1}), ('e_round', {'rx': 37, 'ry': 40, 'flick': 0.6}),
-        ('e_tall', {'rx': 32, 'ry': 48}), ('e_sleepy', {'lid': 22}), ('e_lashes', {'lashes': 1, 'sparkle': 1}),
-        ('e_star', {'starPupil': 1}), ('e_heart', {'heartPupil': 1}), ('e_small', {'rx': 27, 'ry': 34, 'oy': 8, 'flick': 0.5}),
-        ('e_bigpupil', {'pupil': 0.66}), ('e_cat', {'rx': 36, 'ry': 38, 'flick': 1.6, 'lid': 6}), ('e_dreamy', {'lid': 12, 'sparkle': 1, 'lashes': 1}),
-    ]
+    # Oval radii, outer lash count. Closed variants use their own arcs.
+    return [('e_classic', (21, 26, 0)), ('e_sparkle', (23, 28, 2)),
+            ('e_round', (25, 25, 1)), ('e_tall', (21, 32, 2)),
+            ('e_sleepy', None), ('e_lashes', (22, 27, 3)),
+            ('e_star', (23, 28, 1)), ('e_heart', (23, 28, 1)),
+            ('e_small', (16, 21, 1)), ('e_bigpupil', (27, 31, 1)),
+            ('e_cat', (23, 24, 2)), ('e_dreamy', None)]
 
-def happy_eyes():
-    """Closed happy ^^ eyes, shown while she cheers."""
-    S = []
-    for flip in (False, True):
-        cx = body.EYE_L[0] if not flip else 600 - body.EYE_L[0]
-        y = body.EYE_L[1] + 8
-        S.append({'d': f"M{cx-30} {y+10} C{cx-16} {y-22} {cx+16} {y-22} {cx+30} {y+10}", 's': face.LASH, 'w': 7})
-    return {'id': 'eyes_happy', 'cat': 'special', 'color': None, 'layers': [{'z': 40, 'shapes': S}]}
 
 CATS = [
     # id, group, required, palette (color slot shown in the tray), icon item
@@ -111,7 +104,7 @@ def check(item):
 
 def main():
     root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-    items = [body.body_item(), body.underwear_item(), face.closed_eyes_item(), happy_eyes()]
+    items = [body.body_item(), body.underwear_item(), face.closed_eyes_item(), face.happy_eyes()]
     items += [face.eyes_item(i, st) for i, st in eye_styles()]
     items += round2.faces() + round2.noses() + face.mouths() + face.blushes() + face.brows() + round2.makeup() + round2.earrings()
     items += hair.fronts() + more.fronts() + hair.backs() + more.backs()
