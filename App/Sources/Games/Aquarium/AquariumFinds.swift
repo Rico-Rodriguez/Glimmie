@@ -50,6 +50,7 @@ enum AquaFind: String, CaseIterable {
     }
 
     func drawSticker(_ g: GraphicsContext) {
+        if let flat = AquariumFlat.shared { return flat.find(g, self) }
         switch self {
         case .galaxyGoldfish, .blueClownfish, .goldenAngelfish, .pinkTetra, .mintPuffer, .opalBetta, .goldenGuppy, .tealSeahorse:
             if let k = fish {
@@ -500,6 +501,9 @@ enum AquaVisitorPainter {
         c.translateBy(x: v.p.x, y: v.p.y)
         c.scaleBy(x: v.facing < 0 ? -1 : 1, y: 1)
         if v.kind.fades { c.opacity = Double(nowTime == nil ? 1 : aqEase(v.appear)) }
+        if let flat = AquariumFlat.shared {
+            return flat.visitor(c, v, react: react, rise: nowTime == nil ? 1 : aqEase(v.appear), t: t)
+        }
         switch v.kind {
         case .crab: crab(c, v, t, react)
         case .octopus: octopus(c, v, t, react, rise: nowTime == nil ? 1 : aqEase(v.appear))
@@ -510,6 +514,10 @@ enum AquaVisitorPainter {
     }
 
     static func pearl(_ g: GraphicsContext, at p: CGPoint, r: CGFloat, glow: CGFloat) {
+        if let flat = AquariumFlat.shared {
+            g.fill(AquaShape.circle(p, r * 1.5), with: .color(Color(hex: 0xF4CF65).opacity(0.4 * Double(glow))))
+            return flat.sprite("code/pearlPellet", g, r * 2, r * 2, at: p)
+        }
         let halo = r * 2.2
         g.fill(
             Path(ellipseIn: CGRect(x: p.x - halo, y: p.y - halo, width: halo * 2, height: halo * 2)),

@@ -4,6 +4,25 @@ struct AquariumRoomBackdrop: View {
     let lightsOn: Bool
 
     var body: some View {
+        if AquariumFlat.isAvailable {
+            // The room plate covers the fixed stage. Continue its two planes into letterboxing.
+            GeometryReader { geo in
+                let map = GameStageMap(size: geo.size)
+                let apron = map.screen(CGPoint(x: 0, y: AGeo.bottomY)).y
+                Canvas { ctx, size in
+                    let screen = CGRect(origin: .zero, size: size)
+                    ctx.fill(Path(screen), with: .color(Color(hex: 0xDCF2EC)))
+                    let wood = CGRect(x: 0, y: apron, width: size.width, height: max(0, size.height - apron))
+                    ctx.fill(Path(wood), with: .color(Color(hex: 0xC9A47A)))
+                    if !lightsOn { ctx.fill(Path(screen), with: .color(Color(hex: 0x2E4057).opacity(0.32))) }
+                }
+            }.ignoresSafeArea()
+        } else {
+            fallback
+        }
+    }
+
+    private var fallback: some View {
         GeometryReader { geo in
             let map = GameStageMap(size: geo.size)
             let cabinetTop = map.screen(CGPoint(x: 0, y: AGeo.bottomY + 8)).y
@@ -82,6 +101,7 @@ enum AquaPainter {
     // MARK: - Cached static backdrop (rendered once per day/night mode)
 
     static func drawStaticBackdrop(_ ctx: GraphicsContext, night n: CGFloat) {
+        if let flat = AquariumFlat.shared { return flat.tank(ctx, night: n >= 0.5) }
         cabinet(ctx, n)
         waterBase(ctx, n)
         sandStatic(ctx, n)
@@ -95,6 +115,8 @@ enum AquaPainter {
     }
 
     static func drawWaterShimmer(_ ctx: GraphicsContext, sim: AquariumSim, time t: CGFloat) {
+        // Both reef plates already include the diagonal light bands.
+        if AquariumFlat.isAvailable { return }
         let n = sim.night
         var clipped = ctx
         clipped.clip(to: Path(AGeo.tank))
@@ -478,6 +500,11 @@ enum AquaPainter {
             if k == 0 { heartLoop.move(to: pt) } else { heartLoop.addLine(to: pt) }
         }
         heartLoop.closeSubpath()
+        if AquariumFlat.isAvailable {
+            g.stroke(heartLoop, with: .color(Color(hex: 0xD4829C).opacity(Double(0.38 * fade))),
+                     style: StrokeStyle(lineWidth: 13, lineCap: .round, lineJoin: .round))
+            return
+        }
         let grad = Gradient(colors: [
             ARGB(0xFF9EC6).color(Double(0.28 * fade)),
             ARGB(0xFFE88A).color(Double(0.28 * fade)),
@@ -502,6 +529,11 @@ enum AquaPainter {
             let remain = CGFloat(min(1, d.boostUntil - sim.time))
             let colW: CGFloat = 68 + 8 * sin(t * 7)
             let rect = CGRect(x: d.x - colW * 0.5, y: AGeo.waterY, width: colW, height: max(10, d.y - 26 - AGeo.waterY))
+            if AquariumFlat.isAvailable {
+                g.fill(Path(roundedRect: rect, cornerRadius: colW * 0.45),
+                       with: .color(Color(hex: 0xDCF2EC).opacity(0.28 * Double(remain))))
+                continue
+            }
             g.fill(
                 Path(roundedRect: rect, cornerRadius: colW * 0.45),
                 with: .linearGradient(
@@ -559,6 +591,15 @@ enum AquaPainter {
     }
 
     private static func food(_ g: GraphicsContext, _ sim: AquariumSim, under: Bool) {
+        if let flat = AquariumFlat.shared {
+            for f in sim.food where (f.state == .sinking || f.state == .settled) == under {
+                var c = g
+                c.translateBy(x: f.p.x, y: f.p.y)
+                c.rotate(by: .radians(Double(f.rot)))
+                flat.sprite(f.kind == .pearls ? "code/pearlPellet" : "code/flake", c, 10, 10)
+            }
+            return
+        }
         var paths = [Path(), Path(), Path(), Path()]
         var pearlHalos = Path(), pearlCores = Path(), pearlGlints = Path()
         var anyFlake = false
@@ -596,6 +637,15 @@ enum AquaPainter {
     }
 
     private static func bubbles(_ g: GraphicsContext, _ sim: AquariumSim, back: Bool) {
+        if let flat = AquariumFlat.shared {
+            var c = g
+            c.opacity *= back ? 0.6 : 1
+            for b in sim.bubbles where b.back == back {
+                let d = b.r * 2
+                flat.sprite("code/bubble", c, d, d, at: b.p)
+            }
+            return
+        }
         var rims = Path(), lights = Path()
         var any = false
         for b in sim.bubbles where b.back == back {
@@ -622,6 +672,10 @@ enum AquaPainter {
                 mossP.addEllipse(in: CGRect(x: q.p.x - q.size / 2, y: q.p.y - q.size / 2, width: q.size, height: q.size * 0.8))
             case .poof:
                 let k = Double(1 - q.age / q.life)
+                if AquariumFlat.isAvailable {
+                    g.fill(AquaShape.circle(q.p, q.size), with: .color(Color(hex: 0xFDF8EE).opacity(0.4 * k)))
+                    continue
+                }
                 g.fill(
                     AquaShape.circle(q.p, q.size),
                     with: .radialGradient(
@@ -635,8 +689,8 @@ enum AquaPainter {
                 break
             }
         }
-        g.fill(sandP, with: .color(ARGB(0xE2C996).color(0.9)))
-        g.fill(mossP, with: .color(ARGB(0x7FD6A4).color(0.75)))
+        g.fill(sandP, with: .color(ARGB(AquariumFlat.isAvailable ? 0xD8C5A3 : 0xE2C996).color(0.9)))
+        g.fill(mossP, with: .color(ARGB(AquariumFlat.isAvailable ? 0x8CB88E : 0x7FD6A4).color(0.75)))
     }
 
     private static func surface(_ g: GraphicsContext, _ sim: AquariumSim, _ t: CGFloat) {
@@ -655,6 +709,11 @@ enum AquaPainter {
         }
         air.closeSubpath()
         let n = Double(sim.night)
+        if AquariumFlat.isAvailable {
+            g.fill(air, with: .color(Color(hex: 0xDCF2EC).opacity(0.48 - 0.32 * n)))
+            g.stroke(line, with: .color(Color(hex: 0xFDF8EE).opacity(0.74 - 0.35 * n)), lineWidth: 2.4)
+            return
+        }
         g.fill(
             air,
             with: .linearGradient(
@@ -679,6 +738,27 @@ enum AquaPainter {
     private static func nightAndGlow(_ g: GraphicsContext, _ sim: AquariumSim, _ order: [Int], _ t: CGFloat) {
         let n = sim.night
         guard n > 0.01 else { return }
+        if AquariumFlat.isAvailable {
+            // Don't muddy the night plate with the legacy full-tank dimmer.
+            var light = g
+            light.opacity = Double(n)
+            for i in order where sim.fish[i].kind == .tetra {
+                let f = sim.fish[i]
+                light.fill(AquaShape.circle(f.p, 20 * f.scale), with: .color(Color(hex: 0xDCF2EC).opacity(0.21)))
+            }
+            for h in sim.hoops {
+                light.stroke(AquaShape.circle(h.p, h.radius), with: .color(Color(hex: 0xFDF2CC).opacity(0.35)), lineWidth: 4)
+            }
+            for q in sim.particles where q.kind == .glow {
+                let fade = max(0, min(1, q.age / 0.8, (q.life - q.age) / 0.8))
+                light.fill(AquaShape.circle(q.p, q.size), with: .color(Color(hex: 0xFDF2CC).opacity(Double(fade))))
+            }
+            for d in sim.decor where d.kind == .chest && d.open > 0.05 {
+                let center = CGPoint(x: d.x, y: d.y - 46)
+                light.fill(AquaShape.circle(center, 38), with: .color(Color(hex: 0xF4CF65).opacity(0.22 * Double(d.open))))
+            }
+            return
+        }
         g.fill(Path(AGeo.tank), with: .color(ARGB(0x0A1430).color(Double(0.4 * n))))
         var glow = g
         glow.blendMode = .plusLighter
@@ -766,28 +846,32 @@ enum AquaPainter {
         let stretch = 1 + 0.08 * sin(s.phase * 2.2)
         if ext > 0.05 {
             let foot = Path(roundedRect: CGRect(x: -20 * stretch, y: -9, width: 40 * stretch * ext + 4, height: 18), cornerRadius: 9)
-            c.fill(foot, with: .color(ARGB(0xE8D3C0).color(0.95)))
-            c.stroke(foot, with: .color(ARGB(0xB89A84).color(0.8)), lineWidth: 1.4)
+            c.fill(foot, with: .color(ARGB(AquariumFlat.isAvailable ? 0xE6D7BC : 0xE8D3C0).color(0.95)))
+            c.stroke(foot, with: .color(ARGB(AquariumFlat.isAvailable ? 0xA8825A : 0xB89A84).color(0.8)), lineWidth: 1.4)
             var stalks = Path()
             let hx = 20 * stretch * ext
             stalks.move(to: CGPoint(x: hx - 2, y: -4)); stalks.addLine(to: CGPoint(x: hx + 10 * ext, y: -12 * ext))
             stalks.move(to: CGPoint(x: hx - 2, y: 4)); stalks.addLine(to: CGPoint(x: hx + 10 * ext, y: 12 * ext))
-            c.stroke(stalks, with: .color(ARGB(0xD9BFA8).color), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+            c.stroke(stalks, with: .color(ARGB(AquariumFlat.isAvailable ? 0xC9A47A : 0xD9BFA8).color), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
             var eyes = Path()
             eyes.addEllipse(in: CGRect(x: hx + 10 * ext - 2.2, y: -12 * ext - 2.2, width: 4.4, height: 4.4))
             eyes.addEllipse(in: CGRect(x: hx + 10 * ext - 2.2, y: 12 * ext - 2.2, width: 4.4, height: 4.4))
-            c.fill(eyes, with: .color(ARGB(0x3A2A40).color))
+            c.fill(eyes, with: .color(ARGB(AquariumFlat.isAvailable ? 0x2E4057 : 0x3A2A40).color))
         }
         let shell = AquaShape.circle(CGPoint(x: -4, y: 0), 15)
-        c.fill(
-            shell,
-            with: .radialGradient(
-                Gradient(colors: [ARGB(0xFFD08A).color, ARGB(0xD98A4A).color]),
-                center: CGPoint(x: -8, y: -4),
-                startRadius: 1,
-                endRadius: 17
+        if AquariumFlat.isAvailable {
+            c.fill(shell, with: .color(Color(hex: 0xF2A45A)))
+        } else {
+            c.fill(
+                shell,
+                with: .radialGradient(
+                    Gradient(colors: [ARGB(0xFFD08A).color, ARGB(0xD98A4A).color]),
+                    center: CGPoint(x: -8, y: -4),
+                    startRadius: 1,
+                    endRadius: 17
+                )
             )
-        )
+        }
         var spiral = Path()
         var first = true
         for k in 0..<30 {
@@ -796,8 +880,8 @@ enum AquaPainter {
             let p = CGPoint(x: -4 + cos(a) * r, y: sin(a) * r)
             if first { spiral.move(to: p); first = false } else { spiral.addLine(to: p) }
         }
-        c.stroke(spiral, with: .color(ARGB(0x9A5A2E).color(0.7)), lineWidth: 1.6)
-        c.stroke(shell, with: .color(ARGB(0x9A5A2E).color(0.8)), lineWidth: 1.6)
+        c.stroke(spiral, with: .color(ARGB(AquariumFlat.isAvailable ? 0xA8825A : 0x9A5A2E).color(0.7)), lineWidth: 1.6)
+        c.stroke(shell, with: .color(ARGB(AquariumFlat.isAvailable ? 0xA8825A : 0x9A5A2E).color(0.8)), lineWidth: 1.6)
     }
 
     /// Precomputed scalloped organic blob in normalized -1...1 coordinates so moss draws with <= 10 flat fills total.
@@ -820,6 +904,12 @@ enum AquaPainter {
             var c = g
             c.translateBy(x: patch.center.x, y: patch.center.y)
             c.rotate(by: .radians(Double(patch.rotation)))
+            if let flat = AquariumFlat.shared {
+                c.opacity *= alpha * 0.56
+                c.scaleBy(x: patch.rx, y: patch.ry)
+                flat.sprite("code/mossPatch", c, 2, 2)
+                continue
+            }
 
             var blobCtx = c
             blobCtx.scaleBy(x: patch.rx, y: patch.ry)
@@ -854,6 +944,12 @@ enum AquaPainter {
                 )
             case .heart:
                 let k = Double(1 - q.age / q.life)
+                if let flat = AquariumFlat.shared {
+                    var c = g
+                    c.opacity *= k
+                    flat.sprite("code/heart", c, q.size * 2, q.size * 2, at: q.p)
+                    continue
+                }
                 g.fill(AquaShape.heart(q.p, q.size), with: .color(q.color.color(0.95 * k)))
                 g.stroke(AquaShape.heart(q.p, q.size), with: .color(.white.opacity(0.8 * k)), lineWidth: 1.4)
             case .note:
@@ -864,16 +960,16 @@ enum AquaPainter {
                 stem.move(to: CGPoint(x: q.p.x + s * 0.3, y: q.p.y + s * 0.2))
                 stem.addLine(to: CGPoint(x: q.p.x + s * 0.3, y: q.p.y - s * 1.5))
                 stem.addQuadCurve(to: CGPoint(x: q.p.x + s * 1.15, y: q.p.y - s * 0.9), control: CGPoint(x: q.p.x + s * 1.15, y: q.p.y - s * 1.45))
-                g.fill(head, with: .color(q.color.color(0.95 * k)))
+                g.fill(head, with: .color((AquariumFlat.isAvailable ? ARGB(0xB2607A) : q.color).color(0.95 * k)))
                 g.stroke(head, with: .color(.white.opacity(0.85 * k)), lineWidth: 1.2)
                 g.stroke(stem, with: .color(.white.opacity(0.85 * k)), style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round))
-                g.stroke(stem, with: .color(q.color.color(0.95 * k)), style: StrokeStyle(lineWidth: 2.0, lineCap: .round, lineJoin: .round))
+                g.stroke(stem, with: .color((AquariumFlat.isAvailable ? ARGB(0xB2607A) : q.color).color(0.95 * k)), style: StrokeStyle(lineWidth: 2.0, lineCap: .round, lineJoin: .round))
             case .sleepZ:
                 let u = aqClamp(q.age / q.life)
                 let fade = Double(sin(u * .pi))
                 let r = q.size * (0.65 + 0.45 * u)
                 let bubble = AquaShape.circle(q.p, r)
-                g.fill(bubble, with: .color(q.color.color(0.28 * fade)))
+                g.fill(bubble, with: .color((AquariumFlat.isAvailable ? ARGB(0x8E9ED6) : q.color).color(0.28 * fade)))
                 g.stroke(bubble, with: .color(.white.opacity(0.65 * fade)), lineWidth: 1.3)
                 let zs = r * 0.44
                 var zig = Path()
@@ -886,16 +982,21 @@ enum AquaPainter {
                 let k = q.age / q.life
                 let s = q.size * sin(k * .pi)
                 if s > 0.5 {
+                    if let flat = AquariumFlat.shared {
+                        flat.sprite("code/sparkle", g, s * 2, s * 2, at: q.p)
+                        continue
+                    }
                     g.fill(Twinkle().path(in: CGRect(x: q.p.x - s, y: q.p.y - s, width: s * 2, height: s * 2)), with: .color(q.color.color(0.95)))
                 }
             default:
                 break
             }
         }
-        g.fill(drops, with: .color(ARGB(0xE4F7FF).color(0.85)))
+        g.fill(drops, with: .color(ARGB(AquariumFlat.isAvailable ? 0xDCEEFB : 0xE4F7FF).color(0.85)))
     }
 
     private static func glassAndFrame(_ g: GraphicsContext, _ sim: AquariumSim) {
+        if AquariumFlat.isAvailable { return } // Hood, rim, posts and apron are in room-console.
         let n = sim.night
         // Subtle front-glass specular glare strips.
         var glare = Path()
@@ -1032,6 +1133,11 @@ enum AquaPainter {
             AquaDecorPainter.wiper(c)
         case .hoop:
             c.rotate(by: .radians(Double(tilt)))
+            if let flat = AquariumFlat.shared {
+                flat.ring(c, net: false, radius: 35, front: false)
+                flat.ring(c, net: false, radius: 35, front: true)
+                return
+            }
             c.scaleBy(x: 1.35, y: 1.35)
             AquaDecorPainter.hoopIcon(c, time: t)
         case .net:
