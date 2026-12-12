@@ -187,18 +187,27 @@ their 1400×834 center crop. The bare room kit was not staged, so the lobby
 restores the wall and floor from the two staged interiors and keeps the
 scrolling seats and pulsing sign live.
 
-Placement caveat: `placement-exam.png` uses the game's actual 1024×834
-stage. The y=640 patient baseline lands at y=766.8 (834 − 50 − 20×0.86),
-in front of the cabinet rather than on its tabletop as in the staged
-mockup. Neither the gameplay transform nor the supplied exam plate was
-moved to match that illustration.
+The exam plate uses the same room crop without the baked cabinet. The
+original table trace now follows the fitted game stage, not the cropped
+wall. Its top spans y≈728–777 on the 1024×834 stage; all 16 patients'
+visible feet (y≈740–759) and the flat contact shadow (y≈732–758) sit on
+that surface. The legacy shadow, animation pivot and puddle stay put.
+The original room composition rect records the staged layout,
+not the live table transform. Check the narrow and wide exam proofs as
+well as `placement-exam.png`; the patient scale, anchors and hit tests
+must not move to compensate for a background crop.
 
-The staged syrup and cream silhouettes put the preserved action tips on
-the bottle and lid, respectively. The live cold overlay crosses the eyes
-at the prescribed anchor and opacity. The staged brush and Super Vet
-traces also lose detail (bristles and cross respectively), and the
-Sparkle Bath badge is low contrast. These are visual QA caveats, not
-changes to interaction points or permission to redraw the source art.
+The exam alone reduces cheek size and opacity to 65% each. Two small
+chill marks sit outside the eye pair; sky-shade rims keep them and the
+mouth bubbles visible against pale fur. `petvet_tool_fit.py` aligns the
+spoon bowl to (66,76) and the exposed cream to (112,78) in their 140-unit
+tool frames. It also angles the existing brush and seats the toothpaste
+on its bristles. These are art transforms, not changes to gameplay tips.
+The staged brush and toothbrush still lack fine bristle detail.
+
+Sparkle Bath uses mint shade and a navy rim on the five outer contours,
+leaving the highlights clear. Super Vet repeats the supplied cross over
+the terracotta heart in paper cream, so it remains visible at 100 points.
 
 Compare `build/petvet-sheets/` with `tools/storybook/staging/petvet/sheets/`.
 The four `petvet-faces-*.png` sheets show every patient in all 11 face

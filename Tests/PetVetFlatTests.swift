@@ -153,6 +153,87 @@ final class PetVetFlatTests: XCTestCase {
         XCTAssertFalse(lobby.shapes.contains { $0.id == "seat" }, "seats scroll with patients")
     }
 
+    func testLiveTableSupportsEveryPatientAcrossStageSizes() throws {
+        let art = try flat()
+        let stage = CGSize(width: 1024, height: 834)
+        let layout = VetLayout(size: stage)
+        let table = try XCTUnwrap(art.manifest.items["roomProp:exam_table"])
+        let top = try XCTUnwrap(table.parts.first { $0.fill == "#F4EBD9" }?.bbox)
+        for size in [stage, CGSize(width: 900, height: 834), CGSize(width: 1366, height: 768)] {
+            let screen = GameStageMap(size: size)
+            let frame = PetVetFlat.examTableRect(in: size)
+            let start = frame.minY + frame.height * CGFloat(top[1] / table.art[1])
+            let end = start + frame.height * CGFloat(top[3] / table.art[1])
+            XCTAssertEqual(frame.midX, size.width / 2, accuracy: 0.01)
+            // Use the actual feet, not just the edge of the transparent canvas.
+            for id in repo.order {
+                let patient = try XCTUnwrap(art.manifest.items["patient:" + id])
+                let bottom = try XCTUnwrap(patient.parts.map { $0.bbox[1] + $0.bbox[3] }.max())
+                let y = patient.repoRect.minY + patient.repoRect.height * CGFloat(bottom / patient.art[1])
+                let feet = screen.screen(layout.toRoom(CGPoint(x: 300, y: y)))
+                XCTAssertTrue((start...end).contains(feet.y), "\(id) at \(size)")
+            }
+            let shadow = PetVetFlat.examContactShadow
+            XCTAssertEqual(shadow.midY, 615)
+            for y in [shadow.minY, shadow.maxY] {
+                let edge = screen.screen(layout.toRoom(CGPoint(x: 300, y: y)))
+                XCTAssertTrue((start...end).contains(edge.y), "contact shadow at \(size)")
+            }
+        }
+    }
+
+    func testColdCuesKeepEyesClearAndExamBlushIsSofter() throws {
+        _ = try flat()
+        for animal in repo.animals.values {
+            let cues = PetVetFlat.chillRects(eyeY: animal.eye.y)
+            XCTAssertEqual(cues.count, 2)
+            // Allow for the widest eyes, ±6/5 tracking and the brows.
+            let eyes = CGRect(x: animal.eye.x - 40, y: animal.eye.y - 52,
+                              width: 600 - 2 * animal.eye.x + 80, height: 100)
+            for rect in cues {
+                XCTAssertFalse(rect.isEmpty)
+                XCTAssertFalse(rect.intersects(eyes), animal.id)
+            }
+        }
+        XCTAssertTrue((0.4...0.8).contains(PetVetFlat.blushScale))
+        XCTAssertTrue((0.4...0.8).contains(PetVetFlat.blushOpacity))
+    }
+
+    func testActionTipsAndFindsUseVisibleForegroundInk() throws {
+        let art = try flat()
+        // Probe the last painted fill, not merely the presence of a path:
+        // the old Super Vet cross was in the SVG but concealed by the heart.
+        func fill(_ key: String, at point: CGPoint) throws -> String? {
+            let item = try XCTUnwrap(art.manifest.items[key])
+            let r = item.repoRect
+            let source = CGPoint(
+                x: item.artRect[0] + Double((point.x - r.minX) / r.width) * item.artRect[2],
+                y: item.artRect[1] + Double((point.y - r.minY) / r.height) * item.artRect[3])
+            let paths = art.paths(item: key)
+            for i in item.parts.indices.reversed() where paths[i].contains(source) {
+                if let color = item.parts[i].fill { return color }
+            }
+            return nil
+        }
+        let spoon = try XCTUnwrap(repo.tools[.syrup]?.tip)
+        let cream = try XCTUnwrap(repo.tools[.cream]?.tip)
+        XCTAssertEqual(spoon, CGPoint(x: 66, y: 76))
+        XCTAssertEqual(cream, CGPoint(x: 112, y: 78))
+        XCTAssertEqual(try fill("tool:syrup", at: spoon), "#D8C5A3")
+        XCTAssertEqual(try fill("tool:cream", at: cream), "#F4EBD9")
+        let brush = try XCTUnwrap(repo.tools[.brush]?.tip)
+        let toothbrush = try XCTUnwrap(repo.tools[.toothbrush]?.tip)
+        XCTAssertEqual(try fill("tool:brush", at: brush), "#F3B397")
+        XCTAssertEqual(try fill("tool:toothbrush", at: toothbrush), "#F4EBD9")
+        XCTAssertEqual(try fill("find:superVet", at: .zero), "#FDF8EE")
+        let bath = try XCTUnwrap(art.manifest.items["find:sparkleBath"])
+        XCTAssertTrue(bath.parts.contains { $0.fill == "#66A395" })
+        let rim = try XCTUnwrap(bath.parts.first { $0.stroke == "#2E4057" })
+        XCTAssertEqual(rim.strokeWidth, 3.5)
+        XCTAssertEqual(rim.d.filter { $0 == "M" }.count, 5)
+        XCTAssertEqual(try fill("find:superVet", at: CGPoint(x: -12, y: 0)), "#C2655E")
+    }
+
     func testWholeManifestRejectedForInvalidSchemaCoverageOrPlate() throws {
         _ = try flat()
         let url = try XCTUnwrap(GameFiles.url("storybook-petvet", "json", game: "Storybook"))
@@ -204,6 +285,9 @@ final class PetVetFlatTests: XCTestCase {
             XCTAssertFalse(PetVetFlat.drawProp("bandage", in: ctx, art: nil))
             XCTAssertFalse(PetVetFlat.drawFind(.firstHeal, in: ctx, art: nil))
             XCTAssertFalse(PetVetFlat.drawRoom("exam", in: ctx, art: nil))
+            XCTAssertFalse(PetVetFlat.drawExamTable(in: ctx, size: CGSize(width: 1024, height: 834), art: nil))
+            XCTAssertFalse(PetVetFlat.drawChill(eyeY: 270, t: 0, in: ctx, art: nil))
+            XCTAssertFalse(PetVetFlat.drawBubbles(at: .zero, scale: 0.5, in: ctx, art: nil))
             let sign = CGRect(x: 0, y: 0, width: 72, height: 72)
             XCTAssertFalse(PetVetFlat.drawClinicMark(in: sign, ctx: ctx, art: nil))
         }
@@ -255,9 +339,9 @@ final class PetVetFlatTests: XCTestCase {
     func testLookTrackingBlinkAndHeldToolFace() throws {
         _ = try flat()
         let puppy = try XCTUnwrap(repo.animals["puppy"])
-        @MainActor func render(_ face: VetFace, look: CGVector = .zero) throws -> Data {
+        @MainActor func render(_ face: VetFace, look: CGVector = .zero, exam: Bool = false) throws -> Data {
             let canvas = Canvas { ctx, _ in
-                VetPatientPainter.draw(puppy, face: face, look: look, in: ctx)
+                VetPatientPainter.draw(puppy, face: face, look: look, in: ctx, exam: exam)
             }
             let picture = canvas.frame(width: 600, height: 660)
             return try XCTUnwrap(ImageRenderer(content: picture).uiImage?.pngData())
@@ -267,6 +351,7 @@ final class PetVetFlatTests: XCTestCase {
             XCTAssertNotEqual(try render(face), try render(face, look: offset), face.eyes)
         }
         XCTAssertNotEqual(try render(.calm), try render(.blinkSmile))
+        XCTAssertNotEqual(try render(.calm), try render(.calm, exam: true), "softer exam blush")
         let blink = VetFace(eyes: "blink", mouth: "wavy", brows: true)
         XCTAssertEqual(try render(blink), try render(blink, look: offset))
     }
@@ -287,6 +372,11 @@ final class PetVetFlatTests: XCTestCase {
         XCTAssertNotNil(ImageRenderer(content: exam.frame(width: 1024, height: 834)).uiImage)
         let tile = PetVetGame.entry.icon().frame(width: 280, height: 280)
         XCTAssertNotNil(ImageRenderer(content: tile).uiImage)
+        let cues = Canvas { ctx, _ in
+            XCTAssertTrue(PetVetFlat.drawChill(eyeY: 270, t: 0, in: ctx))
+            XCTAssertTrue(PetVetFlat.drawBubbles(at: CGPoint(x: 330, y: 346), scale: 0.52, in: ctx))
+        }
+        XCTAssertNotNil(ImageRenderer(content: cues.frame(width: 600, height: 400)).uiImage)
         for room in ["exam", "lobby"] {
             let plate = Canvas { ctx, size in VetDraw.room(room, size: size, in: ctx) }
             XCTAssertNotNil(ImageRenderer(content: plate.frame(width: 512, height: 417)).uiImage, room)
