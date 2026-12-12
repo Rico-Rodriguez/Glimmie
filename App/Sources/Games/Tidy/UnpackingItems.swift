@@ -12,13 +12,81 @@ enum UnpackingItemArt {
         interactPhase: Double = 0,
         time: Double = 0
     ) {
+        // Sunlit flat art at the exact Unpacking rect, with the lit glow and
+        // interact sparkle the old vector art drew baked into its shapes.
+        if let art = TidyFlatArt.shared, art.manifest.items[kind.rawValue] != nil {
+            if isLit { drawLitGlow(kind, in: ctx, time: time) }
+            if TidyFlat.drawItem(kind.rawValue, colorIndex: ci, size: kind.size,
+                                 in: ctx, art: art) {
+                if interactPhase > 0.01 {
+                    drawInteractSparkle(kind, in: ctx, phase: interactPhase)
+                }
+                return
+            }
+        }
+        drawLegacy(kind, color: ci, in: ctx, isLit: isLit,
+                   interactPhase: interactPhase, time: time)
+    }
+
+    private static func drawLitGlow(_ kind: UnpackingItemKind,
+                                    in ctx: GraphicsContext, time: Double) {
+        let s = kind.size
+        let pulse = 0.92 + 0.08 * sin(time * 3.2)
+        let r = max(s.width, s.height) * 0.85
+        let rect = CGRect(x: -r, y: -r, width: r * 2, height: r * 2)
+        ctx.fill(
+            Path(ellipseIn: rect),
+            with: .radialGradient(
+                Gradient(colors: [
+                    Color(hex: 0xFFF3B0, alpha: 0.5 * pulse),
+                    Color(hex: 0xFFE38A, alpha: 0.16 * pulse),
+                    Color(hex: 0xFFE38A, alpha: 0),
+                ]),
+                center: .zero, startRadius: 4, endRadius: r
+            )
+        )
+        if kind == .fairyLights {
+            // Lit bulbs along the wire.
+            for i in 0..<6 {
+                let x = -s.width / 2 + s.width * (CGFloat(i) + 0.5) / 6
+                let y = s.height * 0.18
+                ctx.fill(Path(ellipseIn: CGRect(x: x - 5, y: y - 5,
+                                                width: 10, height: 10)),
+                         with: .color(Color(hex: 0xFFF6C4, alpha: 0.9 * pulse)))
+            }
+        }
+    }
+
+    private static func drawInteractSparkle(_ kind: UnpackingItemKind,
+                                            in ctx: GraphicsContext,
+                                            phase: Double) {
+        let s = kind.size
+        let r = max(s.width, s.height) * CGFloat(0.32 + 0.3 * min(1, phase))
+        let alpha = max(0, 1 - phase)
+        for i in 0..<4 {
+            let a = Double(i) * .pi / 2 + phase * 2.2
+            let p = CGPoint(x: cos(a) * Double(r), y: sin(a) * Double(r) * 0.8)
+            let star = CGRect(x: p.x - 7, y: p.y - 7, width: 14, height: 14)
+            ctx.fill(Twinkle().path(in: star),
+                     with: .color(Color(hex: 0xFFE38A, alpha: 0.85 * alpha)))
+        }
+    }
+
+    private static func drawLegacy(
+        _ kind: UnpackingItemKind,
+        color ci: Int,
+        in ctx: GraphicsContext,
+        isLit: Bool = false,
+        interactPhase: Double = 0,
+        time: Double = 0
+    ) {
         if let tidyKind = kind.tidyKind {
             let target = kind.size
             let natural = tidyKind.size
             let scale = min(target.width / max(1, natural.width), target.height / max(1, natural.height))
             var c = ctx
             c.scaleBy(x: scale, y: scale)
-            TidyArt.draw(tidyKind, color: ci, in: c)
+            TidyArt.drawLegacy(tidyKind, color: ci, in: c)
             return
         }
 

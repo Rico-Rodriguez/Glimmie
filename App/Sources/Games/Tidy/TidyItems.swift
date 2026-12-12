@@ -296,8 +296,16 @@ struct TidyStar5: Shape {
 // MARK: - Drawing every item
 
 enum TidyArt {
-    /// Draws an item centered on (0, 0) at its natural size.
+    /// Draws an item centered on (0, 0) at its natural size. Sunlit flat
+    /// art when the bundled manifest is valid; old vector art otherwise.
     static func draw(_ kind: TidyKind, color ci: Int, in ctx: GraphicsContext) {
+        if TidyFlat.drawItem(kind.rawValue, colorIndex: ci, size: kind.size, in: ctx) {
+            return
+        }
+        drawLegacy(kind, color: ci, in: ctx)
+    }
+
+    static func drawLegacy(_ kind: TidyKind, color ci: Int, in ctx: GraphicsContext) {
         let c = TidyPalette.c(ci)
         let s = kind.size
         let r = CGRect(x: -s.width / 2, y: -s.height / 2, width: s.width, height: s.height)

@@ -94,3 +94,27 @@ draws the 12 procedural Hanbok/jewel-fairy pieces and pet wear).
     python3 tools/storybook/dressup_flat.py sheet \
         App/Resources/Games/Storybook/storybook-dressup.json \
         --out-dir /tmp/sheets --bg-dir App/Resources/Games/Storybook
+
+## Tidy / Unpacking flat manifest
+
+`tidy_flat.py` converts the Dec 11 Tidy production assets (65 union item
+kinds + 7 fillers traced SVG, 12 scene plates + 7 front layers, 6 room
+plates) into the bundled `App/Resources/Games/Storybook/storybook-tidy.json`
+(`glimmie.storybook-tidy.v1`) plus `tidy-scene-*.png` / `tidy-room-*.png`
+plates next to it. Items scale-to-fill their exact repo rect around the
+bottom-center rest anchor (the book-aspect fix: front-cover art fills the
+34x140 spine slot); body-color parts carry a tintRole so strict
+books/crayons/socks/blocks keep palette color identity. Scene/room
+composition shapes and room surface rects/restY are recorded in the
+manifest as SwiftUI-Shape-ready specs. Runtime:
+`App/Sources/Games/Tidy/TidyFlat.swift`; old vector art is the fallback.
+
+    python3 tools/storybook/tidy_flat.py build --tidy DIR \
+        --out-manifest App/Resources/Games/Storybook/storybook-tidy.json \
+        --out-plate-dir App/Resources/Games/Storybook
+    python3 tools/storybook/tidy_flat.py validate \
+        App/Resources/Games/Storybook/storybook-tidy.json \
+        --plate-dir App/Resources/Games/Storybook
+    python3 tools/storybook/tidy_flat.py sheet \
+        App/Resources/Games/Storybook/storybook-tidy.json \
+        --out-dir /tmp/sheets --plate-dir App/Resources/Games/Storybook
