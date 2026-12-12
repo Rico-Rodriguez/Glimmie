@@ -472,7 +472,10 @@ final class VetFX {
                 let br = r * 0.28
                 let bp = CGPoint(x: p.x + CGFloat(cos(a)) * r * 0.45, y: p.y + CGFloat(sin(a)) * r * 0.4)
                 let ring = Path(ellipseIn: CGRect(x: bp.x - br, y: bp.y - br, width: br * 2, height: br * 2))
-                c.stroke(ring, with: .linearGradient(Gradient(colors: [Color(hex: 0xA6D8FF, alpha: o), Color(hex: 0xFFC2E2, alpha: o), Color(hex: 0xC9F2C2, alpha: o)]),
+                let rim = PetVetFlat.isAvailable
+                    ? [Theme.sky, Theme.berry, Theme.eucalyptus]
+                    : [Color(hex: 0xA6D8FF), Color(hex: 0xFFC2E2), Color(hex: 0xC9F2C2)]
+                c.stroke(ring, with: .linearGradient(Gradient(colors: rim.map { $0.opacity(o) }),
                                                      startPoint: CGPoint(x: bp.x - br, y: bp.y - br), endPoint: CGPoint(x: bp.x + br, y: bp.y + br)),
                          lineWidth: 1.2)
             }
@@ -548,7 +551,7 @@ final class VetFX {
             g.translateBy(x: p.x + 8, y: p.y - 2)
             g.scaleBy(x: pop, y: pop)
             let h = VetExamView.heart(11)
-            g.fill(h, with: .color(Color(hex: 0xFF8FB8)))
+            g.fill(h, with: .color(VetDraw.accent(Theme.pink, legacy: 0xFF8FB8)))
             g.stroke(h, with: .color(.white), lineWidth: 2.5)
             if bowBandage {
                 var bowCtx = c
@@ -626,8 +629,10 @@ final class VetFX {
                                                 center: b.p, startRadius: 0, endRadius: r))
             // soap-film colours slide round the rim
             let spin = t * 1.4 + b.seed
-            c.stroke(shape, with: .linearGradient(Gradient(colors: [Color(hex: 0x9FD4FF, alpha: 0.9), Color(hex: 0xFFB3DA, alpha: 0.9),
-                                                                    Color(hex: 0xFFF0A6, alpha: 0.9), Color(hex: 0xB8F0C4, alpha: 0.9)]),
+            let rim = PetVetFlat.isAvailable
+                ? [Theme.sky, Theme.berry, Theme.lemon, Theme.eucalyptus]
+                : [Color(hex: 0x9FD4FF), Color(hex: 0xFFB3DA), Color(hex: 0xFFF0A6), Color(hex: 0xB8F0C4)]
+            c.stroke(shape, with: .linearGradient(Gradient(colors: rim.map { $0.opacity(0.9) }),
                                                   startPoint: CGPoint(x: b.p.x + CGFloat(cos(spin)) * r, y: b.p.y + CGFloat(sin(spin)) * r),
                                                   endPoint: CGPoint(x: b.p.x - CGFloat(cos(spin)) * r, y: b.p.y - CGFloat(sin(spin)) * r)),
                      lineWidth: max(1.2, r * 0.12))

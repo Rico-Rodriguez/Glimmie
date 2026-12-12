@@ -81,18 +81,31 @@ private struct VetSign: View {
 
     var body: some View {
         ZStack {
-            Circle()
-                .fill(Theme.cream)
-                .frame(width: 72, height: 72)
-                .overlay(Circle().stroke(Theme.blush, lineWidth: 4.5))
-                .shadow(color: Theme.ink.opacity(0.16), radius: 5, y: 4)
-            Image(systemName: "heart.fill")
-                .font(.system(size: 40, weight: .bold))
-                .foregroundStyle(Theme.pink)
-            Image(systemName: "cross.fill")
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(Theme.cream)
-                .offset(y: -1)
+            if PetVetFlat.isAvailable {
+                Circle()
+                    .fill(Theme.cream)
+                    .frame(width: 72, height: 72)
+                    .overlay(Circle().stroke(Theme.blush, lineWidth: 3))
+                    .overlay {
+                        Canvas { ctx, size in
+                            let box = CGRect(origin: .zero, size: size).insetBy(dx: 6, dy: 6)
+                            _ = PetVetFlat.drawClinicMark(in: box, ctx: ctx)
+                        }
+                    }
+            } else {
+                Circle()
+                    .fill(Theme.cream)
+                    .frame(width: 72, height: 72)
+                    .overlay(Circle().stroke(Theme.blush, lineWidth: 4.5))
+                    .shadow(color: Theme.ink.opacity(0.16), radius: 5, y: 4)
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 40, weight: .bold))
+                    .foregroundStyle(Theme.pink)
+                Image(systemName: "cross.fill")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(Theme.cream)
+                    .offset(y: -1)
+            }
         }
         .scaleEffect(beat ? 1.07 : 0.96)
         .onAppear {
@@ -103,7 +116,7 @@ private struct VetSign: View {
     }
 }
 
-private struct VetSeat: View {
+struct VetSeat: View {
     @ObservedObject var clinic: VetClinic
     let animal: String
     let index: Int

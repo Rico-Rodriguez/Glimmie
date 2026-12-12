@@ -881,7 +881,7 @@ struct VetExamView: View {
             if let s = visit.spots.first(where: { $0.id == id }) {
                 let at = layout.toRoom(s.point)
                 for i in 0..<3 {
-                    spawn(.heart([Theme.pink, Color(hex: 0xFF6F96), Theme.lilac][i]), at: at,
+                    spawn(.heart([Theme.pink, VetDraw.accent(Theme.berry, legacy: 0xFF6F96), Theme.lilac][i]), at: at,
                           vel: CGVector(dx: Double(i - 1) * 60, dy: -150 - Double(i) * 30), life: 1.1, scale: 0.9)
                 }
             }
@@ -933,7 +933,7 @@ struct VetExamView: View {
                 react(.yum, 1.3)
                 bounce(0.07)
                 for i in 0..<4 {
-                    spawn(.heart([Theme.pink, Color(hex: 0xFF6F96)][i % 2]), at: layout.toRoom(mouth),
+                    spawn(.heart([Theme.pink, VetDraw.accent(Theme.berry, legacy: 0xFF6F96)][i % 2]), at: layout.toRoom(mouth),
                           vel: CGVector(dx: Double(i) * 40 - 60, dy: -160), life: 1.2, scale: 0.8)
                 }
             } else {
@@ -949,7 +949,7 @@ struct VetExamView: View {
                 bounce(0.07)
                 clinic.unlock(.sweetTooth)
                 for i in 0..<4 {
-                    spawn(.heart([Theme.pink, Color(hex: 0xFF6F96)][i % 2]), at: layout.toRoom(mouth),
+                    spawn(.heart([Theme.pink, VetDraw.accent(Theme.berry, legacy: 0xFF6F96)][i % 2]), at: layout.toRoom(mouth),
                           vel: CGVector(dx: Double(i) * 40 - 60, dy: -160), life: 1.2, scale: 0.8)
                 }
             } else {
@@ -1041,7 +1041,7 @@ struct VetExamView: View {
         spawn(.heart(Theme.pink), at: room, vel: CGVector(dx: 0, dy: -90), life: 0.9, scale: 1.1)
         guard VetDraw.hasHeartScope else { return }
         spawn(.heart(Theme.lilac), at: room, vel: CGVector(dx: -54, dy: -115), life: 1.0, scale: 0.85)
-        spawn(.heart(Color(hex: 0xFF6FA8)), at: room, vel: CGVector(dx: 54, dy: -115), life: 1.0, scale: 0.85)
+        spawn(.heart(VetDraw.accent(Theme.berry, legacy: 0xFF6FA8)), at: room, vel: CGVector(dx: 54, dy: -115), life: 1.0, scale: 0.85)
         let cols: [Color] = [.white, Theme.lemon, Theme.pink, Theme.lilac]
         for i in 0..<4 {
             let dx = CGFloat(i - 1) * 38 - 18

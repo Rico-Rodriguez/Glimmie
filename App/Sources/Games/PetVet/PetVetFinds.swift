@@ -34,6 +34,7 @@ enum PetVetFind: String, CaseIterable {
 
     /// Drawn centered in a 100x100 square (-50...50).
     func drawSticker(_ g: GraphicsContext) {
+        if PetVetFlat.drawFind(self, in: g) { return }
         switch self {
         case .firstHeal:
             drawFirstHeal(g)
