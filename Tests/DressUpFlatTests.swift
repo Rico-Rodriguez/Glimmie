@@ -12,6 +12,22 @@ final class DressUpFlatTests: XCTestCase {
                       "bundled storybook-dressup.json must load and validate")
     }
 
+    func testOpenEyesHaveOnePaperCatchDotPerEye() throws {
+        let items = try flat().manifest.items
+        for (id, item) in items where item.category == "eyes" {
+            // Exclude horizontal lash details on the cat-eye variant.
+            let ovals = item.parts.filter {
+                $0.tintRole == "eye" && $0.fill != nil && $0.bboxRect.width <= $0.bboxRect.height
+            }
+            let dots = item.parts.filter { $0.fill == "#FDF8EE" }
+            XCTAssertEqual(dots.count, ovals.count, id)
+            for oval in ovals {
+                let catches = dots.filter { oval.bboxRect.contains($0.bboxRect) }
+                XCTAssertEqual(catches.count, 1, id)
+            }
+        }
+    }
+
     func testHairThumbnailKeepsAuthoredSplitAfterFaceUnlessFringeReplacesIt() throws {
         let art = try flat()
         var look = Look.starter
