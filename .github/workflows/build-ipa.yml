@@ -19,10 +19,19 @@ jobs:
   tests:
     if: github.event_name == 'workflow_dispatch' && inputs.run_tests
     name: Unit tests
+    strategy:
+      fail-fast: false
+      matrix:
+        snapshot: [before, after]
     runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 16
+      - name: Match views using the same snapshot harness
+        if: matrix.snapshot == 'before'
+        run: git restore --source=a134bf1 -- App
       - name: Install XcodeGen if needed
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
@@ -45,7 +54,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
-          name: test-log
+          name: test-log-${{ matrix.snapshot }}
           path: test.log
 
       - name: Collect refinement review images
@@ -56,6 +65,6 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: github.ref == 'refs/heads/astra/refinement-pass' && always()
         with:
-          name: refinement-proofs
+          name: refinement-${{ matrix.snapshot }}
           path: ${{ runner.temp }}/proofs
           retention-days: 1

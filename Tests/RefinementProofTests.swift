@@ -7,7 +7,25 @@ final class RefinementProofTests: XCTestCase {
     func capture<V: View>(_ id: String, _ v: V, _ w: CGFloat = 1194, _ h: CGFloat = 834) throws {
         let r = ImageRenderer(content: v.frame(width: w, height: h))
         r.scale = 1
-        let a = XCTAttachment(data: try XCTUnwrap(r.uiImage?.pngData()), uniformTypeIdentifier: "public.png")
+        var picture = r.uiImage
+        if id.hasPrefix("tray") || id == "lobby" || id == "kitchen-3" || id == "exam" {
+            let root = UIHostingController(rootView: v.frame(width: w, height: h).ignoresSafeArea())
+            root.view.backgroundColor = .clear
+            let rect = CGRect(x: 0, y: 0, width: w, height: h)
+            let window = UIWindow(frame: rect)
+            window.rootViewController = root
+            window.isHidden = false
+            root.view.frame = rect
+            root.view.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.45))
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            picture = UIGraphicsImageRenderer(size: rect.size, format: format).image { _ in
+                root.view.drawHierarchy(in: rect, afterScreenUpdates: true)
+            }
+            window.isHidden = true
+        }
+        let a = XCTAttachment(data: try XCTUnwrap(picture?.pngData()), uniformTypeIdentifier: "public.png")
         a.name = "proof-" + id + ".png"
         a.lifetime = .keepAlways
         add(a)
@@ -15,7 +33,12 @@ final class RefinementProofTests: XCTestCase {
 
     @MainActor
     func testScenes() throws {
-        let clinic = VetClinic(save: VetClinicSave(), persist: false)
+        var save = VetClinicSave()
+        save.visits["kitty"] = VetVisit(animal: "kitty", spots: [
+            VetSpot(id: 0, ailment: .mud, anchor: "headR"),
+            VetSpot(id: 1, ailment: .cold, anchor: "nose")
+        ])
+        let clinic = VetClinic(save: save, persist: false)
         try capture("lobby", VetLobbyView(clinic: clinic, onExit: {}, onPick: { _ in }))
         try capture("exam", VetExamView(clinic: clinic, animal: "kitty", onExit: {}, onBack: {}))
         try capture("room", UnpackingPlayView(roomID: .bedroom, tidyStore: TidyStore(), unpackingStore: UnpackingStore(),
@@ -77,7 +100,7 @@ final class RefinementProofTests: XCTestCase {
             try capture("tray-" + cat, Tray(store: store, group: .constant(cat == "outer" ? "clothes" : "extras"),
                         cat: .constant(cat), onPick: {}), 480, 786)
         }
-        for bg in ["bg_bedroom", "bg_park"] {
+        for bg in ["bg_bedroom", "bg_park", "bg_candy"] {
             var look = Look.starter
             look.picks["dress"] = "d_hearts"
             look.picks["hat"] = "h_sunhat"
