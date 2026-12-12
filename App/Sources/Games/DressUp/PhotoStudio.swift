@@ -114,9 +114,13 @@ struct PhotoFrameView: View {
                         .frame(width: t * 1.0, height: t * 1.0)
                         .position(x: w / 2, y: h - t * 0.8)
                 case "rainbow":
-                    border(w, h, t, AnyShapeStyle(LinearGradient(colors: [Theme.pink, Theme.apricot, Theme.lemon,
-                                                                          Theme.eucalyptus, Theme.sky, Theme.lilac],
-                                                                 startPoint: .topLeading, endPoint: .bottomTrailing)))
+                    HStack(spacing: 0) {
+                        ForEach(PetPainter.rainbowBands.indices, id: \.self) { index in
+                            Rectangle().fill(PetPainter.rainbowBands[index])
+                        }
+                    }
+                    .frame(width: w, height: h)
+                    .mask(border(w, h, t, AnyShapeStyle(Theme.cream)))
                     dots(w, h, t, n: 4, symbol: "sparkles", colors: [0xFFFFFF], scale: 1.8, cornersOnly: true)
                 case "gold":
                     border(w, h, t, AnyShapeStyle(Color(hex: 0xF2B83E)))
@@ -410,8 +414,8 @@ struct PhotoStudio: View {
             Sound.shared.play(.tap)
             tab = i
         } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 34, weight: .bold))
+            ChromeIcon(name: symbol, size: 34)
+                .accessibilityLabel(i == 0 ? "Stickers" : "Frames")
                 .foregroundStyle(tab == i ? .white : tint)
                 .frame(width: 82, height: 64)
                 .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -456,8 +460,7 @@ struct PhotoStudio: View {
             ZStack {
                 PhotoBase(look: look)
                 if let f { PhotoFrameView(frame: f) } else {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 34, weight: .heavy))
+                    ChromeIcon(name: "xmark", size: 34)
                         .foregroundStyle(.white)
                         .shadow(color: Theme.ink.opacity(0.4), radius: 3)
                 }

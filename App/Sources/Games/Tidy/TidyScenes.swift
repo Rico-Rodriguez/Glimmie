@@ -430,39 +430,51 @@ enum TidySceneArt {
 
     /// Wall, skirting board and a wooden floor with a rug. Drawn across the whole screen.
     static func room(_ scene: TidyScene, _ ctx: GraphicsContext, size: CGSize, floorY: CGFloat) {
-        let (a, b) = scene.wall
-        ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [a.color, b.color]),
-                                                                               startPoint: .zero, endPoint: CGPoint(x: 0, y: floorY)))
-        // Soft wallpaper dots.
-        var row = 0
-        var y: CGFloat = 30
-        while y < floorY - 200 {
-            var x: CGFloat = row % 2 == 0 ? 30 : 75
-            while x < size.width {
-                TPaint.dot(ctx, x, y, 5, b.shade.color(0.22))
-                x += 90
-            }
-            y += 78
-            row += 1
-        }
-        // A warm window light.
-        ctx.fill(Path(ellipseIn: CGRect(x: size.width * 0.5 - 520, y: -260, width: 1040, height: 700)),
-                 with: .radialGradient(Gradient(colors: [Color.white.opacity(0.45), .clear]), center: CGPoint(x: size.width * 0.5, y: 90),
-                                       startRadius: 0, endRadius: 520))
         let floorTop = floorY - 190
-        let boards = TRGB(0xE7B988)
-        ctx.fill(Path(CGRect(x: 0, y: floorTop, width: size.width, height: size.height - floorTop)),
-                 with: .linearGradient(Gradient(colors: [boards.shade.color, boards.color, boards.light.color]),
-                                       startPoint: CGPoint(x: 0, y: floorTop), endPoint: CGPoint(x: 0, y: size.height)))
-        for i in 0..<6 {
-            let ly = floorTop + 18 + CGFloat(i * i) * 7
-            TPaint.stroke(ctx, [CGPoint(x: 0, y: ly), CGPoint(x: size.width, y: ly)], boards.shade.color(0.35), 2)
+        func rect(_ r: CGRect, _ color: Color) { ctx.fill(Path(r), with: .color(color)) }
+        rect(CGRect(origin: .zero, size: size), Theme.oat)
+        for x in stride(from: CGFloat(0), to: size.width, by: 84) {
+            rect(CGRect(x: x, y: 0, width: 2, height: max(0, floorTop)), Theme.blush)
         }
-        plank(ctx, -4, floorTop - 14, size.width + 8, 16, TRGB(0xFBFAF7))
-        // Rug.
+        let window = CGRect(x: size.width * 0.13, y: floorTop * 0.10,
+                            width: size.width * 0.18, height: max(1, floorTop * 0.58))
+        rect(window.insetBy(dx: -7, dy: -7), Theme.timber)
+        var view = ctx
+        view.clip(to: Path(window))
+        view.fill(Path(window), with: .color(Theme.skyWash))
+        for (offset, rise, color) in [(CGFloat(-0.45), CGFloat(0.53), Theme.eucalyptus),
+                                     (CGFloat(0.25), CGFloat(0.65), Theme.eucalyptusShade)] {
+            let hill = CGRect(x: window.minX + window.width * offset, y: window.minY + window.height * rise,
+                              width: window.width * 1.5, height: window.height)
+            view.fill(Path(ellipseIn: hill), with: .color(color))
+        }
+        // A gum tree beyond the sash, clipped with the hills to the window opening.
+        let treeX = window.minX + window.width * 0.73
+        let treeY = window.minY + window.height * 0.41
+        view.fill(Path(CGRect(x: treeX - 2, y: treeY, width: 4, height: window.height * 0.34)),
+                  with: .color(Theme.timberShade))
+        view.fill(Path(ellipseIn: CGRect(x: treeX - window.width * 0.17, y: treeY - window.height * 0.08,
+                                         width: window.width * 0.34, height: window.height * 0.18)),
+                  with: .color(Theme.eucalyptusShade))
+        rect(CGRect(x: window.midX - 2, y: window.minY, width: 4, height: window.height), Theme.cream)
+        rect(CGRect(x: window.minX, y: window.midY - 2, width: window.width, height: 4), Theme.cream)
+        rect(CGRect(x: 0, y: floorTop, width: size.width, height: max(0, size.height - floorTop)), Theme.timber)
+        for i in 0..<6 {
+            let y = floorTop + 18 + CGFloat(i * i) * 7
+            rect(CGRect(x: 0, y: y, width: size.width, height: 2), Theme.timberShade)
+        }
+        rect(CGRect(x: 0, y: floorTop - 12, width: size.width, height: 12), Theme.cream)
+        var beam = Path()
+        beam.move(to: CGPoint(x: window.minX, y: window.maxY))
+        beam.addLine(to: CGPoint(x: window.maxX, y: window.maxY))
+        beam.addLine(to: CGPoint(x: window.maxX + size.width * 0.35, y: size.height))
+        beam.addLine(to: CGPoint(x: window.minX + size.width * 0.35, y: size.height))
+        beam.closeSubpath()
+        ctx.fill(beam, with: .color(Theme.cream.opacity(0.24)))
         let rug = CGRect(x: size.width * 0.5 - 380, y: floorY - 54, width: 760, height: 66)
-        ctx.fill(Path(ellipseIn: rug), with: .color(TidyPalette.c(7).light.color(0.8)))
-        ctx.stroke(Path(ellipseIn: rug.insetBy(dx: 16, dy: 8)), with: .color(.white.opacity(0.8)), style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
+        ctx.fill(Path(ellipseIn: rug), with: .color(Theme.eucalyptusWash))
+        ctx.stroke(Path(ellipseIn: rug.insetBy(dx: 16, dy: 8)), with: .color(Theme.eucalyptus),
+                   style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
     }
 
     /// The cardboard moving box the items come out of.

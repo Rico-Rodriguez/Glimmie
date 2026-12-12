@@ -24,11 +24,10 @@ struct UnpackingModeIcon: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Image(systemName: "shippingbox.fill")
-                .font(.system(size: 22, weight: .bold))
+            ChromeIcon(name: "shippingbox.fill", size: 22)
+                .accessibilityLabel("Unpacking")
                 .foregroundStyle(selected ? .white : Theme.ink.opacity(0.68))
-            Image(systemName: "sparkle")
-                .font(.system(size: 11, weight: .black))
+            ChromeIcon(name: "sparkle", size: 11)
                 .foregroundStyle(selected ? Theme.lemon : Theme.pink)
                 .offset(x: 6, y: -5)
         }
@@ -68,8 +67,8 @@ struct UnpackingRoomCard: View {
                 VStack {
                     Spacer()
                     HStack {
-                        Image(systemName: roomID.badgeSymbol)
-                            .font(.system(size: 18, weight: .bold))
+                        ChromeIcon(name: roomID.badgeSymbol, size: 18)
+                            .accessibilityLabel(roomID.rawValue)
                             .foregroundStyle(.white)
                             .frame(width: 40, height: 40)
                             .background(Circle().fill(Color(hex: roomID.accentHex)))
@@ -82,8 +81,7 @@ struct UnpackingRoomCard: View {
                 .frame(width: 294, height: 238)
 
                 if done {
-                    Image(systemName: "star.fill")
-                        .font(.system(size: 24, weight: .bold))
+                    ChromeIcon(name: "star.fill", size: 24)
                         .foregroundStyle(Theme.lemon)
                         .shadow(color: Theme.ink.opacity(0.35), radius: 0, y: 2)
                         .padding(9)
@@ -190,7 +188,7 @@ struct UnpackingPlayView: View {
                         },
                         trailing: {
                             HStack(spacing: 12) {
-                                RoundButton(symbol: "square.grid.2x2.fill", tint: Color(hex: 0xA77DEB), size: GameChromeLayout.buttonSize) {
+                                RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: GameChromeLayout.buttonSize) {
                                     Sound.shared.tap()
                                     levels()
                                 }
@@ -251,8 +249,8 @@ struct UnpackingPlayView: View {
     private var progressTray: some View {
         GameTrayCard(cornerRadius: 26, paddingH: 14, paddingV: 8) {
             HStack(spacing: 10) {
-                Image(systemName: roomID.badgeSymbol)
-                    .font(.system(size: 20, weight: .bold))
+                ChromeIcon(name: roomID.badgeSymbol, size: 20)
+                    .accessibilityLabel(roomID.rawValue)
                     .foregroundStyle(.white)
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Color(hex: roomID.accentHex)))
@@ -260,8 +258,13 @@ struct UnpackingPlayView: View {
                 HStack(spacing: 4) {
                     ForEach(0..<world.totalItemCount, id: \.self) { i in
                         let filled = i < world.placedCount
-                        Image(systemName: filled ? "star.fill" : "circle.fill")
-                            .font(.system(size: filled ? 13 : 8, weight: .bold))
+                        Group {
+                            if filled {
+                                ChromeIcon(name: "star.fill", size: 13)
+                            } else {
+                                Circle().frame(width: 8, height: 8)
+                            }
+                        }
                             .foregroundStyle(filled ? Theme.lemon : Theme.ink.opacity(0.18))
                             .shadow(color: filled ? Theme.ink.opacity(0.24) : .clear, radius: 1, y: 1)
                             .frame(width: 14, height: 14)
@@ -279,12 +282,11 @@ struct UnpackingPlayView: View {
         return Button {
             handleResetTap()
         } label: {
-            Image(systemName: confirmReset ? "shippingbox.fill" : "arrow.counterclockwise")
-                .font(.system(size: size * 0.42, weight: .bold))
-                .foregroundStyle(confirmReset ? .white : Color(hex: 0x4CC3C0))
+            ChromeIcon(name: confirmReset ? "shippingbox.fill" : "arrow.counterclockwise", size: size * 0.42)
+                .foregroundStyle(confirmReset ? .white : Theme.mintShade)
                 .frame(width: size, height: size)
                 .background(Circle().fill(confirmReset ? Theme.pink : Color.white))
-                .overlay(Circle().stroke(confirmReset ? Color.white : Color(hex: 0x4CC3C0).opacity(0.35), lineWidth: 4.5))
+                .overlay(Circle().stroke(confirmReset ? Color.white : Theme.mintShade.opacity(0.35), lineWidth: 4.5))
                 .shadow(color: (confirmReset ? Theme.pink : Theme.ink).opacity(0.28), radius: confirmReset ? 9 : 6, y: 4)
         }
         .buttonStyle(Squish())
@@ -322,33 +324,24 @@ struct UnpackingPlayView: View {
         VStack {
             Spacer()
             HStack(spacing: 30) {
-                RoundButton(symbol: confirmReset ? "checkmark" : "arrow.counterclockwise", tint: Color(hex: 0x4CC3C0), size: 88, action: handleResetTap)
+                RoundButton(symbol: confirmReset ? "checkmark" : "arrow.counterclockwise", tint: Theme.mintShade, size: 88, action: handleResetTap)
                 .accessibilityLabel("Re-Unpack Room")
 
                 Button {
                     Sound.shared.tap()
                     nextRoom()
                 } label: {
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 56, weight: .heavy))
-                        .foregroundStyle(.white)
+                    ChromeIcon(name: "chevron.right", size: 56)
+                        .foregroundStyle(Theme.ink)
                         .frame(width: 132, height: 132)
-                        .background(
-                            Circle().fill(
-                                LinearGradient(
-                                    colors: [Color(hex: 0xFF9FC8), Theme.pink],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
-                        )
+                        .background(Circle().fill(Theme.timber))
                         .overlay(Circle().stroke(.white, lineWidth: 7))
                         .shadow(color: Theme.ink.opacity(0.3), radius: 10, y: 7)
                 }
                 .buttonStyle(Squish())
                 .accessibilityLabel("Next Room")
 
-                RoundButton(symbol: "square.grid.2x2.fill", tint: Color(hex: 0xA77DEB), size: 88) {
+                RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: 88) {
                     Sound.shared.tap()
                     levels()
                 }
@@ -552,7 +545,7 @@ enum UnpackingRenderer {
         var c = ctx
         if item.lift > 0.02 {
             c.addFilter(.shadow(
-                color: Color(hex: 0x3A2248, alpha: 0.28 * Double(item.lift)),
+                color: Color(hex: 0x5B534C, alpha: 0.28 * Double(item.lift)),
                 radius: 3 + 9 * item.lift,
                 x: 6 * item.lift,
                 y: 10 + 18 * item.lift

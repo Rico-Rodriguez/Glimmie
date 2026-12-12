@@ -526,6 +526,20 @@ def strip_areas(parts):
     return parts
 
 
+def storybook_details(item_id, parts):
+    # The traced sparkle variant adds a second, smaller glint to each eye.
+    # Keep only the original 10pt paper catch-dot on each navy oval.
+    if item_id == "e_sparkle":
+        return [p for p in parts if not (
+            p.get("fill") == "#FDF8EE" and p["bbox"][2:] == [8, 8])]
+    if item_id in ("g_round", "n_bow", "p_bubbles"):
+        neutrals = {"#FFFFFF": "#FDF8EE", "#D1D1D1": "#E6D7BC"}
+        for p in parts:
+            if not p.get("tintRole") and p.get("fill") in neutrals:
+                p["fill"] = neutrals[p["fill"]]
+    return parts
+
+
 def build_item(item_id, category, color_source, svg_path, png_path=None,
                split_paths=None):
     """One manifest item. split_paths: [(side, svg, png)] for -l/-r pair items."""
@@ -570,6 +584,7 @@ def build_item(item_id, category, color_source, svg_path, png_path=None,
         scale, tx, ty = placement(item_id, category, w, h, png_path)
         parts = make_parts(shapes, scale, tx, ty)
     classify_tints(parts, color_source)
+    parts = storybook_details(item_id, parts)
     # *_none face features are legitimately empty (no cheeks/brows/nose)
     bbox = union_bbox(parts) if parts else [307, 185, 410, 380]
     z = MAKEUP_Z.get(item_id, SPECIAL_Z.get(item_id, CATEGORY_Z.get(category, 40)))

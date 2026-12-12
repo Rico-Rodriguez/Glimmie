@@ -12,6 +12,51 @@ final class DressUpFlatTests: XCTestCase {
                       "bundled storybook-dressup.json must load and validate")
     }
 
+    func testOpenEyesHaveOnePaperCatchDotPerEye() throws {
+        let items = try flat().manifest.items
+        for (id, item) in items where item.category == "eyes" {
+            // Exclude horizontal lash details on the cat-eye variant.
+            let ovals = item.parts.filter {
+                $0.tintRole == "eye" && $0.fill != nil && $0.bboxRect.width <= $0.bboxRect.height
+            }
+            let dots = item.parts.filter { $0.fill == "#FDF8EE" }
+            XCTAssertEqual(dots.count, ovals.count, id)
+            for oval in ovals {
+                let catches = dots.filter { oval.bboxRect.contains($0.bboxRect) }
+                XCTAssertEqual(catches.count, 1, id)
+            }
+        }
+    }
+
+    func testHairThumbnailKeepsAuthoredSplitAfterFaceUnlessFringeReplacesIt() throws {
+        let art = try flat()
+        var look = Look.starter
+        for id in ["hb_bob", "hb_long", "hb_wavy", "hb_twintails", "hb_sidepony"] {
+            let item = try XCTUnwrap(art.manifest.items[id])
+            let split = item.parts.indices.filter { item.parts[$0].role == "hairSplitFront" }
+            XCTAssertFalse(split.isEmpty, id)
+            look.picks["hairFront"] = nil
+            let natural = DressUpFlatPainter.hairPreviewParts(id, look: look, art: art)
+            XCTAssertTrue(natural.contains { $0.id == (look.picks["face"] ?? "face_round") }, id)
+            XCTAssertEqual(natural.suffix(split.count).map { $0.id }, Array(repeating: id, count: split.count))
+            XCTAssertEqual(natural.suffix(split.count).map { $0.index }, split)
+            look.picks["hairFront"] = "hf_classic"
+            let styled = DressUpFlatPainter.hairPreviewParts(id, look: look, art: art)
+            XCTAssertFalse(styled.contains { $0.id == id && split.contains($0.index) }, id)
+            XCTAssertEqual(styled.last?.id, "hf_classic")
+        }
+    }
+
+    func testPickerAndDollPaintOpacityUsesAuthoredCheekAndNoseValues() throws {
+        let items = try flat().manifest.items
+        for (id, value) in [("b_rosy", 0.7), ("b_soft", 0.45), ("n_blush", 0.6)] {
+            let item = try XCTUnwrap(items[id])
+            XCTAssertTrue(item.parts.contains { $0.paintOpacity == value }, id)
+        }
+        let opaque = try XCTUnwrap(items["hb_long"]?.parts.first { $0.opacity == nil })
+        XCTAssertEqual(opaque.paintOpacity, 1)
+    }
+
     // MARK: Manifest completeness vs inventory
 
     func testManifestCoversEveryCategoryItemBackgroundAndPet() throws {
