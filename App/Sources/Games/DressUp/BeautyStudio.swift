@@ -7,10 +7,8 @@ import SwiftUI
 // lips, glitter falls from the jar and sticks where it lands on her skin, and the cleansing pad wipes
 // it all away.
 //
-// Nails: a close-up of her hand. Dip the brush and paint: polish only goes where the brush goes,
-// flows and levels while wet, runs out on the brush, drips down her finger if she piles on too much,
-// smears if she paints her skin, and dries glossy (faster under the fan). The remover swab cleans
-// up, and gems and stickers press on (and fall if they miss).
+// Nails: polish flows within each nail and dries faster under the fan.
+// The swab cleans up, and gems and stickers press on (and fall if they miss).
 //
 // Every tool is held by its handle, its tip just above her finger; the glitter jar is held
 // above her finger so the glitter falls onto the spot below it (see `FingerLift`).
@@ -52,21 +50,16 @@ final class BeautyWorld {
     var glitterCoat: [Bool]
     var wet: [Double]
     var gems: [[NailGem]]
-    var spills: [Spill] = []
-    private var drips: [Drip] = []
     /// Polish on the brush (0...1).
     var load: Double = 0
     private var coated = Set<Int>()
-    private var smear: Int?
     private var lastDrip: Double = 0
 
     var bits: [Bit] = []
     private var undoMakeup: [[BeautyStroke]] = []
     private var undoNails: [NailSnap] = []
 
-    struct Spill { var pts: [CGPoint]; var widths: [CGFloat]; var color: RGB; var wet: Double }
-    private struct Drip { var p: CGPoint; var v: CGVector; var mass: Double; var color: RGB; var spill: Int; var trail: CGFloat = 0 }
-    private struct NailSnap { var cells: [[Double]]; var tints: [[RGB]]; var coats: [Int]; var glitter: [Bool]; var gems: [[NailGem]]; var spills: [Spill] }
+    private struct NailSnap { var cells: [[Double]]; var tints: [[RGB]]; var coats: [Int]; var glitter: [Bool]; var gems: [[NailGem]] }
 
     struct Bit {
         enum Kind { case dust, fleck, foam, air, spark, gem, drop }
@@ -116,7 +109,6 @@ final class BeautyWorld {
         stroke = nil
         lastTip = nil
         coated = []
-        smear = nil
     }
 
     // MARK: Spaces
@@ -175,7 +167,6 @@ final class BeautyWorld {
         case .polish, .remover, .gem:
             saveUndo()
             coated = []
-            smear = nil
         case .dryer:
             break
         }
@@ -195,7 +186,6 @@ final class BeautyWorld {
         if tool == .gem, let tip = tipOnStage.map(toArt) { dropGem(at: tip) }
         if let s = stroke, s < look.makeup.count, look.makeup[s].pts.isEmpty { look.makeup.remove(at: s) }
         stroke = nil
-        smear = nil
         finger = nil
         lastTip = nil
         syncNails()
@@ -302,7 +292,8 @@ final class BeautyWorld {
         let isGlitter = color == "glitter"
         let step = max(0.6, Double(d) / 5)
         if let i = CloseHand.nail(at: tip, slack: 0.28) {
-            let (u, v) = CloseHand.toNail(i, tip)
+            let raw = CloseHand.toNail(i, tip)
+            let u = min(0.84, max(-0.84, raw.u)), v = min(0.92, max(0.08, raw.v))
             if isGlitter {
                 if !glitterCoat[i] {
                     glitterCoat[i] = true
@@ -340,22 +331,12 @@ final class BeautyWorld {
                 load = max(0.35, load - max(0.002, used / 120))
                 if d > 0.5 { BeautySound.shared.play(.polish, volume: 0.55, gap: 0.22) }
             }
-            smear = nil
         }
     }
 
     private func remove(at tip: CGPoint, moved d: CGFloat) {
         let r: CGFloat = 22 * FingerLift.spread
         var hit = false
-        for s in spills.indices {
-            var keepP: [CGPoint] = [], keepW: [CGFloat] = []
-            for (j, p) in spills[s].pts.enumerated() {
-                if hypot(p.x - tip.x, p.y - tip.y) > r { keepP.append(p); keepW.append(spills[s].widths[j]) } else { hit = true }
-            }
-            spills[s].pts = keepP
-            spills[s].widths = keepW
-        }
-        drips.removeAll { hypot($0.p.x - tip.x, $0.p.y - tip.y) < r }
         if let i = CloseHand.nail(at: tip, slack: 0.1) {
             let (u, v) = CloseHand.toNail(i, tip)
             for k in 0..<NailGrid.count where cells[i][k] > 0 {
@@ -378,7 +359,6 @@ final class BeautyWorld {
                 BeautySound.shared.play(.clink, volume: 0.6)
             }
         }
-        spills.removeAll { $0.pts.isEmpty }
         if hit || d > 1 { BeautySound.shared.play(.wipe, volume: 0.55, gap: 0.3) }
     }
 
@@ -458,28 +438,6 @@ final class BeautyWorld {
                 cells[i][k] = 1.35
             }
         }
-        // drips: gravity pulls, the thick polish holds back, a trail is left behind
-        var keep: [Drip] = []
-        for var d in drips {
-            d.v.dy += 240 * dt
-            d.v.dx += CGFloat.random(in: -20...20) * dt
-            let drag = CGFloat(exp(-5 * dt))
-            d.v.dx *= drag; d.v.dy *= drag
-            let mv = CGPoint(x: d.v.dx * dt, y: d.v.dy * dt)
-            d.p.x += mv.x; d.p.y += mv.y
-            let dist = hypot(mv.x, mv.y)
-            d.mass -= dt * 0.12 + Double(dist) * 0.006
-            d.trail += dist
-            if d.trail > 2.5, d.spill < spills.count {
-                d.trail = 0
-                spills[d.spill].pts.append(d.p)
-                spills[d.spill].widths.append(CGFloat(5 + 10 * sqrt(max(0, d.mass))))
-                spills[d.spill].wet = 1
-            }
-            if d.mass > 0.04, d.p.y < CloseHand.size.height + 10 { keep.append(d) }
-        }
-        drips = keep
-        for s in spills.indices { spills[s].wet = max(0, spills[s].wet - dt / 9) }
     }
 
     /// Wet polish spreads to its neighbors (only inside the nail).
@@ -591,7 +549,7 @@ final class BeautyWorld {
             undoMakeup.append(look.makeup)
             if undoMakeup.count > 20 { undoMakeup.removeFirst() }
         } else {
-            undoNails.append(NailSnap(cells: cells, tints: tints, coats: coats, glitter: glitterCoat, gems: gems, spills: spills))
+            undoNails.append(NailSnap(cells: cells, tints: tints, coats: coats, glitter: glitterCoat, gems: gems))
             if undoNails.count > 20 { undoNails.removeFirst() }
         }
     }
@@ -604,8 +562,7 @@ final class BeautyWorld {
             look.makeup = last
         } else {
             guard let s = undoNails.popLast() else { return }
-            cells = s.cells; tints = s.tints; coats = s.coats; glitterCoat = s.glitter; gems = s.gems; spills = s.spills
-            drips = []
+            cells = s.cells; tints = s.tints; coats = s.coats; glitterCoat = s.glitter; gems = s.gems
             wet = Array(repeating: 0, count: 5)
             syncNails()
         }
@@ -623,8 +580,6 @@ final class BeautyWorld {
             glitterCoat = Array(repeating: false, count: 5)
             wet = Array(repeating: 0, count: 5)
             gems = Array(repeating: [], count: 5)
-            spills = []
-            drips = []
             syncNails()
         }
         BeautySound.shared.play(.wipe, volume: 0.7)
@@ -675,30 +630,9 @@ final class BeautyWorld {
     private func drawNails(in g: GraphicsContext) {
         let skin = DressUpArt.shared.skin[safe: look.skin] ?? RGB(1, 0.86, 0.8)
         CloseHand.drawHand(skin: skin, in: g)
-        // spills on her skin (under the nails' own polish)
-        for s in spills where !s.pts.isEmpty {
-            g.drawLayer { l in
-                l.addFilter(.blur(radius: 0.8))
-                for (j, p) in s.pts.enumerated() {
-                    let r = s.widths[j] / 2
-                    l.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)), with: .color(s.color.color.opacity(0.92)))
-                }
-            }
-            if let p = s.pts.last, let w = s.widths.last {
-                let r = w * 0.18
-                g.fill(Path(ellipseIn: CGRect(x: p.x - w * 0.25, y: p.y - w * 0.2, width: r * 2, height: r * 2)),
-                       with: .color(.white.opacity(0.35 + 0.35 * s.wet)))
-            }
-        }
         for i in 0..<5 {
             CloseHand.drawPolish(i, cells: cells[i], colors: tints[i], coats: coats[i], glitter: glitterCoat[i], wet: wet[i],
                                  gems: gems[i], t: now, in: g)
-        }
-        // drips: a shiny bead at the front of each run
-        for d in drips {
-            let r = CGFloat(4 + 6 * sqrt(max(0, d.mass)))
-            g.fill(Path(ellipseIn: CGRect(x: d.p.x - r, y: d.p.y - r * 0.8, width: r * 2, height: r * 2.1)), with: .color(d.color.color))
-            g.fill(Path(ellipseIn: CGRect(x: d.p.x - r * 0.5, y: d.p.y - r * 0.5, width: r * 0.6, height: r * 0.6)), with: .color(.white.opacity(0.7)))
         }
         // live gem hover preview under tweezers before release
         if tool == .gem, let stageTip = tipOnStage {
@@ -1156,10 +1090,9 @@ struct BeautyStudio: View {
                 StorybookArt.highlight(ctx, in: CGRect(x: p.x - 6, y: p.y - 6.5, width: 6, height: 4), opacity: 0.9)
             }
         } else {
-            ctx.fill(Path(rect), with: .linearGradient(Gradient(colors: [Color(hex: 0xFFF3F7), Color(hex: 0xFCE1EC)]),
-                                                       startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+            ctx.fill(Path(rect), with: .color(Theme.pinkWash))
             let towel = CGRect(x: 20, y: size.height * 0.58, width: size.width - 40, height: size.height * 0.5)
-            ctx.fill(Path(roundedRect: towel, cornerRadius: 40), with: .color(Color(hex: 0xC9F0E4)))
+            ctx.fill(Path(roundedRect: towel, cornerRadius: 40), with: .color(Theme.mintWash))
             for y in stride(from: towel.minY + 24, to: towel.maxY, by: 26) {
                 var line = Path()
                 line.move(to: CGPoint(x: towel.minX + 20, y: y)); line.addLine(to: CGPoint(x: towel.maxX - 20, y: y))
