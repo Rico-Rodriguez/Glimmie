@@ -422,11 +422,11 @@ enum BeautyPainter {
                 glitter(look.makeup, t: t, in: g)
             }
         }
-        if hit(skinZ) {
-            dollNails(look, hands: [0, 1], centers: DressUpFlat.flatHands, scale: 1.7, in: ctx)
+        if hit(34.5) {
+            dollNails(look, hands: look.picks["hold"] == nil ? [0, 1] : [0], centers: DressUpFlat.flatHands, scale: 1.1, in: ctx)
         }
         if hit(heldHandZ), look.picks["hold"] != nil {
-            dollNails(look, hands: [1], centers: DressUpFlat.flatHands, scale: 1.7, in: ctx)
+            dollNails(look, hands: [1], centers: DressUpFlat.flatHands, scale: 1.1, in: ctx)
         }
     }
 

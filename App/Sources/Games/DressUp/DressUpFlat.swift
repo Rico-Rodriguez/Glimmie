@@ -243,11 +243,12 @@ enum DressUpFlat {
                 let paths = art.paths(item: itemID)
                 for (index, part) in item.parts.enumerated() {
                     guard DressUpFit.visible(itemID, part) else { continue }
+                    if part.role == "sleeve", category != "outer", picks["outer"] != nil { continue }
                     if part.role == "hairSplitFront" && picks["hairFront"] != nil {
                         continue
                     }
                     let belowEyes = category == "brows" || itemID == "mk_liner"
-                    let baseZ = itemID == "b_overalls" ? 29 : (part.z ?? item.z)
+                    let baseZ = part.z ?? item.z
                     let z = category == "face" ? 36 : (belowEyes ? 39 : baseZ)
                     out.append(FlatLayer(z: z, order: order,
                                          itemID: itemID, category: category,
@@ -269,7 +270,12 @@ enum DressUpFlat {
            let crown = DressUpFlatHair.crownLayer(art: art, order: order) {
             out.append(crown)
         }
-        return out.sorted { ($0.z, $0.order) < ($1.z, $1.order) }
+        // Fingers fold over the handle, before the saved nail art at 70.5.
+        return out.sorted {
+            let a = $0.part?.role == "grip" ? Int.max : $0.order
+            let b = $1.part?.role == "grip" ? Int.max : $1.order
+            return ($0.z, a) < ($1.z, b)
+        }
     }
 
     // MARK: Tint resolution
@@ -352,7 +358,7 @@ enum DressUpFlat {
     static let faceTransform = CGAffineTransform(a: 1.25, b: 0, c: 0, d: 1.25,
                                                   tx: 512 - 300 * 1.25, ty: 538 - 422 * 1.25)
 
-    static let flatHands = [CGPoint(x: 358, y: 692), CGPoint(x: 666, y: 692)]
+    static let flatHands = [CGPoint(x: 358, y: 686), CGPoint(x: 666, y: 686)]
 }
 
 // MARK: - Painting
@@ -420,10 +426,11 @@ enum DressUpFlatPainter {
                              motion: DollMotion?, in ctx: GraphicsContext) {
         if let legacy = layer.legacy {
             var g = ctx
-            g.concatenate(DressUpFace.isHead(layer.category) ? DressUpFlat.faceTransform : DressUpFlat.legacyTransform)
+            g.concatenate(DressUpFace.isHead(layer.category) ? DressUpFlat.faceTransform : DressUpFit.procedural(layer.category))
             let paints = look.paints(for: legacy)
             for l in legacy.layers.sorted(by: { $0.z < $1.z }) {
-                ArtPainter.draw(l.shapes, paints, in: g)
+                // These three props include an old, circular hand as the last path.
+                ArtPainter.draw(layer.category == "hold" ? Array(l.shapes.dropLast()) : l.shapes, paints, in: g)
             }
             return
         }
@@ -442,12 +449,13 @@ enum DressUpFlatPainter {
         if let motion, LiveDollPainter.wings.contains(layer.itemID) {
             let speed = layer.itemID == "w_butterfly" ? 7.0 : 4.5
             let flap = CGFloat(sin(t * speed))
-            g.translateBy(x: 512, y: 470)
+            g.translateBy(x: 512, y: 580)
             g.scaleBy(x: 1 + 0.06 * flap, y: 1 - 0.015 * flap)
-            g.translateBy(x: -512, y: -470 - 3 * flap)
+            g.translateBy(x: -512, y: -580)
         }
         let fill = part.fill == nil ? nil : DressUpFlat.rgb(for: part, category: layer.category, look: look)
-        if let motion, let sway = sway(for: layer, motion: motion) {
+        if let motion, let sway = sway(for: layer, motion: motion), part.stroke == nil,
+           look.patterns[layer.category] == nil {
             drawSwaying(path, fill: fill, sway: sway, in: g)
         } else if let fill {
             g.fill(path, with: .color(fill.color))
@@ -492,12 +500,13 @@ enum DressUpFlatPainter {
     }
 
     private static func sway(for layer: FlatLayer, motion m: DollMotion) -> FlatSway? {
+        if layer.part?.role == "sleeve" || layer.itemID == "d_bunnypj" { return nil }
         switch layer.category {
         case "dress":
             return FlatSway(pivot: 620, length: 260, a: m.skirtA.x, b: m.skirtB.x, flare: m.flare.x)
         case "bottom" where !LiveDollPainter.stiff.contains(layer.itemID):
             return FlatSway(pivot: 620, length: 240, a: m.skirtA.x, b: m.skirtB.x, flare: m.flare.x)
-        case "outer" where layer.itemID == "o_cape", "back" where layer.itemID == "w_cape":
+        case "back" where layer.itemID == "w_cape":
             return FlatSway(pivot: 540, length: 340, a: m.skirtA.x * 0.7,
                             b: m.skirtB.x * 0.8, flare: m.flare.x * 0.5)
         case "hairBack":

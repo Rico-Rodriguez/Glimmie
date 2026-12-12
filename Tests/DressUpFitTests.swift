@@ -27,7 +27,11 @@ final class DressUpFitTests: XCTestCase {
                 let shirt = try XCTUnwrap(layers.first { $0.itemID == top })
                 let pants = try XCTUnwrap(layers.first { $0.itemID == bottom })
                 let outer = try XCTUnwrap(layers.first { $0.category == "outer" })
-                XCTAssertEqual(pants.z > shirt.z, bottom == "b_overalls", bottom)
+                XCTAssertLessThan(pants.z, shirt.z, bottom)
+                if bottom == "b_overalls" {
+                    XCTAssertTrue(layers.contains { $0.part?.role == "bib" && $0.z > shirt.z && $0.z < outer.z })
+                }
+                XCTAssertFalse(layers.contains { $0.category == "top" && $0.part?.role == "sleeve" })
                 XCTAssertLessThan(max(pants.z, shirt.z), outer.z)
             }
         }
