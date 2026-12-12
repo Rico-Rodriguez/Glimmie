@@ -112,7 +112,10 @@ struct VetExamView: View {
     var body: some View {
         ZStack {
             GameStage(background: {
-                Canvas { ctx, s in VetDraw.room("exam", size: s, in: ctx) }
+                Canvas { ctx, s in
+                    VetDraw.room("exam", size: s, in: ctx)
+                    PetVetFlat.drawExamTable(in: ctx, size: s)
+                }
             }) {
                 ZStack {
                     TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
@@ -881,7 +884,7 @@ struct VetExamView: View {
             if let s = visit.spots.first(where: { $0.id == id }) {
                 let at = layout.toRoom(s.point)
                 for i in 0..<3 {
-                    spawn(.heart([Theme.pink, Color(hex: 0xFF6F96), Theme.lilac][i]), at: at,
+                    spawn(.heart([Theme.pink, VetDraw.accent(Theme.berry, legacy: 0xFF6F96), Theme.lilac][i]), at: at,
                           vel: CGVector(dx: Double(i - 1) * 60, dy: -150 - Double(i) * 30), life: 1.1, scale: 0.9)
                 }
             }
@@ -933,7 +936,7 @@ struct VetExamView: View {
                 react(.yum, 1.3)
                 bounce(0.07)
                 for i in 0..<4 {
-                    spawn(.heart([Theme.pink, Color(hex: 0xFF6F96)][i % 2]), at: layout.toRoom(mouth),
+                    spawn(.heart([Theme.pink, VetDraw.accent(Theme.berry, legacy: 0xFF6F96)][i % 2]), at: layout.toRoom(mouth),
                           vel: CGVector(dx: Double(i) * 40 - 60, dy: -160), life: 1.2, scale: 0.8)
                 }
             } else {
@@ -949,7 +952,7 @@ struct VetExamView: View {
                 bounce(0.07)
                 clinic.unlock(.sweetTooth)
                 for i in 0..<4 {
-                    spawn(.heart([Theme.pink, Color(hex: 0xFF6F96)][i % 2]), at: layout.toRoom(mouth),
+                    spawn(.heart([Theme.pink, VetDraw.accent(Theme.berry, legacy: 0xFF6F96)][i % 2]), at: layout.toRoom(mouth),
                           vel: CGVector(dx: Double(i) * 40 - 60, dy: -160), life: 1.2, scale: 0.8)
                 }
             } else {
@@ -1041,7 +1044,7 @@ struct VetExamView: View {
         spawn(.heart(Theme.pink), at: room, vel: CGVector(dx: 0, dy: -90), life: 0.9, scale: 1.1)
         guard VetDraw.hasHeartScope else { return }
         spawn(.heart(Theme.lilac), at: room, vel: CGVector(dx: -54, dy: -115), life: 1.0, scale: 0.85)
-        spawn(.heart(Color(hex: 0xFF6FA8)), at: room, vel: CGVector(dx: 54, dy: -115), life: 1.0, scale: 0.85)
+        spawn(.heart(VetDraw.accent(Theme.berry, legacy: 0xFF6FA8)), at: room, vel: CGVector(dx: 54, dy: -115), life: 1.0, scale: 0.85)
         let cols: [Color] = [.white, Theme.lemon, Theme.pink, Theme.lilac]
         for i in 0..<4 {
             let dx = CGFloat(i - 1) * 38 - 18
@@ -1120,8 +1123,12 @@ struct VetExamView: View {
         var g = ctx
         g.translateBy(x: L.origin.x, y: L.origin.y)
         g.scaleBy(x: VetLayout.k, y: VetLayout.k)
-        g.fill(Path(ellipseIn: CGRect(x: 300 - 190 * (1 - dy / 160), y: 622, width: 380 * (1 - dy / 160), height: 40)),
-               with: .color(Theme.ink.opacity(0.12)))
+        var shadow = PetVetFlat.isAvailable
+            ? PetVetFlat.examContactShadow
+            : CGRect(x: 110, y: 622, width: 380, height: 40)
+        shadow.size.width *= 1 - dy / 160
+        shadow.origin.x = 300 - shadow.width / 2
+        g.fill(Path(ellipseIn: shadow), with: .color(Theme.ink.opacity(0.12)))
         effects.drawPuddle(g, floor: CGPoint(x: 300, y: 642), t: t)
 
         var p = g
@@ -1138,7 +1145,7 @@ struct VetExamView: View {
             look = CGVector(dx: v.dx / n * 6, dy: v.dy / n * 5)
         }
 
-        VetPatientPainter.draw(a, face: face(now), look: look, in: p, overlay: { c in
+        VetPatientPainter.draw(a, face: face(now), look: look, in: p, exam: true, overlay: { c in
             for (idx, s) in stickers.enumerated() {
                 let isPeeling = peelingIndex == idx
                 let offsetX = isPeeling ? peelingOffset.width / VetLayout.k : 0
@@ -1302,10 +1309,16 @@ struct VetExamView: View {
                 let bob = CGFloat(sin(t * 2.2)) * 4
                 VetDraw.prop("drip", at: CGPoint(x: n.x + 16, y: n.y + 24 + bob), scale: 0.7 + 0.08 * CGFloat(sin(t * 2.2)), in: c)
             }
-            VetDraw.prop("chill", at: CGPoint(x: 300, y: 262), scale: 1, opacity: 0.6 + 0.3 * sin(t * 4), in: c)
+            if !PetVetFlat.drawChill(eyeY: a.eye.y, t: t, in: c) {
+                VetDraw.prop("chill", at: CGPoint(x: 300, y: 262), scale: 1, opacity: 0.6 + 0.3 * sin(t * 4), in: c)
+            }
         }
         for s in visit.spots where s.ailment == .toothache && s.stage == 1 && s.progress > 0.05 {
-            VetDraw.prop("bubbles", at: CGPoint(x: a.mouth.x + 30, y: a.mouth.y + 12), scale: 0.3 + CGFloat(s.progress) * 0.35, opacity: 0.9, in: c)
+            let center = CGPoint(x: a.mouth.x + 30, y: a.mouth.y + 12)
+            let scale = 0.3 + CGFloat(s.progress) * 0.35
+            if !PetVetFlat.drawBubbles(at: center, scale: scale, in: c) {
+                VetDraw.prop("bubbles", at: center, scale: scale, opacity: 0.9, in: c)
+            }
         }
     }
 
