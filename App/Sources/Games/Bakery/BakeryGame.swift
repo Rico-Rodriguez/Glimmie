@@ -758,3 +758,15 @@ struct TreatCase: View {
         }
     }
 }
+
+extension ShopView {
+    static func proof(_ order: BakeryOrder, ready: Bool) -> ShopView {
+        var shop = ShopView(store: BakeryStore(), ready: .constant(ready ? order.picture : nil),
+                            order: .constant(order), fromShowcase: .constant(false),
+                            autoServeTrigger: 0, isActive: false, parkedTreat: nil,
+                            resume: {}, discard: {}, exit: {}, make: { _ in })
+        shop._phase = State(initialValue: .waiting)
+        shop._custX = State(initialValue: 0)
+        return shop
+    }
+}

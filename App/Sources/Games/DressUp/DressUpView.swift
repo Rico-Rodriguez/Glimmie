@@ -656,7 +656,7 @@ struct DressUpView: View {
 
 // MARK: - The tray of categories, items and colors
 
-private struct Tray: View {
+struct Tray: View {
     @ObservedObject var store: LookStore
     @Binding var group: String
     @Binding var cat: String

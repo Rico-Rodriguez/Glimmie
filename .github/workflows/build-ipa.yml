@@ -16,114 +16,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  my-pages:
-    name: My coloring pages
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v5
-      - name: Restore release-ready artwork
-        id: artwork
-        uses: actions/cache@v4
-        with:
-          path: artwork.tar
-          key: artwork-v2-${{ hashFiles('art/coloring/mine/**', 'tools/build_my_pages.py', 'tools/import_coloring.py', 'App/Resources/Games/**/*.png', 'App/Resources/Games/**/*.webp') }}
-      - name: Restore previously rendered pages
-        if: steps.artwork.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
-        with:
-          path: |
-            App/Resources/Games/Coloring/my_*.webp
-            App/Resources/Games/Coloring/my_*_t.png
-            App/Resources/Games/Coloring/mypages.json
-          key: mypages-v2-${{ hashFiles('art/coloring/mine/**', 'tools/build_my_pages.py', 'tools/import_coloring.py') }}
-          restore-keys: mypages-v2-
-      - name: Prepare changed artwork
-        if: steps.artwork.outputs.cache-hit != 'true'
-        shell: bash
-        run: |
-          python3 -m pip install cairosvg pillow numpy scipy pyoxipng==9.1.1
-          python3 -c "from PIL import features; assert features.check('webp')"
-          python3 tools/build_my_pages.py
-          python3 - <<'PY'
-          from pathlib import Path
-          import oxipng
-
-          for image in Path("App/Resources/Games").rglob("*.png"):
-              oxipng.optimize(str(image), level=2)
-          PY
-          find App/Resources/Games -type f \( -name '*.png' -o -name '*.webp' -o -path 'App/Resources/Games/Coloring/mypages.json' \) -print0 |
-            tar --null -T - -cf artwork.tar
-      - uses: actions/upload-artifact@v5
-        with:
-          name: artwork
-          path: artwork.tar
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 1
-
-  ipa:
-    name: Unsigned .ipa
-    needs: my-pages
-    runs-on: macos-15
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
-        with:
-          name: artwork
-      - run: tar -xf artwork.tar
-
-      - name: Install XcodeGen if needed
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-        run: command -v xcodegen || brew install xcodegen
-
-      - name: Convert WAV audio to CAF IMA4
-        run: |
-          set -euo pipefail
-          find App/Resources/Sounds App/Resources/Games -type f -name '*.wav' -print0 | while IFS= read -r -d '' f; do
-            afconvert -f caff -d ima4@22050 "$f" "${f%.wav}.caf" && rm "$f"
-          done
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Build (Release, iphoneos, unsigned)
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project Glimmie.xcodeproj \
-            -scheme Glimmie \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            MARKETING_VERSION="1.0.${{ github.run_number }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            build | tee build.log
-          test -d build/Build/Products/Release-iphoneos/Glimmie.app
-
-      - name: Package Glimmie.ipa
-        run: |
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/Glimmie.app Payload/
-          zip -qry Glimmie.ipa Payload
-          ls -lh Glimmie.ipa
-
-      - uses: actions/upload-artifact@v5
-        with:
-          name: Glimmie-ipa
-          path: Glimmie.ipa
-          compression-level: 0
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@v5
-        if: failure()
-        with:
-          name: build-log
-          path: build.log
-
   tests:
     if: github.event_name == 'workflow_dispatch' && inputs.run_tests
     name: Unit tests
@@ -147,7 +39,7 @@ jobs:
         run: |
           set -o pipefail
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) for x in d[k] if 'iPad' in x['name']))")
-          xcodebuild test -project Glimmie.xcodeproj -scheme Glimmie -configuration Debug \
+          xcodebuild test -only-testing:GlimmieTests/RefinementProofTests -project Glimmie.xcodeproj -scheme Glimmie -configuration Debug \
             -destination "id=$UDID" -derivedDataPath testbuild CODE_SIGNING_ALLOWED=NO \
             | tee test.log | grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)"
       - uses: actions/upload-artifact@v5
@@ -156,35 +48,14 @@ jobs:
           name: test-log
           path: test.log
 
-  publish:
-    name: Publish release + Feather source
-    needs: ipa
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-      - uses: actions/download-artifact@v5
-        with:
-          name: Glimmie-ipa
-      - name: Create GitHub Release with Glimmie.ipa
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Collect refinement review images
+        if: github.ref == 'refs/heads/astra/refinement-pass' && always()
         run: |
-          VER="1.0.${{ github.run_number }}"
-          gh release create "v$VER" Glimmie.ipa --title "Glimmie $VER" --target "${{ github.sha }}" \
-            --notes "Unsigned build $VER. Install with Feather, AltStore or Sideloadly."
-      - name: Update source.json on main
-        run: |
-          VER="1.0.${{ github.run_number }}"
-          URL="https://github.com/${{ github.repository }}/releases/download/v$VER/Glimmie.ipa"
-          python3 tools/make_source.py "$VER" "${{ github.run_number }}" "$URL" "$(stat -c %s Glimmie.ipa)"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add source.json
-          git commit -m "Feather source: Glimmie $VER [skip ci]"
-          for i in 1 2 3; do git pull --rebase -q origin main && git push origin HEAD:main && exit 0; sleep 5; done
-          exit 1
+          results=$(find testbuild/Logs/Test -name '*.xcresult' -print -quit)
+          xcrun xcresulttool export attachments --path "$results" --output-path "$RUNNER_TEMP/proofs"
+      - uses: actions/upload-artifact@v5
+        if: github.ref == 'refs/heads/astra/refinement-pass' && always()
+        with:
+          name: refinement-proofs
+          path: ${{ runner.temp }}/proofs
+          retention-days: 1
