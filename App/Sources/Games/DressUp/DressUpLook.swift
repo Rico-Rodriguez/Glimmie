@@ -432,6 +432,29 @@ final class LookStore: ObservableObject {
 
 enum Expression { case normal, blink, happy }
 
+/// One drawable piece of the doll: vector shapes, or a layered sprite that replaces them.
+/// A sprite replaces a whole item (all of its vector layers) at the item's lowest z, so the
+/// draw order against clothes and makeup is unchanged. Falls back to vector when the atlas
+/// lacks the rig (see `DollSpriteArt.ref`).
+enum DollDrawOp {
+    case vector(ArtLayer, PaintSet, ArtItem)
+    case sprite(DollSpriteArt.Ref, ArtItem)
+
+    var z: Int {
+        switch self {
+        case .vector(let layer, _, _): return layer.z
+        case .sprite(_, let item): return item.layers.map(\.z).min() ?? 0
+        }
+    }
+
+    var item: ArtItem {
+        switch self {
+        case .vector(_, _, let item): return item
+        case .sprite(_, let item): return item
+        }
+    }
+}
+
 enum DollPainter {
     /// Every layer of the look, back to front.
     static func layers(_ look: Look, _ expression: Expression, art: DressUpArt = .shared) -> [(ArtLayer, PaintSet, ArtItem)] {
@@ -456,12 +479,33 @@ enum DollPainter {
         return out.map { ($0.2, $0.3, $0.4) }
     }
 
+    /// The doll as drawable ops: the sorted vector layers from `layers`, with sprite-covered
+    /// starter items replaced by one sprite op at the item's lowest z. Sprite-covered items
+    /// emit exactly one op (their later vector layers are skipped).
+    static func drawOps(_ look: Look, _ expression: Expression, art: DressUpArt = .shared) -> [DollDrawOp] {
+        var out: [DollDrawOp] = []
+        var sprited: Set<String> = []
+        for (layer, p, item) in layers(look, expression, art: art) {
+            if sprited.contains(item.id) { continue }
+            if let ref = DollSpriteArt.ref(for: item, paints: p) {
+                sprited.insert(item.id)
+                out.append(.sprite(ref, item))
+            } else {
+                out.append(.vector(layer, p, item))
+            }
+        }
+        return out
+    }
+
     static func paintDoll(_ look: Look, _ expression: Expression, box: CGRect? = nil, in ctx: inout GraphicsContext, size: CGSize,
                           t: Double = 0) {
         let art = DressUpArt.shared
         ArtPainter.fit(&ctx, box: box ?? CGRect(origin: .zero, size: art.dollSize), into: size)
-        BeautyPainter.interleave(layers(look, expression, art: art), z: { $0.0.z }, look: look, t: t, in: ctx) { l in
-            ArtPainter.draw(l.0.shapes, l.1, in: ctx)
+        BeautyPainter.interleave(drawOps(look, expression, art: art), z: { $0.z }, look: look, t: t, in: ctx) { op in
+            switch op {
+            case .vector(let layer, let p, _): ArtPainter.draw(layer.shapes, p, in: ctx)
+            case .sprite(let ref, _): _ = DollSpriteArt.draw(ref, in: ctx)
+            }
         }
         if let pet = look.pet { PetPainter.drawCompanion(pet, in: ctx) }
     }

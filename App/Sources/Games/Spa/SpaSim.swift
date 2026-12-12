@@ -568,7 +568,7 @@ final class SpaSim {
 
     // Doll state
     var look: Look
-    private(set) var layers: [Expression: [(ArtLayer, PaintSet, ArtItem)]] = [:]
+    private(set) var drawOps: [Expression: [DollDrawOp]] = [:]
     var maskCov = [CGFloat](repeating: 0, count: SGeo.maskCols * SGeo.maskRows)
     var maskKind = [Int](repeating: 0, count: SGeo.maskCols * SGeo.maskRows)
     var maskDry = [CGFloat](repeating: 0, count: SGeo.maskCols * SGeo.maskRows)
@@ -622,7 +622,7 @@ final class SpaSim {
         let base = look ?? SpaSim.herLook()
         self.look = SpaSim.bathLook(base)
         for e in [Expression.normal, .blink, .happy] {
-            layers[e] = DollPainter.layers(self.look, e)
+            drawOps[e] = DollPainter.drawOps(self.look, e)
         }
         if let save {
             restore(save)

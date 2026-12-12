@@ -189,26 +189,36 @@ enum LiveDollPainter {
         g.scaleBy(x: mv.flip, y: breath)
         g.translateBy(x: -300, y: -730)
 
-        BeautyPainter.interleave(DollPainter.layers(look, expression, art: art), z: { $0.0.z }, look: look, t: t, in: g) { entry in
-            let (layer, p, item) = entry
-            let extras: (GraphicsContext) -> Void = { c in
-                if satin.contains(item.category) && !stiff.contains(item.id) { sheen(item, layer, p, t: t, in: c) }
-                if sparkly.contains(item.id) { twinkles(item, t: t, in: c) }
-            }
-            if let s = sway(for: item, m) {
-                drawSwaying(layer.shapes, p, s, in: g, extras: extras)
-            } else if wings.contains(item.id) {
-                var w = g
-                let speed = item.id == "w_butterfly" ? 7.0 : 4.5
-                let flap = CGFloat(sin(t * speed))
-                w.translateBy(x: 300, y: 470)
-                w.scaleBy(x: 1 + 0.06 * flap, y: 1 - 0.015 * flap)
-                w.translateBy(x: -300, y: -470 - 3 * flap)
-                ArtPainter.draw(layer.shapes, p, in: w)
-                extras(w)
-            } else {
-                ArtPainter.draw(layer.shapes, p, in: g)
-                extras(g)
+        BeautyPainter.interleave(DollPainter.drawOps(look, expression, art: art), z: { $0.z }, look: look, t: t, in: g) { entry in
+            switch entry {
+            case .vector(let layer, let p, let item):
+                let extras: (GraphicsContext) -> Void = { c in
+                    if satin.contains(item.category) && !stiff.contains(item.id) { sheen(item, layer, p, t: t, in: c) }
+                    if sparkly.contains(item.id) { twinkles(item, t: t, in: c) }
+                }
+                if let s = sway(for: item, m) {
+                    drawSwaying(layer.shapes, p, s, in: g, extras: extras)
+                } else if wings.contains(item.id) {
+                    var w = g
+                    let speed = item.id == "w_butterfly" ? 7.0 : 4.5
+                    let flap = CGFloat(sin(t * speed))
+                    w.translateBy(x: 300, y: 470)
+                    w.scaleBy(x: 1 + 0.06 * flap, y: 1 - 0.015 * flap)
+                    w.translateBy(x: -300, y: -470 - 3 * flap)
+                    ArtPainter.draw(layer.shapes, p, in: w)
+                    extras(w)
+                } else {
+                    ArtPainter.draw(layer.shapes, p, in: g)
+                    extras(g)
+                }
+            case .sprite(let ref, let item):
+                // The only sprite part that sways is the back hair; satin sheen and twinkles
+                // never apply to sprite parts.
+                if let s = sway(for: item, m) {
+                    drawSwayingSprite(ref, s, in: g)
+                } else {
+                    _ = DollSpriteArt.draw(ref, in: g)
+                }
             }
         }
         if let pet = look.pet {
@@ -256,6 +266,30 @@ enum LiveDollPainter {
             let inBand = shapes.filter { $0.bounds.maxY + $0.width >= y0 && $0.bounds.minY - $0.width <= y1 }
             ArtPainter.draw(inBand, p, in: g)
             extras(g)
+        }
+    }
+
+    /// Draws a sprite bent by `s` the same way drawSwaying bends vector shapes: untouched above
+    /// the pivot, in sliding bands below it. Only the back hair sways (pivot 432); the sprite is
+    /// drawn whole inside each band clip, so no shape filtering is needed.
+    private static func drawSwayingSprite(_ ref: DollSpriteArt.Ref, _ s: Sway, in ctx: GraphicsContext) {
+        let bottom = ref.fitting.maxY
+        guard bottom > s.pivot + 1 else { _ = DollSpriteArt.draw(ref, in: ctx); return }
+        var top = ctx
+        top.clip(to: Path(CGRect(x: -1000, y: -1000, width: 3000, height: s.pivot + 1000.5)))
+        _ = DollSpriteArt.draw(ref, in: top)
+        let bands = max(4, min(14, Int((bottom - s.pivot) / 16)))
+        let h = (bottom - s.pivot) / CGFloat(bands)
+        for j in 0..<bands {
+            let y0 = s.pivot + CGFloat(j) * h
+            let y1 = y0 + h
+            let o0 = s.offset(y0), o1 = s.offset(y1)
+            let k = (o1 - o0) / h
+            let sc = s.scale((y0 + y1) / 2)
+            var g = ctx
+            g.clip(to: Path(CGRect(x: -1000, y: y0, width: 3000, height: h + 0.6)))
+            g.concatenate(CGAffineTransform(a: sc, b: 0, c: k, d: 1, tx: 300 - 300 * sc + o0 - k * y0, ty: 0))
+            _ = DollSpriteArt.draw(ref, in: g)
         }
     }
 
