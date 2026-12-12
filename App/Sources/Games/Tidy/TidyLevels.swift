@@ -23,14 +23,6 @@ enum TidyScene: String, CaseIterable {
 
     static let size = CGSize(width: 760, height: 500)
 
-    /// The room's wall behind the furniture.
-    var wall: (TRGB, TRGB) {
-        switch self {
-        case .fridge, .cupboard, .drawer, .pantry, .crate: return (TRGB(0xFFF1E4), TRGB(0xFFE0CC))
-        case .bathroom: return (TRGB(0xE6FAF6), TRGB(0xC9EEE8))
-        default: return (TRGB(0xF5EEFF), TRGB(0xE6DAFF))
-        }
-    }
     /// Top-down scenes (looking into a drawer or box) get a softer shadow under their items.
     var topDown: Bool {
         switch self {
