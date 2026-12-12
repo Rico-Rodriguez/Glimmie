@@ -129,11 +129,28 @@ struct BakeStepView: View {
                 .frame(width: 480, height: 460)
                 .position(ovenC)
                 .allowsHitTesting(false)
-            Sprite("dial", box: Box.oven)
+            if BakeryFlat.isAvailable {
+                // Flat dial face stays put; the old needle rotates over it.
+                Sprite("dial", box: Box.oven)
+                    .frame(width: 480, height: 460)
+                    .position(ovenC)
+                    .allowsHitTesting(false)
+                Canvas { ctx, size in
+                    var g = ctx
+                    BakeryArt.fit(&g, box: Box.oven, into: size)
+                    BakeryArt.shared.drawOld("dial", in: g)
+                }
                 .frame(width: 480, height: 460)
                 .rotationEffect(.degrees(dialAt(now)), anchor: UnitPoint(x: 240.0 / 480, y: 64.0 / 460))
                 .position(ovenC)
                 .allowsHitTesting(false)
+            } else {
+                Sprite("dial", box: Box.oven)
+                    .frame(width: 480, height: 460)
+                    .rotationEffect(.degrees(dialAt(now)), anchor: UnitPoint(x: 240.0 / 480, y: 64.0 / 460))
+                    .position(ovenC)
+                    .allowsHitTesting(false)
+            }
             if phase == .ready {
                 ZStack {
                     RoundedRectangle(cornerRadius: 34, style: .continuous)

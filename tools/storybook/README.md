@@ -118,3 +118,31 @@ manifest as SwiftUI-Shape-ready specs. Runtime:
     python3 tools/storybook/tidy_flat.py sheet \
         App/Resources/Games/Storybook/storybook-tidy.json \
         --out-dir /tmp/sheets --plate-dir App/Resources/Games/Storybook
+
+## Bakery flat manifest
+
+`bakery_flat.py` converts the Dec 11 Bakery production assets (8 customers,
+37 toppings + 5 code sprinkle bits, treats/kitchen props, oven/counter/
+window traced SVG, raster awning + apricot backdrop plate, eyes/mouth/cheeks
+code shapes) into the bundled
+`App/Resources/Games/Storybook/storybook-bakery.json`
+(`glimmie.storybook-bakery.v1`: 111 traced repo sprites + 14 extras) plus
+`bakery-backdrop.png` / `bakery-awning.png` plates next to it. Each item
+maps into the old sprite's exact union bbox in its native coordinate space
+(toppings centered 0,0, customers 400x440, treats 600 stage, counter tile
+1200x260), so call-site geometry, orders and saves are unchanged; tintRole
+parts recolor with the call site's flavor/frosting/liner/candy RGB.
+Customers carry face anchors for expression swaps over their baked faces.
+Runtime: `App/Sources/Games/Bakery/BakeryFlat.swift`; old vector art (and
+the staged customer atlas) is the fallback.
+
+    python3 tools/storybook/bakery_flat.py build --bakery DIR \
+        --repo-bakery-json App/Resources/Games/Bakery/bakery.json \
+        --out-manifest App/Resources/Games/Storybook/storybook-bakery.json \
+        --out-plate-dir App/Resources/Games/Storybook
+    python3 tools/storybook/bakery_flat.py validate \
+        App/Resources/Games/Storybook/storybook-bakery.json \
+        --plate-dir App/Resources/Games/Storybook
+    python3 tools/storybook/bakery_flat.py sheet \
+        App/Resources/Games/Storybook/storybook-bakery.json \
+        --out-dir /tmp/sheets --plate-dir App/Resources/Games/Storybook
