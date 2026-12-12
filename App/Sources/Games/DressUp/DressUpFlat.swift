@@ -280,7 +280,7 @@ enum DressUpFlat {
     /// hues stay fixed, like the old c/a paint roles.
     static func rgb(for part: FlatPart, category: String, look: Look,
                     dressArt: DressUpArt = .shared) -> RGB? {
-        let traced = part.fill.map(RGB.init(hex:))
+        let traced = (part.fill ?? part.stroke).map(RGB.init(hex:))
         guard let role = part.tintRole else { return traced }
         switch role {
         case "skin":

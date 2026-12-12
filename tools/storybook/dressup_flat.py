@@ -1127,12 +1127,39 @@ HEAD_CATEGORIES = {"hairBack", "hairFront", "face", "eyes", "special",
                    "nose", "mouth", "brows", "cheeks", "makeup"}
 
 
+# The traced earmuffs have one continuous path from cup to cup, and
+# the traced spectacles are either solid or have half-height apertures.
+# Use the anchored vector counterparts, preserving the traced colorways.
+HEAD_ACCESSORIES = {
+    "h_earmuffs": ("#E2857E", "#B96D67"),
+    "g_cateye": ("#2E4057", "#2E4057"),
+    "g_round": ("#81C8FA", "#74B3E0"),
+    "g_star": ("#F4CF65", "#E1B788"),
+    "g_heart": ("#E2857E", "#B96D67"),
+}
+
+
+def head_shapes(shapes):
+    # A FlatPart has just one tint role. Separate any two-ink contours.
+    for shape in shapes:
+        if "f" in shape and "s" in shape:
+            yield {k: v for k, v in shape.items() if k not in ("s", "w")}
+            yield {k: v for k, v in shape.items() if k != "f"}
+        else:
+            yield shape
+
+
 def install_head(manifest, dressup):
     for key, item in dressup["items"].items():
         cat = item["cat"]
-        if cat not in HEAD_CATEGORIES:
+        if cat not in HEAD_CATEGORIES and key not in HEAD_ACCESSORIES:
             continue
-        if cat in ("hairBack", "hairFront"):
+        if key in HEAD_ACCESSORIES:
+            main, shade = HEAD_ACCESSORIES[key]
+            roles = {"c": ("main", main), "c.o": ("shade", shade),
+                     "a": ("main", main), "a.o": ("shade", shade),
+                     "a.l": ("light", "#F9CCAB")}
+        elif cat in ("hairBack", "hairFront"):
             roles = {"c": ("hair", "#8F5A3E"), "c.s": ("hairShade", "#764F40"),
                      "c.d": ("hairDeep", "#614E4A"), "c.l": ("hairLight", "#B77B5B"),
                      "c.o": ("hairDeep", "#614E4A")}
@@ -1150,11 +1177,7 @@ def install_head(manifest, dressup):
             roles = {"skin": ("skin", "#E9AE86"), "c": (name, hue), "a": (name+"Accent", accent)}
         parts = []
         for layer in item["layers"]:
-            for shape in layer["shapes"]:
-                # One FlatPart has only one paint role. Splitting these at the
-                # source prevents a tinted stroke from recoloring a fixed fill.
-                if "f" in shape and "s" in shape:
-                    raise ValueError(f"{key}: separate head fills and strokes")
+            for shape in head_shapes(layer["shapes"]):
                 tint = None
 
                 def ink(slot):
@@ -1290,7 +1313,7 @@ def main():
             raise ValueError(errors)
         with open(args.manifest, "w") as output:
             json.dump(manifest, output, separators=(",", ":"))
-        print("Projected", sum(i["category"] in HEAD_CATEGORIES for i in manifest["items"].values()), "head items")
+        print("Projected", sum(i["category"] in HEAD_CATEGORIES or k in HEAD_ACCESSORIES for k, i in manifest["items"].items()), "head items")
         return 0
     if args.cmd == "validate":
         dressup = json.load(open(args.dressup_json)) if args.dressup_json else None

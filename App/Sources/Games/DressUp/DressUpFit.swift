@@ -136,13 +136,17 @@ enum DressUpFit {
             let y = (ear?.midY ?? 425) + 9
             return CGAffineTransform(a: 0.66, b: 0, c: 0, d: 0.66,
                                      tx: x - 0.66 * (left ? 318 : 706), ty: y - 0.66 * b.minY)
-        case "glasses": return fit(294, 352, 112)
+        case "glasses":
+            // The four open frames already have their hinges and lens
+            // spacing in head space. Only the opaque shades are cell art.
+            if id == "g_sun" { return fit(294, 352, 112) }
+            return CGAffineTransform(translationX: 0, y: -5)
         case "neck":
             return id == "n_scarf" ? fit(200, 540, 104) : fit(140, 538, 94)
         case "hat":
             switch id {
             case "h_bunny": return fit(305, 77, 178)
-            case "h_earmuffs": return fit(446, 175, 313)
+            case "h_earmuffs": return .identity // generated cups centered at (337, 398) and (687, 398)
             case "h_cat", "h_bear", "h_fox": return fit(326, 111, 159)
             case "h_sunhat": return fit(480, 103, 185)
             case "h_beret": return fit(395, 117, 155)

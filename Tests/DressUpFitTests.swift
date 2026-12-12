@@ -33,6 +33,37 @@ final class DressUpFitTests: XCTestCase {
         }
     }
 
+    func testWarmEarsAndOpenFramesKeepTheEyesVisible() throws {
+        let art = try XCTUnwrap(DressUpFlatArt.shared)
+        let eyes = try XCTUnwrap(art.manifest.items["e_sparkle"])
+        let features = eyes.parts.filter { $0.fill != nil }.map { $0.bboxRect }
+        XCTAssertEqual(features.count, 4) // two eyes and two paper dots
+        for id in ["h_earmuffs", "g_cateye", "g_round", "g_star", "g_heart"] {
+            let item = try XCTUnwrap(art.manifest.items[id])
+            let paths = art.paths(item: id)
+            XCTAssertEqual(paths.count, item.parts.count)
+            for (part, path) in zip(item.parts, paths) {
+                let fit = DressUpFit.transform(id: id, item: item, part: part, look: .starter, art: art)
+                let fitted = path.applying(fit)
+                if part.stroke != nil {
+                    XCTAssertNotNil(DressUpFlat.strokeRGB(for: part, category: item.category, look: .starter))
+                }
+                if id != "h_earmuffs", part.fill != nil {
+                    XCTAssertLessThan(part.paintOpacity, 0.6, id)
+                    continue
+                }
+                let ink = part.strokeWidth.map { fitted.strokedPath(StrokeStyle(lineWidth: CGFloat($0))) } ?? fitted
+                for feature in features {
+                    XCTAssertFalse(ink.contains(CGPoint(x: feature.midX, y: feature.midY)), id)
+                    if id == "h_earmuffs" {
+                        XCTAssertFalse(ink.contains(CGPoint(x: feature.minX, y: feature.midY)), id)
+                        XCTAssertFalse(ink.contains(CGPoint(x: feature.maxX, y: feature.midY)), id)
+                    }
+                }
+            }
+        }
+    }
+
     func testHeadwearAndEarringsRegisterToTheDollAndPicker() throws {
         let art = try XCTUnwrap(DressUpFlatArt.shared)
         var look = Look.starter
