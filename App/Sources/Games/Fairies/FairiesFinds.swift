@@ -18,6 +18,8 @@ enum FairiesFind: String, CaseIterable {
 
     /// Drawn centered in a 100x100 square (-50...50).
     func drawSticker(_ g: GraphicsContext) {
+        if FairiesFlat.draw("find-\(rawValue)", in: g,
+                            rect: CGRect(x: -50, y: -50, width: 100, height: 100)) { return }
         switch self {
         case .firstFairy:
             drawFirstFairy(g)
