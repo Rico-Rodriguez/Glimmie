@@ -266,6 +266,25 @@ enum TidyFlat {
             guard index < paths.count else { continue }
             g.fill(paths[index], with: .color(rgb(for: part, colorIndex: colorIndex).color))
         }
+        if id == "teddy" {
+            // The traced teddy has no distinct bow fill; the old art colored
+            // the bow by palette index, so draw it as a flat overlay.
+            let bow = TidyPalette.c(colorIndex).mix(.white, 0.16)
+            let cy = -size.height * 0.04
+            let w = size.width * 0.19
+            let h = size.height * 0.075
+            for side in [CGFloat(-1), 1] {
+                var wing = Path()
+                wing.move(to: CGPoint(x: 0, y: cy))
+                wing.addLine(to: CGPoint(x: side * w, y: cy - h))
+                wing.addLine(to: CGPoint(x: side * w, y: cy + h))
+                wing.closeSubpath()
+                ctx.fill(wing, with: .color(bow.color))
+            }
+            ctx.fill(Path(ellipseIn: CGRect(x: -w * 0.28, y: cy - h * 0.55,
+                                            width: w * 0.56, height: h * 1.1)),
+                     with: .color(bow.color))
+        }
         return true
     }
 
