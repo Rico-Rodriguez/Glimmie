@@ -58,8 +58,9 @@ struct FlatPetFit {
     func place(_ slot: String, baseline: CGFloat, flap: CGFloat, in w: inout GraphicsContext) {
         switch slot {
         case "hat":
-            w.translateBy(x: x, y: crown)
-            w.scaleBy(x: 0.68, y: 0.68)
+            let cap = min(0.66, max(0.48, halfEyeSpacing / 142))
+            w.translateBy(x: x, y: crown + 3)
+            w.scaleBy(x: cap, y: cap)
             w.translateBy(x: -300, y: -134)
         case "glasses":
             w.translateBy(x: x, y: eyeY)
@@ -67,11 +68,11 @@ struct FlatPetFit {
             w.translateBy(x: -300, y: -270)
         case "neck":
             w.translateBy(x: x, y: neck)
-            w.scaleBy(x: torso / 288, y: 0.62)
+            w.scaleBy(x: torso / 314, y: 0.55)
             w.translateBy(x: -300, y: -398)
         case "body":
             w.translateBy(x: x, y: neck)
-            w.scaleBy(x: torso / 340, y: (baseline - neck - 30) / 258)
+            w.scaleBy(x: torso / 354, y: max(0.28, (baseline - neck - 44) / 258))
             w.translateBy(x: -300, y: -358)
         case "back":
             w.translateBy(x: x, y: neck)

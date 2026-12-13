@@ -91,6 +91,7 @@ struct FairiesView: View {
     @StateObject private var holder = FairiesSimHolder()
     @State private var uiState: FairiesUIState?
     @State private var showBook = false
+    @State private var simpleMenu = 0
     @State private var lastBrushColor: WingBrushColor = .rosePearl
     @State private var lastGlitterHex: UInt32 = FairySalonTool.glitterPalette[0]
     @State private var lastStampKind: WingStampKind = .dewdrop
@@ -178,46 +179,7 @@ struct FairiesView: View {
                     .transition(.scale.combined(with: .opacity))
             }
 
-            if current.station != .stage {
-                sideFairyRail(current)
-                    .scaleEffect(min(layout.dockScale, 1.22))
-                    .position(x: 54 - layout.margin * 0.72, y: 400)
-            }
-
-            stationRail(current, size: layout.stationSize)
-                .position(x: layout.railX, y: 386)
-
-            if let target = hintTarget(current) {
-                Circle().strokeBorder(Theme.cream, lineWidth: 9)
-                    .overlay(Circle().strokeBorder(Theme.lemonShade, lineWidth: 5))
-                    .frame(width: 106, height: 106)
-                    .position(target)
-                    .allowsHitTesting(false)
-            }
-
-            bottomDock(current)
-                .scaleEffect(layout.dockScale)
-                .position(x: GameChromeLayout.width / 2, y: GameChromeLayout.dockY)
-
-            GameTopBar(
-                gameID: FairiesSim.gameID,
-                showStickerBook: true,
-                showCoins: true,
-                onExit: {
-                    sim.save()
-                    exit()
-                },
-                onStickerBook: {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                        showBook = true
-                    }
-                },
-                center: {
-                    if let goal = current.visitorGoal { visitorShelf(goal) }
-                }
-            )
-            .frame(width: layout.width / layout.headerScale)
-            .scaleEffect(layout.headerScale, anchor: .top)
+            simpleFairyControls(current, tile: layout.stationSize)
 
             StickerToast(game: FairiesSim.gameID, target: CGPoint(
                 x: GameChromeLayout.stickerTarget.x * layout.headerScale - layout.margin,
@@ -226,6 +188,190 @@ struct FairiesView: View {
         .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
         .coordinateSpace(name: "fairies")
         .coinPurse(game: FairiesSim.gameID)
+    }
+
+    private func simpleFairyControls(_ current: FairiesUIState, tile: CGFloat) -> some View {
+        let goal = current.visitorGoal
+        let label = goal?.complete == true ? "Next fairy visitor" :
+            (goal.map { "Help with " + $0.wish.rawValue } ?? "Meet a visitor")
+        return ZStack {
+            CharacterGoalChip(label: label) { fairyWishPicture(goal, small: true) }
+                .position(x: 512, y: 92)
+            Group {
+                if simpleMenu == 0 {
+                    CharacterChoiceStrip(choices: [
+                        CharacterChoice(fairyNextLabel(current, fallback: label), action: { doFairyStep(current) }) {
+                            fairyNextPicture(current, goal: goal)
+                        },
+                        CharacterChoice("Choose a room", "door.left.hand.open") { simpleMenu = 1 },
+                        CharacterChoice(current.station == .stage ? "Choose a fairy" : "Pick a tool",
+                                        current.station == .stage ? "person.crop.circle" : "paintbrush.fill") {
+                            simpleMenu = current.station == .stage ? 2 : 3
+                        },
+                        CharacterChoice("Fairy options", "ellipsis") { simpleMenu = 4 }
+                    ], tile: max(100, tile))
+                } else {
+                    CharacterChoicePage(choices: fairyPage(current), back: { simpleMenu = 0 }, tile: max(100, tile))
+                        .id(simpleMenu)
+                }
+            }
+            .position(x: 512, y: 747)
+        }
+        .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
+    }
+
+    private func fairyNextLabel(_ current: FairiesUIState, fallback: String) -> String {
+        guard let goal = current.visitorGoal, !goal.complete, current.station == goal.destination,
+              current.selectedFairy == goal.guest, current.station == .teaTable else { return fallback }
+        let tea = current.tea
+        if !tea.cupFilled { return "Pour tea" }
+        if !tea.sugarStars.contains(tea.wish.sugarStar) { return "Add the sugar star" }
+        if tea.platedTreat != tea.wish.treat { return "Plate the treat" }
+        return "Serve tea"
+    }
+
+    @ViewBuilder private func fairyNextPicture(_ current: FairiesUIState, goal: FairyVisitorGoal?) -> some View {
+        if let goal, !goal.complete, current.station == .teaTable,
+           current.station == goal.destination, current.selectedFairy == goal.guest {
+            let tea = current.tea
+            if !tea.cupFilled {
+                ChromeIcon(name: "cup.and.saucer.fill", size: 42)
+                    .foregroundStyle(StorybookArt.color(tea.wish.nectar.flowerHex))
+            } else if !tea.sugarStars.contains(tea.wish.sugarStar) {
+                ChromeIcon(name: "star.fill", size: 43)
+                    .foregroundStyle(StorybookArt.color(tea.wish.sugarStar.colorHex))
+            } else if tea.platedTreat != tea.wish.treat {
+                Canvas { ctx, size in
+                    var g = ctx
+                    g.translateBy(x: size.width / 2, y: size.height / 2)
+                    g.scaleBy(x: 1.3, y: 1.3)
+                    FairiesArt.drawTeaTreatIcon(g, treat: tea.wish.treat)
+                }
+            } else {
+                ChromeIcon(name: "bell.fill", size: 42).foregroundStyle(Theme.lemonShade)
+            }
+        } else {
+            fairyWishPicture(goal, small: false)
+        }
+    }
+
+    private func fairyWishPicture(_ goal: FairyVisitorGoal?, small: Bool) -> some View {
+        Canvas { ctx, size in
+            var g = ctx
+            g.translateBy(x: size.width / 2, y: size.height / 2)
+            let scale: CGFloat = small ? 0.79 : 1.55
+            g.scaleBy(x: scale, y: scale)
+            if let goal, !goal.complete {
+                FairiesArt.drawWishIcon(g, wish: goal.wish, time: 0)
+            } else {
+                let arrow = Path { p in
+                    p.move(to: CGPoint(x: -15, y: 0))
+                    p.addLine(to: CGPoint(x: 15, y: 0))
+                    p.move(to: CGPoint(x: 4, y: -10))
+                    p.addLine(to: CGPoint(x: 15, y: 0))
+                    p.addLine(to: CGPoint(x: 4, y: 10))
+                }
+                g.stroke(arrow, with: .color(Theme.eucalyptusShade),
+                         style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
+            }
+        }
+    }
+
+    private func doFairyStep(_ current: FairiesUIState) {
+        Sound.shared.tap()
+        guard let goal = current.visitorGoal, !goal.complete,
+              current.station == goal.destination, current.selectedFairy == goal.guest else {
+            sim.guideVisitorGoal()
+            return
+        }
+        switch current.station {
+        case .stage:
+            if let spot = goal.wish.matchingSpot {
+                sim.guideVisitorGoal()
+                sim.tapCompact(at: spot.center)
+            }
+        case .salon:
+            if case .brush = current.salonTool {
+                sim.tapSalonQuickApply()
+            } else {
+                sim.selectSalonTool(.brush(lastBrushColor))
+            }
+        case .teaTable:
+            let tea = current.tea
+            if tea.stage == .sipping || tea.stage == .pouring { return }
+            if !tea.cupFilled { _ = sim.pourTeapot(tea.wish.nectar) }
+            else if !tea.sugarStars.contains(tea.wish.sugarStar) { _ = sim.addSugarStar(tea.wish.sugarStar) }
+            else if tea.platedTreat != tea.wish.treat { _ = sim.plateTreat(tea.wish.treat) }
+            else { _ = sim.serveTea() }
+        }
+    }
+
+    private func fairyPage(_ current: FairiesUIState) -> [CharacterChoice] {
+        switch simpleMenu {
+        case 1:
+            return [(FairyStation.stage, "Fairy room", "house.fill"), (.salon, "Wing painting", "paintbrush.fill"),
+                    (.teaTable, "Tea table", "cup.and.saucer.fill")].map { station, label, symbol in
+                CharacterChoice(label, symbol) { sim.selectStation(station); simpleMenu = 0 }
+            }
+        case 2:
+            return FairyKind.allCases.map { fairy in
+                CharacterChoice(fairy.rawValue.capitalized, action: {
+                    sim.selectFairy(fairy, readyToPlace: current.station == .stage)
+                    simpleMenu = 0
+                }) {
+                    Canvas { ctx, size in
+                        var g = ctx
+                        g.translateBy(x: size.width / 2, y: size.height / 2)
+                        FairiesArt.drawFairy(g, kind: fairy, mood: .happy, accessory: current.accessories[fairy],
+                                             wingDesign: sim.wingDesigns[fairy], time: 0, scale: 0.63, blinkSeed: 0)
+                    }
+                }
+            }
+        case 3:
+            if current.station == .teaTable {
+                return TeaNectar.allCases.map { nectar in
+                    CharacterChoice(nectar.rawValue.capitalized, "cup.and.saucer.fill", tint: StorybookArt.color(nectar.flowerHex)) { _ = sim.pourTeapot(nectar) }
+                } + SugarStarKind.allCases.map { star in
+                    CharacterChoice(star.rawValue.capitalized, "star.fill", tint: StorybookArt.color(star.colorHex)) { _ = sim.addSugarStar(star) }
+                } + FairyTeaTreatKind.allCases.map { treat in
+                    CharacterChoice(treat.rawValue.capitalized, "birthday.cake.fill", tint: StorybookArt.color(treat.accentHex)) { _ = sim.plateTreat(treat) }
+                } + [CharacterChoice("Serve tea", "bell.fill") { _ = sim.serveTea() }]
+            }
+            return WingBrushColor.allCases.map { color in
+                CharacterChoice(color.rawValue.capitalized, "paintbrush.fill", tint: StorybookArt.color(color.baseHex)) {
+                    lastBrushColor = color
+                    sim.selectSalonTool(.brush(color))
+                    simpleMenu = 0
+                }
+            } + [
+                CharacterChoice("Glitter", "sparkles") { sim.selectSalonTool(.glitter(lastGlitterHex)); simpleMenu = 0 },
+                CharacterChoice("Stamp", "seal.fill") { sim.selectSalonTool(.stamp(lastStampKind)); simpleMenu = 0 },
+                CharacterChoice("Wipe", "eraser.fill") { sim.selectSalonTool(.wipe); simpleMenu = 0 },
+                CharacterChoice("Undo paint", "arrow.uturn.backward") { _ = sim.undoSalonAction() },
+                CharacterChoice("Wand workshop", "wand.and.stars") { sim.selectSalonTool(.wandBuilder); simpleMenu = 5 }
+            ]
+        case 5:
+            return WandTopper.allCases.map { topper in
+                CharacterChoice("Wand topper", "star.fill") { sim.setWandTopper(topper) }
+            } + WandShaft.allCases.map { shaft in
+                CharacterChoice("Wand handle", "wand.and.stars") { sim.setWandShaft(shaft) }
+            } + WandRibbon.allCases.map { ribbon in
+                CharacterChoice("Wand ribbon", "sparkles") { sim.setWandRibbon(ribbon) }
+            } + [CharacterChoice("Wave wand", "wand.and.stars") { sim.waveCustomWand() }]
+        case 6:
+            return FairyAccessory.allCases.map { accessory in
+                CharacterChoice(accessory.rawValue.capitalized, "sparkles") { sim.toggleAccessory(accessory); simpleMenu = 0 }
+            }
+        default:
+            return [
+                CharacterChoice("Home", "house.fill") { sim.save(); exit() },
+                CharacterChoice("Sticker book", "book.fill") { showBook = true },
+                CharacterChoice("Choose a fairy", "person.crop.circle") { simpleMenu = 2 },
+                CharacterChoice("Pin fairy", "pin.fill") { _ = sim.togglePin(); simpleMenu = 0 },
+                CharacterChoice("Fairy accessories", "sparkles") { simpleMenu = 6 },
+                CharacterChoice("Day or night", "moon.stars.fill") { sim.toggleNightMode(); simpleMenu = 0 }
+            ]
+        }
     }
 
     private func hintTarget(_ current: FairiesUIState) -> CGPoint? {

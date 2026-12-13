@@ -388,6 +388,7 @@ struct SpaView: View {
     @State private var hand = SpaHandState()
     @State private var started = false
     @State private var showBook = false
+    @State private var simpleMenu = 0
 
     var body: some View {
         ZStack {
@@ -433,55 +434,7 @@ struct SpaView: View {
                 .contentShape(Rectangle())
                 .gesture(sceneGesture)
 
-                TimelineView(.periodic(from: .now, by: 0.22)) { _ in
-                    let filling = !sim.awaitingNextWish && sim.needsWaterForWish
-                    let hint = sim.awaitingNextWish || filling ? nil : sim.activeWish
-                    ZStack {
-                        stationRail(size: layout.tile, hint: hint)
-                            .position(x: layout.railX, y: layout.railY)
-                        bottomDock(size: layout.tile, hint: hint)
-                            .position(x: GameChromeLayout.width / 2, y: GameChromeLayout.dockY)
-                        if filling {
-                            Circle().strokeBorder(Theme.lemonShade, lineWidth: 6)
-                                .frame(width: 104, height: 104)
-                                .position(SGeo.handle)
-                                .allowsHitTesting(false)
-                        }
-                    }
-                }
-
-                GameTopBar(
-                    gameID: SpaSim.gameID,
-                    showStickerBook: true,
-                    showCoins: true,
-                    onExit: {
-                        sim.save()
-                        SpaSound.shared.stopLoops()
-                        exit()
-                    },
-                    onStickerBook: {
-                        SpaSound.shared.stopLoops()
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                            showBook = true
-                        }
-                    },
-                    center: { wishShelfOverlay },
-                    trailing: {
-                        ProtectedResetButton(
-                            symbol: "arrow.counterclockwise",
-                            tint: Theme.sky,
-                            size: GameChromeLayout.buttonSize,
-                            requiresConfirm: true,
-                            accessibilityLabel: "Fresh Bath"
-                        ) {
-                            Sound.shared.play(.whoosh, volume: 0.6)
-                            sim.resetBath()
-                        }
-                    }
-                )
-                .frame(width: layout.width / layout.headerScale)
-                .scaleEffect(layout.headerScale, anchor: .top)
-
+                simpleBathControls(layout)
                 StickerToast(game: SpaSim.gameID, target: CGPoint(
                     x: GameChromeLayout.stickerTarget.x * layout.headerScale - layout.margin,
                     y: GameChromeLayout.stickerTarget.y * layout.headerScale))
@@ -489,6 +442,88 @@ struct SpaView: View {
             .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
             .coordinateSpace(name: "spa")
             .coinPurse(game: SpaSim.gameID)
+        }
+    }
+
+    private func simpleBathControls(_ layout: SpaLayout) -> some View {
+        TimelineView(.periodic(from: .now, by: 0.18)) { _ in
+            let wish = sim.activeWish
+            let next = sim.awaitingNextWish
+            let needsWater = !next && sim.needsWaterForWish
+            let label = next ? "Next bath wish" : (needsWater ? "Fill the bath" : wish.suggestedItem.id.replacingOccurrences(of: "_", with: " "))
+            CharacterGoalChip(label: label) {
+                Canvas { ctx, size in
+                    var g = ctx
+                    g.translateBy(x: size.width / 2, y: size.height / 2)
+                    g.scaleBy(x: 0.63, y: 0.63)
+                    SpaIconPainter.drawWish(wish, in: g)
+                }
+            }
+            .position(x: 512, y: 105)
+
+            Group {
+                switch simpleMenu {
+                case 1:
+                    CharacterChoicePage(choices: SpaCategory.allCases.map { cat in
+                        CharacterChoice(cat.rawValue.capitalized, action: {
+                            category = cat
+                            simpleMenu = 2
+                        }) {
+                            Canvas { ctx, size in
+                                var g = ctx
+                                g.translateBy(x: size.width / 2, y: size.height / 2)
+                                SpaIconPainter.drawCategory(cat, in: g)
+                            }
+                        }
+                    } + [
+                        CharacterChoice("Fresh bath", "arrow.counterclockwise") { simpleMenu = 3 },
+                        CharacterChoice("Sticker book", "book.fill") { SpaSound.shared.stopLoops(); showBook = true },
+                        CharacterChoice("Home", "house.fill") { sim.save(); SpaSound.shared.stopLoops(); exit() }
+                    ], back: { simpleMenu = 0 }, tile: layout.tile).id(1)
+                case 2:
+                    CharacterChoicePage(choices: SpaDockItem.items(for: category).map { item in
+                        CharacterChoice(item.id, action: { performOneTap(item); Sound.shared.tap() }) {
+                            spaPicture(item)
+                        }
+                    }, back: { simpleMenu = 1 }, tile: layout.tile).id(category)
+                case 3:
+                    CharacterChoiceStrip(choices: [
+                        CharacterChoice("Reset bath", "arrow.counterclockwise", tint: Theme.skyShade) {
+                            carryingID = nil
+                            sim.resetBath()
+                            simpleMenu = 0
+                            Sound.shared.play(.whoosh, volume: 0.6)
+                        },
+                        CharacterChoice("Keep this bath", "arrow.left") { simpleMenu = 1 }
+                    ], tile: layout.tile)
+                default:
+                    CharacterChoiceStrip(choices: [
+                        CharacterChoice(label, action: {
+                            Sound.shared.tap()
+                            if next || needsWater { sim.openWish() }
+                            else { performOneTap(wish.suggestedItem) }
+                        }) {
+                            if next || needsWater {
+                                ChromeIcon(name: next ? "arrow.right" : "drop.fill", size: 42)
+                                    .foregroundStyle(Theme.skyShade)
+                            } else {
+                                spaPicture(wish.suggestedItem)
+                            }
+                        },
+                        CharacterChoice("Fresh bath", "arrow.counterclockwise") { simpleMenu = 3 },
+                        CharacterChoice("Bath tools and rooms", "ellipsis") { simpleMenu = 1 }
+                    ], tile: layout.tile)
+                }
+            }
+            .position(x: 512, y: GameChromeLayout.dockY)
+        }
+    }
+
+    private func spaPicture(_ item: SpaDockItem) -> some View {
+        Canvas { ctx, size in
+            var g = ctx
+            g.translateBy(x: size.width / 2, y: size.height / 2)
+            item.drawIcon(in: g)
         }
     }
 
