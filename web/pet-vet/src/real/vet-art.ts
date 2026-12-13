@@ -26,6 +26,20 @@ export async function makeStage(meta:Meta){
   const face=new Container(),body=new Container(),spots=new Container(),wear=new Container(),fx=new Container();
   app.stage.addChild(layers);
   layers.addChild(body,spots,face,wear,fx);
+  const faceTop=new Container(),stream=new Container();
+  layers.addChildAt(faceTop,layers.getChildIndex(wear));layers.addChild(stream);
+  let motions:Array<(time:number)=>void>=[];
+  let nozzle:Point|undefined;
+  function rinse(t:number){
+    stream.visible=!!nozzle;
+    if(!nozzle)return;
+    if(!stream.children.length)for(let i=0;i<16;i++)prop(stream,'drip',0,0,.19);
+    for(const [i,drop] of stream.children.entries()){
+      const travel=(t*1.75+(i%4)/4+Math.floor(i/4)*.09)%1;
+      drop.x=nozzle.x+(Math.floor(i/4)-1.5)*(16+travel*38);
+      drop.y=nozzle.y+travel*210;
+    }
+  }
   const textures=new Map<string,Texture>();
   let dead=false,animal='',visit:Visit,blink=false,emotion='',until=0,frame=0,look=0;
   let prior='',lastPaint=0;
@@ -66,6 +80,55 @@ export async function makeStage(meta:Meta){
     sprite(face,(reverse?'reverse-':'code-')+'eyes_'+eyes,300+look,a.eye[1]-2*k,248*k,120*k);
     sprite(face,'code-mouth_'+mouth,a.mouth[0],a.mouth[1],80,50);
   }
+  // Keep each effect in its native anchor space. Shrink or displace solid
+  // marks as treatment advances rather than alpha-mixing two skin textures.
+  function drawSymptoms(){
+    clear(spots);clear(faceTop);motions=[];
+    visit.spots.forEach((s,i)=>{
+      const [x,y]=meta.anchors[s.anchor],p=s.progress;
+      const phase=i*1.7;
+      if(!next(s)){
+        if(s.kind==='scrape')prop(spots,'bandage',x,y,.68,i*37%50-25);
+        if(s.kind==='sprain')prop(spots,'cast',x,y,.88,x<300?-10:10);
+        return;
+      }
+      const k=s.kind;
+      if(k==='mud'){
+        if(!s.stage)prop(spots,'mud',x,y,.85*(1-.64*p));
+        const amount=s.stage?1-p:p*.9;
+        if(amount>.02){
+          const suds=prop(spots,'bubbles',x,y+(s.stage?p*30:0),.28+.65*amount);
+          motions.push(t=>{suds.angle=Math.sin(t*5+phase)*4;});
+        }
+      }else if(k==='scrape'){
+        prop(spots,'scrapeClean',x,y,.8);
+        if(!s.stage)prop(spots,'scrape',x,y,.8*(1-p*.85));
+      }else if(k==='toothache'){
+        prop(spots,'swelling',x,y,s.stage?.45:.8-p*.25);
+        const [mx,my]=meta.items['patient:'+animal].mouth;
+        if(s.stage&&p>.05)prop(faceTop,'bubbles',mx+30,my+12,.3+p*.35);
+      }else if(k==='cold'){
+        prop(faceTop,'rednose',x,y,.9);
+        if(s.wipe<1){
+          const drop=prop(faceTop,'drip',x+16,y+24,.7*(1-.7*(s.stage===2?p:s.wipe))),baseY=drop.y;
+          motions.push(t=>{drop.y=baseY+Math.sin(t*2.2)*4;});
+        }
+        prop(faceTop,'chill',300,meta.items['patient:'+animal].eye[1],.92);
+      }else if(k==='rash')prop(spots,'rash',x,y,.75*(1-.8*p));
+      else if(k==='thorns')prop(spots,'thorn',x,y-6,.75,x<300?-22:22);
+      else if(k==='sprain'){
+        const bump=prop(spots,'bump',x,y,s.stage?.5:.8-p*.25),initial=bump.scale.x;
+        motions.push(t=>{bump.scale.set(initial*(1+.05*Math.sin(t*6)));});
+      }else if(k==='tummy'){
+        const swirl=prop(spots,'swirl',x,y,s.stage?.55:.85);
+        motions.push(t=>{swirl.angle=t*90;});
+      }else{
+        const bug=k==='fleas',leaf=prop(spots,artName(s,i),x,y,bug?.58:.8),baseY=leaf.y;
+        motions.push(t=>{leaf.angle=(bug?10:8)*Math.sin(t*(bug?3:2)+phase);
+          if(bug)leaf.y=baseY-Math.abs(Math.sin(t*5+i))*10;});
+      }
+    });
+  }
   function paint(){
     if(dead||!animal)return;
     drawFace();app.render();
@@ -78,6 +141,10 @@ export async function makeStage(meta:Meta){
     if(now>=until){emotion='';layers.scale.y=1;layers.y=0;}
     let refresh=!!emotion||!!motes.length;
     if(!reduced.matches){
+      if(nozzle||motions.length){
+        for(const action of motions)action(now/1000);
+        rinse(now/1000);refresh=true;
+      }
       const closing=now%4050<130;
       if(closing!==blink){blink=closing;refresh=true;}
       if(emotion){
@@ -106,21 +173,12 @@ export async function makeStage(meta:Meta){
         clear(body);clear(fx);motes=[];emotion='';look=0;
         sprite(body,key,300,330,600,660);
       }
-      visit=v;animal=id;prior='';clear(spots);clear(wear);
-      v.spots.forEach((s,i)=>{
-        const [x,y]=meta.anchors[s.anchor];
-        if(!next(s)){
-          // A medical dressing belongs to this visit. It cannot consume, cover
-          // a slot in or evict a child's persistent custom sticker collection.
-          if(s.kind==='scrape'||s.kind==='sprain')prop(spots,s.kind==='scrape'?'bandage':'cast',x,y,.9);
-          return;
-        }
-        if(s.kind==='cold'&&s.wipe<1)prop(spots,'rednose',x,y,.8);
-        prop(spots,artName(s,i),x,y,1);
-      });
+      visit=v;animal=id;prior='';clear(wear);drawSymptoms();
       for(const s of v.stickers)prop(wear,s.prop,s.x,s.y,.93,s.rotation);
       paint();
     },
+    refresh(){drawSymptoms();paint();},
+    water(p?:Point){nozzle=p;rinse(0);paint();},
     lookAt(x:number){if(reduced.matches)return;look=Math.round(Math.max(-5,Math.min(5,(x-300)/45)));paint();},
     react(pose:string,p:Point,propId?:string,tool?:string){
       emotion=pose;until=performance.now()+820;
@@ -130,7 +188,7 @@ export async function makeStage(meta:Meta){
           const bubbles=['toothbrush','sponge','swab','cream'].includes(tool??'');
           const falling=water||tool==='icepack';
           const decoration=i===0&&propId?propId:water?'drip':bubbles?'bubbles':
-            tool==='icepack'?'chill':tool==='wrap'&&i===0?'cast':tool==='bandage'&&i===0?'bandage':null;
+            tool==='icepack'?'chill':null;
           const s=decoration?prop(fx,decoration,p.x,p.y,i===0?.8:.38):sprite(fx,tool==='stethoscope'||i%2?'code-heart':'code-sparkle',p.x,p.y,35,35);
           motes.push({s,x:p.x+(falling?(i-2.5)*15:0),y:p.y-(falling?102+i*5:0),start:performance.now(),
             vx:(i-2.5)*(falling?9:45),vy:falling?25:-200-Math.random()*95});

@@ -197,11 +197,11 @@ export async function mountVet(host:HTMLElement,api:RealApi){
       btn('vet-more','More patients','›',()=>turn(1)));
     scene.append(row,nav);
   }
-  function applySpot(index:number,tool:string,travel=0,seconds=0,assist=true){
+  function applySpot(index:number,tool:string,travel=0,seconds=0,assist=true,sweep=false){
     if(busy||dead||!clinic.active)return;
     const v=current(),s=v.spots[index];
     if(!s||!matches(s,tool))return;
-    const p=center(target(s));
+    const p=center(tool==='tissue'?'nose':target(s));
     const old=artName(s,index);
     const advanced=work(s,tool,travel,seconds,assist);
     const finished=advanced&&!next(s);
@@ -218,7 +218,14 @@ export async function mountVet(host:HTMLElement,api:RealApi){
       if(complete(v))award=finish(clinic,clinic.active);
     }
     const pose=award?'healed':tool==='syrup'?'yum':finished?'giggle':advanced&&s.kind==='scrape'?'ouch':'wow';
-    void save(award,pose,p,finished&&['thorns','fleas','leaves'].includes(s.kind)?old:undefined,tool);
+    const released=finished&&['thorns','fleas','leaves'].includes(s.kind)?old:undefined;
+    if(sweep&&!award){
+      // Keep the element holding the pointer alive. Commit the completed spot
+      // before processing further movement and defer tray replacement to lift.
+      void api.save(clinic);stage?.refresh();stage?.react(pose,p,released,tool);
+      return;
+    }
+    void save(award,pose,p,released,assist?tool:undefined);
   }
   function pamper(tool:string,p:Point){
     if(busy||dead)return;
@@ -291,6 +298,7 @@ export async function mountVet(host:HTMLElement,api:RealApi){
       const r=frame.getBoundingClientRect();
       const point=(ev:PointerEvent)=>({x:600*(ev.clientX-r.left)/r.width,y:660*(ev.clientY-r.top)/r.height});
       const first=point(e);
+      let changed=false,lastFX=0,lastCue=0;
       let pos=first,index=-1,last=performance.now(),closed=false,dirty=false,worked=false,checkpointAt=0;
       const flush=()=>{if(dirty){dirty=false;checkpointAt=performance.now();void api.save(clinic);}};
       const ghost=fittedTool(tool,Math.max(.64,r.width/600));
@@ -308,19 +316,24 @@ export async function mountVet(host:HTMLElement,api:RealApi){
       const settle=(cancel=false,finished=false)=>{
         if(closed)return;
         closed=true;clearInterval(timer);pointer=undefined;gestureEnd=undefined;ghost.remove();
+        if(tool==='shower')stage?.water();
         b.onpointermove=b.onpointerup=b.onpointercancel=b.onlostpointercapture=null;
         if(!moved||finished)return;
+        if(worked)stage?.refresh();
         flush();
+        if(changed&&!dead)void rebuild();
         if(!cancel&&!worked&&index<0&&pos.x>60&&pos.x<540&&pos.y>80&&pos.y<650)pamper(tool,pos);
       };
-      const update=(p:Point)=>{
+      const sample=(p:Point)=>{
         if(closed||!moved)return;
         const now=performance.now(),i=hover(p);
         const same=i===index;
         if(!same){flush();index=i;}
         const travel=same?Math.min(95,Math.hypot(pos.x-p.x,pos.y-p.y)):0;
         const seconds=same?Math.min(.12,(now-last)/1000):0;
-        last=now;pos=p;stage?.lookAt(pos.x);
+        last=now;pos=p;
+        if(tool==='shower')stage?.water(pos);
+        stage?.lookAt(pos.x);
         if(index<0)return;
         const s=current().spots[index],step=next(s)!;
         const early=tool==='tissue'&&s.stage<2;
@@ -330,14 +343,31 @@ export async function mountVet(host:HTMLElement,api:RealApi){
         if(ratio>=1){
           // Store only the atomic completed transition and, if appropriate, its payout.
           // Never put a complete-but-unpaid visit into a transient motion checkpoint.
-          settle(false,true);
-          applySpot(index,tool,travel,seconds,false);
+          const at=index;
+          const sweep=current().spots.some((other,j)=>j!==index&&matches(other,tool));
+          if(!sweep)settle(false,true);
+          else{
+            changed=true;worked=true;index=-1;dirty=false;
+            frame.querySelector('[data-testid="spot-'+at+'"]')?.remove();
+          }
+          applySpot(at,tool,travel,seconds,false,sweep);
           return;
         }
         work(s,tool,travel,seconds,false);dirty=true;worked=true;
+        if(now-lastFX>=60){stage?.refresh();lastFX=now;}
+        if(now-lastCue>550&&['sponge','shower','stethoscope','toothbrush','swab','icepack'].includes(tool)){
+          api.sound(sounds[tool]);lastCue=now;
+        }
         if(now-checkpointAt>=120)flush();
         const marker=frame.querySelector<HTMLElement>('[data-testid="spot-'+index+'"]');
         if(marker)marker.style.setProperty('--progress',ratio*360+'deg');
+      };
+      const update=(p:Point)=>{
+        // Sample long touch events in art space; a diagonal sweep must not skip
+        // the nearest leaflet merely because the OS coalesced two moves.
+        const start=pos;
+        const count=!worked&&index<0?1:Math.min(48,Math.max(1,Math.ceil(Math.hypot(p.x-start.x,p.y-start.y)/16)));
+        for(let j=1;j<=count&&!closed;j++)sample({x:start.x+(p.x-start.x)*j/count,y:start.y+(p.y-start.y)*j/count});
       };
       const timer=window.setInterval(()=>update(pos),40);
       gestureEnd=()=>settle(true);
