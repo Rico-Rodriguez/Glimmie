@@ -304,7 +304,7 @@ export function mountBakery(host:HTMLElement,api:RealApi) {
       if(key==='add'&&ingredients.includes(arg)&&!b.added.includes(arg)) {
         if(arg==='eggs'){
           if(dragged&&point){
-            const rim=Math.hypot((point.x-300)/266,(point.y-276)/124);
+            const rim=Math.hypot((point.x-300)/266,(point.y-244)/87);
             if(rim<.62){say('Knock the egg on the rim');render();return;}
           }
           b.eggs=dragged?Math.min(4,b.eggs+1):4;
@@ -390,7 +390,7 @@ export function mountBakery(host:HTMLElement,api:RealApi) {
   function sampleDrag(d:NonNullable<typeof drag>,e:PointerEvent,p:Point|null){
     const now=performance.now(), delta=Math.hypot(e.clientX-d.lastX,e.clientY-d.lastY);
     d.distance+=delta;
-    const inside=!!p&&Math.hypot((p.x-300)/266,(p.y-276)/124)<=1;
+    const inside=!!p&&Math.hypot((p.x-300)/266,(p.y-244)/87)<=1;
     if(d.inside&&inside)d.dose+=now-d.time+Math.min(20,delta);
     d.inside=inside;d.lastX=e.clientX;d.lastY=e.clientY;
     if(d.id.startsWith('add:'))d.time=now;
