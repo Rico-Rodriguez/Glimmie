@@ -20,11 +20,27 @@ const refs = {
 };
 
 async function capture(page, name) {
+  // The game can accept a tap while a CSS plate or external SVG symbol is
+  // still streaming. Wait for the actual visible layers, not just the buttons.
+  await page.waitForFunction(() => [...document.querySelectorAll('svg use')].every(n => {
+    if (!n.closest('svg')?.getClientRects().length) return true;
+    const bounds = n.getBBox();
+    return bounds.width > 0 && bounds.height > 0;
+  }), null, {timeout: 12000});
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all([...document.images].filter(img => img.src).map(img => img.decode()));
+    const plates = new Set([...document.querySelectorAll('.v-scene,.bk-scene,.bk-awning')]
+      .map(el => getComputedStyle(el).backgroundImage.match(/url\(["']?([^"')]+)/)?.[1])
+      .filter(Boolean));
+    await Promise.all([...plates].map(async src => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+    }));
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
+  await page.waitForLoadState('networkidle');
   await mkdir(output, {recursive:true});
   const web = await page.screenshot({ type:'jpeg', quality:95, path:resolve(output, name + '.jpg') });
   expect(web.length).toBeGreaterThan(10000);
