@@ -64,7 +64,7 @@ async function compare(game, web) {
       <text x="24" y="156" font-weight="bold" font-size="31" fill="#8A3D26">Historical simulator, not current native</text>
       <text x="1072" y="156" font-weight="bold" font-size="31" fill="#126D62">Web  /  Chromium</text>
       <text x="24" y="980" font-size="24">2026-11-19 · e06a997 · ${file} · black bars trimmed</text>
-      <text x="1072" y="980" font-size="24">1024 × 768 · live browser capture · astra/browser-real</text>
+      <text x="1072" y="980" font-size="24">1024 × 768 · live web · second pass · astra/browser-real</text>
     </g></svg>`);
   await sharp({create:{width:2120,height:1004,channels:3,background:'#fff7eb'}})
     .composite([{input:labels,left:0,top:0},{input:native,left:24,top:176},{input:web,left:1072,top:176}])

@@ -1,6 +1,6 @@
 # Pet Vet and Bakery · visual evidence
 
-These are **historical simulator / live web** comparisons, not proof that the web app matches the current iPad build. The current native source target is `9f88ae4d7fd75326ee1c1a14ce620f6c8eaffcfe` (1.0.452). No current iPad Simulator or physical-device run was available here. The November images predate the latest Sunlit artwork and control changes; do not attribute every visible difference to the port.
+November 19 is the accepted temporary baseline. These are **historical simulator / live web** comparisons, not proof that the web app matches the current iPad build. The current native source target is `9f88ae4d7fd75326ee1c1a14ce620f6c8eaffcfe` (1.0.452). No current iPad Simulator or physical-device run was available here. The November images predate the latest Sunlit artwork and control changes; do not attribute every visible difference to the port.
 
 ## What was compared
 
@@ -9,11 +9,17 @@ The iPad JPEGs were committed by GitHub Actions on November 19, 2026, in [e06a99
 - [Kitty exam](pet-vet-comparison.jpg). Native: [petvet-2-exam.jpg](../../../../docs/screenshots/petvet-2-exam.jpg), `-game petvet -vetPatient kitty`. In both frames Kitty has a sprain at `pawL`, a scrape at `sideR`, and neither has been treated. The native patient switch does not pin random ailments, so a newly captured Kitty may not match. The web opening visit is deliberately repeatable.
 - [Cupcake mixing](bakery-comparison.jpg). Native: [bakery-3-mix.jpg](../../../../docs/screenshots/bakery-3-mix.jpg), `-game bakery -bakeryStep cupcake 0`. Both show the empty bowl **before adding any ingredient** while making a cupcake. Bear's request is deliberately a different treat: cake, pistachio, mint frosting, flower. Verified from the native customer 2 / seed 11 order generator and the web's named Bear equivalent. The web's four-visible choice limit means the fifth ingredient appears after a selection.
 
-## Observed visual differences
+## Second-pass observations (3a2de9b, 1024 × 768)
 
-- **Pet Vet:** The web rendition has a larger, flatter orange cat, heavier brow shapes, a raised exam table and a textured windowed clinic instead of the historical floor mat and striped wall. The injury placements correspond, but the paw callout and help strip are new. The historical view exposes twenty tools in two ten-icon banks; the browser uses two paged pairs to protect target sizes. A single still cannot prove identical blink, held-tool, stroke or celebration timing.
+- **Pet Vet:** The web rendition has a wider, flatter orange cat, heavier brow shapes, a raised exam table and a textured windowed clinic instead of the historical floor mat and striped wall. The injury placements correspond, but the paw callout and help strip are new. The historical view exposes twenty tools in two ten-icon banks; the browser uses two paged pairs to protect target sizes. A single still cannot prove identical blink, held-tool, stroke or celebration timing.
 - **Bakery:** The old blue checkerboard, heart-patterned bowl, ingredient bubbles and full ticket differ from the web's warm striped awning, kitchen window, mint bowl, tool cards and compact station hint. The primary mixing vessel is still separate from the ingredient rack. The recipe and order state agree; these are not pixel-identical renders.
 - [Waiting room](pet-vet-lobby.jpg) and [bakery counter](bakery-counter.jpg) are web-only context. No comparison is implied: the archived lobby has a different set of untreated cues and the archived counter shows a ready chocolate cake rather than a new order.
+
+## What changed since the first web pass
+
+- **Patient scale and hitboxes.** The web stage previously used 77% height with a 3.5% foot margin. At the comparison viewport, the landscape frame now follows the current source: 600 × 660 patient units, scaled by 0.86 inside an 834-point stage with a 50-point bottom margin. The measured frame is within one CSS pixel of the resulting 475.2 × 522.7 frame. This is the coordinate system, not the opaque bounds of a drawing. The [contact tests](../../tests/real-contact.spec.js) verify that both real button centers hit the intended anchor within two pixels and that neither tool shelf overlaps the frame.
+- **Care in motion.** A short Puppy brush stroke survives reload. One continuous pressed sweep clears both leaves and leaves the thorns, toothache and balance alone. This sequence failed on the first pass, which stopped after a single leaf. The rendered brush tip lands within three CSS pixels of the pointer. The port now moves symptom layers, shrinks marks, displays suds and animates drops under the shower. Static frames cannot validate particle timing, musical cues, or the feel of an actual touch drag.
+- **Kitchen.** The empty bowl does not show the new moving batter, traced icing, guest entrance or departure, bite motion, or collection. These use browser-specific paths and a paged display, not native masks or an identical timeline. Browser checks cover short-dose flour persistence, four ingredient targets outside the bowl, and keyboard completion. The archived guest request is represented by a compact changing hint, not a copy of the full order ticket. See [Bakery details](../../BAKERY-PARITY.md) for what the separate component tests exercise.
 
 ## Recheck
 
