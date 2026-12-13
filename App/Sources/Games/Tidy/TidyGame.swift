@@ -32,20 +32,29 @@ final class TidyStore: ObservableObject {
     struct Save: Codable {
         var done: [String]
         var music: Bool
+        var placements: [String: [Int: Int]]? = nil
+        var shuffledRoom: Int? = nil
+        var shuffledSeed: UInt64? = nil
     }
 
     @Published var done: Set<String> = []
     @Published var music = true
+    var placements: [String: [Int: Int]] = [:]
+    var shuffledRoom: Int?
+    var shuffledSeed: UInt64?
 
     init() {
         if let s = GameStorage.load(Save.self, game: TidyGame.id, file: "progress.json") {
             done = Set(s.done)
             music = s.music
+            placements = s.placements ?? [:]
+            shuffledRoom = s.shuffledRoom
+            shuffledSeed = s.shuffledSeed
         }
     }
 
     func save() {
-        GameStorage.save(Save(done: done.sorted(), music: music), game: TidyGame.id, file: "progress.json")
+        GameStorage.save(Save(done: done.sorted(), music: music, placements: placements, shuffledRoom: shuffledRoom, shuffledSeed: shuffledSeed), game: TidyGame.id, file: "progress.json")
     }
 }
 
@@ -335,12 +344,19 @@ struct TidyGameView: View {
     private func startShuffle(roomIndex: Int) {
         TidySound.shared.play(.whoosh, volume: 0.5)
         let seed = nextSeed()
+        store.shuffledRoom = roomIndex
+        store.shuffledSeed = seed
+        store.save()
         withAnimation(.easeInOut(duration: 0.35)) {
             session = .shuffled(roomIndex: roomIndex, seed: seed)
         }
     }
 
     private func startRandomClearedShuffle() {
+        if let room = store.shuffledRoom, let seed = store.shuffledSeed, TidyLevels.all.indices.contains(room) {
+            session = .shuffled(roomIndex: room, seed: seed)
+            return
+        }
         let cleared = TidyLevels.all.indices.filter { store.done.contains(TidyLevels.all[$0].id) }
         let pick = cleared.randomElement() ?? Int.random(in: 0..<TidyLevels.all.count)
         startShuffle(roomIndex: pick)
@@ -351,7 +367,7 @@ struct TidyGameView: View {
         case .standard(let index, let round):
             session = .standard(index: index, round: round + 1)
         case .shuffled(let roomIndex, _):
-            session = .shuffled(roomIndex: roomIndex, seed: nextSeed())
+            startShuffle(roomIndex: roomIndex)
         case .unpacking:
             break
         }
@@ -761,9 +777,7 @@ struct TidyPlayView: View {
     @State private var showDone = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var showBook = false
-    @State private var confirmReset = false
-    @State private var resetArmedAt = Date.distantPast
-    @State private var resetPulse = false
+    @State private var discarding = false
 
     private var stageActions: some View {
         ZStack {
@@ -795,6 +809,9 @@ struct TidyPlayView: View {
         if allowDemoPrefill, let i = args.firstIndex(of: "-tidyPrefill"), i + 1 < args.count, let n = Int(args[i + 1]) { prefill = n }
         let w = TidyWorld(level: level, prefill: prefill)
         w.size = CGSize(width: GameChromeLayout.width, height: GameChromeLayout.height)
+        if prefill == 0, let saved = store.placements[level.id] {
+            w.restorePlacements(saved)
+        }
         _world = StateObject(wrappedValue: w)
     }
 
@@ -899,9 +916,20 @@ struct TidyPlayView: View {
             }
         }
         .ignoresSafeArea()
-        .onChange(of: world.placedCount) { _ in showPlacementHint = false }
+        .onChange(of: world.placedCount) { _ in
+            showPlacementHint = false
+            saveProgress()
+        }
+        .onDisappear { saveProgress() }
+        .onChange(of: scenePhase) { if $0 != .active { saveProgress() } }
         .onChange(of: world.complete) { done in
             if done {
+                store.placements[world.level.id] = nil
+                if world.level.isShuffle {
+                    store.shuffledRoom = nil
+                    store.shuffledSeed = nil
+                }
+                store.save()
                 if !world.level.isShuffle {
                     store.done.insert(world.level.id)
                     store.save()
@@ -919,49 +947,22 @@ struct TidyPlayView: View {
         .onAppear {
             world.size = CGSize(width: GameChromeLayout.width, height: GameChromeLayout.height)
             demoHold()
-            withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) {
-                resetPulse = true
-            }
+
         }
+    }
+
+    private func saveProgress() {
+        guard !discarding else { return }
+        store.placements[world.level.id] = world.complete ? nil : world.placedColors
+        store.save()
     }
 
     private var protectedResetButton: some View {
-        let size = GameChromeLayout.buttonSize
-        return Button {
-            handleResetTap()
-        } label: {
-            ChromeIcon(name: "arrow.counterclockwise", size: size * 0.42)
-                .foregroundStyle(confirmReset ? .white : Theme.mintShade)
-                .frame(width: size, height: size)
-                .background(Circle().fill(confirmReset ? Theme.pink : Color.white))
-                .overlay(Circle().stroke(confirmReset ? Color.white : Theme.mintShade.opacity(0.35), lineWidth: 4.5))
-                .paperLedge(confirmReset ? Theme.pinkShade : Theme.ledge, depth: 4)
-        }
-        .buttonStyle(Squish())
-        .scaleEffect(confirmReset && resetPulse ? 1.12 : 1)
-        .accessibilityLabel(confirmReset ? "Confirm Reset" : "Reset")
-    }
-
-    private func handleResetTap() {
-        if world.placedCount == 0 || confirmReset {
-            confirmReset = false
-            Sound.shared.tap()
+        ProtectedResetButton(tint: Theme.mintShade, requiresConfirm: world.placedCount > 0) {
+            discarding = true
+            store.placements[world.level.id] = nil
+            store.save()
             replay()
-            return
-        }
-        let armed = Date()
-        resetArmedAt = armed
-        Sound.shared.play(.tap, volume: 0.6)
-        Sound.shared.tap()
-        withAnimation(.spring(response: 0.28, dampingFraction: 0.68)) {
-            confirmReset = true
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-            if resetArmedAt == armed {
-                withAnimation(.easeOut(duration: 0.2)) {
-                    confirmReset = false
-                }
-            }
         }
     }
 

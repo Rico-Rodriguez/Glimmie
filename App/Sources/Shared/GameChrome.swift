@@ -901,7 +901,7 @@ struct PictorialWishBubble<Content: View>: View {
     }
 }
 
-/// Safe two-tap reset/delete button: first tap arms in terracotta for 3s, second tap runs `action`.
+/// Separate Keep and Reset targets. Repeated taps on the first button never delete a creation.
 struct ProtectedResetButton: View {
     var symbol: String = "arrow.counterclockwise"
     var confirmSymbol: String = "checkmark"
@@ -912,45 +912,32 @@ struct ProtectedResetButton: View {
     var accessibilityLabel: String = "Reset"
     let action: () -> Void
 
-    @State private var armed = false
-    @State private var armID = UUID()
+    @State private var confirming = false
 
     var body: some View {
-        let activeTint = armed ? confirmTint : tint
-        Button {
-            if !requiresConfirm || armed {
-                armed = false
-                Sound.shared.snap()
-                action()
-            } else {
-                Sound.shared.play(.tap, volume: 0.55)
-                Sound.shared.tap()
-                let token = UUID()
-                armID = token
-                withAnimation(.spring(response: 0.26, dampingFraction: 0.65)) {
-                    armed = true
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-                    if armID == token {
-                        withAnimation(.easeOut(duration: 0.2)) { armed = false }
-                    }
-                }
-            }
-        } label: {
-            ZStack {
-                Circle().fill(armed ? confirmTint : Theme.cream)
-                ChromeIcon(name: armed ? confirmSymbol : symbol, size: size * 0.46)
-                    .foregroundStyle(armed ? Theme.cream : activeTint)
-            }
-            .frame(width: size, height: size)
-            .overlay(Circle().stroke(armed ? Theme.cream : Theme.blush, lineWidth: armed ? 4 : 3))
-            .paperLedge(armed ? Theme.pinkShade : Theme.ledge, depth: 4)
-            .scaleEffect(armed ? 1.1 : 1)
+        RoundButton(symbol: symbol, tint: tint, size: size) {
+            if requiresConfirm { confirming = true }
+            else { action() }
         }
-        .buttonStyle(Squish())
-        .accessibilityLabel(armed ? "Confirm \(accessibilityLabel)" : accessibilityLabel)
-        .onChange(of: requiresConfirm) { needed in
-            if !needed { armed = false }
+        .accessibilityLabel(accessibilityLabel)
+        .popover(isPresented: $confirming, attachmentAnchor: .rect(.bounds)) {
+            HStack(spacing: 24) {
+                RoundButton(symbol: "arrow.uturn.backward", tint: Theme.eucalyptusShade, size: 74) {
+                    confirming = false
+                }
+                .accessibilityLabel("Keep")
+                .accessibilityIdentifier("protectedReset.keep")
+                RoundButton(symbol: confirmSymbol == "checkmark" ? symbol : confirmSymbol, tint: confirmTint, size: 74) {
+                    confirming = false
+                    Sound.shared.snap()
+                    action()
+                }
+                .accessibilityLabel("Confirm " + accessibilityLabel)
+                .accessibilityIdentifier("protectedReset.confirm")
+            }
+            .padding(24)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(accessibilityLabel)
         }
     }
 }

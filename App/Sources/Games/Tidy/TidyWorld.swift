@@ -748,6 +748,30 @@ final class TidyWorld: ObservableObject {
         return false
     }
 
+    var placedColors: [Int: Int] {
+        var result = [Int: Int]()
+        for (slot, id) in filled.enumerated() {
+            if let id { result[slot] = bodies[id].color }
+        }
+        return result
+    }
+
+    func restorePlacements(_ colors: [Int: Int]) {
+        let slots = colors.keys.filter { filled.indices.contains($0) }
+            .sorted { level.slots[$0].pos.y > level.slots[$1].pos.y }
+        for slot in slots where isOpen(slot) {
+            guard let body = bodies.first(where: {
+                $0.state == .waiting && $0.color == colors[slot] && fits($0, slot)
+            }) else { continue }
+            filled[slot] = body.id
+            body.slot = slot
+            body.state = .placed
+            body.pos = slotPos(slot)
+            body.angle = level.slots[slot].rot
+        }
+        if !filled.isEmpty && placedCount == filled.count { celebrateAt = time + 0.25 }
+    }
+
     // MARK: Demo helpers
 
     /// Puts the first `n` items straight into their slots (screenshots and tests).

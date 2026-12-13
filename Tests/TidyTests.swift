@@ -145,6 +145,18 @@ final class TidyTests: XCTestCase {
         XCTAssertFalse(world.assistPlacement(itemID: item.id))
     }
 
+    func testClassicCheckpointCanRestorePlacedItems() {
+        let level = TidyLevels.all[0]
+        let first = TidyWorld(level: level)
+        first.simulate(seconds: 3)
+        XCTAssertTrue(first.assistPlacement())
+        first.simulate(seconds: 1)
+        let resumed = TidyWorld(level: level)
+        resumed.restorePlacements(first.placedColors)
+        XCTAssertEqual(resumed.placedColors, first.placedColors)
+        XCTAssertEqual(resumed.placedCount, 1)
+    }
+
     func testProgressRoundTrip() throws {
         let s = TidyStore.Save(done: ["fridge1", "socks2"], music: false)
         let back = try JSONDecoder().decode(TidyStore.Save.self, from: JSONEncoder().encode(s))

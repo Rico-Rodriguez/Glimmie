@@ -132,8 +132,6 @@ struct UnpackingPlayView: View {
     @State private var showDone = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var showBook = false
-    @State private var confirmReset = false
-    @State private var resetArmedAt = Date.distantPast
     @State private var resetPulse = false
 
     init(
@@ -325,54 +323,17 @@ struct UnpackingPlayView: View {
     }
 
     private var protectedReUnpackButton: some View {
-        let size = GameChromeLayout.buttonSize
-        return Button {
-            handleResetTap()
-        } label: {
-            ChromeIcon(name: confirmReset ? "shippingbox.fill" : "arrow.counterclockwise", size: size * 0.42)
-                .foregroundStyle(confirmReset ? .white : Theme.mintShade)
-                .frame(width: size, height: size)
-                .background(Circle().fill(confirmReset ? Theme.pink : Color.white))
-                .overlay(Circle().stroke(confirmReset ? Color.white : Theme.mintShade.opacity(0.35), lineWidth: 4.5))
-                .paperLedge(confirmReset ? Theme.pinkShade : Theme.ledge, depth: 4)
-        }
-        .buttonStyle(Squish())
-        .scaleEffect(confirmReset && resetPulse ? 1.12 : 1)
-        .accessibilityLabel(confirmReset ? "Confirm Re-Unpack Room" : "Re-Unpack Room")
-    }
-
-    private func handleResetTap() {
-        let hasProgress = world.placedCount > 0 || world.boxes.contains(where: \.isOpened)
-        if !hasProgress || confirmReset {
-            confirmReset = false
+        ProtectedResetButton(tint: Theme.mintShade, accessibilityLabel: "Re-Unpack Room") {
             showDone = false
-            Sound.shared.tap()
             world.resetRoom()
-            return
-        }
-        let armed = Date()
-        resetArmedAt = armed
-        Sound.shared.play(.tap, volume: 0.6)
-        Sound.shared.tap()
-        withAnimation(.spring(response: 0.28, dampingFraction: 0.68)) {
-            confirmReset = true
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-            if resetArmedAt == armed {
-                withAnimation(.easeOut(duration: 0.2)) {
-                    confirmReset = false
-                }
-            }
         }
     }
 
-    /// Lifted cleanly above Home Indicator (`padding(.bottom, 74)`), leaving the whole room interactive above!
     private var doneButtons: some View {
         VStack {
             Spacer()
             HStack(spacing: 30) {
-                RoundButton(symbol: confirmReset ? "checkmark" : "arrow.counterclockwise", tint: Theme.mintShade, size: 88, action: handleResetTap)
-                .accessibilityLabel("Re-Unpack Room")
+                protectedReUnpackButton
 
                 Button {
                     Sound.shared.tap()
