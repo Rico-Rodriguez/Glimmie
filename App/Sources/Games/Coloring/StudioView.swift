@@ -34,7 +34,7 @@ struct ColoringStudioView: View {
                         open(tray == .tools ? .paint : .tools)
                     }
                     .accessibilityLabel("Tools")
-                    ColoringButton(icon: "palette.fill", tint: Theme.sky, size: 64) { open(.paint) }
+                    ColoringButton(icon: "paintpalette.fill", tint: Theme.sky, size: 64) { open(.paint) }
                         .accessibilityLabel("Paint or stickers")
                     ColoringButton(icon: "slider.horizontal.3", tint: Theme.lilac, size: 64) { open(.settings) }
                         .accessibilityLabel("Tool options")
@@ -51,7 +51,11 @@ struct ColoringStudioView: View {
                 case .tools: toolRack
                 case .paint: contextualTray
                 case .settings: optionsRow
-                case .sizes: HStack { brushSizeButtons; stayInLinesButton }
+                case .sizes:
+                    HStack {
+                        brushSizeButtons
+                        stayInLinesButton
+                    }
                 case .mix:
                     HStack(spacing: 16) {
                         mixerRow.frame(width: studio.customColor == nil ? 58 : 116)
