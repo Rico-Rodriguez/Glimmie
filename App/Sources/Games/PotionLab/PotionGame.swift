@@ -238,7 +238,7 @@ struct PotionLabView: View {
     @State private var showStickerBook = false
     @State private var showSpellbook = false
     @State private var draggedDockKind: PIngredient? = nil
-    @State private var bottlePulse = false
+    @State private var ingredientPage = 0
 
     var body: some View {
         ZStack {
@@ -269,45 +269,20 @@ struct PotionLabView: View {
                     .contentShape(Rectangle())
                     .gesture(stageGesture)
 
-                    waterReset
-                    bottleFillButton
-                    GameTrayCard(cornerRadius: 25, paddingH: 9, paddingV: 7) {
-                        HStack(spacing: 12) {
-                            Button {
-                                Sound.shared.play(.flip, volume: 0.6)
-                                PotionSound.shared.stopLoops()
-                                showSpellbook = true
-                            } label: {
-                                GameDockTile(size: 94, tint: Theme.lilacWash) {
-                                    ChromeIcon(name: "book.fill", size: 52).foregroundStyle(Theme.lilacShade)
-                                }
-                            }
-                            .buttonStyle(Squish())
-                            .accessibilityLabel("Spellbook")
-                            benchAction
-                        }
+                if sim.hasActiveEffect { waterReset.quietChrome() }
+                Button {
+                    Sound.shared.play(.flip, volume: 0.6)
+                    PotionSound.shared.stopLoops()
+                    showSpellbook = true
+                } label: {
+                    GameDockTile(size: 82, tint: Theme.lilacWash) {
+                        ChromeIcon(name: "book.fill", size: 46).foregroundStyle(Theme.lilacShade)
                     }
-                    .position(x: 185, y: 270)
-                    Button {
-                        showSpellbook = true
-                        PotionSound.shared.stopLoops()
-                    } label: {
-                        HStack(spacing: 4) {
-                            ChromeIcon(name: sim.benchDelight != nil ? "checkmark.seal.fill" :
-                                       (sim.pinnedBenchRecipe == nil ? "heart.fill" : "pin.fill"), size: 22)
-                                .foregroundStyle(sim.benchDelight != nil ? Theme.eucalyptusShade : Theme.pink)
-                            PotionRecipeCard(kind: sim.benchRecipe, showBottle: true)
-                                .frame(width: 380)
-                        }
-                        .scaleEffect(0.86)
-                        .frame(width: 352, height: 81)
-                        .background(alignment: .bottom) {
-                            Capsule().fill(Theme.timberShade).frame(width: 288, height: 10).offset(y: 7)
-                        }
-                    }
-                    .buttonStyle(Squish())
-                    .position(x: 194, y: 156)
-                    .accessibilityLabel("Choose a brewing recipe")
+                }
+                .buttonStyle(Squish())
+                .accessibilityLabel("Spellbook")
+                .position(x: 122, y: 164)
+                .quietChrome()
                     ingredientDock
 
                     GameTopBar(
@@ -335,6 +310,7 @@ struct PotionLabView: View {
                             .accessibilityLabel(sim.moonlit ? "Moonlight" : "Daylight")
                         }
                     )
+                .quietChrome()
 
                     StickerToast(game: PotionSim.gameID, target: GameChromeLayout.stickerTarget)
                 }
@@ -342,7 +318,7 @@ struct PotionLabView: View {
                 .coinPurse(game: PotionSim.gameID)
             }
 
-            creatureRail
+            creatureRail.quietChrome()
 
             if showSpellbook {
                 PotionSpellbookView(pin: { kind in
@@ -385,9 +361,6 @@ struct PotionLabView: View {
         guard !started else { return }
         started = true
         _ = PotionSound.shared
-        withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
-            bottlePulse = true
-        }
         applyLaunchArguments()
     }
 
@@ -430,6 +403,7 @@ struct PotionLabView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(Squish())
+            .nextCue(!label.isEmpty && !showSpellbook && !showStickerBook)
             .disabled(label.isEmpty)
             .accessibilityIdentifier("potionlab.benchAction")
             .accessibilityLabel(label.isEmpty ? "Potion in motion" : label)
@@ -451,7 +425,10 @@ struct PotionLabView: View {
 
     private var creatureRail: some View {
         StationRail { side in
-            ForEach(LabCreature.allCases) { kind in
+            let pets = LabCreature.allCases
+            let index = pets.firstIndex(of: sim.creature) ?? 0
+            let kind = pets[(index + 1) % pets.count]
+            Group {
                 let selected = sim.creature == kind
                 StationTile(side: side, selected: selected, label: kind.rawValue.capitalized, action: {
                     Sound.shared.tap()
@@ -504,81 +481,25 @@ struct PotionLabView: View {
             .frame(width: 54, height: 54)
             .overlay(Circle().stroke(.white, lineWidth: 4))
             .shadow(color: Theme.ink.opacity(0.2), radius: 5, y: 3)
-            .scaleEffect(sim.hasActiveEffect && bottlePulse ? 1.08 : 1.0)
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Splash Clean")
         .position(PotionGeometry.waterResetCenter)
     }
 
-    // MARK: Bottle-Fill Sparkle Button
-
-    @ViewBuilder
-    private var bottleFillButton: some View {
-        if sim.canBottle {
-            Button {
-                Sound.shared.tap()
-                sim.bottleCurrentBrew()
-            } label: {
-                ZStack {
-                    Circle().fill(Theme.cream)
-                    Canvas { ctx, size in
-                        let (mc, _) = sim.meanColor()
-                        let col = sim.rare?.color ?? mc
-                        let preview = PotionBottle(
-                            id: 0,
-                            r: col.r,
-                            g: col.g,
-                            b: col.b,
-                            fill: 0.85,
-                            shape: (sim.rare?.shape ?? .round).rawValue,
-                            kind: sim.rare?.rawValue,
-                            magic: [:],
-                            glow: 0.35,
-                            sparkle: 0.7
-                        )
-                        PotionBottlePainter.draw(
-                            ctx,
-                            bottle: preview,
-                            center: CGPoint(x: size.width / 2, y: size.height / 2 + 4),
-                            angle: 0,
-                            scale: 0.36,
-                            time: 0.5
-                        )
-                        StorybookArt.sparkle(ctx, at: CGPoint(x: size.width - 14, y: 15), radius: 8, color: Theme.lemon)
-                    }
-                }
-                .frame(width: 66, height: 66)
-                .overlay(Circle().stroke(Theme.pink, lineWidth: 4.5))
-                .shadow(color: Theme.ink.opacity(0.24), radius: 7, y: 4)
-                .scaleEffect(bottlePulse ? 1.07 : 0.98)
-            }
-            .buttonStyle(Squish())
-            .accessibilityLabel("Bottle Potion")
-            .position(PotionGeometry.bottleFillCenter)
-            .transition(.scale.combined(with: .opacity))
-        } else if !sim.ingredients.isEmpty && !sim.draining {
-            RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Theme.lilac, size: 66) {
-                sim.stir(by: 1)
-                sim.save()
-            }
-            .accessibilityLabel("Stir potion")
-            .position(PotionGeometry.bottleFillCenter)
-        }
-    }
-
-    // MARK: Unified Bottom Ingredient Dock
-
     private var ingredientDock: some View {
         GameTrayCard(cornerRadius: 32, paddingH: 18, paddingV: 10) {
             HStack(spacing: 12) {
-                ForEach(PIngredient.allCases) { kind in
+                benchAction
+                let choices = PIngredient.allCases
+                let indices = ChoicePage.indices(choices.count, page: ingredientPage, limit: 2)
+                ForEach(indices, id: \.self) { i in
+                    let kind = choices[i]
                     let count = sim.ingredients[kind] ?? 0
                     let isDragging = draggedDockKind == kind
                     GameDockTile(
                         size: 82,
                         selected: count > 0 || isDragging,
-                        pulsing: sim.benchStep == .add(kind),
                         tint: PotionLabFlat.isAvailable ? Color(hex: 0xE3E8F8) : kind.tileTint,
                         cornerRadius: 24
                     ) {
@@ -612,7 +533,9 @@ struct PotionLabView: View {
                             }
                             .onEnded { value in
                                 let moved = hypot(value.translation.width, value.translation.height)
-                                let origin = sim.draggedIngredient?.pos ?? PotionGeometry.dockSlotCenter(kind.dockIndex)
+                                let offset = CGFloat(i % 2) - CGFloat(indices.count - 1) / 2
+                                let origin = sim.draggedIngredient?.pos ?? CGPoint(
+                                    x: PotionGeometry.stageWidth / 2 + 20 + offset * 94, y: PotionGeometry.dockY)
                                 draggedDockKind = nil
                                 hand.ingredientFinger = nil
                                 sim.draggedIngredient = nil
@@ -626,6 +549,8 @@ struct PotionLabView: View {
                     )
                     .accessibilityLabel(kind.accessibilityName)
                 }
+                MoreChoices(page: $ingredientPage, count: choices.count, limit: 2)
+                    .disabled(draggedDockKind != nil)
             }
         }
         .position(x: PotionGeometry.stageWidth / 2, y: PotionGeometry.dockY)
@@ -747,10 +672,7 @@ struct PotionSpellbookView: View {
     let pin: (PotionKind) -> Void
     let close: () -> Void
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 14),
-        GridItem(.flexible(), spacing: 14),
-    ]
+    @State private var page = 0
 
     var body: some View {
         ZStack {
@@ -762,24 +684,20 @@ struct PotionSpellbookView: View {
                 GameTrayCard(cornerRadius: 40, paddingH: 26, paddingV: 24) {
                     VStack(spacing: 14) {
                         // Purely pictorial star progress bar (10 stars, filled for discovered potions).
-                        HStack(spacing: 8) {
-                            ForEach(PotionKind.allCases) { kind in
-                                let found = StickerBook.shared.has(game: PotionSim.gameID, id: kind.rawValue)
-                                ChromeIcon(name: found ? "star.fill" : "star", size: 22)
-                                    .foregroundStyle(found ? Theme.lemon : Theme.ink.opacity(0.2))
-                                    .shadow(color: found ? Theme.ink.opacity(0.22) : .clear, radius: 1, y: 1)
-                            }
-                        }
-
-                        LazyVGrid(columns: columns, spacing: 12) {
-                            ForEach(PotionKind.allCases) { kind in
+                    let recipes = PotionKind.allCases
+                    let indices = ChoicePage.indices(recipes.count, page: page)
+                    VStack(spacing: 18) {
+                        ForEach(indices, id: \.self) { i in
+                            let kind = recipes[i]
                                 Button { pin(kind) } label: { PotionRecipeCard(kind: kind) }
                                     .buttonStyle(Squish())
                                     .accessibilityLabel(kind.rawValue.capitalized + " recipe")
+                            .nextCue(i == indices.first)
                             }
                         }
+                    MoreChoices(page: $page, count: recipes.count)
                     }
-                    .frame(width: 840)
+                    .frame(width: 420)
                 }
                 .overlay(alignment: .topTrailing) {
                     Button(action: close) {
