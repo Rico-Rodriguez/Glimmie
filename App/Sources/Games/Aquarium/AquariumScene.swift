@@ -366,6 +366,22 @@ enum AquaPainter {
         for i in order {
             let f = sim.fish[i]
             AquaFishPainter.draw(w, f, time: t, pitch: sim.fishPitch(f))
+            if AquariumFlat.isAvailable, case .sleeping(let id?, let nest, _) = f.activity,
+               hypot(f.p.x - nest.x, f.p.y - nest.y) <= 20,
+               let shell = sim.decor.first(where: { $0.id == id && $0.kind == .shell && !$0.held && !$0.falling }) {
+                // Replay only the shell's lower lip in front of a settled sleeper.
+                // The cut dips under the belly, leaving both eyes and the snout clear.
+                var lip = Path()
+                lip.move(to: CGPoint(x: shell.x - 30, y: shell.y - 23))
+                lip.addQuadCurve(to: CGPoint(x: shell.x + 30, y: shell.y - 23),
+                                 control: CGPoint(x: shell.x, y: shell.y - 10))
+                lip.addLine(to: CGPoint(x: shell.x + 30, y: shell.y + 3))
+                lip.addLine(to: CGPoint(x: shell.x - 30, y: shell.y + 3))
+                lip.closeSubpath()
+                var front = w
+                front.clip(to: lip)
+                AquaDecorPainter.draw(front, shell, time: t)
+            }
         }
 
         submarine(w, sim, t)
@@ -416,6 +432,13 @@ enum AquaPainter {
         for c in sim.clams {
             var cg = g
             cg.translateBy(x: c.x, y: c.y)
+            if AquariumFlat.isAvailable, let gap = sim.hiddenSpots.map({ abs($0.p.x - c.x) }).min() {
+                let s = AquariumFlat.clamScale(gap: gap)
+                // Keep the hinge planted at sand despite the smaller footprint.
+                cg.translateBy(x: 0, y: 8)
+                cg.scaleBy(x: s, y: s)
+                cg.translateBy(x: 0, y: -8)
+            }
             AquaDecorPainter.singingClam(cg, shellHex: c.shellHex, open: c.open, bounce: c.bounce, time: t)
         }
     }
@@ -426,13 +449,15 @@ enum AquaPainter {
             sg.translateBy(x: spot.p.x, y: spot.p.y)
             AquaDecorPainter.hiddenSandClue(sg, kind: spot.kind, pop: spot.pop, seed: spot.id, time: t, night: sim.night)
             if spot.pop > 0.02 {
+                let gap = sim.clams.map { abs($0.x - spot.p.x) }.min() ?? 64
                 AquaDecorPainter.hiddenSurprise(
                     sg,
                     kind: spot.kind,
                     pop: spot.pop,
                     time: t,
                     night: sim.night,
-                    celebrating: sim.time < spot.celebrateUntil
+                    celebrating: sim.time < spot.celebrateUntil,
+                    maxWidth: AquariumFlat.hiddenWidth(gap: gap)
                 )
             }
         }

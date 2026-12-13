@@ -247,6 +247,17 @@ final class AquariumFlat {
         }
     }
 
+    // AquaSandLayout guarantees only 34pt between a hidden spot and its
+    // nearest clam. Share tight slots in paint space, never in hit testing.
+    static func clamScale(gap: CGFloat) -> CGFloat {
+        max(0.78, min(1, gap / 44))
+    }
+
+    static func hiddenWidth(gap: CGFloat) -> CGFloat {
+        let clear = gap - AquaSandLayout.clamHalfWidth * clamScale(gap: gap) - 1
+        return min(64, max(24, 2 * clear))
+    }
+
     func visitor(_ g: GraphicsContext, _ v: AVisitor, react: CGFloat, rise: CGFloat, t: CGFloat) {
         var c = g
         let feet = v.kind == .crab || v.kind == .octopus

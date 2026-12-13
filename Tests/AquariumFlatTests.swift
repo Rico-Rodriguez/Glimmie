@@ -212,6 +212,16 @@ final class AquariumFlatTests: XCTestCase {
         }
     }
 
+    func testTightSandNeighborsKeepOnePointOfClearance() {
+        for gap in stride(from: CGFloat(34), through: 90, by: 1) {
+            let clam = AquaSandLayout.clamHalfWidth * AquariumFlat.clamScale(gap: gap)
+            let hidden = AquariumFlat.hiddenWidth(gap: gap) * 0.5
+            XCTAssertLessThanOrEqual(clam + hidden + 1, gap + 0.001)
+        }
+        XCTAssertEqual(AquariumFlat.clamScale(gap: 64), 1)
+        XCTAssertEqual(AquariumFlat.hiddenWidth(gap: 64), 64)
+    }
+
     @MainActor
     func testSandContactAndSleepBed() throws {
         _ = try art()

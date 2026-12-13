@@ -1434,14 +1434,15 @@ enum AquaDecorPainter {
         pop: CGFloat,
         time t: CGFloat,
         night: CGFloat,
-        celebrating: Bool = false
+        celebrating: Bool = false,
+        maxWidth: CGFloat = 64
     ) {
         if let flat = AquariumFlat.shared {
             var local = g
             let k = aqEase(pop)
             local.translateBy(x: 0, y: kind == .glowSeahorse ? 18 : 0)
             local.scaleBy(x: k, y: k * (1 + (celebrating ? 0.13 * abs(sin(t * 16)) : 0)))
-            flat.sprite("hidden/" + kind.rawValue, local)
+            flat.sprite("hidden/" + kind.rawValue, local, maxWidth, 48)
             if celebrating || night > 0.5 {
                 flat.sprite("code/sparkle", local, 12, 12, at: CGPoint(x: 14, y: -38))
             }
