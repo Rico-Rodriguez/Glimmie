@@ -33,7 +33,7 @@ export interface Treat {
 }
 export interface Bakery {
   version:1; id:string; order:Order; stage:Stage; t:Treat; added:string[];
-  eggs:number; mixed:number; pour:number; heat:number; baking:boolean;
+  pours:Record<string,number>; eggs:number; mixed:number; pour:number; heat:number; baking:boolean;
   parked:boolean; replay:boolean; hearts:number; finds:string[];
   served:{id:string; t:Treat; stars:number}[];
   tray:number; tint:number; selected:string; history:Drop[][];
@@ -47,7 +47,7 @@ export function fresh(last?:Bakery):Bakery {
     flavor:rand(12),color:2+rand(10),top:wishes[rand(wishes.length)]}:
     {guest:0,kind:'cake',flavor:10,color:8,top:'flower'};
   return {version:1,id:crypto.randomUUID(),order,stage:'counter',t:blank(order.kind),added:[],eggs:0,
-    mixed:0,pour:0,heat:0,baking:false,parked:false,replay:false,hearts:last?.hearts??0,
+    pours:{},mixed:0,pour:0,heat:0,baking:false,parked:false,replay:false,hearts:last?.hearts??0,
     finds:last?.finds??[],served:last?.served??[],tray:0,tint:-1,selected:'strawberry',history:[]};
 }
 export const matches = (o:Order,t:Treat)=>[o.kind===t.kind,o.flavor===t.flavor,
@@ -117,6 +117,7 @@ export function validBakery(value:unknown):boolean {
   const s=value as Bakery,o=s?.order;
   if(!o||!uid(s.id)||s.version!==1||!phases.includes(s.stage)||!kinds.includes(o.kind)||
     !int(o.guest,0,7)||!int(o.flavor,0,11)||!int(o.color,0,11)||!wishes.includes(o.top)||!checkTreat(s.t))return false;
+  if(!s.pours||typeof s.pours!=='object'||Array.isArray(s.pours)||Object.entries(s.pours).some(([key,n])=>!ingredients.includes(key)||!unit(n)))return false;
   if(!list(s.added,5,x=>ingredients.includes(x))||new Set(s.added).size!==s.added.length||
     !int(s.eggs,0,4)||!unit(s.mixed)||!unit(s.pour,2.4)||!unit(s.heat,3)||
     ![s.baking,s.parked,s.replay].every(x=>typeof x==='boolean')||!int(s.hearts,0,Number.MAX_SAFE_INTEGER)||
