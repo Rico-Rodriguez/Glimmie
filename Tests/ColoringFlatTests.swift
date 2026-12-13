@@ -123,19 +123,28 @@ final class ColoringFlatTests: XCTestCase {
         // Use a real hosting view: ImageRenderer alone can't capture the
         // UIViewRepresentable drawing surface or lazy scrolling trays.
         let view = ColoringStudioView(studio: studio, onBack: {}, onDone: {})
-            .frame(width: 1024, height: 834)
-        let host = UIHostingController(rootView: view)
-        let size = CGSize(width: 1024, height: 834)
-        host.view.frame = CGRect(origin: .zero, size: size)
-        host.view.setNeedsLayout()
-        host.view.layoutIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        let active = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: active)
+        window.frame = active.coordinateSpace.bounds
+        window.rootViewController = UIHostingController(rootView: view)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        let scene = UIGraphicsImageRenderer(size: size, format: format).image { context in
-            host.view.layer.render(in: context.cgContext)
+        let scene = UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
         proof("studio", scene)
+        // A disconnected host can produce a non-nil but entirely blank proof.
+        let source = try XCTUnwrap(scene.cgImage)
+        let preview = try XCTUnwrap(CGContext(data: nil, width: 32, height: 32, bitsPerComponent: 8,
+                                            bytesPerRow: 32, space: CGColorSpaceCreateDeviceGray(),
+                                            bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        preview.draw(source, in: CGRect(x: 0, y: 0, width: 32, height: 32))
+        let pixels = try XCTUnwrap(preview.data).assumingMemoryBound(to: UInt8.self)
+        XCTAssertGreaterThan(Set(UnsafeBufferPointer(start: pixels, count: 1024)).count, 8)
         XCTAssertEqual(studio.stickers, before)
         XCTAssertEqual(studio.selected, before[1].id)
         XCTAssertFalse(studio.hasEdits)
@@ -220,6 +229,13 @@ final class ColoringFlatTests: XCTestCase {
                 paper.continueStroke(to: CGPoint(x: 610, y: start.y))
                 paper.endStroke()
                 XCTAssertNotEqual(paper.pixel(100, Int(start.y)), PaintColor.white.packed)
+                if shape == .heart && j == 2 {
+                    // On the final paper, both lobes are above the narrow point.
+                    func ink(_ offset: Int) -> Int {
+                        (62...138).filter { paper.pixel($0, Int(start.y) + offset) != PaintColor.white.packed }.count
+                    }
+                    XCTAssertGreaterThan(ink(-18), ink(18))
+                }
                 let path = try XCTUnwrap(art.imprint(i % 3, center: start, size: size, rotation: 0))
                 XCTAssertTrue(path.contains(start))
             }

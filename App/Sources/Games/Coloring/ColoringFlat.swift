@@ -185,8 +185,10 @@ final class ColoringFlat {
         guard Self.names.indices.contains(index),
               let path = cache["stamp-" + Self.names[index]]?.first?.path else { return nil }
         let k = size * (index == 1 ? 1.7 : 1.6) / 100
+        // These paths are already y-down like the paper. Brushes reverses
+        // the bitmap rows; the old heart helper's extra flip inverts this SVG.
         let t = CGAffineTransform(translationX: center.x, y: center.y)
-            .rotated(by: index == 1 ? rotation : 0).scaledBy(x: k, y: index == 0 ? -k : k)
+            .rotated(by: index == 1 ? rotation : 0).scaledBy(x: k, y: k)
         return path.applying(t).cgPath
     }
 
