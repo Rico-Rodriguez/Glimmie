@@ -2,6 +2,21 @@ import XCTest
 @testable import Glimmie
 
 final class FairiesTests: XCTestCase {
+    func testUnfinishedTeaRoundTripsWithoutPayingItOut() throws {
+        let wish = PixieTeaWish(nectar: TeaNectar.allCases[0], sugarStar: SugarStarKind.allCases[0],
+                               treat: FairyTeaTreatKind.allCases[0])
+        var cup = TeaCupDraft()
+        cup.nectar = wish.nectar
+        cup.fillLevel = 0.32
+        var room = FairiesSave.starter
+        room.teaProgress = FairyTeaProgress(fairy: .heart, wish: wish, draft: cup)
+        let decoded = try JSONDecoder().decode(FairiesSave.self, from: JSONEncoder().encode(room))
+        let phase = try XCTUnwrap(decoded.teaProgress).restingPhase
+        XCTAssertEqual(phase.fairy, .heart)
+        XCTAssertEqual(phase.draft?.fillLevel, 0.32)
+        XCTAssertEqual(decoded.teasServed, 0)
+    }
+
     private var suiteName: String!
     private var defaults: UserDefaults!
 

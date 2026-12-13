@@ -213,7 +213,7 @@ struct FairiesView: View {
                     }
                 },
                 center: {
-                    if let goal = current.visitorGoal { visitorShelf(goal) }
+                    if let goal = current.visitorGoal { visitorShelf(goal, current: current) }
                 }
             )
             .frame(width: layout.width / layout.headerScale)
@@ -244,10 +244,19 @@ struct FairiesView: View {
         }
     }
 
-    private func visitorShelf(_ goal: FairyVisitorGoal) -> some View {
-        Button {
+    private func visitorShelf(_ goal: FairyVisitorGoal, current: FairiesUIState) -> some View {
+        let atTea = !goal.complete && goal.destination == .teaTable &&
+            current.station == .teaTable && current.selectedFairy == goal.guest
+        let waiting = atTea && (current.tea.stage == .pouring || current.tea.stage == .sipping)
+        return Button {
             resetLocalDrags()
-            sim.guideVisitorGoal()
+            if atTea {
+                let tea = current.tea
+                if !tea.cupFilled { _ = sim.pourTeapot(tea.wish.nectar) }
+                else if tea.sugarCount == 0 { _ = sim.addSugarStar(tea.wish.sugarStar) }
+                else if tea.platedTreat == nil { _ = sim.plateTreat(tea.wish.treat) }
+                else if tea.canServe { _ = sim.serveTea() }
+            } else { sim.guideVisitorGoal() }
         } label: {
             HStack(spacing: 2) {
                 Canvas { ctx, size in
@@ -258,7 +267,10 @@ struct FairiesView: View {
                                          time: 0, scale: 0.56, blinkSeed: 0)
                 }
                 .frame(width: 62, height: 62)
-                if goal.complete {
+                if waiting {
+                    ChromeIcon(name: "cup.and.saucer.fill", size: 32).foregroundStyle(Theme.ink)
+                        .frame(width: 58, height: 62)
+                } else if goal.complete {
                     ChromeIcon(name: "arrow.right", size: 35).foregroundStyle(Theme.eucalyptusShade)
                         .frame(width: 58, height: 62)
                 } else {
@@ -281,6 +293,7 @@ struct FairiesView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(Squish())
+        .disabled(waiting)
         .accessibilityIdentifier("fairies.visitorWish")
         .accessibilityLabel(goal.complete ? "Next fairy visitor" : "Help the fairy with " + goal.wish.rawValue)
     }
@@ -774,26 +787,32 @@ struct FairiesView: View {
 
     private func teaDock(_ current: FairiesUIState) -> some View {
         let isTransformed = current.tea.stage == .transformed
-        let canTapServe = current.tea.canServe || isTransformed
+        let busy = current.tea.stage == .pouring || current.tea.stage == .sipping
+        let canTapServe = !busy && (current.tea.canServe || isTransformed)
 
         return GameTrayCard(cornerRadius: 34, paddingH: 14, paddingV: 10) {
             HStack(spacing: 12) {
-                HStack(spacing: 8) {
-                    ForEach(SugarStarKind.allCases) { star in
-                        teaSugarTile(star, current: current)
+                if busy {
+                    ChromeIcon(name: "cup.and.saucer.fill", size: 39)
+                        .foregroundStyle(Theme.ink)
+                        .accessibilityLabel("Tea is moving")
+                } else if current.tea.cupFilled && !canTapServe {
+                    if current.tea.sugarCount == 0 {
+                        ForEach(SugarStarKind.allCases) { star in teaSugarTile(star, current: current) }
+                    } else {
+                        ForEach(FairyTeaTreatKind.allCases) { treat in teaTreatTile(treat, current: current) }
                     }
+                } else if !canTapServe {
+                    Button { _ = sim.pourTeapot(current.tea.wish.nectar) } label: {
+                        GameDockTile(size: 66, pulsing: true) {
+                            ChromeIcon(name: "cup.and.saucer.fill", size: 39).foregroundStyle(Theme.ink)
+                        }
+                    }
+                    .buttonStyle(Squish())
+                    .accessibilityLabel("Pour the requested tea")
                 }
 
-                dockDivider
-
-                HStack(spacing: 8) {
-                    ForEach(FairyTeaTreatKind.allCases) { treat in
-                        teaTreatTile(treat, current: current)
-                    }
-                }
-
-                dockDivider
-
+                if canTapServe {
                 Button {
                     if isTransformed {
                         sim.startNextTeaOrder()
@@ -823,7 +842,8 @@ struct FairiesView: View {
                 }
                 .buttonStyle(Squish())
                 .opacity(canTapServe ? 1 : 0.48)
-                .accessibilityLabel("Serve Tea")
+                .accessibilityLabel(isTransformed ? "Next tea guest" : "Serve Tea")
+                }
 
                 starPinButton(current, size: 58)
             }
