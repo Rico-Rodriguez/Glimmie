@@ -17,7 +17,7 @@ export function artName(s:Spot,i:number){
   return ailments[s.kind].icon;
 }
 
-export async function makeStage(meta:Meta){
+export async function makeStage(meta:Meta,bowBandage=false){
   const app=new Application();
   await app.init({width:600,height:660,resolution:Math.min(2,devicePixelRatio),preference:'webgl',
     antialias:true,backgroundAlpha:0,autoStart:false});
@@ -60,7 +60,7 @@ export async function makeStage(meta:Meta){
     .map(k=>k.replace(':','-'));
   files.push(...files.filter(f=>f.startsWith('code-eyes_')).map(f=>f.replace('code-','reverse-')));
   async function preload(keys:string[]){
-    await Promise.all(keys.map(async k=>{if(!textures.has(k))textures.set(k,await Assets.load<Texture>(asset(k)));}));
+    await Promise.all(keys.map(async k=>{if(!textures.has(k))textures.set(k,await Assets.load<Texture>(asset(k==='prop-bandage'&&bowBandage?'owned-'+k:k)));}));
   }
   await preload(files);
   function drawFace(){

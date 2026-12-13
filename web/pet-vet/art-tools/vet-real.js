@@ -80,6 +80,14 @@ export default async function buildVet(){
     }else{
       const markup=svg(i.artRect,parts.map(path).join(''));
       await raster(kind+'-'+name,markup);
+      if(key==='tool:stethoscope'||name==='bandage'){
+        const [ax,ay,aw,ah]=i.artRect,[x,y,w,h]=i.repo;
+        const [tx,ty]=i.tip??[0,0];
+        const medallion='<circle r="19" fill="#FFDF7D" stroke="#D79B4D" stroke-width="2.8"/><path d="M0 11C-22 -3 -9 -17 0 -7C9 -17 22 -3 0 11Z" fill="#EC8F9F" stroke="#B44669" stroke-width="2"/>';
+        const accent=name==='bandage'?'<g transform="scale(.46)">'+layer(items['prop:bow0'])+'</g>':medallion;
+        const overlay='<g transform="translate('+ax+' '+ay+') scale('+aw/w+' '+ah/h+') translate('+(tx-x)+' '+(ty-y)+')">'+accent+'</g>';
+        await raster('owned-'+kind+'-'+name,svg(i.artRect,parts.map(path).join('')+overlay));
+      }
       if(name.startsWith('eyes_'))await raster('reverse-'+name,reverse(markup));
     }
   }

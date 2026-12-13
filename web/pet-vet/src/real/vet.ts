@@ -55,8 +55,12 @@ export async function mountVet(host:HTMLElement,api:RealApi){
     clinic.page=s?Math.floor(tools.indexOf(next(s)!.tool)/4):4;
     clinic.picked=null;
   }
+  function toolPic(tool:string){
+    const owned=tool==='stethoscope'&&api.owns('petvet/heartScope')||tool==='bandage'&&api.owns('petvet/bowBandage');
+    return (owned?'owned-':'')+'tool-'+tool;
+  }
   function fittedTool(tool:string,scale:number){
-    const ghost=image('tool-'+tool,'v-drag');
+    const ghost=image(toolPic(tool),'v-drag');
     const {repo:[x,y,w,h],tip}=meta.items['tool:'+tool];
     const [tx,ty]=tip??[70,70];
     Object.assign(ghost.style,{width:w*scale+'px',height:h*scale+'px',objectFit:'fill',
@@ -384,7 +388,7 @@ export async function mountVet(host:HTMLElement,api:RealApi){
     b.onclick=e=>{if(!moved||!e.detail)pick(tool);};
   }
   async function exam(animal:string,token:number){
-    stage??=await makeStage(meta);
+    stage??=await makeStage(meta,api.owns('petvet/bowBandage'));
     const v=current();
     await stage.show(animal,v);
     if(token!==version||dead)return;
@@ -447,7 +451,7 @@ export async function mountVet(host:HTMLElement,api:RealApi){
     const help=node('v-cue');
     if(first>=0){
       const spot=v.spots[first],step=next(spot)!;
-      const assist=btn('vet-help','Treat '+display(target(spot))+' with '+display(step.tool),image('tool-'+step.tool),()=>applySpot(first,step.tool),'v-aid v-pulse');
+      const assist=btn('vet-help','Treat '+display(target(spot))+' with '+display(step.tool),image(toolPic(step.tool)),()=>applySpot(first,step.tool),'v-aid v-pulse');
       assist.append('➜',image('prop-'+artName(spot,first)));
       help.append(assist);say('Help '+animal+' with '+display(step.tool));
     }else{
@@ -464,7 +468,7 @@ export async function mountVet(host:HTMLElement,api:RealApi){
     for(const j of [0,1]){
       const rack=node('v-rack');
       for(const tool of tools.slice(clinic.page*4+2*j,clinic.page*4+2*j+2)){
-        const b=btn('tool-'+tool,display(tool),image('tool-'+tool),()=>pick(tool),'v-tool');
+        const b=btn('tool-'+tool,display(tool),image(toolPic(tool)),()=>pick(tool),'v-tool');
         b.style.backgroundColor=meta.items['tool:'+tool].tint??'#fff4e6';
         b.setAttribute('aria-pressed',String(clinic.picked===tool));
         if(v.spots.some(s=>next(s)?.tool===tool))b.classList.add('v-needed');
