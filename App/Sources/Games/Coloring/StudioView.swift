@@ -27,6 +27,19 @@ struct ColoringStudioView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
         }
+        .background {
+            // Surround only. Leave the sketchbook, color layer and exports alone.
+            if let flat = ColoringFlat.shared {
+                GeometryReader { geo in
+                    Image(uiImage: flat.plate)
+                        .resizable().scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                        .clipped()
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
         .overlay { if askClear { clearConfirm } }
         .overlay {
             if mixing {
@@ -557,7 +570,8 @@ struct ColoringTwinkles: View {
         TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
             Canvas { ctx, size in
                 let t = tl.date.timeIntervalSinceReferenceDate
-                ctx.addFilter(.shadow(color: .black.opacity(0.35), radius: 1.5))
+                let ink: Color = ColoringFlat.isAvailable ? Color(hex: 0x2E4057) : .black
+                ctx.addFilter(.shadow(color: ink.opacity(0.35), radius: 1.5))
                 for i in 0..<count {
                     var r = PaintRandom(seed: UInt64(i * 31 + 5))
                     let x = 0.15 + 0.7 * r.next(), y = 0.15 + 0.7 * r.next()
@@ -569,7 +583,9 @@ struct ColoringTwinkles: View {
                     let rad = CGFloat(3 + 6 * k) * min(size.width, size.height) / 64
                     ctx.fill(Path(ellipseIn: CGRect(x: c.x - rad * 0.6, y: c.y - rad * 0.6, width: rad * 1.2, height: rad * 1.2)),
                              with: .color(.white.opacity(0.4 * k)))
-                    ctx.fill(Path(PaintShapes.twinkle(center: c, radius: rad)), with: .color(.white.opacity(0.95)))
+                    if ColoringFlat.shared?.twinkle(in: ctx, center: c, radius: rad) != true {
+                        ctx.fill(Path(PaintShapes.twinkle(center: c, radius: rad)), with: .color(.white.opacity(0.95)))
+                    }
                 }
             }
         }

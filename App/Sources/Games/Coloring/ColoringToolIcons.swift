@@ -13,8 +13,10 @@ struct ColoringToolIcon: View {
             var g = ctx
             g.translateBy(x: size.width / 2, y: size.height / 2)
             g.scaleBy(x: side / 100, y: side / 100)
+            let key = Self.rigID(for: tool, stampShape: stampShape)
+            if ColoringFlat.shared?.tool(key, color: color, in: g) == true { return }
             if ColoringIllustrations.draw(
-                Self.rigID(for: tool, stampShape: stampShape),
+                key,
                 fitting: CGRect(x: -50, y: -50, width: 100, height: 100), in: g
             ) { return }
             switch tool {
@@ -462,6 +464,7 @@ struct StampShapeIcon: View {
             g.scaleBy(x: side / 100, y: side / 100)
             let fill = Color(.sRGB, red: color.r, green: color.g, blue: color.b)
             let stroke = ColoringToolIcon.outline(for: color)
+            if ColoringFlat.shared?.selector(shape, fill: fill, edge: stroke, in: g) == true { return }
 
             switch shape {
             case .heart:
