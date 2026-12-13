@@ -432,3 +432,52 @@ Unused references: the 16 client/feature pairs, static hair masses, locks
 and texture, alternate wallpaper, duplicate room plate, backdrop cutouts,
 FX and filler sprites. The separate floor/wainscot and full scissors are
 validated for coverage but not painted twice. No staged art was redrawn.
+## Bubble Spa flat art
+
+From the root with Python 3.10+ and Pillow 9.1+:
+
+```sh
+python -B tools/storybook/spa_flat.py build --spa tools/storybook/staging/spa --out-manifest App/Resources/Games/Storybook/storybook-spa.json --out-plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/spa_flat.py validate App/Resources/Games/Storybook/storybook-spa.json --plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/spa_flat.py sheet App/Resources/Games/Storybook/storybook-spa.json --plate-dir App/Resources/Games/Storybook --out-dir build/spa-sheets
+python -B tools/storybook/test_storybook_pipeline.py
+```
+
+The Spa bundle has 53 vector entries (323 parts) and one sky plate.
+The converter checks SpaSim geometry and enum order before converting the
+authored paths and traces. SpaFlat validates the whole set, parses paths
+once and checks the plate dimensions before any game, drawer, tray, wish
+or sticker painter can opt in. Keep the legacy paintings for fallback.
+The swimsuit flat lay and bomb-base are inventory extras, not worn or
+spawned. The sample's baked girl, nose, cheeks, dress and towel are not
+shipped as another doll. Six expression swaps contribute eyes and mouths,
+raised brows for surprise, and sneeze spray. Her saved DressUp head, skin,
+hair, beauty passes and bob stay live, including the reflection. A blink
+replaces the eyes, never stacks another pair. Masks intersect the actual
+face and only the covered cells, with eye and mouth cutouts. The wrap
+uses the garment portion of cozyWrap. The sheep towel and foam retain
+their selected tints.
+
+The sky plate is mirrored to clear the arched mirror and cropped at the
+floor seam. Separate faucet pieces register the turn and spout; the
+staged combined pose had the handle below the spout. The apron has an
+open-topped viewing window so its lip cannot cut through floating toys.
+Water clips to the live 148-column surface, with individual dye columns
+and submerged wash. The old sim still drives bubble lifetimes, steam,
+drain, stream, foam, motion and bomb shrink. Code FX use sky, paper,
+buttercup and rose in place of candy pastels. The saved colors are not
+remapped. Held tools map two measured source contacts to the lifted tip
+and actual finger. The soap pump follows the moving nozzle, the mask
+uses the brush without the jar, and the shower uses live spray rather
+than the two static drops hanging from its handle.
+
+Compare the nine registration studies under `build/spa-sheets` to
+`tools/storybook/staging/spa/sheets`. These are not screenshots: they
+use a fixed DressUp bob, simplified mask coverage, fog, foam and pool
+levels. The simulator's `SpaFlatTests` attach the actual components at
+game size (including all six moods, partial/full masks, held tools,
+mirrored faces, trays and sticker book art) to the test result. Review
+those captures before approving face and grip changes. The staged toy
+SVGs lost the PNG catch-dots, the duck eyes have different trace inks,
+and small shower holes and wand bubbles were simplified. No replacement
+art was drawn. Cream-on-cream contrast should be judged on sky wash.
