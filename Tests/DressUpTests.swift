@@ -291,6 +291,31 @@ final class DressUpTests: XCTestCase {
         }
     }
 
+    func testApprovedHandGeometry() {
+        // Small rounded beds, inset from every fingertip, thumb first.
+        XCTAssertEqual(CloseHand.nailSpecs.count, 5)
+        let contour = CloseHand.contourPath()
+        for i in CloseHand.nailSpecs.indices {
+            let bed = CloseHand.nailPath(i).boundingRect
+            XCTAssertLessThan(bed.width, 48, "\(i)")
+            XCTAssertLessThan(bed.height, 48, "\(i)")
+            // The whole bed sits on skin with margin to spare, so clipped
+            // polish is contained and never reaches the fingertip edge.
+            for u in [-1.0, -0.5, 0.0, 0.5, 1.0] {
+                for v in [0.0, 0.5, 1.0] {
+                    XCTAssertTrue(contour.contains(CloseHand.fromNail(i, u: u, v: v)), "\(i) \(u) \(v)")
+                }
+            }
+            XCTAssertTrue(CloseHand.onSkin(CloseHand.fromNail(i, u: 0, v: 1.3)), "\(i) past the tip is still skin")
+        }
+        // Generous touch targets resolve to the nearer bed, never the palm.
+        XCTAssertEqual(CloseHand.nail(at: CloseHand.fromNail(2, u: 1.6, v: 0.5), slack: 1.0), 2)
+        XCTAssertEqual(CloseHand.nail(at: CloseHand.fromNail(0, u: 0, v: 0.5), slack: 1.0), 0)
+        XCTAssertNil(CloseHand.nail(at: CGPoint(x: 310, y: 430), slack: 1.0))
+        XCTAssertTrue(CloseHand.onSkin(CGPoint(x: 310, y: 430)))
+        XCTAssertFalse(CloseHand.onSkin(CGPoint(x: 60, y: 120)))
+    }
+
     func testPolishPaintsSpreadsAndDries() {
         let world = BeautyWorld(look: Look.starter, mode: .nails)
         world.size = CGSize(width: 600, height: 790)

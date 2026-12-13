@@ -44,7 +44,10 @@ struct ChromeDrawing: View {
     private static let toes: [(CGFloat, CGFloat, CGFloat)] = [(4, 10, 2.2), (9, 6, 2.5), (15, 5.5, 2.5), (20, 9, 2.2)]
     private static let smile = ChromeDrawing(fill: "M6 13 C9 16 15 16 18 13 C17 21 7 21 6 13 Z",
         dots: [(12, 12, 10), (8, 9, 1.4), (16, 9, 1.4)])
-    private static let hand = ChromeDrawing(fill: "M4 14 C2 10 4 9 6 11 L8 13 L7 5 C7 3 9 3 10 5 L11 10 L11 3 C11 1 14 1 14 3 V10 L15 4 C16 2 18 3 18 5 L17 11 L19 7 C20 5 22 6 21 9 L20 16 C19 22 11 25 7 20 Z")
+    // The nail-studio hand in miniature: same silhouette, small nail beds
+    // punched out as paper windows inset on the fingertips.
+    private static let hand = ChromeDrawing(fill: "M9.4 23.0 L9.5 18.7 L9.2 16.6 L8.7 15.6 L6.7 13.2 L4.3 9.0 L4.1 8.2 L4.8 7.3 L5.8 7.3 L6.5 7.9 L7.8 9.8 L8.5 10.0 L8.6 9.4 L7.8 4.1 L8.0 3.1 L8.4 2.5 L9.0 2.3 L9.7 2.4 L10.2 2.8 L10.5 3.6 L10.9 7.3 L11.1 7.5 L11.3 2.2 L11.8 1.3 L12.7 1.0 L13.5 1.3 L14.0 2.1 L14.1 7.4 L14.4 7.1 L14.7 3.1 L15.6 2.2 L16.7 2.3 L17.2 3.1 L17.0 8.8 L18.1 5.0 L18.5 4.7 L19.1 4.7 L19.6 5.0 L19.8 5.5 L18.5 12.6 L16.7 16.9 L16.6 23.0 Z",
+        dots: [(5.5, 8.6, 0.7), (9.2, 3.6, 0.7), (12.7, 2.4, 0.7), (15.9, 3.4, 0.7), (18.8, 5.8, 0.7)])
     private static let photo = ChromeDrawing(
         fill: "M5 5 H22 V18 H5 Z M7 15 L11 10 L14 13 L17 9 L20 15 Z",
         dots: [(9, 8, 1.2)], stroke: "M2 9 V21 H18")
