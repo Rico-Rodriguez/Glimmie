@@ -101,9 +101,51 @@ final class PotionSim: ObservableObject {
     /// Published discrete state for declarative SwiftUI controls (never mutated per-frame).
     @Published private(set) var creatureWish: PotionKind = .love
     @Published private(set) var benchDelight: PotionKind?
-    var pinnedBenchRecipe: PotionKind?
+    @Published private(set) var pinnedBenchRecipe: PotionKind?
+    var benchRecipe: PotionKind { benchDelight ?? pinnedBenchRecipe ?? creatureWish }
 
-    func continueBenchRecipe() { benchDelight = nil }
+    func chooseBenchRecipe(_ kind: PotionKind?) {
+        pinnedBenchRecipe = kind
+        benchDelight = nil
+    }
+
+    enum BenchStep: Equatable {
+        case next, add(PIngredient), heat, moon, stir, bottle, serve(Int), waiting
+    }
+
+    var benchStep: BenchStep {
+        if benchDelight != nil {
+            return flyers.contains(where: { $0.pouringOnCreature }) ? .waiting : .next
+        }
+        let kind = benchRecipe
+        if let slot = stand.lastIndex(where: { $0.potion == kind }) {
+            return hiddenStandIndices.contains(slot) ? .waiting : .serve(slot)
+        }
+        if draining { return .waiting }
+        if let wanted = kind.recipe.ingredients.first(where: { (ingredients[$0] ?? 0) == 0 }) {
+            return .add(wanted)
+        }
+        if kind.recipe.requiresBoil && burner != .boil { return .heat }
+        if kind.recipe.requiresMoonlit && !moonlit { return .moon }
+        return canBottle ? .bottle : .stir
+    }
+
+    /// The display refreshes periodically. A previous tap or a moving bottle
+    /// may already have consumed the action pictured on the button.
+    func performBenchStep(_ shown: BenchStep) {
+        guard shown == benchStep else { return }
+        switch shown {
+        case .next: chooseBenchRecipe(nil)
+        case .add(let ingredient): addIngredient(ingredient)
+        case .heat: setBurner(.boil)
+        case .moon: toggleMoonlit()
+        case .stir: stir()
+        case .bottle: bottleCurrentBrew()
+        case .serve(let slot): serveBottle(at: slot)
+        case .waiting: break
+        }
+    }
+
     @Published var moonlit: Bool = false
     @Published var burner: BurnerLevel = .off
     @Published var creature: LabCreature = .unicorn

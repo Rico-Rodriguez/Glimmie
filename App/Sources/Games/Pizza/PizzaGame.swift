@@ -288,30 +288,19 @@ final class PizzaHand {
     var dockStart = Date()
 }
 
-/// 3-stage pictorial breadcrumb in the top center (Dough -> Prep -> Oven/Feast).
-private enum StagePill: Int, CaseIterable {
-    case dough, prep, bakeFeast
-
-    var targetStep: PizzaStep {
+private extension PizzaStep {
+    var stationLabel: String {
         switch self {
-        case .dough: return .dough
-        case .prep: return .prep
-        case .bakeFeast: return .bake
-        }
-    }
-
-    func matches(_ step: PizzaStep) -> Bool {
-        switch self {
-        case .dough: return step == .dough
-        case .prep: return step == .prep
-        case .bakeFeast: return step == .bake || step == .slice
+        case .dough: return "Roll dough"
+        case .prep: return "Sauce, cheese and toppings"
+        case .bake: return "Bake pizza"
+        case .slice: return "Cut and serve"
         }
     }
 }
 
-private struct StagePillIcon: View, Equatable {
-    let pill: StagePill
-    let isSlice: Bool
+private struct PizzaStationIcon: View, Equatable {
+    let stage: PizzaStep
 
     var body: some View {
         Canvas { ctx, size in
@@ -319,7 +308,7 @@ private struct StagePillIcon: View, Equatable {
             let scale = min(size.width, size.height) / 56
             g.translateBy(x: size.width / 2, y: size.height / 2)
             g.scaleBy(x: scale, y: scale)
-            switch pill {
+            switch stage {
             case .dough:
                 g.rotate(by: .degrees(-26))
                 g.scaleBy(x: 0.22, y: 0.22)
@@ -336,43 +325,43 @@ private struct StagePillIcon: View, Equatable {
                 for (px, py) in [(CGFloat(-5), CGFloat(-4)), (CGFloat(5), CGFloat(3)), (CGFloat(-2), CGFloat(6))] {
                     g.fill(Path(ellipseIn: CGRect(x: px - 4, y: py - 4, width: 8, height: 8)), with: .color(Color(hex: 0xD23626)))
                 }
-            case .bakeFeast:
-                if isSlice {
-                    g.rotate(by: .degrees(30))
-                    g.scaleBy(x: 0.28, y: 0.28)
-                    g.translateBy(x: 0, y: -56)
-                    PizzaPainter.cutter(g, spin: 0.2)
-                } else {
-                    if PizzaFlat.shared.draw("flame", g, in: CGRect(x: -29, y: -23, width: 58, height: 58)) { return }
-                    var fl = Path()
-                    fl.move(to: CGPoint(x: 0, y: -22))
-                    fl.addCurve(to: CGPoint(x: 0, y: 20), control1: CGPoint(x: 23, y: -2), control2: CGPoint(x: 20, y: 20))
-                    fl.addCurve(to: CGPoint(x: 0, y: -22), control1: CGPoint(x: -20, y: 20), control2: CGPoint(x: -16, y: -6))
-                    g.fill(fl, with: .linearGradient(Gradient(colors: [Color(hex: 0xFFD24A), Color(hex: 0xFF6A2A)]),
-                                                     startPoint: CGPoint(x: 0, y: -22), endPoint: CGPoint(x: 0, y: 20)))
-                    g.fill(Path(ellipseIn: CGRect(x: -6, y: 2, width: 12, height: 16)), with: .color(Color(hex: 0xFFF2A8)))
-                }
+            case .slice:
+                g.rotate(by: .degrees(30))
+                g.scaleBy(x: 0.28, y: 0.28)
+                g.translateBy(x: 0, y: -56)
+                PizzaPainter.cutter(g, spin: 0.2)
+            case .bake:
+                if PizzaFlat.shared.draw("flame", g, in: CGRect(x: -29, y: -23, width: 58, height: 58)) { return }
+                var fl = Path()
+                fl.move(to: CGPoint(x: 0, y: -22))
+                fl.addCurve(to: CGPoint(x: 0, y: 20), control1: CGPoint(x: 23, y: -2), control2: CGPoint(x: 20, y: 20))
+                fl.addCurve(to: CGPoint(x: 0, y: -22), control1: CGPoint(x: -20, y: 20), control2: CGPoint(x: -16, y: -6))
+                g.fill(fl, with: .linearGradient(Gradient(colors: [Color(hex: 0xFFD24A), Color(hex: 0xFF6A2A)]),
+                                                 startPoint: CGPoint(x: 0, y: -22), endPoint: CGPoint(x: 0, y: 20)))
+                g.fill(Path(ellipseIn: CGRect(x: -6, y: 2, width: 12, height: 16)), with: .color(Color(hex: 0xFFF2A8)))
             }
         }
-        .frame(width: 44, height: 44)
         .allowsHitTesting(false)
     }
 }
 
-private struct PizzaOvenNudgeRing: View {
+private struct PizzaStationCue: View {
     let sim: PizzaSim
+    let step: PizzaStep
+    let side: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.15)) { tl in
-            if sim.time - sim.ovenNudgeAt < 2.2 {
-                let pulse = CGFloat(1.08 + 0.08 * sin(tl.date.timeIntervalSinceReferenceDate * 10))
-                Circle()
-                    .stroke(Color(hex: PizzaPainter.flat ? 0xD6833A : 0xFFA52C), lineWidth: 5)
-                    .frame(width: 62, height: 62)
-                    .scaleEffect(pulse)
-                    .allowsHitTesting(false)
+            let canCut = sim.stage == .bake && sim.canPullFromOven
+            if (step == .bake && !canCut && sim.time - sim.ovenNudgeAt < 2.2) ||
+                (step == .slice && canCut) {
+                let pulse = reduceMotion ? 1.0 : 0.8 + 0.2 * sin(tl.date.timeIntervalSinceReferenceDate * 5)
+                RoundedRectangle(cornerRadius: side * 0.25, style: .continuous)
+                    .strokeBorder(Theme.apricotShade.opacity(pulse), lineWidth: 4)
             }
         }
+        .allowsHitTesting(false)
     }
 }
 
@@ -745,6 +734,8 @@ struct PizzaView: View {
                     .scaleEffect(map.s)
                     .position(x: geo.size.width / 2, y: geo.size.height / 2)
 
+                stationRail
+
                 if showStickers {
                     StickerBookView(game: PizzaSim.gameID) {
                         withAnimation(.spring(response: 0.35)) { showStickers = false }
@@ -842,9 +833,6 @@ struct PizzaView: View {
                     PizzaSound.shared.stopLoops()
                     withAnimation(.spring(response: 0.35)) { showStickers = true }
                 },
-                center: {
-                    stageBreadcrumb(uiStage)
-                },
                 trailing: {
                     PizzaDynamicHeartsBadge(sim: sim)
                 }
@@ -858,23 +846,23 @@ struct PizzaView: View {
             if uiStage == .slice {
                 sliceBell.position(PGeo.actionButton)
             } else {
-            PizzaDynamicActionButton(sim: sim, stage: uiStage) {
-                Sound.shared.tap()
-                switch uiStage {
-                case .dough:
-                    Sound.shared.play(.pop, volume: 0.6)
-                    sim.go(.prep)
-                case .prep:
-                    Sound.shared.play(.pop, volume: 0.6)
-                    sim.go(.bake)
-                case .bake:
-                    sim.pullFromOven()
-                case .slice:
-                    sim.newPizza()
+                PizzaDynamicActionButton(sim: sim, stage: uiStage) {
+                    Sound.shared.tap()
+                    switch uiStage {
+                    case .dough:
+                        Sound.shared.play(.pop, volume: 0.6)
+                        sim.go(.prep)
+                    case .prep:
+                        Sound.shared.play(.pop, volume: 0.6)
+                        sim.go(.bake)
+                    case .bake:
+                        sim.pullFromOven()
+                    case .slice:
+                        break // Only the delivery bell advances the customer.
+                    }
+                    syncUIState()
                 }
-                syncUIState()
-            }
-            .position(PGeo.actionButton)
+                .position(PGeo.actionButton)
             }
 
             PizzaDynamicCueOverlay(sim: sim, hand: hand)
@@ -889,10 +877,14 @@ struct PizzaView: View {
             let ready = !sim.cuts.isEmpty && sim.lifted == nil && sim.canServe
             RoundButton(symbol: delivered ? "arrow.right" : "bell.fill",
                         tint: (delivered || ready) ? Theme.eucalyptusShade : Theme.timberShade,
-                        size: 90) {
+                        size: 98) {
                 Sound.shared.tap()
-                if delivered { sim.newPizza() }
-                else { sim.serveFromBell() }
+                if delivered {
+                    guard sim.stage == .slice, sim.stars != nil, sim.lifted == nil else { return }
+                    sim.newPizza()
+                } else if sim.stars == nil {
+                    sim.serveFromBell()
+                }
                 syncUIState()
             }
             .disabled(!delivered && !ready)
@@ -902,38 +894,23 @@ struct PizzaView: View {
         }
     }
 
-    /// Compact 3-stage pictorial pill bar (Dough • Prep • Oven/Feast).
-    private func stageBreadcrumb(_ current: PizzaStep) -> some View {
-        GameTrayCard(cornerRadius: 28, paddingH: 8, paddingV: 5) {
-            HStack(spacing: 8) {
-                ForEach(StagePill.allCases, id: \.self) { pill in
-                    let active = pill.matches(current)
-                    Button {
-                        Sound.shared.tap()
-                        Sound.shared.play(.pop, volume: 0.55)
-                        if pill == .bakeFeast && current == .bake && sim.canPullFromOven {
-                            sim.go(.slice)
-                        } else if !active {
-                            sim.go(pill.targetStep)
-                        }
-                        syncUIState()
-                    } label: {
-                        StagePillIcon(pill: pill, isSlice: current == .slice)
-                            .equatable()
-                            .frame(width: 52, height: 52)
-                            .background(Circle().fill(.white))
-                            .overlay(Circle().stroke(active ? Theme.pink : Theme.blush.opacity(0.65), lineWidth: active ? 4.5 : 2.5))
-                            .overlay {
-                                if pill == .bakeFeast {
-                                    PizzaOvenNudgeRing(sim: sim)
-                                }
-                            }
-                            .scaleEffect(active ? 1.07 : 0.94)
-                            .shadow(color: Theme.ink.opacity(0.14), radius: PizzaPainter.flat ? 0 : 4, y: 3)
-                            .animation(.spring(response: 0.32, dampingFraction: 0.65), value: current)
-                    }
-                    .buttonStyle(Squish())
+    private var stationRail: some View {
+        StationRail { side in
+            ForEach(PizzaStep.allCases, id: \.self) { step in
+                StationTile(side: side, selected: step == uiStage, label: step.stationLabel,
+                            complete: step.rawValue < uiStage.rawValue && sim.ready(step), action: {
+                    Sound.shared.tap()
+                    sim.chooseStation(step)
+                    syncUIState()
+                }) {
+                    PizzaStationIcon(stage: step).equatable()
                 }
+                .overlay {
+                    if step == .bake || step == .slice {
+                        PizzaStationCue(sim: sim, step: step, side: side)
+                    }
+                }
+                .accessibilityIdentifier("pizza.station.\(step)")
             }
         }
     }
@@ -1019,7 +996,7 @@ struct PizzaView: View {
                                     .fill(selected ? Theme.pink : Color.white)
                                 prepTabIcon(tab)
                             }
-                            .frame(width: 58, height: 72)
+                            .frame(width: 70, height: 78)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                                     .stroke(selected ? Color.white : Theme.blush, lineWidth: selected ? 3.5 : 2.5)
@@ -1039,6 +1016,8 @@ struct PizzaView: View {
                             .animation(.spring(response: 0.28, dampingFraction: 0.65), value: uiPrepTab)
                         }
                         .buttonStyle(Squish())
+                        .accessibilityLabel(tab == .sauces ? "Sauces" : (tab == .cheeses ? "Cheeses" : "Toppings"))
+                        .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
 
@@ -1281,6 +1260,7 @@ struct PizzaView: View {
                     }
                 }
                 .buttonStyle(Squish())
+                .accessibilityLabel("Cut pizza")
 
                 // Pull-a-Slice Serve Mode button (highlights once pizza has at least 1 cut!)
                 if uiHasCuts {
@@ -1312,6 +1292,7 @@ struct PizzaView: View {
                         }
                     }
                     .buttonStyle(Squish())
+                    .accessibilityLabel("Share slices")
                 }
             }
         }

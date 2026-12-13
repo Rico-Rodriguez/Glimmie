@@ -16,25 +16,18 @@ struct ColoringStudioView: View {
     var body: some View {
         VStack(spacing: 10) {
             topBar
-            canvas
-                .padding(.horizontal, 18)
-                .overlay(alignment: .bottomTrailing) {
-                    if finishing && studio.hasEdits {
-                        ChromeIcon(name: "checkmark.seal.fill", size: 49)
-                            .foregroundStyle(Theme.eucalyptusShade)
-                            .frame(width: 78, height: 78)
-                            .background(Circle().fill(Theme.cream))
-                            .overlay(Circle().strokeBorder(Theme.timber, lineWidth: 3))
-                            .padding(.trailing, 87)
-                            .padding(.bottom, 16)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                            .transition(.scale.combined(with: .opacity))
-                    }
-                }
-            workbench
-                .padding(.horizontal, 18)
-                .padding(.bottom, 12)
+            HStack(spacing: 14) {
+                toolRack
+                canvas
+            }
+            .padding(.horizontal, 18)
+            HStack(spacing: 8) {
+                optionsRow.layoutPriority(1)
+                contextualTray
+            }
+            .frame(height: 81)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 12)
         }
         .background {
             // Surround only. Leave the sketchbook, color layer and exports alone.
@@ -59,6 +52,9 @@ struct ColoringStudioView: View {
             }
         }
         .overlay { ColoringConfetti(trigger: celebrate).allowsHitTesting(false) }
+        // The saved picture and its on-screen seal must agree until Pages returns.
+        .disabled(finishing)
+        .allowsHitTesting(!finishing)
     }
 
     // MARK: Top bar
@@ -128,31 +124,23 @@ struct ColoringStudioView: View {
 
     // MARK: Tools
 
-    private var workbench: some View {
-        VStack(spacing: 8) {
-            GameTrayCard(cornerRadius: 25, paddingH: 10, paddingV: 5) {
-                ScrollView(.horizontal, showsIndicators: true) {
-                    HStack(spacing: 8) {
-                        ForEach(ColoringTool.allCases, id: \.self) { t in
-                            ColoringToolButton(tool: t, selected: studio.tool == t,
-                                               color: studio.color, stampShape: studio.stampShape) {
-                                studio.tool = t
-                            }
-                            .accessibilityLabel(t.rawValue.capitalized)
-                            .accessibilityIdentifier("coloring.tool." + t.rawValue)
-                        }
+    /// All ten tools remain visible. Only the longer paint and sticker
+    /// collections scroll, and switching tools never moves the paper.
+    private var toolRack: some View {
+        let columns = Array(repeating: GridItem(.fixed(100), spacing: 12), count: 2)
+        return GameTrayCard(cornerRadius: 28, paddingH: 10, paddingV: 10) {
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(ColoringTool.allCases, id: \.self) { t in
+                    ColoringToolButton(tool: t, selected: studio.tool == t,
+                                       color: studio.color, stampShape: studio.stampShape) {
+                        studio.tool = t
                     }
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 4)
+                    .accessibilityLabel(t.rawValue.capitalized)
+                    .accessibilityIdentifier("coloring.tool." + t.rawValue)
+                    .accessibilityAddTraits(studio.tool == t ? .isSelected : [])
                 }
             }
-            .frame(height: 80)
-
-            HStack(spacing: 8) {
-                optionsRow.layoutPriority(1)
-                contextualTray
-            }
-            .frame(height: 81)
+            .frame(width: 212)
         }
     }
 
@@ -183,6 +171,19 @@ struct ColoringStudioView: View {
             .clipShape(pageShape)
             .overlay(pageShape.stroke(.white, lineWidth: 3).allowsHitTesting(false))
             .overlay(SketchbookPageCorners().allowsHitTesting(false))
+            .overlay(alignment: .bottomTrailing) {
+                if finishing && studio.hasEdits {
+                    ChromeIcon(name: "checkmark.seal.fill", size: 49)
+                        .foregroundStyle(Theme.eucalyptusShade)
+                        .frame(width: 78, height: 78)
+                        .background(Circle().fill(Theme.cream))
+                        .overlay(Circle().strokeBorder(Theme.timber, lineWidth: 3))
+                        .padding(16)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .transition(.scale.combined(with: .opacity))
+                }
+            }
             .background(
                 matShape
                     .fill(Theme.cream)
@@ -458,14 +459,14 @@ private struct ColoringToolButton: View {
             action()
         } label: {
             GameDockTile(
-                size: 62,
+                size: 100,
                 selected: selected,
                 tint: selected ? Theme.skyWash : Theme.cream,
-                cornerRadius: 18
+                cornerRadius: 26
             ) {
                 ZStack {
                     ColoringToolIcon(tool: tool, color: color, stampShape: stampShape)
-                        .padding(5)
+                        .padding(9)
                     if tool == .glitter {
                         ColoringTwinkles(count: 4).allowsHitTesting(false)
                     } else if starlightRainbow {

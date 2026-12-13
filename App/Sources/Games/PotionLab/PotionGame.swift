@@ -236,7 +236,6 @@ struct PotionLabView: View {
     @State private var hand = StageHand()
     @State private var started = false
     @State private var showStickerBook = false
-    @State private var pinnedRecipe: PotionKind?
     @State private var showSpellbook = false
     @State private var draggedDockKind: PIngredient? = nil
     @State private var bottlePulse = false
@@ -270,28 +269,44 @@ struct PotionLabView: View {
                     .contentShape(Rectangle())
                     .gesture(stageGesture)
 
-                    creatureControls
+                    waterReset
                     bottleFillButton
-                    benchAction.position(x: 162, y: 264)
+                    GameTrayCard(cornerRadius: 25, paddingH: 9, paddingV: 7) {
+                        HStack(spacing: 12) {
+                            Button {
+                                Sound.shared.play(.flip, volume: 0.6)
+                                PotionSound.shared.stopLoops()
+                                showSpellbook = true
+                            } label: {
+                                GameDockTile(size: 94, tint: Theme.lilacWash) {
+                                    ChromeIcon(name: "book.fill", size: 52).foregroundStyle(Theme.lilacShade)
+                                }
+                            }
+                            .buttonStyle(Squish())
+                            .accessibilityLabel("Spellbook")
+                            benchAction
+                        }
+                    }
+                    .position(x: 185, y: 270)
                     Button {
                         showSpellbook = true
                         PotionSound.shared.stopLoops()
                     } label: {
                         HStack(spacing: 4) {
                             ChromeIcon(name: sim.benchDelight != nil ? "checkmark.seal.fill" :
-                                       (pinnedRecipe == nil ? "heart.fill" : "pin.fill"), size: 22)
+                                       (sim.pinnedBenchRecipe == nil ? "heart.fill" : "pin.fill"), size: 22)
                                 .foregroundStyle(sim.benchDelight != nil ? Theme.eucalyptusShade : Theme.pink)
-                            PotionRecipeCard(kind: sim.benchDelight ?? pinnedRecipe ?? sim.creatureWish, showBottle: true)
-                                .frame(width: 340)
+                            PotionRecipeCard(kind: sim.benchRecipe, showBottle: true)
+                                .frame(width: 380)
                         }
-                        .scaleEffect(0.8)
-                        .frame(width: 306, height: 78)
+                        .scaleEffect(0.86)
+                        .frame(width: 352, height: 81)
                         .background(alignment: .bottom) {
                             Capsule().fill(Theme.timberShade).frame(width: 288, height: 10).offset(y: 7)
                         }
                     }
                     .buttonStyle(Squish())
-                    .position(x: 190, y: 170)
+                    .position(x: 194, y: 156)
                     .accessibilityLabel("Choose a brewing recipe")
                     ingredientDock
 
@@ -309,15 +324,6 @@ struct PotionLabView: View {
                             withAnimation(.easeOut(duration: 0.2)) { showStickerBook = true }
                         },
                         trailing: {
-                            RoundButton(symbol: "book.fill", tint: Theme.lilac, size: GameChromeLayout.buttonSize) {
-                                Sound.shared.play(.sparkle, volume: 0.65)
-                                Sound.shared.tap()
-                                PotionSound.shared.stopLoops()
-                                withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
-                                    showSpellbook = true
-                                }
-                            }
-                            .accessibilityLabel("Spellbook")
                             RoundButton(
                                 symbol: sim.moonlit ? "moon.stars.fill" : "sun.max.fill",
                                 tint: sim.moonlit ? Theme.lilac : Theme.lemon,
@@ -336,11 +342,11 @@ struct PotionLabView: View {
                 .coinPurse(game: PotionSim.gameID)
             }
 
+            creatureRail
+
             if showSpellbook {
                 PotionSpellbookView(pin: { kind in
-                    pinnedRecipe = kind
-                    sim.pinnedBenchRecipe = kind
-                    sim.continueBenchRecipe()
+                    sim.chooseBenchRecipe(kind)
                     showSpellbook = false
                 }) {
                     Sound.shared.play(.flip, volume: 0.6)
@@ -402,54 +408,35 @@ struct PotionLabView: View {
         snd.setLoop(.stir, volume: Float(min(1, sim.stirSpeed / 580)) * 0.62)
     }
 
-    /// The optional bench cue performs exactly one real action.
-    private enum BenchStep {
-        case next, add(PIngredient), heat, moon, stir, bottle, serve(Int), waiting
-    }
-
-    private var benchStep: BenchStep {
-        if sim.benchDelight != nil { return .next }
-        let kind = pinnedRecipe ?? sim.creatureWish
-        if let slot = sim.stand.lastIndex(where: { $0.potion == kind }) {
-            return sim.hiddenStandIndices.contains(slot) ? .waiting : .serve(slot)
-        }
-        if let wanted = kind.recipe.ingredients.first(where: { (sim.ingredients[$0] ?? 0) == 0 }) {
-            return .add(wanted)
-        }
-        if kind.recipe.requiresBoil && sim.burner != .boil { return .heat }
-        if kind.recipe.requiresMoonlit && !sim.moonlit { return .moon }
-        if sim.draining { return .waiting }
-        return sim.canBottle ? .bottle : .stir
-    }
-
     private var benchAction: some View {
         TimelineView(.periodic(from: .now, by: 0.16)) { _ in
-            let step = benchStep
+            let step = sim.benchStep
             let (symbol, label) = benchMark(step)
-            Button { doBenchStep(step) } label: {
+            Button {
+                Sound.shared.tap()
+                sim.performBenchStep(step)
+            } label: {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 20).fill(Theme.cream)
+                    RoundedRectangle(cornerRadius: 20)
+                        .fill(sim.benchDelight != nil ? Theme.eucalyptusWash : Theme.lemonWash)
                     if case .add(let ingredient) = step {
                         IngredientIconView(kind: ingredient).frame(width: 64, height: 61)
                     } else {
-                        ChromeIcon(name: symbol, size: 35).foregroundStyle(Theme.lilacShade)
+                        ChromeIcon(name: symbol, size: 48).foregroundStyle(Theme.ink)
                     }
                 }
-                .frame(width: 96, height: 82)
+                .frame(width: 108, height: 94)
                 .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.timber, lineWidth: 3))
-                .background(alignment: .bottom) {
-                    Capsule().fill(Theme.timberShade).frame(width: 108, height: 10).offset(y: 5)
-                }
                 .contentShape(Rectangle())
             }
             .buttonStyle(Squish())
             .disabled(label.isEmpty)
             .accessibilityIdentifier("potionlab.benchAction")
-            .accessibilityLabel(label.isEmpty ? "Bottling potion" : label)
+            .accessibilityLabel(label.isEmpty ? "Potion in motion" : label)
         }
     }
 
-    private func benchMark(_ step: BenchStep) -> (String, String) {
+    private func benchMark(_ step: PotionSim.BenchStep) -> (String, String) {
         switch step {
         case .next: return ("arrow.right", "Next brew")
         case .add(let ingredient): return ("", "Add " + ingredient.accessibilityName)
@@ -462,101 +449,66 @@ struct PotionLabView: View {
         }
     }
 
-    private func doBenchStep(_ step: BenchStep) {
-        Sound.shared.tap()
-        switch step {
-        case .next:
-            pinnedRecipe = nil
-            sim.pinnedBenchRecipe = nil
-            sim.continueBenchRecipe()
-        case .add(let ingredient):
-            sim.addIngredient(ingredient, from: PotionGeometry.dockSlotCenter(ingredient.dockIndex))
-        case .heat: sim.setBurner(.boil)
-        case .moon: if !sim.moonlit { sim.toggleMoonlit() }
-        case .stir: sim.stir()
-        case .bottle: sim.bottleCurrentBrew()
-        case .serve(let slot): sim.serveBottle(at: slot)
-        case .waiting: break
+    private var creatureRail: some View {
+        StationRail { side in
+            ForEach(LabCreature.allCases) { kind in
+                let selected = sim.creature == kind
+                StationTile(side: side, selected: selected, label: kind.rawValue.capitalized, action: {
+                    Sound.shared.tap()
+                    sim.selectCreature(kind)
+                }) {
+                    ZStack {
+                        if let flat = PotionLabFlat.shared {
+                            Circle().fill(selected ? Theme.skyWash : Theme.lilacWash)
+                            Canvas { g, size in
+                                // Rounded-up radial extents about (0, -330), including ears
+                                // and feet. Reserve 4pt for the ring and a paper margin.
+                                let radius: CGFloat
+                                switch kind {
+                                case .unicorn: radius = 340
+                                case .dragon: radius = 380
+                                case .kitty: radius = 395
+                                case .frog: radius = 424
+                                }
+                                let scale = (min(size.width, size.height) / 2 - 4) / radius
+                                let feet = CGPoint(x: size.width/2, y: size.height/2 + 330*scale)
+                                flat.creature(g, kind: kind, at: feet, scale: scale, pose: .still)
+                            }
+                        } else {
+                            Circle().fill(kind.badgeTint.opacity(0.92))
+                            PetThumb(pet: kind.petLook, box: CGRect(x: 86, y: 58, width: 428, height: 420), preferredAtlas: .potionLab)
+                                .padding(4)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("potionlab.creature." + kind.rawValue)
+            }
         }
     }
 
-    // MARK: Creature Switcher & Water Reset
-
-    private var creatureControls: some View {
-        ZStack {
-            // 4-icon Creature Switcher strip right below the plush cushion.
-            HStack(spacing: 10) {
-                ForEach(LabCreature.allCases) { kind in
-                    let selected = sim.creature == kind
-                    Button {
-                        Sound.shared.tap()
-                        sim.selectCreature(kind)
-                    } label: {
-                        ZStack {
-                            if let flat = PotionLabFlat.shared {
-                                Circle().fill(selected ? Theme.skyWash : Theme.lilacWash)
-                                Canvas { g, size in
-                                    // Rounded-up radial extents about (0, -330), including ears
-                                    // and feet. Reserve 4pt for the ring and a paper margin.
-                                    let radius: CGFloat
-                                    switch kind {
-                                    case .unicorn: radius = 340
-                                    case .dragon: radius = 380
-                                    case .kitty: radius = 395
-                                    case .frog: radius = 424
-                                    }
-                                    let scale = (min(size.width, size.height) / 2 - 4) / radius
-                                    let feet = CGPoint(x: size.width/2, y: size.height/2 + 330*scale)
-                                    flat.creature(g, kind: kind, at: feet, scale: scale, pose: .still)
-                                }
-                            } else {
-                                Circle().fill(kind.badgeTint.opacity(0.92))
-                                PetThumb(pet: kind.petLook, box: CGRect(x: 86, y: 58, width: 428, height: 420), preferredAtlas: .potionLab)
-                                    .padding(4)
-                            }
-                        }
-                        .frame(width: 50, height: 50)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(selected ? Theme.skyShade : Theme.blush, lineWidth: selected ? 3 : 2.5))
-                        .paperLedge(selected ? Theme.skyShade : Theme.ledge, depth: 2)
-                        .scaleEffect(selected ? 1.05 : 1)
-                        .animation(.spring(response: 0.28, dampingFraction: 0.65), value: selected)
-                    }
-                    .buttonStyle(Squish())
-                    .accessibilityLabel(kind.rawValue.capitalized)
+    private var waterReset: some View {
+        Button {
+            Sound.shared.tap()
+            sim.resetCreatureEffects()
+        } label: {
+            ZStack {
+                if let flat = PotionLabFlat.shared {
+                    Circle().fill(Color(hex: sim.hasActiveEffect ? 0xDCF2EC : 0xFDF8EE))
+                    Canvas { g, _ in flat.draw("tools/waterBucket", g, CGRect(x: 7, y: 5, width: 40, height: 44)) }
+                } else {
+                    Circle().fill(sim.hasActiveEffect ? Color(hex: 0x76DCFF) : Color.white.opacity(0.92))
+                    ChromeIcon(name: "drop.fill", size: 25)
+                        .foregroundStyle(sim.hasActiveEffect ? .white : Color(hex: 0x56BFE8))
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(Theme.cream))
-            .overlay(Capsule().stroke(Theme.blush, lineWidth: 3))
-            .paperLedge()
-            .position(PotionGeometry.creatureSwitcherCenter)
-
-            // Sparkling Water Drop Reset button beside the cushion.
-            Button {
-                Sound.shared.tap()
-                sim.resetCreatureEffects()
-            } label: {
-                ZStack {
-                    if let flat = PotionLabFlat.shared {
-                        Circle().fill(Color(hex: sim.hasActiveEffect ? 0xDCF2EC : 0xFDF8EE))
-                        Canvas { g, _ in flat.draw("tools/waterBucket", g, CGRect(x: 7, y: 5, width: 40, height: 44)) }
-                    } else {
-                        Circle().fill(sim.hasActiveEffect ? Color(hex: 0x76DCFF) : Color.white.opacity(0.92))
-                        ChromeIcon(name: "drop.fill", size: 25)
-                            .foregroundStyle(sim.hasActiveEffect ? .white : Color(hex: 0x56BFE8))
-                    }
-                }
-                .frame(width: 54, height: 54)
-                .overlay(Circle().stroke(.white, lineWidth: 4))
-                .shadow(color: Theme.ink.opacity(0.2), radius: 5, y: 3)
-                .scaleEffect(sim.hasActiveEffect && bottlePulse ? 1.08 : 1.0)
-            }
-            .buttonStyle(Squish())
-            .accessibilityLabel("Splash Clean")
-            .position(PotionGeometry.waterResetCenter)
+            .frame(width: 54, height: 54)
+            .overlay(Circle().stroke(.white, lineWidth: 4))
+            .shadow(color: Theme.ink.opacity(0.2), radius: 5, y: 3)
+            .scaleEffect(sim.hasActiveEffect && bottlePulse ? 1.08 : 1.0)
         }
+        .buttonStyle(Squish())
+        .accessibilityLabel("Splash Clean")
+        .position(PotionGeometry.waterResetCenter)
     }
 
     // MARK: Bottle-Fill Sparkle Button
@@ -626,6 +578,7 @@ struct PotionLabView: View {
                     GameDockTile(
                         size: 82,
                         selected: count > 0 || isDragging,
+                        pulsing: sim.benchStep == .add(kind),
                         tint: PotionLabFlat.isAvailable ? Color(hex: 0xE3E8F8) : kind.tileTint,
                         cornerRadius: 24
                     ) {
@@ -822,6 +775,7 @@ struct PotionSpellbookView: View {
                             ForEach(PotionKind.allCases) { kind in
                                 Button { pin(kind) } label: { PotionRecipeCard(kind: kind) }
                                     .buttonStyle(Squish())
+                                    .accessibilityLabel(kind.rawValue.capitalized + " recipe")
                             }
                         }
                     }
