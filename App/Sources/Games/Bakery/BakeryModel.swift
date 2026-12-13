@@ -193,10 +193,32 @@ struct SeededRandom {
 
 // MARK: - Saved things: served treats and hearts
 
+struct BakeryKitchenProgress: Codable, Equatable {
+    struct Mixing: Codable, Equatable {
+        var added: [String] = []
+        var pours: [String: Double] = [:]
+        var flavorChosen = false
+        var mixed = 0.0
+        var done = false
+    }
+
+    struct Oven: Codable, Equatable {
+        enum Phase: String, Codable { case choose, pour, ready, baking, done }
+        var phase: Phase = .choose
+        var pouredSeconds = 0.0
+        var bakedSeconds = 0.0
+    }
+
+    var mixing = Mixing()
+    var oven = Oven()
+}
+
 struct BakeryDraft: Codable {
     var treat: Treat
     var order: BakeryOrder
     var step: Int
+    var progress: BakeryKitchenProgress? = nil
+    var readyToServe: Bool? = nil
 }
 
 struct BakerySave: Codable {

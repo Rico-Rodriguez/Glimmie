@@ -71,7 +71,9 @@ struct BakeStepView: View {
     @Binding var treat: Treat
     @Binding var done: Bool
 
-    private enum Phase { case choose, pour, ready, baking, done }
+    @Binding var resume: BakeryKitchenProgress.Oven
+    private typealias Phase = BakeryKitchenProgress.Oven.Phase
+    private let checkpointClock = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
     @State private var phase: Phase = .choose
     @State private var flow = PourFlow()
     @State private var pourToken = 0
@@ -102,7 +104,43 @@ struct BakeStepView: View {
         TimelineView(.animation(minimumInterval: nil, paused: !animating)) { tl in
             scene(frozenAt ?? tl.date)
         }
-        .onAppear(perform: demo)
+        .onAppear { restoreOven(); demo() }
+        .onChange(of: phase) { _ in checkpointOven() }
+        .onReceive(checkpointClock) { _ in
+            if phase == .pour || phase == .baking { checkpointOven() }
+        }
+    }
+
+    private func restoreOven() {
+        let saved = resume
+        let now = Date()
+        phase = saved.phase
+        flow.acc = min(PourFlow.fullTime, max(0, saved.pouredSeconds))
+        if phase != .choose { bowlInAt = now.addingTimeInterval(-2) }
+        if phase == .pour, flow.level(now) >= 0.999 { poured() }
+        if phase == .ready || phase == .baking || phase == .done {
+            bowlOutAt = now.addingTimeInterval(-2)
+            panPos = CGPoint(x: windowC.x, y: windowC.y + 10)
+            panScale = 0.85
+        }
+        if phase == .baking {
+            let elapsed = min(Self.bakeTime, max(0, saved.bakedSeconds))
+            bakeAt = now.addingTimeInterval(-elapsed)
+            scheduleBakeCompletion(delay: max(0.1, Self.bakeTime + 0.2 - elapsed))
+        } else if phase == .done {
+            panHidden = true
+            doneAt = now
+            done = true
+        }
+    }
+
+    private func checkpointOven() {
+        guard frozenAt == nil else { return }
+        let now = Date()
+        let poured = min(PourFlow.fullTime, floor(flow.seconds(now) * 8) / 8)
+        let baked = bakeAt.map { min(Self.bakeTime, floor(now.timeIntervalSince($0) * 4) / 4) } ?? 0
+        let updated = BakeryKitchenProgress.Oven(phase: phase, pouredSeconds: poured, bakedSeconds: baked)
+        if resume != updated { resume = updated }
     }
 
     @ViewBuilder private func scene(_ now: Date) -> some View {

@@ -3,6 +3,29 @@ import XCTest
 @testable import Glimmie
 
 final class BakeryTests: XCTestCase {
+    func testKitchenCheckpointRoundTripAndLegacyDraft() throws {
+        let order = BakeryOrder.random(customer: 0, seed: 20)
+        let treat = Treat.sample(.cake, seed: 8)
+        var progress = BakeryKitchenProgress()
+        progress.mixing = .init(added: ["flour", "milk"], pours: ["sugar": 0.5], flavorChosen: true, mixed: 0.25)
+        progress.oven = .init(phase: .baking, pouredSeconds: 2.4, bakedSeconds: 1.25)
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        let legacy = BakeryDraft(treat: treat, order: order, step: 1)
+        let upgraded = try decoder.decode(BakeryDraft.self, from: encoder.encode(legacy))
+        XCTAssertNil(upgraded.progress)
+        let draft = BakeryDraft(treat: treat, order: order, step: 3, progress: progress, readyToServe: true)
+        let resumed = try decoder.decode(BakeryDraft.self, from: encoder.encode(draft))
+        XCTAssertEqual(resumed.progress, progress)
+        XCTAssertEqual(resumed.treat, treat)
+        XCTAssertEqual(resumed.readyToServe, true)
+
+        let bowl = BowlSim()
+        bowl.prefill([.flour, .milk])
+        bowl.restoreMix(fraction: 0.25, complete: false)
+        XCTAssertEqual(bowl.progress, 0.25, accuracy: 0.0001)
+    }
+
     let art = BakeryArt.shared
 
     func testBowlOpeningClearsTheLiquidAndTheFishRestsOnItsDish() {

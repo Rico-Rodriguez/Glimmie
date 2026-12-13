@@ -44,12 +44,12 @@ struct KitchenView: View {
     @Binding var treat: Treat
     let order: BakeryOrder
     @Binding var step: Int
+    @Binding var progress: BakeryKitchenProgress
     let onDone: (Treat) -> Void
     let onShop: () -> Void
 
     @State private var canNext = false
     /// The flavor counts as chosen once she picks a bottle (the batter starts out as vanilla).
-    @State private var flavorPicked = false
 
     private let steps: [BakeStep] = [.mix, .bake, .frost, .decorate]
 
@@ -78,14 +78,14 @@ struct KitchenView: View {
     /// The parts of the order she has had a chance to choose so far.
     private var known: Set<BakeryOrder.Part> {
         var k: Set<BakeryOrder.Part> = [.kind, .color, .topping]
-        if flavorPicked || steps[step] != .mix { k.insert(.flavor) }
+        if progress.mixing.flavorChosen || steps[step] != .mix { k.insert(.flavor) }
         return k
     }
 
     @ViewBuilder private var stepView: some View {
         switch steps[step] {
-        case .mix: MixStepView(treat: $treat, done: $canNext, onFlavor: { flavorPicked = true })
-        case .bake: BakeStepView(treat: $treat, done: $canNext)
+        case .mix: MixStepView(treat: $treat, done: $canNext, resume: $progress.mixing)
+        case .bake: BakeStepView(treat: $treat, done: $canNext, resume: $progress.oven)
         case .frost: FrostStepView(treat: $treat, done: $canNext)
         case .decorate: DecorateStepView(treat: $treat, done: $canNext)
         }
@@ -305,7 +305,7 @@ struct WoodSpoon: View {
 struct MixStepView: View {
     @Binding var treat: Treat
     @Binding var done: Bool
-    var onFlavor: () -> Void = {}
+    @Binding var resume: BakeryKitchenProgress.Mixing
     @Environment(\.bakeryOrder) private var order
 
     static let ingredients = ["flour", "sugar", "eggs", "milk", "butter"]
@@ -411,9 +411,36 @@ struct MixStepView: View {
                 }
             }
         }
-        .onAppear(perform: demo)
+        .onAppear {
+            restoreMix()
+            demo()
+        }
         .onDisappear { stirAuto.cancel() }
-        .onReceive(timer) { now in tick(now) }
+        .onChange(of: added) { _ in checkpointMix() }
+        .onChange(of: picked) { _ in checkpointMix() }
+        .onChange(of: done) { _ in checkpointMix() }
+        .onReceive(timer) { now in
+            tick(now)
+            if stirring || holding != nil { checkpointMix() }
+        }
+    }
+
+    private func restoreMix() {
+        let saved = resume
+        added = Self.ingredients.filter { saved.added.contains($0) || (saved.pours[$0] ?? 0) >= 1 }
+        progress = saved.pours.filter { Self.ingredients.contains($0.key) }
+        picked = saved.flavorChosen
+        sim.prefill(added.compactMap { Ingredient(rawValue: $0) } + (picked ? [.flavor] : []), flavor: treat.flavor)
+        if picked { sim.setTarget(TreatPainter.flavor(treat.flavor).color) }
+        sim.restoreMix(fraction: saved.mixed, complete: saved.done)
+        done = saved.done
+    }
+
+    private func checkpointMix() {
+        let pours = progress.mapValues { floor(min(1, max(0, $0)) * 8) / 8 }
+        let mixed = floor(min(1, max(0, sim.progress)) * 12) / 12
+        let updated = BakeryKitchenProgress.Mixing(added: added, pours: pours, flavorChosen: picked, mixed: mixed, done: done)
+        if resume != updated { resume = updated }
     }
 
     // MARK: Ingredient plates (the recipe: each one gets a tick when it's in)
@@ -752,7 +779,6 @@ struct MixStepView: View {
             treat.flavor = i
             picked = true
         }
-        onFlavor()
         if done { burst += 1 }
     }
 
@@ -775,8 +801,7 @@ struct MixStepView: View {
             sim.setTarget(BakeryPalette.flavors[treat.flavor].color)
             added = MixStepView.ingredients
             picked = true
-            onFlavor()
-            stirring = true
+                stirring = true
             let t0 = Date()
             for k in 0..<60 {
                 let a = Double(k) * 0.16

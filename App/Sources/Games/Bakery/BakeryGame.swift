@@ -30,6 +30,7 @@ struct BakeryGameView: View {
     @State private var fromShowcase = false
     @State private var autoServeTrigger = 0
     @State private var startStep = 0
+    @State private var kitchenProgress = BakeryKitchenProgress()
     @State private var order = BakeryOrder.random(customer: Int.random(in: 0..<BakeryPalette.customers.count))
 
     var body: some View {
@@ -55,6 +56,7 @@ struct BakeryGameView: View {
                 Sound.shared.tap()
                 if parked { parked = false; return }
                 startStep = 0
+                kitchenProgress = BakeryKitchenProgress()
                 fromShowcase = false
                 withAnimation(.easeInOut(duration: 0.35)) { making = Treat(kind: kind) }
             }
@@ -63,15 +65,14 @@ struct BakeryGameView: View {
 
             if let t = making {
                 KitchenView(treat: Binding(get: { making ?? t }, set: { making = $0 }), order: order, step: $startStep,
+                            progress: $kitchenProgress,
                             onDone: { finished in
                                 withAnimation(.easeInOut(duration: 0.35)) {
                                     fromShowcase = false
                                     ready = finished
                                     making = nil
                                     parked = false
-                                    store.draft = nil
-                                    store.save()
-                                    autoServeTrigger += 1
+                                    saveCounter()
                                 }
                             },
                             onShop: { parked = true; saveCounter() })
@@ -84,13 +85,18 @@ struct BakeryGameView: View {
         }
         .onAppear {
             if let draft = store.draft {
-                making = draft.treat
                 order = draft.order
                 startStep = max(0, min(3, draft.step))
-                parked = true
+                kitchenProgress = draft.progress ?? BakeryKitchenProgress()
+                if draft.readyToServe == true { ready = draft.treat }
+                else { making = draft.treat; parked = true }
             }
             applyLaunchArguments()
         }
+        .onChange(of: kitchenProgress) { _ in saveCounter() }
+        .onChange(of: making) { _ in saveCounter() }
+        .onChange(of: startStep) { _ in saveCounter() }
+        .onChange(of: ready) { _ in saveCounter() }
         .onChange(of: scenePhase) { phase in
             if phase != .active { saveCounter() }
         }
@@ -98,7 +104,13 @@ struct BakeryGameView: View {
     }
 
     private func saveCounter() {
-        store.draft = making.map { BakeryDraft(treat: $0, order: order, step: startStep) }
+        if let making {
+            store.draft = BakeryDraft(treat: making, order: order, step: startStep, progress: kitchenProgress)
+        } else if let ready, !fromShowcase {
+            store.draft = BakeryDraft(treat: ready, order: order, step: 3, progress: kitchenProgress, readyToServe: true)
+        } else {
+            store.draft = nil
+        }
         store.save()
     }
 
