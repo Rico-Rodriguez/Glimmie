@@ -1,66 +1,33 @@
 import SwiftUI
 
-/// Register the traced wardrobe against the body, not the edges of the
-/// sprite sheet cells. Coordinates are in the doll's 1024-square art space.
+/// wardrobe_fit.py builds garments directly on this body's seam lines.
+/// A missing slot reveals just its matching underlayer, never a whole tunic.
 enum DressUpFit {
-    /// The shipped "under" trace is one solid shape, from collar to toes.
-    /// Retain only the portion needed for an unoccupied clothing slot.
-    /// Forearms and feet are separate traces; join them behind the clothes
-    /// instead of exposing the starter tunic whenever a sleeve is shorter.
     static func body(_ part: FlatPart, path: Path, picks: [String: String]) -> [(FlatPart, Path)] {
-        let upper = picks["dress"] != nil || picks["top"] != nil || picks["outer"] != nil
-        let lower = picks["dress"] != nil || picks["bottom"] != nil
-        func piece(_ role: String, skin: Bool, z: Int) -> FlatPart {
-            FlatPart(d: part.d, fill: part.fill, stroke: nil, strokeWidth: nil,
-                     opacity: nil, clip: nil, bbox: part.bbox,
-                     tintRole: skin ? "skin" : nil, role: role, z: z)
-        }
         switch part.role {
-        case "arm" where picks["dress"] == "d_bunnypj":
-            // The onesie already contains both full sleeves; only expose hands.
-            let hand = part.bboxRect.midX < 512 ? 358.0 : 666.0
-            return [(part, path.applying(CGAffineTransform(a: 0.60, b: 0, c: 0, d: 0.60,
-                                                           tx: hand * 0.40, ty: 692 * 0.40)))]
-        case "leg":
-            // Preserve each planted foot while extending the leg up to the shortest hem.
-            return [(part, path.applying(CGAffineTransform(a: 0.85, b: 0, c: 0, d: 1.6,
-                tx: part.bboxRect.midX * 0.15, ty: -872 * 0.6)))]
-        case "underSleeve", "underCollar":
-            return upper ? [] : [(part, path)]
-        case "under":
-            // A small, round neck behind every collar connects the raised chin
-            // to both the starter tunic and the dressed shoulder silhouette.
-            let neck = Path(roundedRect: CGRect(x: 480, y: 490, width: 64, height: 68),
-                            cornerRadius: 28)
-            var result: [(FlatPart, Path)] = [(piece("neckBridge", skin: true, z: 19), neck)]
-            if upper && picks["dress"] != "d_bunnypj" {
-                var arms = Path()
-                arms.move(to: CGPoint(x: 374, y: 651))
-                arms.addLine(to: CGPoint(x: 443, y: 570))
-                arms.addLine(to: CGPoint(x: 581, y: 570))
-                arms.addLine(to: CGPoint(x: 650, y: 651))
-                let support = arms.strokedPath(StrokeStyle(lineWidth: 60, lineCap: .round, lineJoin: .round))
-                result.append((piece("shoulders", skin: true, z: 19), support))
-                let chest = Path(roundedRect: CGRect(x: 448, y: 520, width: 128, height: 144),
-                                 cornerRadius: 32)
-                result.append((piece("neckline", skin: true, z: 19), chest))
-            }
-            if picks["top"] == "t_vest" ||
-                (picks["outer"] != nil && picks["top"] == nil && picks["dress"] == nil) {
-                let liner = Path(roundedRect: CGRect(x: 438, y: 550, width: 148, height: 112),
-                                 cornerRadius: 22)
-                result.append((piece("liner", skin: false, z: 21), liner))
-            }
-            if !upper || !lower {
-                let start = upper ? 633.0 : 532.0
-                let end = lower ? 654.0 : 776.0
-                let base = FlatPart(d: part.d, fill: part.fill, stroke: nil, strokeWidth: nil,
-                                    opacity: nil, clip: [345, start, 334, end - start],
-                                    bbox: part.bbox, tintRole: nil, role: "under", z: 21)
-                result.append((base, path))
-            }
-            return result
-        default: return [(part, path)]
+        case "under", "underSleeve":
+            if picks["dress"] != nil || (picks["top"] != nil && picks["top"] != "t_vest") { return [] }
+            if part.role == "underSleeve" && picks["outer"] != nil { return [] }
+        case "underShorts":
+            if picks["dress"] != nil || picks["bottom"] != nil { return [] }
+        case "grip":
+            if picks["hold"] == nil { return [] }
+        default: break
+        }
+        return [(part, path)]
+    }
+
+    /// The procedural collection was authored around (300, 410) and a
+    /// bent wrist at (379, 548). Pin each landmark to its flat counterpart.
+    static func procedural(_ category: String) -> CGAffineTransform {
+        switch category {
+        case "hold": return CGAffineTransform(translationX: 666 - 379, y: 686 - 548)
+        case "back": return CGAffineTransform(a: 1.28, b: 0, c: 0, d: 1, tx: 128, ty: 114)
+        case "top": return CGAffineTransform(a: 1.78, b: 0, c: 0, d: 1.38, tx: -22, ty: -72)
+        case "bottom": return CGAffineTransform(a: 1.18, b: 0, c: 0, d: 1, tx: 158, ty: 132)
+        case "dress": return CGAffineTransform(a: 1.2, b: 0, c: 0, d: 1.1, tx: 152, ty: 59)
+        case "neck": return CGAffineTransform(translationX: 212, y: 95)
+        default: return DressUpFlat.legacyTransform
         }
     }
 
@@ -68,8 +35,6 @@ enum DressUpFit {
     // Exclude them from drawing AND from the bounds used for fitting.
     static func visible(_ id: String, _ part: FlatPart) -> Bool {
         switch id {
-        case "d_tulip", "d_ballerina", "d_rainbow": return part.bboxRect.maxY > 550
-        case "t_snowflake", "t_rainbow": return part.bboxRect.minY < 700
         case "h_sunhat": return part.bboxRect.minY < 250
         default: return true
         }
@@ -77,7 +42,7 @@ enum DressUpFit {
 
     static func bounds(_ id: String, _ item: FlatItem) -> CGRect {
         switch id {
-        case "d_tulip", "d_ballerina", "d_rainbow", "t_snowflake", "t_rainbow", "h_sunhat":
+        case "h_sunhat":
             return item.parts.filter { visible(id, $0) }.reduce(CGRect.null) { $0.union($1.bboxRect) }
         default:
             let b = item.bbox
@@ -98,36 +63,24 @@ enum DressUpFit {
                                      tx: x - sx * b.midX, ty: y - sy * b.minY)
         }
         switch item.category {
-        case "dress":
+        case "hold":
+            // Grip points in the source cell (stem, handle or lower left edge).
+            // Preserve the prop's aspect ratio and use the same pin in the tray.
+            let pin: CGPoint
             switch id {
-            case "d_bunnypj": return fit(374, 367, 423)
-            case "d_pinafore": return fit(297, 530, 275)
-            case "d_gown", "d_mermaid", "d_princess": return fit(345, 532, 300)
-            default: return fit(max(300, b.width), 532, 270)
+            case "p_balloon": pin = CGPoint(x: 711, y: 636)
+            case "p_wand": pin = CGPoint(x: 656, y: 690)
+            case "p_lolly": pin = CGPoint(x: 654, y: 704)
+            case "p_flower": pin = CGPoint(x: 700, y: 694)
+            case "p_umbrella": pin = CGPoint(x: 711, y: 612)
+            case "p_purse": pin = CGPoint(x: 699, y: 519)
+            case "p_bubbles": pin = CGPoint(x: 757, y: 649)
+            case "p_icecream", "p_bouquet": pin = CGPoint(x: b.midX, y: b.maxY - 34)
+            case "p_candy": pin = CGPoint(x: b.minX + 21, y: b.midY + 18)
+            default: pin = CGPoint(x: b.minX + 38, y: b.maxY - 38)
             }
-        case "top":
-            switch id {
-            case "t_tank", "t_ruffle": return fit(194, 535, 137)
-            case "t_vest", "t_turtle": return fit(247, 532, 145)
-            case "t_crop": return fit(283, 540, 116)
-            default: return fit(310, 533, 140)
-            }
-        case "bottom":
-            switch id {
-            case "b_overalls": return fit(223, 548, 280)
-            case "b_shorts": return fit(236, 636, 126)
-            case "b_pants", "b_leggings": return fit(223, 636, 194)
-            case "b_long": return fit(277, 636, 196)
-            case "b_tutu": return fit(300, 636, 126)
-            default: return fit(286, 636, 154)
-            }
-        case "outer": return fit(356, 528, id == "o_raincoat" ? 197 : 154)
-        case "shoes":
-            let tall = ["sh_boots", "sh_rain", "sh_skates", "sh_hightops"].contains(id)
-            return fit(235, tall ? 761 : 788, tall ? 119 : 92)
-        case "socks":
-            let y: CGFloat = id == "s_tights" ? 654 : (id == "s_thigh" ? 733 : 764)
-            return fit(218, y, 864 - y)
+            let k: CGFloat = id == "p_balloon" ? 0.91 : 0.75
+            return CGAffineTransform(a: k, b: 0, c: 0, d: k, tx: 666 - pin.x*k, ty: 686 - pin.y*k)
         case "earrings":
             let left = part.bboxRect.midX < 512
             let face = art.manifest.items[look.picks["face"] ?? "face_round"]
@@ -141,8 +94,6 @@ enum DressUpFit {
             // spacing in head space. Only the opaque shades are cell art.
             if id == "g_sun" { return fit(294, 352, 112) }
             return CGAffineTransform(translationX: 0, y: -5)
-        case "neck":
-            return id == "n_scarf" ? fit(200, 540, 104) : fit(140, 538, 94)
         case "hat":
             switch id {
             case "h_bunny": return fit(305, 77, 178)
