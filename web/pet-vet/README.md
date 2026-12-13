@@ -1,39 +1,35 @@
-# Glimmie • Sunlit Storybook
+# Glimmie • browser-real
 
-A local PixiJS 8 PWA with 14 games and 40 playable activities. The original web/pet-vet directory is retained so the book can use the prototype's saved visit on the same browser origin. See [the game inventory](INVENTORY.md) for activities and checkpoint commits.
+Fourteen real room routes are registered (coloring excluded). This is a partial port, not a parity claim. See [status and visual checks](PARITY.md) and [Bakery details](BAKERY-PARITY.md). The old prototype files and pictures outside proof/real are not evidence for this version.
 
-## Run the book
+## Local production build
 
-From this branch's root, use Node 22.12+ and npm:
+From the repository root on astra/browser-real, with Node 22.12+ and the repository's native assets present:
 
 ```sh
 cd web/pet-vet
 npm ci
 npm run build
-npm run preview
+npx vite preview --host 127.0.0.1 --port 5180 --strictPort
 ```
 
-Visit **http://127.0.0.1:5173/**. Press Ctrl+C to stop the server. Use the same browser profile, hostname and port to resume. If an older prototype worker is still installed, open the site online and close all previous demo tabs before reopening. Do not clear site data to update.
+Open http://127.0.0.1:5180/ in a modern browser. Use this same origin to resume. The port avoids the earlier prototype's service worker. Preview, not the development server, is the offline build. Let the worker finish installing while connected before going offline. Use the browser's installation control where supported. A separate device requires secure hosting; this command intentionally listens only on loopback.
 
-The production build generates optimized backgrounds and the bunny from the checked-out Storybook source art. Keep the repository structure intact until the build finishes. The resulting dist/ is self-contained; serve it at the root of a secure origin. There are no third-party game services, remote fonts or accounts.
+For the local Windows worktree, start in `C:\Users\rico2\Glimmie\build\browser-real\web\pet-vet` and skip the cd above. Use the left and right drawer arrows to reach all rooms.
 
-## Install and play offline
+[Contact sheet](proof/real/contact.jpg) · [Per-room shots](proof/real/WEB-EVIDENCE.md) · [Historical vs. browser](proof/real/VISUAL-QA.md)
 
-On a Chromium desktop, use the browser install action if available. Wait for **☰ → Grown-ups → Ready offline** before disconnecting. Reopen the same URL after the first complete install. A failed new precache does not replace an active worker. The Vite development server is not the PWA test surface.
+## Tests
 
-For iPhone/iPad installation, host the built dist/ at an HTTPS origin that the device can reach. A desktop's loopback URL is not reachable from a phone. Open Safari and use Share → Add to Home Screen. Open the installed copy online at least once. Browser tabs and an installed app can have separate storage, so install before playing or make a backup first. No public hosting, signing or distribution is required by the local build.
+In this package after building, with port 5173 free:
 
-## Play and keep creations
+```sh
+npx playwright install chromium
+npm test
+```
 
-- Pick a game card. Arrows turn pages of up to four cards. A play mark indicates unfinished work. Home leaves a room; Back returns to its activity picker when present.
-- Tap the outlined choice, drag a choice to the scene, or tap the scene to apply the suggested action. Tab and Enter/Space do the same without gestures. Undo reverses the latest uncommitted step. Reduced motion replaces pulses with static outlines. The drawer contains the sound control.
-- A finished creation remains available under **☰ → My creations**. Replay starts a new run without modifying the old one. Completing a game earns five play coins per run, except Treasure Shop: the heart is free and a paid charm costs five once. These coins have no monetary value.
-- Dress Up and Salon use a single-use grown-up question before each PNG export. A download request is not confirmation of a write to the Photos library. Open Downloads and use the device's Save Image action as appropriate.
-- IndexedDB keeps a validated snapshot and a duplicate of the latest acknowledged revision. Balance, ownership, receipt and selections commit together. A failed write blocks acknowledgement. A damaged record is not treated as a fresh start. Ask a grown-up to recover a valid mirror or restore a file. A browser clearing its entire site storage cannot be recovered without an external backup.
-- Grown-ups can export JSON via the drawer. Restoring a file replaces the active snapshot rather than adding balances. Export the current book first. There is no cloud/native synchronization. An origin with the original Pet Vet visit but no world snapshot migrates the old visit once.
+The real-* Playwright specs launch production preview. For a separate component harness with a substitute save adapter, run `node tests/bakery-local.mjs`. It is not the ledger test. To regenerate tracked comparison images, set GLIMMIE_PROOF=1 and run `npx playwright test tests/real-parity.spec.js --workers=1` from a checkout with the historical comparator revision available.
 
-## Reproduce checks
+## Saves
 
-Stop the preview server, keep the just-built dist/, then run `npm test`. Playwright uses the standard Windows Chrome installation if present. Otherwise run `npx playwright install chromium` first. Tests start their own local preview. For new tracked evidence, set the environment variable GLIMMIE_PROOF to 1 before running the proof test. Ordinary runs write captures only under test-results/.
-
-The automated target is desktop Chromium with touch-sized viewports, not physical Safari or a child play study. Check real-device installation, storage pressure, thermal performance, app interruption, Switch Control, VoiceOver and physical alignment before release.
+This origin's IndexedDB, not iCloud or a native import, stores the rooms, purchases, discovery history and the coin ledger. Keep a grown-up backup before clearing browser data, changing ports or moving devices. The local mirror shares the browser's storage quota and cannot survive site-wide erasure. Opening the old prototype does not continue these visits.

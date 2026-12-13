@@ -1,0 +1,19 @@
+.sn .ic{width:min(66%,96dvh);aspect-ratio:1024/834;overflow:hidden;background:#bce0ef}
+.sn .ic-counter{position:absolute;top:77%;height:23%;width:100%;background:#ecae7c;border-top:1.3vmin solid #fff0c7;box-shadow:inset 0 -1.2vmin #bd7351}
+.sn .ic-stand{position:absolute;left:32%;width:38%;height:77%;bottom:13%;pointer-events:none}
+.sn .ic-dish{position:relative;width:100%;height:100%;pointer-events:none}
+.sn .ic-guest>svg{animation:ic-bob 2s ease-in-out infinite alternate;transform-origin:bottom}
+.sn .ic-ticket{position:absolute;display:flex;align-items:center;justify-content:center;top:5%;right:3%;width:49%;height:23%;background:#fff9eb;border:4px solid #fff;border-radius:4vmin;gap:3%}
+.sn .ic-ticket>div{display:flex;width:28%;height:82%;padding:.5vmin;border-radius:1vmin}
+.sn .ic-match{background:#d0eec2;outline:2px solid #4a7f67}
+.sn .ic-stars{position:absolute;top:30%;left:24%;font-size:6vmin;color:#a2462f;background:#fffaaa;border-radius:24px;padding:.25em}
+.sn .ic-drink{position:absolute;bottom:5%;width:35%;left:32.5%;border-radius:12%}
+.sn .ic-sample{width:30vmin;height:44vmin}
+.sn .ic-deliver{animation:ic-slide .6s ease-out both}
+.sn[data-room=ice-cream] .sn-tools{gap:1.2vmin}
+.sn[data-room=ice-cream] .sn-cards button{height:clamp(50px,12vmin,120px)}
+.sn[data-room=ice-cream] .sn-row button{width:var(--btn);height:var(--btn);padding:4px}
+.sn[data-room=ice-cream] .sn-row button.sn-touch{width:auto}
+@keyframes ic-bob{to{transform:rotate(-3deg) translateY(-2%)}}
+@keyframes ic-slide{to{transform:translate(50%,-9%) scale(.74)}}
+@media(max-aspect-ratio:1/1){.sn .ic{width:min(94%,54dvh);left:50%;transform:translate(-50%,-50%)}}

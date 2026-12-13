@@ -1,0 +1,6 @@
+# Garden | native reference 4945a700
+
+* GardenModel / GardenSim: 6 plots, 8 species, 6 neighboring-plant recipes, source durations and yields, shovel, seed, can, weather, growth stages. Timed active growth, user watering boost, four directional harvest cues and equivalent tap. Not native soil-column deformation, weeds, buried surprises, season simulation, or continuous vine/harvest physics.
+* GardenFinds: 8 variant and 7 visitor keys. Night watering and visitor rotation substitute for the native ecology. Moving and putting away decor, with shop hooks on the last four. Missing native picnic, firefly, crown, vase and treehouse subactivities.
+* GardenFarmstand: up to three saved ingredients, distinct bouquet or jar, five wrapping and five trim colors, undo, persistent delivered gift album. A single-species wish with family partial credit replaces the native multi-request generator. Shared award and immutable ID on delivery. No external photo export.
+* Storybook source plate, manifest symbols and game WAVs; layouts and animation are web adaptations, not iOS captures. Smoke path in tests/garden-path.js: carrot, remount, harvest, visitor, market, wrapping, remount, delivery, remount, view album. Isolated browser verified; integrated IndexedDB spec is separate. Current-device visuals and assistive technology unverified.
