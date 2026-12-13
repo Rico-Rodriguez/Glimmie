@@ -98,12 +98,16 @@ async function route(){
   const keys=Object.keys(titles).filter(k=>Object.hasOwn(rooms,k));
   const pages=Math.ceil(keys.length/4);
   const icons:Record<string,string>={'pet-vet':'pet-vet/patient-puppy-happy.webp',bakery:'bakery-real/cust_bear-base.webp'};
-  root.innerHTML='<section class="real-shelf"><h1>Glimmie</h1><div class="real-pair"></div>'+
+  root.innerHTML='<section class="real-shelf"><header><h1>Glimmie</h1><span class="purse" aria-label="Coins">'+book.coins+'</span></header><div class="real-pair"></div><div class="real-pages"></div>'+
     '<nav><button id="earlier" aria-label="Previous rooms">‹</button><button id="grown" aria-label="Grown-ups">Grown-ups</button>'+
     '<button id="later" data-testid="next-page" aria-label="Next rooms">›</button></nav></section>';
   const panel=get('.real-pair');
   const show=()=>{
     panel.replaceChildren();
+    const dots=get('.real-pages');
+    dots.replaceChildren();
+    for(let i=0;i<pages;i++){const dot=document.createElement('i');if(i===page)dot.className='active';dots.append(dot);}
+    dots.setAttribute('aria-label','Page '+(page+1)+' of '+pages);
     for(const id of keys.slice(page*4,page*4+4)){
       const btn=document.createElement('button'),pic=new Image();
       pic.alt='';pic.src='/room/'+(icons[id]??id+'/icon.webp');

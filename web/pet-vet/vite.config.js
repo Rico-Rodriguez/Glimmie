@@ -13,6 +13,7 @@ for(const [room,source] of [['bakery','Bakery'],['pet-vet','PetVet']]){
   for(const f of await readdir(audio))if(f.endsWith('.wav'))await copyFile(audio+f,dir+f);
 }
 for(const name of ['Fredoka-SemiBold.ttf','OFL-Fredoka.txt'])await copyFile(native+'Fonts/'+name,'public/room/'+name);
+await copyFile('art-tools/endpaper.svg','public/room/endpaper.svg');
 await buildVet();
 if(existsSync('art-tools/bakery-real.js')) {
   const file=new URL('./art-tools/bakery-real.js',import.meta.url);
