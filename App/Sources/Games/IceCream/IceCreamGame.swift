@@ -535,7 +535,6 @@ struct IceCreamView: View {
     @State private var carrying: ICTopping?
     @State private var started = false
     @State private var demoServe = false
-    @State private var leaveWork: DispatchWorkItem?
 
     static func dockLayout(for s: ICStation) -> (hasBase: Bool, baseSpots: [CGPoint], toppings: [ICTopping], spots: [CGPoint]) {
         let hasBase = (s == .scoop || s == .soft)
@@ -609,8 +608,6 @@ struct IceCreamView: View {
             }
         }
         .onDisappear {
-            leaveWork?.cancel()
-            leaveWork = nil
             IceSound.shared.stopLoops()
             store.save()
         }
@@ -921,10 +918,10 @@ struct IceCreamView: View {
             .padding(.top, 18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
-            if phase == .waiting || phase == .happy {
-                orderBubble
-                    .position(x: 874, y: 188)
-                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+            if phase == .arriving || phase == .waiting || phase == .happy {
+                orderShelf
+                    .position(x: 870, y: 179)
+                    .transition(.opacity)
             }
             ForEach(0..<floating, id: \.self) { i in
                 ICFloatingHeart(index: i).position(x: 879, y: 300)
@@ -971,25 +968,44 @@ struct IceCreamView: View {
         .allowsHitTesting(false)
     }
 
-    private var orderBubble: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .fill(IceCreamFlat.isAvailable ? Theme.cream : .white)
-                .shadow(color: Theme.ink.opacity(0.22), radius: IceCreamFlat.isAvailable ? 0 : 8, y: 5)
-            if phase == .happy, let s = stars {
-                StarRating(filled: s, size: 48)
-            } else {
-                HStack(spacing: 6) {
-                    ICPictureView(build: picture)
-                        .equatable()
-                        .frame(width: 112, height: 136)
-                    ICOrderParts(order: order, sim: sim)
-                        .frame(width: 100)
+    private var orderShelf: some View {
+        let delighted = phase == .happy
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return Button {
+            if delighted {
+                if !demoServe { leave() }
+            } else if station != stationFor(order.kind) {
+                switchStation(to: stationFor(order.kind))
+            }
+            Sound.shared.tap()
+        } label: {
+            ZStack {
+                shape.fill(delighted ? Theme.eucalyptusWash : Theme.cream)
+                if delighted, let s = stars {
+                    VStack(spacing: 7) {
+                        StarRating(filled: s, size: 42)
+                        ChromeIcon(name: "arrow.right", size: 41).foregroundStyle(Theme.eucalyptusShade)
+                    }
+                } else {
+                    HStack(spacing: 10) {
+                        ICPictureView(build: picture)
+                            .equatable()
+                            .frame(width: 108, height: 128)
+                        ICOrderParts(order: order, sim: sim)
+                            .frame(width: 64)
+                    }
                 }
             }
+            .frame(width: 212, height: 145)
+            .overlay(shape.strokeBorder(delighted ? Theme.eucalyptusShade : Theme.timber, lineWidth: 3))
+            .background(alignment: .bottom) {
+                Capsule().fill(Theme.timberShade).frame(width: 225, height: 10).offset(y: 6)
+            }
+            .contentShape(Rectangle())
         }
-        .frame(width: 244, height: 158)
-        .scaleEffect(bob ? 1.03 : 0.98)
+        .buttonStyle(Squish())
+        .accessibilityIdentifier("icecream.orderShelf")
+        .accessibilityLabel(delighted ? "Next ice cream customer" : "Pictured ice cream order")
     }
 
     private func dock(_ map: ICMap) -> some View {
@@ -1091,8 +1107,6 @@ struct IceCreamView: View {
     }
 
     private func arrive() {
-        leaveWork?.cancel()
-        leaveWork = nil
         custX = 420
         eyes = "open"
         mouth = "smile"
@@ -1162,18 +1176,12 @@ struct IceCreamView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { jarBounce = false }
             }
-            if !demoServe {
-                let work = DispatchWorkItem { leave() }
-                leaveWork = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3.2, execute: work)
-            }
+            // Keep the result in the scene; the shelf arrow calls the next customer.
         }
     }
 
     private func leave() {
         guard phase == .happy else { return }
-        leaveWork?.cancel()
-        leaveWork = nil
         withAnimation(.easeOut(duration: 0.25)) { phase = .leaving }
         floating = 0
         Sound.shared.play(.whoosh, volume: 0.5)
@@ -1356,9 +1364,11 @@ struct ICOrderParts: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.3)) { _ in
+            let firstMissing = ICOrder.Part.allCases.firstIndex { !order.matches($0, sim.build) }
             VStack(spacing: 4) {
-                ForEach(Array(ICOrder.Part.allCases.enumerated()), id: \.offset) { _, part in
+                ForEach(Array(ICOrder.Part.allCases.enumerated()), id: \.offset) { index, part in
                     let ok = order.matches(part, sim.build)
+                    let next = firstMissing == index
                     ZStack {
                         Circle().fill(IceCreamFlat.isAvailable ? (ok ? Theme.mintWash : Theme.skyWash)
                                       : (ok ? Color(hex: 0xD7F5DD) : Color(hex: 0xFFF1F6)))
@@ -1376,6 +1386,7 @@ struct ICOrderParts: View {
                         }
                     }
                     .frame(width: 46, height: 46)
+                    .overlay(Circle().strokeBorder(next ? Theme.lemonShade : Color.clear, lineWidth: 3))
                 }
             }
         }
