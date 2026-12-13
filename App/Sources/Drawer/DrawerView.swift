@@ -4,8 +4,8 @@ import SwiftUI
 struct DrawerView: View {
     let open: (String) -> Void
     @ObservedObject private var coins = Coins.shared
-    @ObservedObject private var book = StickerBook.shared
     @ObservedObject private var sound = Sound.shared
+    @State private var page = 0
     @State private var bookOpen = false
     @State private var shop = DrawerView.launchShop
 
@@ -32,37 +32,26 @@ struct DrawerView: View {
                 .padding(.horizontal, DrawerLayout.sidePadding)
                 .padding(.top, 12)
                 .padding(.bottom, 6)
+            .quietChrome()
 
                 GeometryReader { geo in
-                    let layout = DrawerLayout.best(count: GameRegistry.all.count, in: geo.size)
-                    let gameRows = DrawerLayout.split(GameRegistry.all, columns: layout.columns)
-                    let grid = VStack(spacing: layout.rowGap) {
-                        ForEach(Array(gameRows.enumerated()), id: \.offset) { _, row in
-                            HStack(spacing: layout.columnGap) {
-                                ForEach(row) { game in
-                                    GameTile(
-                                        game: game,
-                                        size: layout.tile,
-                                        hasNewSticker: book.hasUnseen(game: game.id),
-                                        hasNewTreasure: coins.hasUnseenTreasure(game: game.id),
-                                        isStickerComplete: !game.stickers.isEmpty && book.isPageComplete(game: game.id, stickers: game.stickers)
-                                    ) {
-                                        Sound.shared.play(.pop)
-                                        Sound.shared.tap()
-                                        open(game.id)
-                                    }
-                                }
+                    let games = GameRegistry.all
+                    let indices = ChoicePage.indices(games.count, page: page)
+                    let side = min(DrawerLayout.maxTile, (geo.size.width - 132) / 3, geo.size.height - 34)
+                    HStack(spacing: 16) {
+                        ForEach(indices, id: \.self) { i in
+                            let game = games[i]
+                            let lead = i == indices.first
+                            GameTile(game: game, size: side * (lead ? 1 : 0.82)) {
+                                Sound.shared.play(.pop)
+                                Sound.shared.tap()
+                                open(game.id)
                             }
+                            .nextCue(lead && !bookOpen && !shop, radius: side * 0.19)
                         }
+                        MoreChoices(page: $page, count: games.count, size: 54)
                     }
-                    .padding(.vertical, DrawerLayout.verticalPadding)
-                    .frame(width: geo.size.width)
-                    .frame(minHeight: geo.size.height)
-                    if layout.needsScroll {
-                        ScrollView(.vertical) { grid }
-                    } else {
-                        grid
-                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
             if bookOpen {
@@ -266,9 +255,6 @@ private struct GameTile: View {
     let game: GameEntry
     /// Width and height of the square picture, in points.
     let size: CGFloat
-    var hasNewSticker: Bool = false
-    var hasNewTreasure: Bool = false
-    var isStickerComplete: Bool = false
     let tap: () -> Void
 
     /// Game icons are drawn for a 300 pt tile, so the picture is built at that size and scaled.
@@ -296,46 +282,6 @@ private struct GameTile: View {
                 .overlay(RoundedRectangle(cornerRadius: 56 * size / Self.designSize, style: .continuous)
                     .stroke(Theme.blush, lineWidth: 3))
                 .paperLedge()
-                .overlay(alignment: .topTrailing) {
-                    if hasNewSticker {
-                        ZStack {
-                            Circle().fill(Theme.lilac)
-                            ChromeIcon(name: "star.fill", size: 18)
-                                .foregroundStyle(Theme.lemon)
-                        }
-                        .frame(width: 34, height: 34)
-                        .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
-                        .paperLedge(Theme.lilacShade, depth: 3)
-                        .scaleEffect(min(1, size / 125), anchor: .topTrailing)
-                        .offset(x: 4, y: -4)
-                    } else if isStickerComplete {
-                        ZStack {
-                            Circle().fill(Theme.lemonWash)
-                            ChromeIcon(name: "crown.fill", size: 18)
-                                .foregroundStyle(Theme.lemonShade)
-                        }
-                        .frame(width: 32, height: 32)
-                        .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
-                        .paperLedge(depth: 3)
-                        .scaleEffect(min(1, size / 125), anchor: .topTrailing)
-                        .offset(x: 4, y: -4)
-                    }
-                }
-                .overlay(alignment: .topLeading) {
-                    if hasNewTreasure {
-                        ZStack {
-                            Circle().fill(Theme.pink)
-                            ChromeIcon(name: "gift.fill", size: 18)
-                                .foregroundStyle(Theme.cream)
-                        }
-                        .frame(width: 34, height: 34)
-                        .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
-                        .paperLedge(Theme.pinkShade, depth: 3)
-                        .scaleEffect(min(1, size / 125), anchor: .topLeading)
-                        .offset(x: -4, y: -4)
-                    }
-                }
-
             }
         }
         .buttonStyle(Squish())

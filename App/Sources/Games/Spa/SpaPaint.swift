@@ -1241,6 +1241,7 @@ enum SpaPainter {
     }
 
     static func drawHints(_ g: GraphicsContext, sim: SpaSim) {
+        guard !sim.guidedWishes else { return }   // the guided shelf is the sole next-tap cue
         if (sim.vol < 8 || sim.needsWaterForBombHint) && !sim.tapOn && sim.tool == nil {
             let u = CGFloat(0.5 + 0.5 * sin(sim.time * 4))
             let r = 50 + 8 * u

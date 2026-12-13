@@ -57,7 +57,6 @@ struct UnpackingRoomCard: View {
     let glow: Bool
     let tap: () -> Void
 
-    @State private var bob = false
 
     var body: some View {
         Button(action: tap) {
@@ -104,16 +103,10 @@ struct UnpackingRoomCard: View {
                         .offset(x: 9, y: -9)
                 }
             }
-            .scaleEffect(glow && bob ? 1.035 : 1)
+            .scaleEffect(glow ? 1 : 0.88)
         }
         .buttonStyle(Squish())
-        .onAppear {
-            if glow {
-                withAnimation(.easeInOut(duration: 0.95).repeatForever(autoreverses: true)) {
-                    bob = true
-                }
-            }
-        }
+        .nextCue(glow, radius: 28)
     }
 }
 
@@ -134,7 +127,6 @@ struct UnpackingPlayView: View {
     @State private var showBook = false
     @State private var confirmReset = false
     @State private var resetArmedAt = Date.distantPast
-    @State private var resetPulse = false
 
     init(
         roomID: UnpackingRoomID,
@@ -150,7 +142,9 @@ struct UnpackingPlayView: View {
         self.nextRoom = nextRoom
         self.levels = levels
         self.exit = exit
-        _world = StateObject(wrappedValue: UnpackingWorld(roomID: roomID, store: unpackingStore))
+        let world = UnpackingWorld(roomID: roomID, store: unpackingStore)
+        world.stagingLimit = 4
+        _world = StateObject(wrappedValue: world)
     }
 
     var body: some View {
@@ -187,16 +181,6 @@ struct UnpackingPlayView: View {
                             }
                     )
 
-                    if let box = world.boxes.first(where: { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }), !showDone {
-                        RoomPictureShelf(label: box.isOpened ? "Take the next item from the box" : "Open the first box",
-                                         width: 106, height: 92, action: { _ = world.tapBox(box.id) }) {
-                            ChromeIcon(name: box.isOpened ? "shippingbox.and.arrow.backward.fill" : "shippingbox.fill", size: 48)
-                                .foregroundStyle(Theme.timberShade)
-                        }
-                        .position(x: 94, y: 152)
-                        .accessibilityIdentifier("tidy.unpackBox")
-                    }
-
                     GameTopBar(
                         gameID: TidyGame.id,
                         showStickerBook: true,
@@ -206,9 +190,6 @@ struct UnpackingPlayView: View {
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                                 showBook = true
                             }
-                        },
-                        center: {
-                            progressTray
                         },
                         trailing: {
                             HStack(spacing: 12) {
@@ -221,6 +202,7 @@ struct UnpackingPlayView: View {
                             }
                         }
                     )
+                .quietChrome()
 
                     StickerToast(game: TidyGame.id, target: GameChromeLayout.stickerTarget)
 
@@ -259,48 +241,12 @@ struct UnpackingPlayView: View {
                 }
             }
         }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) {
-                resetPulse = true
-            }
-        }
         .onDisappear {
             unpackingStore.saveSync()
         }
     }
 
     /// Zero-word pictorial progress pill: room icon + star dots filling up as she unpacks.
-    private var progressTray: some View {
-        GameTrayCard(cornerRadius: 26, paddingH: 14, paddingV: 8) {
-            HStack(spacing: 10) {
-                ChromeIcon(name: roomID.badgeSymbol, size: 20)
-                    .accessibilityLabel(roomID.rawValue)
-                    .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(Circle().fill(Color(hex: roomID.accentHex)))
-
-                HStack(spacing: 4) {
-                    ForEach(0..<world.totalItemCount, id: \.self) { i in
-                        let filled = i < world.placedCount
-                        Group {
-                            if filled {
-                                ChromeIcon(name: "star.fill", size: 13)
-                            } else {
-                                Circle().frame(width: 8, height: 8)
-                            }
-                        }
-                            .foregroundStyle(filled ? Theme.lemon : Theme.ink.opacity(0.18))
-                            .shadow(color: filled ? Theme.ink.opacity(0.24) : .clear, radius: 1, y: 1)
-                            .frame(width: 14, height: 14)
-                    }
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(.white.opacity(0.88)))
-            }
-        }
-    }
-
     private var protectedReUnpackButton: some View {
         let size = GameChromeLayout.buttonSize
         return Button {
@@ -314,7 +260,6 @@ struct UnpackingPlayView: View {
                 .paperLedge(confirmReset ? Theme.pinkShade : Theme.ledge, depth: 4)
         }
         .buttonStyle(Squish())
-        .scaleEffect(confirmReset && resetPulse ? 1.12 : 1)
         .accessibilityLabel(confirmReset ? "Confirm Re-Unpack Room" : "Re-Unpack Room")
     }
 
@@ -364,6 +309,7 @@ struct UnpackingPlayView: View {
                 }
                 .buttonStyle(Squish())
                 .accessibilityLabel("Next Room")
+                .nextCue(radius: 66)
 
                 RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: 88) {
                     Sound.shared.tap()
@@ -387,10 +333,6 @@ enum UnpackingRenderer {
         let heldItem = w.heldID.flatMap { id in w.items.first(where: { $0.id == id }) }
         if let held = heldItem {
             drawCompatibleSurfaceHighlights(w, held: held, ctx: ctx)
-        } else if let hintID = w.hintSurfaceID, w.time - w.hintAt < 2.2, let zone = w.room.surface(id: hintID) {
-            let fade = 1 - (w.time - w.hintAt) / 2.2
-            let pulse = (0.5 + 0.5 * sin(w.time * 7)) * fade
-            drawSurfaceGlow(ctx, zone: zone, active: true, pulse: pulse)
         }
 
         // 3. Placed items sorted by z (wall items behind floor/furniture, grounding shadows under standing items)
@@ -433,6 +375,7 @@ enum UnpackingRenderer {
         }
 
         // 5. Moving boxes on the floor (taped, opening, or collapsing)
+        let nextBox = w.boxes.first { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }
         let inviteBoxPulse = (heldItem == nil && !w.items.contains(where: { $0.phase == .staged || $0.phase == .emerging }))
             ? (0.35 + 0.65 * (0.5 + 0.5 * sin(w.time * 3.8)))
             : 0
@@ -456,7 +399,7 @@ enum UnpackingRenderer {
                 remainingCount: box.remaining.count,
                 kick: box.kick,
                 collapse: box.collapseProgress,
-                highlightPulse: box.remaining.isEmpty ? 0 : inviteBoxPulse
+                highlightPulse: box.id == nextBox?.id ? inviteBoxPulse : 0
             )
         }
 
@@ -492,8 +435,9 @@ enum UnpackingRenderer {
         let activeItems = w.items
             .filter { $0.phase != .placed && $0.phase != .held }
             .sorted { $0.z < $1.z }
+        let nextID = heldItem == nil ? activeItems.first(where: { $0.phase == .staged })?.id : nil
         for item in activeItems {
-            drawItem(ctx, item, time: w.time, floatingGlow: item.phase == .staged)
+            drawItem(ctx, item, time: w.time, floatingGlow: item.id == nextID)
         }
 
         // 9. Held item on very top with lifted shadow
@@ -507,9 +451,9 @@ enum UnpackingRenderer {
 
     private static func drawCompatibleSurfaceHighlights(_ w: UnpackingWorld, held: UnpackingItemState, ctx: GraphicsContext) {
         let pulse = 0.5 + 0.5 * sin(w.time * 5.2)
-        for zone in w.room.surfaces where held.kind.allowedSurfaces.contains(zone.kind) {
-            let isHovered = (w.hoverSurfaceID == zone.id)
-            drawSurfaceGlow(ctx, zone: zone, active: isHovered, pulse: isHovered ? 1.0 : (0.38 + 0.22 * pulse))
+        let valid = w.room.surfaces.filter { held.kind.allowedSurfaces.contains($0.kind) }
+        if let zone = valid.first(where: { $0.id == w.hoverSurfaceID }) ?? valid.first {
+            drawSurfaceGlow(ctx, zone: zone, active: true, pulse: 0.52 + 0.48 * pulse)
         }
     }
 

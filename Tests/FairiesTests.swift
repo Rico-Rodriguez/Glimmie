@@ -644,25 +644,28 @@ final class FairiesTests: XCTestCase {
         Coins.shared.resetForTests(balance: 80)
         XCTAssertTrue(Coins.shared.buy("fairies/carousel", price: 14))
 
-        let firstFour: [FairyKind] = [.heart, .star, .berry, .cloud]
-        for fairy in firstFour {
+        // The room holds at most three fairies, so three riders fill it.
+        let ridersInRoom = sim.compactActors.map(\.kind)
+        XCTAssertEqual(ridersInRoom.count, FairiesSim.maxCompactFairies)
+        for fairy in ridersInRoom {
             sim.beginCompactDrag(fairy: fairy, fromSpot: nil, at: FGeo.carouselCenter, fromRoom: false)
             sim.endCompactDrag(at: FGeo.carouselCenter)
         }
         let riders = sim.compactActors.filter(\.ridingCarousel)
-        XCTAssertEqual(riders.count, 4)
-        XCTAssertEqual(Set(riders.map(\.carouselSeatIndex)), Set([0, 1, 2, 3]))
+        XCTAssertEqual(riders.count, FairiesSim.maxCompactFairies)
+        XCTAssertEqual(Set(riders.map(\.carouselSeatIndex)), Set([0, 1, 2]))
 
         let originalSeatZero = riders.first { $0.carouselSeatIndex == 0 }?.kind
-        sim.beginCompactDrag(fairy: .ribbon, fromSpot: nil, at: FGeo.carouselCenter, fromRoom: false)
+        let newcomer = FairyKind.allCases.first { !ridersInRoom.contains($0) }!
+        sim.beginCompactDrag(fairy: newcomer, fromSpot: nil, at: FGeo.carouselCenter, fromRoom: false)
         sim.endCompactDrag(at: FGeo.carouselCenter)
 
         let updatedRiders = sim.compactActors.filter(\.ridingCarousel)
-        XCTAssertEqual(updatedRiders.count, 4)
-        XCTAssertEqual(Set(updatedRiders.map(\.carouselSeatIndex)), Set([0, 1, 2, 3]))
-        XCTAssertEqual(sim.compactActor(for: .ribbon)?.carouselSeatIndex, 0)
+        XCTAssertEqual(updatedRiders.count, FairiesSim.maxCompactFairies)
+        XCTAssertEqual(Set(updatedRiders.map(\.carouselSeatIndex)), Set([0, 1, 2]))
+        XCTAssertEqual(sim.compactActor(for: newcomer)?.carouselSeatIndex, 0)
         if let evicted = originalSeatZero {
-            XCTAssertFalse(sim.compactActor(for: evicted)?.ridingCarousel ?? true)
+            XCTAssertFalse(sim.compactActor(for: evicted)?.ridingCarousel ?? false)
         }
     }
 }

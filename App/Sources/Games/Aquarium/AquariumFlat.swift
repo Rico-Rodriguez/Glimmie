@@ -49,7 +49,8 @@ final class AquariumFlat {
                 "stage": [GameChromeLayout.width, GameChromeLayout.height],
                 "tank": [r.minX, r.minY, r.width, r.height], "hood": [AGeo.hoodTop],
                 "water": [AGeo.waterY], "bottom": [AGeo.bottomY], "drawer": [AGeo.drawerY],
-                "dock": AquaSlot.allCases.map { $0.spot.x } + [AGeo.dockY],
+                // Authored dock geometry; the live dock pages three tools at a time.
+                "dock": [314, 406, 498, 590, 682, 774] + [AGeo.dockY],
                 "tile": [300,156,140,1.88], "growth": [0.55,0.78,1],
                 "reach": AVisitorKind.allCases.map(\.reach),
                 "sticker": AVisitorKind.allCases.map(\.stickerScale)

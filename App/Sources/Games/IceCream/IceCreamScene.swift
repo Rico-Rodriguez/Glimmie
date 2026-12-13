@@ -228,7 +228,7 @@ enum ICScene {
         let well = Path(roundedRect: CGRect(x: 38, y: 392, width: 404, height: 196), cornerRadius: 16)
         g.fill(well, with: .linearGradient(Gradient(colors: [ICColor(0xDCEAF4).color, ICColor(0xBFD3E2).color]),
                                            startPoint: CGPoint(x: 0, y: 392), endPoint: CGPoint(x: 0, y: 588)))
-        for (i, c) in ICGeo.tubs.enumerated() {
+        for (i, c) in ICGeo.tubs.enumerated() where sim.showsIngredient(i) {
             tub(g, sim.tubs[i], c, wanted: sim.wanted(flavor: sim.tubs[i].flavor), t: t)
         }
         // front panel with a frosty pink stripe
@@ -335,7 +335,7 @@ enum ICScene {
 
     /// The little heart badge that marks what the customer wants.
     static func heart(_ g: GraphicsContext, at p: CGPoint, t: CGFloat, size: CGFloat = 13) {
-        let k = size * (1 + 0.08 * sin(t * 5))
+        let k = size
         var h = Path()
         h.move(to: CGPoint(x: p.x, y: p.y + k))
         h.addCurve(to: CGPoint(x: p.x, y: p.y - k * 0.45), control1: CGPoint(x: p.x - k * 1.5, y: p.y), control2: CGPoint(x: p.x - k * 0.8, y: p.y - k * 1.3))
@@ -392,7 +392,7 @@ enum ICScene {
         g.fill(star, with: .color(steel.shade(-0.3).color))
 
         // Four big pull-down pastel lever handles: tap for a smooth 0.9s swirl burst or hold continuously.
-        for (i, c) in ICGeo.softButtons.enumerated() {
+        for (i, c) in ICGeo.softButtons.enumerated() where sim.showsIngredient(i) {
             let press = sim.leverPull[i]
             let f = ICSoft(rawValue: i) ?? .vanilla
             let (a, b) = f.colors
@@ -570,10 +570,6 @@ enum ICScene {
         let bt = ICGeo.snowButton
         let r = ICGeo.snowButtonR
         let press = sim.shavePress
-        if sim.build.snowLevel < 0.4 {
-            let pulse = r + 10 + sin(t * 5.2) * 4.5
-            g.stroke(ICArt.circle(bt, pulse), with: .color(Theme.lemon.opacity(0.8)), lineWidth: 5)
-        }
         g.fill(ICArt.circle(bt, r + 8), with: .color(.white.opacity(0.92)))
         g.stroke(ICArt.circle(bt, r + 8), with: .color(edge), lineWidth: 2.6)
 
@@ -661,7 +657,7 @@ enum ICScene {
 
     private static func smoothieBar(_ g: GraphicsContext, _ sim: IceSim, _ t: CGFloat) {
         // fruit bins on the shelves
-        for (i, c) in ICGeo.bins.enumerated() {
+        for (i, c) in ICGeo.bins.enumerated() where sim.showsIngredient(i) {
             let f = ICFruit.allCases[i]
             let crate = Path(roundedRect: CGRect(x: c.x - 34, y: c.y - 6, width: 68, height: 42), cornerRadius: 8)
             let wood = ICColor(0xE7B57A)
@@ -691,12 +687,7 @@ enum ICScene {
         g.stroke(base, with: .color(ICArt.outline(pink)), lineWidth: 3)
         let bt = ICGeo.blendButton
         let glow = sim.blending ? 1.0 : 0.0
-        let readyToBlend = sim.jarOnBase && !sim.blending && (!sim.chunks.isEmpty || sim.jarVolume > 0.01) && sim.build.fill < 0.35
         let button = ICArt.circle(bt, 28)
-        if sim.blendingToggle || readyToBlend {
-            let pulse = 35 + sin(t * 7) * 3.8
-            g.stroke(ICArt.circle(bt, pulse), with: .color(Theme.lemon.opacity(0.9)), lineWidth: 4.8)
-        }
         g.fill(ICArt.circle(bt, 34), with: .color(.white.opacity(0.92)))
         g.fill(button, with: .color(ICColor(0x8CB88E).mix(ICColor(0xF4CF65), CGFloat(glow)).color))
         g.stroke(button, with: .color(ICColor(0x3E9B54).color), lineWidth: 3)

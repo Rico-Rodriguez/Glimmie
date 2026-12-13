@@ -393,25 +393,6 @@ struct TidyGameView: View {
 
 // MARK: - Level picker (two pictorial tabs: Rooms 1-12 & Rooms 13-24 + star bar)
 
-private enum TidyPickerPage: Int, CaseIterable {
-    case cozy = 0
-    case sparkle = 1
-
-    var range: Range<Int> {
-        switch self {
-        case .cozy: return 0..<12
-        case .sparkle: return 12..<24
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .cozy: return "house.fill"
-        case .sparkle: return "sparkles"
-        }
-    }
-}
-
 struct TidyLevelPicker: View {
     @ObservedObject var store: TidyStore
     @ObservedObject var unpackingStore: UnpackingStore
@@ -421,17 +402,9 @@ struct TidyLevelPicker: View {
     let openUnpacking: (UnpackingRoomID) -> Void
     let openShuffle: () -> Void
 
-    @State private var page: TidyPickerPage = .cozy
+    @State private var page = 0
+    @State private var roomPage = 0
     @State private var showBook = false
-    @State private var shuffleBob = false
-
-    private var nextUpClassic: Int? {
-        page.range.first { !store.done.contains(TidyLevels.all[$0].id) }
-    }
-    private var nextUpUnpacking: UnpackingRoomID {
-        UnpackingRoomID.allCases.first { !unpackingStore.isCompleted($0) } ?? .bedroom
-    }
-    private var allClassicCleared: Bool { TidyLevels.all.allSatisfy { store.done.contains($0.id) } }
 
     var body: some View {
         ZStack {
@@ -476,13 +449,13 @@ struct TidyLevelPicker: View {
                                         Sound.shared.tap()
                                         openShuffle()
                                     }
-                                    .scaleEffect(allClassicCleared && shuffleBob ? 1.09 : 1)
                                     .accessibilityLabel("Bonus Shuffle Room")
                                 }
                                 TidyMusicButton(store: store, size: GameChromeLayout.buttonSize)
                             }
                         }
                     )
+                .quietChrome()
 
                     StickerToast(game: TidyGame.id, target: GameChromeLayout.stickerTarget)
                 }
@@ -502,62 +475,56 @@ struct TidyLevelPicker: View {
         }
         .ignoresSafeArea()
         .onAppear {
-            let cozyDone = TidyPickerPage.cozy.range.allSatisfy { store.done.contains(TidyLevels.all[$0].id) }
-            if cozyDone { page = .sparkle }
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
-                shuffleBob = true
-            }
+            page = (TidyLevels.all.firstIndex { !store.done.contains($0.id) } ?? 0) / 3
+            roomPage = (UnpackingRoomID.allCases.firstIndex { !unpackingStore.isCompleted($0) } ?? 0) / 3
         }
     }
 
     private var unpackingGrid: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 132)
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.fixed(294), spacing: 26), count: 3),
-                spacing: 26
-            ) {
-                ForEach(UnpackingRoomID.allCases) { roomID in
+            let rooms = UnpackingRoomID.allCases
+            let indices = ChoicePage.indices(rooms.count, page: roomPage)
+            let lead = indices.first { !unpackingStore.isCompleted(rooms[$0]) } ?? indices.first
+            HStack(spacing: 12) {
+                ForEach(indices, id: \.self) { i in
+                    let roomID = rooms[i]
                     UnpackingRoomCard(
                         roomID: roomID,
                         saved: unpackingStore.roomSave(for: roomID),
                         done: unpackingStore.isCompleted(roomID),
-                        glow: roomID == nextUpUnpacking
+                        glow: i == lead
                     ) {
                         Sound.shared.tap()
                         openUnpacking(roomID)
                     }
                 }
+                MoreChoices(page: $roomPage, count: rooms.count)
             }
             Spacer(minLength: 74)
         }
-        .padding(.horizontal, 28)
     }
 
     private var classicGrid: some View {
         VStack(spacing: 14) {
             Spacer(minLength: 124)
-            classicSubBar
-            let indices = Array(page.range)
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.fixed(216), spacing: 22), count: 4),
-                spacing: 18
-            ) {
+            let indices = ChoicePage.indices(TidyLevels.all.count, page: page)
+            let lead = indices.first { !store.done.contains(TidyLevels.all[$0].id) } ?? indices.first
+            HStack(spacing: 26) {
                 ForEach(indices, id: \.self) { i in
                     let level = TidyLevels.all[i]
                     TidyLevelCard(
                         level: level,
                         done: store.done.contains(level.id),
-                        glow: i == nextUpClassic,
-                        cardHeight: 158
+                        glow: i == lead,
+                        cardHeight: 208
                     ) {
                         Sound.shared.tap()
                         openClassic(i)
                     }
                 }
+                MoreChoices(page: $page, count: TidyLevels.all.count)
             }
-            .id(page)
-            .transition(.opacity)
             Spacer(minLength: 36)
         }
         .padding(.horizontal, 28)
@@ -634,57 +601,6 @@ struct TidyLevelPicker: View {
     }
 
     /// Classic Tidy sub-switcher: Cozy 1-12 & Sparkle 13-24 + 12 stars.
-    private var classicSubBar: some View {
-        let pageLevels = Array(TidyLevels.all[page.range])
-        return GameTrayCard(cornerRadius: 24, paddingH: 12, paddingV: 6) {
-            HStack(spacing: 12) {
-                HStack(spacing: 6) {
-                    ForEach(TidyPickerPage.allCases, id: \.self) { tab in
-                        let selected = page == tab
-                        Button {
-                            guard page != tab else { return }
-                            Sound.shared.play(.pop, volume: 0.55)
-                            Sound.shared.tap()
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-                                page = tab
-                            }
-                        } label: {
-                            ChromeIcon(name: tab.symbol, size: 40)
-                                .foregroundStyle(selected ? .white : Theme.ink.opacity(0.75))
-                                .frame(width: 90, height: 72)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(selected ? Theme.lilac : Color.white)
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .stroke(selected ? Theme.lilac : Theme.blush, lineWidth: 2)
-                                )
-                        }
-                        .buttonStyle(Squish())
-                        .accessibilityLabel(tab == .cozy ? "Cozy rooms" : "Sparkle rooms")
-                        .accessibilityAddTraits(selected ? .isSelected : [])
-                    }
-                }
-
-                RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(Theme.blush)
-                    .frame(width: 3, height: 26)
-
-                HStack(spacing: 3) {
-                    ForEach(pageLevels) { lvl in
-                        let lit = store.done.contains(lvl.id)
-                        ChromeIcon(name: lit ? "star.fill" : "star", size: 13)
-                            .foregroundStyle(lit ? Theme.lemon : Theme.ink.opacity(0.22))
-                            .shadow(color: lit ? Theme.ink.opacity(0.28) : .clear, radius: 1, y: 1)
-                    }
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(.white.opacity(0.85)))
-            }
-        }
-    }
 }
 
 private struct TidyLevelCard: View {
@@ -693,7 +609,6 @@ private struct TidyLevelCard: View {
     let glow: Bool
     var cardHeight: CGFloat = 172
     let tap: () -> Void
-    @State private var bob = false
 
     var body: some View {
         Button(action: tap) {
@@ -706,7 +621,7 @@ private struct TidyLevelCard: View {
                     c.scaleBy(x: k, y: k)
                     TidyRenderer.thumbnail(level, filled: done, c)
                 }
-                .frame(width: 216, height: cardHeight)
+                .frame(width: 248, height: cardHeight)
                 .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.cream.opacity(0.9)))
                 .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
@@ -722,12 +637,10 @@ private struct TidyLevelCard: View {
                         .offset(x: 9, y: -9)
                 }
             }
-            .scaleEffect(glow && bob ? 1.04 : 1)
+            .scaleEffect(glow ? 1 : 0.88)
         }
         .buttonStyle(Squish())
-        .onAppear {
-            if glow { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { bob = true } }
-        }
+        .nextCue(glow, radius: 28)
     }
 }
 
@@ -757,13 +670,11 @@ struct TidyPlayView: View {
     let exit: () -> Void
     @StateObject private var world: TidyWorld
     @State private var touching = false
-    @State private var showPlacementHint = false
     @State private var showDone = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var showBook = false
     @State private var confirmReset = false
     @State private var resetArmedAt = Date.distantPast
-    @State private var resetPulse = false
 
     private var canShuffleRoom: Bool {
         world.level.isShuffle || store.done.contains(TidyLevels.all[roomIndex].id)
@@ -783,6 +694,7 @@ struct TidyPlayView: View {
         var prefill = 0
         if allowDemoPrefill, let i = args.firstIndex(of: "-tidyPrefill"), i + 1 < args.count, let n = Int(args[i + 1]) { prefill = n }
         let w = TidyWorld(level: level, prefill: prefill)
+        w.choiceLimit = 4
         w.size = CGSize(width: GameChromeLayout.width, height: GameChromeLayout.height)
         _world = StateObject(wrappedValue: w)
     }
@@ -823,19 +735,6 @@ struct TidyPlayView: View {
                             }
                     )
 
-                    if !showDone, !world.complete {
-                        if showPlacementHint { placementCue }
-                        RoomPictureShelf(label: "Show where one thing goes", width: 106, height: 92, action: {
-                            Sound.shared.tap()
-                            showPlacementHint.toggle()
-                        }) {
-                            ChromeIcon(name: "tray.and.arrow.down.fill", size: 47)
-                                .foregroundStyle(showPlacementHint ? Theme.eucalyptusShade : Theme.ink)
-                        }
-                        .position(x: 98, y: 153)
-                        .accessibilityIdentifier("tidy.placementHint")
-                    }
-
                     GameTopBar(
                         gameID: TidyGame.id,
                         showStickerBook: true,
@@ -865,6 +764,7 @@ struct TidyPlayView: View {
                             }
                         }
                     )
+                .quietChrome()
 
                     StickerToast(game: TidyGame.id, target: GameChromeLayout.stickerTarget)
 
@@ -887,7 +787,6 @@ struct TidyPlayView: View {
             }
         }
         .ignoresSafeArea()
-        .onChange(of: world.placedCount) { _ in showPlacementHint = false }
         .onChange(of: world.complete) { done in
             if done {
                 if !world.level.isShuffle {
@@ -907,9 +806,6 @@ struct TidyPlayView: View {
         .onAppear {
             world.size = CGSize(width: GameChromeLayout.width, height: GameChromeLayout.height)
             demoHold()
-            withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) {
-                resetPulse = true
-            }
         }
     }
 
@@ -926,7 +822,6 @@ struct TidyPlayView: View {
                 .paperLedge(confirmReset ? Theme.pinkShade : Theme.ledge, depth: 4)
         }
         .buttonStyle(Squish())
-        .scaleEffect(confirmReset && resetPulse ? 1.12 : 1)
         .accessibilityLabel(confirmReset ? "Confirm Reset" : "Reset")
     }
 
@@ -979,6 +874,8 @@ struct TidyPlayView: View {
                         .paperLedge(Theme.ledge, depth: 4)
                 }
                 .buttonStyle(Squish())
+                .nextCue(radius: 75)
+                .accessibilityLabel("Next room")
                 RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: 96) {
                     Sound.shared.tap()
                     levels()
@@ -988,24 +885,6 @@ struct TidyPlayView: View {
         }
     }
 
-    /// Match the next real loose object and a reachable slot without moving either.
-    private var placementCue: some View {
-        Canvas { ctx, _ in
-            guard let pair = world.bodies.lazy.compactMap({ body -> (CGPoint, CGPoint)? in
-                guard body.state == .loose, let slot = world.eligible(for: body).first else { return nil }
-                return (body.pos.pt, world.slotPos(slot).pt)
-            }).first else { return }
-            for (p, color) in [(pair.0, Theme.lemonShade), (pair.1, Theme.eucalyptusShade)] {
-                let outline = Path(ellipseIn: CGRect(x: p.x - 34, y: p.y - 25, width: 68, height: 50))
-                ctx.stroke(outline, with: .color(Theme.cream), lineWidth: 8)
-                ctx.stroke(outline, with: .color(color), lineWidth: 4)
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    /// -tidyHold: after the pile lands, lift one item and hold it next to its slot (screenshots).
     private func demoHold() {
         guard ProcessInfo.processInfo.arguments.contains("-tidyHold") else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
@@ -1050,22 +929,22 @@ enum TidyRenderer {
         sc.translateBy(x: o.x, y: o.y)
         // Ghosts of the empty slots.
         let heldBody = w.held.map { w.bodies[$0] }
-        let wanted = heldBody.map { Set(w.eligible(for: $0)) } ?? []
+        let focus = heldBody ?? w.bodies.first { $0.state == .loose && !w.eligible(for: $0).isEmpty }
+        let target = w.hover ?? focus.flatMap { w.eligible(for: $0).first }
         for i in w.level.slots.indices where w.filled[i] == nil {
+            guard target == i else { continue }
             let s = w.level.slots[i]
             let open = w.isOpen(i)
             let pulse = 0.5 + 0.5 * sin(w.time * 5)
             var alpha = s.strict ? 0.55 : 0.31
             var scale: CGFloat = 1
             var glow = false
-            if wanted.contains(i) { alpha += 0.18 * pulse; scale = 1 + 0.03 * CGFloat(pulse) }
-            if w.hover == i { alpha = 0.75; scale = 1.06; glow = true }
-            if let h = w.hint, h.slot == i, w.time - h.at < 2.5 { alpha += 0.35 * pulse; scale = 1 + 0.08 * CGFloat(pulse); glow = pulse > 0.5 }
-            if !open { alpha *= 0.42 }
-            ghost(sc, s, alpha: alpha, scale: scale, glow: glow, lockedStack: !open && s.stack != nil)
-            if w.isActiveStackBase(i) {
-                drawStackBaseCue(sc, slot: s, time: w.time, highlighted: wanted.contains(i) || w.hover == i)
+            if heldBody != nil {
+                alpha += 0.28 * pulse
+                scale += 0.06 * CGFloat(pulse)
+                glow = true
             }
+            ghost(sc, s, alpha: alpha, scale: scale, glow: glow, lockedStack: !open)
         }
         // Things already put away (and things about to land), then the furniture's front.
         let inPlace = w.bodies.filter { b in
@@ -1094,6 +973,11 @@ enum TidyRenderer {
             for c in b.circles { low = max(low, b.world(c).y + c.r) }
             let hf = max(0, min(1, (w.floorY - low) / 320))
             softShadow(ctx, CGPoint(x: b.pos.x, y: w.floorY - 2), width: b.bound * 1.7 * (1 - hf * 0.45), height: 14, alpha: 0.26 * Double(1 - hf * 0.8))
+        }
+        if heldBody == nil, let focus {
+            let r = focus.bound + 6 + CGFloat(sin(w.time * 4)) * 5
+            let ring = CGRect(x: focus.pos.x - r, y: focus.pos.y - r, width: 2 * r, height: 2 * r)
+            ctx.stroke(Path(ellipseIn: ring), with: .color(Theme.lemonShade), lineWidth: 5)
         }
         for b in loose { item(ctx, b, topDown: false) }
         for b in w.bodies where b.state == .snapping && !inPlace.contains(where: { $0.id == b.id }) { item(ctx, b, topDown: false) }
@@ -1178,29 +1062,6 @@ enum TidyRenderer {
                 style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [5, 5])
             )
         }
-    }
-
-    /// Subtle animated upward chevron & pulse showing the active bottom-most open slot of a stack.
-    private static func drawStackBaseCue(_ ctx: GraphicsContext, slot s: TidySlot, time: Double, highlighted: Bool) {
-        let bob = CGFloat(sin(time * 4.6)) * 3.5
-        let pulse = 0.55 + 0.45 * sin(time * 4.6)
-        let cy = s.pos.y + bob
-        var chevron = Path()
-        chevron.move(to: CGPoint(x: s.pos.x - 10, y: cy + 3))
-        chevron.addLine(to: CGPoint(x: s.pos.x, y: cy - 6))
-        chevron.addLine(to: CGPoint(x: s.pos.x + 10, y: cy + 3))
-
-        let alpha = highlighted ? 0.95 : (0.5 + 0.35 * pulse)
-        ctx.stroke(
-            chevron,
-            with: .color(.white.opacity(alpha)),
-            style: StrokeStyle(lineWidth: 6.5, lineCap: .round, lineJoin: .round)
-        )
-        ctx.stroke(
-            chevron,
-            with: .color(Theme.pink.opacity(alpha)),
-            style: StrokeStyle(lineWidth: 3.2, lineCap: .round, lineJoin: .round)
-        )
     }
 
     static func softShadow(_ ctx: GraphicsContext, _ center: CGPoint, width: CGFloat, height: CGFloat, alpha: Double) {

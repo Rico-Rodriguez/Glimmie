@@ -66,7 +66,7 @@ enum FairiesArt {
         var room = g
         room.concatenate(FairyRoomFraming.stage)
 
-        drawHeartCompactShell(room, sim: sim, time: t)
+        // The furniture and fairy footprints live in the open room, without a compact rim.
 
         if sim.hasCarousel {
             drawCompactCarousel(room, center: FGeo.carouselCenter, sim: sim, time: t)

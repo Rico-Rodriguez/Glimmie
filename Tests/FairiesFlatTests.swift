@@ -376,8 +376,8 @@ final class FairiesFlatTests: XCTestCase {
         XCTAssertTrue(sim.placeFairy(.cloud, at: .rainbowSwing))
         XCTAssertTrue(sim.placeFairy(.moon, at: .teacupBath))
         XCTAssertTrue(sim.placeFairy(.silk, at: .treatTable))
-        XCTAssertEqual(Set(sim.spotOccupants.keys), Set(CompactSpot.allCases))
-        XCTAssertTrue(sim.compactActors.contains { $0.currentSpot == nil })
+        XCTAssertEqual(Set(sim.spotOccupants.keys), [.rainbowSwing, .teacupBath, .treatTable])
+        XCTAssertEqual(sim.compactActors.count, FairiesSim.maxCompactFairies)
         _ = sim.spawnCompactWish(for: .blossom, wish: .wingSalon)
         try render("compact")
 

@@ -172,7 +172,7 @@ struct ShopView: View {
                 ZStack {
                     customerLayer
                     counterLayer
-                    topBar
+                    topBar.quietChrome()
                     StickerToast(game: BakeryStore.game, target: GameChromeLayout.stickerTarget)
                 }
                 .frame(width: 1024, height: 834)
@@ -226,7 +226,7 @@ struct ShopView: View {
             if phase == .waiting || phase == .happy {
                 RoomPictureShelf(label: phase == .happy ? "Next bakery customer" :
                     (ready != nil ? "Serve the finished treat" : parkedTreat == nil ? "Make the pictured order" : "Continue baking"),
-                    width: 198, height: 156, isNext: phase == .happy, action: {
+                    width: 160, height: 134, isNext: phase == .happy, action: {
                         if phase == .happy { if !ShopView.demoServe { leave() } }
                         else if ready != nil { serve() }
                         else if parkedTreat != nil { resume() }
@@ -240,23 +240,13 @@ struct ShopView: View {
                             }
                         } else {
                             TreatView(treat: order.picture, plate: false)
-                                .frame(width: 144, height: 144)
+                                .frame(width: 124, height: 124)
                         }
                     }
+                .nextCue((phase == .happy || ready != nil || parkedTreat != nil) && !showCase)
                     .position(x: 773, y: 252)
                     .accessibilityIdentifier("bakery.orderShelf")
                     .transition(.opacity)
-                OrderParts(order: order, treat: phase == .happy ? rated?.treat : ready, item: 60,
-                           choose: phase == .waiting && ready == nil && parkedTreat == nil ? { part in
-                               order.cycle(part)
-                               Sound.shared.tap()
-                           } : nil)
-                    .padding(10)
-                    .background(Capsule().fill(Theme.cream))
-                    .overlay(Capsule().stroke(Theme.blush, lineWidth: 3))
-                    .paperLedge(Theme.ledge, depth: 4)
-                    .position(x: 790, y: 404)
-                    .transition(.scale(scale: 0.3).combined(with: .opacity))
             }
             BakeryCustomerSprite(name: BakeryPalette.customers[customer], eyes: eyes, mouth: mouth)
             .frame(width: 360, height: 396)
@@ -305,11 +295,6 @@ struct ShopView: View {
                 .position(x: 470, y: treatLift ? 414 : restY - dishLift)
                 .onTapGesture { serve() }
                 .transition(.scale(scale: 0.4).combined(with: .opacity))
-                Sprite("bell", box: Box.thing)
-                    .frame(width: 152, height: 152)
-                    .scaleEffect(bob && phase == .waiting ? 1.08 : 1, anchor: .bottom)
-                    .position(x: 750, y: BakeryFlat.isAvailable ? 541 : 600)
-                    .onTapGesture { serve() }
             } else if let parkedTreat, phase == .waiting {
                 HStack(spacing: 20) {
                     Button(action: resume) {
@@ -489,7 +474,6 @@ private struct MakeButton: View {
     let kind: TreatKind
     let wished: Bool
     let tap: () -> Void
-    @State private var wiggle = false
 
     var body: some View {
         let seed = kind == .cake ? 4 : kind == .cupcake ? 7 : kind == .bungeoppang ? 9 : 12
@@ -500,12 +484,10 @@ private struct MakeButton: View {
                 .background(Circle().fill(.white))
                 .overlay(Circle().stroke(wished ? Theme.pink : Theme.blush, lineWidth: wished ? 9 : 6))
                 .paperLedge(Theme.ledge, depth: 5)
-                .rotationEffect(.degrees(wished && wiggle ? 5 : wished ? -5 : 0))
+                .scaleEffect(wished ? 1 : 0.8)
         }
         .buttonStyle(Squish())
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.45).repeatForever(autoreverses: true)) { wiggle = true }
-        }
+        .nextCue(wished, radius: 95)
     }
 }
 
@@ -703,7 +685,7 @@ struct TreatCase: View {
     @ObservedObject var store: BakeryStore
     let close: () -> Void
     let pick: (Treat) -> Void
-
+    @State private var page = 0
     var body: some View {
         ZStack {
             Color.black.opacity(0.25).ignoresSafeArea().onTapGesture(perform: close)
@@ -716,11 +698,13 @@ struct TreatCase: View {
                     if store.served.isEmpty {
                         Sprite("thought", box: Box.thought).frame(width: 300, height: 270)
                             .overlay(TreatView(treat: .tile, plate: false).frame(width: 150, height: 150).offset(x: 24, y: -28).opacity(0.5))
+                            .nextCue()
                         Spacer()
                     } else {
-                        ScrollView(.vertical, showsIndicators: false) {
-                            LazyVGrid(columns: Array(repeating: GridItem(.fixed(170), spacing: 18), count: 5), spacing: 18) {
-                                ForEach(Array(store.served.enumerated()), id: \.offset) { idx, t in
+                        let indices = ChoicePage.indices(store.served.count, page: page)
+                        HStack(spacing: 22) {
+                            ForEach(indices, id: \.self) { idx in
+                                let t = store.served[idx]
                                     ZStack(alignment: .topTrailing) {
                                         Button { pick(t) } label: {
                                             TreatView(treat: t)
@@ -731,7 +715,7 @@ struct TreatCase: View {
                                                 .paperLedge(depth: 3)
                                         }
                                         .buttonStyle(Squish())
-
+                                    .nextCue(idx == indices.first)
                                         ProtectedResetButton(
                                             symbol: "trash.fill",
                                             tint: Theme.pink,
@@ -747,15 +731,15 @@ struct TreatCase: View {
                                         .offset(x: 8, y: -8)
                                     }
                                 }
-                            }
+                            MoreChoices(page: $page, count: store.served.count)
+                        }
                             .padding(.top, 10)
                             .padding(.horizontal, 10)
                             .padding(.bottom, 30)
-                        }
                     }
                 }
                 .padding(28)
-                .frame(width: 1000, height: 760)
+                .frame(width: 800, height: 360)
                 .background(RoundedRectangle(cornerRadius: 50, style: .continuous).fill(Theme.cream))
                 .overlay(RoundedRectangle(cornerRadius: 50, style: .continuous).stroke(Theme.ledge, lineWidth: 4))
                 .paperLedge(depth: 6)
