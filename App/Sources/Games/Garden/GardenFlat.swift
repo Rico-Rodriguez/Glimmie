@@ -303,13 +303,31 @@ final class GardenFlat {
         g.translateBy(x: dst.minX, y: dst.minY)
         g.scaleBy(x: dst.width / src.width, y: dst.height / src.height)
         g.translateBy(x: -src.minX, y: -src.minY)
-        for paint in paints {
+        let statue = id == "decor_bunny" || id == "decor_unicorn"
+        for (index, paint) in paints.enumerated() {
             let p = paint.part
             if let roles, !roles.contains(p.tintRole ?? "") { continue }
             var layer = g
             layer.opacity *= p.opacity
             let fill = p.tintRole.flatMap { tints[$0] } ?? paint.fill
-            layer.fill(paint.path, with: .color(fill), style: FillStyle(eoFill: true))
+            if statue && index == 0 {
+                // Carved stone stays distinct from the live visitors, even on cream.
+                layer.stroke(paint.path, with: .color(Theme.timberShade),
+                             style: StrokeStyle(lineWidth: 7, lineJoin: .round))
+                layer.fill(paint.path, with: .color(Theme.blush), style: FillStyle(eoFill: true))
+                layer.clip(to: paint.path, style: FillStyle(eoFill: true))
+                let shift = CGAffineTransform(translationX: -src.width * 0.12, y: -src.height * 0.04)
+                layer.fill(paint.path.applying(shift), with: .color(Theme.oat), style: FillStyle(eoFill: true))
+            } else {
+                layer.fill(paint.path, with: .color(fill), style: FillStyle(eoFill: true))
+            }
+        }
+        if statue && roles == nil {
+            let base = CGRect(x: src.minX + src.width * 0.08, y: src.maxY - src.height * 0.09,
+                              width: src.width * 0.84, height: src.height * 0.09)
+            g.fill(Path(roundedRect: base, cornerRadius: 6), with: .color(Theme.timberShade))
+            g.fill(Path(roundedRect: CGRect(x: base.minX, y: base.minY, width: base.width, height: base.height * 0.58),
+                        cornerRadius: 5), with: .color(Theme.timber))
         }
         return true
     }

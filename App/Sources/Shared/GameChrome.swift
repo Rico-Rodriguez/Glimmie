@@ -744,14 +744,15 @@ struct GameTrayCard<Content: View>: View {
         content()
             .padding(.horizontal, paddingH)
             .padding(.vertical, paddingV)
-            .background(shape.fill(Theme.cream.opacity(0.97)))
+            .background(shape.fill(Theme.cream))
             .overlay(shape.stroke(Theme.blush, lineWidth: 3))
-            .paperLedge(depth: 5)
+            .paperLedge()
     }
 }
 
 struct GameDockTile<Icon: View>: View {
     var size: CGFloat = 82
+    @Environment(\.isEnabled) private var isEnabled
     var selected: Bool = false
     var pulsing: Bool = false
     var tint: Color = Theme.cream
@@ -779,17 +780,14 @@ struct GameDockTile<Icon: View>: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !pulsing)) { tl in
             let bob: CGFloat = pulsing ? CGFloat(sin(tl.date.timeIntervalSinceReferenceDate * 4.5) * 3.5) : 0
             ZStack {
-                shape.fill(tint)
-                if selected {
-                    shape.fill(Theme.skyWash.opacity(0.32))
-                }
-                icon()
+                shape.fill(isEnabled ? (selected ? Theme.skyWash : tint) : Theme.oat)
+                icon().opacity(isEnabled ? 1 : 0.48)
             }
             .frame(width: size, height: size)
             .clipShape(shape)
-            .overlay(shape.stroke(selected ? Theme.skyShade : Theme.blush, lineWidth: selected ? 4.5 : 2.5))
-            .paperLedge(selected ? Theme.skyShade : Theme.ledge, depth: selected ? 4 : 3)
-            .scaleEffect(selected ? 1.07 : 1)
+            .overlay(shape.stroke(selected && isEnabled ? Theme.skyShade : Theme.blush, lineWidth: selected ? 3 : 2.5))
+            .paperLedge(selected && isEnabled ? Theme.skyShade : Theme.ledge)
+            .scaleEffect(selected && isEnabled ? 1.07 : 1)
             .offset(y: bob)
             .animation(.spring(response: 0.28, dampingFraction: 0.65), value: selected)
         }
@@ -905,7 +903,7 @@ struct ProtectedResetButton: View {
                     .foregroundStyle(armed ? Theme.cream : activeTint)
             }
             .frame(width: size, height: size)
-            .overlay(Circle().stroke(armed ? Theme.cream : Theme.blush, lineWidth: armed ? 4 : 3.5))
+            .overlay(Circle().stroke(armed ? Theme.cream : Theme.blush, lineWidth: armed ? 4 : 3))
             .paperLedge(armed ? Theme.pinkShade : Theme.ledge, depth: 4)
             .scaleEffect(armed ? 1.1 : 1)
         }

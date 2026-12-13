@@ -287,7 +287,33 @@ enum PetVetFlat {
     static func drawRoom(_ name: String, in ctx: GraphicsContext,
                          art: PetVetFlatArt? = .shared) -> Bool {
         guard let image = plateImage(name, art: art) else { return false }
-        ctx.draw(Image(uiImage: image), in: CGRect(origin: .zero, size: VetArt.shared.roomSize))
+        let plate = Image(uiImage: image)
+        let room = CGRect(origin: .zero, size: VetArt.shared.roomSize)
+        ctx.draw(plate, in: room)
+
+        // Both 1400 × 834 plates bake the same jars into the window, 10pt apart.
+        // Restore the pane and jamb from their clear band above the lids, and
+        // the repeating wall from below. Keep this in room space before cropping.
+        var pane = ctx
+        // Feather the cut along the distant hill's contour below the old left foot.
+        var opening = Path()
+        opening.move(to: CGPoint(x: 966, y: 180))
+        opening.addLine(to: CGPoint(x: 1228, y: 180))
+        opening.addLine(to: CGPoint(x: 1228, y: 318))
+        opening.addLine(to: CGPoint(x: 1088, y: 318))
+        opening.addQuadCurve(to: CGPoint(x: 966, y: 294), control: CGPoint(x: 1010, y: 318))
+        opening.closeSubpath()
+        pane.clip(to: opening)
+        pane.translateBy(x: 0, y: 180)
+        pane.scaleBy(x: 1, y: 6)
+        pane.draw(plate, in: room.offsetBy(dx: 0, dy: -154))
+        var wall = ctx
+        wall.clip(to: Path(CGRect(x: 1227, y: 180, width: 100, height: 132)))
+        wall.draw(plate, in: room.offsetBy(dx: 0, dy: -140))
+
+        let rail = CGRect(x: 563, y: 232, width: 252, height: 38)
+        ctx.fill(Path(roundedRect: rail, cornerRadius: 7), with: .color(Theme.timber))
+        draw("roomProp:shelf_jars", in: ctx, rect: CGRect(x: 545, y: 125, width: 288, height: 149), art: art)
         return true
     }
 

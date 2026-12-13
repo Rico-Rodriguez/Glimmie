@@ -34,6 +34,7 @@ struct VetLobbyView: View {
                             .padding(.top, 20)
                             .padding(.bottom, Self.seatBottomPadding)
                         }
+                        .frame(height: 20 + VetSeat.cueHeight + 420 + Self.seatBottomPadding)
                     }
 
                     GameTopBar(
@@ -54,7 +55,9 @@ struct VetLobbyView: View {
                         }
                     )
 
-                    StickerToast(game: PetVetGame.id, target: GameChromeLayout.stickerTarget)
+                    // Keep even the outer stars above the patients as the sticker flies home.
+                    StickerToast(game: PetVetGame.id, target: GameChromeLayout.stickerTarget,
+                                 center: CGPoint(x: 512, y: 206), arcHeight: 48)
                 }
                 .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
                 .coinPurse(game: PetVetGame.id)
@@ -97,9 +100,8 @@ private struct VetSign: View {
                     .fill(Theme.cream)
                     .frame(width: 72, height: 72)
                     .overlay(Circle().stroke(Theme.blush, lineWidth: 4.5))
-                    .shadow(color: Theme.ink.opacity(0.16), radius: 5, y: 4)
-                Image(systemName: "heart.fill")
-                    .font(.system(size: 40, weight: .bold))
+                    .paperLedge()
+                ChromeIcon(name: "heart.fill", size: 40)
                     .foregroundStyle(Theme.pink)
                 ChromeIcon(name: "cross.fill", size: 18)
                     .foregroundStyle(Theme.cream)
@@ -116,6 +118,9 @@ private struct VetSign: View {
 }
 
 struct VetSeat: View {
+    // Reserve the bubble and its dots above the highest eyes (the frog).
+    static let cueHeight: CGFloat = 94
+
     @ObservedObject var clinic: VetClinic
     let animal: String
     let index: Int
@@ -141,10 +146,11 @@ struct VetSeat: View {
                     stickers: clinic.stickers(animal)
                 )
                 .frame(width: 240, height: 264)
-                .offset(y: bob ? -6 : 0)
+                .scaleEffect(x: 1, y: bob ? 1.025 : 1, anchor: .bottom)
                 .offset(y: -110)
             }
             .frame(width: 250, height: 420)
+            .padding(.top, Self.cueHeight)
             .overlay(alignment: .topTrailing) {
                 if sick {
                     VetThought(icons: Array(visit.openAilments.prefix(3)).map(\.icon))
@@ -220,11 +226,9 @@ private struct VetThought: View {
 private struct VetHappyBadge: View {
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: "heart.fill")
-                .font(.system(size: 22, weight: .bold))
+            ChromeIcon(name: "heart.fill", size: 22)
                 .foregroundStyle(Theme.pink)
-            Image(systemName: "sparkles")
-                .font(.system(size: 18, weight: .bold))
+            ChromeIcon(name: "sparkles", size: 18)
                 .foregroundStyle(Theme.lemon)
         }
         .padding(.horizontal, 12)

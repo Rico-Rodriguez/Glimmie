@@ -634,14 +634,12 @@ struct PanView: View {
                 }
                 shape.closeSubpath()
                 let top = raw.mix(flavor.mix(RGB(hex: "#C9803F"), 0.32), Double(bake))
-                let edge = raw.mix(flavor.mix(RGB(hex: "#9C5A2A"), 0.45), Double(bake))
-                g.fill(shape, with: .radialGradient(Gradient(colors: [top.color, edge.color]),
-                                                    center: CGPoint(x: 132, y: cy - H * 0.55), startRadius: 4, endRadius: rx * 1.15))
-                g.stroke(shape, with: .color(Shades.outline(edge).color), lineWidth: 3.5)
-                var sh = g
-                sh.opacity = 0.2 + 0.5 * Double(1 - bake)
-                sh.fill(Path(ellipseIn: CGRect(x: 150 - rx * 0.62, y: cy - H * 0.62 - 4, width: rx * 0.5, height: 7 + H * 0.12)),
-                        with: .color(Shades.light(top).color))
+                let edge = Shades.shade(raw).mix(flavor.mix(RGB(hex: "#9C5A2A"), 0.45), Double(bake))
+                g.fill(shape, with: .color(edge.color))
+                var surface = g
+                surface.clip(to: shape)
+                surface.fill(shape.applying(CGAffineTransform(translationX: -rx * 0.09, y: -ry * 0.38)),
+                             with: .color(top.color))
                 drawBubbles(center: CGPoint(x: 150, y: cy - H * 0.45), rx: rx * 0.7, ry: H * 0.3, rise: rise, bake: bake,
                             time: time, color: top, in: g)
                 drawCracks(center: CGPoint(x: 150, y: cy - H * 0.82), w: rx, bake: bake, color: top, in: g)

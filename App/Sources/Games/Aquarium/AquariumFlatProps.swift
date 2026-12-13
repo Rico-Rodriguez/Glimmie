@@ -43,11 +43,15 @@ extension AquariumFlat {
     func shaker(_ g: GraphicsContext, mode: AquaTreatMode, height: CGFloat, centerY: CGFloat) {
         let center = CGPoint(x: 0, y: centerY)
         sprite("tools/food", g, height, height, at: center)
-        if mode == .pearls {
-            let d = height * 0.35
-            g.fill(AquaShape.circle(center, d * 0.58), with: .color(Color(hex: 0x6B7BB5)))
-            sprite("code/pearlPellet", g, d, d, at: center)
-        }
+        var label = g
+        label.translateBy(x: 0, y: centerY)
+        let scale = height / 86
+        label.scaleBy(x: scale, y: scale)
+        // Cover the three baked-in flake marks before showing either snack.
+        label.fill(Path(roundedRect: CGRect(x: -21, y: -10, width: 42, height: 20), cornerRadius: 8),
+                   with: .color(Theme.oat))
+        if mode == .flakes { label.fill(AquaShape.circle(.zero, 17), with: .color(Theme.apricotWash)) }
+        treat(label, mode)
     }
 
     func treat(_ g: GraphicsContext, _ mode: AquaTreatMode) {

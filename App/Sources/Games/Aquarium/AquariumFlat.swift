@@ -162,6 +162,17 @@ final class AquariumFlat {
             if let fill = paint.fill {
                 let color = part.tintRole == "main" ? main : (part.tintRole == "shade" ? shade : nil)
                 c.fill(paint.path, with: .color(color ?? fill))
+                // One broad saddle on the body plane, below the face and sleep overlays.
+                // The tank, catalogue and sticker all use this same art-space transform.
+                if key == "rare/lavenderSeaBunny" && part.tintRole == "main" {
+                    c.clip(to: paint.path)
+                    var saddle = Path()
+                    saddle.move(to: CGPoint(x: 92, y: 72))
+                    saddle.addCurve(to: CGPoint(x: 230, y: 76),
+                                    control1: CGPoint(x: 174, y: 238), control2: CGPoint(x: 244, y: 191))
+                    saddle.closeSubpath()
+                    c.fill(saddle, with: .color(Theme.lilac))
+                }
             }
             if let stroke = paint.stroke, let line = part.strokeWidth {
                 c.stroke(paint.path, with: .color(stroke),
