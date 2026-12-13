@@ -15,27 +15,9 @@ enum PhotoSaver {
     }
 
     @MainActor
-    @discardableResult
-    static func save(_ look: Look) -> Bool {
-        guard let img = image(for: look) else { return false }
-        SaveTarget(completion: nil).start(image: img)
-        return true
-    }
-
-    @MainActor
-    static func save(_ look: Look, completion: @escaping (Bool) -> Void) {
-        guard let img = image(for: look) else {
-            completion(false)
-            return
-        }
-        SaveTarget(completion: completion).start(image: img)
-    }
-
-    @MainActor
-    @discardableResult
-    static func save(image: UIImage, completion: ((Bool) -> Void)? = nil) -> Bool {
+    static func save(image: UIImage, authorization: CaregiverPhotoGate.Authorization, completion: @escaping (Bool) -> Void) {
+        guard authorization.consume() else { completion(false); return }
         SaveTarget(completion: completion).start(image: image)
-        return true
     }
 }
 

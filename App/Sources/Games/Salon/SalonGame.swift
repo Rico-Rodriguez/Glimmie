@@ -1245,10 +1245,21 @@ private struct SalonPhotoWall: View {
     let onPick: (SalonVisit) -> Void
     let onDelete: (UUID) -> Void
     let onClose: () -> Void
+    @State private var exportRequest: CaregiverPhotoGate.Request?
+    @State private var exportResult: Bool?
+    @State private var exporting: Set<UUID> = []
     @State private var savedToPhotos: Set<UUID> = []
 
     @MainActor
-    private func saveToPhotos(_ visit: SalonVisit) {
+    private func askToExport(_ visit: SalonVisit) {
+        guard !savedToPhotos.contains(visit.id), !exporting.contains(visit.id) else { return }
+        exportRequest = CaregiverPhotoGate.Request { authorization in
+            saveToPhotos(visit, authorization: authorization)
+        }
+    }
+
+    @MainActor
+    private func saveToPhotos(_ visit: SalonVisit, authorization: CaregiverPhotoGate.Authorization) {
         let view = SalonPortraitView(visit: visit)
             .frame(width: 900, height: 1050)
             .background {
@@ -1257,12 +1268,14 @@ private struct SalonPhotoWall: View {
             }
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
-        if let img = renderer.uiImage {
-            _ = PhotoSaver.save(image: img) { ok in
-                if ok {
-                    savedToPhotos.insert(visit.id)
-                    Sound.shared.play(.cheer, volume: 0.7)
-                }
+        guard let img = renderer.uiImage else { exportResult = false; return }
+        exporting.insert(visit.id)
+        PhotoSaver.save(image: img, authorization: authorization) { ok in
+            exporting.remove(visit.id)
+            exportResult = ok
+            if ok {
+                savedToPhotos.insert(visit.id)
+                Sound.shared.play(.cheer, volume: 0.7)
             }
         }
     }
@@ -1306,9 +1319,9 @@ private struct SalonPhotoWall: View {
 
                                         Button {
                                             Sound.shared.tap()
-                                            saveToPhotos(v)
+                                            askToExport(v)
                                         } label: {
-                                            ChromeIcon(name: savedToPhotos.contains(v.id) ? "checkmark" : "square.and.arrow.down.fill", size: 15)
+                                            ChromeIcon(name: savedToPhotos.contains(v.id) ? "checkmark" : "lock.fill", size: 15)
                                                 .foregroundStyle(.white)
                                                 .frame(width: 40, height: 40)
                                                 .background(Circle().fill(savedToPhotos.contains(v.id) ? Theme.eucalyptusShade : Theme.mintShade))
@@ -1317,7 +1330,7 @@ private struct SalonPhotoWall: View {
                                         }
                                         .buttonStyle(Squish())
                                         .offset(x: -40, y: -8)
-                                        .accessibilityLabel("Save Photo")
+                                        .accessibilityLabel("Grown-ups: save a copy to Photos")
 
                                         ProtectedResetButton(
                                             symbol: "trash.fill",
@@ -1343,5 +1356,7 @@ private struct SalonPhotoWall: View {
                 .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(.white, lineWidth: 8))
             }
         }
+        .sheet(item: $exportRequest) { CaregiverPhotoGate(request: $0) }
+        .photoExportFeedback($exportResult)
     }
 }

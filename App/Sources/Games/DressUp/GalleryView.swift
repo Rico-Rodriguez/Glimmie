@@ -6,6 +6,8 @@ struct GalleryView: View {
     let open: (Look) -> Void
     @State private var confirming: UUID?
     @State private var confirmToken = UUID()
+    @State private var exportRequest: CaregiverPhotoGate.Request?
+    @State private var exportResult: Bool?
     @State private var savedToPhotos: Set<UUID> = []
     @State private var savingToPhotos: Set<UUID> = []
     @State private var decorating: Look?
@@ -119,6 +121,24 @@ struct GalleryView: View {
                     .zIndex(2)
             }
         }
+        .sheet(item: $exportRequest) { CaregiverPhotoGate(request: $0) }
+        .photoExportFeedback($exportResult)
+    }
+
+    private func askToExport(_ id: UUID, image: @escaping @MainActor () -> UIImage?) {
+        guard !savingToPhotos.contains(id), !savedToPhotos.contains(id) else { return }
+        exportRequest = CaregiverPhotoGate.Request { authorization in
+            guard let rendered = image() else { exportResult = false; return }
+            savingToPhotos.insert(id)
+            PhotoSaver.save(image: rendered, authorization: authorization) { ok in
+                savingToPhotos.remove(id)
+                exportResult = ok
+                if ok {
+                    Sound.shared.play(.sparkle)
+                    savedToPhotos.insert(id)
+                }
+            }
+        }
     }
 
     private func armDelete(_ id: UUID) {
@@ -152,22 +172,11 @@ struct GalleryView: View {
         }
         .overlay(alignment: .bottomLeading) {
             Button {
-                guard !savingToPhotos.contains(look.id) else { return }
-                savingToPhotos.insert(look.id)
-                Sound.shared.tap()
-                PhotoSaver.save(look) { ok in
-                    savingToPhotos.remove(look.id)
-                    if ok {
-                        Sound.shared.play(.sparkle)
-                        DressUpFind.photoQueen.unlock()
-                        withAnimation(.spring(response: 0.3)) { _ = savedToPhotos.insert(look.id) }
-                    } else {
-                        Sound.shared.play(.tap, volume: 0.5)
-                    }
-                }
+                askToExport(look.id) { PhotoSaver.image(for: look) }
             } label: {
                 saveBadge(id: look.id)
             }
+            .accessibilityLabel("Grown-ups: save a copy to Photos")
             .buttonStyle(Squish())
             .offset(x: -6, y: 8)
         }
@@ -218,22 +227,11 @@ struct GalleryView: View {
         }
         .overlay(alignment: .bottomLeading) {
             Button {
-                guard !savingToPhotos.contains(photo.id), let img = photo.loadImage() else { return }
-                savingToPhotos.insert(photo.id)
-                Sound.shared.tap()
-                PhotoSaver.save(image: img) { ok in
-                    savingToPhotos.remove(photo.id)
-                    if ok {
-                        Sound.shared.play(.sparkle)
-                        DressUpFind.photoQueen.unlock()
-                        withAnimation(.spring(response: 0.3)) { _ = savedToPhotos.insert(photo.id) }
-                    } else {
-                        Sound.shared.play(.tap, volume: 0.5)
-                    }
-                }
+                askToExport(photo.id) { photo.loadImage() }
             } label: {
                 saveBadge(id: photo.id)
             }
+            .accessibilityLabel("Grown-ups: save a copy to Photos")
             .buttonStyle(Squish())
             .offset(x: -6, y: 8)
         }
@@ -265,21 +263,11 @@ struct GalleryView: View {
                         }
                         Spacer()
                         RoundButton(
-                            symbol: savedToPhotos.contains(photo.id) ? "checkmark" : "square.and.arrow.down.fill",
+                            symbol: savedToPhotos.contains(photo.id) ? "checkmark" : "lock.fill",
                             tint: savedToPhotos.contains(photo.id) ? Color(hex: 0x6CCB8B) : Color(hex: 0x46B7B0),
                             size: GameChromeLayout.buttonSize
                         ) {
-                            guard !savingToPhotos.contains(photo.id), let img = photo.loadImage() else { return }
-                            savingToPhotos.insert(photo.id)
-                            Sound.shared.tap()
-                            PhotoSaver.save(image: img) { ok in
-                                savingToPhotos.remove(photo.id)
-                                if ok {
-                                    Sound.shared.play(.sparkle)
-                                    DressUpFind.photoQueen.unlock()
-                                    withAnimation(.spring(response: 0.3)) { _ = savedToPhotos.insert(photo.id) }
-                                }
-                            }
+                            askToExport(photo.id) { photo.loadImage() }
                         }
                     }
                     .padding(.horizontal, 28)
@@ -326,7 +314,7 @@ struct GalleryView: View {
     }
 
     private func saveBadge(id: UUID) -> some View {
-        ChromeIcon(name: savedToPhotos.contains(id) ? "checkmark" : "square.and.arrow.down.fill", size: 20)
+        ChromeIcon(name: savedToPhotos.contains(id) ? "checkmark" : "lock.fill", size: 20)
             .foregroundStyle(.white)
             .frame(width: 50, height: 50)
             .background(Circle().fill(savedToPhotos.contains(id) ? Color(hex: 0x6CCB8B) : Color(hex: 0x46B7B0)))
