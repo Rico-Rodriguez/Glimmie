@@ -618,7 +618,11 @@ enum GardenVisitorPainter {
         var c = g
         c.translateBy(x: v.p.x, y: v.p.y)
         c.scaleBy(x: v.facing < 0 ? -1 : 1, y: 1)
+        let showWish = nowTime != nil && v.state == .staying && !v.fulfilled
         if GardenFlat.isAvailable {
+            // A small visitor may bob or hop through the tail. Draw the
+            // thought dots behind its face and crown, never over its eyes.
+            if showWish { drawWishBubble(g, for: v, time: t) }
             flatVisitor(c, v, react: react, hovering: nowTime != nil && v.kind == .hummingbird)
         } else {
             switch v.kind {
@@ -631,9 +635,7 @@ enum GardenVisitorPainter {
             case .hummingbird: hummingbird(c, v, t, react)
             }
         }
-        if nowTime != nil && v.state == .staying && !v.fulfilled {
-            drawWishBubble(g, for: v, time: t)
-        }
+        if showWish && !GardenFlat.isAvailable { drawWishBubble(g, for: v, time: t) }
     }
 
     // These offsets are relative to the trimmed feet/perch, not the image
@@ -684,7 +686,9 @@ enum GardenVisitorPainter {
             // Stationary birds stand on a perch. Keep the bubble off their
             // eyes and inside the original 38pt wish target (sim unchanged).
             let perched = v.kind == .owl || v.kind == .bluebird
-            let p = perched ? CGPoint(x: center.x + 16 * v.facing, y: center.y - 10) : center
+            let small = v.kind == .frog || v.kind == .snail
+            let p = perched ? CGPoint(x: center.x + 14 * v.facing, y: center.y - 13)
+                             : CGPoint(x: center.x, y: center.y - (small ? 8 : 0))
             StorybookArt.thoughtBubble(g, center: p, radius: perched ? 18 : 26, tailToward: tailToward)
             let id: String
             switch v.kind.wish {

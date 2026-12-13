@@ -7,7 +7,7 @@ captures for the actual SwiftUI drawing and state animation.
 from functools import lru_cache
 import math
 
-from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 from bakery_flat import _flatten
 from dressup_flat import parse_path
@@ -195,7 +195,8 @@ def render(m, plate, out):
                 dot(d, u, v, 1.5*s, PAPER)
         if wish:
             perched = i in (4, 5)
-            xx, yy, r = (x+30, y-68, 18) if perched else (x+14, y-(58 if hover else h+36), 26)
+            lift = 58 if hover else h+(44 if i in (1, 2) else 36)
+            xx, yy, r = (x+28, y-71, 18) if perched else (x+14, y-lift, 26)
             dot(d, xx-8, yy+r+4, 3, PAPER)
             dot(d, xx, yy, r, PAPER)
             k = ["plant_carrot", "fx_raindrop", "fx_raindrop", "plant_pumpkin",
@@ -306,14 +307,18 @@ def render(m, plate, out):
         put(im, packet(0, 65, 64) if i == 2 else sprite("tool_"+key, 65, 64), 70+i*92, 493)
         carried = packet(1, 64, 84) if i == 2 else sprite("tool_"+key)
         put(im, carried, [424, 589, 751, 751][i], 648 if i == 3 else 550)
-    tile = Image.new("RGB", (300, 300), SAGE)
+    tile = Image.new("RGB", (300, 300), "#8CB88E")
     ImageDraw.Draw(tile).polygon([(x, 310-232*((x+10)/320)*(1-(x+10)/320)) for x in range(-10, 311)], "#A8825A")
     a = plant("plant_sunflower")
     put(tile, tilt(a.resize(tuple(round(v*.82) for v in a.size), LANCZOS), 3.44, True), 108, 256)
     can = sprite("tool_can", 161, 100)
+    mask = ImageOps.expand(can.getchannel("A"), 4).filter(ImageFilter.MaxFilter(9))
+    rim = Image.new("RGBA", mask.size, PAPER)
+    rim.putalpha(mask)
+    rim.alpha_composite(can, (4, 4))
     # The traced spout at (.069,.117) must meet local (-112,-6).
     dx, dy = -112+(.5-.069)*206, -6+(.5-.117)*125
-    put(tile, tilt(can, math.degrees(.22)), 224+.78*(dx*math.cos(.22)+dy*math.sin(.22)),
+    put(tile, tilt(rim, math.degrees(.22)), 224+.78*(dx*math.cos(.22)+dy*math.sin(.22)),
         176+.78*(dy*math.cos(.22)-dx*math.sin(.22)))
     for x, y, r in [(244, 66, 18), (56, 74, 12)]:
         put(tile, sprite("fx_sparkle", r*2, r*2), x, y)

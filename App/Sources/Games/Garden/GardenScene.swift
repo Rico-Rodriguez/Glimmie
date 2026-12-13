@@ -1988,10 +1988,11 @@ enum GardenPainter {
         }
     }
 
-    static func can(_ c: GraphicsContext) {
+    static func can(_ c: GraphicsContext, stickerRim: Bool = false) {
         // In the fitted trace the rose is 14pt right and 16pt down from
         // the box origin. Keep it on the simulation's (-112, -6) outlet.
-        if GardenFlat.draw(c, "tool_can", in: CGRect(x: -126, y: -22, width: 206, height: 128)) { return }
+        if GardenFlat.draw(c, "tool_can", in: CGRect(x: -126, y: -22, width: 206, height: 128),
+                           stickerRim: stickerRim) { return }
         let teal = GRGB(0x4FC0A8)
         var spout = Path()
         spout.move(to: CGPoint(x: -34, y: 70))

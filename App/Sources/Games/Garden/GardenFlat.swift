@@ -294,7 +294,7 @@ final class GardenFlat {
 
     @discardableResult
     static func draw(_ ctx: GraphicsContext, _ id: String, in rect: CGRect, bottom: Bool = false,
-                     tints: [String: Color] = [:], roles: Set<String>? = nil) -> Bool {
+                     tints: [String: Color] = [:], roles: Set<String>? = nil, stickerRim: Bool = false) -> Bool {
         guard let flat = shared, let paints = flat.paints[id],
               let src = flat.manifest.items[id]?.artRect.gardenRect else { return false }
         let dst = fittedRect(id, in: rect, bottom: bottom)
@@ -303,6 +303,14 @@ final class GardenFlat {
         g.translateBy(x: dst.minX, y: dst.minY)
         g.scaleBy(x: dst.width / src.width, y: dst.height / src.height)
         g.translateBy(x: -src.minX, y: -src.minY)
+        if stickerRim {
+            // The can and the drawer tile share exactly the same sage fill.
+            // Stroke beneath the complete stack, not between the colour planes.
+            let edge = StrokeStyle(lineWidth: 10 * src.width / dst.width, lineCap: .round, lineJoin: .round)
+            for paint in paints {
+                g.stroke(paint.path, with: .color(Color(hex: 0xFDF8EE)), style: edge)
+            }
+        }
         for paint in paints {
             let p = paint.part
             if let roles, !roles.contains(p.tintRole ?? "") { continue }

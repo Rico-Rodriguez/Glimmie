@@ -41,7 +41,7 @@ private struct GardenTileIcon: View {
             cg.translateBy(x: 224, y: 176)
             cg.rotate(by: .radians(-0.22))
             cg.scaleBy(x: 0.78, y: 0.78)
-            GardenPainter.can(cg)
+            GardenPainter.can(cg, stickerRim: true)
 
             StorybookArt.sparkle(g, at: CGPoint(x: 244, y: 66), radius: 18, color: Theme.lemon, opacity: 0.95)
             StorybookArt.sparkle(g, at: CGPoint(x: 56, y: 74), radius: 12, color: .white, opacity: 0.9)
