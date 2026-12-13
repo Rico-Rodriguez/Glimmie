@@ -1,3 +1,4 @@
+import {validPool,type Pool} from './bakery-physics';
 // Native rules: BakeryOrder, BakeryModel, BakeryFind and Coins.reward(stars:).
 export const kinds = ['cake','cupcake','bungeoppang'] as const;
 export type Kind = typeof kinds[number];
@@ -33,7 +34,7 @@ export interface Treat {
 }
 export interface Bakery {
   version:1; id:string; order:Order; stage:Stage; t:Treat; added:string[];
-  pours:Record<string,number>; eggs:number; mixed:number; pour:number; heat:number; baking:boolean;
+  pours:Record<string,number>; eggs:number; pool?:Pool; mixed:number; pour:number; heat:number; baking:boolean;
   parked:boolean; replay:boolean; hearts:number; finds:string[];
   served:{id:string; t:Treat; stars:number}[];
   tray:number; tint:number; selected:string; history:Drop[][];
@@ -117,6 +118,7 @@ export function validBakery(value:unknown):boolean {
   const s=value as Bakery,o=s?.order;
   if(!o||!uid(s.id)||s.version!==1||!phases.includes(s.stage)||!kinds.includes(o.kind)||
     !int(o.guest,0,7)||!int(o.flavor,0,11)||!int(o.color,0,11)||!wishes.includes(o.top)||!checkTreat(s.t))return false;
+  if(s.pool!==undefined&&!validPool(s.pool))return false;
   if(!s.pours||typeof s.pours!=='object'||Array.isArray(s.pours)||Object.entries(s.pours).some(([key,n])=>!ingredients.includes(key)||!unit(n)))return false;
   if(!list(s.added,5,x=>ingredients.includes(x))||new Set(s.added).size!==s.added.length||
     !int(s.eggs,0,4)||!unit(s.mixed)||!unit(s.pour,2.4)||!unit(s.heat,3)||

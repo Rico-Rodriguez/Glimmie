@@ -20,7 +20,7 @@
 .bk-totals>span{display:flex;align-items:center;justify-content:center;padding:.3em .65em;gap:.25em;width:auto;border-radius:2em;height:calc(var(--btn)*.88)}
 .bk-totals svg{width:calc(.6 * var(--btn))}
 .bk .bk-guest,.bk .bk-work,.bk .bk-bell{background:none;box-shadow:none;border:0;padding:0;position:absolute;border-radius:20%}
-.bk .bk-guest{left:17%;bottom:22%;width:48%;height:66%;animation:bk-arrive .5s ease-out}
+.bk .bk-guest{left:17%;bottom:22%;width:48%;height:66%}
 .bk-guest img{position:absolute;width:100%;height:100%;object-fit:contain;bottom:0;object-position:center bottom}
 .bk-wish{position:absolute;top:19%;right:7%;width:34%;height:46%;display:flex;flex-direction:column;align-items:center;gap:1.5vmin}
 .bk-thought,.bk-stars{position:relative;width:100%;flex:1;min-height:0}
@@ -126,3 +126,17 @@
 .bk-counter>svg,.bk-table>svg{position:absolute;top:69%;height:auto;width:101%;left:-.5%}
 .bk-counter>svg{top:77%}
 @media (orientation:portrait){.bk-table>svg{top:90%}}
+
+.bk .bk-rest{position:absolute;left:44%;top:32%;width:11vmin;height:11vmin;box-shadow:none;background:none;border:none;padding:0}
+.bk-guest img{animation:bk-bob 1.6s ease-in-out infinite alternate;transform-origin:center bottom}
+.bk-arrival img{animation:bk-arrive .6s ease-out,bk-bob 1.6s .6s ease-in-out infinite alternate}
+.bk-tickle img{animation:bk-giggle .18s ease-in-out 4 alternate}
+.bk-chomp img{animation:bk-gulp .26s ease-in-out}
+.bk-leave img{animation:bk-exit .6s ease-in both}
+.bk-flight{position:fixed;pointer-events:none;top:0;left:0;width:6vmin;height:6vmin;z-index:12}
+.bk-flow path{animation:bk-sprinkle .55s linear infinite}
+@keyframes bk-sprinkle{to{stroke-dashoffset:-90}}
+@keyframes bk-bob{to{transform:translateY(-1.8%) rotate(1.3deg)}}
+@keyframes bk-giggle{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(-3%)}}
+@keyframes bk-gulp{50%{transform:scale(1.05,.94)}}
+@keyframes bk-exit{to{transform:translateX(-140vw)}}

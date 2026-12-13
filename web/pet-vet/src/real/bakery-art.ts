@@ -1,3 +1,4 @@
+import {glaze,silhouettes,coverage} from './bakery-physics';
 import { type Treat, type Bakery, type Point, trays, icing, candy, batter, liners, fillingColor, topY, flavorArt } from './bakery-model';
 
 // Design-space attachment boxes copied from the native Storybook manifest.
@@ -23,7 +24,6 @@ export function filling(i:number) {
 }
 // TreatView.BungeoppangArt bodyPath/glazePath are procedural, not in the atlas.
 const body='M112 398C122 334 192 298 268 300C334 302 376 334 404 368C432 344 468 306 484 322C496 342 486 374 472 396C490 422 494 450 482 466C464 482 432 452 404 426C372 464 320 494 256 492C192 490 142 466 124 432Q108 416 112 398Z';
-const glaze='M204 318C274 292 352 306 396 356C412 366 420 378 414 390Q396 426 374 392Q354 438 332 386Q310 426 286 382Q264 432 242 380Q214 404 202 356Q192 334 204 318Z';
 export const fish=(t:Treat)=>'<path d="M222 310Q242 274 268 296Q294 272 314 306Q344 288 358 330L222 326Z" fill="#E09542" stroke="#9F542B" stroke-width="6"/>'+
   '<path d="'+body+'" fill="#F6BB61" stroke="#AB632F" stroke-width="10"/>'+
   '<path d="M402 372L453 348M410 396H458M405 415L450 443M224 325Q260 390 222 476M273 326L368 429M250 359L341 456M256 404L307 463M258 390L318 330M265 439L357 347M291 465L386 372" stroke="#D68B40" stroke-width="9" fill="none" stroke-linecap="round"/>'+
@@ -31,13 +31,14 @@ export const fish=(t:Treat)=>'<path d="M222 310Q242 274 268 296Q294 272 314 306Q
 
 let counter=0;
 const poly=(ps:Point[])=>ps.map(p=>p.x+','+p.y).join(' ');
-export function treat(t:Treat,small=false,plate=true) {
+export function treat(t:Treat,small=false,plate=true,owns:(id:string)=>boolean=()=>false) {
   const fruit=t.kind==='bungeoppang', cream=icing[Math.max(0,t.color)], flavor=batter[Math.max(0,t.flavor)];
   const uid='bk-stroke-'+(++counter);
   let cake=plate?layer('plate',[64,fruit?450:492,472,94]):'';
   let frost='';
   if(fruit) {
     cake+=fish(t);
+    if(owns('bakery/goldenBungeo'))cake+=layer('top_crown',[146,271,74,63],'FFE378')+layer('top_sparkle',[112,285,30,30],'FFF29C');
     frost='<path d="'+glaze+'" fill="#'+cream+'" stroke="#BE7757" stroke-width="5"/>';
   } else if(t.kind==='cake') {
     for(let i=0;i<Math.max(1,t.shape);i++) {
@@ -55,31 +56,53 @@ export function treat(t:Treat,small=false,plate=true) {
       cake+='<defs><mask id="'+uid+'">'+marks+'</mask></defs><g mask="url(#'+uid+')">'+frost+'</g>';
     }
   }
+  if(t.color>=0&&frost&&t.strokes.length){
+    const paths=silhouettes(t).map(v=>'<path transform="matrix('+v.matrix.join(' ')+')" d="'+v.path+'"/>').join('');
+    const texture=t.strokes.map(row=>'<polyline points="'+poly(row)+'" stroke="var(--bk-shade)" stroke-width="9"/><polyline transform="translate(0 -5)" points="'+poly(row)+'" stroke="var(--bk-light)" stroke-width="5"/>').join('');
+    cake+='<defs><clipPath id="'+uid+'-ridge">'+paths+'</clipPath></defs><g style="'+tint(cream)+'" clip-path="url(#'+uid+'-ridge)" fill="none" stroke-linecap="round" stroke-linejoin="round">'+texture+'</g>';
+  }
+  if(!small&&t.color>=0&&frost&&!t.spread){
+    const r=Math.max(9,45*(1-coverage(t)));
+    cake+=layer('top_cream',[300-r,topY(t)-r,r*2,r*2],cream);
+  }
   if(t.kind==='cake'&&t.crown) {
     const y=topY(t), dx=[52,39,28][Math.max(1,t.shape)-1];
     for(let i=-2;i<=2;i++)cake+=layer(i%2?'top_strawberry':'top_cream',[279+dx*i,y-45+Math.abs(i)*4,42,46],'FFF8EC');
+    if(owns('bakery/strawberryCrown'))cake+=layer('top_crown',[252,y-89,96,70],'FFD352')+layer('top_strawberry',[284,y-76,32,38])+layer('top_sparkle',[231,y-86,32,32],'FFF29C');
   }
   for(const d of t.drops)cake+='<g transform="translate('+d.x+' '+d.y+') rotate('+d.rot+') scale('+d.scale+')">'+layer(topping(d.name),undefined,candy[d.color])+'</g>';
   return svg(cake,small?'42 '+Math.max(20,topY(t)-108)+' 516 '+(592-Math.max(20,topY(t)-108)):'0 0 600 600');
 }
 
-export function bowl(s:Bakery) {
+export function bowl(s:Bakery,stream='',landing=200) {
   const t=s.t;
-  const lumps=s.added.map(k=>layer('lump_'+(k==='eggs'?'egg':k))).join('');
+  const lumps=Object.entries(s.pours).map(([k,amount])=>{
+    const key='lump_'+(k==='eggs'?'egg':k),[x,y,w,h]=rects[key];
+    const f=Math.sqrt(amount);
+    return layer(key,[x+w*(1-f)/2,y+h*(1-f),w*f,h*f]);
+  }).join('');
+  const marbling=s.pool?.blobs.map(b=>{
+    const r=b.r*152*(1-b.mix);
+    return '<ellipse cx="0" cy="0" rx="'+r*(1+Math.hypot(b.vx,b.vy))+'" ry="'+r*.64+'" transform="translate('+(200+b.x*152)+' '+(125+b.y*75)+') rotate('+Math.atan2(b.vy,b.vx)*57.3+')" fill="#'+b.raw+'"/>';
+  }).join('');
+  const q=s.pool?.spoon;
+  const fluid=stream?'<g class="bk-flow" transform="translate('+landing+' 0)"><path d="M-16 -18 Q-2 20 0 101" fill="none" stroke="'+(stream==='milk'?'#FFFAEB':'#FFF1CD')+'" stroke-width="13" stroke-linecap="round" stroke-dasharray="'+(stream==='milk'?'90 3':'3 15')+'"/><ellipse cx="0" cy="100" rx="24" ry="8" fill="#fff9eb"/></g>':'';
   const batterLayer=t.flavor>=0?layer('batter',undefined,batter[t.flavor]):'';
   const spoon='<g class="bk-spoon"><path d="M209 126L308 4" stroke="#985432" stroke-width="24" stroke-linecap="round"/><path d="M209 126L308 4" stroke="#E6AB67" stroke-width="15" stroke-linecap="round"/><ellipse cx="208" cy="124" rx="24" ry="32" fill="#DF9957" stroke="#985432" stroke-width="5" transform="rotate(40 208 124)"/></g>';
-  const inside=s.mixed===1?batterLayer:batterLayer+lumps;
-  return svg(layer('bowl_back')+inside+(t.flavor>=0?spoon:'')+layer('bowl_front'),'0 -16 400 326');
+  const inside=batterLayer+(s.mixed===1?'':marbling||lumps);
+  const spoonPose=q?'<g transform="translate('+(q.x*142)+' '+(q.y*45-30)+') rotate('+(q.x*35)+' 208 124)">'+spoon+'</g>':spoon;
+  return svg(layer('bowl_back')+inside+fluid+(t.flavor>=0?spoonPose:'')+layer('bowl_front'),'0 -16 400 326');
 }
 
-export function oven(s:Bakery) {
+export function oven(s:Bakery,gold=false,stream=false) {
   const p=s.heat/3, fill=s.pour/2.4, color=batter[s.t.flavor];
   let pan=layer('pan',[101,288,278,69]);
-  if(s.t.kind==='bungeoppang')pan=p>=.8?'<g transform="translate(61 -6) scale(.6 .75)">'+fish(s.t)+'</g>':'<path transform="translate(61 -6) scale(.6 .75)" d="'+glaze+'" fill="#745351" stroke="#CBB39D" stroke-width="18"/>';
+  if(s.t.kind==='bungeoppang')pan=p>=.8?'<g transform="translate(61 -6) scale(.6 .75)">'+fish(s.t)+'</g>':'<path transform="translate(61 -6) scale(.6 .75)" d="'+body+'" fill="'+(gold?'#9C6314':'#35303E')+'" stroke="'+(gold?'#FFF3B8':'#787085')+'" stroke-width="18"/>';
   else if(s.t.kind==='cupcake')pan=layer('liner',[163,266,154,89],liners[Math.max(0,s.t.shape)]);
   const h=fill*(25+p*67);
-  const dough=s.t.kind==='bungeoppang'?'<path transform="translate(241 259) scale('+(fill*.6)+' '+(fill*.75)+') translate(-300 -353)" d="'+glaze+'" fill="#'+(p>.8?'EB9F4F':color)+'"/>':
+  const dough=s.t.kind==='bungeoppang'?'<path transform="translate(241 259) scale('+(fill*.6)+' '+(fill*.75)+') translate(-300 -353)" d="'+body+'" fill="#'+(p>.8?'EB9F4F':color)+'"/>':
     layer('batter',s.t.kind==='cupcake'?[162,292-h,156,h]:[113,313-h,254,h],p>.8?'DEA366':color);
   return svg(layer('oven')+'<g transform="rotate('+(p*360)+' 240 64)">'+layer('dial')+'</g>'+
-    (s.t.shape<0?'':pan+(fill?dough:'')),'0 0 480 466');
+    (s.t.shape<0?'':pan+(fill&&!(s.t.kind==='bungeoppang'&&p>=.8)?dough:''))+
+    (stream?'<g class="bk-flow"><path d="M208 92 Q242 117 240 272" fill="none" stroke="#'+color+'" stroke-width="18" stroke-linecap="round" stroke-dasharray="75 4"/></g>':''),'0 0 480 466');
 }
