@@ -1345,6 +1345,7 @@ private struct WardrobeRunway: View {
             guard !Task.isCancelled else { return }
             Sound.shared.play(.fanfare, volume: 0.65)
             Sound.shared.tap()
+            DressUpFind.runwayStar.unlock()
             pose = true
             burst += 1
         }
