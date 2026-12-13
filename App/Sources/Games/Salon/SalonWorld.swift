@@ -177,7 +177,42 @@ struct SalonVisit: Codable, Identifiable {
     var saved = Date()
 }
 
+enum SalonVisitorAction: Equatable {
+    case comb, clip, rinse
+
+    var tool: SalonTool {
+        switch self {
+        case .comb: return .comb
+        case .clip: return .clips
+        case .rinse: return .shower
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .comb: return "Comb the client's hair"
+        case .clip: return "Place a bow or clip in the client's hair"
+        case .rinse: return "Rinse the client's hair"
+        }
+    }
+}
+
 final class SalonWorld {
+    private(set) var visitorTasks: [SalonVisitorAction] = [.comb, .clip]
+    private(set) var visitorProgress = 0
+    private var visitorStyle = 0
+    var visitorAction: SalonVisitorAction? { visitorTasks[safe: visitorProgress] }
+    var visitorDelighted: Bool { !visitorTasks.isEmpty && visitorProgress == visitorTasks.count }
+
+    /// These come from actual hair contact or an attached clip, not from picker taps.
+    private func noteVisitorAction(_ action: SalonVisitorAction) {
+        guard visitorAction == action else { return }
+        visitorProgress += 1
+        if visitorDelighted {
+            cheer()
+            SalonSound.shared.play(.chime, volume: 0.65)
+        }
+    }
     // layout (design space is DesignCanvas's, 834 tall)
     static let k: CGFloat = 1.02
     static let headY: CGFloat = 298
@@ -440,6 +475,9 @@ final class SalonWorld {
     }
 
     func newClient() {
+        visitorStyle = (visitorStyle + 1) % 3
+        visitorTasks = [[.comb, .clip], [.rinse, .comb], [.clip]][visitorStyle]
+        visitorProgress = 0
         let c = SalonWorld.makeClient()
         look = c.0
         sim = c.1
@@ -461,6 +499,8 @@ final class SalonWorld {
     }
 
     func load(_ v: SalonVisit) {
+        visitorTasks = []
+        visitorProgress = 0
         look = v.look
         sim = HairSim(save: v.hair, palette: SalonWorld.hairPalette)
         cape = v.cape
@@ -660,6 +700,7 @@ final class SalonWorld {
         switch c {
         case .clip(let kind, let color):
             if sim.attach(kind, color: color, at: q) {
+                noteVisitorAction(.clip)
                 SalonSound.shared.play(.clip)
                 sparkle(at: q, count: 6)
                 cheerSmall()
@@ -873,6 +914,7 @@ final class SalonWorld {
                 caught = sim.comb(from: q0, to: q, radius: 42 * FingerLift.spread, detangle: 0.25, gloss: 0.12, looseChance: 0.6)
             }
             if caught > 0 {
+                noteVisitorAction(.comb)
                 SalonSound.shared.play(.comb, volume: 0.55, gap: 0.22)
                 markStyled()
                 if Double.random(in: 0..<1, using: &rng) < 0.22 {
@@ -1099,7 +1141,7 @@ final class SalonWorld {
                         let s = sim.strands[si]
                         if s.p.contains(where: { $0.dist(next) < s.width * 0.55 }) {
                             sim.makeWet(si, 0.022)
-                            if b.hits == 0 { markStyled() }
+                            if b.hits == 0 { markStyled(); noteVisitorAction(.rinse) }
                             if sim.rinse(next, radius: 28) > 0 {
                                 SalonSound.shared.play(.bloop, volume: 0.25, gap: 0.2)
                                 SalonFind.bubbleWash.unlock()

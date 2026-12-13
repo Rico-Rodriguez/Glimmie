@@ -371,7 +371,7 @@ struct SpaView: View {
                     .contentShape(Rectangle())
                     .gesture(sceneGesture)
 
-                    wishBubbleOverlay
+                    wishShelfOverlay
 
                     bottomDock
                         .position(x: GameChromeLayout.width / 2, y: GameChromeLayout.dockY)
@@ -439,6 +439,7 @@ struct SpaView: View {
     private func start() {
         guard !started else { return }
         started = true
+        sim.guidedWishes = true
         _ = SpaSound.shared
         if ProcessInfo.processInfo.arguments.contains("-spaDemo") {
             applyLaunchArguments()
@@ -450,15 +451,16 @@ struct SpaView: View {
         }
     }
 
-    // MARK: - Optional Pictorial Spa Wish Bubble
+    // MARK: - Optional Pictorial Spa Wish Shelf
 
-    private var wishBubbleOverlay: some View {
+    private var wishShelfOverlay: some View {
         TimelineView(.periodic(from: .now, by: 0.22)) { _ in
-            let celebrating = sim.time < sim.wishCelebrateUntil
+            let celebrating = sim.awaitingNextWish
             let wish = sim.activeWish
             Button {
                 Sound.shared.play(.pop, volume: 0.55)
                 Sound.shared.tap()
+                if celebrating { sim.continueWishRoutine() }
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) {
                     let items = SpaDockItem.items(for: wish.category)
                     let index = items.firstIndex { item in
@@ -473,24 +475,36 @@ struct SpaView: View {
                     sim.selectedCategory = wish.category
                 }
             } label: {
-                SpaWishBubble(size: 86) {
-                    Canvas { ctx, size in
-                        var g = ctx
-                        g.translateBy(x: size.width / 2, y: size.height / 2)
-                        if celebrating {
-                            StorybookArt.heart(g, at: .zero, size: 38, color: Theme.pink)
-                            StorybookArt.sparkle(g, at: CGPoint(x: -18, y: -16), radius: 8, color: Theme.lemon)
-                            StorybookArt.sparkle(g, at: CGPoint(x: 20, y: 14), radius: 7, color: Theme.lemon)
-                        } else {
-                            SpaIconPainter.drawWish(wish, in: g)
-                        }
+                Canvas { ctx, size in
+                    var g = ctx
+                    g.translateBy(x: size.width / 2, y: size.height / 2)
+                    if celebrating {
+                        var arrow = Path()
+                        arrow.move(to: CGPoint(x: -24, y: 0))
+                        arrow.addLine(to: CGPoint(x: 24, y: 0))
+                        arrow.move(to: CGPoint(x: 6, y: -15))
+                        arrow.addLine(to: CGPoint(x: 24, y: 0))
+                        arrow.addLine(to: CGPoint(x: 6, y: 15))
+                        g.stroke(arrow, with: .color(Theme.eucalyptusShade),
+                                 style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+                    } else {
+                        SpaIconPainter.drawWish(wish, in: g)
                     }
                 }
+                .frame(width: 97, height: 85)
+                .background(RoundedRectangle(cornerRadius: 18).fill(Theme.cream))
+                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.timber, lineWidth: 3))
+                .background(alignment: .bottom) {
+                    Capsule().fill(Theme.timberShade).frame(width: 108, height: 10).offset(y: 6)
+                }
+                .contentShape(Rectangle())
             }
             .buttonStyle(Squish())
+            .accessibilityIdentifier("spa.wishShelf")
+            .accessibilityLabel(celebrating ? "Next bath wish" : "Open tools for the bath wish")
             .overlay(alignment: .bottom) {
                 HStack(spacing: 4) {
-                    ForEach(0..<3) { step in
+                    ForEach(0..<(celebrating ? 0 : 3)) { step in
                         Circle().fill(step <= wish.routineStep ? Theme.pink : .white)
                             .frame(width: 10, height: 10)
                             .overlay(Circle().stroke(Theme.ink.opacity(0.4), lineWidth: 1))
@@ -498,7 +512,7 @@ struct SpaView: View {
                 }
                 .allowsHitTesting(false)
             }
-            .position(SGeo.wishBubbleCenter)
+            .position(x: 132, y: 181)
         }
     }
 

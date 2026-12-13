@@ -595,6 +595,11 @@ final class SpaSim {
     var activeWish: SpaWish = .bathBomb
     var wishCompletedCount = 0
     var wishCelebrateUntil: Double = -10
+    // Opt-in from the in-scene wish shelf; no change to persisted routine data.
+    var guidedWishes = false
+    private(set) var awaitingNextWish = false
+
+    func continueWishRoutine() { awaitingNextWish = false }
     var selectedCategory: SpaCategory = .fizz
     private(set) var unlockedFinds: Set<SpaFind> = []
     private var lastSave: Double = 0
@@ -756,6 +761,7 @@ final class SpaSim {
 
     /// Top-right reset button: refreshes into a sparkling clean warm bath.
     func resetBath() {
+        continueWishRoutine()
         h = [CGFloat](repeating: 0, count: SGeo.columns)
         hv = [CGFloat](repeating: 0, count: SGeo.columns)
         tint = [RGB](repeating: RGB(1, 1, 1), count: SGeo.columns)
@@ -856,7 +862,8 @@ final class SpaSim {
     }
 
     func fulfillWish(_ wish: SpaWish) {
-        guard activeWish == wish else { return }
+        guard activeWish == wish, !awaitingNextWish else { return }
+        if guidedWishes { awaitingNextWish = true }
         wishCompletedCount += 1
         wishCelebrateUntil = time + 1.25
         giggleUntil = max(giggleUntil, time + 1.5)

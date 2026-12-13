@@ -59,17 +59,10 @@ enum FairiesArt {
 
     private static func drawCompactStageScene(_ g: GraphicsContext, sim: FairiesSim) {
         let t = sim.time
-        let openElapsed = max(0, t - sim.stationTransitionAt)
-        let openScale: CGFloat = openElapsed < 0.36
-            ? CGFloat(0.92 + 0.08 * sin(min(1, openElapsed / 0.36) * .pi * 0.5))
-            : 1.0
-
         drawCompactBackdrop(g, isNightMode: sim.isNightMode, time: t)
 
         var room = g
-        room.translateBy(x: FGeo.compactCenter.x, y: FGeo.compactCenter.y)
-        room.scaleBy(x: openScale, y: openScale)
-        room.translateBy(x: -FGeo.compactCenter.x, y: -FGeo.compactCenter.y)
+        room.concatenate(FairyRoomFraming.stage)
 
         drawHeartCompactShell(room, sim: sim, time: t)
 
@@ -101,7 +94,7 @@ enum FairiesArt {
 
         drawCompactPoppableBubbles(room, bubbles: sim.compactBubbles, time: t)
         drawCompactSocialHearts(room, sim: sim, time: t)
-        drawCompactWishBubbles(room, sim: sim, time: t)
+        if sim.visitorGoal == nil { drawCompactWishBubbles(room, sim: sim, time: t) }
 
         if sim.hasChandelier {
             drawCompactChandelier(
@@ -115,7 +108,7 @@ enum FairiesArt {
         drawParticles(room, particles: sim.particles, time: t)
 
         if let dragged = sim.draggingCompactFairy {
-            var d = g
+            var d = room
             d.translateBy(x: sim.compactDragPos.x, y: sim.compactDragPos.y)
             d.fill(
                 Path(ellipseIn: CGRect(x: -54, y: -54, width: 108, height: 108)),
@@ -259,7 +252,7 @@ enum FairiesArt {
         }
     }
 
-    private static func drawWishIcon(_ g: GraphicsContext, wish: FairyWish, time t: Double) {
+    static func drawWishIcon(_ g: GraphicsContext, wish: FairyWish, time t: Double) {
         if flatIcon("wish-\(wish.rawValue)", in: g, width: 36, height: 36) { return }
         switch wish {
         case .snack:
