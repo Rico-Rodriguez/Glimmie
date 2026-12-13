@@ -2,6 +2,49 @@ import XCTest
 @testable import Glimmie
 
 final class AquariumTests: XCTestCase {
+    func testGuidedFocusTracksOneFishAndExpandsInCalmMode() throws {
+        let sim = freshSim()
+        let i = sim.spawn(.goldfish, variant: 0, at: CGPoint(x: 420, y: 380))
+        sim.beginGuidedPlayWishes()
+        let center = try XCTUnwrap(sim.focusPoint)
+        XCTAssertEqual(center, sim.fish[i].p)
+        let nearby = CGPoint(x: center.x + 60, y: center.y)
+        XCTAssertFalse(sim.hitsFocus(nearby))
+        sim.calmTank = true
+        XCTAssertTrue(sim.hitsFocus(nearby))
+        sim.fish[i].caught = true
+        XCTAssertNil(sim.focusPoint)
+    }
+
+    func testCalmHatchUsesStableEggAndNeverOffersImpossibleHatch() {
+        let sim = freshSim()
+        sim.guidedPlayWishes = true
+        sim.calmTank = true
+        sim.eggs = [AquaEgg(id: 501, x: 410, y: 610, palette: .pinkSpeckle, species: .axolotl),
+                    AquaEgg(id: 502, x: 620, y: 610, palette: .mintSwirl, species: .goldfish)]
+        XCTAssertEqual(sim.focusPoint, CGPoint(x: 410, y: 588))
+        for _ in 0..<4 { sim.tapFocusedEgg(id: 501) }
+        XCTAssertEqual(sim.fish.count, 1)
+        XCTAssertEqual(sim.focusEgg?.id, 502)
+        XCTAssertEqual(sim.focusEgg?.taps, 0)
+        for _ in 1..<AquariumSim.maxFish {
+            _ = sim.spawn(.goldfish, variant: 0, at: CGPoint(x: 400, y: 320))
+        }
+        XCTAssertNil(sim.focusEgg)
+        sim.tapFocusedEgg(id: 502)
+        XCTAssertEqual(sim.eggs.first?.taps, 0)
+    }
+
+    func testResidentIDsRoundTripWithLegacyOptionalFields() throws {
+        let sim = freshSim()
+        sim.addFish(.goldfish, x: 300, y: 300)
+        _ = sim.addDecor(.castle, x: 550)
+        let saved = sim.makeSave()
+        let decoded = try JSONDecoder().decode(AquaSave.self, from: JSONEncoder().encode(saved))
+        XCTAssertEqual(decoded.fish.compactMap(\.residentID), sim.fish.map(\.id))
+        XCTAssertEqual(decoded.decor.compactMap(\.residentID), sim.decor.map(\.id))
+    }
+
     override func setUp() {
         super.setUp()
         Coins.shared.resetForTests()
@@ -1033,7 +1076,7 @@ final class AquariumTests: XCTestCase {
         XCTAssertEqual(Coins.shared.balance, 9)
     }
 
-    func testSmartEvictionSparesRareAndGrownFromEggFish() {
+    func testFullTankPreservesEveryResident() {
         let sim = freshSim()
         var rareIDs: Set<Int> = []
         var grownIDs: Set<Int> = []
@@ -1056,7 +1099,8 @@ final class AquariumTests: XCTestCase {
         let survivingIDs = Set(sim.fish.map(\.id))
         XCTAssertTrue(rareIDs.isSubset(of: survivingIDs), "all original rare fish survive eviction")
         XCTAssertTrue(grownIDs.isSubset(of: survivingIDs), "all original grown-from-egg fish survive eviction")
-        XCTAssertTrue(survivingIDs.isDisjoint(with: ordIDs), "oldest ordinary fish are evicted first")
+        XCTAssertTrue(ordIDs.isSubset(of: survivingIDs))
+        XCTAssertFalse(sim.hasRoom(for: .goldfish))
 
         for i in sim.fish.indices { sim.fish[i].grewUp = true }
         let protectedIDs = Set(sim.fish.map(\.id))

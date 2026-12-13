@@ -3,6 +3,62 @@ import XCTest
 @testable import Glimmie
 
 final class BakeryTests: XCTestCase {
+    func testKitchenPinsOnlyTheCurrentStationWish() {
+        XCTAssertEqual([BakeStep.mix, .bake, .frost, .decorate].map(\.wishPart),
+                       [.flavor, .kind, .color, .topping])
+    }
+
+    func testCounterSaleFinalizesDraftAndKeepsReceiptAcrossReload() throws {
+        let treat = Treat.sample(.cake, seed: 4)
+        let order = BakeryOrder.random(customer: 0, seed: 12)
+        let receipt = UUID()
+        var state = BakerySave(draft: BakeryDraft(treat: treat, order: order, step: 3, readyToServe: true))
+        state.completeSale(treat, stars: 3, receipt: receipt)
+        state.completeSale(treat, stars: 3, receipt: receipt)
+        let restored = try JSONDecoder().decode(BakerySave.self, from: JSONEncoder().encode(state))
+        XCTAssertNil(restored.draft)
+        XCTAssertEqual(restored.hearts, 3)
+        XCTAssertEqual(restored.served.count, 1)
+        XCTAssertEqual(restored.pendingSales?.first?.id, receipt)
+    }
+
+    func testFullBatterExtendsInsideLipAndEveryFillingHasItsOwnTarget() {
+        let base = BakeLayout.batterCenter(1) + 26
+        XCTAssertGreaterThanOrEqual(base - BakeLayout.rimY - BakeLayout.lipDepth, BakeLayout.overlap)
+        let plates = BungeoppangFilling.allCases.map { f -> CGRect in
+            let p = BakeLayout.fillingCenter(f.rawValue)
+            return CGRect(x: p.x - 59, y: p.y - 59, width: 118, height: 118)
+        }
+        for i in plates.indices {
+            for j in plates.indices where j != i { XCTAssertFalse(plates[i].intersects(plates[j])) }
+            XCTAssertLessThanOrEqual(plates[i].maxX, 1024)
+            XCTAssertLessThanOrEqual(plates[i].maxY, 834)
+        }
+    }
+
+    func testKitchenCheckpointRoundTripAndLegacyDraft() throws {
+        let order = BakeryOrder.random(customer: 0, seed: 20)
+        let treat = Treat.sample(.cake, seed: 8)
+        var progress = BakeryKitchenProgress()
+        progress.mixing = .init(added: ["flour", "milk"], pours: ["sugar": 0.5], flavorChosen: true, mixed: 0.25)
+        progress.oven = .init(phase: .baking, pouredSeconds: 2.4, bakedSeconds: 1.25)
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        let legacy = BakeryDraft(treat: treat, order: order, step: 1)
+        let upgraded = try decoder.decode(BakeryDraft.self, from: encoder.encode(legacy))
+        XCTAssertNil(upgraded.progress)
+        let draft = BakeryDraft(treat: treat, order: order, step: 3, progress: progress, readyToServe: true)
+        let resumed = try decoder.decode(BakeryDraft.self, from: encoder.encode(draft))
+        XCTAssertEqual(resumed.progress, progress)
+        XCTAssertEqual(resumed.treat, treat)
+        XCTAssertEqual(resumed.readyToServe, true)
+
+        let bowl = BowlSim()
+        bowl.prefill([.flour, .milk])
+        bowl.restoreMix(fraction: 0.25, complete: false)
+        XCTAssertEqual(bowl.progress, 0.25, accuracy: 0.0001)
+    }
+
     let art = BakeryArt.shared
 
     func testBowlOpeningClearsTheLiquidAndTheFishRestsOnItsDish() {

@@ -193,10 +193,39 @@ struct SeededRandom {
 
 // MARK: - Saved things: served treats and hearts
 
+struct BakeryKitchenProgress: Codable, Equatable {
+    struct Mixing: Codable, Equatable {
+        var added: [String] = []
+        var pours: [String: Double] = [:]
+        var flavorChosen = false
+        var mixed = 0.0
+        var done = false
+    }
+
+    struct Oven: Codable, Equatable {
+        enum Phase: String, Codable { case choose, pour, ready, baking, done }
+        var phase: Phase = .choose
+        var pouredSeconds = 0.0
+        var bakedSeconds = 0.0
+    }
+
+    var mixing = Mixing()
+    var oven = Oven()
+}
+
 struct BakeryDraft: Codable {
     var treat: Treat
     var order: BakeryOrder
     var step: Int
+    var progress: BakeryKitchenProgress? = nil
+    var readyToServe: Bool? = nil
+}
+
+struct BakerySale: Codable {
+    let id: UUID
+    let treat: Treat
+    let stars: Int
+    let totalServed: Int
 }
 
 struct BakerySave: Codable {
@@ -204,6 +233,15 @@ struct BakerySave: Codable {
     var hearts = 0
     var served: [Treat] = []
     var importedIceCreamHearts: Bool?
+    var pendingSales: [BakerySale]? = nil
+
+    mutating func completeSale(_ treat: Treat, stars: Int, receipt: UUID = UUID()) {
+        guard pendingSales?.contains(where: { $0.id == receipt }) != true else { return }
+        draft = nil
+        hearts += max(1, stars)
+        served = Array(([treat] + served).prefix(BakeryStore.maxServed))
+        pendingSales = (pendingSales ?? []) + [BakerySale(id: receipt, treat: treat, stars: stars, totalServed: served.count)]
+    }
 }
 
 final class BakeryStore: ObservableObject {
@@ -211,6 +249,7 @@ final class BakeryStore: ObservableObject {
     static let maxServed = 60
 
     var draft: BakeryDraft?
+    private var pendingSales: [BakerySale]
     @Published var hearts: Int
     @Published var served: [Treat]
 
@@ -219,6 +258,7 @@ final class BakeryStore: ObservableObject {
         hearts = s.hearts
         served = s.served
         draft = s.draft
+        pendingSales = s.pendingSales ?? []
     }
 
     /// Serves a treat; the customer's stars go into the heart jar.
@@ -240,9 +280,39 @@ final class BakeryStore: ObservableObject {
         save()
     }
 
-    func save() {
-        GameStorage.save(BakerySave(draft: draft, hearts: hearts, served: served, importedIceCreamHearts: true), game: BakeryStore.game, file: "bakery.json")
+    func recordCounterSale(_ treat: Treat, stars: Int) -> Bool {
+        var next = snapshot()
+        next.completeSale(treat, stars: stars)
+        guard write(next) else { return false }
+        draft = next.draft
+        hearts = next.hearts
+        served = next.served
+        pendingSales = next.pendingSales ?? []
+        reconcileSales()
+        return true
     }
+
+    func reconcileSales() {
+        for sale in pendingSales {
+            guard Coins.shared.earnOnce(Coins.reward(stars: sale.stars), receipt: sale.id, game: Self.game,
+                                        from: CGPoint(x: 470, y: 360)) else { break }
+            for find in BakeryFind.earned(for: sale.treat, stars: sale.stars, totalServed: sale.totalServed) {
+                StickerBook.shared.find(game: Self.game, id: find.rawValue)
+            }
+            pendingSales.removeAll { $0.id == sale.id }
+            save()
+        }
+    }
+
+    private func snapshot() -> BakerySave {
+        BakerySave(draft: draft, hearts: hearts, served: served, importedIceCreamHearts: true, pendingSales: pendingSales)
+    }
+
+    private func write(_ snapshot: BakerySave) -> Bool {
+        GameStorage.save(snapshot, game: Self.game, file: "bakery.json")
+    }
+
+    func save() { _ = write(snapshot()) }
 }
 
 // MARK: - Sounds

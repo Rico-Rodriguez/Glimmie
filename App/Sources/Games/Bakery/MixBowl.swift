@@ -309,6 +309,12 @@ final class BowlSim {
         return min(1, r)
     }
 
+    func restoreMix(fraction: Double, complete: Bool) {
+        let mix = min(1, max(0, fraction))
+        for i in blobs.indices { blobs[i].mix = mix }
+        if complete { finishedAt = .distantPast }
+    }
+
     /// How mixed the bowl is, 0...1.
     var progress: Double {
         if finishedAt != nil { return 1 }

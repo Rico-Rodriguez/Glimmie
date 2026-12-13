@@ -39,19 +39,23 @@ final class SalonStore: ObservableObject {
         GameStorage.load(SalonVisit.self, game: SalonGame.id, file: "current.json")
     }
 
-    static func saveCurrent(_ v: SalonVisit) {
+    @discardableResult
+    static func saveCurrent(_ v: SalonVisit) -> Bool {
         var c = v
         c.saved = Date()
-        GameStorage.save(c, game: SalonGame.id, file: "current.json")
+        return GameStorage.save(c, game: SalonGame.id, file: "current.json")
     }
 
-    func addPhoto(_ v: SalonVisit) {
+    @discardableResult
+    func addPhoto(_ v: SalonVisit) -> Bool {
         var p = v
         p.id = UUID()
+        p.pendingCredit = nil
         p.saved = Date()
-        photos.insert(p, at: 0)
-        if photos.count > SalonStore.maxPhotos { photos.removeLast(photos.count - SalonStore.maxPhotos) }
-        GameStorage.save(photos, game: SalonGame.id, file: "photos.json")
+        let next = Array(([p] + photos).prefix(Self.maxPhotos))
+        guard GameStorage.save(next, game: SalonGame.id, file: "photos.json") else { return false }
+        photos = next
+        return true
     }
 
     func deletePhoto(id: UUID) {
@@ -316,6 +320,9 @@ struct SalonView: View {
             }
         }
         .ignoresSafeArea(.container, edges: .vertical)
+        .onAppear {
+            if world.hasPendingCredit { creditStyledVisit() }
+        }
         .onDisappear {
             auto.cancel()
             SalonSound.shared.stopAll()
@@ -342,7 +349,7 @@ struct SalonView: View {
                 stage(layout)
                 HStack(alignment: .top, spacing: 0) {
                     TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                        shelf(layout, suggested: world.visitorAction?.tool)
+                        shelf(layout)
                     }
                     Spacer(minLength: 0)
                     if let t = tool, t.hasTray {
@@ -481,11 +488,25 @@ struct SalonView: View {
     }
 
     /// Auto-saves an edited client to the photo wall before switching away so no hairstyle is ever lost.
-    private func backupStyledClientIfNeeded() {
+    private func backupStyledClientIfNeeded() -> Bool {
         if world.hasBeenStyled && !world.savedSinceStyle {
-            store.addPhoto(world.visit(positions: true))
+            guard store.addPhoto(world.visit(positions: true)) else { return false }
             world.markSavedToWall()
         }
+        return creditStyledVisit()
+    }
+
+    @discardableResult
+    private func creditStyledVisit() -> Bool {
+        guard world.requestCredit() else { return true }
+        let visit = world.visit(positions: true)
+        guard SalonStore.saveCurrent(visit),
+              Coins.shared.earnOnce(4, receipt: visit.id, game: SalonGame.id, from: CGPoint(x: 512, y: 360)) else {
+            return false
+        }
+        _ = world.consumeCoinReward()
+        saveCurrent()
+        return true
     }
 
     private func switchToNewClient() {
@@ -494,7 +515,7 @@ struct SalonView: View {
         SalonSound.shared.play(.chime, volume: 0.6)
         Sound.shared.play(.whoosh, volume: 0.5)
         Sound.shared.tap()
-        backupStyledClientIfNeeded()
+        guard backupStyledClientIfNeeded() else { return }
         saveCurrent()
         world.newClient()
         hat = nil
@@ -508,7 +529,7 @@ struct SalonView: View {
         SalonSound.shared.play(.chime, volume: 0.65)
         Sound.shared.play(.sparkle, volume: 0.55)
         Sound.shared.tap()
-        backupStyledClientIfNeeded()
+        guard backupStyledClientIfNeeded() else { return }
         saveCurrent()
         world.loadMyDoll()
         hat = nil
@@ -627,12 +648,10 @@ struct SalonView: View {
         Sound.shared.play(.sparkle, volume: 0.6)
         Sound.shared.tap()
         world.cheer()
-        store.addPhoto(world.visit(positions: true))
+        guard store.addPhoto(world.visit(positions: true)) else { return }
         world.markSavedToWall()
         SalonFind.salonStar.unlock()
-        if world.consumeCoinReward() {
-            Coins.shared.earn(4, game: SalonGame.id, from: CGPoint(x: 512, y: 360))
-        }
+        _ = creditStyledVisit()
         burstID += 1
         flash = 0.9
         withAnimation(.easeOut(duration: 0.5)) { flash = 0 }
@@ -677,7 +696,16 @@ struct SalonView: View {
                     }
                     .frame(width: 92, height: 82)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Theme.cream))
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.timber, lineWidth: 3))
+                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.ink, lineWidth: 3))
+                    .overlay(alignment: .topTrailing) {
+                        if action != nil {
+                            ChromeIcon(name: "chevron.right", size: 15)
+                                .foregroundStyle(Theme.ink)
+                                .padding(5)
+                                .accessibilityHidden(true)
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .background(alignment: .bottom) {
                         Capsule().fill(Theme.timberShade).frame(width: 103, height: 9).offset(y: 5)
                     }
@@ -692,8 +720,8 @@ struct SalonView: View {
 
     // A second tap demonstrates the tool through the same contact path as free play.
     private func guide(_ action: SalonVisitorAction) {
-        guard tool == action.tool else { select(action.tool); return }
         guard !auto.running, world.finger == nil else { return }
+        if tool != action.tool { select(action.tool) }
         switch action {
         case .clip:
             placeForHer(.clip(.bow, 3))
@@ -709,7 +737,7 @@ struct SalonView: View {
         SalonWorld.hairPalette[safe: world.look.hair] ?? RGB(0.42, 0.27, 0.2)
     }
 
-    private func shelf(_ layout: SalonLayout, suggested: SalonTool?) -> some View {
+    private func shelf(_ layout: SalonLayout) -> some View {
         let tools = SalonTool.allCases
         let columns = layout.columns
         let rows = (tools.count + columns - 1) / columns
@@ -718,7 +746,7 @@ struct SalonView: View {
                 ForEach(0..<rows, id: \.self) { row in
                     HStack(spacing: 10) {
                         ForEach(tools[(row * columns)..<min(tools.count, (row + 1) * columns)]) { t in
-                            toolButton(t, layout: layout, suggested: t == suggested)
+                            toolButton(t, layout: layout)
                         }
                     }
                 }
@@ -726,12 +754,12 @@ struct SalonView: View {
         }
     }
 
-    private func toolButton(_ t: SalonTool, layout: SalonLayout, suggested: Bool) -> some View {
+    private func toolButton(_ t: SalonTool, layout: SalonLayout) -> some View {
         let on = tool == t
         let isRainbowDye = t == .dye && dye == SalonWorld.rainbowIndex
         let brushColor = SalonView.swatch(dye, natural: naturalHairColor)
-        return GameDockTile(size: layout.toolSize, selected: on, pulsing: suggested && !on,
-                            tint: suggested ? Theme.lemonWash : (SalonFlat.isAvailable ? Theme.cream : .white),
+        return GameDockTile(size: layout.toolSize, selected: on,
+                            tint: SalonFlat.isAvailable ? Theme.cream : .white,
                             cornerRadius: 22) {
             SalonToolPicture(tool: t, dye: brushColor, rainbow: isRainbowDye, open: 0.6)
                 .padding(8)
@@ -1245,10 +1273,21 @@ private struct SalonPhotoWall: View {
     let onPick: (SalonVisit) -> Void
     let onDelete: (UUID) -> Void
     let onClose: () -> Void
+    @State private var exportRequest: CaregiverPhotoGate.Request?
+    @State private var exportResult: Bool?
+    @State private var exporting: Set<UUID> = []
     @State private var savedToPhotos: Set<UUID> = []
 
     @MainActor
-    private func saveToPhotos(_ visit: SalonVisit) {
+    private func askToExport(_ visit: SalonVisit) {
+        guard !savedToPhotos.contains(visit.id), !exporting.contains(visit.id) else { return }
+        exportRequest = CaregiverPhotoGate.Request { authorization in
+            saveToPhotos(visit, authorization: authorization)
+        }
+    }
+
+    @MainActor
+    private func saveToPhotos(_ visit: SalonVisit, authorization: CaregiverPhotoGate.Authorization) {
         let view = SalonPortraitView(visit: visit)
             .frame(width: 900, height: 1050)
             .background {
@@ -1257,12 +1296,14 @@ private struct SalonPhotoWall: View {
             }
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
-        if let img = renderer.uiImage {
-            _ = PhotoSaver.save(image: img) { ok in
-                if ok {
-                    savedToPhotos.insert(visit.id)
-                    Sound.shared.play(.cheer, volume: 0.7)
-                }
+        guard let img = renderer.uiImage else { exportResult = false; return }
+        exporting.insert(visit.id)
+        PhotoSaver.save(image: img, authorization: authorization) { ok in
+            exporting.remove(visit.id)
+            exportResult = ok
+            if ok {
+                savedToPhotos.insert(visit.id)
+                Sound.shared.play(.cheer, volume: 0.7)
             }
         }
     }
@@ -1283,8 +1324,15 @@ private struct SalonPhotoWall: View {
                     }
                     if store.photos.isEmpty {
                         Spacer()
-                        ChromeIcon(name: "camera.fill", size: 90)
-                            .foregroundStyle(Theme.pink.opacity(0.5))
+                        Button(action: onClose) {
+                            ChromeIcon(name: "camera.fill", size: 64)
+                                .foregroundStyle(Theme.ink)
+                                .frame(width: 118, height: 118)
+                                .background(Circle().fill(Theme.cream))
+                                .overlay(Circle().stroke(Theme.blush, lineWidth: 4))
+                        }
+                        .buttonStyle(Squish())
+                        .accessibilityLabel("Back to the chair to take a photo")
                         Spacer()
                     } else {
                         ScrollView(.vertical, showsIndicators: false) {
@@ -1306,23 +1354,23 @@ private struct SalonPhotoWall: View {
 
                                         Button {
                                             Sound.shared.tap()
-                                            saveToPhotos(v)
+                                            askToExport(v)
                                         } label: {
-                                            ChromeIcon(name: savedToPhotos.contains(v.id) ? "checkmark" : "square.and.arrow.down.fill", size: 15)
+                                            ChromeIcon(name: savedToPhotos.contains(v.id) ? "checkmark" : "lock.fill", size: 15)
                                                 .foregroundStyle(.white)
-                                                .frame(width: 40, height: 40)
+                                                .frame(width: 66, height: 66)
                                                 .background(Circle().fill(savedToPhotos.contains(v.id) ? Theme.eucalyptusShade : Theme.mintShade))
                                                 .overlay(Circle().stroke(Theme.cream, lineWidth: 2.5))
                                                 .shadow(color: Theme.ink.opacity(0.22), radius: SalonFlat.isAvailable ? 0 : 3, y: 2)
                                         }
                                         .buttonStyle(Squish())
-                                        .offset(x: -40, y: -8)
-                                        .accessibilityLabel("Save Photo")
+                                        .offset(x: -70, y: -8)
+                                        .accessibilityLabel("Grown-ups: save a copy to Photos")
 
                                         ProtectedResetButton(
                                             symbol: "trash.fill",
                                             tint: Theme.pink,
-                                            size: 40,
+                                            size: 66,
                                             requiresConfirm: true,
                                             accessibilityLabel: "Delete Photo"
                                         ) {
@@ -1343,5 +1391,7 @@ private struct SalonPhotoWall: View {
                 .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(.white, lineWidth: 8))
             }
         }
+        .sheet(item: $exportRequest) { CaregiverPhotoGate(request: $0) }
+        .photoExportFeedback($exportResult)
     }
 }

@@ -14,6 +14,7 @@ struct GlimmieApp: App {
 
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @State private var saveNeedsAttention = false
     @State private var playing: String? = RootView.launchGame
 
     var body: some View {
@@ -32,7 +33,22 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
+        .overlay(alignment: .bottom) {
+            if saveNeedsAttention {
+                Label("Grown-ups: a save needs attention. Your previous work was not replaced.", systemImage: "externaldrive.badge.exclamationmark")
+                    .font(.footnote.weight(.semibold))
+                    .padding(8)
+                    .background(.regularMaterial, in: Capsule())
+                    .padding(.bottom, 4)
+                    .allowsHitTesting(false)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: GameStorage.issueChanged)) { _ in
+            saveNeedsAttention = GameStorage.recoveryNeedsAttention
+        }
         .onAppear {
+            saveNeedsAttention = GameStorage.recoveryNeedsAttention
             GameStorage.removeRetiredGameSaves()
             _ = Sound.shared
         }

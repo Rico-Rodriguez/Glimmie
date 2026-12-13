@@ -155,10 +155,11 @@ struct OrderParts: View {
     var known: Set<BakeryOrder.Part> = Set(BakeryOrder.Part.allCases)
     var item: CGFloat = 66
     var choose: ((BakeryOrder.Part) -> Void)?
+    var visible = BakeryOrder.Part.allCases
 
     var body: some View {
         HStack(spacing: item * 0.16) {
-            ForEach(BakeryOrder.Part.allCases, id: \.self) { p in
+            ForEach(visible, id: \.self) { p in
                 picture(p)
                     .frame(width: item, height: item)
                     .background(Circle().fill(Color(hex: 0xFFF7F2)))
@@ -219,12 +220,13 @@ struct OrderCard: View {
     let order: BakeryOrder
     let treat: Treat
     var known: Set<BakeryOrder.Part> = Set(BakeryOrder.Part.allCases)
+    let part: BakeryOrder.Part
 
     var body: some View {
         HStack(spacing: 10) {
             BakeryCustomerSprite(name: order.customerName)
-            .frame(width: 70, height: 77)
-            OrderParts(order: order, treat: treat, known: known, item: 62)
+            .frame(width: 49, height: 54)
+            OrderParts(order: order, treat: treat, known: known, item: 54, visible: [part])
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)

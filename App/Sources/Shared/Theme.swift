@@ -78,6 +78,17 @@ extension Font {
 
 /// Lays a screen out at an iPad-sized design height (834 pt) and scales it to fit,
 /// so one layout works on every iPad and on iPhones in landscape.
+private enum PlayCanvasScale: EnvironmentKey {
+    static let defaultValue: CGFloat = 1
+}
+
+extension EnvironmentValues {
+    var playCanvasScale: CGFloat {
+        get { self[PlayCanvasScale.self] }
+        set { self[PlayCanvasScale.self] = newValue }
+    }
+}
+
 struct DesignCanvas<Content: View>: View {
     static var designHeight: CGFloat { 834 }
     @ViewBuilder let content: () -> Content
@@ -89,6 +100,7 @@ struct DesignCanvas<Content: View>: View {
             let w = max(1024, geo.size.width / scale)
             let s = min(scale, geo.size.width / w)
             content()
+                .environment(\.playCanvasScale, s)
                 .frame(width: w, height: h)
                 .scaleEffect(s)
                 .frame(width: geo.size.width, height: geo.size.height)
@@ -100,15 +112,17 @@ struct DesignCanvas<Content: View>: View {
 struct HomeButton: View {
     var size: CGFloat = 72
     let action: () -> Void
+    @Environment(\.playCanvasScale) private var canvasScale
     var body: some View {
+        let side = max(size, 48 / max(canvasScale, 0.1))
         Button {
             Sound.shared.play(.whoosh, volume: 0.6)
             action()
         } label: {
-            ChromeIcon(name: "house.fill", size: size * 0.46)
+            ChromeIcon(name: "house.fill", size: side * 0.52)
                 .foregroundStyle(Theme.cream)
-                .frame(width: size, height: size)
-                .background(Circle().fill(Theme.pink))
+                .frame(width: side, height: side)
+                .background(Circle().fill(Theme.ink))
                 .overlay(Circle().stroke(Theme.cream, lineWidth: 4))
                 .paperLedge(Theme.pinkShade)
         }

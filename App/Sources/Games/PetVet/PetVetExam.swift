@@ -132,6 +132,7 @@ struct VetExamView: View {
                 ZStack {
                     TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
                         Canvas { ctx, _ in draw(ctx, now: tl.date) }
+                            .accessibilityChildren { patientActions }
                     }
                     .allowsHitTesting(false)
 
@@ -370,6 +371,33 @@ struct VetExamView: View {
         burst(at: layout.toRoom(CGPoint(x: 300, y: 260)), count: 10, colors: [.white, Theme.mint, Theme.lemon])
     }
 
+    private func assistTreatment(_ spot: VetSpot) {
+        guard tool == nil, !auto.running, let step = spot.step else { return }
+        if Self.washBandageTools.contains(step.tool) { rightTab = .washBandage }
+        picked = nil
+        Sound.shared.play(.pop, volume: 0.6)
+        runAuto(step.tool, targetRoom: layout.toRoom(spot.target))
+    }
+
+    private var patientActions: some View {
+        ZStack {
+            ForEach(visit.spots.filter { $0.step != nil }) { spot in
+                if let step = spot.step {
+                    Button("Care for " + spot.ailment.rawValue + " with " + step.tool.rawValue) {
+                        assistTreatment(spot)
+                    }
+                    .frame(width: 108, height: 108)
+                    .position(layout.toRoom(spot.target))
+                    .accessibilityIdentifier("petvet.patient.target.\(spot.id)")
+                }
+            }
+            Button("Pat " + animal) { tickle() }
+                .frame(width: 100, height: 100)
+                .position(layout.toRoom(CGPoint(x: 300, y: 256)))
+                .accessibilityIdentifier("petvet.patient.pat")
+        }
+    }
+
     @ViewBuilder private var visitShelf: some View {
         if visit.healed {
             let next = clinic.nextPatient(after: animal)
@@ -378,22 +406,20 @@ struct VetExamView: View {
                 save()
                 if let onNextSick { onNextSick() } else { onBack() }
             }) {
-                HStack(spacing: 8) {
-                    VetPatientPicture(animal: next, face: .wow, stickers: clinic.stickers(next))
-                        .frame(width: 90, height: 92)
+                HStack(spacing: 5) {
+                    if let portrait = clinic.patientCard(animal) {
+                        VetPatientCard(animal: animal, stickers: portrait)
+                    }
                     ChromeIcon(name: "arrow.right", size: 44).foregroundStyle(Theme.eucalyptusShade)
+                    VetPatientPicture(animal: next, face: .wow, stickers: clinic.stickers(next))
+                        .frame(width: 64, height: 70)
                 }
             }
             .accessibilityIdentifier("petvet.nextPatient")
         } else if let spot = visit.spots.first(where: { !$0.healed && $0.step != nil }), let step = spot.step {
-            RoomPictureShelf(label: "Treat with " + step.tool.rawValue, width: 218, height: 98, action: {
-                guard tool == nil, !auto.running else { return }
-                if Self.washBandageTools.contains(step.tool) { rightTab = .washBandage }
-                picked = nil
-                hintTool = step.tool
-                hintToolUntil = Date().addingTimeInterval(4)
-                Sound.shared.play(.pop, volume: 0.6)
-                runAuto(step.tool, targetRoom: layout.toRoom(spot.target))
+            RoomPictureShelf(label: "Treat with " + step.tool.rawValue, width: 218, height: 98,
+                             isNext: tool == nil && !auto.running, action: {
+                assistTreatment(spot)
             }) {
                 HStack(spacing: 5) {
                     VetPropPicture(prop: spot.ailment.icon).frame(width: 65, height: 68)
@@ -401,6 +427,7 @@ struct VetExamView: View {
                     VetToolPicture(tool: step.tool).frame(width: 78, height: 78)
                 }
             }
+            .disabled(tool != nil || auto.running)
             .accessibilityIdentifier("petvet.nextTreatment")
         }
     }
@@ -1416,7 +1443,6 @@ private struct VetToolTile: View {
 
     var body: some View {
         let highlighted = (picked || needed || hinted) && !lifted
-        let pulsing = (needed || hinted) && !picked && !lifted
         let fillTint: Color = picked && !lifted
             ? Theme.blush.opacity(0.65)
             : (VetArt.shared.tools[tool]?.tint ?? .white)
@@ -1424,7 +1450,6 @@ private struct VetToolTile: View {
         GameDockTile(
             size: size,
             selected: highlighted,
-            pulsing: pulsing,
             tint: fillTint,
             cornerRadius: 22
         ) {

@@ -250,7 +250,12 @@ final class FairiesSim {
         self.wands = loaded.wands
 
         let initialWish = Self.makeTeaWish(for: initialSelected, step: 0)
-        self.teaSession = .awaitingPour(fairy: initialSelected, wish: initialWish, draft: TeaCupDraft())
+        self.teaSession = loaded.teaProgress?.restingPhase ??
+            .awaitingPour(fairy: initialSelected, wish: initialWish, draft: TeaCupDraft())
+        if let tea = loaded.teaProgress {
+            self.selectedFairy = tea.fairy
+            self.station = .teaTable
+        }
 
         spawnInitialCompactActors(from: loaded)
         self.activeCompactFairies = compactActors.map(\.kind)
@@ -472,7 +477,16 @@ final class FairiesSim {
     // MARK: - Persistence & Dress Up Pinned Fairy Sync
 
     func currentSave() -> FairiesSave {
-        FairiesSave(
+        let unfinished: FairyTeaProgress?
+        switch teaSession {
+        case .sipping, .transformed: unfinished = nil
+        case .awaitingPour, .pouring, .ready:
+            unfinished = teaSession.draft.flatMap { cup in
+                guard cup.fillLevel > 0 || !cup.sugarStars.isEmpty || cup.platedTreat != nil else { return nil }
+                return FairyTeaProgress(fairy: teaSession.fairy, wish: teaSession.wish, draft: cup)
+            }
+        }
+        return FairiesSave(
             befriended: FairyKind.allCases,
             spotOccupants: spotOccupants,
             accessories: accessories,
@@ -481,7 +495,8 @@ final class FairiesSim {
             roamingFairies: compactActors.map(\.kind),
             wingDesigns: wingDesigns,
             wands: wands,
-            teasServed: teasServed
+            teasServed: teasServed,
+            teaProgress: unfinished
         )
     }
 

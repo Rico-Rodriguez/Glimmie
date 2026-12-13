@@ -9,7 +9,7 @@ import SwiftUI
 // `profile` is the treat's top edge as she sees it, in 2-point columns. Sprinkles, sauce, cherries and the whipped
 // cream all land on it, so they sit on whatever is really there: a scoop, the swirl, the smoothie, or bingsu snow.
 
-struct ICScoop: Equatable {
+struct ICScoop: Equatable, Codable {
     var id: Int
     var flavor: ICFlavor
     /// A second flavor marbled in (she scooped from two tubs).
@@ -29,7 +29,7 @@ struct ICScoop: Equatable {
 }
 
 /// A melting drip running down from a scoop's lower edge.
-struct ICDrip: Equatable {
+struct ICDrip: Equatable, Codable {
     var dx: CGFloat
     var len: CGFloat = 0
     var max: CGFloat
@@ -37,7 +37,7 @@ struct ICDrip: Equatable {
 }
 
 /// One bead of the soft-serve or whipped-cream rope.
-struct ICBead: Equatable {
+struct ICBead: Equatable, Codable {
     var x: CGFloat
     var z: CGFloat
     var h: CGFloat
@@ -48,7 +48,7 @@ struct ICBead: Equatable {
     var turn: CGFloat
 }
 
-struct ICStuck: Equatable {
+struct ICStuck: Equatable, Codable {
     var dx: CGFloat
     var dy: CGFloat
     var rot: CGFloat
@@ -57,7 +57,7 @@ struct ICStuck: Equatable {
     var onTop: Bool
 }
 
-struct ICBody: Equatable {
+struct ICBody: Equatable, Codable {
     var dx: CGFloat
     var h: CGFloat
     var vx: CGFloat
@@ -67,14 +67,14 @@ struct ICBody: Equatable {
     var wobV: CGFloat = 0
 }
 
-struct ICStick: Equatable {
+struct ICStick: Equatable, Codable {
     var dx: CGFloat
     var h: CGFloat
     var angle: CGFloat
 }
 
 /// One piece of Korean bingsu garnish nestled on the snow dome.
-struct ICBingsuPiece: Equatable {
+struct ICBingsuPiece: Equatable, Codable {
     var topping: ICTopping
     var dx: CGFloat
     var h: CGFloat
@@ -84,19 +84,19 @@ struct ICBingsuPiece: Equatable {
 }
 
 /// A band of smoothie in the glass, from the band below up to `top` (fraction of the glass).
-struct ICLayer: Equatable {
+struct ICLayer: Equatable, Codable {
     var top: CGFloat
     var color: ICColor
 }
 
 /// Sauce that ran over the top: how much sits on each profile column and how far it has run down.
-struct ICSauce: Equatable {
+struct ICSauce: Equatable, Codable {
     var topping: ICTopping
     var amount: [CGFloat]
     var run: [CGFloat]
 }
 
-struct ICBuild: Equatable {
+struct ICBuild: Equatable, Codable {
     static let columns = 141
     static let colW: CGFloat = 2
     static let colX0: CGFloat = -140

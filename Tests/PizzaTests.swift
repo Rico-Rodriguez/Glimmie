@@ -2,6 +2,65 @@ import XCTest
 @testable import Glimmie
 
 final class PizzaTests: XCTestCase {
+    func testPinnedGuideReachesBellWithNoDraggingAndRejectsStalePicture() {
+        let sim = freshSim()
+        sim.manualNextCustomer = true
+        sim.order = PizzaOrder(customer: 0, wants: [.mushroom, .olive])
+
+        XCTAssertEqual(sim.orderGuide, .roll)
+        sim.followOrderGuide(.roll)
+        sim.followOrderGuide(.roll)
+        XCTAssertEqual(sim.orderGuide, .prep)
+        sim.followOrderGuide(.prep)
+        XCTAssertEqual(sim.orderGuide, .sauce)
+        sim.followOrderGuide(.sauce)
+
+        XCTAssertEqual(sim.orderGuide, .topping(.mushroom))
+        sim.followOrderGuide(.topping(.mushroom))
+        let toppingCount = sim.toppings.count
+        sim.followOrderGuide(.topping(.mushroom))
+        XCTAssertEqual(sim.toppings.count, toppingCount)
+        XCTAssertEqual(sim.orderGuide, .topping(.olive))
+        sim.followOrderGuide(.topping(.olive))
+        XCTAssertTrue(sim.orderHas(.mushroom))
+        XCTAssertTrue(sim.orderHas(.olive))
+
+        sim.followOrderGuide(.oven)
+        XCTAssertEqual(sim.orderGuide, .baking)
+        sim.followOrderGuide(.pull)
+        XCTAssertEqual(sim.stage, .bake)
+        sim.bake = 1
+        sim.followOrderGuide(.pull)
+        XCTAssertEqual(sim.orderGuide, .cut)
+        sim.followOrderGuide(.cut)
+        XCTAssertEqual(sim.orderGuide, .serve)
+        sim.followOrderGuide(.serve)
+        XCTAssertEqual(sim.orderGuide, .delivering)
+        run(sim, seconds: 3)
+        XCTAssertEqual(sim.orderGuide, .nextGuest)
+    }
+    func testDraftRestoresTicketShapeSauceAndOven() throws {
+        let source = PizzaSim(load: false)
+        source.order = PizzaOrder.random(customer: 2, seed: 70)
+        source.stage = .bake
+        source.crustShape = .heart
+        source.bake = 0.38
+        source.inOven = true
+        source.sauce[0] = 0.71
+        source.cuts = [1]
+        let data = try JSONEncoder().encode(PizzaSave(draft: source.currentDraft()))
+        let saved = try JSONDecoder().decode(PizzaSave.self, from: data)
+        let resumed = PizzaSim(load: false)
+        resumed.restore(try XCTUnwrap(saved.draft))
+        XCTAssertEqual(resumed.order, source.order)
+        XCTAssertEqual(resumed.stage, .bake)
+        XCTAssertEqual(resumed.crustShape, .heart)
+        XCTAssertEqual(resumed.bake, 0.38)
+        XCTAssertEqual(resumed.sauce[0], 0.71, accuracy: 0.005)
+        XCTAssertTrue(resumed.inOven)
+        XCTAssertEqual(resumed.cuts, [1])
+    }
+
     private func freshSim() -> PizzaSim {
         let sim = PizzaSim(load: false)
         sim.demo = true

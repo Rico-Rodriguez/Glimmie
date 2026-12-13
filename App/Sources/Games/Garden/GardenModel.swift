@@ -687,6 +687,8 @@ struct GardenSave: Codable, Equatable {
     var harvestInventory: [HarvestItem]? = nil
     var farmstandServedCount: Int? = nil
     var savedDraft: FarmstandDraft? = nil
+    var savedStation: GardenStation? = nil
+    var pendingFarmstandAwards: [UUID: Int]? = nil
     var crownColors: [GRGB]? = nil
     var sharedProduce: Set<UUID>? = nil
     var activeOrder: FarmstandOrder? = nil
@@ -730,7 +732,7 @@ struct GardenSave: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case plots, soil, wet, weeds, decor, basket, weather, bouquet
         case discoveredHybrids, treehouseStage, picnicFeedCount, season, caughtFireflies
-        case harvestInventory, farmstandServedCount, activeOrder, savedDraft, crownColors, sharedProduce
+        case harvestInventory, farmstandServedCount, activeOrder, savedDraft, savedStation, crownColors, sharedProduce
     }
 
     init(from decoder: Decoder) throws {
@@ -751,6 +753,7 @@ struct GardenSave: Codable, Equatable {
         harvestInventory = try c.decodeIfPresent([HarvestItem].self, forKey: .harvestInventory)
         farmstandServedCount = try c.decodeIfPresent(Int.self, forKey: .farmstandServedCount)
         savedDraft = try c.decodeIfPresent(FarmstandDraft.self, forKey: .savedDraft)
+        savedStation = try? c.decodeIfPresent(GardenStation.self, forKey: .savedStation)
         crownColors = try c.decodeIfPresent([GRGB].self, forKey: .crownColors)
         sharedProduce = try c.decodeIfPresent(Set<UUID>.self, forKey: .sharedProduce)
         activeOrder = try c.decodeIfPresent(FarmstandOrder.self, forKey: .activeOrder)

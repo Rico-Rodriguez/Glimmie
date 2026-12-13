@@ -155,6 +155,17 @@ final class VetClinic: ObservableObject {
     func healedCount(_ animal: String) -> Int { save.healed[animal] ?? 0 }
     var totalHealed: Int { save.healed.values.reduce(0, +) }
 
+    func patientCard(_ animal: String) -> [VetSticker]? {
+        if let portrait = save.patientCards?[animal] { return portrait }
+        // Older clinics keep credit even if today's visit has no stickers.
+        return healedCount(animal) > 0 ? [] : nil
+    }
+
+    var suggestedPatient: String? {
+        let queue = waitingOrder()
+        return queue.first { patientCard($0) == nil } ?? queue.first
+    }
+
     /// Ensures a patient has an initialized visit without re-sickening an already-healed patient.
     func checkIn(_ animal: String) {
         if save.visits[animal] == nil || visit(animal).spots.isEmpty {
@@ -207,6 +218,11 @@ final class VetClinic: ObservableObject {
     }
 
     func recordHealed(_ animal: String) {
+        var portraits = save.patientCards ?? [:]
+        if portraits[animal] == nil {
+            portraits[animal] = stickers(animal)
+            save.patientCards = portraits
+        }
         save.lastPatient = animal
         save.healed[animal, default: 0] += 1
         store()

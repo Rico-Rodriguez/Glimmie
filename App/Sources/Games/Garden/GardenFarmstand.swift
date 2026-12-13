@@ -223,13 +223,14 @@ enum FarmstandPhase: Equatable {
 
 struct FarmstandMatchResult: Equatable {
     let slotMatched: [Bool]
+    let slotItems: [HarvestItem?]
     let matchedCount: Int
     let allMatched: Bool
 }
 
 enum FarmstandMatcher {
     static func match(requirements: [HarvestRequirement], items: [HarvestItem]) -> FarmstandMatchResult {
-        var matched = Array(repeating: false, count: requirements.count)
+        var slotItems = Array<HarvestItem?>(repeating: nil, count: requirements.count)
         var usedIndices = Set<Int>()
 
         let orderedIndices = requirements.indices.sorted { a, b in
@@ -242,13 +243,15 @@ enum FarmstandMatcher {
             let req = requirements[reqIdx]
             if let itemIdx = items.indices.first(where: { !usedIndices.contains($0) && req.matches(items[$0]) }) {
                 usedIndices.insert(itemIdx)
-                matched[reqIdx] = true
+                slotItems[reqIdx] = items[itemIdx]
             }
         }
 
+        let matched = slotItems.map { $0 != nil }
         let count = matched.filter { $0 }.count
         return FarmstandMatchResult(
             slotMatched: matched,
+            slotItems: slotItems,
             matchedCount: count,
             allMatched: !requirements.isEmpty && count == requirements.count
         )

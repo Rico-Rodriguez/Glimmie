@@ -62,6 +62,12 @@ enum DressingRoom {
         guard let current, let index = available.firstIndex(of: current) else { return available.first }
         return available[(index + 1) % available.count]
     }
+
+    static func wardrobeShelf(_ saved: String, in art: DressUpArt) -> (group: String, category: String) {
+        if saved == "sets" { return ("sets", "sets") }
+        if let category = art.category(saved) { return (category.group, category.id) }
+        return ("me", "hairBack")
+    }
 }
 
 struct DressUpView: View {
@@ -70,6 +76,7 @@ struct DressUpView: View {
     @StateObject private var store = LookStore()
     @State private var group = "me"
     @State private var cat = "hairBack"
+    @AppStorage("dressup.lastWardrobeShelf") private var lastWardrobeShelf = "hairBack"
     @State private var expression: Expression = .normal
     @State private var hop = false
     @State private var burst = 0
@@ -235,7 +242,16 @@ struct DressUpView: View {
         .defersSystemGestures(on: .bottom)
         .animation(.easeInOut(duration: 0.35), value: store.current.bg)
         .task { await blinkLoop() }
-        .onAppear(perform: applyLaunchArguments)
+        .onAppear {
+            let shelf = DressingRoom.wardrobeShelf(lastWardrobeShelf, in: art)
+            group = shelf.group
+            cat = shelf.category
+            applyLaunchArguments()
+        }
+        .onChange(of: cat) { shelf in
+            // Screenshot-only tab overrides must not replace the child's shelf.
+            if !ProcessInfo.processInfo.arguments.contains("-tab") { lastWardrobeShelf = shelf }
+        }
         .onChange(of: scenePhase) { if $0 != .active { store.flush() } }
         .onDisappear { store.flush() }
     }
@@ -684,6 +700,7 @@ private struct Tray: View {
         HStack(spacing: 10) {
             ForEach(Self.groups, id: \.id) { g in
                 Button {
+                    guard group != g.id else { return }
                     Sound.shared.play(.tap)
                     group = g.id
                     cat = g.first
@@ -701,6 +718,8 @@ private struct Tray: View {
                 }
                 .buttonStyle(Squish())
                 .accessibilityLabel(g.label)
+                .accessibilityIdentifier("dressup.wardrobe." + g.id)
+                .accessibilityAddTraits(group == g.id ? .isSelected : [])
             }
         }
     }
@@ -731,6 +750,8 @@ private struct Tray: View {
                     }
                     .buttonStyle(Squish())
                     .accessibilityLabel(tab.accessibilityLabel)
+                    .accessibilityIdentifier("dressup.wardrobe.me." + tab.rawValue)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
             .padding(.horizontal, 2)
@@ -1259,6 +1280,16 @@ private struct WardrobeRunway: View {
                               y: GameChromeLayout.height * (walked ? 0.47 : 0.42))
                     .allowsHitTesting(false)
                 if pose {
+                    HStack(spacing: 18) {
+                        ChromeIcon(name: "hands.clap.fill", size: 35)
+                        ChromeIcon(name: "heart.fill", size: 30)
+                    }
+                    .foregroundStyle(Theme.ink)
+                    .padding(14)
+                    .background(Capsule().fill(Theme.cream))
+                    .position(x: GameChromeLayout.width * 0.76, y: GameChromeLayout.height * 0.60)
+                    .accessibilityLabel("The audience loves your outfit")
+                    .allowsHitTesting(false)
                     SparkleBurst(colors: [Theme.lemon, Theme.berry, Theme.cream], count: 14, radius: 156)
                         .id(burst)
                         .position(x: GameChromeLayout.width * 0.53, y: GameChromeLayout.height * 0.36)

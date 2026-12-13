@@ -131,10 +131,9 @@ struct UnpackingPlayView: View {
     @State private var touching = false
     @State private var showDone = false
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showBook = false
-    @State private var confirmReset = false
-    @State private var resetArmedAt = Date.distantPast
-    @State private var resetPulse = false
+    @State private var stayed = false
 
     init(
         roomID: UnpackingRoomID,
@@ -162,8 +161,9 @@ struct UnpackingPlayView: View {
                     TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
                         Canvas { ctx, _ in
                             let _ = tl.date
-                            UnpackingRenderer.draw(world, ctx)
+                            UnpackingRenderer.draw(world, ctx, reduceMotion: reduceMotion)
                         }
+                        .accessibilityChildren { stageActions }
                         .onChange(of: tl.date) { date in
                             world.step(to: date)
                         }
@@ -187,15 +187,7 @@ struct UnpackingPlayView: View {
                             }
                     )
 
-                    if let box = world.boxes.first(where: { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }), !showDone {
-                        RoomPictureShelf(label: box.isOpened ? "Take the next item from the box" : "Open the first box",
-                                         width: 106, height: 92, action: { _ = world.tapBox(box.id) }) {
-                            ChromeIcon(name: box.isOpened ? "shippingbox.and.arrow.backward.fill" : "shippingbox.fill", size: 48)
-                                .foregroundStyle(Theme.timberShade)
-                        }
-                        .position(x: 94, y: 152)
-                        .accessibilityIdentifier("tidy.unpackBox")
-                    }
+                    nextAction
 
                     GameTopBar(
                         gameID: TidyGame.id,
@@ -215,6 +207,12 @@ struct UnpackingPlayView: View {
                                 RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: GameChromeLayout.buttonSize) {
                                     Sound.shared.tap()
                                     levels()
+                                }
+                                if world.canUndoReset {
+                                    RoundButton(symbol: "arrow.uturn.backward", tint: Theme.eucalyptusShade) {
+                                        world.undoReset()
+                                    }
+                                    .accessibilityLabel("Bring back the previous layout")
                                 }
                                 protectedReUnpackButton
                                 TidyMusicButton(store: tidyStore, size: GameChromeLayout.buttonSize)
@@ -247,8 +245,8 @@ struct UnpackingPlayView: View {
         .onChange(of: world.shouldShowDoneButtons) { ready in
             if ready {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
-                    if world.shouldShowDoneButtons {
-                        withAnimation(.spring(response: 0.45, dampingFraction: 0.62)) {
+                    if world.shouldShowDoneButtons, !stayed {
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.62)) {
                             showDone = true
                         }
                     }
@@ -259,13 +257,32 @@ struct UnpackingPlayView: View {
                 }
             }
         }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) {
-                resetPulse = true
-            }
-        }
         .onDisappear {
             unpackingStore.saveSync()
+        }
+    }
+
+    @ViewBuilder private var nextAction: some View {
+        if !showDone {
+            switch world.nextAction {
+            case .place(let id):
+                RoomPictureShelf(label: "Place one thing", width: 106, height: 92, isNext: true) {
+                    _ = world.assistPlacement(itemID: id)
+                } picture: {
+                    ChromeIcon(name: "tray.and.arrow.down.fill", size: 44).foregroundStyle(Theme.ink)
+                }
+                .position(x: 98, y: 153)
+            case .box(let id, let opened):
+                RoomPictureShelf(label: opened ? "Take the next item from the box" : "Open the first box",
+                                 width: 106, height: 92, isNext: true, action: { _ = world.tapBox(id) }) {
+                    ChromeIcon(name: opened ? "shippingbox.and.arrow.backward.fill" : "shippingbox.fill", size: 48)
+                        .foregroundStyle(Theme.ink)
+                }
+                .position(x: 98, y: 153)
+                .accessibilityIdentifier("tidy.unpackBox")
+            case .waiting:
+                EmptyView()
+            }
         }
     }
 
@@ -301,69 +318,60 @@ struct UnpackingPlayView: View {
         }
     }
 
-    private var protectedReUnpackButton: some View {
-        let size = GameChromeLayout.buttonSize
-        return Button {
-            handleResetTap()
-        } label: {
-            ChromeIcon(name: confirmReset ? "shippingbox.fill" : "arrow.counterclockwise", size: size * 0.42)
-                .foregroundStyle(confirmReset ? .white : Theme.mintShade)
-                .frame(width: size, height: size)
-                .background(Circle().fill(confirmReset ? Theme.pink : Color.white))
-                .overlay(Circle().stroke(confirmReset ? Color.white : Theme.mintShade.opacity(0.35), lineWidth: 4.5))
-                .paperLedge(confirmReset ? Theme.pinkShade : Theme.ledge, depth: 4)
-        }
-        .buttonStyle(Squish())
-        .scaleEffect(confirmReset && resetPulse ? 1.12 : 1)
-        .accessibilityLabel(confirmReset ? "Confirm Re-Unpack Room" : "Re-Unpack Room")
-    }
-
-    private func handleResetTap() {
-        let hasProgress = world.placedCount > 0 || world.boxes.contains(where: \.isOpened)
-        if !hasProgress || confirmReset {
-            confirmReset = false
-            showDone = false
-            Sound.shared.tap()
-            world.resetRoom()
-            return
-        }
-        let armed = Date()
-        resetArmedAt = armed
-        Sound.shared.play(.tap, volume: 0.6)
-        Sound.shared.tap()
-        withAnimation(.spring(response: 0.28, dampingFraction: 0.68)) {
-            confirmReset = true
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
-            if resetArmedAt == armed {
-                withAnimation(.easeOut(duration: 0.2)) {
-                    confirmReset = false
-                }
+    private var stageActions: some View {
+        VStack {
+            ForEach(world.boxes.filter { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }) { box in
+                Button("Unpack a thing") { _ = world.tapBox(box.id) }
+                    .accessibilityIdentifier("unpacking.box." + box.id)
+            }
+            ForEach(world.items.filter { $0.phase == .staged }) { item in
+                Button("Place " + item.kind.rawValue) { _ = world.assistPlacement(itemID: item.id) }
+                    .accessibilityIdentifier("unpacking.item." + item.id)
             }
         }
     }
 
-    /// Lifted cleanly above Home Indicator (`padding(.bottom, 74)`), leaving the whole room interactive above!
+    private var protectedReUnpackButton: some View {
+        ProtectedResetButton(tint: Theme.mintShade, accessibilityLabel: "Re-Unpack Room") {
+            showDone = false
+            stayed = false
+            world.resetRoom()
+        }
+    }
+
     private var doneButtons: some View {
         VStack {
             Spacer()
             HStack(spacing: 30) {
-                RoundButton(symbol: confirmReset ? "checkmark" : "arrow.counterclockwise", tint: Theme.mintShade, size: 88, action: handleResetTap)
-                .accessibilityLabel("Re-Unpack Room")
+                RoomPictureShelf(label: "Stay in this room", width: 104, height: 98, action: {
+                    stayed = true
+                    showDone = false
+                }) {
+                    ChromeIcon(name: roomID.badgeSymbol, size: 45)
+                        .foregroundStyle(Theme.ink)
+                }
+                protectedReUnpackButton
 
-                Button {
+                RoomPictureShelf(label: "Next room: " + roomID.next.rawValue, width: 162, height: 114,
+                                 isNext: true, action: {
                     Sound.shared.tap()
                     nextRoom()
-                } label: {
-                    ChromeIcon(name: "chevron.right", size: 56)
-                        .foregroundStyle(Theme.ink)
-                        .frame(width: 132, height: 132)
-                        .background(Circle().fill(Theme.timber))
-                        .overlay(Circle().stroke(.white, lineWidth: 7))
-                        .paperLedge(Theme.ledge, depth: 4)
+                }) {
+                    Canvas { ctx, size in
+                        var scaled = ctx
+                        scaled.scaleBy(x: size.width / GameChromeLayout.width, y: size.height / GameChromeLayout.height)
+                        UnpackingRenderer.thumbnail(roomID: roomID.next,
+                                                    saved: unpackingStore.roomSave(for: roomID.next), in: scaled)
+                    }
+                    .frame(width: 134, height: 83)
+                    .clipShape(RoundedRectangle(cornerRadius: 11))
+                    .overlay(alignment: .trailing) {
+                        ChromeIcon(name: "chevron.right", size: 21)
+                            .foregroundStyle(Theme.ink)
+                            .padding(5)
+                            .background(Circle().fill(Theme.cream))
+                    }
                 }
-                .buttonStyle(Squish())
-                .accessibilityLabel("Next Room")
 
                 RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: 88) {
                     Sound.shared.tap()
@@ -379,7 +387,7 @@ struct UnpackingPlayView: View {
 // MARK: - Unpacking Canvas Renderer
 
 enum UnpackingRenderer {
-    static func draw(_ w: UnpackingWorld, _ ctx: GraphicsContext) {
+    static func draw(_ w: UnpackingWorld, _ ctx: GraphicsContext, reduceMotion: Bool = false) {
         // 1. Cozy full-room backdrop & furniture
         UnpackingRoomArt.drawRoom(w.room.id, in: ctx, time: w.time, warmGlow: w.roomGlow)
 
@@ -433,9 +441,6 @@ enum UnpackingRenderer {
         }
 
         // 5. Moving boxes on the floor (taped, opening, or collapsing)
-        let inviteBoxPulse = (heldItem == nil && !w.items.contains(where: { $0.phase == .staged || $0.phase == .emerging }))
-            ? (0.35 + 0.65 * (0.5 + 0.5 * sin(w.time * 3.8)))
-            : 0
         for box in w.boxes where !box.isGone {
             let r = box.spec.rect
             let shadowScale = max(0, 1 - box.collapseProgress)
@@ -456,7 +461,7 @@ enum UnpackingRenderer {
                 remainingCount: box.remaining.count,
                 kick: box.kick,
                 collapse: box.collapseProgress,
-                highlightPulse: box.remaining.isEmpty ? 0 : inviteBoxPulse
+                highlightPulse: 0
             )
         }
 
@@ -502,7 +507,13 @@ enum UnpackingRenderer {
         }
 
         // 10. Sparkles, puffs, confetti, hearts, steam
-        drawParticles(w, ctx)
+        if !reduceMotion { drawParticles(w, ctx) }
+        if let finishedAt = w.finishedAt, w.isDone {
+            let reaction = TidyRoomReaction.unpacking(w.room.id)
+            if let prop = placed.first(where: { $0.kind.rawValue == reaction.prop }) ?? placed.first {
+                reaction.draw(ctx, at: prop.pos, elapsed: w.time - finishedAt, reduceMotion: reduceMotion)
+            }
+        }
     }
 
     private static func drawCompatibleSurfaceHighlights(_ w: UnpackingWorld, held: UnpackingItemState, ctx: GraphicsContext) {

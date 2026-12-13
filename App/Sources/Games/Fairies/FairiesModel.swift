@@ -213,7 +213,7 @@ struct PixieTeaWish: Codable, Equatable, Hashable {
     let treat: FairyTeaTreatKind
 }
 
-struct TeaCupDraft: Equatable {
+struct TeaCupDraft: Equatable, Codable {
     var nectar: TeaNectar?
     var fillLevel: CGFloat = 0
     var sugarStars: [SugarStarKind] = []
@@ -500,6 +500,21 @@ enum FairyMood: Equatable {
     case celebrate
 }
 
+struct FairyTeaProgress: Codable, Equatable {
+    let fairy: FairyKind
+    let wish: PixieTeaWish
+    let draft: TeaCupDraft
+
+    var restingPhase: TeaSessionPhase {
+        var cup = draft
+        cup.fillLevel = min(1, max(0, cup.fillLevel))
+        cup.sugarStars = Array(cup.sugarStars.prefix(6))
+        cup.fizzTimer = 0
+        return cup.isReadyToServe ? .ready(fairy: fairy, wish: wish, draft: cup) :
+            .awaitingPour(fairy: fairy, wish: wish, draft: cup)
+    }
+}
+
 struct FairiesSave: Equatable {
     static let maxCompactFairies = 8
 
@@ -512,6 +527,7 @@ struct FairiesSave: Equatable {
     var wingDesigns: [FairyKind: FairyWingDesign]
     var wands: [FairyKind: FairyWandDesign]
     var teasServed: Int
+    var teaProgress: FairyTeaProgress?
 
     init(
         befriended: [FairyKind] = FairyKind.allCases,
@@ -522,7 +538,8 @@ struct FairiesSave: Equatable {
         roamingFairies: [FairyKind]? = nil,
         wingDesigns: [FairyKind: FairyWingDesign] = [:],
         wands: [FairyKind: FairyWandDesign] = [:],
-        teasServed: Int = 0
+        teasServed: Int = 0,
+        teaProgress: FairyTeaProgress? = nil
     ) {
         self.befriended = FairyKind.allCases
         self.spotOccupants = spotOccupants
@@ -530,6 +547,7 @@ struct FairiesSave: Equatable {
         self.pinnedFairy = pinnedFairy
         self.totalCatches = max(0, totalCatches)
         self.teasServed = max(0, teasServed)
+        self.teaProgress = teaProgress
 
         var cleanDesigns: [FairyKind: FairyWingDesign] = [:]
         for (kind, design) in wingDesigns {
@@ -584,6 +602,7 @@ extension FairiesSave: Codable {
         case wingDesigns
         case wands
         case teasServed
+        case teaProgress
     }
 
     init(from decoder: Decoder) throws {
@@ -613,6 +632,7 @@ extension FairiesSave: Codable {
         self.pinnedFairy = try? c.decodeIfPresent(FairyKind.self, forKey: .pinnedFairy)
         self.totalCatches = max(0, (try? c.decodeIfPresent(Int.self, forKey: .totalCatches)) ?? 0)
         self.teasServed = max(0, (try? c.decodeIfPresent(Int.self, forKey: .teasServed)) ?? 0)
+        self.teaProgress = try? c.decodeIfPresent(FairyTeaProgress.self, forKey: .teaProgress)
 
         let rawDesigns = (try? c.decodeIfPresent([String: FairyWingDesign].self, forKey: .wingDesigns)) ?? [:]
         var decodedDesigns: [FairyKind: FairyWingDesign] = [:]
@@ -682,6 +702,7 @@ extension FairiesSave: Codable {
         }
         try c.encode(wandDict, forKey: .wands)
         try c.encode(teasServed, forKey: .teasServed)
+        try c.encodeIfPresent(teaProgress, forKey: .teaProgress)
     }
 }
 

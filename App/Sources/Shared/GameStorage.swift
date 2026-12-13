@@ -3,6 +3,13 @@ import Foundation
 /// Each game's own save folder: Application Support/Games/<game id>/.
 enum GameStorage {
     private static let retiredStableID = "unicornstable"
+    static let issueChanged = Notification.Name("GlimmieSaveIssueChanged")
+    enum ReadResult<T> {
+        case missing, saved(T), recovered(T), protected
+    }
+    private enum Issue: Equatable { case recovered, recoveredWriteFailed, protected, writeFailed }
+    // Access these only on saveQueue. All writes, including lifecycle saves, are ordered.
+    private static var issues: [URL: Issue] = [:]
     static let saveQueue = DispatchQueue(label: "glimmie.storage.save", qos: .utility)
 
     static var root: URL {
@@ -27,29 +34,88 @@ enum GameStorage {
         id.hasPrefix(retiredStableID + "/")
     }
 
-    /// Reads a JSON file from a game's folder, or nil if it is missing or unreadable.
-    static func load<T: Decodable>(_ type: T.Type, game: String, file: String) -> T? {
+    private static func report(_ issue: Issue?, at url: URL) {
+        guard issues[url] != issue else { return }
+        issues[url] = issue
+        DispatchQueue.main.async { NotificationCenter.default.post(name: issueChanged, object: nil) }
+    }
+
+    static var recoveryNeedsAttention: Bool {
+        saveQueue.sync { issues.values.contains(.protected) || issues.values.contains(.writeFailed) || issues.values.contains(.recoveredWriteFailed) }
+    }
+
+    static func read<T: Decodable>(_ type: T.Type, game: String, file: String) -> ReadResult<T> {
         let url = folder(game).appendingPathComponent(file)
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(T.self, from: data)
-    }
-
-    private static func writeAtomically<T: Encodable>(_ value: T, game: String, file: String) {
-        let url = folder(game).appendingPathComponent(file)
-        guard let data = try? JSONEncoder().encode(value) else { return }
-        try? data.write(to: url, options: .atomic)
-    }
-
-    /// Writes a JSON file into a game's folder atomically.
-    static func save<T: Encodable>(_ value: T, game: String, file: String) {
-        writeAtomically(value, game: game, file: file)
-    }
-
-    /// Encodes and writes a JSON file atomically on `saveQueue` so 60fps gameplay never stalls on disk I/O.
-    static func saveAsync<T: Encodable>(_ value: T, game: String, file: String) {
-        saveQueue.async {
-            writeAtomically(value, game: game, file: file)
+        return saveQueue.sync {
+            let backup = url.appendingPathExtension("previous")
+            let decoder = JSONDecoder()
+            let fm = FileManager.default
+            if let data = try? Data(contentsOf: url), let value = try? decoder.decode(T.self, from: data) {
+                if issues[url] != .writeFailed { report(nil, at: url) }
+                return .saved(value)
+            }
+            if let data = try? Data(contentsOf: backup), let value = try? decoder.decode(T.self, from: data) {
+                // Keep the bad primary in place until the next successful write can archive it.
+                if issues[url] != .recoveredWriteFailed { report(.recovered, at: url) }
+                return .recovered(value)
+            }
+            if fm.fileExists(atPath: url.path) || fm.fileExists(atPath: backup.path) || issues[url] == .protected {
+                report(.protected, at: url)
+                return .protected
+            }
+            return .missing
         }
+    }
+
+    static func load<T: Decodable>(_ type: T.Type, game: String, file: String) -> T? {
+        switch read(type, game: game, file: file) {
+        case .saved(let value), .recovered(let value): return value
+        case .missing, .protected: return nil
+        }
+    }
+
+    private static func writeAtomically<T: Encodable>(_ value: T, to url: URL) -> Bool {
+        guard issues[url] != .protected else { return false }
+        let fm = FileManager.default
+        do {
+            let data = try JSONEncoder().encode(value)
+            if fm.fileExists(atPath: url.path) {
+                let existing = try Data(contentsOf: url)
+                if issues[url] == .recovered || issues[url] == .recoveredWriteFailed {
+                    let archived = url.appendingPathExtension("damaged-" + UUID().uuidString)
+                    try existing.write(to: archived, options: .atomic)
+                } else {
+                    // Also guard against corrupt writes from a caller that has not loaded this slot.
+                    guard (try? JSONSerialization.jsonObject(with: existing, options: .fragmentsAllowed)) != nil else {
+                        report(.protected, at: url)
+                        return false
+                    }
+                    try existing.write(to: url.appendingPathExtension("previous"), options: .atomic)
+                }
+            }
+            try data.write(to: url, options: .atomic)
+            report(nil, at: url)
+            return true
+        } catch {
+            // Preserve the recovering state so a retry never backs up the damaged primary.
+            if issues[url] == .recovered || issues[url] == .recoveredWriteFailed {
+                report(.recoveredWriteFailed, at: url)
+            } else {
+                report(.writeFailed, at: url)
+            }
+            return false
+        }
+    }
+
+    @discardableResult
+    static func save<T: Encodable>(_ value: T, game: String, file: String) -> Bool {
+        let url = folder(game).appendingPathComponent(file)
+        return saveQueue.sync { writeAtomically(value, to: url) }
+    }
+
+    static func saveAsync<T: Encodable>(_ value: T, game: String, file: String) {
+        let url = folder(game).appendingPathComponent(file)
+        saveQueue.async { _ = writeAtomically(value, to: url) }
     }
 
     /// Waits for all queued background saves to finish.

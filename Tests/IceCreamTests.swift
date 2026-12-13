@@ -2,6 +2,37 @@ import XCTest
 @testable import Glimmie
 
 final class IceCreamTests: XCTestCase {
+    func testStationAndPendingPayoutRoundTripTogether() throws {
+        let sim = freshSim()
+        let order = ICOrder.random(customer: 1, seed: 17, kind: .scoops)
+        sim.build = order.picture()
+        let cone = sim.build
+        var work = ICWorkShelf(station: .scoop)
+        work.work[.scoop] = ICWork(sim, order: order)
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        var state = try decoder.decode(ICSave.self, from: encoder.encode(ICSave(shelf: work)))
+        let draft = try XCTUnwrap(state.shelf?.work[.scoop])
+        sim.resume(draft, at: .scoop)
+        XCTAssertEqual(sim.build, cone)
+        XCTAssertEqual(draft.order, order)
+        let receipt = UUID()
+        state.serve(cone, stars: 3, station: .scoop, receipt: receipt)
+        state.serve(cone, stars: 3, station: .scoop, receipt: receipt)
+        let reloaded = try decoder.decode(ICSave.self, from: encoder.encode(state))
+        XCTAssertNil(reloaded.shelf?.work[.scoop])
+        XCTAssertEqual(reloaded.hearts, 3)
+        XCTAssertEqual(reloaded.served, 1)
+        XCTAssertEqual(reloaded.pending?.map(\.id), [receipt])
+    }
+
+    func testLegacyCountersDecodeWithoutDraftOrReceipt() throws {
+        let state = try JSONDecoder().decode(ICSave.self, from: Data("{\"hearts\":5,\"served\":2}".utf8))
+        XCTAssertEqual(state.hearts, 5)
+        XCTAssertNil(state.shelf)
+        XCTAssertNil(state.pending)
+    }
+
     private func freshSim() -> IceSim {
         let sim = IceSim()
         sim.demo = true

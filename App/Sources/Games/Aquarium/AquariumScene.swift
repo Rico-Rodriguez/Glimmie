@@ -403,7 +403,7 @@ enum AquaPainter {
             } else {
                 ownsWish = false
             }
-            if !ownsWish && !sim.isFishSleeping(f) {
+            if !sim.guidedPlayWishes && !ownsWish && !sim.isFishSleeping(f) {
                 AquaFishPainter.drawCrumbBubble(w, for: f, time: t)
             }
         }
@@ -423,6 +423,19 @@ enum AquaPainter {
 
         particlesOut(g, sim, t)
         glassAndFrame(g, sim)
+        if let p = sim.focusPoint {
+            // Paint above night tint, moss and foreground clutter, not behind the fish.
+            let outline = AquaShape.circle(p, sim.calmTank ? 62 : 44)
+            g.stroke(outline, with: .color(Theme.ink), lineWidth: 9)
+            g.stroke(outline, with: .color(.white), lineWidth: 5)
+            if let egg = sim.focusEgg {
+                var icon = g
+                icon.translateBy(x: p.x, y: p.y + 22)
+                AquaDecorPainter.egg(icon, palette: egg.palette, taps: egg.taps, time: 0, species: egg.species)
+            } else {
+                drawPlayWish(g, sim, sim.calmTank ? 0 : t)
+            }
+        }
         for d in sim.decor where d.held { AquaDecorPainter.draw(g, d, time: t) }
         tool(g, sim, t)
         drawQuickAction(g, sim, t)
