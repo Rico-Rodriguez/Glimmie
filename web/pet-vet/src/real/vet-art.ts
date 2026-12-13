@@ -108,8 +108,13 @@ export async function makeStage(meta:Meta){
       }
       visit=v;animal=id;prior='';clear(spots);clear(wear);
       v.spots.forEach((s,i)=>{
-        if(!next(s))return;
         const [x,y]=meta.anchors[s.anchor];
+        if(!next(s)){
+          // A medical dressing belongs to this visit. It cannot consume, cover
+          // a slot in or evict a child's persistent custom sticker collection.
+          if(s.kind==='scrape'||s.kind==='sprain')prop(spots,s.kind==='scrape'?'bandage':'cast',x,y,.9);
+          return;
+        }
         if(s.kind==='cold'&&s.wipe<1)prop(spots,'rednose',x,y,.8);
         prop(spots,artName(s,i),x,y,1);
       });
@@ -117,12 +122,18 @@ export async function makeStage(meta:Meta){
       paint();
     },
     lookAt(x:number){if(reduced.matches)return;look=Math.round(Math.max(-5,Math.min(5,(x-300)/45)));paint();},
-    react(pose:string,p:Point,propId?:string){
+    react(pose:string,p:Point,propId?:string,tool?:string){
       emotion=pose;until=performance.now()+820;
       if(!reduced.matches){
         for(let i=0;i<6;i++){
-          const s=i===0&&propId?prop(fx,propId,p.x,p.y,.8):sprite(fx,i%2?'code-heart':'code-sparkle',p.x,p.y,35,35);
-          motes.push({s,x:p.x,y:p.y,start:performance.now(),vx:(i-2.5)*45,vy:-200-Math.random()*95});
+          const water=tool==='shower'||tool==='spray';
+          const bubbles=['toothbrush','sponge','swab','cream'].includes(tool??'');
+          const falling=water||tool==='icepack';
+          const decoration=i===0&&propId?propId:water?'drip':bubbles?'bubbles':
+            tool==='icepack'?'chill':tool==='wrap'&&i===0?'cast':tool==='bandage'&&i===0?'bandage':null;
+          const s=decoration?prop(fx,decoration,p.x,p.y,i===0?.8:.38):sprite(fx,tool==='stethoscope'||i%2?'code-heart':'code-sparkle',p.x,p.y,35,35);
+          motes.push({s,x:p.x+(falling?(i-2.5)*15:0),y:p.y-(falling?102+i*5:0),start:performance.now(),
+            vx:(i-2.5)*(falling?9:45),vy:falling?25:-200-Math.random()*95});
         }
       }
       paint();

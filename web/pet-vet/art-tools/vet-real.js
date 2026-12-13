@@ -63,6 +63,11 @@ export default async function buildVet(){
   await mkdir(target,{recursive:true});
   const {items,anchors,order,toolOrder}=JSON.parse(await readFile(base+'storybook-petvet.json','utf8'));
   const meta={items:{},anchors,order,toolOrder};
+  // The source's descending inner brows read as anger at tablet scale.
+  // Retain the traced eyes, reversing only the two brow slopes for a worried pose.
+  for(const p of items['code:eyes_sad'].parts.filter(p=>p.stroke)){
+    p.d=p.d.replaceAll(',26.0',',TEMP').replaceAll(',40.0',',26.0').replaceAll(',TEMP',',40.0');
+  }
   for(const [key,i] of Object.entries(items)){
     const {parts,...metadata}=i;
     meta.items[key]=metadata;

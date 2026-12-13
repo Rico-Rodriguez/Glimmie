@@ -24,7 +24,7 @@ export const ailments={
 type Kind=keyof typeof ailments;
 export type Spot={kind:Kind;anchor:string;stage:number;progress:number;wipe:number};
 export type Sticker={prop:string;x:number;y:number;rotation:number};
-export type Visit={id:string;spots:Spot[];stickers:Sticker[]};
+export type Visit={id:string;spots:Spot[];stickers:Sticker[];peeled?:Sticker};
 export type Clinic={
   active:string|null;last:string|null;visits:Record<string,Visit>;healed:Record<string,number>;
   cards:Record<string,Sticker[]>;finds:string[];bow:number;page:number;picked:string|null;
@@ -78,8 +78,8 @@ export function reset(c:Clinic,animal:string) {
   c.visits[animal]=randomVisit(v);c.picked=null;
 }
 export function place(v:Visit,prop:string,x:number,y:number,rotation=0) {
-  v.stickers.push({prop,x,y,rotation});
-  v.stickers=v.stickers.slice(-12);
+  if(v.stickers.length>=12)return false;
+  v.stickers.push({prop,x,y,rotation});return true;
 }
 export function unlock(c:Clinic,id:string){
   if(!c.finds.includes(id))c.finds.push(id);
@@ -122,7 +122,7 @@ export function validVet(input:unknown):boolean {
     const c=input as Clinic;
     const stickers=(items:Sticker[])=>Array.isArray(items)&&items.length<=12&&items.every(s=>
       /^(bow[0-5]|bandage|cast)$/.test(s.prop)&&[s.x,s.y,s.rotation].every(Number.isFinite));
-    const visit=(v:Visit)=>typeof v.id==='string'&&v.id.length>0&&stickers(v.stickers)&&Array.isArray(v.spots)&&v.spots.length>0&&v.spots.every(s=>{
+    const visit=(v:Visit)=>typeof v.id==='string'&&v.id.length>0&&stickers(v.stickers)&&(!v.peeled||stickers([v.peeled]))&&Array.isArray(v.spots)&&v.spots.length>0&&v.spots.every(s=>{
       const rule=ailments[s.kind];
       return rule.places.includes(s.anchor)&&Number.isInteger(s.stage)&&s.stage>=0&&s.stage<=rule.steps.length&&
         [s.progress,s.wipe].every(n=>Number.isFinite(n)&&n>=0&&n<=1);

@@ -1,5 +1,5 @@
 import './shell.css';
-import {open,transact,type Room} from './storage';
+import {archives,open,transact,type Room} from './storage';
 import type {RealApi} from './api';
 import {mountVet,validVet} from './vet';
 import {mountBakery,validBakery} from './bakery';
@@ -86,11 +86,12 @@ if(channel)channel.onmessage=async event=>{
   if(blocked||!db||event.data===book?.rev)return;
   try{
     const other=await transact(db,checks);
-    if(current&&JSON.stringify(other.games[current])!==JSON.stringify(book.games[current])&&!listeners.size){
+    if(current&&JSON.stringify(other.games[current])!==JSON.stringify(book.games[current])){
       protect(Error('A newer visit is saved in another tab. Reopen to continue.'));return;
     }
-    book=other;
-    if(current)for(const fn of listeners)fn(structuredClone(book.games[current]??null));
+    // Never rebase a captured gesture onto a newer snapshot behind its back.
+    // Other-room changes can update the purse only when no local mutation is queued.
+    if(other.rev>book.rev)book=other;
   }catch(e){protect(e);}
 };
 function gate(reason:string,action:()=>void|Promise<void>){
@@ -109,14 +110,26 @@ function gate(reason:string,action:()=>void|Promise<void>){
 }
 get('#dismiss').onclick=()=>family.close();
 get('#cancel').onclick=()=>adult.close();
-get('#backup').onclick=()=>gate('Download a backup',()=>{
+function download(value:typeof book){
   const link=document.createElement('a');
   link.download='Glimmie-Clinic-Bakery.json';
-  link.href=URL.createObjectURL(new Blob([JSON.stringify(book)],{type:'application/json'}));
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:'application/json'}));
   document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   get('#ready').textContent='Download requested. Check Files before clearing data.';
+}
+get('#backup').onclick=()=>gate('Download a backup',()=>download(book));
+get('#archives').onclick=()=>gate('View protected local copies',async()=>{
+  const list=get('#copies');list.replaceChildren();
+  for(const copy of await archives(db,checks)){
+    const button=document.createElement('button');
+    button.textContent='Download revision '+copy.rev+' • '+copy.coins+' coins';
+    button.onclick=()=>download(copy);
+    list.append(button);
+  }
+  if(!list.children.length)list.textContent='No earlier imports on this device.';
 });
+family.onclose=()=>get('#copies').replaceChildren();
 const file=get<HTMLInputElement>('#file');
 get('#restore').onclick=get('#recover-file').onclick=()=>file.click();
 file.onchange=async()=>{

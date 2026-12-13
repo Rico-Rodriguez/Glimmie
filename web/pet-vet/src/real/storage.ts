@@ -57,7 +57,9 @@ export function transact(db:IDBDatabase,checks:Checks,command?:Commit){
           const replacement='recover' in command?copy.result:command.restore;
           if(!sane(replacement,checks))throw Error('That copy is not readable. Nothing was replaced.');
           if(next!==undefined)s.put(next,'archive:'+crypto.randomUUID());
-          next={...replacement,rev:Math.max(replacement.rev,sourceValid?next.rev:0)+1};
+          const mirrored=sane(copy.result,checks);
+          if(mirrored&&(!sourceValid||next.hash!==copy.result.hash))s.put(copy.result,'archive:'+crypto.randomUUID());
+          next={...replacement,rev:Math.max(replacement.rev,sourceValid?next.rev:0,mirrored?copy.result.rev:0)+1};
         }else{
           if(fresh)next=blank();
           else if(!sane(next,checks))throw Error('This save is unreadable. The original is protected.');
@@ -83,5 +85,13 @@ export function transact(db:IDBDatabase,checks:Checks,command?:Commit){
         result=next;
       }catch(e){message=(e as Error).message;tx.abort();}
     };
+  });
+}
+export async function archives(db:IDBDatabase,checks:Checks){
+  return new Promise<Book[]>((resolve,reject)=>{
+    const tx=db.transaction('saves','readonly');
+    const query=tx.objectStore('saves').getAll(IDBKeyRange.bound('archive:','archive;'));
+    tx.oncomplete=()=>resolve(query.result.filter(v=>sane(v,checks)).sort((a,b)=>b.rev-a.rev));
+    tx.onabort=()=>reject(Error('Could not read local archives.'));
   });
 }

@@ -100,3 +100,6 @@
  .v-rack{padding:6px;gap:7px}
  .v-tools{top:58%}
 }
+
+.v-clinic .v-undo{position:absolute;bottom:12px;right:12px;gap:6px;padding:6px;border-radius:50px}
+.v-undo img,.v-remove img{width:46px;height:46px}
