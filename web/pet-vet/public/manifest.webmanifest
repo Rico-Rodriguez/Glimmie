@@ -1,0 +1,15 @@
+{
+  "name": "Glimmie Pet Vet",
+  "short_name": "Pet Vet",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#cde8e3",
+  "background_color": "#cde8e3",
+  "icons": [
+    {
+      "src": "/room/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
