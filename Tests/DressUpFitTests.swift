@@ -23,8 +23,13 @@ final class DressUpFitTests: XCTestCase {
             for bottom in ids("bottom") {
                 look.picks = ["top": top, "bottom": bottom, "outer": "o_cardigan"]
                 let layers = DressUpFlat.layers(look, .normal, art: art)
-                XCTAssertFalse(layers.contains { $0.part?.role?.hasPrefix("under") == true }, top + bottom)
+                // The open vest needs its cream insert. The cardigan must
+                // still suppress the tee sleeves, and bottoms cover shorts.
+                let under = layers.filter { $0.part?.role?.hasPrefix("under") == true }
+                let expected: Set<String> = top == "t_vest" ? ["under"] : []
+                XCTAssertEqual(Set(under.compactMap { $0.part?.role }), expected, top + bottom)
                 let shirt = try XCTUnwrap(layers.first { $0.itemID == top })
+                XCTAssertTrue(under.allSatisfy { $0.category == "body" && $0.z < shirt.z }, top + bottom)
                 let pants = try XCTUnwrap(layers.first { $0.itemID == bottom })
                 let outer = try XCTUnwrap(layers.first { $0.category == "outer" })
                 XCTAssertLessThan(pants.z, shirt.z, bottom)
