@@ -14,13 +14,14 @@ enum SpaGame {
 
 // MARK: - Drawer tile icon (StorybookArt warm outlines & shine)
 
-private struct SpaTileIcon: View {
+struct SpaTileIcon: View {
     var body: some View {
         Canvas { ctx, size in
             var g = ctx
             let k = min(size.width, size.height) / 300
             g.translateBy(x: (size.width - 300 * k) / 2, y: (size.height - 300 * k) / 2)
             g.scaleBy(x: k, y: k)
+            if let art = SpaFlat.shared { art.tile(g); return }
 
             let goldOutline = StorybookArt.outline(for: 0xD89A3C)
             let tubOutline = StorybookArt.outline(for: 0xF0ACC6)
@@ -215,7 +216,7 @@ final class SpaSound {
 
 // MARK: - Bottom dock item model
 
-private enum SpaDockItem: Identifiable, Equatable {
+enum SpaDockItem: Identifiable, Equatable {
     case bomb(BombKind)
     case soap
     case sponge(FoamTint)
@@ -289,6 +290,7 @@ private enum SpaDockItem: Identifiable, Equatable {
     }
 
     func drawIcon(in g: GraphicsContext) {
+        if let art = SpaFlat.shared { art.icon(self, in: g); return }
         var c = g
         switch self {
         case .bomb(let k):
@@ -572,7 +574,9 @@ struct SpaView: View {
 
     private func dockTile(_ item: SpaDockItem, size: CGFloat) -> some View {
         let isHidden = carryingID == item.id
-        return GameDockTile(size: size, selected: false, tint: item.isTreasure ? Color(hex: 0xFFF7DC) : .white, cornerRadius: 22) {
+        let paper = SpaFlat.isAvailable ? Theme.cream : Color.white
+        let treasure = SpaFlat.isAvailable ? Theme.lemonWash : Color(hex: 0xFFF7DC)
+        return GameDockTile(size: size, selected: false, tint: item.isTreasure ? treasure : paper, cornerRadius: 22) {
             if !isHidden {
                 Canvas { ctx, sz in
                     var g = ctx
@@ -706,7 +710,7 @@ struct SpaView: View {
     }
 }
 
-private struct SpaWishBubble<Content: View>: View {
+struct SpaWishBubble<Content: View>: View {
     var size: CGFloat = 86
     let content: () -> Content
     @State private var bob = false
@@ -720,26 +724,27 @@ private struct SpaWishBubble<Content: View>: View {
         ZStack {
             // Tail dots step down-left toward the doll's head instead of straight down into empty tile wall.
             Circle()
-                .fill(.white)
+                .fill(SpaFlat.isAvailable ? Theme.cream : .white)
                 .frame(width: size * 0.18, height: size * 0.18)
                 .overlay(Circle().stroke(Theme.blush, lineWidth: 2.5))
                 .offset(x: -size * 0.42, y: size * 0.40)
 
             Circle()
-                .fill(.white)
+                .fill(SpaFlat.isAvailable ? Theme.cream : .white)
                 .frame(width: size * 0.11, height: size * 0.11)
                 .overlay(Circle().stroke(Theme.blush, lineWidth: 2))
                 .offset(x: -size * 0.62, y: size * 0.56)
 
             ZStack {
                 Circle()
-                    .fill(.white)
+                    .fill(SpaFlat.isAvailable ? Theme.cream : .white)
                 content()
                     .padding(size * 0.14)
             }
             .frame(width: size, height: size)
             .overlay(Circle().stroke(Theme.blush, lineWidth: 3.5))
-            .shadow(color: Theme.ink.opacity(0.14), radius: 8, y: 4)
+            .shadow(color: SpaFlat.isAvailable ? Color(hex: 0xD8C5A3) : Theme.ink.opacity(0.14),
+                    radius: SpaFlat.isAvailable ? 0 : 8, y: 4)
         }
         .offset(y: bob ? -4 : 3)
         .onAppear {
