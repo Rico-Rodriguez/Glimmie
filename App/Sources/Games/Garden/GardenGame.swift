@@ -938,7 +938,9 @@ struct GardenView: View {
 
     private var farmstandStockShelf: some View {
         let order = ui.activeOrder
-        let draft = sim.activeDraft?.items ?? []
+        // The shelf and ticket must describe the same snapshot, including between
+        // a fast pack/unpack gesture and the simulation's next UI notification.
+        let draft = ui.packedItems
         let packedIDs = Set(draft.map(\.id))
         var shelfPool = ui.inventory + draft
         if let dragged = ui.draggedStockItem, !shelfPool.contains(where: { $0.id == dragged.id }) {
@@ -951,13 +953,18 @@ struct GardenView: View {
             if a.isGiant != b.isGiant { return a.isGiant }
             return a.id.uuidString < b.id.uuidString
         }
-        let canGrowWish = !ui.orderReadyInInventory
+        let missing: HarvestRequirement? = {
+            guard !ui.orderReadyInInventory, let order else { return nil }
+            let match = FarmstandMatcher.match(requirements: order.requirements,
+                                               items: shelfPool.filter { order.kind.accepts($0) })
+            // A single strawberry cannot fill two slots, even if it matches both.
+            return order.requirements.indices.first { !match.slotMatched[$0] }
+                .map { order.requirements[$0] }
+        }()
 
         return GameTrayCard(cornerRadius: 30, paddingH: 14, paddingV: 10) {
             HStack(spacing: 12) {
-                goGrowShortcutTile(requirement: canGrowWish ? order?.requirements.first(where: { requirement in
-                    !shelfPool.contains(where: { requirement.matches($0) })
-                }) ?? order?.requirements.first : nil)
+                goGrowShortcutTile(requirement: missing)
 
                 if !sortedItems.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {

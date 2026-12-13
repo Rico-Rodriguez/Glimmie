@@ -39,6 +39,7 @@ struct GardenUIState: Equatable {
     var treehouseStage: Int
     var draftMatchedSlots: [Bool]
     var draftSlotItems: [HarvestItem?]
+    var packedItems: [HarvestItem]
     var draftItemCount: Int
     var draftCanServe: Bool
     var draftWrap: WrapPaperStyle
@@ -795,6 +796,7 @@ final class GardenSim {
             treehouseStage: treehouseStage,
             draftMatchedSlots: matchResult?.slotMatched ?? [],
             draftSlotItems: matchResult?.slotItems ?? [],
+            packedItems: draft?.items ?? [],
             draftItemCount: draft?.items.count ?? 0,
             draftCanServe: !(draft?.items.isEmpty ?? true),
             draftWrap: draft?.wrap ?? .blushGingham,

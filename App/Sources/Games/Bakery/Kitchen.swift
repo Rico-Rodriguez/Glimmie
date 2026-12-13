@@ -315,6 +315,7 @@ struct MixStepView: View {
     @Binding var done: Bool
     @Binding var resume: BakeryKitchenProgress.Mixing
     @Environment(\.bakeryOrder) private var order
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let ingredients = ["flour", "sugar", "eggs", "milk", "butter"]
     static let slots = [CGPoint(x: 700, y: 290), CGPoint(x: 830, y: 290), CGPoint(x: 960, y: 290),
@@ -399,12 +400,16 @@ struct MixStepView: View {
             if allIn && picked && !done && !stirring {
                 WoodSpoon(batter: stirDistance > 0.1 ? TreatPainter.flavor(treat.flavor).color : nil)
                     .scaleEffect(0.88)
-                    .offset(x: hint ? 76 : -76, y: hint ? -78 : -112)
+                    .offset(x: reduceMotion ? 0 : (hint ? 76 : -76), y: reduceMotion ? -95 : (hint ? -78 : -112))
                     .position(bowlCenter)
                     .opacity(0.94)
                     .transition(.opacity.animation(.easeInOut(duration: 0.18)))
                     .allowsHitTesting(false)
-                    .onAppear { withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) { hint = true } }
+                    .onAppear {
+                        if !reduceMotion {
+                            withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) { hint = true }
+                        }
+                    }
             }
             if burst > 0 { SparkleBurst(count: 16, radius: 260).id(burst).position(x: bowlCenter.x, y: bowlCenter.y - 80) }
 
@@ -413,7 +418,7 @@ struct MixStepView: View {
                     PickPlate(selected: picked && treat.flavor == i, size: 96, tap: { pick(i) }) {
                         FlavorJar(sprite: "bottle", flavor: i).padding(6)
                     }
-                    .wanted(order.map { $0.flavor == i } ?? false)
+                    .wanted(!picked && !done && order?.flavor == i)
                     .position(flavorSpot(i))
                     .transition(.scale.combined(with: .opacity))
                 }
@@ -1225,7 +1230,7 @@ struct FrostStepView: View {
             PickPlate(selected: treat.frosting == i, size: 92, tap: { pickColor(i) }) {
                 Sprite("top_cream", color: BakeryPalette.frostings[i], box: Box.topping).padding(10)
             }
-            .wanted(order.map { $0.frosting == i } ?? false)
+            .wanted(treat.frosting == nil && !done && order?.frosting == i)
             .position(gridSpot(i, cols: 3, x0: 720, y0: y0, dx: 122, dy: 112))
         }
     }

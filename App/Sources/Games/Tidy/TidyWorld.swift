@@ -774,7 +774,7 @@ final class TidyWorld: ObservableObject {
             celebrate()
         }
         // A hint after a quiet while: a loose item hops and its slot glows.
-        if !isDone && held == nil && time - lastAction > 8 && (hint == nil || time - (hint?.at ?? 0) > 6) {
+        if !isDone && held == nil && selectedBodyID == nil && time - lastAction > 8 && (hint == nil || time - (hint?.at ?? 0) > 6) {
             if let b = bodies.filter({ $0.state == .loose && $0.onFloor }).randomElement(), let s = eligible(for: b).first {
                 hint = (b.id, s, time)
                 b.vel.y -= 520
@@ -828,7 +828,8 @@ final class TidyWorld: ObservableObject {
     @discardableResult
     func assistPlacement(bodyID: Int? = nil) -> Bool {
         guard held == nil, !isDone else { return false }
-        let candidates = bodies.filter { $0.state == .loose && (bodyID == nil || $0.id == bodyID) }
+        let requested = bodyID ?? selectedBodyID
+        let candidates = bodies.filter { $0.state == .loose && (requested == nil || $0.id == requested) }
         let preferred = (selectedBodyID ?? hint?.body).flatMap { id in candidates.first { $0.id == id } }
         for body in (preferred.map { [$0] } ?? []) + candidates {
             let slots = eligible(for: body)
