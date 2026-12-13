@@ -281,44 +281,16 @@ struct ICStationSwitcher: View {
     let select: (ICStation) -> Void
 
     var body: some View {
-        GameTrayCard(cornerRadius: 26, paddingH: 7, paddingV: 5) {
-            HStack(spacing: 5) {
-                ForEach(ICStation.allCases, id: \.self) { s in
-                    let isSelected = s == active
-                    let isWanted = wantedStation == s && !isSelected
-                    Button {
-                        select(s)
-                    } label: {
-                        Canvas { ctx, size in
-                            drawIcon(ctx, size: size, station: s)
-                        }
-                        .frame(width: 50, height: 46)
-                        .background(
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(isSelected ? Theme.cream : Theme.oat.opacity(0.75))
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .stroke(isSelected ? Theme.pink : (isWanted ? Theme.pink : Theme.blush.opacity(0.6)),
-                                        lineWidth: isSelected ? 3.5 : (isWanted ? 3.5 : 2))
-                        )
-                        .overlay(alignment: .topTrailing) {
-                            if isWanted {
-                                ChromeIcon(name: "heart.fill", size: 13)
-                                    .foregroundStyle(.white)
-                                    .frame(width: 22, height: 22)
-                                    .background(Circle().fill(Theme.pink))
-                                    .overlay(Circle().stroke(.white, lineWidth: 2))
-                                    .offset(x: 4, y: -4)
-                            }
-                        }
-                        .scaleEffect(isSelected ? 1.05 : (isWanted ? 1.02 : 0.94))
-                        .animation(.spring(response: 0.28, dampingFraction: 0.65), value: isSelected)
+        StationRail { side in
+            ForEach(ICStation.allCases, id: \.self) { s in
+                StationTile(side: side, selected: s == active, label: label(for: s),
+                            wanted: wantedStation == s && s != active, action: { select(s) }) {
+                    Canvas { ctx, size in
+                        drawIcon(ctx, size: size, station: s)
                     }
-                    .buttonStyle(Squish())
-                    .disabled(disabled)
-                    .accessibilityLabel(label(for: s))
                 }
+                .disabled(disabled)
+                .accessibilityIdentifier("icecream.station." + s.rawValue)
             }
         }
     }
@@ -338,7 +310,7 @@ struct ICStationSwitcher: View {
         g.translateBy(x: (size.width - 48 * s) / 2, y: (size.height - 48 * s) / 2)
         g.scaleBy(x: s, y: s)
         if let flat = IceCreamFlat.shared {
-            // A single large cue survives the 46pt frame and the wanted heart.
+            // Keep one silhouette per station, clear of the corner badge.
             switch station {
             case .scoop:
                 flat.draw("base_cup", g, CGRect(x: 7, y: 26, width: 34, height: 18), stretch: true)
@@ -484,12 +456,11 @@ struct ICServeBellButton: View {
                             .frame(width: 96, height: 96)
                             .scaleEffect(bob ? 1.08 : 0.96)
                     }
-                    Circle().fill(IceCreamFlat.isAvailable ? (canServe ? Theme.lemon : Theme.ledge)
-                                  : (canServe ? Color(hex: 0xFFD84A) : Color(hex: 0xE5DDD2)))
-                    ChromeIcon(name: "bell.fill", size: 36)
+                    Circle().fill(canServe ? Theme.eucalyptusShade : Theme.timberShade)
+                    ChromeIcon(name: "bell.fill", size: 44)
                         .foregroundStyle(.white)
                 }
-                .frame(width: 82, height: 82)
+                .frame(width: 96, height: 96)
                 .overlay(Circle().stroke(.white, lineWidth: 5.5))
                 .shadow(color: Theme.ink.opacity(canServe ? 0.25 : 0.1), radius: IceCreamFlat.isAvailable ? 0 : 6, y: 4)
             }
@@ -587,6 +558,19 @@ struct IceCreamView: View {
                     .coinPurse(game: IceSim.gameID)
                     .scaleEffect(map.s)
                     .position(x: geo.size.width / 2, y: geo.size.height / 2)
+
+                ICStationSwitcher(
+                    active: station,
+                    wantedStation: phase == .waiting ? stationFor(order.kind) : nil,
+                    disabled: phase == .eating || phase == .leaving
+                ) { next in
+                    if phase == .happy && !demoServe {
+                        switchStation(to: next)
+                        leave(preferred: kindFor(next))
+                    } else {
+                        switchStation(to: next)
+                    }
+                }
 
                 if showStickers {
                     StickerBookView(game: IceSim.gameID) {
@@ -897,13 +881,6 @@ struct IceCreamView: View {
                     IceSound.shared.stopLoops()
                     withAnimation(.spring(response: 0.35)) { showStickers = true }
                 }
-                ICStationSwitcher(
-                    active: station,
-                    wantedStation: phase == .waiting ? stationFor(order.kind) : nil,
-                    disabled: phase == .eating
-                ) { next in
-                    switchStation(to: next)
-                }
                 Spacer(minLength: 12)
                 ProtectedResetButton(tint: Theme.mintShade, size: 58, accessibilityLabel: "Start over") {
                     Sound.shared.play(.whoosh, volume: 0.6)
@@ -1180,7 +1157,7 @@ struct IceCreamView: View {
         }
     }
 
-    private func leave() {
+    private func leave(preferred: ICKind? = nil) {
         guard phase == .happy else { return }
         withAnimation(.easeOut(duration: 0.25)) { phase = .leaving }
         floating = 0
@@ -1190,7 +1167,9 @@ struct IceCreamView: View {
             var next = Int.random(in: 0..<BakeryPalette.customers.count)
             if next == order.customer { next = (next + 1) % BakeryPalette.customers.count }
             let nextKind: ICKind
-            if Int.random(in: 0..<100) < 55 {
+            if let preferred {
+                nextKind = preferred
+            } else if Int.random(in: 0..<100) < 55 {
                 nextKind = kindFor(station)
             } else {
                 let others = ICKind.allCases.filter { $0 != kindFor(station) }
@@ -1364,10 +1343,10 @@ struct ICOrderParts: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.3)) { _ in
-            let firstMissing = ICOrder.Part.allCases.firstIndex { !order.matches($0, sim.build) }
+            let firstMissing = ICOrder.Part.allCases.firstIndex { order.needs($0, at: sim.station, build: sim.build) }
             VStack(spacing: 4) {
                 ForEach(Array(ICOrder.Part.allCases.enumerated()), id: \.offset) { index, part in
-                    let ok = order.matches(part, sim.build)
+                    let ok = !order.needs(part, at: sim.station, build: sim.build)
                     let next = firstMissing == index
                     ZStack {
                         Circle().fill(IceCreamFlat.isAvailable ? (ok ? Theme.mintWash : Theme.skyWash)

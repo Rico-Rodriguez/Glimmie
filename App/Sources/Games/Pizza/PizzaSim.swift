@@ -2073,6 +2073,21 @@ final class PizzaSim {
         newPizzaAt = nil
     }
 
+    /// The cutter is always visible. An early tap puts the pie in the oven
+    /// or stokes its fire, then the normal pull threshold opens the slice board.
+    func chooseStation(_ target: PizzaStep) {
+        guard lifted == nil, draggedSlice == nil else { return }
+        if target == .slice && !canPullFromOven && stage != .slice {
+            if stage != .bake { go(.bake) }
+            ovenNudgeAt = time
+            stoke()
+        } else if target == .bake && stage == .bake {
+            pullFromOven()
+        } else {
+            go(target)
+        }
+    }
+
     func go(_ s: PizzaStep) {
         guard s != stage else { return }
         tool = nil

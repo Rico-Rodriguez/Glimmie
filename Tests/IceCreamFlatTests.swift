@@ -157,7 +157,6 @@ final class IceCreamFlatTests: XCTestCase {
             IceCreamView.customer(order, eyes: active ? "happy" : "open", mouth: "smile", bob: false, custX: 0)
             Canvas { ctx, _ in ICScene.draw(ctx, map: map, sim: sim) }
             ICStationSwitcher(active: sim.station, disabled: false, select: { _ in })
-                .position(x: 300, y: 50)
             HStack(spacing: 6) {
                 ICPictureView(build: order.picture()).frame(width: 112, height: 136)
                 ICOrderParts(order: order, sim: sim).frame(width: 100)

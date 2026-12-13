@@ -298,6 +298,16 @@ struct ICOrder: Equatable {
         }
     }
 
+    /// A bare cone has no swirl yet, so ICBuild.kind still reports scoops.
+    /// Advance the picture prompt as soon as the right base is seated, without
+    /// changing the final order scoring or the snow requirement for bingsu.
+    func needs(_ part: Part, at station: ICStation, build: ICBuild) -> Bool {
+        if part == .base && kind == .soft && station == .soft && build.base == base {
+            return false
+        }
+        return !matches(part, build)
+    }
+
     func matches(_ p: Part, _ b: ICBuild) -> Bool {
         switch p {
         case .base:
