@@ -161,6 +161,35 @@ final class AquariumSim {
     var floatingGifts: [AquaFloatingGift] = []
     var activeWish: AquaActiveWish?
     var guidedPlayWishes = false
+    var calmTank = false
+
+    // Resolve by identity each frame. A held resident, a full tank or an
+    // optional treasure must never make the guided action impossible.
+    var focusEgg: AquaEgg? {
+        guard guidedPlayWishes, fish.count < Self.maxFish,
+              calmTank || fish.isEmpty else { return nil }
+        return eggs.first { !$0.falling }
+    }
+
+    var focusPoint: CGPoint? {
+        guard guidedPlayWishes, tool == nil, !submarine.active else { return nil }
+        if let egg = focusEgg { return CGPoint(x: egg.x, y: egg.y - 22) }
+        guard let wish = activeWish else { return nil }
+        switch wish.bearer {
+        case .fish(let id): return fish.first { $0.id == id && !$0.caught }?.p
+        case .visitor(let kind): return visitors.first { $0.kind == kind }?.p
+        }
+    }
+
+    func hitsFocus(_ p: CGPoint) -> Bool {
+        guard let center = focusPoint else { return false }
+        return hypot(center.x - p.x, center.y - p.y) <= (calmTank ? 68 : 45)
+    }
+
+    func tapFocusedEgg(id: Int) {
+        guard focusEgg?.id == id, let i = eggs.firstIndex(where: { $0.id == id }) else { return }
+        tapEgg(atIndex: i)
+    }
     private(set) var wishDelighted = false
     private var guidedWishCursor = 0
     var nextWishAt: Double = 8
@@ -2934,7 +2963,9 @@ final class AquariumSim {
         stepClams(dt)
         stepEggs(dt)
         stepFloatingGifts(dt)
-        stepFish(dt)
+        // Slow idle swimming only. Keep food, hoop and active tool timing intact.
+        let drifting = calmTank && food.isEmpty && hoops.isEmpty && tool == nil && quickAction == nil
+        stepFish(drifting ? dt * 0.55 : dt)
         stepFood(dt)
         stepBubbles(dt)
         stepDecor(dt)
@@ -2979,6 +3010,7 @@ final class AquariumSim {
     // MARK: - Direct Hand Gestures
 
     private func isForegroundTarget(_ p: CGPoint) -> Bool {
+        if hitsFocus(p) { return true }
         if floatingGifts.contains(where: { hypot($0.p.x - p.x, $0.p.y - p.y) <= 42 }) { return true }
         if !demo,
            !isFindClaimed(.pearl),

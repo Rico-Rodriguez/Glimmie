@@ -2,6 +2,39 @@ import XCTest
 @testable import Glimmie
 
 final class AquariumTests: XCTestCase {
+    func testGuidedFocusTracksOneFishAndExpandsInCalmMode() throws {
+        let sim = freshSim()
+        let i = sim.spawn(.goldfish, variant: 0, at: CGPoint(x: 420, y: 380))
+        sim.beginGuidedPlayWishes()
+        let center = try XCTUnwrap(sim.focusPoint)
+        XCTAssertEqual(center, sim.fish[i].p)
+        let nearby = CGPoint(x: center.x + 60, y: center.y)
+        XCTAssertFalse(sim.hitsFocus(nearby))
+        sim.calmTank = true
+        XCTAssertTrue(sim.hitsFocus(nearby))
+        sim.fish[i].caught = true
+        XCTAssertNil(sim.focusPoint)
+    }
+
+    func testCalmHatchUsesStableEggAndNeverOffersImpossibleHatch() {
+        let sim = freshSim()
+        sim.guidedPlayWishes = true
+        sim.calmTank = true
+        sim.eggs = [AquaEgg(id: 501, x: 410, y: 610, palette: .pinkSpeckle, species: .axolotl),
+                    AquaEgg(id: 502, x: 620, y: 610, palette: .mintSwirl, species: .goldfish)]
+        XCTAssertEqual(sim.focusPoint, CGPoint(x: 410, y: 588))
+        for _ in 0..<4 { sim.tapFocusedEgg(id: 501) }
+        XCTAssertEqual(sim.fish.count, 1)
+        XCTAssertEqual(sim.focusEgg?.id, 502)
+        XCTAssertEqual(sim.focusEgg?.taps, 0)
+        for _ in 1..<AquariumSim.maxFish {
+            _ = sim.spawn(.goldfish, variant: 0, at: CGPoint(x: 400, y: 320))
+        }
+        XCTAssertNil(sim.focusEgg)
+        sim.tapFocusedEgg(id: 502)
+        XCTAssertEqual(sim.eggs.first?.taps, 0)
+    }
+
     func testResidentIDsRoundTripWithLegacyOptionalFields() throws {
         let sim = freshSim()
         sim.addFish(.goldfish, x: 300, y: 300)
