@@ -488,6 +488,8 @@ struct IceCreamView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var store = IceCreamStore()
     @State private var sim = IceSim()
+    @State private var shelf = ICWorkShelf(station: .scoop)
+    private let draftClock = Timer.publish(every: 1.25, on: .main, in: .common).autoconnect()
     @State private var station: ICStation
     @State private var hand = IceHand()
     @GestureState private var handDown = false
@@ -564,12 +566,7 @@ struct IceCreamView: View {
                     wantedStation: phase == .waiting ? stationFor(order.kind) : nil,
                     disabled: phase == .eating || phase == .leaving
                 ) { next in
-                    if phase == .happy && !demoServe {
-                        switchStation(to: next)
-                        leave(preferred: kindFor(next))
-                    } else {
-                        switchStation(to: next)
-                    }
+                    switchStation(to: next)
                 }
 
                 if showStickers {
@@ -588,12 +585,17 @@ struct IceCreamView: View {
         .onChange(of: scenePhase) { p in
             if p != .active {
                 IceSound.shared.stopLoops()
+                saveWork()
                 store.save()
             }
         }
         .onDisappear {
             IceSound.shared.stopLoops()
+            saveWork()
             store.save()
+        }
+        .onReceive(draftClock) { _ in
+            if scenePhase == .active && started { saveWork() }
         }
         .onChange(of: handDown) { down in
             if !down && hand.active {
@@ -605,6 +607,7 @@ struct IceCreamView: View {
             }
         }
         .onChange(of: toppingDown) { down in
+            if !down { saveWork() }
             if !down && carrying != nil {
                 if hand.toppingDragging { sim.cancelInteraction() }
                 hand.toppingDragging = false
@@ -618,11 +621,34 @@ struct IceCreamView: View {
         guard !started else { return }
         started = true
         _ = IceSound.shared
+        if !ProcessInfo.processInfo.arguments.contains("-iceDemo") {
+            store.reconcileRewards()
+            if let saved = store.shelf ?? GameStorage.load(ICWorkShelf.self, game: IceSim.gameID, file: "work.json") {
+                shelf = saved
+                if let active = ([saved.station] + Array(ICStation.allCases)).first(where: { saved.work[$0] != nil }),
+                   let draft = saved.work[active] {
+                    station = active
+                    sim.resume(draft, at: active)
+                    order = draft.order
+                    sim.order = order
+                    picture = order.picture()
+                    arrive()
+                    return
+                }
+            }
+        }
         sim.setStation(initialStation)
         order = ICOrder.random(customer: Int.random(in: 0..<BakeryPalette.customers.count), kind: kindFor(station))
         picture = order.picture()
         applyLaunchArguments()
         if !demoServe { arrive() }
+    }
+
+    private func saveWork() {
+        guard !demoServe, !sim.demo, phase == .waiting || phase == .arriving else { return }
+        shelf.station = station
+        shelf.work[station] = ICWork(sim, order: order)
+        _ = store.saveWork(shelf)
     }
 
     private func switchStation(to next: ICStation) {
@@ -636,24 +662,19 @@ struct IceCreamView: View {
         hand.tubTapped = nil
         hand.leverTapped = nil
         sim.cancelInteraction()
-        let incompatibleBase =
-            (next == .smoothie && sim.build.base != .glass) ||
-            (next != .smoothie && sim.build.base == .glass) ||
-            (next == .bingsu && sim.build.base != .bowl) ||
-            (next != .bingsu && sim.build.base == .bowl)
-        if incompatibleBase {
-            sim.build = ICBuild()
-            sim.baseDrop = nil
-            sim.resetSoft()
-            sim.profileDirty = true
-        }
-        sim.setStation(next)
+        saveWork()
+        let draft = shelf.work[next]
+        sim.resume(draft, at: next)
         station = next
-        if order.kind != kindFor(next) {
-            order = ICOrder.random(customer: order.customer, kind: kindFor(next))
-            picture = order.picture()
-        }
+        order = draft?.order ?? (order.kind == kindFor(next) && phase != .happy
+            ? order : ICOrder.random(customer: order.customer, kind: kindFor(next)))
+        picture = order.picture()
         sim.order = order
+        if phase == .happy {
+            phase = .arriving
+            arrive()
+        }
+        saveWork()
         if phase == .waiting {
             Sound.shared.play(.bubble, volume: 0.5)
         }
@@ -885,6 +906,7 @@ struct IceCreamView: View {
                 ProtectedResetButton(tint: Theme.mintShade, size: 58, accessibilityLabel: "Start over") {
                     Sound.shared.play(.whoosh, volume: 0.6)
                     sim.clearStand()
+                    saveWork()
                     carrying = nil
                     hand.toppingDragging = false
                 }
@@ -1113,13 +1135,19 @@ struct IceCreamView: View {
     }
 
     private func serve() {
-        guard phase == .waiting, let b = sim.serve() else { return }
+        guard phase == .waiting else { return }
+        let before = ICWork(sim, order: order)
+        guard let b = sim.serve() else { return }
+        let s = order.stars(for: b)
+        if !demoServe && !sim.demo {
+            guard store.serve(b, stars: s, station: station, work: shelf) else {
+                sim.resume(before, at: station)
+                return
+            }
+            shelf = store.shelf ?? shelf
+        }
         IceSound.shared.play(.bell, volume: 0.8)
         Sound.shared.tap()
-        let s = order.stars(for: b)
-        if !demoServe {
-            store.recordServe(hearts: s)
-        }
         phase = .eating
         eyes = "happy"
         mouth = "open"
@@ -1134,12 +1162,6 @@ struct IceCreamView: View {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
             sim.served = nil
-            Coins.shared.earn(Coins.reward(stars: s), game: IceSim.gameID, from: CGPoint(x: ICGeo.customer.x, y: ICGeo.customer.y - 20))
-            if !demoServe && !sim.demo {
-                for find in IceCreamFind.earned(for: b, stars: s, totalServed: store.served) {
-                    StickerBook.shared.find(game: IceSim.gameID, id: find.rawValue)
-                }
-            }
             withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
                 stars = s
                 phase = .happy
