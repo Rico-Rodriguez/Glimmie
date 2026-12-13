@@ -554,6 +554,9 @@ enum HairPainter {
         let edge = StrokeStyle(lineWidth: 40, lineCap: .round, lineJoin: .round)
         let fill = StrokeStyle(lineWidth: 34, lineCap: .round, lineJoin: .round)
         if SalonFlat.isAvailable {
+            // Round off the tiny notch between the first pair of pinned roots.
+            ctx.fill(Path(ellipseIn: CGRect(x: 245, y: 127, width: 110, height: 58)),
+                     with: .color(average(sim).color))
             for b in bands { ctx.stroke(b.0, with: .color(b.1), style: fill) }
             return
         }
@@ -588,6 +591,7 @@ enum HairPainter {
                            endAngle: .radians(Double(k) + 3.6), clockwise: false)
                 g.stroke(arc, with: .color(deep), lineWidth: 2.5)
             }
+            if SalonFlat.isAvailable && s.gloss <= 0.72 { return }
             var sh = ctx
             sh.opacity = 0.5
             sh.stroke(Path { p in
@@ -753,7 +757,8 @@ enum ClientPainter {
 
     /// Her, turned by `yaw`: her head keeps its round shape, her eyes, nose, mouth and brows slide around
     /// it and narrow (and are gone when she has her back to us), her shoulders and clothes narrow.
-    static func drawTurned(_ look: Look, _ e: Expression, z: ClosedRange<Int>, yaw: CGFloat, in ctx: GraphicsContext) {
+    static func drawTurned(_ look: Look, _ e: Expression, z: ClosedRange<Int>, yaw: CGFloat,
+                           scalp: HairSim? = nil, in ctx: GraphicsContext) {
         let c = cos(yaw)
         let sn = sin(yaw)
         var face = ctx
@@ -778,6 +783,11 @@ enum ClientPainter {
             case "face":
                 ArtPainter.draw(layer.shapes, p, in: ctx)
                 paintSkin(layer, in: ctx)
+                if SalonFlat.isAvailable, let scalp {
+                    var silhouette = Path()
+                    for shape in layer.shapes { silhouette.addPath(shape.path) }
+                    HairPainter.flatScalp(scalp, silhouette: silhouette, in: ctx)
+                }
             case "hat":
                 if layer.z < 10 && c < 0 { continue }
                 ArtPainter.draw(layer.shapes, p, in: hat)

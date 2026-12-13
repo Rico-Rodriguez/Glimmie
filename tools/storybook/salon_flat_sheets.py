@@ -1,9 +1,47 @@
 """Salon vector registration proofs. See SalonFlatTests for the real sim and live client."""
-from PIL import Image, ImageDraw
+import json
+import re
+import shutil
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw
 from petvet_flat import draw_item
 
 
-def sheet(manifest, out, plate_dir):
+def runtime_proofs(source, out):
+    """Reuse the real client, Verlet strands and hit points; never fake them in PIL."""
+    expected = ("stage", "yaw", "album", "states", "dyes", "held", "clips", "trays")
+    sources = {key: source / (key + ".png") for key in expected}
+
+    def collect(record):
+        if isinstance(record, list):
+            for item in record:
+                collect(item)
+        if isinstance(record, dict):
+            file = record.get("exportedFileName")
+            if file:
+                labels = " ".join(x for x in record.values() if isinstance(x, str))
+                match = re.search(r"salon-proof-([a-z0-9-]+)", labels)
+                if match and match[1] in expected:
+                    sources[match[1]] = source / Path(file).name
+            for item in record.values():
+                collect(item)
+
+    index = source / "manifest.json"
+    if index.is_file():
+        collect(json.loads(index.read_text(encoding="utf-8")))
+    for key, path in sources.items():
+        with Image.open(path) as proof:
+            if proof.format != "PNG" or min(proof.size) < 400:
+                raise ValueError("invalid runtime sheet: " + key)
+            proof.verify()
+        target = out / (key + ".png")
+        if path.resolve() != target.resolve():
+            shutil.copyfile(path, target)
+    print("Salon iPad sheets:", ", ".join(expected))
+
+
+def sheet(manifest, out, plate_dir, runtime_dir=None):
     out.mkdir(parents=True, exist_ok=True)
     items = manifest["items"]
 
@@ -15,6 +53,11 @@ def sheet(manifest, out, plate_dir):
             # Intersect the trimmed remnant with the same source clip as Swift.
             frame = Image.new("RGBA", (int(w * scale + 1), int(h * scale + 1)))
             draw_item(ImageDraw.Draw(frame), item, (0, 0, w*scale, h*scale))
+            l, t, sw, sh = item["artRect"]
+            mask = Image.new("L", frame.size)
+            outline = [(7, 0), (94, 0), (94, 235), (22, 235), (18, 129), (7, 119)]
+            ImageDraw.Draw(mask).polygon([((u-l)*w*scale/sw, (v-t)*h*scale/sh) for u, v in outline], 255)
+            frame.putalpha(ImageChops.multiply(frame.getchannel("A"), mask))
             cards.paste(frame, (round(dest[0]), round(dest[1])), frame)
         else:
             draw_item(draw, item, dest)
@@ -58,3 +101,8 @@ def sheet(manifest, out, plate_dir):
         put(room, name, 1.02, 487 - 300*1.02, 298 - 287*1.02)
     stage.save(out / "registration.png")
     print("Salon vector registration proofs:", out)
+
+    if runtime_dir is not None:
+        runtime_proofs(runtime_dir, out)
+    else:
+        print("For live client, hair and tool sheets, pass --runtime-dir with SalonFlatTests attachments.")

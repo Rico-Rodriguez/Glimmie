@@ -55,6 +55,10 @@ final class SalonFlat {
         }
 
         static let rects: [String: [Double]] = [
+            "wainscot": [0,0,112,166], "floor": [0,0,176,105.6], "pendant": [-38,65,76,44],
+            "vanity-mirror": [-194,82,388,506.3], "counter-ledge": [0,0,1024,30],
+            "bottles-left": [-242,-65,106,65], "bottles-right": [148,-69,110,69],
+            "tool-scissors": [0,0,100,100], "tool-clips": [0,0,100,100],
             "chair-front": [115,408,370,306], "chair-back": [115,426,370,288],
             "chair-base": [212,698,176,66], "cape": [98,426,404,294],
             "tool-comb": [9,8,79,86], "tool-shampoo": [17,13,57,82], "tool-shower": [10,14,83,86],
@@ -69,6 +73,14 @@ final class SalonFlat {
             "clip-royalDaenggi": [-23,-19,46,62], "clip-pastelBow": [-26,-18,52,43],
             "clip-heartJewel": [-26,-17,52,39], "clip-leaf": [-17,-10,34,20],
             "clip-twig": [-21,-14,42,22], "clip-scrunchie": [-24,-17,48,34]
+        ]
+
+        static let placements: [String: [Double]] = [
+            "tool-scissor-half": [-5,-45.5,33,91], "cape": [132,426,336,294],
+            "tool-curler": [25,9,22,90], "tool-comb": [3,1,79,79],
+            "tool-glitter": [17,11,66,63], "tool-dye": [24,8,45,90],
+            "tool-shampoo": [12,14,53,83], "tool-shower": [19,15,80,70],
+            "tool-star-dryer": [2,11,82,82], "tool-dryer": [3,12,88,85]
         ]
 
         func validationErrors() -> [String] {
@@ -96,9 +108,11 @@ final class SalonFlat {
             if Set(items.keys) != required { errors.append("items") }
             let fixedClips: Set<String> = ["clip-pearl","clip-daisy","clip-royalDaenggi","clip-leaf","clip-twig"]
             for (key, item) in items {
-                let rect = Self.rects[key] ?? (key.hasPrefix("find-") ? [-50,-50,100,100] : item.repo)
+                let rect = Self.rects[key] ?? [-50,-50,100,100]
+                let stretch = key.hasPrefix("chair-") || ["cape","clip-pearl","tool-scissor-half",
+                    "counter-ledge","wainscot","floor","bottles-left","bottles-right","vanity-mirror"].contains(key)
                 if item.coverage != covered.contains(key) || item.parts.isEmpty || item.anchor != [0.5,1]
-                    || !["fill","contain","containBottom"].contains(item.fit)
+                    || item.fit != (stretch ? "fill" : "contain") || item.placement != Self.placements[key]
                     || item.art.count != 2 || !item.art.allSatisfy({ $0 > 0 && $0 <= 8192 })
                     || item.repo != rect || !SalonFlat.sane(item.repo) || !SalonFlat.sane(item.artRect)
                     || !SalonFlat.sane(item.placement ?? item.repo) {
@@ -116,7 +130,8 @@ final class SalonFlat {
                 for part in item.parts {
                     let colors = [part.fill, part.stroke].compactMap { $0 }
                     guard !colors.isEmpty, colors.allSatisfy({ Color(storybookHex: $0) != nil && !Color.isNearBlack(storybookHex: $0) }),
-                          (0...1).contains(part.opacity ?? 1), part.bbox.count == 4,
+                          (part.opacity ?? 1) > 0, (part.opacity ?? 1) <= 1, part.bbox.count == 4,
+                          (part.clip != nil) == (key == "tool-scissor-half"),
                           part.stroke == nil || (part.strokeWidth ?? 0) > 0,
                           part.tintRole == nil || part.fill != nil,
                           let path = StorybookPathParser.path(part.d), !path.isEmpty else {
@@ -182,7 +197,7 @@ final class SalonFlat {
         var sx = box.width / source.width, sy = box.height / source.height
         if item.fit != "fill" { sx = min(sx, sy); sy = sx }
         var g = ctx
-        let y = item.fit == "containBottom" ? box.maxY - sy * source.height : box.midY - sy * source.height / 2
+        let y = box.midY - sy * source.height / 2
         g.translateBy(x: box.midX - sx * source.width / 2, y: y)
         g.scaleBy(x: sx, y: sy)
         g.translateBy(x: -source.minX, y: -source.minY)
@@ -262,6 +277,39 @@ final class SalonFlat {
         }
         g.clip(to: mask)
         draw("chair-front", in: g)
+    }
+
+    /// Registration points on the grip ends, after fitting into the tool box.
+    /// These are paint coordinates only. Scissors have no finger lift.
+    static func grip(_ tool: SalonTool) -> CGPoint? {
+        switch tool {
+        case .comb: return CGPoint(x: 12, y: 68)
+        case .shampoo: return CGPoint(x: 33, y: 85)
+        case .shower: return CGPoint(x: 89, y: 79)
+        case .towel: return CGPoint(x: 50, y: 77)
+        case .dryer: return CGPoint(x: SalonToolArt.hasStarDryer ? 58 : 66, y: 85)
+        case .straightener: return CGPoint(x: 50, y: 88)
+        case .curler: return CGPoint(x: 36, y: 90)
+        case .dye: return CGPoint(x: 46, y: 88)
+        case .glitter: return CGPoint(x: 50, y: 66)
+        case .grow: return CGPoint(x: 50, y: 88)
+        case .scissors, .clips: return nil
+        }
+    }
+
+    /// A lifted item can be shorter than the existing 96–110 pt finger gap.
+    /// Tie its grip to the real touch with a two-tone grab cue, behind the art.
+    /// Never stretch a sprite or move its active end to close that gap.
+    func touchCue(from grip: CGPoint, to finger: CGPoint, in ctx: GraphicsContext) {
+        guard hypot(grip.x - finger.x, grip.y - finger.y) > 10 else { return }
+        var cord = Path()
+        cord.move(to: grip)
+        cord.addLine(to: finger)
+        ctx.stroke(cord, with: .color(Theme.cream.opacity(0.85)), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+        ctx.stroke(cord, with: .color(Color(hex: 0xD4829C)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        let dot = Path(ellipseIn: CGRect(x: finger.x - 7, y: finger.y - 7, width: 14, height: 14))
+        ctx.fill(dot, with: .color(Color(hex: 0xD4829C)))
+        ctx.stroke(dot, with: .color(Theme.cream), lineWidth: 2)
     }
 
     func tool(_ tool: SalonTool, dye: RGB, rainbow: Bool, open: CGFloat, star: Bool, in ctx: GraphicsContext) {

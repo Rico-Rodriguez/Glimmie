@@ -263,3 +263,64 @@ not redrawn. Compare `build/fairies-sheets/` against
 `tools/storybook/staging/fairies/sheets/`; `FairiesFlatTests` also runs
 actual SwiftUI renders, validates the whole bundle, and checks canonical
 geometry, unchanged saves and mask containment.
+
+## Salon flat art
+
+```sh
+python -B tools/storybook/salon_flat.py build --salon tools/storybook/staging/salon --out-manifest App/Resources/Games/Storybook/storybook-salon.json --out-plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/salon_flat.py validate App/Resources/Games/Storybook/storybook-salon.json
+python -B tools/storybook/salon_flat.py sheet App/Resources/Games/Storybook/storybook-salon.json --out-dir build/salon-sheets
+python -B tools/storybook/test_storybook_pipeline.py
+```
+
+The standalone `sheet` command renders `registration.png` (room, chair and
+cape on the berry plate, without a client) and `tools-clips-finds.png`
+(the actual vector registrations with active points marked). For the live
+client and hair use the **real** `SalonFlatTests` simulator sheets, not a
+static wig or a second implementation of the 70-lock simulation in Python.
+On macOS after XcodeGen, with an available iPad simulator UDID:
+
+```sh
+xcodebuild test -project Glimmie.xcodeproj -scheme Glimmie -configuration Debug -destination "id=$UDID" -derivedDataPath testbuild CODE_SIGNING_ALLOWED=NO -resultBundlePath build/salon.xcresult
+xcrun xcresulttool export attachments --path build/salon.xcresult --output-path build/salon-runtime-proofs
+python -B tools/storybook/salon_flat.py sheet App/Resources/Games/Storybook/storybook-salon.json --out-dir build/salon-sheets --runtime-dir build/salon-runtime-proofs
+```
+
+Use fresh result and export paths. `--runtime-dir` accepts the XCTest
+attachment manifest or the eight named PNGs from the review run and fails
+if any is missing. Compare `stage` (1024×834), `yaw` (all six 60° steps),
+`album` (drawer tile and saved portrait), `held` (navy working point, berry
+finger), `clips` (worn and carried), `trays` (dock, finds, star dryer,
+scissor articulation and swatches), `dyes` and `states` (dry, wet, curled,
+straightened, tangled, gloss, ties, suds, glitter, rainbow) with
+`tools/storybook/staging/salon/sheets/` before review. The live client and
+finger fit require visual approval, not just a green test run.
+
+The 47 coverage roles use 46 vectors including two tool states, one
+1536×1152 plate, the saved DressUp client and dynamic strands. The bundle
+validates as one unit. Missing plate, invalid paths, changed registrations
+or incomplete coverage select the old atlas and painters for **all** surfaces.
+The berry plate already includes wallpaper, skirting, floor, window and
+sunbeam. Pin its skirting to the live floor, then use live mirror, shelf,
+bottle, pendant and chair positions. Stretch the shallow shelf, bottle sets
+and base to their prescribed boxes. Only the padded arms of the front
+chair trace can overlap the cape. The skin bridge sits behind the live
+face, under the cream collar; neither the shared face nor her look changes.
+
+Ribbon panels follow the actual simulated guides and cut pieces. The base
+keeps the exact saved RGB; the shadow alone maps known dye colors to the
+Sunlit swatches, with per-strand palette cycling on rainbow. Wet darkens
+the ribbon and adds sky drops. Glints require high gloss. Live cape, clips,
+glitter and tray selections retain their original state colors. Dynamic
+foam and water effects stay code-driven, with sky and cream replacing the
+old candy glazes. Tools retain their 100-box tips, finger lift, 1.3 scale,
+orientation rules and working translucency. A small live grab cue joins
+shorter grips and lifted clips to the touch, without distorting the art
+or moving the contact point. The two moving scissor halves
+are mirrored about the pivot, clipping the neighboring ring remnant; never
+stack the full scissor trace over them.
+
+Unused references: the 16 client/feature pairs, static hair masses, locks
+and texture, alternate wallpaper, duplicate room plate, backdrop cutouts,
+FX and filler sprites. The separate floor/wainscot and full scissors are
+validated for coverage but not painted twice. No staged art was redrawn.

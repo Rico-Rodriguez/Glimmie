@@ -135,6 +135,12 @@ def authored(path):
     return (*map(float, root.get("viewBox").split()[2:]), shapes)
 
 
+def fit_for(name):
+    stretch = ("cape", "clip-pearl", "tool-scissor-half", "counter-ledge",
+               "wainscot", "floor", "bottles-left", "bottles-right", "vanity-mirror")
+    return "fill" if name.startswith("chair-") or name in stretch else "contain"
+
+
 def convert(folder, entry):
     name = entry["id"]
     path = folder / entry["svg"]
@@ -157,10 +163,8 @@ def convert(folder, entry):
         crop = [-50,-50,100,100]
     if name == "tool-scissor-half":
         crop = [7,14,75,208]
-    fit = "fill" if name.startswith("chair-") or name in ("cape","clip-pearl","tool-scissor-half",
-              "counter-ledge","wainscot","floor","bottles-left","bottles-right","vanity-mirror") else "contain"
     item = dict(category=path.parent.name, coverage=name not in EXTRAS, art=[w,h], artRect=crop,
-                repo=RECTS[name], fit=fit, anchor=[.5,1], parts=parts)
+                repo=RECTS[name], fit=fit_for(name), anchor=[.5,1], parts=parts)
     if name in PLACEMENT:
         item["placement"] = PLACEMENT[name]
     return item
@@ -182,7 +186,7 @@ def validate(m, folder):
     for name, item in m["items"].items():
         if (not item["parts"] or item["repo"] != RECTS[name] or item["anchor"] != [.5,1]
                 or item["coverage"] != (name not in EXTRAS) or item.get("placement") != PLACEMENT.get(name)
-                or item["fit"] not in ("fill","contain","containBottom")
+                or item["fit"] != fit_for(name)
                 or len(item["artRect"]) != 4 or min(item["artRect"][2:]) <= 0):
             raise ValueError("invalid geometry " + name)
         roles = {p["tintRole"] for p in item["parts"] if "tintRole" in p}
@@ -191,6 +195,8 @@ def validate(m, folder):
             raise ValueError("incorrect tint " + name)
         for p in item["parts"]:
             count += 1
+            if (name == "tool-scissor-half") != ("clip" in p):
+                raise ValueError("clip " + name)
             if not (p.get("fill") or p.get("stroke")) or not 0 < p.get("opacity", 1) <= 1:
                 raise ValueError("paint " + name)
             for key in ("d", "clip") if "clip" in p else ("d",):
@@ -213,6 +219,7 @@ def main():
         sub.add_argument("manifest", type=Path)
         if command == "sheet":
             sub.add_argument("--out-dir", type=Path, required=True)
+            sub.add_argument("--runtime-dir", type=Path, help="XCTest attachment export or named Salon PNGs")
     args = ap.parse_args()
     if args.action == "build":
         stage = json.loads((args.salon / "manifest.json").read_text(encoding="utf-8"))
@@ -232,7 +239,7 @@ def main():
         validate(manifest, args.manifest.parent)
         if args.action == "sheet":
             from salon_flat_sheets import sheet
-            sheet(manifest, args.out_dir, args.manifest.parent)
+            sheet(manifest, args.out_dir, args.manifest.parent, args.runtime_dir)
 
 
 if __name__ == "__main__":

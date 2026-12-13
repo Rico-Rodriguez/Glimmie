@@ -83,10 +83,26 @@ final class SalonFlatTests: XCTestCase {
         reject { $0.items["clip-leaf"] = nil }
         reject { $0.items["chair-base"]?.repo[1] = 684 }
         reject { $0.items["cape"]?.parts[0].tintRole = nil }
+        reject { $0.items["cape"]?.placement = nil }
+        reject { $0.items["tool-scissor-half"]?.parts[0].clip = nil }
+        reject { $0.items["vanity-mirror"]?.repo[2] = 42 }
+        reject { $0.items["bottles-left"]?.fit = "contain" }
         reject { $0.items["find-bubbleWash"]?.parts[0].fill = "#000000" }
         reject { $0.items["tool-dye"]?.parts[0].d = "?" }
         reject { $0.tips["comb"] = [42,29] }
         reject { $0.dyes[0] = "#FF8FB8" }
+    }
+
+    func testDyeAndRainbowOnlySnapTheShadowPlane() throws {
+        let palette = try flat().dyes
+        for (i, source) in SalonWorld.dyeColors.enumerated() {
+            XCTAssertEqual(HairPainter.flatWet(source, 0), source)
+            XCTAssertEqual(HairPainter.flatShade(source, wet: 0, strand: 0), palette[i].mul(0.82, 0.82, 0.82))
+        }
+        let rainbow = SalonWorld.hsv(0.6, 0.62, 1)
+        XCTAssertEqual(HairPainter.flatShade(rainbow, wet: 0, strand: 16), palette[2].mul(0.82, 0.82, 0.82))
+        let natural = SalonWorld.hairPalette[3]
+        XCTAssertEqual(HairPainter.flatWet(natural, 1).hexInt, natural.mul(0.82, 0.82, 0.82).hexInt)
     }
 
     private func client() -> SalonWorld {
@@ -123,8 +139,9 @@ final class SalonFlatTests: XCTestCase {
                 g.scaleBy(x: scale, y: scale)
                 g.translateBy(x: 300 - world.centerX, y: 0)
                 world.draw(g, size: CGSize(width: 1024, height: 834), now: frame, drawRoom: true)
-                if contact, let f = world.finger {
-                    let tip = world.tipDesign(f)
+                if contact, let f = world.finger ?? world.carryPoint {
+                    let tip = world.carryPoint == nil ? world.tipDesign(f)
+                        : CGPoint(x: f.x + world.carryOffset.width, y: f.y + world.carryOffset.height)
                     g.stroke(Path(ellipseIn: CGRect(x: tip.x - 6, y: tip.y - 6, width: 12, height: 12)),
                              with: .color(Theme.ink), lineWidth: 2)
                     g.stroke(Path(ellipseIn: CGRect(x: f.x - 10, y: f.y - 10, width: 20, height: 20)),
@@ -155,7 +172,13 @@ final class SalonFlatTests: XCTestCase {
         back.cape = 11
         back.sim.yaw = .pi
         for world in [side, back] { world.sim.settle(seconds: 1.5) }
-        try grid("yaw", worlds: [w, side, back], columns: 3, scale: 1)
+        let turns = [1, 2, 4].map { step -> SalonWorld in
+            let turn = SalonWorld(visit: restored)
+            turn.sim.yaw = CGFloat(step) * .pi / 3
+            turn.sim.settle(seconds: 1.5)
+            return turn
+        }
+        try grid("yaw", worlds: [w, side, back] + turns, columns: 3, scale: 1)
         try proof("album", HStack {
             SalonTileIcon().frame(width: 176, height: 176).clipped()
             SalonPortraitView(visit: restored).frame(width: 480, height: 560).clipped()
@@ -165,7 +188,7 @@ final class SalonFlatTests: XCTestCase {
 
     @MainActor
     func testRibbonsDyesTiesAndEffects() throws {
-        let flat = try flat()
+        _ = try flat()
         let base = client().visit(positions: true)
         func copy() -> SalonWorld { SalonWorld(visit: base) }
         let states = (0..<12).map { _ in copy() }
@@ -176,7 +199,8 @@ final class SalonFlatTests: XCTestCase {
             states[3].sim.strands[i].curl = Array(repeating: 0, count: n)
             states[4].sim.strands[i].tangle = 1
             states[5].sim.strands[i].gloss = 1
-            states[11].sim.strands[i].color = Array(repeating: flat.dyes[i % 14], count: n)
+            let rainbow = states[11].dyeFor(SalonWorld.rainbowIndex, at: HairV(300, 140 + CGFloat(i % 14) * 36), strandTime: 0)
+            states[11].sim.strands[i].color = Array(repeating: rainbow, count: n)
         }
         for (i, style) in HairTie.Style.allCases.enumerated() {
             let sim = states[i + 6].sim
@@ -208,13 +232,19 @@ final class SalonFlatTests: XCTestCase {
     func testHeldToolsInChairAndClipsOnHair() throws {
         _ = try flat()
         let base = client().visit(positions: true)
+        func carry(_ choice: SalonCarry, to target: CGPoint, in w: SalonWorld) {
+            let finger = SalonWorld.carrying(to: target)
+            w.startCarry(choice, at: finger)
+            for _ in 0..<30 { w.moveCarry(to: finger) }
+            XCTAssertEqual(finger.x + w.carryOffset.width, target.x, accuracy: 1)
+            XCTAssertEqual(finger.y + w.carryOffset.height, target.y, accuracy: 1)
+        }
         let tools = SalonTool.allCases.map { t -> SalonWorld in
             let w = SalonWorld(visit: base)
             w.tool = t
             let at = w.toDesign(HairV(388, 213))
             if t == .clips {
-                w.carry = .clip(.bow, 4)
-                w.carryPoint = at
+                carry(.clip(.bow, 4), to: at, in: w)
             } else {
                 w.press(w.fingerFor(tip: at))
                 let q = w.tipDesign(w.finger!)
@@ -227,15 +257,13 @@ final class SalonFlatTests: XCTestCase {
         let clips = HairClip.Kind.allCases.map { kind -> SalonWorld in
             let w = SalonWorld(visit: base)
             XCTAssertTrue(w.sim.attach(kind, color: 3, at: HairV(388,213)))
-            w.carry = .clip(kind, 4)
-            w.carryPoint = w.toDesign(HairV(205, 172))
+            carry(.clip(kind, 4), to: w.toDesign(HairV(205, 172)), in: w)
             return w
         }
         let tie = SalonWorld(visit: base)
         XCTAssertTrue(tie.sim.tie(at: HairV(425,387), color: 9))
         tie.sim.settle(seconds: 0.3)
-        tie.carry = .scrunchie(3)
-        tie.carryPoint = tie.toDesign(HairV(205,172))
+        carry(.scrunchie(3), to: tie.toDesign(HairV(205,172)), in: tie)
         try grid("clips", worlds: clips + [tie], columns: 5)
     }
 
@@ -263,6 +291,11 @@ final class SalonFlatTests: XCTestCase {
         }.frame(width: 672, height: 448)
         try proof("trays", VStack {
             icons
+            HStack {
+                SalonStyleIcon(style: .pony).frame(width: 50, height: 50)
+                SalonStyleIcon(style: .braid).frame(width: 50, height: 50)
+                SalonStyleIcon(style: .bun).frame(width: 50, height: 50)
+            }
             ForEach(0..<2) { row in
                 HStack {
                     ForEach(0..<8) { col in

@@ -99,7 +99,7 @@ enum SalonPortrait {
             client.fill(Path(CGRect(x: 300 - width / 2, y: 387, width: width, height: 59)),
                         with: .color(skin.color))
         }
-        ClientPainter.drawTurned(look, e, z: 10...45, yaw: yaw, in: client)
+        ClientPainter.drawTurned(look, e, z: 10...45, yaw: yaw, scalp: sim, in: client)
         SalonFurniture.drawCape(color: ClipPainter.clipColor(cape), yaw: yaw, in: client)
         HairPainter.drawFront(sim, in: client)
         ClientPainter.drawTurned(look, e, z: 46...200, yaw: yaw, in: client)
@@ -1063,15 +1063,15 @@ struct GlitterSwatch: View {
     }
 }
 
-private struct SalonStyleIcon: View {
+struct SalonStyleIcon: View {
     let style: HairTie.Style
 
     var body: some View {
         Canvas { ctx, size in
             var g = ctx
             g.translateBy(x: size.width / 2, y: size.height / 2)
-            let hair = Color(hex: 0xA86E48)
-            let outline = Color(hex: 0x5B3520)
+            let hair = SalonFlat.isAvailable ? Theme.timberShade : Color(hex: 0xA86E48)
+            let outline = SalonFlat.isAvailable ? Theme.cocoa : Color(hex: 0x5B3520)
             switch style {
             case .pony:
                 var tail = Path()

@@ -121,9 +121,10 @@ extension SalonWorld {
         if let c = carry, let p = carryPoint {
             var g = ctx
             let at = CGPoint(x: p.x + carryOffset.width, y: p.y + carryOffset.height)
+            SalonFlat.shared?.touchCue(from: at, to: p, in: ctx)
             g.translateBy(x: at.x, y: at.y)
             g.scaleBy(x: SalonWorld.k * 1.15, y: SalonWorld.k * 1.15)
-            g.addFilter(.shadow(color: Theme.ink.opacity(0.25), radius: SalonFlat.isAvailable ? 0 : 6, x: 0, y: 6))
+            if !SalonFlat.isAvailable { g.addFilter(.shadow(color: Theme.ink.opacity(0.25), radius: 6, x: 0, y: 6)) }
             switch c {
             case .clip(let kind, let color): ClipPainter.draw(kind, color: color, in: g)
             case .scrunchie(let color): ClipPainter.drawScrunchie(color: color, in: g)
@@ -132,9 +133,10 @@ extension SalonWorld {
         if let m = moving, let f = finger {
             var g = ctx
             let at = CGPoint(x: f.x + movingOffset.width, y: f.y + movingOffset.height)
+            SalonFlat.shared?.touchCue(from: at, to: f, in: ctx)
             g.translateBy(x: at.x, y: at.y)
             g.scaleBy(x: SalonWorld.k * 1.15, y: SalonWorld.k * 1.15)
-            g.addFilter(.shadow(color: Theme.ink.opacity(0.25), radius: SalonFlat.isAvailable ? 0 : 6, x: 0, y: 6))
+            if !SalonFlat.isAvailable { g.addFilter(.shadow(color: Theme.ink.opacity(0.25), radius: 6, x: 0, y: 6)) }
             ClipPainter.draw(m.kind, color: m.color, in: g)
         }
         if finger == nil, let flash = scissorsFlash {
@@ -156,7 +158,7 @@ extension SalonWorld {
                 sc.scaleBy(x: 1.25, y: 1.25)
                 sc.translateBy(x: -SalonTool.scissors.tip.x, y: -SalonTool.scissors.tip.y)
                 sc.opacity = min(1, (1 - u) * 1.5)
-                sc.addFilter(.shadow(color: Theme.ink.opacity(0.25), radius: SalonFlat.isAvailable ? 0 : 6, x: 0, y: 5))
+                if !SalonFlat.isAvailable { sc.addFilter(.shadow(color: Theme.ink.opacity(0.25), radius: 6, x: 0, y: 5)) }
                 let bladeOpen = CGFloat(max(0, 0.72 * (1 - u * 2.6)))
                 sc.drawLayer { l in
                     SalonToolArt.draw(.scissors, dye: RGB(1, 0.5, 0.75), open: bladeOpen, in: l)
@@ -189,7 +191,14 @@ extension SalonWorld {
         let a = toArt(tipD)
         let working = a.x > 90 && a.x < 510 && a.y > 30 && a.y < 760
         if working { g.opacity = FingerLift.seeThrough }
-        g.addFilter(.shadow(color: Theme.ink.opacity(0.28), radius: SalonFlat.isAvailable ? 0 : 7, x: 0, y: 7))
+        if let flat = SalonFlat.shared {
+            if let grip = SalonFlat.grip(t) {
+                let point = grip.applying(g.transform).applying(ctx.transform.inverted())
+                flat.touchCue(from: point, to: f, in: ctx)
+            }
+        } else {
+            g.addFilter(.shadow(color: Theme.ink.opacity(0.28), radius: 7, x: 0, y: 7))
+        }
         let dye = dyeFor(dyeColor, at: a, strandTime: 0)
         let isRainbow = t == .dye && dyeColor == SalonWorld.rainbowIndex
         g.drawLayer { l in
