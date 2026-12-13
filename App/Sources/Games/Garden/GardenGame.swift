@@ -247,6 +247,7 @@ struct GardenView: View {
     let exit: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sim: GardenSim
     @State private var ui: GardenUIState
     @State private var dockMode: GardenDockMode = .hand
@@ -267,13 +268,16 @@ struct GardenView: View {
     }
 
     private var canvasPaused: Bool { showBook || showAlmanac || scenePhase != .active }
+    private var backdropInterval: Double {
+        1.0 / (reduceMotion || ui.station == .farmstand ? 8 : 18)
+    }
 
     var body: some View {
         GameStage {
             GeometryReader { geo in
                 let map = GameStageMap(size: geo.size)
                 // The sky and horizon move slowly. Keep hand and plant reactions on the faster foreground.
-                TimelineView(.animation(minimumInterval: 1.0 / 18, paused: canvasPaused)) { _ in
+                TimelineView(.animation(minimumInterval: backdropInterval, paused: canvasPaused)) { _ in
                     Canvas(opaque: true) { ctx, _ in
                         GardenPainter.drawBackdrop(ctx, map: map, sim: sim)
                     }
@@ -284,7 +288,7 @@ struct GardenView: View {
             ZStack {
                 TimelineView(.animation(minimumInterval: 1.0 / 60, paused: canvasPaused)) { tl in
                     Canvas { ctx, _ in
-                        sim.step(tl.date)
+                        if !canvasPaused { sim.step(tl.date) }
                         GardenPainter.drawScene(ctx, sim: sim)
                     }
                 }
@@ -377,6 +381,10 @@ struct GardenView: View {
             }
         }
         .onAppear(perform: start)
+        .onChange(of: canvasPaused) { paused in
+            sim.resetFrameClock()
+            if paused && scenePhase == .active { sim.saveAsync() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: Sound.pauseLoopsNotification)) { _ in
             GardenSound.shared.stopLoops()
         }
@@ -549,17 +557,17 @@ struct GardenView: View {
 
                 ForEach(Array(order.requirements.enumerated()), id: \.offset) { idx, req in
                     let done = idx < activeMatches.count && activeMatches[idx]
+                    let packed = ui.station == .farmstand && idx < ui.draftSlotItems.count ? ui.draftSlotItems[idx] : nil
                     ZStack {
                         Circle()
                             .fill(done ? Color(hex: GardenFlat.isAvailable ? 0xDDF0DE : 0xE6FFF1) : .white)
                         Canvas { ctx, size in
-                            GardenPlants.drawRequirement(
-                                ctx,
-                                requirement: req,
-                                at: CGPoint(x: size.width / 2, y: size.height / 2),
-                                size: 0.76,
-                                time: 0
-                            )
+                            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                            if let packed {
+                                GardenPlants.drawHarvestItem(ctx, item: packed, at: center, size: 0.72, rot: 0, time: 0)
+                            } else {
+                                GardenPlants.drawRequirement(ctx, requirement: req, at: center, size: 0.76, time: 0)
+                            }
                         }
                         .allowsHitTesting(false)
                     }
@@ -930,7 +938,9 @@ struct GardenView: View {
 
     private var farmstandStockShelf: some View {
         let order = ui.activeOrder
-        var shelfPool = ui.inventory
+        let draft = sim.activeDraft?.items ?? []
+        let packedIDs = Set(draft.map(\.id))
+        var shelfPool = ui.inventory + draft
         if let dragged = ui.draggedStockItem, !shelfPool.contains(where: { $0.id == dragged.id }) {
             shelfPool.append(dragged)
         }
@@ -941,25 +951,25 @@ struct GardenView: View {
             if a.isGiant != b.isGiant { return a.isGiant }
             return a.id.uuidString < b.id.uuidString
         }
-        let hasAccepted = sortedItems.contains { order?.kind.accepts($0) ?? true }
+        let canGrowWish = !ui.orderReadyInInventory
 
         return GameTrayCard(cornerRadius: 30, paddingH: 14, paddingV: 10) {
             HStack(spacing: 12) {
-                if !hasAccepted {
-                    goGrowShortcutTile
-                }
+                goGrowShortcutTile(requirement: canGrowWish ? order?.requirements.first(where: { requirement in
+                    !shelfPool.contains(where: { requirement.matches($0) })
+                }) ?? order?.requirements.first : nil)
 
                 if !sortedItems.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 10) {
                             ForEach(sortedItems) { item in
                                 let accepted = order?.kind.accepts(item) ?? true
-                                farmstandStockTile(item, accepted: accepted)
+                                farmstandStockTile(item, accepted: accepted, packed: packedIDs.contains(item.id))
                             }
                         }
                         .padding(.horizontal, 2)
                     }
-                    .frame(maxWidth: 680)
+                    .frame(maxWidth: 620)
                     .frame(height: 82)
                     .scrollDisabled(draggedStockID != nil)
                 }
@@ -982,6 +992,29 @@ struct GardenView: View {
                     .accessibilityLabel("Return Items")
                 }
 
+                if ui.draftCanServe, let kind = order?.kind, !ui.isCelebrating {
+                    RoomPictureShelf(label: "Pack and serve", width: 88, height: 78,
+                                     isNext: ui.draftMatchedSlots.allSatisfy { $0 }, action: {
+                        cancelActiveStockDrag()
+                        _ = sim.packageAndServeFarmstandOrder()
+                    }) {
+                        Canvas { ctx, size in
+                            let asset: String
+                            switch kind {
+                            case .bouquet: asset = "farmstand_wrapPaper"
+                            case .jamJar: asset = "farmstand_jamJar"
+                            case .farmBasket: asset = "farmstand_basket"
+                            }
+                            let rect = CGRect(origin: .zero, size: size).insetBy(dx: 4, dy: 4)
+                            if GardenFlat.draw(ctx, asset, in: rect) { return }
+                            ctx.draw(Image(systemName: kind == .farmBasket ? "basket.fill" : "gift.fill"),
+                                     at: CGPoint(x: size.width / 2, y: size.height / 2))
+                        }
+                        .frame(width: 52, height: 53)
+                        .accessibilityHidden(true)
+                    }
+                }
+
                 if !ui.isCelebrating {
                     ProtectedResetButton(symbol: "person.2.fill", tint: Theme.mintShade, size: 68,
                                          requiresConfirm: ui.draftItemCount > 0, accessibilityLabel: "Next customer") {
@@ -991,14 +1024,11 @@ struct GardenView: View {
                         sim.save()
                     }
                 }
-                if hasAccepted {
-                    goGrowShortcutTile
-                }
             }
         }
     }
 
-    private var goGrowShortcutTile: some View {
+    private func goGrowShortcutTile(requirement: HarvestRequirement?) -> some View {
         Button {
             cancelActiveStockDrag()
             withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) {
@@ -1008,21 +1038,38 @@ struct GardenView: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .fill(Color(hex: GardenFlat.isAvailable ? 0xDDF0DE : 0xE8F9DF))
-                ChromeIcon(name: "leaf.fill", size: 32)
-                    .foregroundStyle(Theme.ink)
-                .allowsHitTesting(false)
+                if let requirement {
+                    Canvas { ctx, size in
+                        GardenPlants.drawRequirement(ctx, requirement: requirement,
+                                                     at: CGPoint(x: size.width / 2, y: size.height / 2),
+                                                     size: 0.85, time: 0)
+                    }
+                    .allowsHitTesting(false)
+                } else {
+                    ChromeIcon(name: "leaf.fill", size: 32)
+                        .foregroundStyle(Theme.ink)
+                        .allowsHitTesting(false)
+                }
             }
             .frame(width: 76, height: 78)
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color(hex: GardenFlat.isAvailable ? 0x8CB88E : 0x7ED87E), lineWidth: 3))
             .paperLedge()
         }
         .buttonStyle(Squish())
-        .accessibilityLabel("Back to Garden")
+        .accessibilityLabel(requirement == nil ? "Back to Garden" : "Grow an item for this order")
     }
 
-    private func farmstandStockTile(_ item: HarvestItem, accepted: Bool) -> some View {
+    private func farmstandStockTile(_ item: HarvestItem, accepted: Bool, packed: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         let isDragging = draggedStockID == item.id || ui.draggedStockItem?.id == item.id
+        let togglePacked: () -> Void = {
+            guard draggedStockID == nil else { return }
+            if packed {
+                _ = sim.removeDraftItem(id: item.id)
+            } else {
+                _ = sim.addStockItemToDraft(item.id)
+            }
+        }
         return ZStack {
             shape.fill(accepted ? .white : Theme.cream.opacity(0.75))
             Canvas { ctx, size in
@@ -1040,14 +1087,20 @@ struct GardenView: View {
             )
         )
         .opacity(isDragging ? 0.28 : (accepted ? 1.0 : 0.42))
-        .contentShape(Rectangle())
-        .onTapGesture {
-            guard draggedStockID == nil else { return }
-            _ = sim.addStockItemToDraft(item.id)
+        .overlay(alignment: .bottomTrailing) {
+            if packed {
+                ChromeIcon(name: "checkmark.circle.fill", size: 21)
+                    .foregroundStyle(Theme.eucalyptusShade)
+                    .background(Circle().fill(Theme.cream))
+                    .allowsHitTesting(false)
+            }
         }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: togglePacked)
         .simultaneousGesture(
             DragGesture(minimumDistance: 10, coordinateSpace: .named("garden"))
                 .onChanged { v in
+                    guard !packed else { return }
                     let pullOut = v.translation.height < -10 && abs(v.translation.height) >= abs(v.translation.width) * 0.5
                     guard draggedStockID != nil || pullOut else { return }
                     if draggedStockID == nil {
@@ -1064,6 +1117,10 @@ struct GardenView: View {
                     draggedStockID = nil
                 }
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(packed ? "Return packed item" : (accepted ? "Pack item" : "Not for this order"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { togglePacked() }
     }
 
     // MARK: Screenshot hooks

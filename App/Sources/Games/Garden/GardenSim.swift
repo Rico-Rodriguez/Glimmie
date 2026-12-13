@@ -38,6 +38,7 @@ struct GardenUIState: Equatable {
     var farmstandServedCount: Int
     var treehouseStage: Int
     var draftMatchedSlots: [Bool]
+    var draftSlotItems: [HarvestItem?]
     var draftItemCount: Int
     var draftCanServe: Bool
     var draftWrap: WrapPaperStyle
@@ -402,6 +403,7 @@ final class GardenSim {
 
     var time: Double = 0
     private var last: Date?
+    private var nextPassiveUIProbe: Double = 0
     private var lastSave: Double = 0
     private var nextWeed: Double = 18
     private var nextLeaf: Double = 0
@@ -614,6 +616,7 @@ final class GardenSim {
             let reserved = Set(draft.items.map(\.id))
             inventory.removeAll { reserved.contains($0.id) }
             farmstandPhase = .crafting(order: savedOrder, draft: draft)
+            if !draft.items.isEmpty { station = s.savedStation ?? .bed }
         } else {
             let fresh = FarmstandOrderGenerator.nextOrder(
                 inventory: inventory,
@@ -652,6 +655,9 @@ final class GardenSim {
             activeOrder: activeOrder
         )
         snapshot.savedDraft = activeDraft
+        if station == .farmstand, activeDraft?.items.isEmpty == false {
+            snapshot.savedStation = .farmstand
+        }
         snapshot.crownColors = craftedCrownColors
         snapshot.sharedProduce = sharedProduce.intersection(persistedInventory.map(\.id))
         return snapshot
@@ -786,6 +792,7 @@ final class GardenSim {
             farmstandServedCount: farmstandServedCount,
             treehouseStage: treehouseStage,
             draftMatchedSlots: matchResult?.slotMatched ?? [],
+            draftSlotItems: matchResult?.slotItems ?? [],
             draftItemCount: draft?.items.count ?? 0,
             draftCanServe: !(draft?.items.isEmpty ?? true),
             draftWrap: draft?.wrap ?? .blushGingham,
@@ -917,6 +924,10 @@ final class GardenSim {
 
     // MARK: Frame
 
+    func resetFrameClock() {
+        last = nil
+    }
+
     func step(_ now: Date) {
         let raw = last.map { now.timeIntervalSince($0) } ?? 1.0 / 60
         last = now
@@ -934,7 +945,9 @@ final class GardenSim {
         stepParticles(dt)
         stepFlyers()
         stepDecor(dt)
-        stepCritters(dt)
+        // No insects are drawn or tappable at the counter. Keep soil, crops,
+        // airborne harvests and the save clock running independently.
+        if station == .bed { stepCritters(dt) }
         stepPicnic(dt)
         stepFinds(dt)
         stepProps(dt)
@@ -944,8 +957,11 @@ final class GardenSim {
             lastSave = time
             enqueueEffect(.save)
         }
-        let current = currentUIState()
-        if uiStateDirty || current != lastPublishedUIState {
+        // Direct taps and effect commits already schedule their own outbox flush.
+        // Poll passive weather/plant hint changes at a human cadence instead of
+        // re-matching the order and copying a UI snapshot on every render.
+        if time >= nextPassiveUIProbe {
+            nextPassiveUIProbe = time + 0.125
             schedulePostFrameFlush()
         }
     }
@@ -1145,6 +1161,20 @@ final class GardenSim {
             farmstandBellBounceV += 12
             markUIStateDirty()
         }
+    }
+
+    @discardableResult
+    func packageAndServeFarmstandOrder() -> Int? {
+        guard case .crafting(let order, let draft) = farmstandPhase, !draft.items.isEmpty else { return nil }
+        switch order.kind {
+        case .bouquet:
+            if !draft.dewSpritzed { spritzBouquetDew() }
+        case .jamJar:
+            if draft.pressProgress < 0.99 { setJamPressProgress(1) }
+        case .farmBasket:
+            break
+        }
+        return serveFarmstandOrder()
     }
 
     @discardableResult
