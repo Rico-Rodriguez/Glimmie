@@ -353,11 +353,13 @@ extension SpaWish {
 
 struct SpaLayout {
     let width: CGFloat
+    let screenScale: CGFloat
     let tile: CGFloat
     let headerScale: CGFloat
 
     init(viewport: CGSize) {
         let scale = GameStageMap(size: viewport).scale
+        screenScale = scale
         width = max(GameChromeLayout.width, viewport.width / scale)
         let target = ceil(48 / scale)
         tile = max(target, min(100, floor(width / 12)))
@@ -483,6 +485,7 @@ struct SpaView: View {
                     }
                 )
                 .frame(width: layout.width / layout.headerScale)
+                .environment(\.playCanvasScale, layout.screenScale * layout.headerScale)
                 .scaleEffect(layout.headerScale, anchor: .top)
 
                 StickerToast(game: SpaSim.gameID, target: CGPoint(

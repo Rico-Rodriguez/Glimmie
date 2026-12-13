@@ -64,12 +64,14 @@ enum FairyRoomFraming {
 /// coordinates relative to the center of the original illustrated room.
 struct FairyPlayLayout {
     let width: CGFloat
+    let screenScale: CGFloat
     let stationSize: CGFloat
     let dockScale: CGFloat
     let headerScale: CGFloat
 
     init(viewport: CGSize) {
         let scale = GameStageMap(size: viewport).scale
+        screenScale = scale
         width = max(GameChromeLayout.width, viewport.width / scale)
         stationSize = max(84, ceil(50 / scale))
         dockScale = min(width / 1024, 1.45)
@@ -209,6 +211,7 @@ struct FairiesView: View {
                 }
             )
             .frame(width: layout.width / layout.headerScale)
+            .environment(\.playCanvasScale, layout.screenScale * layout.headerScale)
             .scaleEffect(layout.headerScale, anchor: .top)
 
             StickerToast(game: FairiesSim.gameID, target: CGPoint(
