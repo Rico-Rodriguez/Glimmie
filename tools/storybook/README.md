@@ -321,3 +321,53 @@ season/weather pairs. The iPad simulator's `GardenFlatTests` exercises
 the actual SwiftUI painters; its `garden-proof-*` XCTest attachments
 include all four seasonal grids, the three live drafts, growth,
 visitor/crown/wish, decor/tool and sticker/tile composites.
+## Aquarium flat reef
+
+From the repo root, Python 3.10+ with Pillow and `resvg-py` (sheet only):
+
+    python3 tools/storybook/aquarium_flat.py build
+    python3 tools/storybook/aquarium_flat.py validate
+    python3 tools/storybook/aquarium_flat.py sheet --out-dir build/aquarium-sheets
+    python3 tools/storybook/test_storybook_pipeline.py
+
+The only source is `tools/storybook/staging/aquarium/`. The converter preserves
+SVG paint order, emitting 69 path stacks, 17 find bindings and three named PNGs
+beside `App/Resources/Games/Storybook/storybook-aquarium.json`. It checks the
+live Swift enums and geometry. Betta (100×22), guppy (62×13) and axolotl
+(96×30) use Swift body heights, not the staged 50/30/34. The same bounds apply
+to their rare counterparts. Model sizes include koiBridge 168×84 and
+rainbowCoral's saved raw value remains coral2. No shared TreasureArt changes.
+
+`AquariumFlat` accepts the complete chapter or none of it: malformed geometry,
+coverage, paint, paths or a missing/wrong-sized plate retains the legacy
+painters. A contain fit uses the ink bounds, not transparent margins. Resting
+decor and hidden finds use a bottom-center anchor on the simulated sand.
+Clams and the seahorse clue compensate for their existing elevated tap centers
+in paint space only. Reef day/night plates cross-fade with the original light
+switch; a narrow sand lip follows AGeo.sand and night glow remains procedural.
+
+Fish faces use per-trace eye/mouth part indices, splitting independent compound
+subpaths only when needed. Sleep skips both eye ink and its highlights before
+placing eye_closed. Gulp skips traced mouths before mouth_o; missing tiny
+resting smiles use mouth_smile. There is no skin-color patch over a tinted
+body. Variants 1/2 change marked fill roles; rares use their own traces.
+The hoop and net are fitted to the center of the opening, not the handle.
+Complementary hard cuts at local y=0 and +14 respectively put the swimmer or
+caught fish between back and front passes. The shaker cap stays at the food
+origin. Submarine and drawer are code-drawn; there is no approved art for
+either. The tray uses tools/egg; the three egg palettes use code/egg_* with
+clipped species hints, wobble and tap cracks. Unused extras: mint plate,
+reference PNG sprites and comparison sheets, code eye_open and cheeks
+(the traces keep the resting faces). No raw production art is needed.
+
+Persisted game **aquarium**, file **aquarium.json**. Keys:
+`fish, decor, moss, night, pump, eggs`; decoder also accepts legacy `algae`.
+Fish: `kind, variant, growthStage, growthBites, grewUp`. Decor:
+`kind, x, flip`. Eggs: `x, taps, palette, species`. Retired objects still
+self-heal in AquaSave. No model, simulation or reef behavior changes.
+
+Inspect `tank-day.png` and `tank-night.png` at 1024×834, plus `inventory.png`,
+`fish.png`, `rare.png`, `fish-expressions.png` and `rare-expressions.png`.
+These are converter studies, not simulator captures. AquariumFlatTests also
+attaches actual SwiftUI images for day, night, sand contact and the
+tray/tile/finds to the iPad XCTest result bundle.

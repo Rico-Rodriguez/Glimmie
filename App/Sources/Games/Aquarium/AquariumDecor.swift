@@ -22,6 +22,9 @@ enum AquaDecorPainter {
         seed: Int,
         boosted: Bool = false
     ) {
+        if let flat = AquariumFlat.shared {
+            return flat.decor(g, k, time: t, sway: sway, open: open, seed: seed, boosted: boosted)
+        }
         switch k {
         case .castle: castle(g, t: t)
         case .chest: chest(g, open: open, t: t)
@@ -677,6 +680,10 @@ enum AquaDecorPainter {
     // MARK: - Tools
 
     static func shaker(_ g: GraphicsContext, mode: AquaTreatMode = .flakes) {
+        if let flat = AquariumFlat.shared {
+            // The simulation drops flakes at the cap, not at the jar's center.
+            return flat.shaker(g, mode: mode, height: 96, centerY: 40)
+        }
         let isPearls = mode == .pearls
         let jarHex: UInt32 = isPearls ? 0xECEBFF : 0xFFF2DE
         let capHex: UInt32 = isPearls ? 0xB898FF : 0xFF88B0
@@ -740,6 +747,7 @@ enum AquaDecorPainter {
 
     /// Chunky storybook magnetic tank wiper with plush felt scrubber base and cream grip handle.
     static func wiper(_ g: GraphicsContext) {
+        if let flat = AquariumFlat.shared { return flat.sprite("tools/wiper", g, 80, 56) }
         let bodyHex: UInt32 = 0x5DC7D8
         let feltHex: UInt32 = 0x7CE0B0
         let gripHex: UInt32 = 0xFFF7F2
@@ -759,6 +767,7 @@ enum AquaDecorPainter {
 
     /// Shimmering iridescent bubble hoop toy shown on the dock and while carried.
     static func hoopIcon(_ g: GraphicsContext, time t: CGFloat) {
+        if let flat = AquariumFlat.shared { return flat.sprite("tools/hoop", g, 68, 68) }
         let pulse = 1 + 0.05 * sin(t * 3.2)
         let r: CGFloat = 26 * pulse
         let ring = Path(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2))
@@ -782,6 +791,7 @@ enum AquaDecorPainter {
 
     /// Back half of an underwater drifting bubble hoop, drawn behind fish so fish visibly swim straight through it.
     static func hoopBack(_ g: GraphicsContext, radius r: CGFloat, shimmer: CGFloat, time t: CGFloat) {
+        if let flat = AquariumFlat.shared { return flat.ring(g, net: false, radius: r, front: false) }
         let rx = r * 0.42
         let ry = r
         let glowR = r * (1.28 + shimmer * 0.22)
@@ -820,6 +830,13 @@ enum AquaDecorPainter {
 
     /// Front half of an underwater drifting bubble hoop, drawn over fish as they pass through the ring.
     static func hoopFront(_ g: GraphicsContext, radius r: CGFloat, shimmer: CGFloat, time t: CGFloat) {
+        if let flat = AquariumFlat.shared {
+            flat.ring(g, net: false, radius: r, front: true)
+            if shimmer > 0 {
+                flat.sprite("code/sparkle", g, 16 * shimmer, 16 * shimmer, at: CGPoint(x: r, y: 0))
+            }
+            return
+        }
         let rx = r * 0.42
         let ry = r
         var frontArc = Path()
@@ -863,6 +880,7 @@ enum AquaDecorPainter {
     }
 
     static func netBack(_ g: GraphicsContext) {
+        if let flat = AquariumFlat.shared { return flat.ring(g, net: true, radius: 36, front: false) }
         var pocket = Path()
         pocket.move(to: CGPoint(x: -34, y: 0))
         pocket.addQuadCurve(to: CGPoint(x: 34, y: 0), control: CGPoint(x: 0, y: 70))
@@ -871,6 +889,7 @@ enum AquaDecorPainter {
     }
 
     static func netFront(_ g: GraphicsContext) {
+        if let flat = AquariumFlat.shared { return flat.ring(g, net: true, radius: 36, front: true) }
         var pocket = Path()
         pocket.move(to: CGPoint(x: -34, y: 0))
         pocket.addQuadCurve(to: CGPoint(x: 34, y: 0), control: CGPoint(x: 0, y: 70))
@@ -905,6 +924,14 @@ enum AquaDecorPainter {
     }
 
     static func bag(_ g: GraphicsContext, kind: FishKind, time t: CGFloat) {
+        if let flat = AquariumFlat.shared {
+            let bag = Path(roundedRect: CGRect(x: -40, y: -39, width: 80, height: 78), cornerRadius: 24)
+            g.fill(bag, with: .color(Color(hex: 0xDCF2EC).opacity(0.84)))
+            g.stroke(bag, with: .color(Color(hex: 0x66A395)), lineWidth: 3)
+            g.fill(Path(roundedRect: CGRect(x: -17, y: -42, width: 34, height: 8), cornerRadius: 4),
+                   with: .color(Color(hex: 0xE2857E)))
+            return flat.sprite("fish/" + kind.rawValue, g, 68, 62)
+        }
         var bag = Path()
         bag.move(to: CGPoint(x: -6, y: -46))
         bag.addQuadCurve(to: CGPoint(x: -38, y: 18), control: CGPoint(x: -40, y: -20))
@@ -960,6 +987,18 @@ enum AquaDecorPainter {
         time t: CGFloat,
         species: FishKind? = nil
     ) {
+        if let flat = AquariumFlat.shared {
+            flat.sprite("code/egg_" + String(describing: palette), g, 38, 44, bottom: true)
+            // Keep the species clue inside the lower shell. The staged palette stays visible.
+            if let species {
+                var marks = g
+                marks.translateBy(x: 0, y: -4)
+                marks.scaleBy(x: 0.68, y: 0.68)
+                marks.clip(to: Path(ellipseIn: CGRect(x: -18, y: -36, width: 36, height: 36)))
+                drawEggPattern(marks, AquaEggPattern.forSpecies(species))
+            }
+            return eggFeedback(g, taps: taps, time: t, baseHex: 0x8EC7BA)
+        }
         let pattern = species.map { AquaEggPattern.forSpecies($0) }
         let baseHex: UInt32
         let spotHex: UInt32
@@ -1019,6 +1058,10 @@ enum AquaDecorPainter {
         g.stroke(shellPath, with: .color(StorybookArt.outline(for: baseHex, factor: 0.58)), style: strokeStyle(2.5))
         StorybookArt.highlight(g, in: CGRect(x: -10, y: -36, width: 7, height: 13), opacity: 0.58)
 
+        eggFeedback(g, taps: taps, time: t, baseHex: baseHex)
+    }
+
+    private static func eggFeedback(_ g: GraphicsContext, taps: Int, time t: CGFloat, baseHex: UInt32) {
         if taps >= 1 {
             var crack = Path()
             crack.move(to: CGPoint(x: -9, y: -25))
@@ -1031,9 +1074,9 @@ enum AquaDecorPainter {
                 crack.addLine(to: CGPoint(x: 1, y: -11))
                 crack.move(to: CGPoint(x: 3, y: -26))
                 crack.addLine(to: CGPoint(x: 7, y: -32))
-                g.stroke(crack, with: .color(StorybookArt.color(0xFFF6B0, alpha: 0.95)), style: strokeStyle(4.6))
+                g.stroke(crack, with: .color(StorybookArt.color(AquariumFlat.isAvailable ? 0xFDF2CC : 0xFFF6B0, alpha: 0.95)), style: strokeStyle(4.6))
             }
-            g.stroke(crack, with: .color(StorybookArt.outline(for: baseHex, factor: 0.45)), style: strokeStyle(2.2))
+            g.stroke(crack, with: .color(AquariumFlat.isAvailable ? Color(hex: 0x2E4057) : StorybookArt.outline(for: baseHex, factor: 0.45)), style: strokeStyle(2.2))
         }
 
         let sp = 4.2 + 2.0 * sin(t * 4.2) + CGFloat(taps) * 1.4
@@ -1041,8 +1084,8 @@ enum AquaDecorPainter {
     }
 
     private static func drawEggPattern(_ g: GraphicsContext, _ pattern: AquaEggPattern) {
-        let mark = StorybookArt.color(pattern.markHex)
-        let accent = StorybookArt.color(pattern.accentHex)
+        let mark = AquariumFlat.isAvailable ? Color(hex: 0x6B7BB5) : StorybookArt.color(pattern.markHex)
+        let accent = AquariumFlat.isAvailable ? Color(hex: 0xD6833A) : StorybookArt.color(pattern.accentHex)
         switch pattern {
         case .axolotlFrills:
             for side in [-1.0, 1.0] as [CGFloat] {
@@ -1131,7 +1174,9 @@ enum AquaDecorPainter {
                 (-10, -14, 3.4, 0x46A6FF), (9, -15, 3.2, 0xFF8A3D), (-2, -8, 3.0, 0xFF7FA8),
             ]
             for (dx, dy, r, hex) in confetti {
-                g.fill(AquaShape.circle(CGPoint(x: dx, y: dy), r), with: .color(StorybookArt.color(hex, alpha: 0.85)))
+                let tint = dx < 0 ? mark : accent
+                g.fill(AquaShape.circle(CGPoint(x: dx, y: dy), r),
+                       with: .color(AquariumFlat.isAvailable ? tint.opacity(0.85) : StorybookArt.color(hex, alpha: 0.85)))
             }
         }
     }
@@ -1140,6 +1185,7 @@ enum AquaDecorPainter {
         var c = g
         let sq = bounce * 0.14
         c.scaleBy(x: 1 + sq * 0.6, y: 1 - sq)
+        if let flat = AquariumFlat.shared { return flat.clam(c, shellHex: shellHex, open: open) }
         let outline = StorybookArt.outline(for: shellHex, factor: 0.56)
 
         // Bottom scalloped lip
@@ -1212,6 +1258,9 @@ enum AquaDecorPainter {
     ) {
         var c = g
         c.scaleBy(x: facing < 0 ? -1 : 1, y: 1)
+        if let flat = AquariumFlat.shared {
+            return flat.sub(c, phase: propPhase, beam: drawBeam ? beamAngle : nil, night: night)
+        }
 
         // Warm glowing spotlight cone projecting from the nose headlight
         if drawBeam {
@@ -1327,6 +1376,7 @@ enum AquaDecorPainter {
         time t: CGFloat,
         night: CGFloat
     ) {
+        if let flat = AquariumFlat.shared { return flat.clue(g, kind, pop: pop, seed: seed, time: t) }
         let fade = aqClamp(1 - pop * 1.35)
         guard fade > 0.02 else { return }
 
@@ -1384,8 +1434,20 @@ enum AquaDecorPainter {
         pop: CGFloat,
         time t: CGFloat,
         night: CGFloat,
-        celebrating: Bool = false
+        celebrating: Bool = false,
+        maxWidth: CGFloat = 64
     ) {
+        if let flat = AquariumFlat.shared {
+            var local = g
+            let k = aqEase(pop)
+            local.translateBy(x: 0, y: kind == .glowSeahorse ? 18 : 0)
+            local.scaleBy(x: k, y: k * (1 + (celebrating ? 0.13 * abs(sin(t * 16)) : 0)))
+            flat.sprite("hidden/" + kind.rawValue, local, maxWidth, 48)
+            if celebrating || night > 0.5 {
+                flat.sprite("code/sparkle", local, 12, 12, at: CGPoint(x: 14, y: -38))
+            }
+            return
+        }
         guard pop > 0.02 else { return }
         var c = g
         let ease = aqEase(pop)
@@ -1440,6 +1502,7 @@ enum AquaDecorPainter {
         var c = g
         c.scaleBy(x: pulse, y: pulse)
 
+        if let flat = AquariumFlat.shared { return flat.gift(c, kind) }
         let outer = AquaShape.circle(.zero, 20)
         c.fill(
             outer,
@@ -1476,6 +1539,12 @@ enum AquaDecorPainter {
     static func discoveryHalo(_ g: GraphicsContext, around center: CGPoint, radius: CGFloat, time t: CGFloat) {
         let pulse = 0.85 + 0.15 * sin(t * 4.5)
         let r = radius * pulse
+        if let flat = AquariumFlat.shared {
+            g.stroke(AquaShape.circle(center, r), with: .color(Color(hex: 0xF4CF65).opacity(0.86)),
+                     style: StrokeStyle(lineWidth: 2.2, dash: [6, 6]))
+            let sparkle = CGPoint(x: center.x + r * cos(t), y: center.y + r * sin(t))
+            return flat.sprite("code/sparkle", g, 14, 14, at: sparkle)
+        }
         let ring = AquaShape.circle(center, r)
         g.fill(
             ring,
@@ -1526,7 +1595,7 @@ enum AquaDecorPainter {
             ic.scaleBy(x: 1.15, y: 1.15)
             treatToggleIcon(ic, mode: .pearls, time: t)
         case .nightGlow:
-            bg.fill(AquaShape.circle(.zero, 20), with: .color(StorybookArt.color(0x5A4BC4)))
+            bg.fill(AquaShape.circle(.zero, 20), with: .color(StorybookArt.color(AquariumFlat.isAvailable ? 0x6B7BB5 : 0x5A4BC4)))
             var moon = Path()
             moon.move(to: CGPoint(x: 4, y: -12))
             moon.addCurve(to: CGPoint(x: 10, y: 10), control1: CGPoint(x: -8, y: -8), control2: CGPoint(x: -6, y: 12))
@@ -1563,6 +1632,7 @@ enum AquaDecorPainter {
     }
 
     static func treatToggleIcon(_ g: GraphicsContext, mode: AquaTreatMode, time t: CGFloat) {
+        if let flat = AquariumFlat.shared { return flat.treat(g, mode) }
         if mode == .pearls {
             let halo = AquaShape.circle(.zero, 17)
             g.fill(halo, with: .color(StorybookArt.color(0xD8B4FF, alpha: 0.32)))
