@@ -1259,6 +1259,16 @@ private struct WardrobeRunway: View {
                               y: GameChromeLayout.height * (walked ? 0.47 : 0.42))
                     .allowsHitTesting(false)
                 if pose {
+                    HStack(spacing: 18) {
+                        ChromeIcon(name: "hands.clap.fill", size: 35)
+                        ChromeIcon(name: "heart.fill", size: 30)
+                    }
+                    .foregroundStyle(Theme.ink)
+                    .padding(14)
+                    .background(Capsule().fill(Theme.cream))
+                    .position(x: GameChromeLayout.width * 0.76, y: GameChromeLayout.height * 0.60)
+                    .accessibilityLabel("The audience loves your outfit")
+                    .allowsHitTesting(false)
                     SparkleBurst(colors: [Theme.lemon, Theme.berry, Theme.cream], count: 14, radius: 156)
                         .id(burst)
                         .position(x: GameChromeLayout.width * 0.53, y: GameChromeLayout.height * 0.36)

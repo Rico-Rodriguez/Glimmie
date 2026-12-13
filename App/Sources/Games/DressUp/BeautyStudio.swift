@@ -158,6 +158,30 @@ final class BeautyWorld {
         cells.contains { $0.contains { $0 >= 0.3 } } || glitterCoat.contains(true) || gems.contains { !$0.isEmpty }
     }
 
+    func assist(at art: CGPoint) {
+        guard finger == nil, size.width > 0, size.height > 0 else { return }
+        func fingerFor(_ item: CGPoint) -> CGPoint {
+            let f = fit
+            let stage = CGPoint(x: (item.x - box.minX) * f.k + f.ox, y: (item.y - box.minY) * f.k + f.oy)
+            return FingerLift.finger(for: stage, lift: lift, bottom: size.height, width: size.width)
+        }
+        if tool == .polish && load < 0.05 { dip() }
+        if tool == .dryer {
+            if let index = CloseHand.nail(at: art, slack: 0.4) {
+                saveUndo()
+                wet[index] = 0
+                sparkle(onNail: index, count: 5)
+                syncNails()
+            }
+            return
+        }
+        press(fingerFor(art))
+        for offset in [-6.0, 7.0, -3.0, 0.0] {
+            move(fingerFor(CGPoint(x: art.x, y: art.y + offset)))
+        }
+        release()
+    }
+
     // MARK: Fingers
 
     func press(_ p: CGPoint) {
@@ -1060,6 +1084,7 @@ struct BeautyStudio: View {
                 world.draw(in: &c)
             }
         }
+        .accessibilityChildren { beautyTargetActions }
         .clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.blush, lineWidth: 3))
         .shadow(color: Theme.ledge, radius: 0, y: 4)
@@ -1173,6 +1198,51 @@ struct BeautyStudio: View {
         }
     }
 
+    @State private var assistedTarget = 0
+
+    private var beautyTargets: [(String, CGPoint)] {
+        if world.mode == .nails {
+            return CloseHand.fingers.indices.map { ("Nail " + String($0 + 1), CloseHand.fromNail($0, u: 0, v: 0.5)) }
+        }
+        if world.tool == .lip { return [("Lips", BeautyPainter.lipsCenter)] }
+        if world.tool == .shadow || world.tool == .glitter {
+            return BeautyPainter.eyes.enumerated().map {
+                ($0.offset == 0 ? "Left eye" : "Right eye", CGPoint(x: $0.element.x, y: $0.element.y - 10))
+            }
+        }
+        return [("Left cheek", CGPoint(x: 218, y: 347)), ("Right cheek", CGPoint(x: 382, y: 347))]
+    }
+
+    private func assistBeauty(_ target: CGPoint) {
+        world.assist(at: target)
+        if world.mode == .nails && world.hasNailArt { DressUpFind.nailArtist.unlock() }
+        tick += 1
+    }
+
+    private var beautyTargetActions: some View {
+        VStack {
+            ForEach(Array(beautyTargets.enumerated()), id: \.offset) { indexed in
+                Button(world.tool.rawValue.capitalized + ": " + indexed.element.0) {
+                    assistBeauty(indexed.element.1)
+                }
+                .accessibilityIdentifier("beauty.target.\(indexed.offset)")
+            }
+        }
+    }
+
+    private var assistTile: some View {
+        RoomPictureShelf(label: "Use " + world.tool.rawValue + " on the next spot",
+                         width: 98, height: 74, isNext: true, action: {
+            let targets = beautyTargets
+            guard !targets.isEmpty else { return }
+            assistBeauty(targets[assistedTarget % targets.count].1)
+            assistedTarget = (assistedTarget + 1) % targets.count
+        }) {
+            ChromeIcon(name: world.mode == .nails ? "hand.tap.fill" : "face.smiling", size: 36)
+                .foregroundStyle(Theme.ink)
+        }
+    }
+
     // MARK: Panel
 
     private func panel(button: CGFloat) -> some View {
@@ -1202,6 +1272,7 @@ struct BeautyStudio: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
                     toolRow
+                    assistTile
                     colorGrid
                     HStack {
                         if world.mode == .nails && world.tool == .polish {
