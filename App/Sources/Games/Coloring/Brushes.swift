@@ -547,10 +547,14 @@ extension ColoringPaper {
             guard let g = CGContext(data: buf.baseAddress, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n,
                                     space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
             g.setFillColor(gray: 1, alpha: 1)
-            switch shape {
-            case 0: g.addPath(PaintShapes.heart(center: center, size: brushSize * 1.6, flipY: true))
-            case 1: g.addPath(PaintShapes.star(center: center, radius: brushSize * 0.85, rotation: rot))
-            default: g.addPath(PaintShapes.twinkle(center: center, radius: brushSize * 0.8))
+            if let mask = ColoringFlat.shared?.imprint(shape, center: center, size: brushSize, rotation: rot) {
+                g.addPath(mask)
+            } else {
+                switch shape {
+                case 0: g.addPath(PaintShapes.heart(center: center, size: brushSize * 1.6, flipY: true))
+                case 1: g.addPath(PaintShapes.star(center: center, radius: brushSize * 0.85, rotation: rot))
+                default: g.addPath(PaintShapes.twinkle(center: center, radius: brushSize * 0.8))
+                }
             }
             g.fillPath()
         }

@@ -639,3 +639,48 @@ the real two canvases and production controls at 1:1, including the eight
 live customers in four moods, every crust, in-hand tools, treasure
 variants, sliced pizza and both oven slide and baking. Coordinator/Rico
 visual review is required before merge.
+
+## Coloring flat stickers and tools
+
+From the repository root with Python 3.10+ and Pillow 9.1+:
+
+```sh
+python -B tools/storybook/coloring_flat.py build --coloring tools/storybook/staging/coloring --out-manifest App/Resources/Games/Storybook/storybook-coloring.json --out-plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/coloring_flat.py validate App/Resources/Games/Storybook/storybook-coloring.json --plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/coloring_flat.py sheet App/Resources/Games/Storybook/storybook-coloring.json --plate-dir App/Resources/Games/Storybook --out-dir build/coloring-sheets
+python -B tools/storybook/test_storybook_pipeline.py
+```
+
+The bundle is 26 stickers, 10 tools, three explicit stamp tools, three
+impressions, one twinkle (43 entries, 322 paths) and the Buttercup plate.
+The unstaged filler palette is unused. The converter checks Swift enum
+order and dimensions before conversion. The app caches every centered
+path and the 1536x1152 plate together or falls back to the existing
+illustrations and painters together. Studio alone gets the plate under
+the opaque sketchbook surround; it never enters the paper or exports.
+The drawer/book emblem keeps its independent palette but uses the flat
+brush. The six ColoringFind drawings are independent illustrations,
+not sticker or tool calls. No pages, saved coordinates, gallery code,
+treasure checks or PaintColors change.
+
+The 100-unit sticker box reserves room for an 11-unit outer keyline
+and 8-unit white die cut under the same paths in Canvas and CGContext.
+The original tray padding, scale/rotation and page clipping stay live.
+The traces lost catchlights and both butterfly eyes. The converter
+samples those features from the paired source PNGs, unifies eye ink
+(including a sage facet on the kitten), and seals the unicorn's keyed-out
+white face with its own silhouette. The SVGs still simplify some details
+such as glitter speckles and animal blush. No staged art is regenerated.
+Selected paint drives only registered tool paths (paint and shade);
+very light paint gets a thin keyline. Rainbow, eraser, sticker sheet and
+stickers stay fixed. Cycle uses the generic stamper; the stamp selector
+and rubber masks share centered paths. The brush still controls spacing,
+rotation, tooth and pigment. Twinkle timing and ownership stay in code.
+
+Compare `build/coloring-sheets/{faces-tray,studio,tools-stamps,placed-min,
+placed-base,placed-rotated,placed-max}.png` with the staged references.
+These are path studies at design scale, not screenshots: placement uses
+a 640-point paper width, the studio is a composition study, and selected
+outlines are illustrative. The iPad suite's ColoringFlatTests also attach
+the production studio, tray, flattened picture, tools and stamp impressions.
+Rico's review of the animal samples is required before merging.

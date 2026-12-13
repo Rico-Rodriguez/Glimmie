@@ -387,6 +387,17 @@ struct ColoringIcon: View {
                 )
             }
 
+            // The palette is a separate drawing. Register the staged brush
+            // on the same diagonal from the dipped tip to the handle end.
+            var flatBrush = g
+            flatBrush.translateBy(x: 137, y: 134)
+            flatBrush.rotate(by: .degrees(82))
+            if ColoringFlat.shared?.tool("tool-paint", color: .hex(0xE2857E), in: flatBrush) == true {
+                StorybookArt.sparkle(g, at: CGPoint(x: 168, y: 40), radius: 11, color: Theme.lemon)
+                StorybookArt.sparkle(g, at: CGPoint(x: 32, y: 164), radius: 8, color: .white, opacity: 0.9)
+                return
+            }
+
             var brush = g
             brush.translateBy(x: 98, y: 104)
             brush.rotate(by: .degrees(38))
