@@ -1,10 +1,15 @@
 import type {Award} from './api';
 
 export type Room=string;
-type Book={v:1;rev:number;coins:number;hash:string;receipts:Record<string,number>;purchases?:Record<string,number>;games:Partial<Record<Room,any>>};
+type Book={v:1;rev:number;coins:number;hash:string;receipts:Record<string,number>;album?:Record<string,string[]>;purchases?:Record<string,number>;games:Partial<Record<Room,any>>};
 type Commit={room:Room;data:any;award?:Award;purchase?:{id:string;cost:number};rev:number}|{recover:true}|{restore:Book};
 type Checks=Record<Room,(x:any)=>boolean>;
 const natural=(n:number)=>Number.isSafeInteger(n)&&n>=0;
+const validFind=(id:unknown):id is string=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(id);
+export function discoveries(book:Book,room:Room):string[]{
+  const live=book.games[room]?.finds;
+  return [...new Set([...(book.album?.[room]??[]),...(Array.isArray(live)?live.filter(validFind):[])])];
+}
 function seal(book:Book){
   // Revision and payload checksum detect malformed/incomplete records, not malicious edits.
   let h=2166136261;
@@ -25,6 +30,12 @@ function sane(book:Book,checks:Checks){
       sum+=n;
     }
     for(const [id,state] of Object.entries(book.games))if(!Object.hasOwn(checks,id)||!checks[id as Room](state))return false;
+    if(book.album!==undefined){
+      if(!book.album||typeof book.album!=='object'||Array.isArray(book.album))return false;
+      for(const [room,ids] of Object.entries(book.album)){
+        if(!Object.hasOwn(checks,room)||!Array.isArray(ids)||!ids.every(validFind)||new Set(ids).size!==ids.length)return false;
+      }
+    }
     if(book.purchases!==undefined){
       if(!book.purchases||typeof book.purchases!=='object'||Array.isArray(book.purchases))return false;
       for(const [id,cost] of Object.entries(book.purchases)){
@@ -80,7 +91,11 @@ export function transact(db:IDBDatabase,checks:Checks,command?:Commit){
                 throw Error('Purchase not applied. Reopen to check the balance.');
               next.purchases??={};next.purchases[id]=cost;next.coins-=cost;
             }
+            // Union only real source finds; replacing a draft may not retract a sticker.
+            const previous=discoveries(next,command.room);
             next.games[command.room]=command.data;
+            const earned=[...new Set([...previous,...discoveries(next,command.room)])];
+            if(earned.length){next.album??={};next.album[command.room]=earned;}
             if(command.award){
               const token=command.room+':'+command.award.id;
               if(!Object.hasOwn(next.receipts,token)){

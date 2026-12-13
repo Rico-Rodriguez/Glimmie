@@ -1,5 +1,5 @@
 import './shell.css';
-import {archives,open,transact,type Room} from './storage';
+import {archives,discoveries,open,transact,type Room} from './storage';
 import type {RealApi} from './api';
 import {mountVet,validVet} from './vet';
 import {mountBakery,validBakery} from './bakery';
@@ -70,6 +70,8 @@ function makeApi(room:Room,token:number):RealApi{
     muted:()=>muted,
     toggleMute(){muted=!muted;if(muted)stop();return muted;},
     onChange(fn){listeners.add(fn);return ()=>listeners.delete(fn);},
+    discoveries:id=>discoveries(book,id),
+    available:id=>Object.hasOwn(rooms,id),
     readRoom:id=>Object.hasOwn(book.games,id)?structuredClone(book.games[id]):null,
     owns:id=>Object.hasOwn(book.purchases??{},id),
     save:(data,award)=>commit(data,award),
@@ -107,6 +109,11 @@ async function route(){
       pic.alt='';pic.src='/room/'+(icons[id]??id+'/icon.webp');
       btn.dataset.testid='game-'+id;btn.setAttribute('aria-label',titles[id]);btn.append(pic,titles[id]);
       btn.onclick=()=>location.hash='/'+id;
+      if(id==='sticker-book'){
+        const seen=book.games[id]?.seen??[];
+        const fresh=keys.some(k=>discoveries(book,k).some(find=>!seen.includes(k+'/'+find)));
+        if(fresh){btn.classList.add('sb-unseen');btn.setAttribute('aria-label','Sticker Book, new stickers');}
+      }
       panel.append(btn);
     }
   };
