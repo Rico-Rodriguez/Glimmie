@@ -37,6 +37,55 @@ final class FairiesTests: XCTestCase {
         }
     }
 
+    func testFairyStationsClearTeaPotsAndUseTheWholeLandscapeWidth() {
+        for viewport in [CGSize(width: 568, height: 320), CGSize(width: 844, height: 390),
+                         CGSize(width: 1024, height: 768), CGSize(width: 1194, height: 834)] {
+            let layout = FairyPlayLayout(viewport: viewport)
+            let scale = min(viewport.width / 1024, viewport.height / 834)
+            XCTAssertEqual(layout.width * scale, viewport.width, accuracy: 0.01)
+            XCTAssertGreaterThanOrEqual(layout.stationSize * scale, 48)
+            XCTAssertLessThan(layout.railX + layout.stationSize / 2, 1024 + layout.margin)
+            XCTAssertGreaterThan(layout.railX - layout.stationSize / 2, 866 + 58)
+        }
+    }
+
+    func testVisitorGuidesRoomWingAndTeaWithoutResettingTheCup() throws {
+        let sim = freshSim()
+        sim.prepareVisitorGoal()
+        for wish in [FairyWish.snack, .swing] {
+            let goal = try XCTUnwrap(sim.visitorGoal)
+            XCTAssertEqual(goal.wish, wish)
+            sim.guideVisitorGoal()
+            sim.tapCompact(at: try XCTUnwrap(wish.matchingSpot).center)
+            XCTAssertEqual(sim.visitorGoal?.complete, true)
+            sim.guideVisitorGoal()
+        }
+        sim.selectSalonTool(.wandBuilder)
+        sim.guideVisitorGoal()
+        XCTAssertEqual(sim.station, .salon)
+        XCTAssertEqual(sim.salonTool, .brush(.rosePearl))
+        sim.tapSalonQuickApply()
+        XCTAssertEqual(sim.visitorGoal?.complete, true)
+        sim.guideVisitorGoal()
+        sim.guideVisitorGoal()
+        XCTAssertEqual(sim.station, .teaTable)
+        let order = sim.teaSession.wish
+        XCTAssertTrue(sim.pourTeapot(order.nectar))
+        advance(sim, seconds: 0.85)
+        XCTAssertTrue(sim.addSugarStar(order.sugarStar))
+        let cup = sim.teaSession.draft
+        sim.guideVisitorGoal()
+        sim.selectFairy(sim.selectedFairy)
+        XCTAssertEqual(sim.teaSession.draft, cup)
+        XCTAssertTrue(sim.plateTreat(order.treat))
+        XCTAssertTrue(sim.serveTea())
+        advance(sim, seconds: 1.1)
+        XCTAssertEqual(sim.visitorGoal?.complete, true)
+        sim.guideVisitorGoal()
+        XCTAssertEqual(sim.visitorGoal?.wish, .bubbles)
+        XCTAssertEqual(sim.station, .stage)
+    }
+
     func testDirectLaunchIntoStageWithAllTwelveFairiesUnlocked() {
         let sim = freshSim()
         let expectedIDs = [

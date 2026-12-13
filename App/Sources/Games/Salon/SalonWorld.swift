@@ -197,19 +197,44 @@ enum SalonVisitorAction: Equatable {
     }
 }
 
+struct SalonRoutine {
+    private static let visits: [[SalonVisitorAction]] = [
+        [.comb, .clip], [.rinse, .comb], [.clip], [.rinse, .comb, .clip]
+    ]
+    private var index = 0
+    private(set) var tasks = visits[0]
+    private(set) var progress = 0
+    var action: SalonVisitorAction? { tasks.indices.contains(progress) ? tasks[progress] : nil }
+    var complete: Bool { !tasks.isEmpty && progress == tasks.count }
+
+    mutating func record(_ step: SalonVisitorAction) {
+        if action == step { progress += 1 }
+    }
+
+    mutating func next() {
+        index = (index + 1) % Self.visits.count
+        tasks = Self.visits[index]
+        progress = 0
+    }
+
+    mutating func freePlay() {
+        tasks = []
+        progress = 0
+    }
+}
+
 final class SalonWorld {
-    private(set) var visitorTasks: [SalonVisitorAction] = [.comb, .clip]
-    private(set) var visitorProgress = 0
-    private var visitorStyle = 0
-    var visitorAction: SalonVisitorAction? { visitorTasks[safe: visitorProgress] }
-    var visitorDelighted: Bool { !visitorTasks.isEmpty && visitorProgress == visitorTasks.count }
+    private(set) var routine = SalonRoutine()
+    var visitorAction: SalonVisitorAction? { routine.action }
+    var visitorDelighted: Bool { routine.complete }
 
     /// These come from actual hair contact or an attached clip, not from picker taps.
     private func noteVisitorAction(_ action: SalonVisitorAction) {
         guard visitorAction == action else { return }
-        visitorProgress += 1
+        routine.record(action)
         if visitorDelighted {
             cheer()
+            sparkle(at: HairV(300, 144), count: 16)
             SalonSound.shared.play(.chime, volume: 0.65)
         }
     }
@@ -454,6 +479,7 @@ final class SalonWorld {
     }
 
     func loadMyDoll(defaults: UserDefaults = .standard) {
+        routine.freePlay()
         let c = SalonWorld.makeMyDollClient(defaults: defaults)
         look = c.0
         sim = c.1
@@ -475,9 +501,7 @@ final class SalonWorld {
     }
 
     func newClient() {
-        visitorStyle = (visitorStyle + 1) % 3
-        visitorTasks = [[.comb, .clip], [.rinse, .comb], [.clip]][visitorStyle]
-        visitorProgress = 0
+        routine.next()
         let c = SalonWorld.makeClient()
         look = c.0
         sim = c.1
@@ -499,8 +523,7 @@ final class SalonWorld {
     }
 
     func load(_ v: SalonVisit) {
-        visitorTasks = []
-        visitorProgress = 0
+        routine.freePlay()
         look = v.look
         sim = HairSim(save: v.hair, palette: SalonWorld.hairPalette)
         cape = v.cape

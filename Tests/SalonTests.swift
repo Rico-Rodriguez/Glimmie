@@ -6,6 +6,46 @@ final class SalonTests: XCTestCase {
         HairSim(recipe: HairRecipe(seed: seed, color: 2, length: 2, fringe: 4, curl: 0, tangle: 0.5), palette: DressUpArt.shared.hair)
     }
 
+    func testSalonToolsFitBesideTheChairAtTouchSize() {
+        for viewport in [CGSize(width: 568, height: 320), CGSize(width: 667, height: 375),
+                         CGSize(width: 844, height: 390), CGSize(width: 1024, height: 768),
+                         CGSize(width: 1194, height: 834)] {
+            let layout = SalonLayout(viewport: viewport)
+            let scale = min(viewport.width / 1024, viewport.height / 834)
+            let rows = CGFloat((SalonTool.allCases.count + layout.columns - 1) / layout.columns)
+            XCTAssertLessThanOrEqual(rows * (layout.toolSize + 10) + 10, layout.height)
+            XCTAssertGreaterThanOrEqual(layout.toolSize * scale, 48)
+            XCTAssertGreaterThanOrEqual(layout.trayScale * 68 * scale, 48)
+            XCTAssertGreaterThanOrEqual(layout.headerScale * 64 * scale, 48)
+            XCTAssertLessThan(layout.shelfRight, 287 - layout.toolSize / 2)
+            XCTAssertGreaterThan(layout.trayLeft, 687 + layout.toolSize / 2)
+        }
+    }
+
+    func testSalonRoutineRequiresOrderedContactsAndRotatesAfterCompletion() {
+        var visit = SalonRoutine()
+        visit.record(.clip)
+        XCTAssertEqual(visit.progress, 0)
+        visit.record(.comb)
+        visit.record(.comb)
+        XCTAssertEqual(visit.action, .clip)
+        visit.record(.clip)
+        XCTAssertTrue(visit.complete)
+        XCTAssertNil(visit.action)
+        visit.next()
+        XCTAssertEqual(visit.action, .rinse)
+        XCTAssertEqual(visit.progress, 0)
+        visit.freePlay()
+        XCTAssertFalse(visit.complete)
+        XCTAssertNil(visit.action)
+        visit.next()
+        XCTAssertEqual(visit.tasks, [.clip])
+        visit.next()
+        XCTAssertEqual(visit.tasks, [.rinse, .comb, .clip])
+        visit.next()
+        XCTAssertEqual(visit.tasks, [.comb, .clip])
+    }
+
     func testHairSettlesAndStaysFinite() {
         let s = sim()
         s.settle(seconds: 2)
@@ -383,6 +423,8 @@ final class SalonTests: XCTestCase {
         XCTAssertEqual(world.look.hair, wantHair)
         XCTAssertEqual(world.look.eye, wantEye)
         XCTAssertFalse(world.hasBeenStyled)
+        XCTAssertNil(world.visitorAction)
+        XCTAssertFalse(world.visitorDelighted)
 
         // Malformed hex falls back safely without crashing.
         defaults.set("not-a-hex", forKey: SalonDollDefaults.skinHexKey)

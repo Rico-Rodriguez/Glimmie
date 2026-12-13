@@ -31,14 +31,16 @@ enum FairiesArt {
                                              width: width * 1.32, height: height * 1.04), stretch: true)
     }
 
-    static func drawScene(_ g: GraphicsContext, sim: FairiesSim) {
+    static func drawScene(_ g: GraphicsContext, sim: FairiesSim, width: CGFloat = GameChromeLayout.width) {
+        let bounds = CGRect(x: (GameChromeLayout.width - width) / 2, y: 0,
+                            width: width, height: GameChromeLayout.height)
         switch sim.station {
         case .stage:
-            drawCompactStageScene(g, sim: sim)
+            drawCompactStageScene(g, sim: sim, bounds: bounds)
         case .salon:
-            drawWingSalonScene(g, sim: sim)
+            drawWingSalonScene(g, sim: sim, bounds: bounds)
         case .teaTable:
-            drawTeaTableScene(g, sim: sim)
+            drawTeaTableScene(g, sim: sim, bounds: bounds)
         }
     }
 
@@ -57,9 +59,9 @@ enum FairiesArt {
         return actor.currentSpot == spot && hypot(actor.position.x - rest.x, actor.position.y - rest.y) <= threshold
     }
 
-    private static func drawCompactStageScene(_ g: GraphicsContext, sim: FairiesSim) {
+    private static func drawCompactStageScene(_ g: GraphicsContext, sim: FairiesSim, bounds: CGRect) {
         let t = sim.time
-        drawCompactBackdrop(g, isNightMode: sim.isNightMode, time: t)
+        drawCompactBackdrop(g, isNightMode: sim.isNightMode, time: t, stage: bounds)
 
         var room = g
         room.concatenate(FairyRoomFraming.stage)
@@ -317,9 +319,9 @@ enum FairiesArt {
 
     // MARK: - Station 2: Wing & Wand Salon
 
-    private static func drawWingSalonScene(_ g: GraphicsContext, sim: FairiesSim) {
+    private static func drawWingSalonScene(_ g: GraphicsContext, sim: FairiesSim, bounds: CGRect) {
         let t = sim.time
-        drawSalonBackdrop(g)
+        drawSalonBackdrop(g, stage: bounds)
         drawSalonVanityMirror(g, time: t)
 
         let fairy = sim.selectedFairy
@@ -388,8 +390,7 @@ enum FairiesArt {
         drawActiveSalonCursor(g, sim: sim, time: t)
     }
 
-    private static func drawSalonBackdrop(_ g: GraphicsContext) {
-        let stage = CGRect(x: 0, y: 0, width: GameChromeLayout.width, height: GameChromeLayout.height)
+    private static func drawSalonBackdrop(_ g: GraphicsContext, stage: CGRect) {
         g.fill(Path(stage), with: .color(Theme.berryWash))
         var light = Path()
         light.move(to: CGPoint(x: 52, y: 0))
@@ -626,9 +627,9 @@ enum FairiesArt {
 
     // MARK: - Station 3: Pixie Tea Table
 
-    private static func drawTeaTableScene(_ g: GraphicsContext, sim: FairiesSim) {
+    private static func drawTeaTableScene(_ g: GraphicsContext, sim: FairiesSim, bounds: CGRect) {
         let t = sim.time
-        drawTeaBackdrop(g, hasHanbokTea: sim.hasHanbokTea, time: t)
+        drawTeaBackdrop(g, hasHanbokTea: sim.hasHanbokTea, time: t, stage: bounds)
 
         let session = sim.teaSession
         let fairy = session.fairy
@@ -732,8 +733,7 @@ enum FairiesArt {
         drawParticles(g, particles: sim.particles, time: t)
     }
 
-    private static func drawTeaBackdrop(_ g: GraphicsContext, hasHanbokTea: Bool, time t: Double) {
-        let stage = CGRect(x: 0, y: 0, width: GameChromeLayout.width, height: GameChromeLayout.height)
+    private static func drawTeaBackdrop(_ g: GraphicsContext, hasHanbokTea: Bool, time t: Double, stage: CGRect) {
         g.fill(
             Path(stage),
             with: .linearGradient(
@@ -1058,8 +1058,7 @@ enum FairiesArt {
 
     // MARK: - Compact Stage Backdrop, Shell, Furniture & Treasures
 
-    private static func drawCompactBackdrop(_ g: GraphicsContext, isNightMode: Bool, time t: Double) {
-        let stage = CGRect(x: 0, y: 0, width: GameChromeLayout.width, height: GameChromeLayout.height)
+    private static func drawCompactBackdrop(_ g: GraphicsContext, isNightMode: Bool, time t: Double, stage: CGRect) {
         if !isNightMode, FairiesFlat.drawPlate(in: g, rect: stage) { return }
         g.fill(
             Path(stage),

@@ -245,6 +245,17 @@ enum SpaWish: String, CaseIterable, Codable {
         case .whaleToy: return .toys
         }
     }
+
+    func next(after completedCount: Int) -> SpaWish {
+        let round = completedCount / 3
+        switch routineStep {
+        case 0:
+            let pamper: [SpaWish] = [.foamHair, .cucumbers, .faceMask]
+            return pamper[round % pamper.count]
+        case 1: return .cozyTowel
+        default: return round.isMultiple(of: 2) ? .bathBomb : .whaleToy
+        }
+    }
 }
 
 // MARK: - Persistence
@@ -600,6 +611,17 @@ final class SpaSim {
     private(set) var awaitingNextWish = false
 
     func continueWishRoutine() { awaitingNextWish = false }
+
+    var needsWaterForWish: Bool {
+        (activeWish == .bathBomb && !hasEnoughWaterForBomb) || (activeWish == .whaleToy && !hasWater)
+    }
+
+    func openWish() {
+        continueWishRoutine()
+        selectedCategory = activeWish.category
+        if needsWaterForWish && !tapOn { toggleTap() }
+    }
+
     var selectedCategory: SpaCategory = .fizz
     private(set) var unlockedFinds: Set<SpaFind> = []
     private var lastSave: Double = 0
@@ -872,18 +894,12 @@ final class SpaSim {
         spawnHearts(at: origin, count: 7)
         pops.append(SPop(p: origin, r: 48, sparkle: true))
         play(.chime, 0.75, gap: 0.2)
-        switch wish.routineStep {
-        case 0:
-            let pamper: [SpaWish] = [.foamHair, .cucumbers, .faceMask]
-            activeWish = pamper[(wishCompletedCount / 3) % pamper.count]
-        case 1:
-            activeWish = .cozyTowel
-        default:
+        if wish.routineStep == 2 {
             triggerQuickShower()
             spawnHearts(at: SGeo.fromDoll(SGeo.nose), count: 14)
             if !demo { Coins.shared.earn(5, game: SpaSim.gameID, from: origin) }
-            activeWish = (wishCompletedCount / 3).isMultiple(of: 2) ? .bathBomb : .whaleToy
         }
+        activeWish = wish.next(after: wishCompletedCount)
         save()
     }
 

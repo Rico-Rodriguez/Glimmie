@@ -270,20 +270,26 @@ struct PetCornerView: View {
     }
 
     private var tabs: some View {
-        HStack(spacing: 10) {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
             ForEach(PetTab.allCases, id: \.self) { t in
                 Button {
                     Sound.shared.play(.tap)
                     tab = t
                 } label: {
                     tabIcon(t)
-                        .frame(width: 76, height: 76)
+                        .frame(width: 114, height: 114)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 90)
+                        .frame(height: DressingRoom.stationSize)
                         .background(RoundedRectangle(cornerRadius: 26, style: .continuous)
-                            .fill(tab == t ? Theme.pink.opacity(0.9) : Theme.blush.opacity(0.7)))
+                            .fill(tab == t ? Theme.skyWash : Theme.peachWash))
+                        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
+                            .strokeBorder(tab == t ? Theme.skyShade : Theme.blush, lineWidth: tab == t ? 5 : 3))
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(Squish())
+                .accessibilityLabel(t == .salon ? "Pet salon" : t.rawValue)
+                .accessibilityIdentifier("dressup.pet." + t.rawValue)
+                .accessibilityAddTraits(tab == t ? .isSelected : [])
             }
         }
     }
@@ -293,9 +299,11 @@ struct PetCornerView: View {
         case .care: PetPropThumb(name: "bone").padding(6)
         case .closet: PetThumb(pet: dressedSample, box: CGRect(x: 100, y: -20, width: 400, height: 420))
         case .salon:
-            ChromeIcon(name: "paintpalette.fill", size: 40)
-                .accessibilityLabel("Pet salon")
-                .foregroundStyle(.white)
+            HStack(alignment: .bottom, spacing: -14) {
+                DyeBottle(index: pet.dye ?? 0).frame(width: 78, height: 106)
+                PolishBottle(color: DressUpArt.shared.cloth[safe: pet.nails ?? 3] ?? Shades.white)
+                    .frame(width: 64, height: 82)
+            }
         case .pets: PetThumb(pet: PetLook(kind: kind == "puppy" ? "kitty" : "puppy"), box: CGRect(x: 90, y: 30, width: 420, height: 420))
         }
     }
