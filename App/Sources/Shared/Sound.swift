@@ -10,14 +10,31 @@ enum SFX: String, CaseIterable {
     case coin, till
 }
 
+/// Device audio can be unavailable independently of the family's stored mute preference.
+struct SoundPlaybackPolicy {
+    var muted: Bool
+    var foreground = true
+    var interrupted = false
+
+    var allowsSound: Bool { !muted && foreground && !interrupted }
+}
+
 final class Sound: ObservableObject {
     static let shared = Sound()
     static let pauseLoopsNotification = Notification.Name("glimmie.pauseLoops")
-    static var isMuted: Bool { shared.muted }
+    // Custom room audio uses this effective gate, including on its own queues.
+    static var isMuted: Bool { !shared.allowsSound }
     private static let muteDefaultsKey = "glimmie.muted"
     private static let maxPoolSize = 3
 
     @Published private(set) var muted: Bool
+    private let policyLock = NSLock()
+    private var policy: SoundPlaybackPolicy
+    private var allowsSound: Bool {
+        policyLock.lock()
+        defer { policyLock.unlock() }
+        return policy.allowsSound
+    }
 
     private let queue = DispatchQueue(label: "glimmie.sound", qos: .userInitiated)
     private var players: [SFX: [AVAudioPlayer]] = [:]
@@ -27,6 +44,7 @@ final class Sound: ObservableObject {
     private var rigidHaptics: UIImpactFeedbackGenerator?
     private var notifyHaptics: UINotificationFeedbackGenerator?
     private var interruptionObserver: NSObjectProtocol?
+    private var applicationObservers: [NSObjectProtocol] = []
 
     static func url(for s: SFX) -> URL? {
         Bundle.main.url(forResource: s.rawValue, withExtension: "caf")
@@ -34,11 +52,22 @@ final class Sound: ObservableObject {
     }
 
     private init() {
-        muted = UserDefaults.standard.bool(forKey: Self.muteDefaultsKey)
+        let savedMute = UserDefaults.standard.bool(forKey: Self.muteDefaultsKey)
+        muted = savedMute
+        policy = SoundPlaybackPolicy(muted: savedMute)
         queue.async {
             try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-            try? AVAudioSession.sharedInstance().setActive(true)
+            if self.allowsSound { try? AVAudioSession.sharedInstance().setActive(true) }
         }
+        let center = NotificationCenter.default
+        applicationObservers = [
+            center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.setForeground(false)
+            },
+            center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+                self?.setForeground(true)
+            }
+        ]
         interruptionObserver = NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification,
             object: nil,
@@ -49,33 +78,64 @@ final class Sound: ObservableObject {
                   let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
             switch type {
             case .began:
-                NotificationCenter.default.post(name: Self.pauseLoopsNotification, object: nil)
+                self?.updatePolicy { $0.interrupted = true }
+                self?.silence()
             case .ended:
-                self?.queue.async {
-                    try? AVAudioSession.sharedInstance().setActive(true)
-                }
+                // Do not restart former loops or effects. A new in-room action can play again.
+                self?.updatePolicy { $0.interrupted = false }
+                self?.activateIfAllowed()
             @unknown default:
                 break
             }
         }
     }
 
+    private func updatePolicy(_ update: (inout SoundPlaybackPolicy) -> Void) {
+        policyLock.lock()
+        defer { policyLock.unlock() }
+        update(&policy)
+    }
+
+    private func setForeground(_ foreground: Bool) {
+        updatePolicy { $0.foreground = foreground }
+        if foreground { activateIfAllowed() }
+        else { silence() }
+    }
+
+    private func activateIfAllowed() {
+        queue.async {
+            guard self.allowsSound else { return }
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
+    }
+
+    private func silence() {
+        NotificationCenter.default.post(name: Self.pauseLoopsNotification, object: nil)
+        queue.async {
+            for pool in self.players.values {
+                for player in pool where player.isPlaying { player.stop() }
+            }
+        }
+    }
+
     func toggleMuted() {
         let next = !muted
+        updatePolicy { $0.muted = next }
         muted = next
         UserDefaults.standard.set(next, forKey: Self.muteDefaultsKey)
         if next {
-            NotificationCenter.default.post(name: Self.pauseLoopsNotification, object: nil)
+            silence()
         } else {
+            activateIfAllowed()
             play(.pop, volume: 0.65)
             tap()
         }
     }
 
     func play(_ s: SFX, volume: Float = 1) {
-        guard !muted else { return }
+        guard allowsSound else { return }
         queue.async {
-            guard !self.muted else { return }
+            guard self.allowsSound else { return }
             guard let p = self.player(for: s) else { return }
             p.volume = volume
             p.currentTime = 0
