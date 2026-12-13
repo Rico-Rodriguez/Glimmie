@@ -1,0 +1,53 @@
+.pl-lab,.pl-inner{width:100%;height:100%;overflow:hidden;position:relative}
+.pl-inner{background:#fbe6bc url(/room/potion-lab/day.webp) center/cover;--unit:clamp(45px,8.7vmin,92px)}
+.pl-inner.pl-night{background-image:url(/room/potion-lab/night.webp)}
+.pl-inner svg{width:100%;height:100%;display:block;pointer-events:none}
+.pl-inner button,.pl-inner output,.pl-wish,.pl-recipes{position:relative;display:grid;place-items:center;border:3px solid #fffdf1;border-radius:32%;background:#ffefd4;color:#534265;box-shadow:0 .52vmin #ba826c,0 1.1vmin 1vmin #5f4a6029;font-size:clamp(23px,3.8vmin,42px)}
+.pl-inner button{width:var(--unit);height:var(--unit);padding:.65vmin;touch-action:none}
+.pl-inner button b,.pl-check:after{position:absolute;right:-4px;bottom:0;background:#387559;color:#fff;border-radius:50%;font-size:clamp(15px,2.1vmin,23px);min-width:1.45em}
+.pl-check:after{content:'✓';text-align:center}
+.pl-inner nav,.pl-tools,.pl-friends,.pl-tray,.pl-wish{position:absolute;display:flex;align-items:center;gap:1.4vmin;z-index:4}
+.pl-inner nav{left:2%;top:2%}.pl-inner output{padding:.6em;font-size:clamp(17px,2.6vmin,28px);border-radius:2em}
+.pl-wish{top:2%;right:3%;padding:.9vmin 1.8vmin;border-radius:32px;background:#fff9eb}
+.pl-wish span,.pl-wish>svg{position:relative;width:clamp(33px,6.6vmin,72px);height:var(--unit)}
+.pl-table{position:absolute;inset:66% 0 0;background:linear-gradient(#f9dba7 0 20%,#db9a68 20% 24%,#ca8a63 24% 100%);border-top:6px solid #f2ba76}
+.pl-pal{position:absolute;width:28%;height:52%;left:2%;bottom:28%}
+.pl-pal>svg{position:absolute;width:92%;bottom:-15%;height:43%;left:4%}
+.pl-inner .pl-friend,.pl-inner .pl-paddle,.pl-shelf button{position:absolute;background:none;box-shadow:none;border:none;padding:0}
+.pl-inner .pl-friend{width:100%;height:93%;bottom:6%}.pl-friend img{width:100%;height:100%;object-fit:contain;object-position:bottom;animation:pl-breathe 3.5s ease-in-out infinite;transform-origin:50% 95%}
+.pl-friends{left:7%;top:72%}.pl-float .pl-friend img{animation:pl-float 2s ease-in-out infinite}
+.pl-friend i{position:absolute;top:calc(13% + var(--i)*10%);left:calc(86% - var(--i)*20%);width:20%;height:17%;animation:pl-bubbles 2.5s infinite;animation-delay:calc(var(--i)*-.4s)}
+.pl-vessel{position:absolute;left:51%;top:46%;transform:translate(-50%,-50%);height:min(45dvh,39vw);aspect-ratio:276/326;touch-action:none}
+.pl-vessel>svg{position:absolute;inset:0}
+.pl-vessel>svg:first-child{top:52%;left:19%;width:62%;height:65%}
+.pl-vessel .pl-juice{pointer-events:auto}
+.pl-juice circle{animation:pl-bubbles 3s ease-in-out infinite}
+.pl-inner .pl-paddle{width:47%;height:98%;top:-22%;left:45%;transform:rotate(16deg)}
+.pl-paddle svg{transform-origin:50% 85%}.pl-swirl .pl-paddle svg{animation:pl-stir .65s ease-in-out}
+.pl-vessel.pl-heart{filter:drop-shadow(0 0 14px #ea549d)}.pl-ladle,.pl-result,.pl-pour{position:absolute;width:32%;height:32%;pointer-events:none}
+.pl-ladle{top:-36%;right:10%}.pl-result{left:35%;bottom:12%}.pl-pour{left:22%;top:8%;animation:pl-drop .82s ease-in both}
+.pl-tools{left:50%;transform:translateX(-50%);top:72%}.pl-shelf{position:absolute;right:2%;width:28%;height:39%;bottom:31%}
+.pl-shelf>svg{position:absolute;bottom:0;left:0;width:100%;height:100%}
+.pl-shelf button{width:29%;height:33%;top:43%;min-height:44px;min-width:44px}
+.pl-shelf button:nth-of-type(1){top:1%;left:16%}.pl-shelf button:nth-of-type(2){top:1%;left:55%}.pl-shelf button:nth-of-type(3){left:4%}.pl-shelf button:nth-of-type(4){left:36%}.pl-shelf button:nth-of-type(5){left:67%}
+.pl-shelf button span{position:absolute;inset:0;animation:pl-pop .4s ease-out}
+.pl-fill{position:absolute;right:7%;top:72%;width:14%;display:flex;align-items:center;gap:.5vmin}.pl-fill progress{width:40%;accent-color:#387559}.pl-fill button{flex:none}
+.pl-tray{bottom:1.8%;left:50%;transform:translateX(-50%);padding:1.25vmin 2.5vmin 1.8vmin;background:#ffd998;border-radius:36px;box-shadow:0 .8vmin #aa6953}
+.pl-tray button{width:clamp(53px,10.3vmin,99px);height:clamp(53px,10.3vmin,99px)}
+.pl-glow svg{filter:drop-shadow(0 0 4px #ffe241);animation:pl-breathe 2.2s infinite}
+.pl-inner .pl-recipes{display:grid;grid-template-columns:repeat(4,1fr);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:3vmin;gap:2vmin;border-radius:32px;z-index:8;box-shadow:0 0 0 100vmax #38335970}
+.pl-recipes button{width:14vmin;height:14vmin;min-width:55px;min-height:55px}
+@keyframes pl-stir{0%,100%{transform:rotate(0)}35%{transform:rotate(33deg)}75%{transform:rotate(-35deg)}}
+@keyframes pl-breathe{50%{transform:scale(1.045)}}
+@keyframes pl-float{50%{transform:translateY(-7%)}}
+@keyframes pl-bubbles{0%{opacity:0}30%{opacity:.85}100%{transform:translateY(-100px);opacity:0}}
+@keyframes pl-drop{0%{transform:translateY(-45%) rotate(-30deg)}100%{transform:translateY(112%) rotate(40deg);opacity:0}}
+@keyframes pl-pop{from{transform:translateX(-65%) scale(.5)}}
+@media(max-aspect-ratio:1/1){
+.pl-inner nav{left:3%}.pl-wish{top:11%;left:50%;right:auto;transform:translateX(-50%)}
+.pl-pal{width:29%;height:32%;bottom:40%;left:0}.pl-vessel{width:40%;height:auto;left:49%;top:46%}
+.pl-shelf{width:32%;height:26%;bottom:39%;right:0}.pl-shelf button{min-width:0}
+.pl-friends{top:62%;left:4%}.pl-tools{top:73%}.pl-fill{top:62%;right:5%;width:26%}.pl-tray{bottom:4%}
+.pl-tray button{width:15vw;height:15vw}
+}
+@media(prefers-reduced-motion:reduce){.pl-inner *{animation:none!important}}
