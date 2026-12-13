@@ -314,7 +314,15 @@ struct GardenView: View {
                     trailing: { weatherBar }
                 )
 
+                if let order = ui.activeOrder {
+                    orderPreviewPill(order)
+                        .position(x: 512, y: 148)
+                }
+
                 if ui.station == .bed {
+                    if let hint = ui.suggestedHint, let slot = DockSlot.allCases.first(where: { $0.hint == hint }), carrying == nil {
+                        gardenTaskShelf(slot).position(x: 106, y: 158)
+                    }
                     if case .tray(let activeTray) = dockMode {
                         trayBar(activeTray)
                             .position(x: 512, y: GGeo.trayY)
@@ -436,9 +444,6 @@ struct GardenView: View {
     private var topCenterCluster: some View {
         HStack(spacing: 8) {
             stationTogglePill
-            if let order = ui.activeOrder {
-                orderPreviewPill(order)
-            }
             hybridAlmanacButton
         }
     }
@@ -557,12 +562,12 @@ struct GardenView: View {
             }
             .padding(.horizontal, 9)
             .padding(.vertical, 6)
-            .background(Capsule().fill(Theme.cream.opacity(0.96)))
-            .overlay(
-                Capsule()
-                    .stroke(ui.orderReadyInInventory ? Theme.lemon : Theme.blush, lineWidth: ui.orderReadyInInventory ? 3.5 : 2.8)
-            )
-            .paperLedge()
+            .background(RoundedRectangle(cornerRadius: 20).fill(Theme.cream))
+            .overlay(RoundedRectangle(cornerRadius: 20)
+                .strokeBorder(ui.orderReadyInInventory ? Theme.lemonShade : Theme.timber, lineWidth: 3))
+            .background(alignment: .bottom) {
+                Capsule().fill(Theme.timberShade).frame(height: 9).offset(y: 5)
+            }
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Farmstand Order")
@@ -654,6 +659,25 @@ struct GardenView: View {
     }
 
     // MARK: Bed Bottom Dock
+
+    private func gardenTaskShelf(_ slot: DockSlot) -> some View {
+        RoomPictureShelf(label: "Try the " + slot.rawValue, width: 92, height: 78, action: {
+            Sound.shared.tap()
+            switch slot {
+            case .shovel, .can:
+                dockMode = .hand
+                runAutoTool(slot)
+            case .seeds, .decor:
+                cancelAutoTool()
+                withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) {
+                    dockMode = .tray(slot == .seeds ? .seeds : .decor)
+                }
+            }
+        }) {
+            GardenDockIcon(slot: slot, hidden: false).frame(width: 65, height: 65)
+        }
+        .accessibilityIdentifier("garden.nextAction")
+    }
 
     private func dockBar(hint: GardenDockHint?) -> some View {
         GameTrayCard(cornerRadius: 32, paddingH: 14, paddingV: 10) {

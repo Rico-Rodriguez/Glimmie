@@ -750,9 +750,47 @@ struct GameTrayCard<Content: View>: View {
     }
 }
 
+/// A room-mounted prompt that previews a real object/action, without covering the character.
+struct RoomPictureShelf<Picture: View>: View {
+    let label: String
+    var width: CGFloat = 100
+    var height: CGFloat = 82
+    var isNext = false
+    let action: () -> Void
+    let picture: () -> Picture
+
+    init(label: String, width: CGFloat = 100, height: CGFloat = 82, isNext: Bool = false,
+         action: @escaping () -> Void, @ViewBuilder picture: @escaping () -> Picture) {
+        self.label = label
+        self.width = width
+        self.height = height
+        self.isNext = isNext
+        self.action = action
+        self.picture = picture
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 19, style: .continuous)
+        Button(action: action) {
+            picture()
+                .frame(width: width, height: height)
+                .background(shape.fill(isNext ? Theme.eucalyptusWash : Theme.cream))
+                .overlay(shape.strokeBorder(isNext ? Theme.eucalyptusShade : Theme.timber, lineWidth: 3))
+                .background(alignment: .bottom) {
+                    Capsule().fill(Theme.timberShade)
+                        .frame(width: width + 10, height: 10).offset(y: 5)
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel(label)
+    }
+}
+
 struct GameDockTile<Icon: View>: View {
     var size: CGFloat = 82
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var selected: Bool = false
     var pulsing: Bool = false
     var tint: Color = Theme.cream
@@ -777,18 +815,17 @@ struct GameDockTile<Icon: View>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !pulsing)) { tl in
-            let bob: CGFloat = pulsing ? CGFloat(sin(tl.date.timeIntervalSinceReferenceDate * 4.5) * 3.5) : 0
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !pulsing || reduceMotion)) { tl in
+            let emphasis = reduceMotion ? 0.95 : 0.77 + sin(tl.date.timeIntervalSinceReferenceDate * 4.5) * 0.18
+            let edge = selected && isEnabled ? Theme.skyShade : (pulsing && isEnabled ? Theme.lemonShade.opacity(emphasis) : Theme.blush)
             ZStack {
                 shape.fill(isEnabled ? (selected ? Theme.skyWash : tint) : Theme.oat)
                 icon().opacity(isEnabled ? 1 : 0.48)
             }
             .frame(width: size, height: size)
             .clipShape(shape)
-            .overlay(shape.stroke(selected && isEnabled ? Theme.skyShade : Theme.blush, lineWidth: selected ? 3 : 2.5))
+            .overlay(shape.strokeBorder(edge, lineWidth: selected || pulsing ? 3.5 : 2.5))
             .paperLedge(selected && isEnabled ? Theme.skyShade : Theme.ledge)
-            .scaleEffect(selected && isEnabled ? 1.07 : 1)
-            .offset(y: bob)
             .animation(.spring(response: 0.28, dampingFraction: 0.65), value: selected)
         }
     }

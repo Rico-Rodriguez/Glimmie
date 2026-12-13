@@ -409,7 +409,7 @@ enum AquaPainter {
         }
 
         floatingGifts(w, sim, t)
-        drawPlayWish(w, sim, t)
+        if !sim.guidedPlayWishes { drawPlayWish(w, sim, t) }
 
         finds(w, sim, t, layer: 1)
         bubbles(w, sim, back: false)
