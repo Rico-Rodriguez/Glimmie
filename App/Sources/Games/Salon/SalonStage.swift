@@ -47,23 +47,28 @@ extension SalonWorld {
                 d.move(to: CGPoint(x: 0, y: s * 1.6))
                 d.addQuadCurve(to: CGPoint(x: 0, y: -s * 1.4), control: CGPoint(x: s * 1.5, y: -s * 0.2))
                 d.addQuadCurve(to: CGPoint(x: 0, y: s * 1.6), control: CGPoint(x: -s * 1.5, y: -s * 0.2))
-                g.fill(d, with: .color(Color(hex: 0x8FCBFF)))
+                g.fill(d, with: .color((SalonFlat.isAvailable ? Theme.sky : Color(hex: 0x8FCBFF))))
                 g.fill(Path(ellipseIn: CGRect(x: -s * 0.45, y: -s * 0.4, width: s * 0.5, height: s * 0.7)), with: .color(.white.opacity(0.85)))
             case .splash:
                 g.opacity = 0.8 * (1 - u)
                 g.fill(Path(ellipseIn: CGRect(x: c.x - b.size, y: c.y - b.size, width: b.size * 2, height: b.size * 2)),
-                       with: .color(Color(hex: 0x9CD3FF)))
+                       with: .color((SalonFlat.isAvailable ? Theme.sky : Color(hex: 0x9CD3FF))))
             case .suds:
                 let r = b.size
                 g.opacity = u > 0.7 ? (1 - u) / 0.3 : 1
                 let rect = CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
-                g.fill(Path(ellipseIn: rect.insetBy(dx: -2, dy: -2)), with: .color(Color(hex: 0xB8CFE6)))
+                g.fill(Path(ellipseIn: rect.insetBy(dx: -2, dy: -2)), with: .color((SalonFlat.isAvailable ? Theme.sky : Color(hex: 0xB8CFE6))))
                 g.fill(Path(ellipseIn: rect), with: .color(.white))
                 g.fill(Path(ellipseIn: CGRect(x: c.x - r * 0.5, y: c.y - r * 0.55, width: r * 0.4, height: r * 0.35)), with: .color(.white))
             case .bubble:
                 let r = b.size
                 g.opacity = 0.9 * (1 - u * 0.6)
                 let rect = CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)
+                if SalonFlat.isAvailable {
+                    g.fill(Path(ellipseIn: rect), with: .color(Theme.skyWash.opacity(0.55)))
+                    g.stroke(Path(ellipseIn: rect), with: .color(Theme.sky), lineWidth: 1.5)
+                    continue
+                }
                 g.fill(Path(ellipseIn: rect), with: .radialGradient(
                     Gradient(colors: [Color.white.opacity(0.05), Color(hex: 0xC9E6FF, alpha: 0.35), Color(hex: 0xFFC6E6, alpha: 0.6)]),
                     center: c, startRadius: 0, endRadius: r))
@@ -118,7 +123,7 @@ extension SalonWorld {
             let at = CGPoint(x: p.x + carryOffset.width, y: p.y + carryOffset.height)
             g.translateBy(x: at.x, y: at.y)
             g.scaleBy(x: SalonWorld.k * 1.15, y: SalonWorld.k * 1.15)
-            g.addFilter(.shadow(color: Theme.ink.opacity(0.25), radius: 6, x: 0, y: 6))
+            g.addFilter(.shadow(color: Theme.ink.opacity(0.25), radius: SalonFlat.isAvailable ? 0 : 6, x: 0, y: 6))
             switch c {
             case .clip(let kind, let color): ClipPainter.draw(kind, color: color, in: g)
             case .scrunchie(let color): ClipPainter.drawScrunchie(color: color, in: g)
@@ -129,7 +134,7 @@ extension SalonWorld {
             let at = CGPoint(x: f.x + movingOffset.width, y: f.y + movingOffset.height)
             g.translateBy(x: at.x, y: at.y)
             g.scaleBy(x: SalonWorld.k * 1.15, y: SalonWorld.k * 1.15)
-            g.addFilter(.shadow(color: Theme.ink.opacity(0.25), radius: 6, x: 0, y: 6))
+            g.addFilter(.shadow(color: Theme.ink.opacity(0.25), radius: SalonFlat.isAvailable ? 0 : 6, x: 0, y: 6))
             ClipPainter.draw(m.kind, color: m.color, in: g)
         }
         if finger == nil, let flash = scissorsFlash {
@@ -151,7 +156,7 @@ extension SalonWorld {
                 sc.scaleBy(x: 1.25, y: 1.25)
                 sc.translateBy(x: -SalonTool.scissors.tip.x, y: -SalonTool.scissors.tip.y)
                 sc.opacity = min(1, (1 - u) * 1.5)
-                sc.addFilter(.shadow(color: Theme.ink.opacity(0.25), radius: 6, x: 0, y: 5))
+                sc.addFilter(.shadow(color: Theme.ink.opacity(0.25), radius: SalonFlat.isAvailable ? 0 : 6, x: 0, y: 5))
                 let bladeOpen = CGFloat(max(0, 0.72 * (1 - u * 2.6)))
                 sc.drawLayer { l in
                     SalonToolArt.draw(.scissors, dye: RGB(1, 0.5, 0.75), open: bladeOpen, in: l)
@@ -184,7 +189,7 @@ extension SalonWorld {
         let a = toArt(tipD)
         let working = a.x > 90 && a.x < 510 && a.y > 30 && a.y < 760
         if working { g.opacity = FingerLift.seeThrough }
-        g.addFilter(.shadow(color: Theme.ink.opacity(0.28), radius: 7, x: 0, y: 7))
+        g.addFilter(.shadow(color: Theme.ink.opacity(0.28), radius: SalonFlat.isAvailable ? 0 : 7, x: 0, y: 7))
         let dye = dyeFor(dyeColor, at: a, strandTime: 0)
         let isRainbow = t == .dye && dyeColor == SalonWorld.rainbowIndex
         g.drawLayer { l in

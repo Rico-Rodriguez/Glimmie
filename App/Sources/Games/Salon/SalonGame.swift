@@ -92,6 +92,13 @@ enum SalonPortrait {
         ClientPainter.drawTurned(look, e, z: 0...9, yaw: yaw, in: client)
         HairPainter.drawBack(sim, in: client)
         for p in sim.pieces where !p.front { HairPainter.draw(p, in: art) }
+        // The legacy client omits the DressUp body. Bridge chin and collar
+        // behind the shared face, using this look's exact skin swatch.
+        if SalonFlat.isAvailable, let skin = DressUpArt.shared.skin[safe: look.skin] {
+            let width = 52 * SalonBody.bodyScale(yaw)
+            client.fill(Path(CGRect(x: 300 - width / 2, y: 387, width: width, height: 59)),
+                        with: .color(skin.color))
+        }
         ClientPainter.drawTurned(look, e, z: 10...45, yaw: yaw, in: client)
         SalonFurniture.drawCape(color: ClipPainter.clipColor(cape), yaw: yaw, in: client)
         HairPainter.drawFront(sim, in: client)
@@ -99,6 +106,7 @@ enum SalonPortrait {
         ClipPainter.drawAll(sim, in: client)
         if foam { HairPainter.drawFoam(sim, in: client) }
         HairPainter.drawFlakes(sim, t: t, in: client)
+        SalonFlat.shared?.arms(yaw: yaw, in: client)
         for p in sim.pieces where p.front { HairPainter.draw(p, in: art) }
     }
 
@@ -124,7 +132,7 @@ struct SalonPortraitView: View {
 
 /// The drawer tile shows her latest client with a crisp miniature pink scissors & sparkle badge
 /// so Hair Salon immediately stands out from Dress Up.
-private struct SalonTileIcon: View {
+struct SalonTileIcon: View {
     private static var cached: (key: String, look: Look, sim: HairSim, cape: Int)?
 
     var body: some View {
@@ -144,8 +152,8 @@ private struct SalonTileIcon: View {
                 let circle = Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
 
                 var badgeCtx = ctx
-                badgeCtx.addFilter(.shadow(color: Theme.ink.opacity(0.24), radius: side * 0.03, x: 0, y: side * 0.02))
-                StorybookArt.fillAndStroke(badgeCtx, circle, fill: .white, stroke: Theme.pink, width: max(2.2, side * 0.028))
+                badgeCtx.addFilter(.shadow(color: Theme.ink.opacity(0.24), radius: SalonFlat.isAvailable ? 0 : side * 0.03, x: 0, y: side * 0.02))
+                StorybookArt.fillAndStroke(badgeCtx, circle, fill: SalonFlat.isAvailable ? Theme.cream : .white, stroke: Theme.pink, width: max(2.2, side * 0.028))
 
                 var sc = ctx
                 sc.translateBy(x: center.x, y: center.y)
@@ -608,7 +616,7 @@ struct SalonView: View {
         let on = tool == t
         let isRainbowDye = t == .dye && dye == SalonWorld.rainbowIndex
         let brushColor = SalonView.swatch(dye, natural: naturalHairColor)
-        return GameDockTile(size: 86, selected: on, tint: .white, cornerRadius: 22) {
+        return GameDockTile(size: 86, selected: on, tint: SalonFlat.isAvailable ? Theme.cream : .white, cornerRadius: 22) {
             SalonToolPicture(tool: t, dye: brushColor, rainbow: isRainbowDye, open: 0.6)
                 .padding(8)
         }
@@ -795,7 +803,7 @@ struct SalonView: View {
             syncUI()
         } label: {
             ZStack {
-                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(isRoyalTreasure ? Color(hex: 0xFFFDF0) : .white)
+                RoundedRectangle(cornerRadius: 18, style: .continuous).fill(isRoyalTreasure ? (SalonFlat.isAvailable ? Theme.lemonWash : Color(hex: 0xFFFDF0)) : (SalonFlat.isAvailable ? Theme.cream : .white))
                 Canvas { ctx, size in
                     var g = ctx
                     g.translateBy(x: size.width / 2, y: size.height / 2)
@@ -811,7 +819,7 @@ struct SalonView: View {
             .frame(width: 68, height: 68)
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(isRoyalTreasure ? Color(hex: 0xFFD966) : Theme.blush, lineWidth: isRoyalTreasure ? 3 : 2.2)
+                    .stroke(isRoyalTreasure ? (SalonFlat.isAvailable ? Theme.lemon : Color(hex: 0xFFD966)) : Theme.blush, lineWidth: isRoyalTreasure ? 3 : 2.2)
             )
         }
         .buttonStyle(Squish())
@@ -949,18 +957,22 @@ private struct SalonMyDollButton: View {
                     ctx.stroke(smile, with: .color(Shades.ink.color), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
                 }
                 .frame(width: size, height: size)
-                .background(
-                    Circle().fill(
-                        LinearGradient(
-                            colors: [Color(hex: 0xFFE5F2), Color(hex: 0xFFC5E1)],
-                            startPoint: .top,
-                            endPoint: .bottom
+                .background {
+                    if SalonFlat.isAvailable {
+                        Circle().fill(Color(hex: 0xF6DEE6))
+                    } else {
+                        Circle().fill(
+                            LinearGradient(
+                                colors: [Color(hex: 0xFFE5F2), Color(hex: 0xFFC5E1)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
                         )
-                    )
-                )
+                    }
+                }
                 .clipShape(Circle())
                 .overlay(Circle().stroke(.white, lineWidth: 4.5))
-                .shadow(color: Theme.ink.opacity(0.24), radius: 6, y: 4)
+                .shadow(color: Theme.ink.opacity(0.24), radius: SalonFlat.isAvailable ? 0 : 6, y: 4)
 
                 ChromeIcon(name: "heart.fill", size: 13)
                     .foregroundStyle(.white)
@@ -976,7 +988,7 @@ private struct SalonMyDollButton: View {
 
 // MARK: - Swatches
 
-private struct DyeSwatch: View {
+struct DyeSwatch: View {
     let index: Int
     let natural: RGB
     let on: Bool
@@ -985,6 +997,24 @@ private struct DyeSwatch: View {
         Canvas { ctx, size in
             let r = CGRect(origin: .zero, size: size).insetBy(dx: 6, dy: 6)
             let blob = Path(ellipseIn: r)
+            if let flat = SalonFlat.shared {
+                if index == SalonWorld.rainbowIndex {
+                    flat.stripes(blob, in: ctx)
+                } else {
+                    let tint = SalonView.swatch(index, natural: natural)
+                    ctx.fill(blob, with: .color(tint.color))
+                    var shade = ctx
+                    shade.clip(to: blob)
+                    shade.fill(Path(CGRect(x: r.midX + r.width * 0.2, y: r.minY, width: r.width, height: r.height)),
+                               with: .color((flat.dyes[safe: index] ?? tint).mul(0.82, 0.82, 0.82).color))
+                    if index == SalonWorld.naturalIndex {
+                        StorybookArt.sparkle(ctx, at: CGPoint(x: r.midX, y: r.midY), radius: 12, color: Theme.cream)
+                    }
+                }
+                ctx.stroke(blob, with: .color(Theme.ink.opacity(0.42)), lineWidth: 2)
+                if on { ctx.stroke(Path(ellipseIn: r.insetBy(dx: -4, dy: -4)), with: .color(Theme.pink), lineWidth: 4) }
+                return
+            }
             if index == SalonWorld.rainbowIndex {
                 ctx.fill(blob, with: .conicGradient(Gradient(colors: [.red, .orange, .yellow, .green, .blue, .purple, .red]),
                                                     center: CGPoint(x: r.midX, y: r.midY)))
@@ -1012,7 +1042,7 @@ private struct DyeSwatch: View {
     }
 }
 
-private struct GlitterSwatch: View {
+struct GlitterSwatch: View {
     let color: RGB
     let on: Bool
 
@@ -1020,7 +1050,7 @@ private struct GlitterSwatch: View {
         Canvas { ctx, size in
             let r = CGRect(origin: .zero, size: size).insetBy(dx: 8, dy: 8)
             let jar = Path(roundedRect: r, cornerRadius: 22, style: .continuous)
-            ctx.fill(jar, with: .color(.white))
+            ctx.fill(jar, with: .color(SalonFlat.isAvailable ? Theme.cream : .white))
             for i in 0..<18 {
                 let x = r.minX + 10 + CGFloat((i * 37) % 60)
                 let y = r.minY + 12 + CGFloat((i * 53) % 56)
@@ -1085,9 +1115,10 @@ private struct SalonPhotoWall: View {
     private func saveToPhotos(_ visit: SalonVisit) {
         let view = SalonPortraitView(visit: visit)
             .frame(width: 900, height: 1050)
-            .background(
-                LinearGradient(colors: [Theme.cream, Theme.oat], startPoint: .top, endPoint: .bottom)
-            )
+            .background {
+                if SalonFlat.isAvailable { Theme.oat }
+                else { LinearGradient(colors: [Theme.cream, Theme.oat], startPoint: .top, endPoint: .bottom) }
+            }
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
         if let img = renderer.uiImage {
@@ -1130,10 +1161,10 @@ private struct SalonPhotoWall: View {
                                             SalonPortraitView(visit: v)
                                                 .frame(width: 150, height: 175)
                                                 .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                                    .fill(LinearGradient(colors: [Theme.cream, Theme.oat], startPoint: .top, endPoint: .bottom)))
+                                                    .fill(SalonFlat.isAvailable ? AnyShapeStyle(Theme.oat) : AnyShapeStyle(LinearGradient(colors: [Theme.cream, Theme.oat], startPoint: .top, endPoint: .bottom))))
                                                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                                                 .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Theme.cream, lineWidth: 6))
-                                                .shadow(color: Theme.ink.opacity(0.2), radius: 6, y: 4)
+                                                .shadow(color: Theme.ink.opacity(0.2), radius: SalonFlat.isAvailable ? 0 : 6, y: 4)
                                         }
                                         .buttonStyle(Squish())
 
@@ -1146,7 +1177,7 @@ private struct SalonPhotoWall: View {
                                                 .frame(width: 40, height: 40)
                                                 .background(Circle().fill(savedToPhotos.contains(v.id) ? Theme.eucalyptusShade : Theme.mintShade))
                                                 .overlay(Circle().stroke(Theme.cream, lineWidth: 2.5))
-                                                .shadow(color: Theme.ink.opacity(0.22), radius: 3, y: 2)
+                                                .shadow(color: Theme.ink.opacity(0.22), radius: SalonFlat.isAvailable ? 0 : 3, y: 2)
                                         }
                                         .buttonStyle(Squish())
                                         .offset(x: -40, y: -8)
