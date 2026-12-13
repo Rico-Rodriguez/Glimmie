@@ -33,7 +33,7 @@ const taps={
   pizza:['heart crust','Toss dough','Roll dough','Roll dough','Spread tomato sauce','Cheeses','Sprinkle mozzarella','Toppings','Add pepperoni','Add pepperoni'],
   garden:['seed','seed:0','plot:1','plot:1','seed','seed:1','plot:2','plot:2','rain'].map(k=>'[data-do="'+k+'"]'),
   'potion-lab':['Fairy rose','Star glitter','Stir','Bottle potion','Fairy rose','Star glitter','Stir'],
-  'ice-cream':['scoop:2','tops','page:1','top:4'].map(k=>'[data-do="'+k+'"]'),
+  'ice-cream':['[data-do="scoop:2"]','[data-do="tops"]','More','[data-do="top:4"]'],
   'treasure-shop':[], // default four-item shelf
 };
 
