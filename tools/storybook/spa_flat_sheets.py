@@ -205,28 +205,29 @@ def render(data, plates, out):
     # variable lift; the rendered Swift captures also exercise real fingers.
     tools = data["coverage"]["tools"]
     grips = {"wand": (53, 89, 61, 217, 96), "mask": (255, 55, 237, 238, 96),
-             "shower": (54, 52, 82, 158, 110), "sponge": (92, 92, 123, 158, 64),
-             "towel": (123, 81, 145, 141, 64), "cucumbers": (87, 49, 108, 125, 100),
-             "sheepTowel": (125, 23, 197, 120, 100), "mist": (94, 42, 56, 178, 98)}
+             "shower": (54, 52, 82, 158, 110), "sponge": (74, 44, 125, 150, 64),
+             "towel": (74, 53, 140, 141, 64), "cucumbers": (139, 30, 47, 122, 100),
+             "sheepTowel": (125, 23, 197, 120, 100), "mist": (94, 42, 56, 178, 100),
+             "soap": (121, 31, 89, 196, 100)}
     im = Image.new("RGB", (3*350, 3*285), WASH)
     d = ImageDraw.Draw(im)
     for i, k in enumerate(tools):
         x, y = (i%3)*350+155, (i//3)*285+106
-        if k == "tool-soap":
-            paint(im, k, (x-51, y-67, 68, 126))
-            continue
         u, v, gx, gy, lift = grips[k[5:]]
+        fx, fy = x+.42*lift, y+lift
+        if k == "tool-soap":
+            y -= 58
         a = items[k]
         parts = [p for p in a["parts"] if (k != "tool-mask" or p["piece"] == "brush")
                  and (k != "tool-shower" or p["bbox"][1] < 169)]
         length = math.hypot(gx-u, gy-v)
-        scale = min(1.45, math.hypot(.42*lift, lift)/length)
-        theta = math.atan2(1, .42)-math.atan2(gy-v, gx-u)
+        scale = min(1.45, math.hypot(fx-x, fy-y)/length)
+        theta = math.atan2(fy-y, fx-x)-math.atan2(gy-v, gx-u)
         c, s = scale*math.cos(theta), scale*math.sin(theta)
         for part in parts:
             from spa_flat import transform
             paths = transform(parse_path(part["d"]), lambda a, b: (x+c*(a-u)-s*(b-v), y+s*(a-u)+c*(b-v)))
             draw_item(d, dict(a, artRect=[0, 0, 1, 1], parts=[dict(part, d=emit_path(paths))]), [0, 0, 1, 1])
-        for px, py in [(x, y), (x+.42*lift, y+lift)]:
+        for px, py in [(x, y), (fx, fy)]:
             d.ellipse((px-4, py-4, px+4, py+4), outline=NAVY, width=2)
     im.save(out/"held-tools.png")

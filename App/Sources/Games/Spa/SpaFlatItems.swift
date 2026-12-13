@@ -125,26 +125,25 @@ extension SpaFlat {
             // already sprays from the head, at toolP + 16.
             draw("tool-shower", grip(54, 52, 82, 158), native: true) { $0.bbox[1] < 169 }
         case .sponge(let tint):
-            draw("tool-sponge", grip(92, 92, 123, 158), tint: foamColor(tint), native: true)
+            draw("tool-sponge", grip(74, 44, 125, 150), tint: foamColor(tint), native: true)
             if sim.spongeFoam > 0.1 {
                 local.opacity *= Double(min(1, sim.spongeFoam))
-                draw("foam-cluster", local, CGRect(x: -48, y: -70, width: 84, height: 58), tint: tint.color.color)
+                draw("foam-cluster", local, CGRect(x: -34, y: -36, width: 70, height: 49), tint: tint.color.color)
             }
         case .towel:
-            draw("tool-towel", grip(123, 81, 145, 141), native: true)
+            draw("tool-towel", grip(74, 53, 140, 141), native: true)
         case .cucumbers:
-            draw("tool-cucumbers", grip(87, 49, 108, 125), native: true)
+            draw("tool-cucumbers", grip(139, 30, 47, 122), native: true)
         case .sheepTowel:
             draw("tool-sheepTowel", grip(125, 23, 197, 120), tint: sim.sheepTowelTint.color.color, native: true)
         case .mist:
             draw("tool-mist", grip(94, 42, 56, 178), native: true)
         case .soap:
-            // The bottle must pivot about toolP, not the hand: the live
-            // emitter is exactly 58 points along the cap axis.
-            var bottle = local
-            bottle.rotate(by: .radians(Double(sim.toolAngle)))
-            bottle.scaleBy(x: 0.60, y: 0.60)
-            bottle.translateBy(x: -98, y: -120)
+            // The sim already rotates the nozzle about toolP. Pin the end
+            // of the pump to that moving emitter, not to the bottle centre.
+            var bottle = ctx
+            bottle.concatenate(Self.pose(tip: CGPoint(x: 121, y: 31), grip: CGPoint(x: 89, y: 196),
+                                         target: sim.soapNozzle, finger: finger))
             draw("tool-soap", bottle, native: true)
         }
     }

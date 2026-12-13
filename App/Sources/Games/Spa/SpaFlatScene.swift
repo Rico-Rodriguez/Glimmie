@@ -58,11 +58,11 @@ extension SpaFlat {
         let m = SGeo.mirror
         // Identical contain fit to the authored 300 x 340 mirror. Clip to
         // the actual arched glass, not the larger fog hit rectangle.
-        guard let glass = cache["mirror"]?.first(where: { $0.part.piece == "glass" }) else { return }
+        guard let glass = mirrorGlass else { return }
         let k = m.height / 340
         let pose = CGAffineTransform(translationX: m.midX-160*k, y: m.minY-20*k).scaledBy(x: k, y: k)
         var mg = g
-        mg.clip(to: glass.path.applying(pose))
+        mg.clip(to: glass.applying(pose))
         var reflected = mg
         reflected.opacity *= 0.78
         reflected.translateBy(x: m.midX, y: m.midY+12)

@@ -178,7 +178,11 @@ final class SpaFlat {
     static var isAvailable: Bool { shared != nil }
     let manifest: Manifest
     let plate: UIImage
-    fileprivate let cache: [String: [Paint]]
+    private let cache: [String: [Paint]]
+
+    var mirrorGlass: Path? {
+        cache["mirror"]?.first(where: { $0.part.piece == "glass" })?.path
+    }
 
     init?(validating manifest: Manifest) {
         var paints = [String: [Paint]]()
