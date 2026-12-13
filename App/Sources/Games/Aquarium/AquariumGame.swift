@@ -464,6 +464,15 @@ struct AquariumView: View {
             },
             trailing: {
                 HStack(spacing: 12) {
+                    TimelineView(.periodic(from: .now, by: 0.4)) { _ in
+                        if sim.canUndoReturn {
+                            RoundButton(symbol: "arrow.uturn.backward", tint: Theme.eucalyptusShade) {
+                                sim.undoReturn()
+                            }
+                            .accessibilityLabel("Bring the last fish or decoration back")
+                        }
+                    }
+
                     AquaDayNightButton(lightsOn: lightsOn, size: GameChromeLayout.buttonSize) {
                         Sound.shared.tap()
                         lightsOn.toggle()
@@ -904,6 +913,14 @@ struct AquariumView: View {
                 .allowsHitTesting(false)
             }
             .frame(width: 82, height: 82)
+        .overlay(alignment: .bottomTrailing) {
+            if !sim.hasRoom(for: kind) {
+                ChromeIcon(name: "xmark", size: 22).foregroundStyle(Theme.cream)
+                    .padding(6).background(Circle().fill(Theme.ink))
+                    .allowsHitTesting(false)
+            }
+        }
+        .accessibilityValue(sim.hasRoom(for: kind) ? "Add fish" : "Tank full")
             .opacity(hidden == dragKey ? 0.25 : 1)
             .contentShape(Rectangle())
             .accessibilityLabel(kind.rawValue.capitalized)

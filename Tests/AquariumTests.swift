@@ -2,6 +2,16 @@ import XCTest
 @testable import Glimmie
 
 final class AquariumTests: XCTestCase {
+    func testResidentIDsRoundTripWithLegacyOptionalFields() throws {
+        let sim = freshSim()
+        sim.addFish(.goldfish, x: 300, y: 300)
+        _ = sim.addDecor(.castle, x: 550)
+        let saved = sim.makeSave()
+        let decoded = try JSONDecoder().decode(AquaSave.self, from: JSONEncoder().encode(saved))
+        XCTAssertEqual(decoded.fish.compactMap(\.residentID), sim.fish.map(\.id))
+        XCTAssertEqual(decoded.decor.compactMap(\.residentID), sim.decor.map(\.id))
+    }
+
     override func setUp() {
         super.setUp()
         Coins.shared.resetForTests()
@@ -1033,7 +1043,7 @@ final class AquariumTests: XCTestCase {
         XCTAssertEqual(Coins.shared.balance, 9)
     }
 
-    func testSmartEvictionSparesRareAndGrownFromEggFish() {
+    func testFullTankPreservesEveryResident() {
         let sim = freshSim()
         var rareIDs: Set<Int> = []
         var grownIDs: Set<Int> = []
@@ -1056,7 +1066,8 @@ final class AquariumTests: XCTestCase {
         let survivingIDs = Set(sim.fish.map(\.id))
         XCTAssertTrue(rareIDs.isSubset(of: survivingIDs), "all original rare fish survive eviction")
         XCTAssertTrue(grownIDs.isSubset(of: survivingIDs), "all original grown-from-egg fish survive eviction")
-        XCTAssertTrue(survivingIDs.isDisjoint(with: ordIDs), "oldest ordinary fish are evicted first")
+        XCTAssertTrue(ordIDs.isSubset(of: survivingIDs))
+        XCTAssertFalse(sim.hasRoom(for: .goldfish))
 
         for i in sim.fish.indices { sim.fish[i].grewUp = true }
         let protectedIDs = Set(sim.fish.map(\.id))

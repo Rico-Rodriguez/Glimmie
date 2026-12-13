@@ -213,6 +213,34 @@ final class AquariumSim {
     private var last: Date?
     private var lastSave: Double = 0
     private var nextID = 1
+    private var heldDecorHome: (id: Int, x: CGFloat, y: CGFloat)?
+    private enum ReturnResident { case fish(AquaFish), decor(AquaDecor) }
+    private var lastReturned: ReturnResident?
+    var canUndoReturn: Bool { lastReturned != nil }
+
+    func undoReturn() {
+        guard let returned = lastReturned else { return }
+        switch returned {
+        case .fish(var resident):
+            guard fish.count < Self.maxFish else { return }
+            resident.caught = false
+            resident.activity = .cruising
+            resident.p.x = max(AGeo.left + 54, min(AGeo.right - 54, resident.p.x))
+            resident.p.y = max(surfaceY(resident.p.x) + 22, min(AGeo.sand(resident.p.x) - 42, resident.p.y))
+            resident.target = resident.p
+            fish.append(resident)
+        case .decor(var resident):
+            resident.held = false
+            resident.falling = false
+            resident.y = AGeo.sand(resident.x)
+            decor.append(resident)
+            resolveSandLayout()
+        }
+        lastReturned = nil
+        Sound.shared.play(.pop, volume: 0.55)
+        save()
+        syncUIStateIfNeeded()
+    }
     private var wasDirty = false
     private var nextEggSpeciesCursor = 0
 
@@ -319,12 +347,22 @@ final class AquariumSim {
     }
 
     private func restore(_ s: AquaSave) {
+        let candidates = (s.fish.compactMap(\.residentID) + s.decor.compactMap(\.residentID))
+            .filter { (1...2_000_000_000).contains($0) }
+        nextID = (candidates.max() ?? 0) + 1
+        var used: Set<Int> = []
+        func existing(_ id: Int?) -> Int? {
+            guard let id, (1...2_000_000_000).contains(id), used.insert(id).inserted else { return nil }
+            return id
+        }
         for f in s.fish {
-            spawn(f.kind, variant: f.variant, growthStage: f.growthStage, growthBites: f.growthBites, grewUp: f.grewUp)
+            _ = spawn(f.kind, variant: f.variant, growthStage: f.growthStage, growthBites: f.growthBites, grewUp: f.grewUp)
+            if let id = existing(f.residentID), let i = fish.indices.last { fish[i].id = id }
         }
         for d in s.decor {
             let i = addDecor(d.kind, x: d.x)
             decor[i].flip = d.flip
+            if let id = existing(d.residentID) { decor[i].id = id }
         }
         eggs = s.eggs.prefix(Self.maxEggs).map { saved in
             let cx = max(AGeo.left + 44, min(AGeo.right - 44, saved.x))
@@ -358,9 +396,12 @@ final class AquariumSim {
     func makeSave() -> AquaSave {
         AquaSave(
             fish: fish.map {
-                AquaFishSave(kind: $0.kind, variant: $0.variant, growthStage: $0.growthStage, growthBites: $0.growthBites, grewUp: $0.grewUp)
+                AquaFishSave(kind: $0.kind, variant: $0.variant, growthStage: $0.growthStage, growthBites: $0.growthBites, grewUp: $0.grewUp, residentID: $0.id)
             },
-            decor: decor.filter { !$0.held }.map { AquaDecorSave(kind: $0.kind, x: $0.x, flip: $0.flip) },
+            decor: decor.map { d in
+                let restingX = d.held && heldDecorHome?.id == d.id ? (heldDecorHome?.x ?? d.x) : d.x
+                return AquaDecorSave(kind: d.kind, x: restingX, flip: d.flip, residentID: d.id)
+            },
             moss: moss.map { Float($0.opacity) },
             night: !lightsOn,
             pump: pump,
@@ -540,29 +581,15 @@ final class AquariumSim {
         return top + (bottom - top) * d
     }
 
-    private func isProtectedFromEviction(_ f: AquaFish) -> Bool {
-        f.caught || f.variant >= AquaRare.variant || f.grewUp || f.growthStage < 2
-    }
-
-    @discardableResult
-    private func evictOneOrdinaryFish() -> Bool {
-        let candidate = fish.firstIndex(where: { !isProtectedFromEviction($0) && !$0.kind.isReefBabySpecies })
-            ?? fish.firstIndex(where: { !isProtectedFromEviction($0) })
-        guard let j = candidate else { return false }
-        bye(fish[j].p)
-        fish.remove(at: j)
-        return true
+    func hasRoom(for kind: FishKind) -> Bool {
+        fish.count + kind.group <= Self.maxFish
     }
 
     func addFish(_ kind: FishKind, x: CGFloat, y: CGFloat) {
         let n = kind.group
-        let evictable = fish.filter { !isProtectedFromEviction($0) }.count
-        guard fish.count - evictable + n <= AquariumSim.maxFish else {
+        guard hasRoom(for: kind) else {
             AquaSound.shared.play(.bloop, volume: 0.45)
             return
-        }
-        while fish.count + n > AquariumSim.maxFish {
-            if !evictOneOrdinaryFish() { break }
         }
         let cx = max(AGeo.left + 70, min(AGeo.right - 70, x))
         let above = y < surfaceY(cx)
@@ -2169,11 +2196,13 @@ final class AquariumSim {
             return true
         }
 
+        guard fish.count < Self.maxFish else {
+            eggs[i].taps = 2
+            AquaSound.shared.play(.bloop, volume: 0.45)
+            return true
+        }
         let hatched = eggs.remove(at: i)
         resolveSandLayout()
-        if fish.count >= Self.maxFish {
-            _ = evictOneOrdinaryFish()
-        }
         let base = (nextID * 5) % max(1, hatched.species.variants)
         let firstReefBaby = FishKind.reefBabyCases.contains(hatched.species) &&
             !fish.contains(where: { $0.kind == hatched.species && $0.variant >= AquaRare.variant })
@@ -3007,6 +3036,7 @@ final class AquariumSim {
             if hypot(p.x - handStartP.x, p.y - handStartP.y) > 10, let i = decorIndex(id) {
                 grab = .decor(id: id)
                 decorTarget = CGPoint(x: decor[i].x, y: decor[i].y)
+                heldDecorHome = (id, decor[i].x, decor[i].y)
                 decor[i].held = true
                 decor[i].falling = false
                 resolveSandLayout()
@@ -3089,8 +3119,11 @@ final class AquariumSim {
             if AGeo.inReturnZone(p) || AGeo.inReturnZone(decorMid) {
                 bye(AGeo.returnBadgeCenter)
                 AquaSound.shared.play(.swish, volume: 0.55)
-                decor.remove(at: i)
+                var saved = decor.remove(at: i)
+                if heldDecorHome?.id == id, let home = heldDecorHome { saved.x = home.x; saved.y = home.y }
+                lastReturned = .decor(saved)
                 resolveSandLayout()
+                save()
             } else {
                 let halfW = decor[i].kind.size.width * 0.5
                 decor[i].x = max(AGeo.left + halfW * 0.6, min(AGeo.right - halfW * 0.6, decor[i].x))
@@ -3101,6 +3134,7 @@ final class AquariumSim {
                 decor[i].vx = handV.dx * 0.15
                 AquaSound.shared.play(.swish, volume: 0.25)
             }
+            heldDecorHome = nil
             return
         case .maybeDecor(let id):
             if tap {
@@ -3458,7 +3492,8 @@ final class AquariumSim {
                 if AGeo.inReturnZone(hold) || AGeo.inReturnZone(toolP) {
                     bye(AGeo.returnBadgeCenter)
                     AquaSound.shared.play(.chime, volume: 0.45)
-                    fish.remove(at: i)
+                    lastReturned = .fish(fish.remove(at: i))
+                    save()
                 } else {
                     fish[i].caught = false
                     let safeX = max(AGeo.left + 54, min(AGeo.right - 54, toolP.x))
