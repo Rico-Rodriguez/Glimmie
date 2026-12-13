@@ -192,17 +192,28 @@ extension SpaFlat {
         face.clip(to: Path(ellipseIn: box(SGeo.mouth, 72, 45)), options: .inverse)
         let rect = SGeo.maskRect
         let w = rect.width/CGFloat(SGeo.maskCols), h = rect.height/CGFloat(SGeo.maskRows)
+        // The centred 20×16 tap grid leaves steps on the jaw. Inscribe a
+        // continuous contour just inside those steps, then intersect it
+        // with the actual painted cells (never bridge an unpainted gap).
+        let oval = box(SGeo.headC, (SGeo.headRX-20)*2, (SGeo.headRY-19)*2)
         for k in MaskKind.allCases {
             var cells = Path()
+            var contour = Path(ellipseIn: oval)
             var count: CGFloat = 0, dry: CGFloat = 0
             for i in sim.maskCov.indices where sim.maskKind[i] == k.rawValue && sim.maskCov[i] > 0.05 {
                 let f = min(1, sqrt(sim.maskCov[i])*1.5)
-                cells.addRect(box(sim.maskCellCenter(i), w*f, h*f))
+                let c = sim.maskCellCenter(i)
+                let cell = box(c, w*f, h*f)
+                cells.addRect(cell)
+                // Finger strokes can reach a further ring than a one-tap
+                // mask. Retain those dabs without exposing square corners.
+                if !SGeo.inHead(c, pad: -10) { contour.addEllipse(in: cell) }
                 dry += sim.maskDry[i]
                 count += 1
             }
             guard count > 0 else { continue }
             var local = face
+            local.clip(to: contour)
             local.clip(to: cells)
             local.opacity *= 0.96-Double(dry/count)*0.20
             let tint = maskColor(k)

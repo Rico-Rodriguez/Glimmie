@@ -337,6 +337,8 @@ final class SpaFlatTests: XCTestCase {
             func alpha(_ x: Int, _ y: Int) -> UInt8 { bytes[4 * (600 * y + x) + 3] }
             XCTAssertGreaterThan(alpha(254, 257), 100, "Covered forehead is invisible")
             XCTAssertEqual(alpha(346, 257), 0, "Unpainted forehead received mask")
+            XCTAssertGreaterThan(alpha(220, 369), 100, "Covered cheek lost its mask")
+            XCTAssertEqual(alpha(205, 367), 0, "Square cell corner escapes the smooth jawline")
             for eye in SGeo.eyes { XCTAssertEqual(alpha(Int(eye.x), Int(eye.y)), 0) }
             XCTAssertEqual(alpha(299, 388), 0, "Mouth is occluded")
         }
