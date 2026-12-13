@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
+import { relative,join } from 'node:path';
 import sharp from 'sharp';
 
 // Derive only this patient's art from the same vector parts as PetVetFlat.swift.
@@ -42,7 +43,17 @@ for (const tool of ['swab','bandage']) {
 }
 await png('heart',200,200,paths('code:heart'),1);
 await png('icon',512,512,'<rect width="512" height="512" rx="100" fill="#55b8aa"/><g transform="translate(-53 -116) scale(1.03)">'+base+layer('code:eyes_happy',176,248)+layer('code:mouth_smile',300,364)+'</g>',1);
-await sharp(source+'petvet-exam.png').resize(1600).webp({quality:88}).toFile(dir+'exam.webp');
+const backgrounds = {
+  home:'bg_rainbow', 'dress-up':'bg_bedroom', fairies:'fairies-berry', salon:'storybook-salon-berry',
+  spa:'spa-sky', 'pet-vet':'petvet-exam', bakery:'bakery-backdrop', tidy:'tidy-room-bedroom',
+  garden:'garden-backyard', aquarium:'aquarium-reef-tank', 'ice-cream':'icecream-parlor-sky',
+  pizza:'pizza-pizzeria-wall', 'potion-lab':'bg_night','sticker-book':'bg_dots','treasure-shop':'bg_castle'
+};
+for(const [name,file] of Object.entries(backgrounds)){
+  await sharp(source+file+'.png').resize({width:1450,withoutEnlargement:true})
+    .webp({quality:85}).toFile(dir+name+'.webp');
+}
+await sharp(dir+'icon.png').resize(192).toFile(dir+'icon-192.png');
 await writeFile(dir+'anchors.json', JSON.stringify({paw:anchors.pawL,eye:[bunny.eye[0],bunny.eye[1]+38],mouth:[bunny.mouth[0],bunny.mouth[1]+38]}));
 
 // Build an offline set only for this local app. A failed install leaves the old worker active.
@@ -51,9 +62,10 @@ export default defineConfig({
   plugins: [{
     name:'pet-vet-cache',apply:'build',
     async closeBundle() {
-      const list = ['index.html','manifest.webmanifest', ...await readdir('dist/assets').then(xs=>xs.map(x=>'assets/'+x)),
-        ...await readdir('dist/room').then(xs=>xs.map(x=>'room/'+x))];
-      const digest=createHash('sha256');
+      const list=(await readdir('dist',{recursive:true,withFileTypes:true}))
+        .filter(e=>e.isFile() && e.name!=='sw.js')
+        .map(e=>relative('dist',join(e.parentPath,e.name)).replaceAll('\\','/')).sort();
+      const digest=createHash('sha256').update(JSON.stringify(list));
       for(const file of list) digest.update(await readFile('dist/'+file));
       await writeFile('dist/sw.js', 'const cacheName="pet-vet-'+digest.digest('hex').slice(0,16)+'";\nconst files='+JSON.stringify(list)+';\n'+await readFile('worker.js','utf8'));
     }
