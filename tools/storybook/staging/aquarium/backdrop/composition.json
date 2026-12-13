@@ -1,0 +1,97 @@
+[
+ {
+  "id": "reef-tank",
+  "file": "backdrop/reef-tank.png",
+  "size": [
+   1864,
+   1148
+  ],
+  "design_rect_pt": [
+   46,
+   122,
+   932,
+   574
+  ],
+  "paint_order": [
+   "skyWash #DCEEFB base",
+   "heelerSky band alpha.30",
+   "distant reef silhouettes (seaweed/rock/coral/grass decor, mint tint, alpha110)",
+   "sunbeam ribbons buttercupWash alpha52",
+   "sand bands sunlitSand/oatLinen",
+   "pebbles"
+  ],
+  "route": "backdrop-kit composition + decor reuse",
+  "anchor": "tank rect origin (46,122) design pt"
+ },
+ {
+  "id": "reef-tank-night",
+  "file": "backdrop/reef-tank-night.png",
+  "size": [
+   1864,
+   1148
+  ],
+  "design_rect_pt": [
+   46,
+   122,
+   932,
+   574
+  ],
+  "paint_order": [
+   "storyNavy base",
+   "skyShade band",
+   "reef silhouettes alpha80",
+   "moonbeam ribbons alpha26",
+   "cocoaSlate sand",
+   "buttercup sparkles"
+  ],
+  "route": "tint variant of reef-tank",
+  "anchor": "tank rect origin (46,122)"
+ },
+ {
+  "id": "room-console",
+  "file": "backdrop/room-console.png",
+  "size": [
+   2048,
+   1668
+  ],
+  "design_size_pt": [
+   1024,
+   834
+  ],
+  "paint_order": [
+   "plate-aquarium-mint (veranda mint #8EC7BA wash, kit)",
+   "cabinet honey-oak/timberShade panels + buttercup knobs",
+   "reef-tank interior at (46,122)",
+   "frame posts/base mintShade",
+   "hood verandaMint + buttercupWash light bar",
+   "glass glare white alpha"
+  ],
+  "geometry": {
+   "tank": [
+    46,
+    122,
+    932,
+    574
+   ],
+   "hoodTop": 96,
+   "rimY": 122,
+   "waterY": 158,
+   "bottomY": 696,
+   "drawerY": 656
+  },
+  "route": "backdrop-kit composition",
+  "anchor": "full stage 1024x834"
+ },
+ {
+  "id": "plate-aquarium-mint",
+  "file": "backdrop/plate-aquarium-mint.png",
+  "size": [
+   1536,
+   1152
+  ],
+  "route": "backdrop-kit reuse",
+  "chapter_tint": "#8EC7BA",
+  "wall_wash": "#DCF2EC",
+  "anchor": "full-bleed stage, scale-to-fill, floor line ~83.5%"
+ }
+]

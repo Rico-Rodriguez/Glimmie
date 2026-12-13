@@ -1,0 +1,10 @@
+["puffer: far-eye sliver peeks at right edge (3/4 view); axolotl/seaBunny/narwhal show two eyes (3/4 view) vs strict side view of other fish",
+ "babyFish eye oversized, mouth is a dot; hermitCrab reads snail-like, claws not visible",
+ "decor tool icon is a very plain blocky castle silhouette; hoop reads slightly magnifying-glass-like (handle); net mesh pale on cream, fine on mint/water",
+ "starfish top-down square aspect vs repo 60x36 slot (contain-fit undersizes height); ship square-ish vs repo 230x150 (contain-fit); seaweed shorter aspect than repo 90x250",
+ "koiBridge size: model 168x84 vs TreasureArt 148x96 mismatch in repo; manifest uses model size",
+ "rare tints are hue-rotations of base art snapped toward palette family, not exact AquaRare hexes (repo hex listed per asset); lavenderSeaBunny mostly cream with periwinkle underside; opalBetta all-pink (repo white body/pink fins)",
+ "reef-tank water has a hard two-plane band edge at 42% height by design (flat, no gradient); room-console tank covers kit window (repo tank spans 46-978 of 1024 stage)",
+ "filler-goldfish-white faces left (flip-x to match); filler-submarine navy portholes could read as dots at tiny size",
+ "fish baked eyes/mouths: sleeping/gulp states need eye_closed/mouth_o code shapes overlaid or swapped at wiring; hoop/net back-front split needed at wiring for pass-through/scoop depth",
+ "visitor design sizes estimated from stickerScale/reach (no explicit size in repo); fish design span = length+tailLength, height from model"]
