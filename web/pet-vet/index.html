@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#cde8e3">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/room/icon.png">
+<title>Glimmie · Pet Vet</title>
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <button id="home" aria-label="Home"><svg viewBox="0 0 32 32"><path d="M3 15 16 4l13 11M7 13v14h6v-8h6v8h6V13"/></svg></button>
+    <div class="brand"><span>✚</span> Pet Vet</div>
+    <div class="right"><button id="sound" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 32 32"><path d="M4 12h5l7-6v20l-7-6H4Z"/><path id="waves" d="M21 11q5 5 0 10M25 7q9 9 0 18"/><path id="silent" d="M21 12l8 8m0-8-8 8"/></svg></button>
+    <div id="balance" aria-label="Coins"><i>★</i><b data-testid="coins">0</b></div></div>
+  </header>
+  <section id="scene" aria-label="Bunny exam">
+    <div class="cushion"></div>
+    <div id="art"></div>
+    <button id="paw" aria-label="Clean bunny's paw" disabled></button>
+    <div data-testid="celebration" hidden><span>♥</span> +5 <i>★</i></div>
+  </section>
+  <div class="tray">
+    <button class="tool" aria-label="Swab" disabled><img src="/room/tool-swab.png" alt="" draggable="false"></button>
+    <div class="progress" aria-hidden="true"><span>♥</span><span>♥</span></div>
+    <button class="tool" aria-label="Bandage" disabled><img src="/room/tool-bandage.png" alt="" draggable="false"></button>
+  </div>
+  <div id="live" role="status" class="sr">Opening the clinic…</div>
+  <img id="drag" alt="" hidden>
+  <dialog id="menu"><form method="dialog"><h1>Pet Vet</h1><p id="storage"></p>
+    <button id="resume" value="resume">▶ Resume</button>
+    <button id="again" value="again" hidden>↻ New visit</button>
+    <details><summary>Grown-ups · Save & restore</summary>
+      <p>Local to this browser. Keep a copy before installing or clearing data.</p>
+      <button id="backup" type="button">Save a copy</button>
+      <button id="restore" type="button">Restore from Files</button>
+      <input id="file" type="file" accept=".json" hidden>
+    </details></form>
+  </dialog>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body></html>
