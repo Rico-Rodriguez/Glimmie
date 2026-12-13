@@ -7,6 +7,35 @@ final class BakeryTests: XCTestCase {
         XCTAssertEqual([BakeStep.mix, .bake, .frost, .decorate].map(\.wishPart),
                        [.flavor, .kind, .color, .topping])
     }
+
+    func testCounterSaleFinalizesDraftAndKeepsReceiptAcrossReload() throws {
+        let treat = Treat.sample(.cake, seed: 4)
+        let order = BakeryOrder.random(customer: 0, seed: 12)
+        let receipt = UUID()
+        var state = BakerySave(draft: BakeryDraft(treat: treat, order: order, step: 3, readyToServe: true))
+        state.completeSale(treat, stars: 3, receipt: receipt)
+        state.completeSale(treat, stars: 3, receipt: receipt)
+        let restored = try JSONDecoder().decode(BakerySave.self, from: JSONEncoder().encode(state))
+        XCTAssertNil(restored.draft)
+        XCTAssertEqual(restored.hearts, 3)
+        XCTAssertEqual(restored.served.count, 1)
+        XCTAssertEqual(restored.pendingSales?.first?.id, receipt)
+    }
+
+    func testFullBatterExtendsInsideLipAndEveryFillingHasItsOwnTarget() {
+        let base = BakeLayout.batterCenter(1) + 26
+        XCTAssertGreaterThanOrEqual(base - BakeLayout.rimY - BakeLayout.lipDepth, BakeLayout.overlap)
+        let plates = BungeoppangFilling.allCases.map { f -> CGRect in
+            let p = BakeLayout.fillingCenter(f.rawValue)
+            return CGRect(x: p.x - 59, y: p.y - 59, width: 118, height: 118)
+        }
+        for i in plates.indices {
+            for j in plates.indices where j != i { XCTAssertFalse(plates[i].intersects(plates[j])) }
+            XCTAssertLessThanOrEqual(plates[i].maxX, 1024)
+            XCTAssertLessThanOrEqual(plates[i].maxY, 834)
+        }
+    }
+
     func testKitchenCheckpointRoundTripAndLegacyDraft() throws {
         let order = BakeryOrder.random(customer: 0, seed: 20)
         let treat = Treat.sample(.cake, seed: 8)

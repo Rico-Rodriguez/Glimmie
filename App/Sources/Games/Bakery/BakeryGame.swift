@@ -28,7 +28,6 @@ struct BakeryGameView: View {
     @State private var making: Treat?
     @State private var ready: Treat?
     @State private var fromShowcase = false
-    @State private var autoServeTrigger = 0
     @State private var startStep = 0
     @State private var kitchenProgress = BakeryKitchenProgress()
     @State private var order = BakeryOrder.random(customer: Int.random(in: 0..<BakeryPalette.customers.count))
@@ -40,7 +39,6 @@ struct BakeryGameView: View {
                 ready: $ready,
                 order: $order,
                 fromShowcase: $fromShowcase,
-                autoServeTrigger: autoServeTrigger,
                 isActive: making == nil || parked,
                 parkedTreat: parked ? making : nil,
                 resume: { parked = false },
@@ -148,7 +146,6 @@ struct ShopView: View {
     @Binding var ready: Treat?
     @Binding var order: BakeryOrder
     @Binding var fromShowcase: Bool
-    let autoServeTrigger: Int
     let isActive: Bool
     let parkedTreat: Treat?
     let resume: () -> Void
@@ -160,6 +157,7 @@ struct ShopView: View {
     @State private var phase: Phase = .arriving
     /// The treat just served and its stars (shown while the customer is happy).
     @State private var rated: (treat: Treat, stars: Int)?
+    @State private var inFlight: Treat?
     /// Screenshot hook (-bakeryRated): serve the ready treat right away and stay.
     static var demoServe = false
 
@@ -214,19 +212,12 @@ struct ShopView: View {
             }
         }
         .onAppear {
+            if !ShopView.demoServe { store.reconcileSales() }
             if phase == .arriving { arrive() }
             if ShopView.demoServe { DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { serve() } }
         }
         .onDisappear {
             cancelScheduledTransitions()
-        }
-        .onChange(of: autoServeTrigger) { _ in
-            guard isActive, ready != nil, phase == .waiting else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.38) {
-                if isActive, ready != nil, phase == .waiting {
-                    serve()
-                }
-            }
         }
         .task { await blinkLoop() }
     }
@@ -276,7 +267,7 @@ struct ShopView: View {
                     let shop = Bakehouse(g: ctx)
                     shop.counter()
                     shop.oval(452 + custX, 5, 111, 13, Theme.cocoa.opacity(0.15))
-                    if ready != nil {
+                    if ready != nil || inFlight != nil {
                         shop.oval(470, 63, 135, 17, Theme.cocoa.opacity(0.22))
                         shop.oval(750, 65, 78, 11, Theme.cocoa.opacity(0.22))
                     }
@@ -289,7 +280,7 @@ struct ShopView: View {
                     .frame(width: 2400, height: 260)
                     .position(x: 512, y: 704)
             }
-            if let t = ready {
+            if let t = ready ?? inFlight {
                 // Preserve the plate's contact with the counter after seating
                 // the fish. Its picture is a 330 pt copy of the 600 pt stage.
                 let dishLift = t.kind == .bungeoppang ? BungeoppangArt.plateOffset * 330 / Box.stage.height : 0
@@ -411,7 +402,12 @@ struct ShopView: View {
     private func serve() {
         guard let t = ready, phase == .waiting else { return }
         cancelScheduledTransitions()
-        let isShowcaseReplay = fromShowcase
+        let stars = order.stars(for: t)
+        if !fromShowcase && !ShopView.demoServe {
+            guard store.recordCounterSale(t, stars: stars) else { return }
+        }
+        inFlight = t
+        ready = nil
         fromShowcase = false
         phase = .eating
         Sound.shared.play(.whoosh, volume: 0.6)
@@ -427,7 +423,6 @@ struct ShopView: View {
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
-            let stars = order.stars(for: t)
             let matched = stars == 3
             withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
                 rated = (t, stars)
@@ -435,17 +430,7 @@ struct ShopView: View {
             }
             eyes = matched ? "star" : "happy"
             mouth = "open"
-            if !isShowcaseReplay {
-                store.serve(t, hearts: stars)
-                // the customer pays: coins hop out of their paws into the purse
-                Coins.shared.earn(Coins.reward(stars: stars), game: "bakery", from: CGPoint(x: 470, y: 360))
-                if !ShopView.demoServe {
-                    for find in BakeryFind.earned(for: t, stars: stars, totalServed: store.served.count) {
-                        StickerBook.shared.find(game: BakeryStore.game, id: find.rawValue)
-                    }
-                }
-            }
-            withAnimation(.easeOut(duration: 0.25)) { ready = nil }
+            withAnimation(.easeOut(duration: 0.25)) { inFlight = nil }
             BakerySound.shared.play(.yay)
             Sound.shared.play(matched ? .fanfare : .cheer, volume: 0.7)
             hearts = 2 + stars * 2

@@ -67,6 +67,19 @@ final class PourFlow {
     }
 }
 
+enum BakeLayout {
+    static func fillingCenter(_ index: Int) -> CGPoint {
+        CGPoint(x: 718 + CGFloat(index % 2) * 150, y: 242 + CGFloat(index / 2) * 144)
+    }
+
+    static let rimY: CGFloat = 110
+    static let lipDepth: CGFloat = 28
+    static let overlap: CGFloat = 6
+    static func batterCenter(_ spread: CGFloat) -> CGFloat {
+        rimY + (lipDepth + overlap - 26) * spread
+    }
+}
+
 struct BakeStepView: View {
     @Binding var treat: Treat
     @Binding var done: Bool
@@ -255,7 +268,7 @@ struct BakeStepView: View {
                     }
                     .padding(10)
                 }
-                .position(CGPoint(x: 724 + CGFloat(i % 2) * 144, y: 248 + CGFloat(i / 2) * 136))
+                .position(BakeLayout.fillingCenter(i))
             }
         } else {
             ForEach(0..<BakeryPalette.liners.count, id: \.self) { i in
@@ -596,8 +609,8 @@ struct BakeStepView: View {
                 .allowsHitTesting(false)
             SparkleBurst(count: 16, radius: 240).id(burst)
         }
-        .position(x: 790, y: 480)
-        .transition(.scale(scale: 0.2).combined(with: .opacity))
+        .position(x: 790, y: 480 - (treat.kind == .bungeoppang ? BungeoppangArt.plateOffset * 430 / Box.stage.height : 0))
+        .transition(.opacity)
     }
 
     /// Screenshot hooks (-bakeryDemo pourpan | bake).
@@ -633,7 +646,9 @@ struct PanView: View {
     var time: Double = 0
 
     /// The batter surface's y in the pan view (300 x 190) as it fills.
-    static func cakeSurfaceY(_ level: CGFloat) -> CGFloat { 113 - 6 * level }
+    static func cakeSurfaceY(_ level: CGFloat) -> CGFloat {
+        BakeLayout.batterCenter(min(1, max(0.12, level / 0.45)))
+    }
     static func linerSurfaceY(_ level: CGFloat) -> CGFloat { 80 - 4 * level }
     static func bungeoppangSurfaceY(_ level: CGFloat) -> CGFloat { 108 - 8 * level }
 
@@ -650,13 +665,16 @@ struct PanView: View {
         let flavor = TreatPainter.flavor(treat.flavor).color
         let raw = flavor.mix(RGB(1, 1, 1), 0.1)
         let spread = min(1, max(0.12, fill / 0.45))
+        let baseY: CGFloat = treat.kind == .cake ? 179 : (treat.kind == .bungeoppang ? 167 : 188)
+        TreatPainter.contact(g, center: CGPoint(x: 150, y: baseY), width: 230, height: 14)
         if treat.kind == .cake {
             var p = g
             p.translateBy(x: 0, y: 40)
             art.draw("pan", in: p)
-            let rim: CGFloat = 110
+            let rim = BakeLayout.rimY
             if fill > 0 {
                 let cy = cakeSurfaceY(fill)
+                TreatPainter.contact(g, center: CGPoint(x: 150, y: cy + 12), width: 256 * spread, height: 28 * spread)
                 let rx = 128 * spread, ry = 26 * spread
                 let H = ry + rise * 62
                 var shape = Path()
@@ -682,10 +700,20 @@ struct PanView: View {
                             time: time, color: top, in: g)
                 drawCracks(center: CGPoint(x: 150, y: cy - H * 0.82), w: rx, bake: bake, color: top, in: g)
             }
-            var arc = Path()
-            arc.addArc(center: .zero, radius: 1, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
-            g.stroke(arc.applying(CGAffineTransform(a: 140, b: 0, c: 0, d: 30, tx: 150, ty: rim)),
-                     with: .color(Shades.outline(RGB(hex: "#C9C6D9")).color), lineWidth: 6)
+                // The same foreground lip masks the food at every oven scale.
+                let lip = CGAffineTransform(a: 140, b: 0, c: 0, d: BakeLayout.lipDepth, tx: 150, ty: rim)
+                var arc = Path()
+                arc.addArc(center: .zero, radius: 1, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
+                let edgePath = arc.applying(lip)
+                var mask = edgePath
+                mask.addLine(to: CGPoint(x: 10, y: 190))
+                mask.addLine(to: CGPoint(x: 290, y: 190))
+                mask.closeSubpath()
+                var front = g
+                front.clip(to: mask)
+                front.translateBy(x: 0, y: 40)
+                art.draw("pan", in: front)
+                g.stroke(edgePath, with: .color(Shades.outline(RGB(hex: "#C9C6D9")).color), lineWidth: 6)
         } else if treat.kind == .bungeoppang {
             paintBungeoppangIron(treat, fill: fill, rise: rise, bake: bake, time: time, raw: raw, flavor: flavor, in: g)
         } else {
@@ -709,7 +737,7 @@ struct PanView: View {
                 d.scaleBy(x: 1, y: max(0.05, rise))
                 d.translateBy(x: 0, y: -top)
                 let col = raw.mix(TreatPainter.baked(flavor, 1), Double(bake))
-                art.draw("cupcake_top", col, in: d)
+                TreatPainter.cupcakeBread(col, in: d)
                 drawBubbles(center: CGPoint(x: 300, y: top - 50 * rise), rx: 70, ry: 18 * rise, rise: rise, bake: bake,
                             time: time, color: col, in: s)
                 drawCracks(center: CGPoint(x: 300, y: top - 82 * rise), w: 70, bake: bake, color: col, in: s)
