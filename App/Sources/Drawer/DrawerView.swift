@@ -36,31 +36,33 @@ struct DrawerView: View {
                 GeometryReader { geo in
                     let layout = DrawerLayout.best(count: GameRegistry.all.count, in: geo.size)
                     let gameRows = DrawerLayout.split(GameRegistry.all, columns: layout.columns)
-                    ScrollView(.vertical, showsIndicators: layout.tile * CGFloat(gameRows.count) + DrawerLayout.rowSpacing * CGFloat(max(0, gameRows.count - 1)) + 24 > geo.size.height) {
-                        VStack(spacing: DrawerLayout.rowSpacing) {
-                            ForEach(Array(gameRows.enumerated()), id: \.offset) { _, row in
-                                HStack(spacing: DrawerLayout.columnSpacing) {
-                                    ForEach(row) { game in
-                                        GameTile(
-                                            game: game,
-                                            size: layout.tile,
-                                            hasNewSticker: book.hasUnseen(game: game.id),
-                                            hasNewTreasure: coins.hasUnseenTreasure(game: game.id),
-                                            isStickerComplete: !game.stickers.isEmpty && book.isPageComplete(game: game.id, stickers: game.stickers)
-                                        ) {
-                                            Sound.shared.play(.pop)
-                                            Sound.shared.tap()
-                                            open(game.id)
-                                        }
+                    let grid = VStack(spacing: layout.rowGap) {
+                        ForEach(Array(gameRows.enumerated()), id: \.offset) { _, row in
+                            HStack(spacing: layout.columnGap) {
+                                ForEach(row) { game in
+                                    GameTile(
+                                        game: game,
+                                        size: layout.tile,
+                                        hasNewSticker: book.hasUnseen(game: game.id),
+                                        hasNewTreasure: coins.hasUnseenTreasure(game: game.id),
+                                        isStickerComplete: !game.stickers.isEmpty && book.isPageComplete(game: game.id, stickers: game.stickers)
+                                    ) {
+                                        Sound.shared.play(.pop)
+                                        Sound.shared.tap()
+                                        open(game.id)
                                     }
                                 }
                             }
                         }
-                        .padding(.vertical, DrawerLayout.verticalPadding)
-                        .frame(width: geo.size.width)
-                        .frame(minHeight: geo.size.height)
                     }
-                    .bounceOnlyWhenScrolling()
+                    .padding(.vertical, DrawerLayout.verticalPadding)
+                    .frame(width: geo.size.width)
+                    .frame(minHeight: geo.size.height)
+                    if layout.needsScroll {
+                        ScrollView(.vertical) { grid }
+                    } else {
+                        grid
+                    }
                 }
             }
             if bookOpen {
@@ -88,6 +90,12 @@ struct DrawerLayout: Equatable {
     let columns: Int
     let tile: CGFloat
 
+    var compact = false
+    var needsScroll = false
+    var columnGap: CGFloat { compact ? 10 : Self.columnSpacing }
+    var rowGap: CGFloat { compact ? 10 : Self.rowSpacing }
+    var gutter: CGFloat { compact ? 12 : Self.sidePadding }
+
     static let columnSpacing: CGFloat = 24
     static let rowSpacing: CGFloat = 16
     static let sidePadding: CGFloat = 32
@@ -106,21 +114,28 @@ struct DrawerLayout: Equatable {
 
     static func best(count: Int, in size: CGSize) -> DrawerLayout {
         let n = max(1, count)
-        var bestFit: DrawerLayout?
-        for cols in 1...n {
-            let rows = (n + cols - 1) / cols
-            let byHeight = (size.height - verticalPadding * 2 - rowSpacing * CGFloat(rows - 1)) / CGFloat(rows) - labelHeight
-            let tile = min(tileWidth(columns: cols, width: size.width), byHeight, maxTile)
-            if tile >= minFitTile, tile > (bestFit?.tile ?? 0) {
-                bestFit = DrawerLayout(columns: cols, tile: tile)
+        // Keep generous tablet spacing. For today's catalog, try a denser
+        // picture grid before considering overflow on a short phone.
+        for compact in [false, true] {
+            if compact && n > 13 { break }
+            let metrics = DrawerLayout(columns: 1, tile: 0, compact: compact)
+            var bestFit: DrawerLayout?
+            for cols in 1...n {
+                let rows = (n + cols - 1) / cols
+                let byHeight = (size.height - verticalPadding * 2 - metrics.rowGap * CGFloat(rows - 1)) / CGFloat(rows) - labelHeight
+                let byWidth = (size.width - metrics.gutter * 2 - metrics.columnGap * CGFloat(cols - 1)) / CGFloat(cols)
+                let tile = min(byWidth, byHeight, maxTile).rounded(.down)
+                if tile >= (compact ? 44 : minFitTile), tile > (bestFit?.tile ?? 0) {
+                    bestFit = DrawerLayout(columns: cols, tile: tile, compact: compact)
+                }
             }
+            if let bestFit { return bestFit }
         }
-        if let bestFit { return bestFit }
         // Too many to fit: the most columns that keep tiles at least `scrollTile` wide.
         var cols = 1
         while cols < n, tileWidth(columns: cols + 1, width: size.width) >= scrollTile { cols += 1 }
         let tile = max(44, min(tileWidth(columns: cols, width: size.width), maxTile))
-        return DrawerLayout(columns: cols, tile: tile)
+        return DrawerLayout(columns: cols, tile: tile, needsScroll: true)
     }
 
     /// Splits `count` tiles into balanced rows of at most `columns` tiles, keeping fuller rows on top.
@@ -143,16 +158,6 @@ struct DrawerLayout: Equatable {
             index += rowCount
         }
         return result
-    }
-}
-
-private extension View {
-    @ViewBuilder func bounceOnlyWhenScrolling() -> some View {
-        if #available(iOS 16.4, *) {
-            scrollBounceBehavior(.basedOnSize)
-        } else {
-            self
-        }
     }
 }
 
@@ -218,14 +223,18 @@ private struct TreasureShopButton: View {
 }
 
 private struct Title: View {
+    @Environment(\.verticalSizeClass) private var heightClass
+
     var body: some View {
         HStack(spacing: 14) {
-            TitleOrnament(flip: false)
+            if heightClass != .compact { TitleOrnament(flip: false) }
             Text("Glimmie")
                 .foregroundStyle(Theme.ink)
-            TitleOrnament(flip: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            if heightClass != .compact { TitleOrnament(flip: true) }
         }
-        .font(.storyDisplay(42))
+        .font(.storyDisplay(heightClass == .compact ? 32 : 42))
         .shadow(color: Theme.blush, radius: 0, x: 0, y: 3)
     }
 }
@@ -297,7 +306,8 @@ private struct GameTile: View {
                         .frame(width: 34, height: 34)
                         .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
                         .paperLedge(Theme.lilacShade, depth: 3)
-                        .offset(x: 6, y: -6)
+                        .scaleEffect(min(1, size / 125), anchor: .topTrailing)
+                        .offset(x: 4, y: -4)
                     } else if isStickerComplete {
                         ZStack {
                             Circle().fill(Theme.lemonWash)
@@ -307,7 +317,8 @@ private struct GameTile: View {
                         .frame(width: 32, height: 32)
                         .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
                         .paperLedge(depth: 3)
-                        .offset(x: 6, y: -6)
+                        .scaleEffect(min(1, size / 125), anchor: .topTrailing)
+                        .offset(x: 4, y: -4)
                     }
                 }
                 .overlay(alignment: .topLeading) {
@@ -320,7 +331,8 @@ private struct GameTile: View {
                         .frame(width: 34, height: 34)
                         .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
                         .paperLedge(Theme.pinkShade, depth: 3)
-                        .offset(x: -6, y: -6)
+                        .scaleEffect(min(1, size / 125), anchor: .topLeading)
+                        .offset(x: -4, y: -4)
                     }
                 }
 

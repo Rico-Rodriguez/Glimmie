@@ -125,6 +125,7 @@ final class PetVetTests: XCTestCase {
         let before = Coins.shared.balance
         let paid = clinic.completeVisit(for: "puppy", visit: v)
         XCTAssertEqual(paid, 5)
+        XCTAssertEqual(clinic.completeVisit(for: "puppy", visit: v), 0)
         XCTAssertEqual(Coins.shared.balance, before + 5)
         XCTAssertEqual(clinic.healedCount("puppy"), 1)
         XCTAssertTrue(StickerBook.shared.has(game: PetVetGame.id, id: PetVetFind.firstHeal.rawValue))
@@ -173,6 +174,49 @@ final class PetVetTests: XCTestCase {
         let fresh = clinic.startNewVisit(for: "fox")
         XCTAssertFalse(fresh.healed)
         XCTAssertEqual(clinic.stickers("fox").map(\.prop), ["bow1"])
+    }
+
+    func testQueueSurvivesRelaunchAndRefillsWithoutResettingOtherPatients() throws {
+        let animals = ["puppy", "kitty", "fox"]
+        var saved = VetClinicSave()
+        for animal in animals {
+            var visit = VetVisit(animal: animal, spots: [VetSpot(id: 0, ailment: .mud, anchor: "pawL")])
+            visit.spots[0].stage = animal == "fox" ? 1 : 2
+            saved.visits[animal] = visit
+        }
+        saved.lastPatient = "kitty"
+        let restored = try JSONDecoder().decode(VetClinicSave.self, from: JSONEncoder().encode(saved))
+        let clinic = VetClinic(save: restored, animals: animals)
+        clinic.prepareWaitingRoom()
+        XCTAssertEqual(clinic.waitingOrder(), ["fox", "puppy", "kitty"])
+        XCTAssertEqual(clinic.nextSickAnimal(after: "kitty"), "fox")
+        XCTAssertEqual(clinic.visit("fox").spots[0].stage, 1)
+
+        var current = "fox"
+        for expected in animals + animals {
+            var done = clinic.visit(current)
+            for i in done.spots.indices { done.spots[i].stage = done.spots[i].ailment.steps.count }
+            clinic.update(done)
+            clinic.recordHealed(current)
+            XCTAssertEqual(clinic.nextPatient(after: current), expected)
+            clinic.prepareWaitingRoom()
+            XCTAssertEqual(clinic.waitingOrder().first, expected)
+            XCTAssertEqual(clinic.nextSickAnimal(after: current), expected)
+            XCTAssertFalse(clinic.visit(expected).healed)
+            current = expected
+        }
+    }
+
+    func testWideExamCentersPatientAndPreservesTouchCoordinates() {
+        for size in [CGSize(width: 1024, height: 768), CGSize(width: 844, height: 390)] {
+            let width = VetLayout.stageWidth(for: size)
+            let layout = VetLayout(size: CGSize(width: width, height: 834))
+            let point = CGPoint(x: 300, y: 620)
+            let mapped = layout.toRoom(point)
+            XCTAssertEqual(mapped.x, width / 2, accuracy: 0.01)
+            XCTAssertEqual(width * size.height / 834, size.width, accuracy: 0.01)
+            XCTAssertEqual(layout.toPatient(mapped).y, point.y, accuracy: 0.01)
+        }
     }
 
     func testAllTwentyToolsAreGroupedWithoutDuplicates() {

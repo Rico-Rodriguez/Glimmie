@@ -29,6 +29,23 @@ final class DrawerLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(height, ipad11.height)
     }
 
+    func testShortLandscapeWindowsKeepTheWholeCatalogInReach() {
+        for size in [CGSize(width: 568, height: 230), CGSize(width: 667, height: 285),
+                     CGSize(width: 724, height: 272), CGSize(width: 746, height: 287),
+                     CGSize(width: 960, height: 625)] {
+            for count in [4, 9, 12, 13] {
+                let grid = DrawerLayout.best(count: count, in: size)
+                let rows = DrawerLayout.rows(count: count, columns: grid.columns)
+                XCTAssertFalse(grid.needsScroll)
+                XCTAssertGreaterThanOrEqual(grid.tile, 64)
+                let width = CGFloat(grid.columns) * (grid.tile + grid.columnGap) - grid.columnGap
+                let height = CGFloat(rows.count) * (grid.tile + grid.rowGap + DrawerLayout.labelHeight) - grid.rowGap
+                XCTAssertLessThanOrEqual(width + 2 * grid.gutter, size.width)
+                XCTAssertLessThanOrEqual(height + 2 * DrawerLayout.verticalPadding, size.height)
+            }
+        }
+    }
+
     func testManyGamesKeepBigTilesAndScroll() {
         let layout = DrawerLayout.best(count: 24, in: ipad11)
         XCTAssertGreaterThanOrEqual(layout.tile, DrawerLayout.scrollTile)
@@ -39,7 +56,7 @@ final class DrawerLayoutTests: XCTestCase {
         for size in [ipad11, CGSize(width: 834, height: 1050), CGSize(width: 1366, height: 880), CGSize(width: 700, height: 600)] {
             for count in [1, 4, 9, 12, 20] {
                 let l = DrawerLayout.best(count: count, in: size)
-                let width = CGFloat(l.columns) * l.tile + CGFloat(l.columns - 1) * DrawerLayout.columnSpacing
+                let width = CGFloat(l.columns) * l.tile + CGFloat(l.columns - 1) * l.columnGap
                 XCTAssertLessThanOrEqual(width, size.width, "\(count) games in \(size)")
                 XCTAssertLessThanOrEqual(l.tile, DrawerLayout.maxTile)
             }

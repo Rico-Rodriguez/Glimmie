@@ -1,8 +1,22 @@
+import CoreGraphics
 import XCTest
 @testable import Glimmie
 
 final class BakeryTests: XCTestCase {
     let art = BakeryArt.shared
+
+    func testBowlOpeningClearsTheLiquidAndTheFishRestsOnItsDish() {
+        let opening = BowlGeo.opening.insetBy(dx: 3, dy: 3)
+        for i in 0..<32 {
+            let angle = CGFloat(i) * .pi / 16
+            let point = BowlGeo.art(CGPoint(x: cos(angle), y: sin(angle)))
+            XCTAssertTrue(CGPath(ellipseIn: opening, transform: nil).contains(point))
+        }
+        let belly = BungeoppangArt.bodyPath().boundingRect.maxY
+        XCTAssertTrue((BungeoppangArt.contact.minY...BungeoppangArt.contact.maxY).contains(belly))
+        XCTAssertLessThan(492 + BungeoppangArt.plateOffset, belly)
+        XCTAssertGreaterThan(586 + BungeoppangArt.plateOffset, belly)
+    }
 
     func testCounterDraftKeepsTheCustomOrderAndFrosting() throws {
         var order = BakeryOrder.random(customer: 1, seed: 6)

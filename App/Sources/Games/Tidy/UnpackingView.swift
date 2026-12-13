@@ -38,10 +38,10 @@ struct UnpackingModeIcon: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            ChromeIcon(name: "shippingbox.fill", size: 22)
+            ChromeIcon(name: "shippingbox.fill", size: 56)
                 .accessibilityLabel("Unpacking")
                 .foregroundStyle(selected ? .white : Theme.ink.opacity(0.68))
-            ChromeIcon(name: "sparkle", size: 11)
+            ChromeIcon(name: "sparkle", size: 24)
                 .foregroundStyle(selected ? Theme.lemon : Theme.pink)
                 .offset(x: 6, y: -5)
         }
@@ -189,8 +189,8 @@ struct UnpackingPlayView: View {
 
                     if let box = world.boxes.first(where: { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }), !showDone {
                         RoomPictureShelf(label: box.isOpened ? "Take the next item from the box" : "Open the first box",
-                                         width: 88, height: 76, action: { _ = world.tapBox(box.id) }) {
-                            ChromeIcon(name: box.isOpened ? "shippingbox.and.arrow.backward.fill" : "shippingbox.fill", size: 32)
+                                         width: 106, height: 92, action: { _ = world.tapBox(box.id) }) {
+                            ChromeIcon(name: box.isOpened ? "shippingbox.and.arrow.backward.fill" : "shippingbox.fill", size: 48)
                                 .foregroundStyle(Theme.timberShade)
                         }
                         .position(x: 94, y: 152)

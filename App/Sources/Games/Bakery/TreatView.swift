@@ -56,7 +56,14 @@ enum TreatPainter {
                 art.draw("frost_\(t.frostStyle)\(next)", frosting(fr), in: g)
             }
         case .bungeoppang:
-            if plate { art.draw("plate", in: ctx) }
+            if plate {
+                // Move only the dish. Glaze, bite masks and topping hit tests
+                // continue to share the original fish coordinates.
+                var dish = ctx
+                dish.translateBy(x: 0, y: BungeoppangArt.plateOffset)
+                art.draw("plate", in: dish)
+                ctx.fill(Path(ellipseIn: BungeoppangArt.contact), with: .color(Theme.ink.opacity(0.16)))
+            }
             BungeoppangArt.draw(t, frostMask: frostMask, maskFade: maskFade, in: ctx)
         case .iceCream:
             var shadow = ctx
@@ -383,6 +390,10 @@ enum TreatPainter {
 // MARK: - Bungeoppang (Korean Fish-Shaped Waffle Pastry) Art
 
 enum BungeoppangArt {
+    // The dish spans y=492...586. Center its well under the lower crust.
+    static let contact = CGRect(x: 167, y: 483, width: 248, height: 28)
+    static let plateOffset: CGFloat = contact.midY - 539
+
     static let goldenTreasureID = "bakery/goldenBungeo"
     static var hasGoldenMold: Bool { Coins.shared.owns(goldenTreasureID) }
 
@@ -433,9 +444,6 @@ enum BungeoppangArt {
         let outline = Shades.outline(deepGold).color
 
         let body = bodyPath()
-
-        // Soft drop shadow on the plate
-        ctx.fill(Path(ellipseIn: CGRect(x: 142, y: 484, width: 320, height: 34)), with: .color(Theme.ink.opacity(0.14)))
 
         // Dorsal scalloped crest fin behind back
         var dorsal = Path()

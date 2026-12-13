@@ -316,7 +316,7 @@ struct GardenView: View {
 
                 if let order = ui.activeOrder {
                     orderPreviewPill(order)
-                        .position(x: 512, y: 148)
+                        .position(x: 512, y: 166)
                 }
 
                 if ui.station == .bed {
@@ -449,7 +449,7 @@ struct GardenView: View {
     }
 
     private var stationTogglePill: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 12) {
             stationTabButton(.bed)
             stationTabButton(.farmstand)
         }
@@ -472,20 +472,21 @@ struct GardenView: View {
         } label: {
             ZStack {
                 Circle()
-                    .fill(active ? (target == .bed ? Color(hex: GardenFlat.isAvailable ? 0x8CB88E : 0x7ED87E) : (GardenFlat.isAvailable ? Color(hex: 0xE2857E) : Theme.pink)) : .white)
+                    .fill(active ? Theme.skyWash : Theme.cream)
                 StationIconView(station: target, active: active)
-                    .frame(width: 28, height: 28)
+                    .frame(width: 66, height: 66)
             }
-            .frame(width: 44, height: 44)
-            .overlay(Circle().stroke(active ? .white : Theme.blush, lineWidth: active ? 2.5 : 1.5))
+            .frame(width: 88, height: 88)
+            .overlay(Circle().strokeBorder(active ? Theme.skyShade : Theme.blush, lineWidth: active ? 5 : 2))
+            .contentShape(Rectangle())
             .overlay(alignment: .topTrailing) {
                 if readyBadge {
                     ZStack {
                         Circle().fill(Theme.lemon)
-                        ChromeIcon(name: "sparkle", size: 10)
+                        ChromeIcon(name: "sparkle", size: 20)
                             .foregroundStyle(.white)
                     }
-                    .frame(width: 18, height: 18)
+                    .frame(width: 30, height: 30)
                     .overlay(Circle().stroke(.white, lineWidth: 2))
                     .offset(x: 4, y: -4)
                 }
@@ -493,6 +494,7 @@ struct GardenView: View {
         }
         .buttonStyle(Squish())
         .accessibilityLabel(target == .bed ? "Garden Bed" : "Farmstand")
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     private func orderPreviewPill(_ order: FarmstandOrder) -> some View {
@@ -530,7 +532,7 @@ struct GardenView: View {
                     }
                     .allowsHitTesting(false)
                 }
-                .frame(width: 34, height: 34)
+                .frame(width: 54, height: 54)
                 .overlay(Circle().stroke(Theme.blush, lineWidth: 2))
 
                 ForEach(Array(order.requirements.enumerated()), id: \.offset) { idx, req in
@@ -543,13 +545,13 @@ struct GardenView: View {
                                 ctx,
                                 requirement: req,
                                 at: CGPoint(x: size.width / 2, y: size.height / 2),
-                                size: 0.56,
+                                size: 0.76,
                                 time: 0
                             )
                         }
                         .allowsHitTesting(false)
                     }
-                    .frame(width: 46, height: 46)
+                    .frame(width: 62, height: 62)
                     .overlay(Circle().stroke(done ? Color(hex: GardenFlat.isAvailable ? 0x67946A : 0x3CC48A) : Theme.blush, lineWidth: done ? 2.5 : 1.5))
                     .overlay(alignment: .bottomTrailing) {
                         if done {
@@ -589,14 +591,14 @@ struct GardenView: View {
                 Circle().fill(Theme.cream)
                 Canvas { ctx, size in
                     let c = CGPoint(x: size.width / 2, y: size.height / 2)
-                    let ringR: CGFloat = 15
+                    let ringR: CGFloat = 23
                     for (idx, h) in HybridKind.allCases.enumerated() {
                         let a = CGFloat(idx) / 6 * 2 * .pi - .pi / 2
                         let pt = CGPoint(x: c.x + cos(a) * ringR, y: c.y + sin(a) * ringR)
                         let found = discovered.contains(h)
                         let dot = Path(ellipseIn: CGRect(x: pt.x - 5.2, y: pt.y - 5.2, width: 10.4, height: 10.4))
                         if found && GardenFlat.isAvailable {
-                            GardenPlants.drawHybridIcon(ctx, hybrid: h, at: pt, size: 0.17, rot: 0, time: 0)
+                            GardenPlants.drawHybridIcon(ctx, hybrid: h, at: pt, size: 0.26, rot: 0, time: 0)
                             continue
                         }
                         ctx.fill(dot, with: .color(found ? h.primaryColor.color : Theme.blush.opacity(0.65)))
@@ -606,7 +608,7 @@ struct GardenView: View {
                 }
                 .allowsHitTesting(false)
             }
-            .frame(width: 52, height: 52)
+            .frame(width: 76, height: 76)
             .overlay(
                 Circle()
                     .stroke(recent ? Theme.lemon : Theme.blush, lineWidth: recent ? 4 : 3)
@@ -629,7 +631,7 @@ struct GardenView: View {
     }
 
     private var weatherBar: some View {
-        let btnSize: CGFloat = 50
+        let btnSize: CGFloat = 66
         return HStack(spacing: 6) {
             Button {
                 Sound.shared.tap()
@@ -661,7 +663,7 @@ struct GardenView: View {
     // MARK: Bed Bottom Dock
 
     private func gardenTaskShelf(_ slot: DockSlot) -> some View {
-        RoomPictureShelf(label: "Try the " + slot.rawValue, width: 92, height: 78, action: {
+        RoomPictureShelf(label: "Try the " + slot.rawValue, width: 110, height: 96, action: {
             Sound.shared.tap()
             switch slot {
             case .shovel, .can:
@@ -674,7 +676,7 @@ struct GardenView: View {
                 }
             }
         }) {
-            GardenDockIcon(slot: slot, hidden: false).frame(width: 65, height: 65)
+            GardenDockIcon(slot: slot, hidden: false).frame(width: 80, height: 80)
         }
         .accessibilityIdentifier("garden.nextAction")
     }
@@ -1139,6 +1141,8 @@ private struct StationIconView: View {
         Canvas { ctx, size in
             var g = ctx
             g.translateBy(x: size.width / 2, y: size.height / 2)
+            let scale = min(size.width, size.height) / 28
+            g.scaleBy(x: scale, y: scale)
             switch station {
             case .bed:
                 GardenPlants.drawCrop(g, kind: .tulip, variant: 0, at: CGPoint(x: 0, y: 1), size: 0.48, rot: 0)
