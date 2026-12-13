@@ -170,7 +170,11 @@ final class DressUpTests: XCTestCase {
         h.mixed = ["hair": "#3366CC", "eye": "#22AA55"]
         let hs = h.sanitized()
         XCTAssertEqual(hs.mixed.count, 2)
-        let hair = try XCTUnwrap(art.items.values.first { $0.colorSource == .hair })
+        // Deterministic pick: dictionary order varies, and hair-colored face items
+        // (e.g. brows) blend the mixed color into face ink instead of using it raw.
+        let hair = try XCTUnwrap(art.items.values
+            .filter { $0.colorSource == .hair && ($0.category == "hairBack" || $0.category == "hairFront") }
+            .sorted { $0.id < $1.id }.first)
         XCTAssertEqual(hs.paints(for: hair).main, RGB(hex: "#3366CC"))
         var p = PetLook(kind: "kitty")
         p.dye = 99; p.nails = -1; p.cheek = "moon"; p.glitter = true
