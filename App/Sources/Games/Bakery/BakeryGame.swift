@@ -62,6 +62,7 @@ struct BakeryGameView: View {
             }
             .opacity(making == nil || parked ? 1 : 0)
             .allowsHitTesting(making == nil || parked)
+            .accessibilityHidden(making != nil && !parked)
 
             if let t = making {
                 KitchenView(treat: Binding(get: { making ?? t }, set: { making = $0 }), order: order, step: $startStep,
@@ -234,41 +235,26 @@ struct ShopView: View {
 
     private var customerLayer: some View {
         ZStack {
-            // the wish bubble: the exact treat they want, and under it the four parts of the order
+            // The pinned picture is the wish, not a second bell or resume button.
             if phase == .waiting || phase == .happy {
-                RoomPictureShelf(label: phase == .happy ? "Next bakery customer" :
-                    (ready != nil ? "Serve the finished treat" : parkedTreat == nil ? "Make the pictured order" : "Continue baking"),
-                    width: 198, height: 156, isNext: phase == .happy, action: {
-                        if phase == .happy { if !ShopView.demoServe { leave() } }
-                        else if ready != nil { serve() }
-                        else if parkedTreat != nil { resume() }
-                        else { make(wish) }
-                    }) {
-                        if phase == .happy, let r = rated {
-                            VStack(spacing: 3) {
-                                StarRating(filled: r.stars, size: 40)
-                                ChromeIcon(name: "arrow.right", size: 31)
-                                    .foregroundStyle(Theme.eucalyptusShade)
-                            }
-                        } else {
-                            TreatView(treat: order.picture, plate: false)
-                                .frame(width: 144, height: 144)
+                Group {
+                    if phase == .happy, let result = rated {
+                        RoomPictureShelf(label: "Next bakery customer", width: 144, height: 104,
+                                         isNext: true, action: { if !ShopView.demoServe { leave() } }) {
+                            StarRating(filled: result.stars, size: 31)
                         }
+                    } else {
+                        TreatView(treat: order.picture, plate: false)
+                            .frame(width: 104, height: 104)
+                            .background(Theme.cream, in: RoundedRectangle(cornerRadius: 20))
+                            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.ink, lineWidth: 3))
+                            .paperLedge(Theme.ledge, depth: 4)
+                            .accessibilityLabel("Customer's treat wish")
+                            .allowsHitTesting(false)
                     }
-                    .position(x: 773, y: 252)
-                    .accessibilityIdentifier("bakery.orderShelf")
-                    .transition(.opacity)
-                OrderParts(order: order, treat: phase == .happy ? rated?.treat : ready, item: 60,
-                           choose: phase == .waiting && ready == nil && parkedTreat == nil ? { part in
-                               order.cycle(part)
-                               Sound.shared.tap()
-                           } : nil)
-                    .padding(10)
-                    .background(Capsule().fill(Theme.cream))
-                    .overlay(Capsule().stroke(Theme.blush, lineWidth: 3))
-                    .paperLedge(Theme.ledge, depth: 4)
-                    .position(x: 790, y: 404)
-                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+                }
+                .position(x: 765, y: 252)
+                .accessibilityIdentifier("bakery.orderShelf")
             }
             BakeryCustomerSprite(name: BakeryPalette.customers[customer], eyes: eyes, mouth: mouth)
             .frame(width: 360, height: 396)
@@ -315,13 +301,19 @@ struct ShopView: View {
                 }
                 .scaleEffect(treatLift ? 0.86 : 1)
                 .position(x: 470, y: treatLift ? 414 : restY - dishLift)
-                .onTapGesture { serve() }
+                .allowsHitTesting(false)
                 .transition(.scale(scale: 0.4).combined(with: .opacity))
-                Sprite("bell", box: Box.thing)
-                    .frame(width: 152, height: 152)
-                    .scaleEffect(bob && phase == .waiting ? 1.08 : 1, anchor: .bottom)
+                if phase == .waiting {
+                    Button(action: serve) {
+                        Sprite("bell", box: Box.thing)
+                            .frame(width: 152, height: 152)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(Squish())
+                    .accessibilityLabel("Ring the bell to serve")
+                    .accessibilityIdentifier("bakery.counterBell")
                     .position(x: 750, y: BakeryFlat.isAvailable ? 541 : 600)
-                    .onTapGesture { serve() }
+                }
             } else if let parkedTreat, phase == .waiting {
                 HStack(spacing: 20) {
                     Button(action: resume) {
@@ -501,6 +493,7 @@ private struct MakeButton: View {
     let kind: TreatKind
     let wished: Bool
     let tap: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var wiggle = false
 
     var body: some View {
@@ -512,11 +505,21 @@ private struct MakeButton: View {
                 .background(Circle().fill(.white))
                 .overlay(Circle().stroke(wished ? Theme.pink : Theme.blush, lineWidth: wished ? 9 : 6))
                 .paperLedge(Theme.ledge, depth: 5)
-                .rotationEffect(.degrees(wished && wiggle ? 5 : wished ? -5 : 0))
+                .rotationEffect(.degrees(reduceMotion || !wished ? 0 : wiggle ? 5 : -5))
+                .overlay(alignment: .topTrailing) {
+                    if wished {
+                        ChromeIcon(name: "heart.fill", size: 26)
+                            .foregroundStyle(Theme.ink)
+                            .frame(width: 49, height: 49)
+                            .background(Theme.cream, in: Circle())
+                            .overlay(Circle().strokeBorder(Theme.ink, lineWidth: 3))
+                    }
+                }
         }
         .buttonStyle(Squish())
         .onAppear {
-            withAnimation(.easeInOut(duration: 0.45).repeatForever(autoreverses: true)) { wiggle = true }
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { wiggle = true }
         }
     }
 }

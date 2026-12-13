@@ -21,6 +21,15 @@ enum KStage {
 enum BakeStep {
     case mix, bake, frost, decorate
 
+    var wishPart: BakeryOrder.Part {
+        switch self {
+        case .mix: return .flavor
+        case .bake: return .kind
+        case .frost: return .color
+        case .decorate: return .topping
+        }
+    }
+
     var title: String {
         switch self {
         case .mix: return "Mix"
@@ -63,15 +72,12 @@ struct KitchenView: View {
                         .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                                 removal: .move(edge: .leading).combined(with: .opacity)))
                     topBar
-                    OrderCard(order: order, treat: treat, known: known)
-                        .position(x: 232, y: 178)
+                    OrderCard(order: order, treat: treat, known: known, part: steps[step].wishPart)
+                        .position(x: 180, y: 168)
                 }
                 .frame(width: 1024, height: 834)
                 .environment(\.bakeryOrder, order)
             }
-        }
-        .onChange(of: canNext) { ready in
-            if ready && steps[step] == .bake { next() }
         }
     }
 
@@ -92,7 +98,8 @@ struct KitchenView: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 0) {
+        let currentStep = step
+        return HStack(spacing: 0) {
             RoundButton(symbol: "chevron.backward", tint: Theme.lilac, size: 94) {
                 Sound.shared.play(.whoosh, volume: 0.6)
                 Sound.shared.tap()
@@ -108,8 +115,8 @@ struct KitchenView: View {
                 }
             }
             Spacer()
-            Button(action: next) {
-                ChromeIcon(name: step == steps.count - 1 ? "bell.fill" : "arrow.right", size: 40)
+            Button { next(from: currentStep) } label: {
+                ChromeIcon(name: step == steps.count - 1 ? "arrow.uturn.backward" : "arrow.right", size: 40)
                     .foregroundStyle(.white)
                     .frame(width: 100, height: 100)
                     .background(Circle().fill(Theme.eucalyptus))
@@ -117,7 +124,9 @@ struct KitchenView: View {
                     .paperLedge(Theme.eucalyptusShade)
             }
             .buttonStyle(Squish())
-            .accessibilityLabel(step == steps.count - 1 ? "Serve" : "Next station")
+            .accessibilityLabel(step == steps.count - 1 ? "Take treat to counter" : "Next station")
+            .accessibilityIdentifier("bakery.kitchenNext")
+            .accessibilityHidden(!canNext)
             .opacity(canNext ? 1 : 0)
             .scaleEffect(canNext ? 1 : 0.3)
             .animation(.spring(response: 0.4, dampingFraction: 0.55), value: canNext)
@@ -130,17 +139,16 @@ struct KitchenView: View {
 
     private func stationButton(_ station: BakeStep, index: Int) -> some View {
         let current = index == step
-        let reachable = index == step + 1 && canNext
         return Button {
-            if reachable { next() } else { stepBack(to: index) }
+            stepBack(to: index)
         } label: {
-            GameDockTile(size: 98, selected: current, pulsing: reachable, cornerRadius: 22) {
+            GameDockTile(size: 80, selected: current, cornerRadius: 22) {
                 Sprite(station.icon.0, box: station.icon.1)
                     .padding(8)
             }
             .overlay(alignment: .bottomTrailing) {
-                if index < step || reachable {
-                    ChromeIcon(name: reachable ? "arrow.right" : "checkmark", size: 21)
+                if index < step {
+                    ChromeIcon(name: "checkmark", size: 21)
                         .foregroundStyle(Theme.cream)
                         .frame(width: 34, height: 34)
                         .background(Circle().fill(Theme.eucalyptusShade))
@@ -150,7 +158,7 @@ struct KitchenView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(Squish())
-        .disabled(index > step && !reachable)
+        .disabled(index >= step)
         .accessibilityLabel(station.title)
         .accessibilityAddTraits(current ? .isSelected : [])
     }
@@ -163,8 +171,8 @@ struct KitchenView: View {
         withAnimation(.easeInOut(duration: 0.35)) { step = index }
     }
 
-    private func next() {
-        guard canNext else { return }
+    private func next(from expected: Int) {
+        guard canNext, step == expected else { return }
         Sound.shared.tap()
         if step == steps.count - 1 {
             Sound.shared.play(.fanfare, volume: 0.6)
@@ -446,13 +454,16 @@ struct MixStepView: View {
     // MARK: Ingredient plates (the recipe: each one gets a tick when it's in)
 
     private var ingredientPlates: some View {
-        ZStack {
+        let suggested = holding == nil ? Self.ingredients.first { !added.contains($0) } : nil
+        return ZStack {
             ForEach(Array(MixStepView.ingredients.enumerated()), id: \.offset) { i, name in
                 let isIn = added.contains(name)
                 let p = progress[name] ?? 0
                 ZStack {
                     Circle().fill(Theme.cream)
-                    Circle().stroke(Theme.blush, lineWidth: 3)
+                    Circle().stroke(name == suggested ? Theme.eucalyptusShade : Theme.blush,
+                                    style: StrokeStyle(lineWidth: name == suggested ? 6 : 3,
+                                                       dash: name == suggested ? [9, 5] : []))
                     Circle().trim(from: 0, to: CGFloat(p))
                         .stroke(Color(hex: 0x6CCB8B), style: StrokeStyle(lineWidth: 9, lineCap: .round))
                         .rotationEffect(.degrees(-90))
@@ -1579,7 +1590,10 @@ struct DecorateStepView: View {
                         .overlay(Circle().stroke(tray == i ? Theme.pink : .clear, lineWidth: 4))
                     }
                     .buttonStyle(Squish())
-                    .wanted(order.map { o in t.items.contains { "top_" + $0 == o.topping } } ?? false, size: 24, out: 4)
+                    .wanted(order.map { o in
+                        i != tray && !treat.toppings.contains { $0.sprite == o.topping }
+                            && t.items.contains { "top_" + $0 == o.topping }
+                    } ?? false, size: 24, out: 4)
                 }
             }
             ScrollView(.vertical, showsIndicators: false) {
@@ -1598,7 +1612,7 @@ struct DecorateStepView: View {
                                 .stroke(selected == sprite ? Theme.pink : Theme.blush, lineWidth: selected == sprite ? 5 : 3))
                         }
                         .buttonStyle(Squish())
-                        .wanted(order?.topping == sprite, size: 30, out: 0)
+                        .wanted(order?.topping == sprite && !treat.toppings.contains { $0.sprite == sprite }, size: 30, out: 0)
                         .simultaneousGesture(
                             DragGesture(minimumDistance: 12, coordinateSpace: .named("decorateRoot"))
                                 .onChanged { v in

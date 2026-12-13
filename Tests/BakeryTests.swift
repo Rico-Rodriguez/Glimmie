@@ -3,6 +3,10 @@ import XCTest
 @testable import Glimmie
 
 final class BakeryTests: XCTestCase {
+    func testKitchenPinsOnlyTheCurrentStationWish() {
+        XCTAssertEqual([BakeStep.mix, .bake, .frost, .decorate].map(\.wishPart),
+                       [.flavor, .kind, .color, .topping])
+    }
     func testKitchenCheckpointRoundTripAndLegacyDraft() throws {
         let order = BakeryOrder.random(customer: 0, seed: 20)
         let treat = Treat.sample(.cake, seed: 8)
