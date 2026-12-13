@@ -1,8 +1,8 @@
 import type {Award} from './api';
 
-export type Room='pet-vet'|'bakery';
-type Book={v:1;rev:number;coins:number;hash:string;receipts:Record<string,number>;games:Partial<Record<Room,any>>};
-type Commit={room:Room;data:any;award?:Award;rev:number}|{recover:true}|{restore:Book};
+export type Room=string;
+type Book={v:1;rev:number;coins:number;hash:string;receipts:Record<string,number>;purchases?:Record<string,number>;games:Partial<Record<Room,any>>};
+type Commit={room:Room;data:any;award?:Award;purchase?:{id:string;cost:number};rev:number}|{recover:true}|{restore:Book};
 type Checks=Record<Room,(x:any)=>boolean>;
 const natural=(n:number)=>Number.isSafeInteger(n)&&n>=0;
 function seal(book:Book){
@@ -20,10 +20,18 @@ function sane(book:Book,checks:Checks){
        !book.games||Array.isArray(book.games)||typeof book.games!=='object')return false;
     let sum=0;
     for(const [id,n] of Object.entries(book.receipts)){
-      if(!/^(bakery|pet-vet):[A-Za-z0-9:_-]{1,160}$/.test(id)||!natural(n)||n<1||n>5)return false;
+      const room=id.split(':',1)[0];
+      if(!Object.hasOwn(checks,room)||!/^[-a-z]+:[A-Za-z0-9:_-]{1,160}$/.test(id)||!natural(n)||n<1||n>(room==='fairies'?7:5))return false;
       sum+=n;
     }
     for(const [id,state] of Object.entries(book.games))if(!Object.hasOwn(checks,id)||!checks[id as Room](state))return false;
+    if(book.purchases!==undefined){
+      if(!book.purchases||typeof book.purchases!=='object'||Array.isArray(book.purchases))return false;
+      for(const [id,cost] of Object.entries(book.purchases)){
+        if(!/^[A-Za-z0-9_-]+\/[A-Za-z0-9_-]{1,100}$/.test(id)||!natural(cost)||cost<1||cost>10000)return false;
+        sum-=cost;
+      }
+    }
     return sum===book.coins;
   }catch{return false;}
 }
@@ -66,6 +74,12 @@ export function transact(db:IDBDatabase,checks:Checks,command?:Commit){
           if(command){
             if(command.rev!==next.rev)throw Error('This book changed in another tab. Reopen to see the latest visit.');
             if(!checks[command.room](command.data))throw Error('This checkpoint is not safe to store. Your earlier visit is intact.');
+            if(command.purchase){
+              const {id,cost}=command.purchase;
+              if(command.room!=='treasure-shop'||command.award||cost>next.coins||Object.hasOwn(next.purchases??{},id))
+                throw Error('Purchase not applied. Reopen to check the balance.');
+              next.purchases??={};next.purchases[id]=cost;next.coins-=cost;
+            }
             next.games[command.room]=command.data;
             if(command.award){
               const token=command.room+':'+command.award.id;

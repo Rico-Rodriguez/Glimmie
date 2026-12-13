@@ -18,6 +18,11 @@ if(existsSync('art-tools/bakery-real.js')) {
   const file=new URL('./art-tools/bakery-real.js',import.meta.url);
   await (await import(file.href)).default();
 }
+for(const e of await readdir('src/real',{withFileTypes:true})){
+  if(!e.isDirectory()||!existsSync('src/real/'+e.name+'/index.ts'))continue;
+  const file='./art-tools/'+e.name+'.js';
+  if(existsSync(file))await (await import(new URL(file,import.meta.url).href)).default();
+}
 export default defineConfig({
   build:{target:'es2022',copyPublicDir:false},
   plugins:[{

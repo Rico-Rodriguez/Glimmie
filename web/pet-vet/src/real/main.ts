@@ -7,7 +7,22 @@ import {mountBakery,validBakery} from './bakery';
 const get=<T extends HTMLElement=HTMLElement>(selector:string)=>document.querySelector<T>(selector)!;
 const root=get('#root');
 const recover=get<HTMLDialogElement>('#protection'),family=get<HTMLDialogElement>('#family'),adult=get<HTMLDialogElement>('#adult');
-const checks={'pet-vet':validVet,bakery:validBakery};
+type RoomModule={mount:(root:HTMLElement,api:RealApi)=>Promise<()=>void>|(()=>void);valid:(x:unknown)=>boolean};
+const rooms:Record<string,RoomModule>={
+  'pet-vet':{mount:mountVet,valid:validVet},bakery:{mount:mountBakery,valid:validBakery}
+};
+const titles:Record<string,string>={'pet-vet':'Pet Vet',bakery:'Bakery','dress-up':'Dress Up',fairies:'Fairies',
+  salon:'Salon',spa:'Spa',tidy:'Tidy',garden:'Garden',aquarium:'Aquarium','ice-cream':'Ice Cream',
+  pizza:'Pizza','potion-lab':'Potion Lab','sticker-book':'Sticker Book','treasure-shop':'Treasure Shop'};
+const modules=import.meta.glob<RoomModule>('./*/index.ts',{eager:true});
+for(const [path,mod] of Object.entries(modules)){
+  const room=path.split('/')[1];
+  if(!Object.hasOwn(titles,room)||typeof mod.mount!=='function'||typeof mod.valid!=='function')
+    throw Error('Unregistered room: '+room);
+  rooms[room]=mod;
+}
+const checks=Object.fromEntries(Object.entries(rooms).map(([key,mod])=>[key,mod.valid]));
+let page=0;
 let book:Awaited<ReturnType<typeof transact>>,db:IDBDatabase;
 let dispose:(()=>void)|void;
 let muted=false,blocked=false;
@@ -25,6 +40,23 @@ function protect(e:unknown){
 }
 
 function makeApi(room:Room,token:number):RealApi{
+  async function commit(value:any,award?:import('./api').Award,purchase?:{id:string;cost:number}){
+      const data=structuredClone(value);
+      if(blocked||token!==mount)return false;
+      // Queue the snapshot itself, not mutable live game objects. A failed write freezes
+      // later changes, and an unseen cross-tab revision is never replaced.
+      const result=pending.then(async()=>{
+        if(blocked)return false;
+        if(purchase&&(room!=='treasure-shop'||purchase.cost>book.coins||Object.hasOwn(book.purchases??{},purchase.id)))return false;
+        try{
+          book=await transact(db,checks,{room,data,award,purchase,rev:book.rev});
+          channel?.postMessage(book.rev);
+          return true;
+        }catch(e){protect(e);return false;}
+      });
+      pending=result.then(()=>{});
+      return result;
+    }
   return {
     coins:()=>book.coins,
     read:()=>structuredClone(book.games[room]??null),
@@ -38,22 +70,10 @@ function makeApi(room:Room,token:number):RealApi{
     muted:()=>muted,
     toggleMute(){muted=!muted;if(muted)stop();return muted;},
     onChange(fn){listeners.add(fn);return ()=>listeners.delete(fn);},
-    async save(value,award){
-      const data=structuredClone(value);
-      if(blocked||token!==mount)return false;
-      // Queue the snapshot itself, not mutable live game objects. A failed write freezes
-      // later changes, and an unseen cross-tab revision is never replaced.
-      const result=pending.then(async()=>{
-        if(blocked)return false;
-        try{
-          book=await transact(db,checks,{room,data,award,rev:book.rev});
-          channel?.postMessage(book.rev);
-          return true;
-        }catch(e){protect(e);return false;}
-      });
-      pending=result.then(()=>{});
-      return result;
-    }
+    readRoom:id=>Object.hasOwn(book.games,id)?structuredClone(book.games[id]):null,
+    owns:id=>Object.hasOwn(book.purchases??{},id),
+    save:(data,award)=>commit(data,award),
+    purchase:(data,id,cost)=>commit(data,undefined,{id,cost})
   };
 }
 
@@ -64,21 +84,36 @@ async function route(){
   await pending;
   if(blocked||token!==mount)return;
   const path=location.hash.slice(2).split('/')[0];
-  if(path==='pet-vet'||path==='bakery'){
+  if(Object.hasOwn(rooms,path)){
     current=path;
     const api=makeApi(path,token);
-    const stopRoom=await (path==='pet-vet'?mountVet(root,api):mountBakery(root,api));
+    const stopRoom=await rooms[path].mount(root,api);
     if(token===mount)dispose=stopRoom;
     else stopRoom?.();
     return;
   }
   current=undefined;
-  root.innerHTML='<section class="real-shelf"><h1>Glimmie</h1><div class="real-pair">'+
-    '<button data-testid="game-pet-vet" aria-label="Pet Vet"><img src="/room/pet-vet/patient-puppy-happy.webp" alt="">Pet Vet</button>'+
-    '<button data-testid="game-bakery" aria-label="Bakery"><img src="/room/bakery-real/cust_bear-base.webp" alt="">Bakery</button>'+
-    '</div><button id="grown" aria-label="Grown-ups">Grown-ups</button></section>';
-  get('[data-testid=game-pet-vet]').onclick=()=>location.hash='/pet-vet';
-  get('[data-testid=game-bakery]').onclick=()=>location.hash='/bakery';
+  const keys=Object.keys(titles).filter(k=>Object.hasOwn(rooms,k));
+  const pages=Math.ceil(keys.length/4);
+  const icons:Record<string,string>={'pet-vet':'pet-vet/patient-puppy-happy.webp',bakery:'bakery-real/cust_bear-base.webp'};
+  root.innerHTML='<section class="real-shelf"><h1>Glimmie</h1><div class="real-pair"></div>'+
+    '<nav><button id="earlier" aria-label="Previous rooms">‹</button><button id="grown" aria-label="Grown-ups">Grown-ups</button>'+
+    '<button id="later" data-testid="next-page" aria-label="Next rooms">›</button></nav></section>';
+  const panel=get('.real-pair');
+  const show=()=>{
+    panel.replaceChildren();
+    for(const id of keys.slice(page*4,page*4+4)){
+      const btn=document.createElement('button'),pic=new Image();
+      pic.alt='';pic.src='/room/'+(icons[id]??id+'/icon.webp');
+      btn.dataset.testid='game-'+id;btn.setAttribute('aria-label',titles[id]);btn.append(pic,titles[id]);
+      btn.onclick=()=>location.hash='/'+id;
+      panel.append(btn);
+    }
+  };
+  for(const [id,step] of [['earlier',-1],['later',1]] as const){
+    const b=get('#'+id);b.hidden=pages===1;b.onclick=()=>{page=(page+step+pages)%pages;show();};
+  }
+  show();
   get('#grown').onclick=()=>family.showModal();
 }
 if(channel)channel.onmessage=async event=>{
@@ -91,7 +126,11 @@ if(channel)channel.onmessage=async event=>{
     }
     // Never rebase a captured gesture onto a newer snapshot behind its back.
     // Other-room changes can update the purse only when no local mutation is queued.
-    if(other.rev>book.rev)book=other;
+    if(other.rev>book.rev){
+      book=other;
+      if(current&&current!=='pet-vet'&&current!=='bakery')
+        for(const fn of listeners)fn(structuredClone(book.games[current]??null));
+    }
   }catch(e){protect(e);}
 };
 function gate(reason:string,action:()=>void|Promise<void>){

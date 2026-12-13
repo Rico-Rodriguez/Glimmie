@@ -18,3 +18,14 @@ button:disabled{cursor:default}
 .real-dialog button,#grown,.real-dialog input{display:block;padding:9px 18px;margin:14px auto;min-height:48px;font-size:18px}
 .real-dialog input{max-width:95%;border:3px solid teal;border-radius:14px}
 #grown{margin:0}
+
+.real-shelf nav{display:flex;align-items:center;justify-content:center;gap:18px}
+.real-shelf nav button:not(#grown){width:56px;height:56px;border:3px solid white;border-radius:50%;font-size:38px;background:#eafff4;box-shadow:0 4px #bd9573}
+.real-pair{gap:min(3vmin,26px)}
+.real-pair button{width:min(21vw,36dvh);font-size:clamp(16px,3vmin,32px);gap:1vmin}
+.real-pair img{height:min(16vw,26dvh)}
+@media(max-aspect-ratio:1/1){
+  .real-pair{display:grid;grid-template-columns:repeat(2,1fr)}
+  .real-pair button{width:40vw}
+  .real-pair img{height:min(18dvh,29vw)}
+}
