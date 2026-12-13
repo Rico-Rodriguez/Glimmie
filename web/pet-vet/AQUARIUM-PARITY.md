@@ -1,0 +1,6 @@
+# Aquarium | native reference 4945a700
+
+* AquariumModel/Sim: initial eight fish, nine props, mystery egg and ten moss values. Native console, day/night reef, 69 manifest symbols including rare faces, effects, tools and visitors; separate eye positioning, pump bubbles and swaying animation. Discrete swimming bounds, not flocking, water surface physics or native approach and retreat trajectories.
+* Eight stock species plus three nursery species. Three taps hatch, three bites per growth stage, documented sizes, 24 resident and three egg cap, 20% rare chance. Flake/pearl selection and direct feeding; no native pellet settling or food collision, continuous appetite or gift simulation.
+* Wipe, hoop, chest pearl, hidden spots, alternating visitors and 17 discovery IDs; exact native timing, quest and coin cooldowns are not replicated. Growth pays two per transition, a cleared dirty glass three. Awards saved with state. Net requires explicit return confirmation. Movable and flippable decor with shop hooks. Unimplemented native photo/share surface; no export.
+* tests/aquarium-path.js covers partial egg remount, hatch, partial bites, growth, night, wiping and remount. Isolated Chromium tested; actual IndexedDB receipt checks in real-aquarium.spec.js. Current-device visual comparison and switch access unverified.
