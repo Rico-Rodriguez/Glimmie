@@ -413,6 +413,7 @@ struct GardenView: View {
             ui = next
         }
         applyLaunchArguments()
+        sim.reconcileFarmstandPayouts()
         ui = sim.currentUIState()
     }
 

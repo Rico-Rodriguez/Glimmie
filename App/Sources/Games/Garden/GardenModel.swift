@@ -688,6 +688,7 @@ struct GardenSave: Codable, Equatable {
     var farmstandServedCount: Int? = nil
     var savedDraft: FarmstandDraft? = nil
     var savedStation: GardenStation? = nil
+    var pendingFarmstandAwards: [UUID: Int]? = nil
     var crownColors: [GRGB]? = nil
     var sharedProduce: Set<UUID>? = nil
     var activeOrder: FarmstandOrder? = nil

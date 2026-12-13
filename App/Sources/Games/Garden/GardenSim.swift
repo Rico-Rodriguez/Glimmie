@@ -602,6 +602,7 @@ final class GardenSim {
         discoveredHybrids = s.discoveredHybrids ?? []
         picnicFeedCount = max(0, s.picnicFeedCount ?? 0)
         farmstandServedCount = max(0, s.farmstandServedCount ?? 0)
+        pendingFarmstandAwards = s.pendingFarmstandAwards ?? [:]
         let computedStage = (farmstandServedCount + picnicFeedCount) / 2
         treehouseStage = max(0, min(GardenSim.maxTreehouseStage, max(s.treehouseStage ?? 0, computedStage)))
         season = s.season ?? .spring
@@ -655,6 +656,7 @@ final class GardenSim {
             activeOrder: activeOrder
         )
         snapshot.savedDraft = activeDraft
+        snapshot.pendingFarmstandAwards = pendingFarmstandAwards.isEmpty ? nil : pendingFarmstandAwards
         if station == .farmstand, activeDraft?.items.isEmpty == false {
             snapshot.savedStation = .farmstand
         }
@@ -666,7 +668,7 @@ final class GardenSim {
     func save() {
         guard !demo else { return }
         GameStorage.flushAsyncSaves()
-        GardenStorage.save(makeSave())
+        _ = GardenStorage.save(makeSave())
     }
 
     func saveAsync() {
@@ -1177,8 +1179,22 @@ final class GardenSim {
         return serveFarmstandOrder()
     }
 
+    private var pendingFarmstandAwards: [UUID: Int] = [:]
+
+    func reconcileFarmstandPayouts(commit: (GardenSave) -> Bool = GardenStorage.save) {
+        guard !demo, !pendingFarmstandAwards.isEmpty else { return }
+        let origin = CGPoint(x: GGeo.Farmstand.customerSeat.x, y: GGeo.Farmstand.customerSeat.y - 68)
+        let paid = pendingFarmstandAwards.compactMap { id, amount in
+            Coins.shared.earnOnce(amount, receipt: id, game: GardenSim.gameID, from: origin) ? id : nil
+        }
+        guard !paid.isEmpty else { return }
+        for id in paid { pendingFarmstandAwards.removeValue(forKey: id) }
+        // If clearing the journal is interrupted, the purse already remembers the receipts.
+        _ = commit(makeSave())
+    }
+
     @discardableResult
-    func serveFarmstandOrder() -> Int? {
+    func serveFarmstandOrder(commit: (GardenSave) -> Bool = GardenStorage.save) -> Int? {
         guard case .crafting(let order, let draft) = farmstandPhase, !draft.items.isEmpty else {
             farmstandBellBounceV += 6
             Sound.shared.play(.boing, volume: 0.3)
@@ -1186,14 +1202,12 @@ final class GardenSim {
         }
         let stars = FarmstandScoring.evaluate(order: order, draft: draft)
         let coins = Coins.reward(stars: stars)
-
+        let oldCount = farmstandServedCount
+        let oldStage = treehouseStage
+        let receipt = UUID()
         farmstandServedCount += 1
         let targetStage = min(GardenSim.maxTreehouseStage, (farmstandServedCount + picnicFeedCount) / 2)
-        if targetStage > treehouseStage {
-            treehouseStage = targetStage
-            treehouseUpgradeAt = time
-            treehouseBounceV += 14
-        }
+        treehouseStage = max(oldStage, targetStage)
 
         let celebration = FarmstandCelebration(
             customer: order.customer,
@@ -1207,6 +1221,22 @@ final class GardenSim {
             startedAt: time
         )
         farmstandPhase = .celebrating(celebration)
+        if !demo {
+            pendingFarmstandAwards[receipt] = coins
+            GameStorage.flushAsyncSaves()
+            guard commit(makeSave()) else {
+                pendingFarmstandAwards.removeValue(forKey: receipt)
+                farmstandPhase = .crafting(order: order, draft: draft)
+                farmstandServedCount = oldCount
+                treehouseStage = oldStage
+                return nil
+            }
+            reconcileFarmstandPayouts(commit: commit)
+        }
+        if treehouseStage > oldStage {
+            treehouseUpgradeAt = time
+            treehouseBounceV += 14
+        }
         lastJamPressMilestone = 0
         farmstandBellBounceV += 14
         farmstandCraftBounceV += 12
@@ -1220,7 +1250,7 @@ final class GardenSim {
         Sound.shared.play(.fanfare, volume: 0.55)
         enqueueEffect(.haptic)
 
-        earnCoins(coins, from: customerOrigin)
+        if demo { earnCoins(coins, from: customerOrigin) }
         if let sticker = GardenFind(rawValue: order.customer.rawValue) {
             discover(sticker, at: customerOrigin)
         }
@@ -4126,6 +4156,6 @@ final class GardenSim {
 
 enum GardenStorage {
     static func load() -> GardenSave? { GameStorage.load(GardenSave.self, game: GardenSim.gameID, file: "garden.json") }
-    static func save(_ s: GardenSave) { GameStorage.save(s, game: GardenSim.gameID, file: "garden.json") }
+    static func save(_ s: GardenSave) -> Bool { GameStorage.save(s, game: GardenSim.gameID, file: "garden.json") }
     static func saveAsync(_ s: GardenSave) { GameStorage.saveAsync(s, game: GardenSim.gameID, file: "garden.json") }
 }

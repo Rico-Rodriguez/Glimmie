@@ -718,6 +718,37 @@ final class GardenTests: XCTestCase {
         XCTAssertEqual(restored.activeOrder?.id, sim.activeOrder?.id)
     }
 
+    func testFarmstandJournalsConsumedStockBeforePayingAndResumesReceiptOnce() throws {
+        let sim = GardenSim(save: nil)
+        defer { sim.demo = true }
+        let flower = HarvestItem(source: .plant(kind: .tulip, variant: 0, isGiant: false))
+        let order = FarmstandOrder(customer: .bunny, kind: .bouquet, requirements: [.species(.tulip)])
+        sim.farmstandPhase = .crafting(order: order, draft: FarmstandDraft(items: [flower]))
+        let before = Coins.shared.balance
+
+        XCTAssertNil(sim.serveFarmstandOrder(commit: { _ in false }))
+        XCTAssertEqual(sim.activeDraft?.items.map(\.id), [flower.id])
+        XCTAssertEqual(sim.farmstandServedCount, 0)
+        XCTAssertEqual(Coins.shared.balance, before)
+
+        var firstWrite: GardenSave?
+        let stars = try XCTUnwrap(sim.serveFarmstandOrder { draft in
+            if firstWrite == nil { firstWrite = draft }
+            return true
+        })
+        let journal = try XCTUnwrap(firstWrite)
+        XCTAssertEqual(journal.pendingFarmstandAwards?.count, 1)
+        XCTAssertNil(journal.savedDraft)
+        XCTAssertFalse(journal.resolvedInventory(maxCount: GardenSim.maxInventory).contains { $0.id == flower.id })
+        let data = try JSONEncoder().encode(journal)
+        for _ in 0..<2 {
+            let resumed = GardenSim(save: try JSONDecoder().decode(GardenSave.self, from: data))
+            resumed.reconcileFarmstandPayouts { _ in true }
+            XCTAssertEqual(resumed.farmstandServedCount, 1)
+        }
+        XCTAssertEqual(Coins.shared.balance, before + Coins.reward(stars: stars))
+    }
+
     // MARK: Backyard Visitors, Picnic & Crowns Consume Real Inventory
 
     func testVisitorWishConsumesRealInventoryItemNoInfiniteCarrotExploit() {
