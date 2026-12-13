@@ -108,7 +108,7 @@ struct DressUpActivityHub: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 32, style: .continuous)
                     .fill(style.bottom)
-                cardIllustration(activity)
+                DressUpActivityPicture(activity: activity, look: look, latestPhoto: latestPhoto)
                     .padding(10)
             }
             .frame(width: 242, height: 204)
@@ -158,8 +158,15 @@ struct DressUpActivityHub: View {
         }
     }
 
-    @ViewBuilder
-    private func cardIllustration(_ activity: DressUpActivity) -> some View {
+}
+
+/// Shared between the big chooser and the always-visible dressing room shelves.
+struct DressUpActivityPicture: View {
+    let activity: DressUpActivity
+    let look: Look
+    let latestPhoto: Look?
+
+    @ViewBuilder var body: some View {
         switch activity {
         case .makeup:
             MakeupStudioCardArt()

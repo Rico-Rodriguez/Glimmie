@@ -337,6 +337,39 @@ enum SpaDockItem: Identifiable, Equatable {
     }
 }
 
+extension SpaWish {
+    /// Highlight one example even when many colors would satisfy the wish.
+    var suggestedItem: SpaDockItem {
+        switch self {
+        case .bathBomb: return .bomb(.rainbow)
+        case .foamHair: return .sponge(.cloud)
+        case .faceMask: return .mask(.strawberry)
+        case .cucumbers: return .cucumbers
+        case .cozyTowel: return .towel
+        case .whaleToy: return .toy(.whale)
+        }
+    }
+}
+
+struct SpaLayout {
+    let width: CGFloat
+    let tile: CGFloat
+    let headerScale: CGFloat
+
+    init(viewport: CGSize) {
+        let scale = GameStageMap(size: viewport).scale
+        width = max(GameChromeLayout.width, viewport.width / scale)
+        let target = ceil(48 / scale)
+        tile = max(target, min(100, floor(width / 12)))
+        headerScale = max(1, target / 64)
+    }
+
+    var margin: CGFloat { (width - 1024) / 2 }
+    var railX: CGFloat { 22 + tile / 2 - margin }
+    var railY: CGFloat { max(386, 88 * headerScale + railHeight / 2) }
+    var railHeight: CGFloat { 4 * tile + 50 }
+}
+
 private final class SpaHandState {
     var lastAt = Date()
     var startAt = Date()
@@ -350,7 +383,6 @@ struct SpaView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var sim = SpaSim()
-    @State private var dockPage = 0
     @State private var category: SpaCategory = .fizz
     @State private var carryingID: String?
     @State private var hand = SpaHandState()
@@ -359,57 +391,8 @@ struct SpaView: View {
 
     var body: some View {
         ZStack {
-            GameStage(background: { SpaBackdropView() }) {
-                ZStack {
-                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
-                        Canvas { ctx, _ in
-                            sim.step(tl.date)
-                            SpaPainter.draw(ctx, sim: sim)
-                        }
-                    }
-                    .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
-                    .contentShape(Rectangle())
-                    .gesture(sceneGesture)
-
-                    wishShelfOverlay
-
-                    bottomDock
-                        .position(x: GameChromeLayout.width / 2, y: GameChromeLayout.dockY)
-
-                    GameTopBar(
-                        gameID: SpaSim.gameID,
-                        showStickerBook: true,
-                        showCoins: true,
-                        onExit: {
-                            sim.save()
-                            SpaSound.shared.stopLoops()
-                            exit()
-                        },
-                        onStickerBook: {
-                            SpaSound.shared.stopLoops()
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                                showBook = true
-                            }
-                        },
-                        trailing: {
-                            ProtectedResetButton(
-                                symbol: "arrow.counterclockwise",
-                                tint: Theme.sky,
-                                size: GameChromeLayout.buttonSize,
-                                requiresConfirm: true,
-                                accessibilityLabel: "Fresh Bath"
-                            ) {
-                                Sound.shared.play(.whoosh, volume: 0.6)
-                                sim.resetBath()
-                            }
-                        }
-                    )
-
-                    StickerToast(game: SpaSim.gameID, target: GameChromeLayout.stickerTarget)
-                }
-                .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
-                .coordinateSpace(name: "spa")
-                .coinPurse(game: SpaSim.gameID)
+            GeometryReader { viewport in
+                bath(SpaLayout(viewport: viewport.size))
             }
 
             if showBook {
@@ -422,7 +405,7 @@ struct SpaView: View {
                 .zIndex(5)
             }
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(.container, edges: .vertical)
         .onAppear(perform: start)
         .onChange(of: scenePhase) { phase in
             if phase != .active {
@@ -433,6 +416,79 @@ struct SpaView: View {
         .onDisappear {
             sim.save()
             SpaSound.shared.stopLoops()
+        }
+    }
+
+    private func bath(_ layout: SpaLayout) -> some View {
+        GameStage(background: { SpaBackdropView() }) {
+            ZStack {
+                TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
+                    Canvas { ctx, _ in
+                        sim.step(tl.date)
+                        ctx.translateBy(x: layout.margin, y: 0)
+                        SpaPainter.draw(ctx, sim: sim)
+                    }
+                }
+                .frame(width: layout.width, height: GameChromeLayout.height)
+                .contentShape(Rectangle())
+                .gesture(sceneGesture)
+
+                TimelineView(.periodic(from: .now, by: 0.22)) { _ in
+                    let filling = !sim.awaitingNextWish && sim.needsWaterForWish
+                    let hint = sim.awaitingNextWish || filling ? nil : sim.activeWish
+                    ZStack {
+                        stationRail(size: layout.tile, hint: hint)
+                            .position(x: layout.railX, y: layout.railY)
+                        bottomDock(size: layout.tile, hint: hint)
+                            .position(x: GameChromeLayout.width / 2, y: GameChromeLayout.dockY)
+                        if filling {
+                            Circle().strokeBorder(Theme.lemonShade, lineWidth: 6)
+                                .frame(width: 104, height: 104)
+                                .position(SGeo.handle)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                }
+
+                GameTopBar(
+                    gameID: SpaSim.gameID,
+                    showStickerBook: true,
+                    showCoins: true,
+                    onExit: {
+                        sim.save()
+                        SpaSound.shared.stopLoops()
+                        exit()
+                    },
+                    onStickerBook: {
+                        SpaSound.shared.stopLoops()
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                            showBook = true
+                        }
+                    },
+                    center: { wishShelfOverlay },
+                    trailing: {
+                        ProtectedResetButton(
+                            symbol: "arrow.counterclockwise",
+                            tint: Theme.sky,
+                            size: GameChromeLayout.buttonSize,
+                            requiresConfirm: true,
+                            accessibilityLabel: "Fresh Bath"
+                        ) {
+                            Sound.shared.play(.whoosh, volume: 0.6)
+                            sim.resetBath()
+                        }
+                    }
+                )
+                .frame(width: layout.width / layout.headerScale)
+                .scaleEffect(layout.headerScale, anchor: .top)
+
+                StickerToast(game: SpaSim.gameID, target: CGPoint(
+                    x: GameChromeLayout.stickerTarget.x * layout.headerScale - layout.margin,
+                    y: GameChromeLayout.stickerTarget.y * layout.headerScale))
+            }
+            .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
+            .coordinateSpace(name: "spa")
+            .coinPurse(game: SpaSim.gameID)
         }
     }
 
@@ -460,38 +516,25 @@ struct SpaView: View {
             Button {
                 Sound.shared.play(.pop, volume: 0.55)
                 Sound.shared.tap()
-                if celebrating { sim.continueWishRoutine() }
+                sim.openWish()
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) {
-                    let items = SpaDockItem.items(for: wish.category)
-                    let index = items.firstIndex { item in
-                        switch (wish, item) {
-                        case (.bathBomb, .bomb), (.foamHair, .sponge), (.faceMask, .mask),
-                             (.cucumbers, .cucumbers), (.whaleToy, .toy(.whale)), (.cozyTowel, .towel): return true
-                        default: return false
-                        }
-                    } ?? 0
-                    dockPage = items.count > 6 ? index / 5 : 0
-                    category = wish.category
-                    sim.selectedCategory = wish.category
+                    category = sim.selectedCategory
                 }
             } label: {
-                Canvas { ctx, size in
-                    var g = ctx
-                    g.translateBy(x: size.width / 2, y: size.height / 2)
+                HStack(spacing: 2) {
                     if celebrating {
-                        var arrow = Path()
-                        arrow.move(to: CGPoint(x: -24, y: 0))
-                        arrow.addLine(to: CGPoint(x: 24, y: 0))
-                        arrow.move(to: CGPoint(x: 6, y: -15))
-                        arrow.addLine(to: CGPoint(x: 24, y: 0))
-                        arrow.addLine(to: CGPoint(x: 6, y: 15))
-                        g.stroke(arrow, with: .color(Theme.eucalyptusShade),
-                                 style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
-                    } else {
+                        ChromeIcon(name: wish.routineStep == 0 ? "arrow.counterclockwise" : "arrow.right", size: 34)
+                            .foregroundStyle(Theme.eucalyptusShade)
+                    }
+                    Canvas { ctx, size in
+                        var g = ctx
+                        g.translateBy(x: size.width / 2, y: size.height / 2)
                         SpaIconPainter.drawWish(wish, in: g)
                     }
+                    .frame(width: 76, height: 76)
                 }
-                .frame(width: 97, height: 85)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 7)
                 .background(RoundedRectangle(cornerRadius: 18).fill(Theme.cream))
                 .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.timber, lineWidth: 3))
                 .background(alignment: .bottom) {
@@ -501,100 +544,80 @@ struct SpaView: View {
             }
             .buttonStyle(Squish())
             .accessibilityIdentifier("spa.wishShelf")
-            .accessibilityLabel(celebrating ? "Next bath wish" : "Open tools for the bath wish")
+            .accessibilityLabel(celebrating ? (wish.routineStep == 0 ? "Play another bath routine" : "Next bath wish")
+                                : "Open tools for the bath wish")
             .overlay(alignment: .bottom) {
                 HStack(spacing: 4) {
-                    ForEach(0..<(celebrating ? 0 : 3)) { step in
-                        Circle().fill(step <= wish.routineStep ? Theme.pink : .white)
+                    ForEach(0..<3, id: \.self) { step in
+                        Circle().fill(celebrating && (wish.routineStep == 0 || step < wish.routineStep)
+                                          ? Theme.eucalyptusShade : (step == wish.routineStep ? Theme.pink : .white))
                             .frame(width: 10, height: 10)
                             .overlay(Circle().stroke(Theme.ink.opacity(0.4), lineWidth: 1))
                     }
                 }
                 .allowsHitTesting(false)
             }
-            .position(x: 132, y: 181)
         }
     }
 
-    // MARK: - Unified Bottom Dock (4 Category Tabs + Active Items)
+    // MARK: - Four always-visible stations and one row of tools
 
-    private var bottomDock: some View {
-        let items = SpaDockItem.items(for: category)
-        let paged = items.count > 6
-        let pageCount = (items.count + 4) / 5
-        let page = min(dockPage, max(0, pageCount - 1))
-        let visible = paged ? Array(items.dropFirst(page * 5).prefix(5)) : items
-
-        return GameTrayCard(cornerRadius: 34, paddingH: 14, paddingV: 10) {
-            HStack(spacing: 12) {
-                HStack(spacing: 8) {
-                    ForEach(SpaCategory.allCases) { tab in
-                        let isSelected = category == tab
-                        Button {
-                            guard category != tab else { return }
-                            Sound.shared.play(.pop, volume: 0.55)
-                            Sound.shared.tap()
-                            withAnimation(.spring(response: 0.28, dampingFraction: 0.72)) {
-                                dockPage = 0
-                                category = tab
-                                sim.selectedCategory = tab
-                            }
-                        } label: {
-                            GameDockTile(
-                                size: 62,
-                                selected: isSelected,
-                                tint: isSelected ? Theme.blush.opacity(0.65) : .white,
-                                cornerRadius: 20
-                            ) {
-                                Canvas { ctx, size in
-                                    var g = ctx
-                                    g.translateBy(x: size.width / 2, y: size.height / 2)
-                                    SpaIconPainter.drawCategory(tab, in: g)
-                                }
-                                .allowsHitTesting(false)
-                            }
+    private func stationRail(size: CGFloat, hint: SpaWish?) -> some View {
+        GameTrayCard(cornerRadius: 30, paddingH: 10, paddingV: 10) {
+            VStack(spacing: 10) {
+                ForEach(SpaCategory.allCases) { tab in
+                    let selected = category == tab
+                    let suggested = hint?.category == tab
+                    Button {
+                        Sound.shared.play(.pop, volume: 0.55)
+                        Sound.shared.tap()
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.72)) {
+                            category = tab
+                            sim.selectedCategory = tab
                         }
-                        .buttonStyle(Squish())
-                    }
-                }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
-                .background(
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(Theme.blush.opacity(0.32))
-                )
-
-                RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(Theme.blush)
-                    .frame(width: 3, height: 54)
-
-                HStack(spacing: 12) {
-                    ForEach(visible) { item in dockTile(item, size: 76) }
-                    if paged {
-                        RoundButton(symbol: page == 0 ? "chevron.right" : "chevron.left",
-                                    tint: Theme.lilac, size: 54) {
-                            dockPage = (page + 1) % pageCount
-                            Sound.shared.tap()
+                    } label: {
+                        GameDockTile(size: size, selected: selected, pulsing: suggested && !selected,
+                                     tint: suggested ? Theme.lemonWash : Theme.cream, cornerRadius: 22) {
+                            Canvas { ctx, sz in
+                                var g = ctx
+                                g.translateBy(x: sz.width / 2, y: sz.height / 2)
+                                g.scaleBy(x: size / 66, y: size / 66)
+                                SpaIconPainter.drawCategory(tab, in: g)
+                            }
+                            .allowsHitTesting(false)
                         }
-                        .accessibilityLabel("More spa tools")
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(Squish())
+                    .accessibilityIdentifier("spa.station." + tab.rawValue)
+                    .accessibilityLabel(tab.rawValue)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
-                .frame(width: 558, height: 78)
-                .id(category)
-                .transition(.opacity)
             }
         }
     }
 
-    private func dockTile(_ item: SpaDockItem, size: CGFloat) -> some View {
+    private func bottomDock(size: CGFloat, hint: SpaWish?) -> some View {
+        GameTrayCard(cornerRadius: 32, paddingH: 14, paddingV: 10) {
+            HStack(spacing: 10) {
+                ForEach(SpaDockItem.items(for: category)) { item in
+                    dockTile(item, size: size, suggested: item == hint?.suggestedItem)
+                }
+            }
+        }
+    }
+
+    private func dockTile(_ item: SpaDockItem, size: CGFloat, suggested: Bool) -> some View {
         let isHidden = carryingID == item.id
         let paper = SpaFlat.isAvailable ? Theme.cream : Color.white
         let treasure = SpaFlat.isAvailable ? Theme.lemonWash : Color(hex: 0xFFF7DC)
-        return GameDockTile(size: size, selected: false, tint: item.isTreasure ? treasure : paper, cornerRadius: 22) {
+        return GameDockTile(size: size, selected: false, pulsing: suggested,
+                            tint: suggested ? Theme.lemonWash : (item.isTreasure ? treasure : paper), cornerRadius: 22) {
             if !isHidden {
                 Canvas { ctx, sz in
                     var g = ctx
                     g.translateBy(x: sz.width / 2, y: sz.height / 2)
+                    g.scaleBy(x: size / 78, y: size / 78)
                     item.drawIcon(in: g)
                 }
                 .allowsHitTesting(false)
@@ -603,6 +626,11 @@ struct SpaView: View {
         .opacity(isHidden ? 0.35 : 1)
         .contentShape(Rectangle())
         .gesture(dockItemGesture(item))
+        .accessibilityElement()
+        .accessibilityLabel(item.id.replacingOccurrences(of: "_", with: " "))
+        .accessibilityIdentifier("spa.tool." + item.id)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { performOneTap(item) }
     }
 
     // MARK: - Gestures (Both Drag AND 1-Tap on Every Item!)
@@ -659,7 +687,8 @@ struct SpaView: View {
         case .mask(let kind):
             sim.applyFullMask(kind)
         case .cucumbers:
-            sim.toggleCucumbers()
+            if sim.activeWish == .cucumbers && !sim.awaitingNextWish { sim.putCucumbersOn() }
+            else { sim.toggleCucumbers() }
         case .towel:
             sim.applyCozyTowel()
         case .sheepTowel:

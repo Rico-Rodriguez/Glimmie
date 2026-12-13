@@ -84,6 +84,7 @@ struct FairyVisitorGoal: Equatable {
     let guest: FairyKind
     let wish: FairyWish
     var complete = false
+    var destination: FairyStation { wish.matchingStation ?? .stage }
 }
 
 struct FairiesUIState: Equatable {
@@ -2063,23 +2064,28 @@ final class FairiesSim {
     func guideVisitorGoal() {
         guard let goal = visitorGoal else { prepareVisitorGoal(); return }
         if goal.complete {
+            pendingPlacementFairy = nil
             visitorIndex += 1
             wishIndex += 1
             selectStation(.stage)
             prepareVisitorGoal(force: true)
             return
         }
-        if let station = goal.wish.matchingStation {
-            // Switching guests goes through the native wing/tea route, preserving their designs.
-            if self.station != station {
-                selectedFairy = goal.guest
-                selectStation(station)
-            } else {
-                selectFairy(goal.guest)
-            }
-        } else {
+        if goal.destination == .stage {
             selectStation(.stage)
             selectFairy(goal.guest, readyToPlace: true)
+            return
+        }
+
+        // Repeating a hint must leave a half-poured cup intact.
+        if station != goal.destination {
+            selectedFairy = goal.guest
+            selectStation(goal.destination)
+        } else if selectedFairy != goal.guest {
+            selectFairy(goal.guest)
+        }
+        if station == .salon, salonTool == .wandBuilder || salonTool == .wipe {
+            selectSalonTool(.brush(.rosePearl))
         }
     }
 
@@ -2209,7 +2215,9 @@ final class FairiesSim {
         hapticTap()
 
         if station == .teaTable {
-            startNextTeaOrder(for: fairy, silent: true)
+            if teaSession.fairy != fairy {
+                startNextTeaOrder(for: fairy, silent: true)
+            }
             emitBurst(.star, at: FGeo.teaFairyCenter, count: 8, colorHex: fairy.palette.emblem)
             finishDirectInteraction()
             return

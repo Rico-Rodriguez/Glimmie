@@ -218,6 +218,70 @@ final class SpaTests: XCTestCase {
         XCTAssertLessThan(sim.fog.min() ?? 1, 0.1)
     }
 
+    func testSpaStationsAndAllToolsFitWithoutPaging() {
+        for viewport in [CGSize(width: 568, height: 320), CGSize(width: 667, height: 375),
+                         CGSize(width: 844, height: 390), CGSize(width: 1024, height: 768),
+                         CGSize(width: 1194, height: 834)] {
+            let layout = SpaLayout(viewport: viewport)
+            let scale = min(viewport.width / 1024, viewport.height / 834)
+            XCTAssertGreaterThanOrEqual(layout.tile * scale, 48)
+            XCTAssertGreaterThanOrEqual(layout.headerScale * 64 * scale, 48)
+            XCTAssertLessThan(layout.railY + layout.railHeight / 2, 834)
+            XCTAssertLessThan(layout.railX + layout.tile / 2, 122)
+            // The largest row has eight choices, including unlocked treasures.
+            XCTAssertLessThanOrEqual(8 * layout.tile + 7 * 10 + 28, layout.width)
+            XCTAssertLessThan(740 + layout.tile / 2 + 10, 834)
+        }
+    }
+
+    func testEverySpaHintIsAvailableWithoutTreasures() {
+        for wish in SpaWish.allCases {
+            let tools = SpaDockItem.items(for: wish.category)
+            XCTAssertTrue(tools.contains(wish.suggestedItem))
+            XCTAssertFalse(wish.suggestedItem.isTreasure)
+            XCTAssertLessThanOrEqual(tools.count, 8)
+        }
+    }
+
+    func testSpaRoundsRotateBothOpenersAndAllPamperSteps() {
+        var wish = SpaWish.bathBomb
+        for (offset, expected) in [SpaWish.foamHair, .cozyTowel, .whaleToy,
+                                   .cucumbers, .cozyTowel, .bathBomb,
+                                   .faceMask, .cozyTowel, .whaleToy].enumerated() {
+            wish = wish.next(after: offset + 1)
+            XCTAssertEqual(wish, expected)
+        }
+    }
+
+    func testGuidedSpaRefillsDryBathAndWaitsForNextWithoutDoubleReward() {
+        let sim = fresh()
+        sim.guidedWishes = true
+        sim.togglePlug()
+        sim.openWish()
+        sim.openWish()
+        XCTAssertTrue(sim.tapOn)
+        XCTAssertFalse(sim.plugOut)
+        run(sim, seconds: 5)
+        XCTAssertFalse(sim.needsWaterForWish)
+        sim.dropIn(.bomb(.rainbow))
+        XCTAssertTrue(sim.awaitingNextWish)
+        sim.applyNextFoamStyle(tint: .cloud)
+        XCTAssertEqual(sim.wishCompletedCount, 1)
+        sim.openWish()
+        XCTAssertEqual(sim.selectedCategory, .wash)
+        sim.applyNextFoamStyle(tint: .cloud)
+        sim.openWish()
+        XCTAssertEqual(sim.selectedCategory, .pamper)
+        let before = Coins.shared.balance
+        sim.applyCozyTowel()
+        sim.applyCozyTowel()
+        XCTAssertEqual(Coins.shared.balance, before + 5)
+        XCTAssertTrue(sim.awaitingNextWish)
+        sim.openWish()
+        XCTAssertEqual(sim.activeWish, .whaleToy)
+        XCTAssertEqual(sim.selectedCategory, .toys)
+    }
+
     func testSpaRoutineRewardsOnlyTheCompletedWrap() {
         let sim = fresh()
         sim.vol = 130
