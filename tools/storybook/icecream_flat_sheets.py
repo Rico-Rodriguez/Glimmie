@@ -185,7 +185,9 @@ def render(data, plates, out):
             top = y-128
         elif soft is not None:
             floor = geo["floor"][base]
-            sample_rope(im, x, y, floor, (tints["soft"][soft], tints["softSecond"][soft]))
+            cone = im.copy()
+            sample_rope(cone, x, y, floor, (tints["soft"][soft], tints["softSecond"][soft]))
+            im.paste(cone.crop((0, 0, im.width, px(y+10))))
             top = y-138-floor
         else:
             for i, flavor in enumerate(flavors):
@@ -205,21 +207,33 @@ def render(data, plates, out):
             w, h = items[name]["repo"][2:]
             center(im, name, x, top+(-18 if topping == 3 else 15), w, h)
 
-    recipes = [(0, (3, 2), 4, None), (1, (), None, 2), (3, (), 6, None), (4, (), 7, None)]
+    recipes = [(0, (3, 2), 4, None), (1, (), 4, 2), (3, (), 6, None), (4, (), 7, None)]
 
     def order(im, station, x, y):
         box(im, (x, y, 244, 158), PAPER, 32)
         base, flavors, topping, soft = recipes[station]
         depth = geo["depth"][base]
-        k = min(.6, 136/(depth+[160, 130, 16, 128][station]+20))
+        k = min(.6, 136/(depth+[160, 164, 94, 128][station]+20))
         sample = canvas(240, 440, (0, 0, 0, 0))
         treat(sample, 120, 240, *recipes[station])
         scaled = sample.resize(points((240*k, 440*k)), Image.Resampling.LANCZOS)
         im.alpha_composite(scaled, points((x+69-120*k, y+147-(depth+254)*k)))
-        center(im, ids["bases"][base], x+180, y+33, 38, 38)
-        icon = ["shape_scoop", "swirl_twist", "fruit_strawberry", "top_redBean"][station]
-        center(im, icon, x+180, y+78, 40, tint=tints["flavor"][2] if station == 0 else None)
-        center(im, ["top_cherry", "shape_softSwirl", "top_straw", "top_redBean"][station], x+180, y+124, 38)
+        for cy in (29, 79, 129):
+            oval(im, x+181, y+cy, 23, 23, WASH)
+        k = [.22, .22, .20, .16][station]*1.15
+        center(im, ids["bases"][base], x+181, y+29, k*geo["rim"][base]*2, k*depth, stretch=True)
+        if station == 0:
+            for cx, f in zip((174, 188), flavors):
+                center(im, "shape_scoop", x+cx, y+79, 23, tint=tints["flavor"][f], stretch=True)
+        elif station == 1:
+            center(im, "shape_softSwirl", x+181, y+79, 34, 37, tint=tints["soft"][soft])
+            half = im.copy()
+            center(half, "shape_softSwirl", x+181, y+79, 34, 37, tint=tints["softSecond"][soft])
+            sliver = points((x+181, y+60, x+199, y+98))
+            im.paste(half.crop(sliver), sliver)
+        else:
+            center(im, "fruit_strawberry" if station == 2 else "top_redBean", x+181, y+79, 32)
+        center(im, ids["toppings"][topping], x+181, y+129, 37)
 
     def dock(im, station, y):
         choices = [range(7), range(7), (3, 4, 0, 6), range(7, 12)][station]
@@ -268,8 +282,8 @@ def render(data, plates, out):
         elif station == 1:
             paint(im, name, (92, 294, 440, 368), crop=(0, .62, 1, .38))
             paint(im, name, (78, 112, 608, 192), crop=(0, 0, 1, .62))
-            box(im, (103, 141, 554, 161), OAT, 16)
-            box(im, (103, 163, 554, 28), SKY)
+            box(im, (101, 135, 558, 167), OAT, 16)
+            box(im, (80, 161, 604, 45), SKY)
             for i, fill in enumerate(tints["soft"]):
                 x, y = geo["softButtons"][2*i:2*i+2]
                 y += 26 if i == 2 else -4
@@ -284,13 +298,15 @@ def render(data, plates, out):
                 box(im, lever, None, 30, "#5B534C", 3)
             paint(im, "shape_softSwirl", (566, 165, 68, 80), "#FFF6DE")
         elif station == 2:
-            paint(im, name, (72, 556, 164, 106), crop=(.24, .58, .42, .42))
+            paint(im, name, (72, 556, 164, 106), crop=(.264, .58, .370, .42))
             for y in (360, 480):
                 box(im, (252, y+8, 280, 14), shade(WOOD), 6)
                 box(im, (252, y, 280, 14), WOOD, 6)
             for i in range(6):
                 bin_fruit(im, i, *geo["bins"][2*i:2*i+2])
-            oval(im, 154, 616, 32, 32, SAGE, PAPER, 5)
+            oval(im, 154, 609, 32, 32, ROSE)
+            oval(im, 154, 616, 34, 34, PAPER)
+            oval(im, 154, 616, 28, 28, SAGE, "#67946A", 3)
             ImageDraw.Draw(im).arc(points((141, 603, 167, 629)), 0, 258, PAPER, px(4))
             x, y = geo["jarHome"]
             b, t, h = geo["jarBottomHW"][0], geo["jarTopHW"][0], geo["jarH"][0]
@@ -299,7 +315,10 @@ def render(data, plates, out):
             for i in range(6):
                 center(im, ids["fruit"][i], x+(i % 2-.5)*34, y-25-i*39, 2*geo["radius"][i])
             x, y = geo["milkHome"]
+            box(im, (380, 626, 128, 36), WOOD, 12)
+            oval(im, 444, 628, 42, 5, shade(WOOD))
             oval(im, x-30, y, 20, 24, None, BLUE, 9)
+            ImageDraw.Draw(im).polygon([points((x+u, y+v)) for u, v in ((10, -40), (31, -55), (29, -27))], PAPER)
             box(im, (x-30, y-44, 60, 88), PAPER, 14)
             box(im, (x-30, y-6, 60, 30), SKY)
             oval(im, x, y+9, 9, 9, PAPER)
@@ -341,28 +360,39 @@ def render(data, plates, out):
     for station, recipe in enumerate(recipes):
         im = room.copy()
         window(im, station)
-        box(im, (0, 616, 1024, 218), OAT)
         machine(im, station)
-        box(im, (0, 662, 1024, 172), WOOD)
-        box(im, (0, 662, 1024, 14), PAPER)
+        box(im, (0, 662, 1024, 172), MINT)
+        box(im, (0, 662, 1024, 26), PAPER)
+        for panel in range(0, 1024, 120):
+            box(im, (panel+6, 700, 108, 148), None, 12, shade(MINT, .08))
+        bx, by = geo["serveBell"]
+        oval(im, bx, by, 41, 41, GOLD, PAPER, 5)
+        box(im, (bx-12, by-15, 24, 26), PAPER, 10)
+        line(im, [(bx-14, by+8), (bx+14, by+8)], PAPER, 5)
+        oval(im, bx, by+13, 4, 4, PAPER)
+        box(im, (165, 18, 229, 56), PAPER, 26)
+        for j, name in enumerate(ids["stations"]):
+            box(im, (172+55*j, 23, 50, 46), OAT, 18, ROSE if station == j else OAT, 3)
+            paint(im, name, (176+55*j, 26, 42, 40))
         x, y = 600, 658-geo["depth"][recipe[0]]
         if station == 1:
-            y = 470
-        oval(im, x, 664, 46, 8, BLUE)
+            y = 478
+        oval(im, x, 664, 46, 8, SKY, BLUE)
         if recipe[0] < 2:
-            line(im, [(x, y+66), (x, 662)], BLUE, 14)
-            oval(im, x, y+66, 34, 9, None, BLUE, 6)
+            box(im, (x-7, y+66, 14, 662-y-66), SKY, 5, BLUE)
+            oval(im, x, y+66, 34, 9, None, SKY, 6)
         treat(im, x, y, *recipe)
         order(im, station, 752, 109)
         dock(im, station, geo["dockY"][0])
         save(im, ids["stations"][station])
 
-    im = canvas(4*304, 2*422)
-    for i in range(8):
-        cell = room.copy()
-        window(cell, i)
-        im.alpha_composite(cell.crop(points((720, 120, 1024, 542))), points((i % 4*304, i//4*422)))
-    save(im, "customers")
+    for name, eyes, mouth in (("customers", "open", "smile"), ("customers-happy", "happy", "open")):
+        im = canvas(4*304, 2*422)
+        for i in range(8):
+            cell = room.copy()
+            window(cell, i, eyes, mouth)
+            im.alpha_composite(cell.crop(points((720, 120, 1024, 542))), points((i % 4*304, i//4*422)))
+        save(im, name)
 
     im = canvas(1024, 624)
     for i in range(4):
@@ -370,7 +400,8 @@ def render(data, plates, out):
         dock(im, i, 226+110*i)
     save(im, "orders-docks")
 
-    im = canvas(6*164, 648)
+    im = canvas(6*190, 710)
+    im.alpha_composite(ImageOps.fit(plate, im.size, Image.Resampling.LANCZOS))
     for i in range(12):
         if i < 6:
             recipe = (i % 3, (i, (i+2) % 6) if i % 2 else (i,), i, None)
@@ -378,7 +409,7 @@ def render(data, plates, out):
             recipe = recipes[2]
         else:
             recipe = (4, (), i, None)
-        x, y = 82+i % 6*164, 316+i//6*324
+        x, y = 95+i % 6*190, 340+i//6*352
         oval(im, x, y, 56, 6, SKY)
         treat(im, x, y-geo["depth"][recipe[0]], *recipe)
     save(im, "toppings")
@@ -401,11 +432,15 @@ def render(data, plates, out):
         for i, name in enumerate(ids["finds"]):
             center(im, name, 328+120*i, 73+138*j, 100)
     tile = canvas(240, 240, PAPER)
-    for x, y, k, recipe in ((162, 138, .78, (4, (), 9, None)), (80, 130, .68, recipes[0])):
-        sample = canvas(240, 440, (0, 0, 0, 0))
-        treat(sample, 120, 240, *recipe)
-        tile.alpha_composite(sample.resize(points((240*k, 440*k)), Image.Resampling.LANCZOS),
-                             points((x-120*k, y-240*k)))
+    # IceCreamTileIcon's common translate/scale, followed by the cone turn.
+    for x, y, angle, recipe in ((56, 30, 0, (4, (), 9, None)), (-70, -22, -12, recipes[0])):
+        sample = canvas(600, 600, (0, 0, 0, 0))
+        treat(sample, 300+x, 300+y, *recipe)
+        if angle == 0:
+            center(sample, "top_redBean", 300+x-24, 300+y-104, 36, 24)
+            center(sample, "top_redBean", 300+x+24, 300+y-104, 36, 24)
+        sample = sample.rotate(-angle, Image.Resampling.BICUBIC)
+        tile.alpha_composite(sample.resize(points((408, 408)), Image.Resampling.LANCZOS), points((-86, -76)))
     im.alpha_composite(tile, points((12, 22)))
     save(im, "tile-finds")
 
@@ -416,7 +451,7 @@ def render(data, plates, out):
     for i in range(6):
         center(im, ids["fruit"][i], 60+82*i, 294, 2*geo["radius"][i]*1.15)
     for i, j in enumerate((4, 5, 6, 7, 8, 9, 10)):
-        center(im, ids["toppings"][j], 268+80*(i % 4), 62+i//4*128, 90 if j in (5, 6) else 56)
+        center(im, ids["toppings"][j], 268+80*(i % 4), 78+i//4*128, 140 if j == 6 else 90 if j == 5 else 56)
     for k, j in enumerate((1, 2, 11)):
         x = 607+145*k
         treat(im, x, 253, 2, (k+2,), j)

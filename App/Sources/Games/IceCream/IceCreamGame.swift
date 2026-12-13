@@ -25,10 +25,10 @@ struct IceCreamTileIcon: View {
                 let cone = ICOrder(customer: 0, kind: .scoops, base: .waffle, flavors: [3, 2], topping: .cherry)
                 var pair = g
                 pair.translateBy(x: 118, y: 128)
-                pair.scaleBy(x: 0.78, y: 0.78)
+                pair.scaleBy(x: 0.68, y: 0.68)
                 ICArt.drawBuild(pair, snow.picture(), at: CGPoint(x: 56, y: 30), time: 0)
                 pair.rotate(by: .degrees(-12))
-                ICArt.drawBuild(pair, cone.picture(), at: CGPoint(x: -64, y: -42), time: 0)
+                ICArt.drawBuild(pair, cone.picture(), at: CGPoint(x: -70, y: -22), time: 0)
                 return
             }
 

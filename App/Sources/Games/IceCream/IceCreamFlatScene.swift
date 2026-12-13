@@ -125,7 +125,9 @@ extension IceCreamFlat {
         // Exclude the static jar and both painted bins. The real jar and
         // its contents stay in ICScene, with tilt, lift, vortex and blade.
         draw("station_smoothie", g, CGRect(x: 72, y: 556, width: 164, height: 106),
-             stretch: true, crop: CGRect(x: 0.286, y: 0.58, width: 0.369, height: 0.42))
+             stretch: true, crop: CGRect(x: 0.264, y: 0.58, width: 0.370, height: 0.42))
+        // Cover the baked yellow button, which sits above the live control.
+        g.fill(ICArt.circle(CGPoint(x: 154, y: 609), 32), with: .color(Theme.pink))
         for row in [0, 1] {
             let shelf = CGRect(x: 252, y: 360+CGFloat(row)*120, width: 280, height: 14)
             g.fill(Path(roundedRect: shelf, cornerRadius: 6), with: .color(Theme.timber))

@@ -8,6 +8,7 @@ final class IceCreamFlat {
         let d: String
         let bbox: [CGFloat]
         let fill, stroke, tintRole: String?
+        let clip: [CGFloat]?
         let strokeWidth: CGFloat?
         let opacity: Double?
     }
@@ -43,8 +44,11 @@ final class IceCreamFlat {
                 let pin = IceCreamFlat.pin(id)
                 guard item.coverage == id, coverage[item.category]?.contains(id) == true,
                       item.fit == pin.fit, item.anchor == [0.5, pin.y],
-                      item.art.count == 2, item.art.allSatisfy({ $0 > 0 && $0 <= 4096 }),
+                      item.art.count == 2, item.art.allSatisfy({ $0 > 0 && $0 <= 2048 }),
                       IceCreamFlat.valid(item.artRect), IceCreamFlat.valid(item.repo),
+                      item.artRect[0] >= 0, item.artRect[1] >= 0,
+                      item.artRect[0]+item.artRect[2] <= item.art[0],
+                      item.artRect[1]+item.artRect[3] <= item.art[1],
                       item.repo == IceCreamFlat.rectangles[id], !item.parts.isEmpty else {
                     errors.append(id); continue
                 }
@@ -142,7 +146,7 @@ final class IceCreamFlat {
         let fill, stroke: Color?
 
         init?(_ p: Part) {
-            guard p.fill != nil || p.stroke != nil, p.bbox.count == 4,
+            guard p.fill != nil || p.stroke != nil, p.bbox.count == 4, p.clip == nil,
                   p.bbox[2] >= 0, p.bbox[3] >= 0, p.bbox[2] + p.bbox[3] > 0,
                   (p.opacity ?? 1) > 0, (p.opacity ?? 1) <= 1,
                   p.stroke == nil || (p.strokeWidth ?? 0) > 0,
