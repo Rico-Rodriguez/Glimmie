@@ -336,11 +336,16 @@ struct PizzaDraft: Codable {
     }
 }
 
+struct PizzaPayout: Codable {
+    let receipt: UUID
+    let stars: Int
+}
+
 struct PizzaSave: Codable {
     var hearts = 0
     var pizzas = 0
     var draft: PizzaDraft? = nil
-    var pendingPayout: UUID? = nil
+    var pendingPayout: PizzaPayout? = nil
 }
 
 private enum SliceGestureKind {
@@ -537,8 +542,8 @@ final class PizzaSim {
     }
 
     func reconcilePayout() {
-        guard !demo, let receipt = save.pendingPayout, let result = save.draft?.stars else { return }
-        guard Coins.shared.earnOnce(Coins.reward(stars: result), receipt: receipt, game: Self.gameID,
+        guard !demo, let payout = save.pendingPayout else { return }
+        guard Coins.shared.earnOnce(Coins.reward(stars: payout.stars), receipt: payout.receipt, game: Self.gameID,
                                     from: CGPoint(x: PGeo.customer.x, y: PGeo.customer.y + 40)) else { return }
         save.pendingPayout = nil
         _ = persist()
@@ -2003,7 +2008,7 @@ final class PizzaSim {
             stars = st
             save.hearts += st
             save.pizzas += 1
-            if !demo { save.pendingPayout = UUID() }
+            if !demo { save.pendingPayout = PizzaPayout(receipt: UUID(), stars: st) }
             guard persist() else {
                 stars = nil
                 save = beforeServe

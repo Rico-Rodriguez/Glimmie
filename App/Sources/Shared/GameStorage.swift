@@ -7,7 +7,7 @@ enum GameStorage {
     enum ReadResult<T> {
         case missing, saved(T), recovered(T), protected
     }
-    private enum Issue: Equatable { case recovered, protected, writeFailed }
+    private enum Issue: Equatable { case recovered, recoveredWriteFailed, protected, writeFailed }
     // Access these only on saveQueue. All writes, including lifecycle saves, are ordered.
     private static var issues: [URL: Issue] = [:]
     static let saveQueue = DispatchQueue(label: "glimmie.storage.save", qos: .utility)
@@ -41,7 +41,7 @@ enum GameStorage {
     }
 
     static var recoveryNeedsAttention: Bool {
-        saveQueue.sync { issues.values.contains(.protected) || issues.values.contains(.writeFailed) }
+        saveQueue.sync { issues.values.contains(.protected) || issues.values.contains(.writeFailed) || issues.values.contains(.recoveredWriteFailed) }
     }
 
     static func read<T: Decodable>(_ type: T.Type, game: String, file: String) -> ReadResult<T> {
@@ -56,7 +56,7 @@ enum GameStorage {
             }
             if let data = try? Data(contentsOf: backup), let value = try? decoder.decode(T.self, from: data) {
                 // Keep the bad primary in place until the next successful write can archive it.
-                report(.recovered, at: url)
+                if issues[url] != .recoveredWriteFailed { report(.recovered, at: url) }
                 return .recovered(value)
             }
             if fm.fileExists(atPath: url.path) || fm.fileExists(atPath: backup.path) || issues[url] == .protected {
@@ -81,7 +81,7 @@ enum GameStorage {
             let data = try JSONEncoder().encode(value)
             if fm.fileExists(atPath: url.path) {
                 let existing = try Data(contentsOf: url)
-                if issues[url] == .recovered {
+                if issues[url] == .recovered || issues[url] == .recoveredWriteFailed {
                     let archived = url.appendingPathExtension("damaged-" + UUID().uuidString)
                     try existing.write(to: archived, options: .atomic)
                 } else {
@@ -98,7 +98,11 @@ enum GameStorage {
             return true
         } catch {
             // Preserve the recovering state so a retry never backs up the damaged primary.
-            if issues[url] != .recovered { report(.writeFailed, at: url) }
+            if issues[url] == .recovered || issues[url] == .recoveredWriteFailed {
+                report(.recoveredWriteFailed, at: url)
+            } else {
+                report(.writeFailed, at: url)
+            }
             return false
         }
     }
