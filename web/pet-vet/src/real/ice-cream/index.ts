@@ -61,7 +61,14 @@ export async function mount(host:HTMLElement,api:RealApi){
    const top=b.kind===0?baseTop-14-b.scoops.length*11:b.kind===1?baseTop-b.rope*36:baseTop-b.snow*28+5;
    if(b.kind===0)body+=b.scoops.map(({k,x},i)=>layer(taste(0,k),50+(x-.5)*23,baseTop-5-i*12,55,24,'sn-land')).join('');
    if(b.kind===1&&b.rope>0)body+=layer(taste(1,b.soft),50,baseTop-b.rope*18+1,64,b.rope*38,'sn-land');
-   if(b.kind===3&&b.snow>0)body+=layer(pic('shape_snowMound'),50,baseTop-b.snow*14+5,72,b.snow*32,'sn-land');
+   if(b.kind===3&&b.snow>0){
+     const rainbow=api.owns('icecream/rainbowBingsu');
+     body+=layer(pic('shape_snowMound'),50,baseTop-b.snow*14+5,72,b.snow*32,rainbow?'sn-land ic-rainbow':'sn-land');
+   }
+   if(b.base<2&&api.owns('icecream/unicornCone')){
+     body+=layer('<svg aria-hidden="true" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#fff5fa" stroke="#c88636" stroke-width="3"/>'+
+       '<path d="M12 30L20 6L28 30Z M14 24L25 20 M17 16L23 14" fill="#ffde77" stroke="#c88636" stroke-width="2"/></svg>',50,70,19,12,'ic-charm');
+   }
    body+=b.tops.map(({k,x,y})=>layer(topping(k),50+(x-.5)*48,clamp(top+4+y*9,9,79),k<=3||k===11?60:25,k===5||k===6?28:16,'sn-land')).join('');
    return '<div class="ic-dish">'+body+'</div>';
  }
@@ -76,7 +83,7 @@ export async function mount(host:HTMLElement,api:RealApi){
    const main='<main class="sn-stage ic">'+plate('parlor-sky')+guest+ticket+
      layer(pic('station_'+stations[b.kind]),24,60,44,44,'ic-station')+'<div class="ic-counter"></div>'+
      '<div class="ic-stand '+(happy?'ic-deliver':'')+'">'+dish(b)+'</div>'+
-     (ready(b)&&!happy?btn('serve','Serve this treat',pic('heart_badge'),'sn-float ic-serve',pos(83,84,14,15)):'')+
+     (ready(b)&&!happy&&!confirm?btn('serve','Serve this treat',pic('heart_badge'),'sn-float ic-serve',pos(83,84,14,15)):'')+
      (happy?'<div class="ic-stars">'+'★'.repeat(s.served[0].stars)+'</div>':'')+'</main>';
    if(happy)return main+'<aside class="sn-tools"><strong>♥ '+s.hearts+'</strong>'+btn('next','Next customer','➜')+'</aside>';
    const stationRow='<div class="sn-row">'+stations.map((v,i)=>btn('station:'+i,words(v),pic('station_'+v),i===s.station?'sn-on':'')).join('')+'</div>';
@@ -98,7 +105,7 @@ export async function mount(host:HTMLElement,api:RealApi){
      if(b.kind===3){cards=page(tops.slice(7,11).map((k,i)=>btn('top:'+(i+7),words(k),topping(i+7),'sn-touch')),p);extra=btn('snow','Shave ice','Shave ice','sn-touch');}
    }
    return main+'<aside class="sn-tools">'+(confirm?'<strong>Clear this dish?</strong><div class="sn-row">'+btn('keep','Keep it','↶')+btn('reset','Clear this dish','✓')+'</div>':
-      stationRow+'<div class="sn-note" role="status">'+(note||['Scoop a flavor','Hold to swirl','Fruit, blend, pour','Shave, then decorate'][b.kind])+'</div>'+cards+extra+controls)+'</aside>';
+      stationRow+'<div class="sn-note" role="status">'+(note||(s.view==='tops'?'Add a topping':b.kind===2&&b.blend===1?'Ready to pour':['Scoop a flavor','Hold to swirl','Fruit, blend, pour','Shave, then decorate'][b.kind]))+'</div>'+cards+extra+controls)+'</aside>';
  }
  return r.start(draw,(key,s,h)=>{
    const [k,arg]=key.split(':'),n=Number(arg),b=s.drafts[s.station];
@@ -118,7 +125,8 @@ export async function mount(host:HTMLElement,api:RealApi){
    }else if(k==='soft'){
      if(b.soft!==n)b.rope=0;b.soft=n;b.rope=Math.min(1,b.rope+Math.max(.34,h.hold/1700));sound='soft';
    }else if(k==='fruit'){
-     if(!b.fill&&b.fruit.length<16){b.fruit.push(n);b.blend=0;sound='chop';}
+     if(n===5&&b.fruit.length===15&&b.fruit.every(i=>i===5))note='Leave room for fruit';
+     else if(!b.fill&&b.fruit.length<16){b.fruit.push(n);b.blend=0;sound='chop';}
      else note='Finish this drink first';
    }else if(k==='blend'){
      if(!b.fruit.some(i=>i!==5))note='Add fruit first';
@@ -132,7 +140,8 @@ export async function mount(host:HTMLElement,api:RealApi){
    else if(k==='top'){
      if(!ready(b))note='Shave ice first';
      else if(b.tops.length<48){b.tops.push({k:n,x:h.drag?clamp((h.x-40)/25,0,1):[.5,.23,.77][b.tops.length%3],y:h.drag?clamp((h.y-35)/40,0,1):.3});sound=n===0?'shake':n===1||n===2||n===11?'sauce':'plop';}
-   }else if(k==='serve'&&ready(b)&&!s.served.some(v=>v.id===s.id)){
+     else note='Remove a topping first';
+   }else if(k==='serve'&&!confirm&&ready(b)&&!s.served.some(v=>v.id===s.id)){
      const stars=Math.max(1,score(b,s.wish).filter(Boolean).length);
      s.served.unshift({id:s.id,stars,build:structuredClone(b),wish:s.wish});s.hearts+=stars;
      const add=(i:number)=>{if(!s.finds.includes(stickers[i]))s.finds.push(stickers[i]);};

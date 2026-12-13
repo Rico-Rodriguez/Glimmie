@@ -13,19 +13,21 @@
 .ts-shop nav [aria-pressed=true]{background:#b9e9d5;outline:3px solid #326655}
 .ts-shop img{object-fit:contain;width:100%;height:100%;pointer-events:none}
 .ts-wares{display:flex;align-items:center;justify-content:center;width:94%;height:85%;margin:0 auto;gap:2%;border-radius:3vmin;background:#bc7855;border-bottom:2vmin solid #9c5f44;box-shadow:inset 0 2vmin #975e44,0 1vmin #f4b87d;padding:3vmin 0}
-.ts-wares button{width:22%;height:90%;position:relative;flex-direction:column;padding:1vmin;background:linear-gradient(#fffaf1 0 62%,#f6dba4 62%);border-color:#ffe8bb;border-radius:47% 47% 12% 12% / 29% 29% 12% 12%;box-shadow:0 1vmin #804936}
-.ts-wares img{height:61%;max-height:70%;filter:drop-shadow(0 .8vmin .25vmin #94533335);animation:ts-appear .35s ease-out}
+.ts-wares>button{width:22%;height:90%;position:relative;flex-direction:column;padding:1vmin;background:linear-gradient(#fffaf1 0 62%,#f6dba4 62%);border-color:#ffe8bb;border-radius:47% 47% 12% 12% / 29% 29% 12% 12%;box-shadow:0 1vmin #804936}
+.ts-wares img{min-height:0;height:61%;max-height:70%;filter:drop-shadow(0 .8vmin .25vmin #94533335);animation:ts-appear .35s ease-out}
 .ts-wares b{background:#fff7d4;color:#784625;border-radius:50px;padding:.15em .65em;min-height:1.9em;line-height:1;margin-top:.25em}
 .ts-wares small{font-size:clamp(14px,2.65vmin,28px);line-height:1.2;margin-top:.3em}
 .ts-shop dialog{background:#ffefd7;width:min(84vw,390px);padding:2vmin;max-height:94%;text-align:center}
 .ts-shop dialog::backdrop{background:#51324690}.ts-shop dialog img{height:min(31dvh,45vw)}
-.ts-shop dialog h2{padding:0 3rem;font-size:clamp(18px,3.5vmin,34px)}
+.ts-shop dialog h2{margin:1vmin 0;display:grid;align-items:center;min-height:var(--u);padding:0 calc(var(--u) - 1vmin);overflow-wrap:anywhere;font-size:clamp(18px,3.5vmin,34px)}
 .ts-shop dialog button:first-child{position:absolute;top:1vmin;right:1vmin}
 .ts-shop .ts-buy{margin:0 auto 1vmin;width:82%;background:#b3e6c2;font-size:clamp(20px,3vmin,32px);gap:1em}
 .ts-bought img{animation:ts-appear .65s ease-out}
+.ts-empty{grid-column:1/-1;text-align:center;color:#fff9e9;font-size:clamp(18px,3vmin,30px)}
+.ts-empty button{background:#fff9e9;color:#683f35;width:auto;height:auto;min-height:48px;font-size:inherit;border-radius:20px;padding:.6em 1em}
 @keyframes ts-appear{from{transform:translateY(-1vmin) scale(.9)}}
 @media(max-aspect-ratio:1/1){
-.ts-shop{grid-template-rows:12% 13% 1fr 11%}.ts-wares{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);justify-items:center;height:96%;padding:2vmin}
-.ts-wares button{width:92%;height:96%}.ts-shop header{padding:0 1.2%}.ts-shop output{padding:.5em}
+.ts-shop{grid-template-rows:12% 13% minmax(0,1fr) 11%}.ts-wares{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);justify-items:center;height:96%;padding:2vmin}
+.ts-wares>button{width:92%;height:96%}.ts-shop header{padding:0 1.2%}.ts-shop output{padding:.5em}
 }
 @media(prefers-reduced-motion:reduce){.ts-shop *{animation:none!important}}

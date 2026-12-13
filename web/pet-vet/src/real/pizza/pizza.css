@@ -5,6 +5,8 @@
 .pz-room button{width:clamp(47px,9vmin,100px);height:clamp(47px,9vmin,100px);padding:.75vmin}
 .pz-room button svg,.pz-ticket svg,.pz-fire svg,.pz-rating svg{width:100%;height:100%;pointer-events:none}
 .pz-room button.picked{background:#c1edcd;box-shadow:0 0 0 4px #41876b,0 .9vmin #7d6247}
+.pz-room button:disabled{opacity:.55;box-shadow:none}
+.pz-tray [data-pz^="shape:"] svg{filter:drop-shadow(0 2px 2px #825234a6)}
 .pz-room button:active{transform:translateY(3px)}
 .pz-room nav,.pz-action,.pz-tray,.pz-tabs,.pz-fire{position:absolute;display:flex;align-items:center;gap:1.4vmin}
 .pz-back:not(.oven){clip-path:polygon(0 25%,100% 25%,100% 100%,0 100%)}
@@ -35,8 +37,8 @@
 @keyframes pz-breathe{50%{transform:scale(1.04)}}
 @keyframes pz-toss{50%{transform:translateY(-130px) rotate(180deg)}to{transform:rotate(360deg)}}
 @media(max-aspect-ratio:1/1){
-.pz-room nav{top:1.5%}.pz-guest{top:5%;bottom:auto;width:min(31vw,18dvh);right:6%}.pz-ticket{right:4%;top:calc(5% + min(26vw,15dvh));width:min(35vw,20dvh);min-height:7%;padding:0}.pz-ticket svg{height:4vmin}
-.pz-stage{left:50%;top:49%;width:min(85vw,42dvh)}.pz-tabs{top:auto;bottom:18%;left:3%;flex-direction:row}
+.pz-room nav{top:1.5%}.pz-ticket{z-index:1}.pz-guest{top:5%;bottom:auto;width:min(31vw,18dvh);right:6%}.pz-ticket{right:4%;top:calc(5% + min(26vw,15dvh));width:min(35vw,20dvh);min-height:7%;padding:0}.pz-ticket svg{height:4vmin}
+.pz-stage{left:50%;top:50%;width:min(85vw,41dvh)}.pz-tabs{top:auto;bottom:18%;left:3%;flex-direction:row}
 .pz-action{top:auto;bottom:18%;width:auto;right:4%}.pz-rating{width:26vw}
 .pz-tray{bottom:3%;gap:2vw}.pz-tray button{width:17vw;height:17vw;max-height:10dvh}.pz-stage.baking{top:52%;width:79vw}
 }

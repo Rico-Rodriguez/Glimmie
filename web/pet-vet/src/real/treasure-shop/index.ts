@@ -24,9 +24,9 @@ export async function mount(root:HTMLElement,api:RealApi){
   let filterPage=Math.floor(filters.indexOf(s.shelf)/4);
   let preview:Offer|undefined,busy=false,alive=true,celebrate=false;
   const price=(o:Offer)=>api.owns(o.id)?'✓':'<span class="ts-coin">★</span> '+o.cost;
-  function draw(){
+  function draw(returnTo?:string){
     if(!alive)return;
-    const focus=(document.activeElement as HTMLElement)?.dataset.ts;
+    const focus=returnTo??(document.activeElement as HTMLElement)?.dataset.ts;
     const rank=(o:Offer)=>api.owns(o.id)?2:api.coins()>=o.cost?0:1;
     const listed=items.filter(o=>s.shelf==='all'||s.shelf===o.route||s.shelf==='owned'&&api.owns(o.id)).sort((a,b)=>rank(a)-rank(b));
     const pages=Math.max(1,Math.ceil(listed.length/4));s.page=Math.min(s.page,pages-1);
@@ -35,7 +35,8 @@ export async function mount(root:HTMLElement,api:RealApi){
     const tabs=filters.slice(filterPage*4,filterPage*4+4).map(id=>{
       if(id==='all')return shelf(id,'All','✦');
       if(id==='owned')return shelf(id,'Owned','✓');
-      return shelf(id,names[id],picture(items.find(o=>o.route===id)!));
+      const icon=id==='pet-vet'?'pet-vet/patient-puppy-happy':id==='bakery'?'bakery-real/cust_bear-base':id+'/icon';
+      return shelf(id,names[id],`<img src="/room/${icon}.webp" alt="" draggable="false">`);
     }).join('');
     const cards=shown.map(o=>`<button data-ts="inspect:${o.id}" aria-label="${title(o)}, ${names[o.route]}, ${api.owns(o.id)?'owned':o.cost+' coins'}">
         ${picture(o)}<b>${price(o)}</b><small>${names[o.route]}</small></button>`).join('');
@@ -57,11 +58,11 @@ export async function mount(root:HTMLElement,api:RealApi){
         <button data-ts="forwardShelf" aria-label="Next shelves">›</button>
         <span class="ts-pages" aria-live="polite">Shelf group ${filterPage+1} of ${filterPages}</span>
       </nav>
-      <div class="ts-wares">${cards||'<button data-ts="filter:all" aria-label="Browse treasures">✦</button>'}</div>
+      <div class="ts-wares">${cards||'<div class="ts-empty"><p>No treasures yet</p><button data-ts="filter:all">Browse treasures</button></div>'}</div>
       <footer><button data-ts="prev" aria-label="Earlier treasures" ${pages===1?'disabled':''}>‹</button>
       <span>${s.page+1} / ${pages}</span><button data-ts="next" aria-label="More treasures" ${pages===1?'disabled':''}>›</button></footer>${pop}`;
     const modal=el.querySelector('dialog');
-    if(modal){modal.oncancel=e=>{e.preventDefault();preview=undefined;draw();};modal.showModal();}
+    if(modal){modal.oncancel=e=>{e.preventDefault();void onAction('close');};modal.showModal();}
     else if(focus)el.querySelector<HTMLElement>('[data-ts="'+focus+'"]')?.focus({preventScroll:true});
   }
   async function onAction(key:string){
@@ -77,7 +78,12 @@ export async function mount(root:HTMLElement,api:RealApi){
       preview=items.find(o=>o.id===id);celebrate=false;draw();
       api.sound(preview&&api.coins()<preview.cost&&!api.owns(id)?'boing':'tap');return;
     }
-    if(action==='close'){preview=undefined;draw();return;}
+    if(action==='close'){
+      const item=preview?.id;
+      preview=undefined;draw('inspect:'+item);
+      if(!el.contains(document.activeElement))el.querySelector<HTMLElement>('.ts-wares button')?.focus();
+      return;
+    }
     if(action==='play'&&preview&&api.owns(preview.id)){location.hash='/'+preview.route;return;}
     if(action==='buy'&&preview&&!api.owns(preview.id)&&api.coins()>=preview.cost){
       const chosen=preview;busy=true;
@@ -87,7 +93,7 @@ export async function mount(root:HTMLElement,api:RealApi){
       if(ok){s=next;celebrate=true;api.sound('till');}
       draw();return;
     }
-    if(action==='filter'){s.shelf=id;s.page=0;}
+    if(action==='filter'){s.shelf=id;s.page=0;filterPage=Math.floor(filters.indexOf(id)/4);}
     else if(action==='next')s.page++;
     else if(action==='prev')s.page=Math.max(0,s.page-1);
     else return;

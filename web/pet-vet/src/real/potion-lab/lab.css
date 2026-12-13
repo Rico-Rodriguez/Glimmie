@@ -35,7 +35,10 @@
 .pl-tray{bottom:1.8%;left:50%;transform:translateX(-50%);padding:1.25vmin 2.5vmin 1.8vmin;background:#ffd998;border-radius:36px;box-shadow:0 .8vmin #aa6953}
 .pl-tray button{width:clamp(53px,10.3vmin,99px);height:clamp(53px,10.3vmin,99px)}
 .pl-glow svg{filter:drop-shadow(0 0 4px #ffe241);animation:pl-breathe 2.2s infinite}
-.pl-inner .pl-recipes{display:grid;grid-template-columns:repeat(4,1fr);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:3vmin;gap:2vmin;border-radius:32px;z-index:8;box-shadow:0 0 0 100vmax #38335970}
+.pl-inner .pl-recipes{display:grid;grid-template-columns:repeat(4,1fr);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:3vmin;gap:2vmin;border-radius:32px;z-index:8;margin:0;box-shadow:0 5px #ba826c}
+.pl-recipes::backdrop{background:#38335970}
+.pl-inner button:disabled{opacity:.6;box-shadow:none}
+.pl-fill span{font-size:clamp(13px,1.9vmin,19px);color:#534265;background:#fff9eb;padding:.2em .45em;border-radius:10px}
 .pl-recipes button{width:14vmin;height:14vmin;min-width:55px;min-height:55px}
 @keyframes pl-stir{0%,100%{transform:rotate(0)}35%{transform:rotate(33deg)}75%{transform:rotate(-35deg)}}
 @keyframes pl-breathe{50%{transform:scale(1.045)}}
@@ -48,6 +51,8 @@
 .pl-pal{width:29%;height:32%;bottom:40%;left:0}.pl-vessel{width:40%;height:auto;left:49%;top:46%}
 .pl-shelf{width:32%;height:26%;bottom:39%;right:0}.pl-shelf button{min-width:0}
 .pl-friends{top:62%;left:4%}.pl-tools{top:73%}.pl-fill{top:62%;right:5%;width:26%}.pl-tray{bottom:4%}
-.pl-tray button{width:15vw;height:15vw}
+.pl-tray button{width:min(15vw,10dvh);height:min(15vw,10dvh)}
+.pl-fill{width:30%;right:2%}
+.pl-shelf button{min-width:min(44px,10.5vw)}
 }
 @media(prefers-reduced-motion:reduce){.pl-inner *{animation:none!important}}

@@ -40,8 +40,10 @@ export async function mount(host:HTMLElement,api:RealApi){
    }).join('');
    return '<div class="aq-body">'+pic(k)+details+(fed===f.id?'<i class="aq-heart">'+pic('code/heart')+'</i>':'')+'</div>';
  };
+ const atCapacity=(s:State)=>s.fish.length+s.eggs.length>=24;
  const toolArt=(name:string)=>pic(name==='sub'?'hidden/hermitCrab':'tools/'+name);
  function view(s:State){
+   const empty=!s.fish.length,clean=!s.moss.some(Boolean);
    const sea=plate('room-console')+'<div class="aq-reef">'+plate('reef-tank'+(s.night?'-night':''))+'</div>';
    const toys=s.decor.map((d,i)=>{
      const v=objects[d.k],size=info.sizes['decor/'+v],height=clamp(size[1]/8.34,7,26),width=clamp(size[0]/10.24,7,19);
@@ -60,21 +62,32 @@ export async function mount(host:HTMLElement,api:RealApi){
    const cards=s.tool==='fish'?species.slice(0,8).map((k,i)=>btn('new:'+i,'Add '+k,pic('fish/'+k),'sn-touch')):
     s.tool==='decor'?objects.map((k,i)=>i<12||api.owns('aquarium/'+(['crystal','coral','unicorn','koiBridge'][i-12]))?btn('newDecor:'+i,'Add '+k,pic('decor/'+k),'sn-touch'):'').filter(Boolean):
     s.tool==='egg'?shells.map((k,i)=>btn('egg:'+i,'Lay '+species[8+i]+' egg',pic('code/egg_'+k),'sn-touch')):
+    s.tool==='net'?[
+      ...s.fish.map((f,i)=>btn('net-swim:'+i,'Select '+words(species[f.k])+' '+(i+1),fishArt(f)+'<span>'+(i+1)+'</span>')),
+      ...s.decor.map((d,i)=>btn('net-decor:'+i,'Select '+words(objects[d.k])+' '+(i+1),pic('decor/'+objects[d.k])+'<span>'+(i+1)+'</span>'))
+    ]:
     s.tool==='food'?[btn('flakes','Flakes',pic('code/flake'),s.pearls?'':'sn-on'),btn('pearls','Pearl pellets',pic('code/pearlPellet'),s.pearls?'sn-on':'')]:[];
+   const action=s.tool==='hoop'?empty?'':btn('jump','Jump through the hoop'):
+     s.tool==='wiper'?clean?'':btn('clean','Wipe the glass'):
+     s.tool==='net'?btn('cancel','Put net away'):
+     s.tool==='food'&&!empty?btn('feed','Feed the youngest'):'';
+   const hint=clean&&s.tool==='wiper'?'Glass is clean':
+     empty&&['food','hoop'].includes(s.tool)?'Hatch an egg or add a fish':
+     s.tool==='sub'&&s.spots.length===hidden.length?'All spots explored':words(s.tool)+' · '+s.fish.length+' fish';
    const bar=panel?page(tools.map(k=>btn('tool:'+k,'Use '+words(k),toolArt(k)+'<span>'+words(k)+'</span>')),p):
     '<div class="sn-row">'+btn('tools','Choose tools',toolArt(s.tool))+btn('pump','Bubbles',pic('code/bubble'),s.pump?'sn-on':'')+btn('night','Day or night',s.night?'☀':'☾')+'</div>'+
-     (cards.length?page(cards,p):'')+
-     (s.tool==='hoop'?btn('jump','Jump through the hoop'):s.tool==='wiper'?btn('clean','Wipe the glass'):s.tool==='net'?btn('cancel','Put net away'):
-       s.tool==='food'?btn('feed','Feed the youngest'):'');
-   return '<main class="sn-stage aq">'+sea+
-     btn('water','Drop food here',' ','sn-float aq-water',pos(50,50,94,68))+toys+bubbles+fishies+eggs+moss+spots+visitor+
+     (cards.length?page(cards,p):'')+action;
+   return '<main class="sn-stage aq"'+(remove?' inert':'')+'>'+sea+
+     (!empty&&s.tool==='food'?btn('water','Drop food here',' ','sn-float aq-water',pos(50,50,94,68)):'')+
+     toys+bubbles+(s.tool==='wiper'?fishies+moss:moss+fishies)+eggs+spots+visitor+
      (s.pearl?btn('pearl','Collect pearl',pic('code/pearlPellet'),'sn-float',pos(67,61,8,10)):'')+
-     (s.tool==='hoop'?btn('jump','Leap',pic('tools/hoop'),'sn-float',pos(36,23,19,18)):'')+'</main>'+
-    '<aside class="sn-tools"><div class="sn-note" role="status">'+(msg||words(s.tool)+' · '+s.fish.length+' fish')+'</div>'+
+     (s.tool==='hoop'&&!empty?btn('jump','Leap',pic('tools/hoop'),'sn-float',pos(36,23,19,18)):'')+'</main>'+
+    '<aside class="sn-tools"><div class="sn-note" role="status">'+(msg||hint)+'</div>'+
     (remove?'<strong>Return to the reef?</strong><div class="sn-row">'+btn('cancel','Keep','↶')+btn('confirm','Return','✓')+'</div>':bar)+'</aside>';
  }
  const stop=r.start(view,(key,s,h)=>{
-   const [k,arg]=key.split(':'),n=Number(arg);
+   // The net tray also reaches residents or objects hidden behind other sprites.
+   const [k,arg]=key.replace(/^net-/,'').split(':'),n=Number(arg);
    msg='';let sound='bloop',award;
    const found=(name:string)=>{if(!s.finds.includes(name))s.finds.push(name);};
    const pay=(amount:number)=>{award={id:uid(),amount};};
@@ -92,13 +105,13 @@ export async function mount(host:HTMLElement,api:RealApi){
        if(rare)found(forms[e.k]);found('babyFish');s.visitor=4;sound='chime';
      }else sound='tink';
    }else if(k==='egg'){
-     if(s.eggs.length<3&&s.eggs.length+s.fish.length<24)s.eggs.push({k:n+8,x:h.drag?clamp(h.x,11,88):[40,54,80].find(x=>s.eggs.every(e=>Math.abs(e.x-x)>8))??30,taps:0});
-     else msg='Hatch an egg first';
+     if(s.eggs.length<3&&!atCapacity(s))s.eggs.push({k:n+8,x:h.drag?clamp(h.x,11,88):[40,54,80].find(x=>s.eggs.every(e=>Math.abs(e.x-x)>8))??30,taps:0});
+     else msg=atCapacity(s)?'Use the net to make space':'Hatch an egg first';
    }else if(k==='new'){
-     if(s.fish.length<24){
+     if(!atCapacity(s)){
        const rare=Math.random()<.2;s.fish.push(fish(n,h.drag?clamp(h.x,13,87):20+(s.fish.length*17)%60,h.drag?clamp(h.y,22,58):28+s.fish.length%4*7,rare));
        if(rare)found(forms[n]);sound='splash';
-     }else msg='Tank full';
+     }else msg='Use the net to make space';
    }else if(k==='newDecor'){
      if(s.decor.length<20)s.decor.push({k:n,x:h.drag?clamp(h.x,9,91):13+(s.decor.length*13)%75,flip:false});
      else msg='Try the net first';
@@ -106,8 +119,12 @@ export async function mount(host:HTMLElement,api:RealApi){
    else if(k==='confirm'&&remove){
      const [type,index]=remove.split(':');
      if(type==='swim')s.fish.splice(+index,1);else s.decor.splice(+index,1);
-     remove='';sound='swish';
-   }else if((k==='swim'||k==='decor')&&s.tool==='net'){remove=key;r.render();return;}
+     remove='';p=Math.max(0,Math.min(p,Math.ceil((s.fish.length+s.decor.length)/4)-1));sound='swish';
+   }else if((k==='swim'||k==='decor')&&s.tool==='net'){
+     remove=k+':'+n;
+     msg=words(k==='swim'?species[s.fish[n].k]:objects[s.decor[n].k])+' '+(n+1);
+     r.render();return;
+   }
    else if(k==='decor'){
      const d=s.decor[n];if(h.drag)d.x=clamp(h.x,8,92);
      else if(d.k===1&&!s.finds.includes('pearl')){s.pearl=true;sound='creak';}
@@ -123,7 +140,7 @@ export async function mount(host:HTMLElement,api:RealApi){
    else if(k==='jump'&&s.fish.length){
      s.hoop++;fed=s.fish[(s.hoop-1)%s.fish.length].id;
      if(Date.now()-s.last>10000){s.last=Date.now();pay(2);}sound='boing';
-   }else if(['feed','swim','water'].includes(k)&&s.fish.length){
+   }else if((k==='feed'||k==='swim'||k==='water'&&s.tool==='food')&&s.fish.length){
      const f=k==='swim'?s.fish[n]:s.fish.reduce((a,b)=>a.stage<=b.stage?a:b);
      if(k==='swim'&&h.drag){f.x=clamp(h.x,12,88);f.y=clamp(h.y,25,58);}
      else {

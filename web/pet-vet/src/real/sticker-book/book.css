@@ -44,7 +44,7 @@
   .sb-spread{grid-template-columns:1fr;grid-template-rows:25% 2% 73%}
   .sb-plate{display:grid;grid-template-columns:37% 1fr;grid-template-rows:1fr 1fr 1fr;gap:1vmin;padding:2vmin;text-align:center;box-shadow:none}
   .sb-plate .sb-arch{height:93%;grid-row:1/4;width:100%}
-  .sb-stars{font-size:3.5vmin}
+  .sb-stars{font-size:clamp(14px,2.8vmin,24px);gap:.32vmin}
   .sb-spine{background:#eccda7}
   .sb-ribbons{flex-direction:row}.sb-ribbons button{border-radius:0 0 16px 16px;width:clamp(44px,12vw,88px);min-width:42px}
   .sb-ribbons button[aria-pressed=true]{transform:translateY(8%);box-shadow:0 -1vmin #974565,0 4px #974565}
