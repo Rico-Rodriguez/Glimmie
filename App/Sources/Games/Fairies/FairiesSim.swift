@@ -80,6 +80,12 @@ struct CompactTableTreat: Identifiable, Equatable {
     var nibbled: Bool
 }
 
+struct FairyVisitorGoal: Equatable {
+    let guest: FairyKind
+    let wish: FairyWish
+    var complete = false
+}
+
 struct FairiesUIState: Equatable {
     var station: FairyStation
     var selectedFairy: FairyKind
@@ -97,6 +103,7 @@ struct FairiesUIState: Equatable {
     var tea: FairiesTeaUIState
     var activeTransforms: [FairyKind: TeaTransformKind]
     var hasHanbokTea: Bool
+    var visitorGoal: FairyVisitorGoal?
 }
 
 enum SimSideEffect: Equatable {
@@ -165,6 +172,9 @@ final class FairiesSim {
     var carouselBoostTimer: Double = 0
     var teaPourTimer: Double = 0
     var nextWishTimer: Double = 7.5
+    private(set) var visitorGoal: FairyVisitorGoal?
+    private var visitorIndex = 0
+    private var wishIndex = 0
 
     var fallingGlitter: [FallingGlitterGrain] = []
     var salonToolPos: CGPoint?
@@ -366,7 +376,8 @@ final class FairiesSim {
             currentWand: currentWand(),
             tea: teaUI,
             activeTransforms: transformMap,
-            hasHanbokTea: hasHanbokTea
+            hasHanbokTea: hasHanbokTea,
+            visitorGoal: visitorGoal
         )
     }
 
@@ -2007,6 +2018,10 @@ final class FairiesSim {
     }
 
     private func stepCompactWishes(_ dt: CGFloat) {
+        if let goal = visitorGoal {
+            if !goal.complete && !isFairyInCompact(goal.guest) { prepareVisitorGoal(force: true) }
+            return  // guided wishes never expire while a child is working
+        }
         guard !compactActors.isEmpty else { return }
 
         var anyActiveWish = false
@@ -2027,6 +2042,44 @@ final class FairiesSim {
                 _ = spawnCompactWish()
                 nextWishTimer = Double.random(in: 8.0...12.0)
             }
+        }
+    }
+
+    /// Guided arrivals are transient: don't overwrite the player's saved fairy lineup.
+    func prepareVisitorGoal(force: Bool = false) {
+        guard force || visitorGoal == nil else { return }
+        if compactActors.isEmpty { _ = inviteFairyToCompact(selectedFairy) }
+        let guests = compactActors.map(\.kind)
+        guard !guests.isEmpty else { return }
+        let guest = guests[visitorIndex % guests.count]
+        let wishes: [FairyWish] = [.snack, .swing, .wingSalon, .pixieTea, .bubbles, .sleep, .dance]
+        let wish = wishes[wishIndex % wishes.count]
+        for i in compactActors.indices { compactActors[i].wish = nil; compactActors[i].wishTimer = 0 }
+        visitorGoal = FairyVisitorGoal(guest: guest, wish: wish)
+        _ = spawnCompactWish(for: guest, wish: wish)
+        finishDirectInteraction()
+    }
+
+    func guideVisitorGoal() {
+        guard let goal = visitorGoal else { prepareVisitorGoal(); return }
+        if goal.complete {
+            visitorIndex += 1
+            wishIndex += 1
+            selectStation(.stage)
+            prepareVisitorGoal(force: true)
+            return
+        }
+        if let station = goal.wish.matchingStation {
+            // Switching guests goes through the native wing/tea route, preserving their designs.
+            if self.station != station {
+                selectedFairy = goal.guest
+                selectStation(station)
+            } else {
+                selectFairy(goal.guest)
+            }
+        } else {
+            selectStation(.stage)
+            selectFairy(goal.guest, readyToPlace: true)
         }
     }
 
@@ -2061,6 +2114,7 @@ final class FairiesSim {
         let pos = compactActors[idx].position
         compactActors[idx].wish = nil
         compactActors[idx].wishTimer = 0
+        if visitorGoal?.guest == kind { visitorGoal?.complete = true }
         compactActors[idx].mood = .celebrate
         compactActors[idx].reactionUntil = time + 2.4
         nextWishTimer = Double.random(in: 8.0...12.0)
