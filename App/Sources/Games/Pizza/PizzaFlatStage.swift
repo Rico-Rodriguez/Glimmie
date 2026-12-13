@@ -101,7 +101,9 @@ extension PizzaFlat {
         var inside = ctx
         inside.clip(to: arch)
         inside.fill(Path(v), with: .color(Self.navy))
-        let floor = Path(ellipseIn: CGRect(x: 42, y: 370, width: 940, height: 470))
+        // Carry the stone under both ends of the log stack at (315,338).
+        // The old 370pt horizon left the left-hand log hovering in navy.
+        let floor = Path(ellipseIn: CGRect(x: -80, y: 282, width: 1184, height: 576))
         inside.fill(Path(CGRect(x: 110, y: 570, width: 804, height: v.maxY-570)), with: .color(Self.shade))
         inside.fill(floor, with: .color(Self.shade))
         let hearth = Path(ellipseIn: CGRect(x: 180, y: 342, width: 270, height: 60))

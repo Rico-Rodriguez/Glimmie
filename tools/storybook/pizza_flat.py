@@ -165,6 +165,17 @@ def check_sources():
                           GEO["disc"][:4]+GEO["dock"]+GEO["design"]+GEO["oven"][2:]+[96]):
         require(re.search(rf"static let {key}(: CGFloat|: Double)? = {value}\s", sim), key)
     require(("static let customers = " + json.dumps(COVERAGE["customers"])) in sim, "customer order")
+    paint = (base / "PizzaPaint.swift").read_text(encoding="utf8")
+    game = (base / "PizzaGame.swift").read_text(encoding="utf8")
+    for marker in ["br: CGFloat = 246", "sillY: CGFloat = 304", "winW: CGFloat = 190",
+                   "winTop: CGFloat = 104", "g.scaleBy(x: 0.46, y: 0.46)", "CGPoint(x: 315, y: 338)",
+                   "CGPoint(x: 512, y: 430), radius: 402", "CGPoint(x: 315, y: 300)",
+                   "lg.rotate(by: .radians(-0.42))", "lg.scaleBy(x: 0.78, y: 0.78)",
+                   "cg.rotate(by: .radians(-0.35))", "cg.scaleBy(x: 0.88, y: 0.88)",
+                   "tip.x + 18, y: tip.y - 54", "working ? -0.36", "g.scaleBy(x: 1.18, y: 1.18)"]:
+        require(marker in paint, "PizzaPaint registration: " + marker)
+    for marker in ["size.height) / 300", "g.translateBy(x: 138, y: 162)", "let R: CGFloat = 110"]:
+        require(marker in game, "PizzaTileIcon: " + marker)
 
 
 def validate(m, plates):
@@ -214,12 +225,26 @@ def main():
     if args.cmd == "build":
         stage = args.pizza
         source = json.loads((stage / "manifest.json").read_text(encoding="utf8"))
+        require(source["coverage"]["queue_items"] == 36 and not source["coverage"]["remaining"], "coverage")
+        require([a["id"] for a in source["crusts"]] == ["crust_"+k for k in COVERAGE["crusts"]], "crusts")
+        require(source["finds"] == COVERAGE["finds"] and list(source["singles"]) == COVERAGE["props"], "props/finds")
+        require(source["singles"]["oven"]["mouth_bbox"] == [166, 236, 858, 758], "oven opening")
+        require(source["backdrop"]["composition"] == "backdrop/pizzeria-wall.png", "wrong wall")
         require({a["id"]: a["design_size_pt"] for a in source["assets"]} == SIZES, "staged sizes")
         require(source["customers"]["order"] == COVERAGE["customers"], "customers")
         require(list(source["tool_poses"]) == COVERAGE["tools"], "tools")
         for k, v in source["tool_poses"].items():
             require(k == "topping" or v["design"] == SIZES[k], k)
         geo = source["repo_geometry"]
+        for key, pin in dict(design="design", customer="customer", mouth="mouth", card="card",
+                             action_button="actionButton").items():
+            require(geo[key] == GEO[pin], key)
+        win, oven = geo["customer_window"], geo["oven"]
+        require([win["w"], win["top"], win["sill"], *win["frame"], win["scale"]] == GEO["window"], "window")
+        require(oven["arch_x"] + oven["arch_center"] + [oven["arch_r"]] == GEO["arch"], "arch")
+        require(oven["fire"] + oven["logs"] == GEO["fire"], "fire")
+        require([oven[k] for k in ("oven_scale", "oven_squash", "bake_time_s")] == GEO["oven"][2:], "oven")
+        require([geo["dock_y"]] == GEO["dock"], "dock")
         require([geo[k] for k in ("maxR", "rim", "board_r")] == [218, 18, 246], "disc")
         require(geo["pizza_center"] == GEO["center"] and geo["oven"]["oven_center"] == GEO["oven"][:2], "center")
         items = {key: make_item(stage, key) for key in CATEGORIES}
