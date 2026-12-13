@@ -138,6 +138,8 @@ struct VetExamView: View {
                     .padding(.top, 96)
                     .padding(.bottom, VetLayout.bottomMargin)
 
+                    visitShelf.position(x: GameChromeLayout.width / 2, y: 152)
+
                     GameTopBar(
                         gameID: PetVetGame.id,
                         showStickerBook: true,
@@ -161,20 +163,6 @@ struct VetExamView: View {
                         },
                         trailing: {
                             HStack(spacing: 12) {
-                                if visit.healed, let onNextSick {
-                                    RoundButton(
-                                        symbol: "arrow.forward.circle.fill",
-                                        tint: Theme.pink,
-                                        size: GameChromeLayout.buttonSize
-                                    ) {
-                                        Sound.shared.play(.whoosh, volume: 0.6)
-                                        Sound.shared.tap()
-                                        save()
-                                        onNextSick()
-                                    }
-                                    .accessibilityLabel("Next Patient")
-                                    .transition(.scale.combined(with: .opacity))
-                                }
                                 newCheckupButton
                                 lobbyButton
                             }
@@ -371,6 +359,37 @@ struct VetExamView: View {
         bounce(0.08)
         react(.oh, 0.7)
         burst(at: layout.toRoom(CGPoint(x: 300, y: 260)), count: 10, colors: [.white, Theme.mint, Theme.lemon])
+    }
+
+    @ViewBuilder private var visitShelf: some View {
+        if visit.healed {
+            RoomPictureShelf(label: "Next patient", width: 110, height: 80, isNext: true, action: {
+                Sound.shared.tap()
+                save()
+                if let onNextSick { onNextSick() } else { onBack() }
+            }) {
+                ChromeIcon(name: "arrow.right", size: 37).foregroundStyle(Theme.eucalyptusShade)
+            }
+            .accessibilityIdentifier("petvet.nextPatient")
+        } else if let spot = visit.spots.first(where: { !$0.healed && $0.step != nil }), let step = spot.step {
+            RoomPictureShelf(label: "Pick the tool for the next treatment", width: 154, height: 80, action: {
+                guard tool == nil else { return }
+                if auto.running { auto.cancel() }
+                if Self.washBandageTools.contains(step.tool) { rightTab = .washBandage }
+                picked = step.tool
+                hintTool = step.tool
+                hintToolUntil = Date().addingTimeInterval(4)
+                Sound.shared.play(.pop, volume: 0.6)
+                Sound.shared.tap()
+            }) {
+                HStack(spacing: 5) {
+                    VetPropPicture(prop: spot.ailment.icon).frame(width: 47, height: 51)
+                    ChromeIcon(name: "arrow.right", size: 16).foregroundStyle(Theme.timberShade)
+                    VetToolPicture(tool: step.tool).frame(width: 56, height: 58)
+                }
+            }
+            .accessibilityIdentifier("petvet.nextTreatment")
+        }
     }
 
     private var ailmentHearts: some View {

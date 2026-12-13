@@ -272,19 +272,23 @@ struct PotionLabView: View {
 
                     creatureControls
                     bottleFillButton
+                    benchAction.position(x: 162, y: 264)
                     Button {
-                        pinnedRecipe = nil
                         showSpellbook = true
                         PotionSound.shared.stopLoops()
                     } label: {
                         HStack(spacing: 4) {
-                            ChromeIcon(name: pinnedRecipe == nil ? "heart.fill" : "pin.fill", size: 17)
-                                .foregroundStyle(Theme.pink)
-                            PotionRecipeCard(kind: pinnedRecipe ?? sim.creatureWish, showBottle: true)
+                            ChromeIcon(name: sim.benchDelight != nil ? "checkmark.seal.fill" :
+                                       (pinnedRecipe == nil ? "heart.fill" : "pin.fill"), size: 22)
+                                .foregroundStyle(sim.benchDelight != nil ? Theme.eucalyptusShade : Theme.pink)
+                            PotionRecipeCard(kind: sim.benchDelight ?? pinnedRecipe ?? sim.creatureWish, showBottle: true)
                                 .frame(width: 340)
                         }
                         .scaleEffect(0.8)
                         .frame(width: 306, height: 78)
+                        .background(alignment: .bottom) {
+                            Capsule().fill(Theme.timberShade).frame(width: 288, height: 10).offset(y: 7)
+                        }
                     }
                     .buttonStyle(Squish())
                     .position(x: 190, y: 170)
@@ -335,6 +339,8 @@ struct PotionLabView: View {
             if showSpellbook {
                 PotionSpellbookView(pin: { kind in
                     pinnedRecipe = kind
+                    sim.pinnedBenchRecipe = kind
+                    sim.continueBenchRecipe()
                     showSpellbook = false
                 }) {
                     Sound.shared.play(.flip, volume: 0.6)
@@ -394,6 +400,84 @@ struct PotionLabView: View {
         snd.setLoop(.fire, volume: sim.burner == .off ? 0 : (sim.burner == .boil ? 0.34 : 0.16))
         snd.setLoop(.boil, volume: sim.burner == .boil ? Float(sim.boiling) * 0.65 : 0)
         snd.setLoop(.stir, volume: Float(min(1, sim.stirSpeed / 580)) * 0.62)
+    }
+
+    /// The optional bench cue performs exactly one real action.
+    private enum BenchStep {
+        case next, add(PIngredient), heat, moon, stir, bottle, serve(Int), waiting
+    }
+
+    private var benchStep: BenchStep {
+        if sim.benchDelight != nil { return .next }
+        let kind = pinnedRecipe ?? sim.creatureWish
+        if let slot = sim.stand.lastIndex(where: { $0.potion == kind }) {
+            return sim.hiddenStandIndices.contains(slot) ? .waiting : .serve(slot)
+        }
+        if let wanted = kind.recipe.ingredients.first(where: { (sim.ingredients[$0] ?? 0) == 0 }) {
+            return .add(wanted)
+        }
+        if kind.recipe.requiresBoil && sim.burner != .boil { return .heat }
+        if kind.recipe.requiresMoonlit && !sim.moonlit { return .moon }
+        if sim.draining { return .waiting }
+        return sim.canBottle ? .bottle : .stir
+    }
+
+    private var benchAction: some View {
+        TimelineView(.periodic(from: .now, by: 0.16)) { _ in
+            let step = benchStep
+            let (symbol, label) = benchMark(step)
+            Button { doBenchStep(step) } label: {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 20).fill(Theme.cream)
+                    if case .add(let ingredient) = step {
+                        IngredientIconView(kind: ingredient).frame(width: 64, height: 61)
+                    } else {
+                        ChromeIcon(name: symbol, size: 35).foregroundStyle(Theme.lilacShade)
+                    }
+                }
+                .frame(width: 96, height: 82)
+                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.timber, lineWidth: 3))
+                .background(alignment: .bottom) {
+                    Capsule().fill(Theme.timberShade).frame(width: 108, height: 10).offset(y: 5)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(Squish())
+            .disabled(label.isEmpty)
+            .accessibilityIdentifier("potionlab.benchAction")
+            .accessibilityLabel(label.isEmpty ? "Bottling potion" : label)
+        }
+    }
+
+    private func benchMark(_ step: BenchStep) -> (String, String) {
+        switch step {
+        case .next: return ("arrow.right", "Next brew")
+        case .add(let ingredient): return ("", "Add " + ingredient.accessibilityName)
+        case .heat: return ("flame.fill", "Bring the brew to a boil")
+        case .moon: return ("moon.stars.fill", "Turn on moonlight")
+        case .stir: return ("arrow.clockwise", "Stir the potion")
+        case .bottle: return ("drop.fill", "Bottle this brew")
+        case .serve: return ("bell.fill", "Offer the bottle to the creature")
+        case .waiting: return ("hourglass", "")
+        }
+    }
+
+    private func doBenchStep(_ step: BenchStep) {
+        Sound.shared.tap()
+        switch step {
+        case .next:
+            pinnedRecipe = nil
+            sim.pinnedBenchRecipe = nil
+            sim.continueBenchRecipe()
+        case .add(let ingredient):
+            sim.addIngredient(ingredient, from: PotionGeometry.dockSlotCenter(ingredient.dockIndex))
+        case .heat: sim.setBurner(.boil)
+        case .moon: if !sim.moonlit { sim.toggleMoonlit() }
+        case .stir: sim.stir()
+        case .bottle: sim.bottleCurrentBrew()
+        case .serve(let slot): sim.serveBottle(at: slot)
+        case .waiting: break
+        }
     }
 
     // MARK: Creature Switcher & Water Reset

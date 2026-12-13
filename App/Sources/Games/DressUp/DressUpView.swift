@@ -59,7 +59,6 @@ struct DressUpView: View {
     @State private var hop = false
     @State private var burst = 0
     @State private var flash = false
-    @State private var showActivityHub = false
     @State private var showGallery = false
     /// The photo she just took, open in the sticker studio.
     @State private var studio: Look?
@@ -71,7 +70,7 @@ struct DressUpView: View {
     /// The makeup or nail studio, when open.
     @State private var beauty: BeautyWorld.Mode?
     @State private var danceID = 0
-    @State private var battle: BattleState?
+    @State private var showRunway = false
     @State private var showBook = false
     /// Her skirt and hair swing (a class: it changes every frame).
     @State private var motion = DollMotion()
@@ -92,8 +91,7 @@ struct DressUpView: View {
     }
 
     private var isStageCovered: Bool {
-        showActivityHub || showGallery || studio != nil || showPets || showStory || beauty != nil
-            || battle?.phase == .intro || battle?.phase == .runway || showBook
+        showGallery || studio != nil || showPets || showStory || beauty != nil || showRunway || showBook
     }
 
     var body: some View {
@@ -118,21 +116,6 @@ struct DressUpView: View {
             }
             if flash {
                 Color.white.ignoresSafeArea().transition(.opacity)
-            }
-            if showActivityHub {
-                DressUpActivityHub(
-                    look: store.current,
-                    latestPhoto: store.gallery.first,
-                    hasGalleryItems: store.hasGalleryItems,
-                    close: {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
-                            showActivityHub = false
-                        }
-                    },
-                    select: openActivity
-                )
-                .transition(.opacity.combined(with: .scale(scale: 0.94)))
-                .zIndex(3)
             }
             if showGallery {
                 GalleryView(store: store, close: { withAnimation(.spring(response: 0.4)) { showGallery = false } },
@@ -162,31 +145,12 @@ struct DressUpView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .zIndex(2)
             }
-            if let b = battle, b.phase == .intro {
-                BattleIntroView(state: b,
-                                mine: store.current,
-                                start: {
-                                    Sound.shared.play(.sparkle)
-                                    if store.current.bg != b.theme.scene {
-                                        store.pushUndoSnapshot()
-                                    }
-                                    store.current.bg = b.theme.scene
-                                    withAnimation(.spring(response: 0.4)) { battle?.phase = .dressing }
-                                },
-                                cancel: { withAnimation(.spring(response: 0.4)) { battle = nil } },
-                                reroll: {
-                                    Sound.shared.play(.ding)
-                                    withAnimation(.spring(response: 0.4)) { battle = .new() }
-                                })
-                    .transition(.opacity)
-                    .zIndex(4)
-            }
-            if let b = battle, b.phase == .runway {
-                RunwayView(state: b, mine: store.current,
-                           again: { withAnimation(.spring(response: 0.4)) { battle = .new() } },
-                           done: { withAnimation(.spring(response: 0.4)) { battle = nil } })
-                    .transition(.opacity)
-                    .zIndex(4)
+            if showRunway {
+                WardrobeRunway(look: store.current) {
+                    withAnimation(.easeInOut(duration: 0.25)) { showRunway = false }
+                }
+                .transition(.opacity)
+                .zIndex(4)
             }
             if let mode = beauty {
                 BeautyStudio(
@@ -261,7 +225,7 @@ struct DressUpView: View {
 
     private var stage: some View {
         GeometryReader { geo in
-            let dollSize = Self.fittedDollSize(in: geo.size)
+            let dollSize = Self.fittedDollSize(in: CGSize(width: max(1, geo.size.width - 166), height: geo.size.height))
             ZStack(alignment: .bottom) {
                 if !DressUpFlat.isAvailable {
                     Ellipse()
@@ -319,23 +283,15 @@ struct DressUpView: View {
             .padding(.horizontal, 22)
             .padding(.top, 18)
         }
-        .overlay(alignment: .top) {
-            if let b = battle, b.phase == .dressing {
-                BattleBanner(
-                    state: b,
-                    cancel: {
-                        withAnimation(.spring(response: 0.4)) { battle = nil }
-                    },
-                    done: {
-                        Sound.shared.play(.fanfare, volume: 0.7)
-                        store.flush()
-                        withAnimation(.spring(response: 0.5)) { battle?.phase = .runway }
-                    },
-                    onSelectHint: { id in jumpToHintItem(id) }
-                )
-                .padding(.top, 98)
-                .transition(.move(edge: .top).combined(with: .opacity))
+        .overlay {
+            HStack {
+                doorwayRail([.makeup, .nails, .pets])
+                Spacer(minLength: 0)
+                doorwayRail([.runway, .gallery, .playhouse])
             }
+            .padding(.horizontal, 6)
+            .padding(.top, 44)
+            .padding(.bottom, 132)
         }
         .overlay(alignment: .bottom) {
             bottomControlBar
@@ -343,27 +299,22 @@ struct DressUpView: View {
         }
     }
 
+    private func doorwayRail(_ activities: [DressUpActivity]) -> some View {
+        VStack(spacing: 9) {
+            ForEach(activities) { activity in
+                Button { openActivity(activity) } label: {
+                    DressUpDoorway(activity: activity, hasPhotos: store.hasGalleryItems)
+                }
+                .buttonStyle(Squish())
+                .accessibilityLabel(activity.accessibilityLabel)
+                .accessibilityIdentifier("dressup.door." + activity.rawValue)
+            }
+        }
+    }
+
     private var bottomControlBar: some View {
         GameTrayCard(cornerRadius: 42, paddingH: 12, paddingV: 10) {
             HStack(spacing: 12) {
-                Button {
-                    Sound.shared.play(.whoosh, volume: 0.65)
-                    Sound.shared.tap()
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                        showActivityHub = true
-                    }
-                } label: {
-                    ChromeIcon(name: "square.grid.2x2.fill", size: 30)
-                        .foregroundStyle(Theme.cream)
-                        .frame(width: 64, height: 64)
-                        .background(Circle().fill(Theme.lilacShade))
-                        .overlay(Circle().stroke(Theme.cream, lineWidth: 4))
-                        .paperLedge(Theme.ledge)
-                }
-                .buttonStyle(Squish())
-                .scaleEffect(galleryBounce ? 1.12 : 1)
-                .accessibilityLabel("Activities")
-
                 Button(action: snap) {
                     ChromeIcon(name: "camera.fill", size: 28)
                         .foregroundStyle(Theme.cream)
@@ -448,8 +399,7 @@ struct DressUpView: View {
             p.colors = ["hat": 16, "neck": 4]
             store.current.pet = p
         }
-        if args.contains("-demoBattle") { battle = .new() }
-        if args.contains("-demoRunway") { var b = BattleState.new(); b.phase = .runway; battle = b }
+        if args.contains("-demoBattle") || args.contains("-demoRunway") { showRunway = true }
         if args.contains("-demoDance") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { dance() }
         }
@@ -513,7 +463,6 @@ struct DressUpView: View {
     private func openActivity(_ activity: DressUpActivity) {
         Sound.shared.play(.whoosh)
         withAnimation(.spring(response: 0.4)) {
-            showActivityHub = false
             switch activity {
             case .makeup:
                 beauty = .makeup
@@ -525,7 +474,7 @@ struct DressUpView: View {
                 store.flush()
                 showStory = true
             case .runway:
-                battle = .new()
+                showRunway = true
             case .gallery:
                 showGallery = true
             }
@@ -601,20 +550,6 @@ struct DressUpView: View {
         celebrate()
     }
 
-    private func jumpToHintItem(_ id: String) {
-        guard let item = art.items[id], let category = art.category(item.category) else { return }
-        Sound.shared.play(.pop, volume: 0.7)
-        Sound.shared.tap()
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
-            group = category.group
-            cat = category.id
-        }
-        if store.current.picks[item.category] != id {
-            store.pushUndoSnapshot()
-            store.current.wear(id, in: item.category)
-            celebrate()
-        }
-    }
 
     private func snap() {
         Sound.shared.play(.fanfare, volume: 0.8)
@@ -1210,5 +1145,176 @@ private struct MusicNotes: View {
         }
         .allowsHitTesting(false)
         .onAppear { go = true }
+    }
+}
+
+/// A room fixture, not another sheet of identical tiles.
+private struct DressUpDoorway: View {
+    let activity: DressUpActivity
+    let hasPhotos: Bool
+
+    private var icon: String {
+        switch activity {
+        case .makeup: return "paintbrush.pointed.fill"
+        case .nails: return "paintbrush.fill"
+        case .pets: return "pawprint.fill"
+        case .playhouse: return "house.fill"
+        case .runway: return "sparkles"
+        case .gallery: return "photo.on.rectangle.angled"
+        }
+    }
+
+    private var tint: Color {
+        switch activity {
+        case .makeup, .runway: return Theme.berryWash
+        case .nails: return Theme.peachWash
+        case .pets, .playhouse: return Theme.eucalyptusWash
+        case .gallery: return Theme.skyWash
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            if activity == .pets {
+                Ellipse().fill(Theme.berryShade)
+                    .frame(width: 76, height: 25).offset(y: 21)
+                Ellipse().fill(tint)
+                    .frame(width: 70, height: 26).offset(y: 14)
+            } else {
+                RoundedRectangle(cornerRadius: activity == .gallery ? 10 : 22)
+                    .fill(tint).frame(width: 65, height: activity == .playhouse ? 73 : 62)
+                    .overlay(RoundedRectangle(cornerRadius: activity == .gallery ? 10 : 22)
+                        .strokeBorder(Theme.timber, lineWidth: 3))
+                Capsule().fill(Theme.timberShade).frame(width: 76, height: 7).offset(y: 31)
+            }
+            if activity == .nails {
+                // A polish bottle reads as a thing to use, not a hand gesture.
+                VStack(spacing: -2) {
+                    RoundedRectangle(cornerRadius: 3).fill(Theme.berryShade).frame(width: 15, height: 13)
+                    RoundedRectangle(cornerRadius: 6).fill(Theme.berry).frame(width: 26, height: 22)
+                        .overlay(Circle().fill(Theme.cream).frame(width: 8, height: 8))
+                }
+                .rotationEffect(.degrees(-8))
+            } else if activity == .runway {
+                HStack(spacing: 4) {
+                    RoundedRectangle(cornerRadius: 7)
+                        .fill(Theme.berryShade).frame(width: 14, height: 35)
+                    ChromeIcon(name: icon, size: 20).foregroundStyle(Theme.lemonShade)
+                    RoundedRectangle(cornerRadius: 7)
+                        .fill(Theme.berryShade).frame(width: 14, height: 35)
+                }
+            } else {
+                ChromeIcon(name: icon, size: activity == .pets ? 33 : 29)
+                    .foregroundStyle(activity == .gallery ? Theme.skyShade : Theme.ink)
+                    .offset(y: activity == .pets ? 4 : 0)
+            }
+            if activity == .gallery && hasPhotos {
+                Circle().fill(Theme.lemon).frame(width: 10, height: 10).offset(x: 24, y: -24)
+            }
+        }
+        .frame(width: 82, height: 80)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Keep the stage fantasy and remove rival, votes, scores and rerolls.
+/// Changing a runway look is local; it cannot overwrite the player's saved doll.
+private struct WardrobeRunway: View {
+    let look: Look
+    let close: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var choice = -1
+    @State private var walked = false
+    @State private var pose = false
+    @State private var finishTask: Task<Void, Never>?
+    @State private var burst = 0
+
+    private var dresses: [String] {
+        Array((DressUpArt.shared.categories.first { $0.id == "dress" }?.availableItems ?? []).prefix(4))
+    }
+    private var preview: Look {
+        var copy = look
+        if dresses.indices.contains(choice) { copy.wear(dresses[choice], in: "dress") }
+        return copy
+    }
+
+    var body: some View {
+        GameStage(background: { SceneView(bg: "bg_stage") }) {
+            ZStack {
+                Canvas { ctx, _ in
+                    let w = GameChromeLayout.width
+                    let h = GameChromeLayout.height
+                    var carpet = Path()
+                    carpet.move(to: CGPoint(x: w * 0.44, y: h * 0.49))
+                    carpet.addLine(to: CGPoint(x: w * 0.56, y: h * 0.49))
+                    carpet.addLine(to: CGPoint(x: w * 0.73, y: h * 0.86))
+                    carpet.addLine(to: CGPoint(x: w * 0.27, y: h * 0.86))
+                    carpet.closeSubpath()
+                    ctx.fill(carpet, with: .color(Theme.berryShade))
+                    ctx.stroke(carpet, with: .color(Theme.berry), lineWidth: 7)
+                }
+                .allowsHitTesting(false)
+                DollView(look: preview, expression: pose ? .happy : .normal, box: DressUpView.stageBox)
+                    .frame(width: walked ? 386 : 290, height: walked ? 540 : 410)
+                    .position(x: GameChromeLayout.width * (walked ? 0.53 : 0.50),
+                              y: GameChromeLayout.height * (walked ? 0.52 : 0.46))
+                    .allowsHitTesting(false)
+                if pose {
+                    SparkleBurst(colors: [Theme.lemon, Theme.berry, Theme.cream], count: 14, radius: 156)
+                        .id(burst)
+                        .position(x: GameChromeLayout.width * 0.53, y: GameChromeLayout.height * 0.36)
+                        .allowsHitTesting(false)
+                }
+                VStack {
+                    HStack {
+                        RoundButton(symbol: "arrow.left", tint: Theme.skyShade, size: 76, action: close)
+                            .accessibilityLabel("Back to dressing room")
+                        Spacer()
+                    }
+                    Spacer()
+                    GameTrayCard(cornerRadius: 29, paddingH: 18, paddingV: 12) {
+                        HStack(spacing: 18) {
+                            if pose {
+                                RoundButton(symbol: "arrow.counterclockwise", tint: Theme.berry, size: 78) {
+                                    walked = false
+                                    pose = false
+                                }
+                                .accessibilityLabel("Walk again")
+                                RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: 78, action: close)
+                                    .accessibilityLabel("Back to dressing room")
+                            } else {
+                                RoundButton(symbol: "tshirt.fill", tint: Theme.berry, size: 78) {
+                                    guard !dresses.isEmpty else { return }
+                                    choice = (choice + 1) % dresses.count
+                                    Sound.shared.play(.pop, volume: 0.55)
+                                }
+                                .accessibilityLabel("Try another outfit")
+                                .disabled(walked)
+                                RoundButton(symbol: "figure.walk", tint: Theme.eucalyptusShade, size: 78, action: walk)
+                                    .accessibilityLabel("Walk down the runway")
+                                    .disabled(walked)
+                            }
+                        }
+                    }
+                }
+                .padding(18)
+            }
+            .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
+        }
+        .ignoresSafeArea()
+        .onDisappear { finishTask?.cancel() }
+    }
+
+    private func walk() {
+        guard !walked else { return }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.65)) { walked = true }
+        finishTask = Task { @MainActor in
+            if !reduceMotion { try? await Task.sleep(nanoseconds: 650_000_000) }
+            guard !Task.isCancelled else { return }
+            Sound.shared.play(.fanfare, volume: 0.65)
+            Sound.shared.tap()
+            pose = true
+            burst += 1
+        }
     }
 }

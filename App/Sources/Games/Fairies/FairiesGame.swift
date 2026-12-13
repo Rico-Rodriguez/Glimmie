@@ -50,6 +50,16 @@ private struct FairiesBackdropFill: View {
     }
 }
 
+/// One camera transform and inverse for the compact room, including its drags.
+enum FairyRoomFraming {
+    static let stage = CGAffineTransform(translationX: FGeo.compactCenter.x, y: FGeo.compactCenter.y)
+        .scaledBy(x: 1.16, y: 1.16)
+        .translatedBy(x: -FGeo.compactCenter.x, y: -FGeo.compactCenter.y)
+    static func scene(_ point: CGPoint, station: FairyStation) -> CGPoint {
+        station == .stage ? point.applying(stage.inverted()) : point
+    }
+}
+
 private final class FairiesSimHolder: ObservableObject {
     let sim = FairiesSim()
 }
@@ -100,7 +110,7 @@ struct FairiesView: View {
                        current.draggingCompactFairy != nil,
                        current.compactDragStartedInRoom {
                         ReturnDropBadge(hovered: current.compactReturnHovered)
-                            .position(FGeo.returnBadgeCenter)
+                            .position(FGeo.returnBadgeCenter.applying(FairyRoomFraming.stage))
                             .allowsHitTesting(false)
                             .transition(.scale.combined(with: .opacity))
                     }
@@ -112,6 +122,11 @@ struct FairiesView: View {
 
                     bottomDock(current)
                         .position(x: GameChromeLayout.width / 2, y: GameChromeLayout.dockY)
+
+                    if let goal = current.visitorGoal {
+                        visitorShelf(goal)
+                            .position(x: current.station == .stage ? 131 : 160, y: 154)
+                    }
 
                     GameTopBar(
                         gameID: FairiesSim.gameID,
@@ -154,6 +169,7 @@ struct FairiesView: View {
             sim.onUIStateChange = { next in
                 uiState = next
             }
+            sim.prepareVisitorGoal()
             uiState = sim.currentUIState()
         }
         .onChange(of: scenePhase) { phase in
@@ -174,11 +190,49 @@ struct FairiesView: View {
         }
     }
 
+    private func visitorShelf(_ goal: FairyVisitorGoal) -> some View {
+        Button { sim.guideVisitorGoal() } label: {
+            HStack(spacing: 2) {
+                Canvas { ctx, size in
+                    var g = ctx
+                    g.translateBy(x: size.width / 2, y: size.height / 2)
+                    FairiesArt.drawFairy(g, kind: goal.guest, mood: goal.complete ? .celebrate : .happy,
+                                         accessory: sim.accessories[goal.guest], wingDesign: sim.wingDesigns[goal.guest],
+                                         time: 0, scale: 0.56, blinkSeed: 0)
+                }
+                .frame(width: 62, height: 62)
+                if goal.complete {
+                    ChromeIcon(name: "arrow.right", size: 35).foregroundStyle(Theme.eucalyptusShade)
+                        .frame(width: 58, height: 62)
+                } else {
+                    Canvas { ctx, size in
+                        var g = ctx
+                        g.translateBy(x: size.width / 2, y: size.height / 2)
+                        g.scaleBy(x: 1.35, y: 1.35)
+                        FairiesArt.drawWishIcon(g, wish: goal.wish, time: 0)
+                    }
+                    .frame(width: 58, height: 62)
+                }
+            }
+            .padding(5)
+            .background(RoundedRectangle(cornerRadius: 21).fill(Theme.cream))
+            .overlay(RoundedRectangle(cornerRadius: 21).strokeBorder(Theme.timber, lineWidth: 3))
+            .background(alignment: .bottom) {
+                RoundedRectangle(cornerRadius: 5).fill(Theme.timberShade)
+                    .frame(width: 142, height: 12).offset(y: 8)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(Squish())
+        .accessibilityIdentifier("fairies.visitorWish")
+        .accessibilityLabel(goal.complete ? "Next fairy visitor" : "Help the fairy with " + goal.wish.rawValue)
+    }
+
     // MARK: - Top Bar 3-Station Pictorial Toggle
 
     private func stationTogglePill(_ current: FairiesUIState) -> some View {
         HStack(spacing: 10) {
-            stationButton(target: .stage, current: current, tint: Theme.blush, label: "Compact Stage")
+            stationButton(target: .stage, current: current, tint: Theme.blush, label: "Fairy room")
             stationButton(target: .salon, current: current, tint: Theme.lilac.opacity(0.65), label: "Wing Salon")
             stationButton(target: .teaTable, current: current, tint: Theme.mint.opacity(0.65), label: "Pixie Tea")
         }
@@ -815,18 +869,19 @@ struct FairiesView: View {
     private var sceneGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named("fairies"))
             .onChanged { v in
-                sim.handleSceneDragChanged(start: v.startLocation, current: v.location)
+                sim.handleSceneDragChanged(start: FairyRoomFraming.scene(v.startLocation, station: sim.station),
+                                           current: FairyRoomFraming.scene(v.location, station: sim.station))
             }
             .onEnded { v in
                 let moved = hypot(v.translation.width, v.translation.height)
-                sim.handleSceneDragEnded(at: v.location, isTap: moved < 12)
+                sim.handleSceneDragEnded(at: FairyRoomFraming.scene(v.location, station: sim.station), isTap: moved < 12)
             }
     }
 
     private func compactTrayFairyGesture(_ fairy: FairyKind) -> some Gesture {
         DragGesture(minimumDistance: 10, coordinateSpace: .named("fairies"))
             .onChanged { v in
-                let p = v.location
+                let p = FairyRoomFraming.scene(v.location, station: .stage)
                 if trayDragFairy == nil {
                     guard v.translation.height < -10, abs(v.translation.height) >= abs(v.translation.width) * 0.45 else { return }
                     trayDragFairy = fairy
@@ -837,7 +892,7 @@ struct FairiesView: View {
             }
             .onEnded { v in
                 guard trayDragFairy == fairy else { return }
-                sim.endDockFairyDrag(finger: v.location)
+                sim.endDockFairyDrag(finger: FairyRoomFraming.scene(v.location, station: .stage))
                 trayDragFairy = nil
             }
     }

@@ -100,6 +100,10 @@ final class PotionSim: ObservableObject {
 
     /// Published discrete state for declarative SwiftUI controls (never mutated per-frame).
     @Published private(set) var creatureWish: PotionKind = .love
+    @Published private(set) var benchDelight: PotionKind?
+    var pinnedBenchRecipe: PotionKind?
+
+    func continueBenchRecipe() { benchDelight = nil }
     @Published var moonlit: Bool = false
     @Published var burner: BurnerLevel = .off
     @Published var creature: LabCreature = .unicorn
@@ -695,6 +699,9 @@ final class PotionSim: ObservableObject {
             spin: -1.4,
             pouringOnCreature: true
         ))
+        if let kind = bottle.potion, kind == (pinnedBenchRecipe ?? creatureWish) {
+            benchDelight = kind
+        }
         if bottle.potion == creatureWish {
             stand.remove(at: index)
             let recipes = PotionKind.allCases

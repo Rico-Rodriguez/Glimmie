@@ -266,6 +266,8 @@ struct SalonView: View {
 
                     turnButtons
 
+                    visitorShelf.position(x: 296, y: 161)
+
                     if draggingFromHair {
                         ReturnDropBadge(hovered: overReturnBadge)
                             .position(SalonView.returnDropPoint)
@@ -589,6 +591,55 @@ struct SalonView: View {
         burstID += 1
         flash = 0.9
         withAnimation(.easeOut(duration: 0.5)) { flash = 0 }
+    }
+
+    // The request is supported by a timber shelf beside the chair, never over her face.
+    private var visitorShelf: some View {
+        TimelineView(.periodic(from: .now, by: 0.16)) { _ in
+            let action = world.visitorAction
+            if action != nil || world.visitorDelighted {
+                Button {
+                    if world.visitorDelighted { select(nil); switchToNewClient() }
+                    else if let action { select(action.tool) }
+                } label: {
+                    VStack(spacing: 3) {
+                        if let action {
+                            if action == .clip {
+                                Canvas { ctx, size in
+                                    var g = ctx
+                                    g.translateBy(x: size.width / 2, y: size.height / 2)
+                                    g.scaleBy(x: 0.9, y: 0.9)
+                                    ClipPainter.draw(.bow, color: 3, in: g)
+                                }
+                                .frame(width: 60, height: 50)
+                            } else {
+                                SalonToolPicture(tool: action.tool, dye: naturalHairColor, rainbow: false, open: 0.6)
+                                    .frame(width: 61, height: 54)
+                            }
+                            HStack(spacing: 7) {
+                                ForEach(world.visitorTasks.indices, id: \.self) { index in
+                                    Circle().fill(index < world.visitorProgress ? Theme.eucalyptusShade :
+                                                    (index == world.visitorProgress ? Theme.lemonShade : Theme.ledge))
+                                        .frame(width: 7, height: 7)
+                                }
+                            }
+                        } else {
+                            ChromeIcon(name: "arrow.right", size: 37).foregroundStyle(Theme.eucalyptusShade)
+                        }
+                    }
+                    .frame(width: 92, height: 82)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(Theme.cream))
+                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.timber, lineWidth: 3))
+                    .background(alignment: .bottom) {
+                        Capsule().fill(Theme.timberShade).frame(width: 103, height: 9).offset(y: 5)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(Squish())
+                .accessibilityIdentifier("salon.visitorWish")
+                .accessibilityLabel(action?.label ?? "Next salon client")
+            }
+        }
     }
 
     // MARK: Tool shelf

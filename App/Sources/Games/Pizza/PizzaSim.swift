@@ -406,6 +406,7 @@ final class PizzaSim {
     var lifted: LiftedSlice?
     var draggedSlice: DraggedSlice?
     private var newPizzaAt: Double?
+    var manualNextCustomer = false
 
     // MARK: held tool
     var tool: PizzaTool?
@@ -1850,6 +1851,16 @@ final class PizzaSim {
         launchServe(slice: (ds.a0, ds.a1), startOffset: ds.offset, existingStrings: ds.strings)
     }
 
+    /// Button and touch both use the same serving/reward path.
+    func serveFromBell() {
+        guard stage == .slice, canServe, lifted == nil, draggedSlice == nil,
+              let ready = slices.first(where: { !isEaten(($0.0 + $0.1) / 2) }) else { return }
+        let a = (ready.0 + ready.1) / 2
+        let r = edge(a) * 0.60
+        serveSlice(at: CGPoint(x: PGeo.center.x + CGFloat(cos(a)) * r,
+                               y: PGeo.center.y + CGFloat(sin(a)) * r))
+    }
+
     func serveSlice(at p: CGPoint) {
         guard lifted == nil, draggedSlice == nil, !ball, !inOven else { return }
         // Never allow serving an uncut pie!
@@ -1980,7 +1991,7 @@ final class PizzaSim {
                     Coins.shared.earn(Coins.reward(stars: stars ?? 1), game: PizzaSim.gameID,
                                       from: CGPoint(x: PGeo.customer.x, y: PGeo.customer.y + 40))
                 }
-                newPizzaAt = time + 2.8
+                if !manualNextCustomer { newPizzaAt = time + 2.8 }
             }
             notifyStateChange()
         }
