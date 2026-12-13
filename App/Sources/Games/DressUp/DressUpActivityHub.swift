@@ -164,7 +164,7 @@ struct DressUpActivityHub: View {
         case .makeup:
             MakeupStudioCardArt()
         case .nails:
-            NailSalonCardArt()
+            NailSalonCardArt(skin: DressUpArt.shared.skin[safe: look.skin] ?? RGB(1, 0.86, 0.8))
         case .pets:
             PetCornerCardArt(pet: look.pet ?? PetLook(kind: "puppy"))
         case .playhouse:
@@ -241,6 +241,8 @@ private struct MakeupStudioCardArt: View {
 }
 
 private struct NailSalonCardArt: View {
+    let skin: RGB
+
     var body: some View {
         Canvas { ctx, size in
             let w = size.width
@@ -251,42 +253,23 @@ private struct NailSalonCardArt: View {
                 with: .color(.white.opacity(0.55))
             )
 
-            let skinFill = Color(hex: 0xFFE2CE)
-            let skinStroke = Color(hex: 0xB88573)
-
-            // Cute chibi palm base
-            let palm = Path(roundedRect: CGRect(x: w * 0.16, y: h * 0.55, width: w * 0.48, height: h * 0.36), cornerRadius: 28)
-            StorybookArt.fillAndStroke(ctx, palm, fill: skinFill, stroke: skinStroke, width: 3)
-
-            // Four fingers fanned up with painted pastel nails
-            let fingers: [(x: CGFloat, topY: CGFloat, width: CGFloat, nailHex: UInt32, deco: Int)] = [
-                (w * 0.21, h * 0.34, 24, 0xFF7EB3, 0),
-                (w * 0.33, h * 0.22, 26, 0x7FC8FF, 1),
-                (w * 0.45, h * 0.24, 26, 0xFFE066, 2),
-                (w * 0.57, h * 0.36, 24, 0x8CE3C2, 1),
-            ]
-            for f in fingers {
-                let fingerRect = CGRect(x: f.x - f.width * 0.5, y: f.topY, width: f.width, height: h * 0.64 - f.topY)
-                let fingerPath = Path(roundedRect: fingerRect, cornerRadius: f.width * 0.5)
-                StorybookArt.fillAndStroke(ctx, fingerPath, fill: skinFill, stroke: skinStroke, width: 2.8)
-
-                let nailRect = CGRect(x: f.x - f.width * 0.38, y: f.topY + 2, width: f.width * 0.76, height: f.width * 1.05)
-                let nailPath = Path(roundedRect: nailRect, cornerRadius: f.width * 0.38)
-                StorybookArt.fillAndStroke(ctx, nailPath, fill: Color(hex: f.nailHex), stroke: StorybookArt.outline(for: f.nailHex), width: 2.2)
-                StorybookArt.highlight(ctx, in: CGRect(x: nailRect.minX + 3, y: nailRect.minY + 4, width: 4.5, height: 10), opacity: 0.65)
-
-                let mid = CGPoint(x: nailRect.midX, y: nailRect.midY + 2)
-                if f.deco == 0 {
-                    StorybookArt.heart(ctx, at: mid, size: 9, color: .white)
-                } else if f.deco == 1 {
-                    StorybookArt.sparkle(ctx, at: mid, radius: 5.5, color: .white)
-                } else {
-                    StorybookArt.heart(ctx, at: mid, size: 9, color: Color(hex: 0xFF6FA8))
-                }
+            // The same hand as the nail studio, small: one silhouette with a
+            // natural thumb and small rounded nails inset on the fingertips.
+            // The studio window (40, 70, 520x650) is fitted into the card.
+            let scale = min(w * 0.52 / 520, h * 0.86 / 650)
+            var hand = ctx
+            hand.translateBy(x: w * 0.05 - 40 * scale, y: h * 0.07 - 70 * scale)
+            hand.scaleBy(x: scale, y: scale)
+            CloseHand.drawHand(skin: skin, strokeScale: 4, in: hand)
+            // Periwinkle on the index, dusty berry on ring and little fingers;
+            // thumb and middle stay bare, as in the studio sample.
+            let polish: [String?] = [nil, "#8E9ED6", nil, "#D4829C", "#D4829C"]
+            for (i, hex) in polish.enumerated() {
+                guard let hex else { continue }
+                let nail = CloseHand.nailPath(i)
+                hand.fill(nail, with: .color(RGB(hex: hex).color))
+                hand.stroke(nail, with: .color(CloseHand.nailEdge(skin).color), lineWidth: 8)
             }
-
-            // Cover finger-to-palm seam softly
-            ctx.fill(Path(roundedRect: CGRect(x: w * 0.19, y: h * 0.57, width: w * 0.42, height: h * 0.28), cornerRadius: 20), with: .color(skinFill))
 
             // Glossy nail polish bottle on the right
             var bot = ctx

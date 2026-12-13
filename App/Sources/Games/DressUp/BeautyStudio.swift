@@ -301,8 +301,12 @@ final class BeautyWorld {
         if load < 0.35 { load = 1 }
         let isGlitter = color == "glitter"
         let step = max(0.6, Double(d) / 5)
-        if let i = CloseHand.nail(at: tip, slack: 0.28) {
-            let (u, v) = CloseHand.toNail(i, tip)
+        // The beds are small now; a generous target (nearest bed wins) keeps
+        // them easy to touch, and the paint point is clamped into the bed so
+        // polish only ever lands inside the nail outline.
+        if let i = CloseHand.nail(at: tip, slack: 1.0) {
+            let raw = CloseHand.toNail(i, tip)
+            let (u, v) = (max(-1, min(1, raw.u)), max(0, min(1, raw.v)))
             if isGlitter {
                 if !glitterCoat[i] {
                     glitterCoat[i] = true
@@ -356,7 +360,7 @@ final class BeautyWorld {
             spills[s].widths = keepW
         }
         drips.removeAll { hypot($0.p.x - tip.x, $0.p.y - tip.y) < r }
-        if let i = CloseHand.nail(at: tip, slack: 0.1) {
+        if let i = CloseHand.nail(at: tip, slack: 0.35) {
             let (u, v) = CloseHand.toNail(i, tip)
             for k in 0..<NailGrid.count where cells[i][k] > 0 {
                 let (cu, cv) = NailGrid.center(k)
@@ -383,7 +387,7 @@ final class BeautyWorld {
     }
 
     private func dropGem(at tip: CGPoint) {
-        if let i = CloseHand.nail(at: tip, slack: 0.30), gems[i].count < 6 {
+        if let i = CloseHand.nail(at: tip, slack: 1.0), gems[i].count < 6 {
             let (u, v) = CloseHand.toNail(i, tip)
             gems[i].append(NailGem(kind: gemKind, color: gemColor, u: Float(max(-0.7, min(0.7, u))), v: Float(max(0.15, min(0.85, v))),
                                    turn: Float.random(in: -20...20)))
@@ -692,7 +696,7 @@ final class BeautyWorld {
         }
         for i in 0..<5 {
             CloseHand.drawPolish(i, cells: cells[i], colors: tints[i], coats: coats[i], glitter: glitterCoat[i], wet: wet[i],
-                                 gems: gems[i], t: now, in: g)
+                                 gems: gems[i], t: now, skin: skin, in: g)
         }
         // drips: a shiny bead at the front of each run
         for d in drips {
@@ -704,7 +708,7 @@ final class BeautyWorld {
         if tool == .gem, let stageTip = tipOnStage {
             let artTip = toArt(stageTip)
             let pulse = 0.88 + 0.12 * sin(now * 6)
-            if let i = CloseHand.nail(at: artTip, slack: 0.30), gems[i].count < 6 {
+            if let i = CloseHand.nail(at: artTip, slack: 1.0), gems[i].count < 6 {
                 let (u, v) = CloseHand.toNail(i, artTip)
                 let snapped = CloseHand.fromNail(i, u: max(-0.7, min(0.7, u)), v: max(0.15, min(0.85, v)))
                 let gemSize = CloseHand.fingers[i].width * 0.3
