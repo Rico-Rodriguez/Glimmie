@@ -62,7 +62,7 @@ export function serve(s:Bakery) {
   if(s.replay || s.served.some(x=>x.id===s.id)) return;
   const n=stars(s);
   s.hearts+=n;
-  s.served=[{id:s.id,t:structuredClone(s.t),stars:n},...s.served].slice(0,60);
+  s.served=[{id:s.id,t:structuredClone(s.t),stars:n},...s.served];
   const found = new Set(s.finds);
   found.add('firstBake');
   found.add(s.t.kind==='cake'?'cakeArtist':s.t.kind==='cupcake'?'cupcakeStar':'bungeoppang');
@@ -120,10 +120,10 @@ export function validBakery(value:unknown):boolean {
   if(!list(s.added,5,x=>ingredients.includes(x))||new Set(s.added).size!==s.added.length||
     !int(s.eggs,0,4)||!unit(s.mixed)||!unit(s.pour,2.4)||!unit(s.heat,3)||
     ![s.baking,s.parked,s.replay].every(x=>typeof x==='boolean')||!int(s.hearts,0,Number.MAX_SAFE_INTEGER)||
-    !list(s.finds,6,x=>finds.includes(x))||!list(s.served,60,x=>!!x&&uid(x.id)&&checkTreat(x.t)&&int(x.stars,1,3))||
+    !list(s.finds,6,x=>finds.includes(x))||!list(s.served,Number.MAX_SAFE_INTEGER,x=>!!x&&uid(x.id)&&checkTreat(x.t)&&int(x.stars,1,3))||
     !int(s.tray,0,4)||!int(s.tint,-1,11)||!trays.some(t=>t.includes(s.selected))||!list(s.history,15,checkDrops))return false;
   if(s.parked&&!['mix','bake','frost','decorate'].includes(s.stage))return false;
-  if(s.replay)return ['ready','happy'].includes(s.stage)&&s.t.flavor>=0&&s.t.shape>=0&&s.t.color>=0;
+  if(s.replay)return s.served.some(x=>JSON.stringify(x.t)===JSON.stringify(s.t))&& ['ready','happy'].includes(s.stage)&&s.t.flavor>=0&&s.t.shape>=0&&s.t.color>=0;
   if(s.mixed>0&&(s.t.flavor<0||s.added.length!==5))return false;
   if(phases.indexOf(s.stage)>=2&&s.mixed<1)return false;
   if(phases.indexOf(s.stage)>=3&&(s.t.shape<0||s.heat<3))return false;
