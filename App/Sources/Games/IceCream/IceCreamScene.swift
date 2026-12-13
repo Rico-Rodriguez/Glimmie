@@ -35,6 +35,10 @@ enum ICScene {
         g.translateBy(x: map.ox, y: map.oy)
         g.scaleBy(x: map.s, y: map.s)
         let r = map.visible
+        if let flat = IceCreamFlat.shared {
+            flat.backdrop(g, visible: r)
+            return
+        }
         // sunlit wallpaper
         let wall = station == .bingsu ? ICColor(0xEEF6FC) : ICColor(0xFDF8EE)
         let stripe = station == .bingsu ? ICColor(0xDCEEFB) : ICColor(0xF4EBD9)
@@ -130,13 +134,18 @@ enum ICScene {
         g.scaleBy(x: map.s, y: map.s)
         let r = map.visible
         let t = CGFloat(sim.time)
-        sill(g, station: sim.station)
-        counter(g, r, sim)
-        switch sim.station {
-        case .scoop: cabinet(g, sim, t)
-        case .soft: machine(g, sim, t)
-        case .smoothie: smoothieBar(g, sim, t)
-        case .bingsu: bingsuStation(g, sim, t)
+        if let flat = IceCreamFlat.shared {
+            flat.station(g, sim, t)
+            counter(g, r, sim)
+        } else {
+            sill(g, station: sim.station)
+            counter(g, r, sim)
+            switch sim.station {
+            case .scoop: cabinet(g, sim, t)
+            case .soft: machine(g, sim, t)
+            case .smoothie: smoothieBar(g, sim, t)
+            case .bingsu: bingsuStation(g, sim, t)
+            }
         }
         stand(g, sim)
         ICArt.drawBuild(g, sim.build, at: sim.S, time: t)
@@ -171,9 +180,13 @@ enum ICScene {
     private static func counter(_ g: GraphicsContext, _ r: CGRect, _ sim: IceSim) {
         let y = ICGeo.counterY
         let top = ICColor(0xFDF8EE)
-        g.fill(Path(CGRect(x: r.minX, y: y, width: r.width, height: 26)),
-               with: .linearGradient(Gradient(colors: [top.color, ICColor(0xF4EBD9).color]),
-                                     startPoint: CGPoint(x: 0, y: y), endPoint: CGPoint(x: 0, y: y + 26)))
+        if IceCreamFlat.isAvailable {
+            g.fill(Path(CGRect(x: r.minX, y: y, width: r.width, height: 26)), with: .color(top.color))
+        } else {
+            g.fill(Path(CGRect(x: r.minX, y: y, width: r.width, height: 26)),
+                   with: .linearGradient(Gradient(colors: [top.color, ICColor(0xF4EBD9).color]),
+                                         startPoint: CGPoint(x: 0, y: y), endPoint: CGPoint(x: 0, y: y + 26)))
+        }
         // warm marble veins
         var vein = Path()
         for k in 0..<8 {
@@ -610,14 +623,18 @@ enum ICScene {
     private static func stand(_ g: GraphicsContext, _ sim: IceSim) {
         let S = sim.S
         let base = sim.build.base ?? (sim.station == .bingsu ? .bowl : .waffle)
-        let steel = ICColor(0xC9D3DE)
+        let steel = ICColor(IceCreamFlat.isAvailable ? 0x74B3E0 : 0xC9D3DE)
         let counterY = ICGeo.counterY
         let ringY = base.isCone ? S.y + 66 : S.y + base.depth
         let plate = Path(ellipseIn: CGRect(x: S.x - 46, y: counterY - 6, width: 92, height: 16))
         if ringY < counterY - 6 {
             let post = Path(roundedRect: CGRect(x: S.x - 7, y: ringY, width: 14, height: counterY - ringY), cornerRadius: 5)
-            g.fill(post, with: .linearGradient(Gradient(colors: [steel.shade(0.4).color, steel.shade(-0.2).color]),
-                                               startPoint: CGPoint(x: S.x - 7, y: 0), endPoint: CGPoint(x: S.x + 7, y: 0)))
+            if IceCreamFlat.isAvailable {
+                g.fill(post, with: .color(steel.color))
+            } else {
+                g.fill(post, with: .linearGradient(Gradient(colors: [steel.shade(0.4).color, steel.shade(-0.2).color]),
+                                                   startPoint: CGPoint(x: S.x - 7, y: 0), endPoint: CGPoint(x: S.x + 7, y: 0)))
+            }
             g.stroke(post, with: .color(ICArt.outline(steel)), lineWidth: 2)
         }
         g.fill(plate, with: .color(steel.color))
@@ -716,14 +733,15 @@ enum ICScene {
         outer.addLine(to: CGPoint(x: tw + 8, y: -H - 4))
         outer.addLine(to: CGPoint(x: -tw - 8, y: -H - 4))
         outer.closeSubpath()
-        let edge = ICColor(0x9FC4DA)
+        let flat = IceCreamFlat.isAvailable
+        let edge = ICColor(flat ? 0x4E8EC0 : 0x9FC4DA)
         // handle on the left
         var handle = Path()
         handle.move(to: CGPoint(x: -tw - 4, y: -H + 40))
         handle.addCurve(to: CGPoint(x: -bw - 6, y: -40), control1: CGPoint(x: -tw - 62, y: -H + 50), control2: CGPoint(x: -bw - 60, y: -60))
         w.stroke(handle, with: .color(edge.color), style: StrokeStyle(lineWidth: 16, lineCap: .round))
-        w.stroke(handle, with: .color(ICColor(0xE9F6FF).color), style: StrokeStyle(lineWidth: 9, lineCap: .round))
-        w.fill(outer, with: .color(ICColor(0xEAF6FF).color(0.4)))
+        w.stroke(handle, with: .color(ICColor(flat ? 0xDCEEFB : 0xE9F6FF).color), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+        w.fill(outer, with: .color(ICColor(flat ? 0xDCEEFB : 0xEAF6FF).color(flat ? 0.84 : 0.4)))
         // blades
         let blade = sim.bladeAngle
         var bl = Path()
@@ -760,8 +778,12 @@ enum ICScene {
             surf.addLine(to: CGPoint(x: x1, y: o.y + 300))
             surf.addLine(to: CGPoint(x: x0, y: o.y + 300))
             surf.closeSubpath()
-            lq.fill(surf, with: .linearGradient(Gradient(colors: [col.shade(0.15).color(alpha), col.color(alpha), col.shade(-0.12).color(alpha)]),
-                                                startPoint: CGPoint(x: o.x - tw, y: 0), endPoint: CGPoint(x: o.x + tw, y: 0)))
+            if IceCreamFlat.isAvailable {
+                lq.fill(surf, with: .color(col.color(alpha)))
+            } else {
+                lq.fill(surf, with: .linearGradient(Gradient(colors: [col.shade(0.15).color(alpha), col.color(alpha), col.shade(-0.12).color(alpha)]),
+                                                    startPoint: CGPoint(x: o.x - tw, y: 0), endPoint: CGPoint(x: o.x + tw, y: 0)))
+            }
             // foam and bubbles while it whirls
             if sim.motor > 0.1 {
                 for k in 0..<10 {
@@ -773,10 +795,12 @@ enum ICScene {
             }
         }
         // glass front
-        var hl = Path()
-        hl.move(to: CGPoint(x: -tw + 16, y: -H + 20))
-        hl.addLine(to: CGPoint(x: -bw + 14, y: -20))
-        w.stroke(hl, with: .color(.white.opacity(0.55)), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+        if !flat {
+            var hl = Path()
+            hl.move(to: CGPoint(x: -tw + 16, y: -H + 20))
+            hl.addLine(to: CGPoint(x: -bw + 14, y: -20))
+            w.stroke(hl, with: .color(.white.opacity(0.55)), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+        }
         for k in 1...4 {
             let y = -CGFloat(k) * 54
             w.stroke(Path(CGRect(x: ICGeo.jarHW(y) - 18, y: y, width: 12, height: 0.1)), with: .color(edge.color(0.8)), lineWidth: 2)
@@ -834,6 +858,19 @@ enum ICScene {
     private static func draw(_ g: GraphicsContext, _ h: ICHeld, at p: CGPoint, sim: IceSim, t: CGFloat, finger: CGPoint?, tilt: CGFloat) {
         var w = g
         w.translateBy(x: p.x, y: p.y)
+        if let finger, let flat = IceCreamFlat.shared {
+            switch h {
+            case .fruit, .topping(.cherry), .topping(.redBean), .topping(.strawberries),
+                 .topping(.mangoCubes), .topping(.injeolmi):
+                // Give small loose pieces a real carrier between the lift point
+                // and her finger. Neither the launch point nor drag logic moves.
+                var carrier = w
+                carrier.rotate(by: .radians(FingerLift.turn(tip: .zero, center: CGPoint(x: 0, y: 70),
+                                                           finger: finger, lifted: p)))
+                flat.dipper(carrier, ball: 0, flavor: nil, swirl: nil)
+            default: break
+            }
+        }
         switch h {
         case .scoop:
             var a: Double = 0.35
@@ -859,6 +896,11 @@ enum ICScene {
 
     /// A topping as it sits in the dock or in her hand.
     static func topping(_ g: GraphicsContext, _ t: ICTopping, held: Bool) {
+        if let flat = IceCreamFlat.shared {
+            if held { flat.heldTopping(g, t) }
+            else { flat.draw("top_" + t.rawValue, g) }
+            return
+        }
         switch t {
         case .sprinkles: ICArt.shaker(g)
         case .chocoSauce, .berrySauce, .condensedMilk: ICArt.bottle(g, t)
