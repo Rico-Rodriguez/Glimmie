@@ -30,8 +30,8 @@
 .pz-move{animation:pz-roll .65s ease-in-out both}.pz-toss{animation:pz-toss .65s ease-in-out}
 .pz-lift{animation:pz-lift 1s both}.pz-pull{animation:pz-pull 1s both}
 @keyframes pz-roll{from{transform:translateY(-100px)}to{transform:translateY(80px)}}
-@keyframes pz-lift{from{transform:translate(0)}to{transform:translate(360px,-200px) scale(.4);opacity:0}}
-@keyframes pz-pull{from{stroke-dasharray:0 500}60%{stroke-dasharray:370 500}to{opacity:0}}
+@keyframes pz-lift{from{transform:translate(0)}to{transform:translate(360px,-200px) scale(.4);visibility:hidden}}
+@keyframes pz-pull{from{stroke-dasharray:0 500}60%{stroke-dasharray:370 500}to{stroke-dasharray:0 500;visibility:hidden}}
 @keyframes pz-breathe{50%{transform:scale(1.04)}}
 @keyframes pz-toss{50%{transform:translateY(-130px) rotate(180deg)}to{transform:rotate(360deg)}}
 @media(max-aspect-ratio:1/1){

@@ -4,7 +4,7 @@
 .ts-shop h1{font-size:clamp(18px,4.5vmin,52px);letter-spacing:-.02em;text-align:center;flex:1;line-height:1;text-shadow:0 2px 0 #fff4ce;color:#783831}
 .ts-shop button,.ts-shop output,.ts-shop footer span,.ts-shop dialog{color:inherit;background:#fff9e9;border:3px solid #fff;border-radius:2.6vmin;box-shadow:0 .55vmin #b77655,0 1.2vmin 2vmin #8e59453b}
 .ts-shop button{width:var(--u);height:var(--u);flex:none;font-size:clamp(25px,5vmin,44px);padding:.6vmin;display:flex;justify-content:center;align-items:center}
-.ts-shop button:active{transform:translateY(2px)}.ts-shop button:disabled{opacity:.42}
+.ts-shop button:active{transform:translateY(2px)}.ts-shop button:disabled{background:#f7f1e3;color:#685b56;box-shadow:none;border-style:dashed}
 .ts-shop output,.ts-shop footer span,.ts-shop strong,.ts-shop b{display:flex;align-items:center;justify-content:center;gap:.5em;font-size:clamp(16px,2.85vmin,32px);padding:.55em .7em;white-space:nowrap}
 .ts-coin{border-radius:50%;width:1.55em;height:1.55em;line-height:1.25em;text-align:center;background:#f6c95e;color:#935324;border:.13em solid #e29b39;box-shadow:inset 0 .1em #fff6bd}
 .ts-shop nav{justify-content:center;gap:min(1.1vw,1.3vmin);margin:0 2%;padding:1vmin .6vw;background:#c57b54;border-radius:3vmin}
@@ -23,7 +23,7 @@
 .ts-shop dialog button:first-child{position:absolute;top:1vmin;right:1vmin}
 .ts-shop .ts-buy{margin:0 auto 1vmin;width:82%;background:#b3e6c2;font-size:clamp(20px,3vmin,32px);gap:1em}
 .ts-bought img{animation:ts-appear .65s ease-out}
-@keyframes ts-appear{from{transform:translateY(-1vmin) scale(.9);opacity:.7}}
+@keyframes ts-appear{from{transform:translateY(-1vmin) scale(.9)}}
 @media(max-aspect-ratio:1/1){
 .ts-shop{grid-template-rows:12% 13% 1fr 11%}.ts-wares{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);justify-items:center;height:96%;padding:2vmin}
 .ts-wares button{width:92%;height:96%}.ts-shop header{padding:0 1.2%}.ts-shop output{padding:.5em}
