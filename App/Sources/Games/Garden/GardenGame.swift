@@ -961,18 +961,13 @@ struct GardenView: View {
                 }
 
                 if !ui.isCelebrating {
-                    Button {
+                    ProtectedResetButton(symbol: "person.2.fill", tint: Theme.mintShade, size: 68,
+                                         requiresConfirm: ui.draftItemCount > 0, accessibilityLabel: "Next customer") {
                         cancelActiveStockDrag()
                         sim.clearDraft()
                         sim.advanceToNextOrder(previousCustomer: sim.activeOrder?.customer)
                         sim.save()
-                    } label: {
-                        ChromeIcon(name: "person.2.fill", size: 27)
-                            .frame(width: 62, height: 64)
-                            .background(RoundedRectangle(cornerRadius: 18).fill(Theme.mint))
                     }
-                    .buttonStyle(Squish())
-                    .accessibilityLabel("Next customer")
                 }
                 if hasAccepted {
                     goGrowShortcutTile

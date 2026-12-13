@@ -412,27 +412,27 @@ struct PotionLabView: View {
         TimelineView(.periodic(from: .now, by: 0.16)) { _ in
             let step = sim.benchStep
             let (symbol, label) = benchMark(step)
-            Button {
-                Sound.shared.tap()
-                sim.performBenchStep(step)
-            } label: {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 20)
-                        .fill(sim.benchDelight != nil ? Theme.eucalyptusWash : Theme.lemonWash)
+            if case .waiting = step {
+                VStack(spacing: 2) {
+                    ChromeIcon(name: "eyes", size: 32).foregroundStyle(Theme.ink)
+                    ChromeIcon(name: "cup.and.saucer.fill", size: 22).foregroundStyle(Theme.lilacShade)
+                }
+                .frame(width: 108, height: 94)
+                .background(Theme.cream, in: RoundedRectangle(cornerRadius: 20))
+                .accessibilityLabel("The creature is watching the brew")
+            } else {
+                RoomPictureShelf(label: label, width: 108, height: 94, isNext: true, action: {
+                    Sound.shared.tap()
+                    sim.performBenchStep(step)
+                }) {
                     if case .add(let ingredient) = step {
                         IngredientIconView(kind: ingredient).frame(width: 64, height: 61)
                     } else {
                         ChromeIcon(name: symbol, size: 48).foregroundStyle(Theme.ink)
                     }
                 }
-                .frame(width: 108, height: 94)
-                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.timber, lineWidth: 3))
-                .contentShape(Rectangle())
+                .accessibilityIdentifier("potionlab.benchAction")
             }
-            .buttonStyle(Squish())
-            .disabled(label.isEmpty)
-            .accessibilityIdentifier("potionlab.benchAction")
-            .accessibilityLabel(label.isEmpty ? "Potion in motion" : label)
         }
     }
 

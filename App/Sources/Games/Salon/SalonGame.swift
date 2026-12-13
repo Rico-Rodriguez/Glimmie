@@ -1296,8 +1296,15 @@ private struct SalonPhotoWall: View {
                     }
                     if store.photos.isEmpty {
                         Spacer()
-                        ChromeIcon(name: "camera.fill", size: 90)
-                            .foregroundStyle(Theme.pink.opacity(0.5))
+                        Button(action: onClose) {
+                            ChromeIcon(name: "camera.fill", size: 64)
+                                .foregroundStyle(Theme.ink)
+                                .frame(width: 118, height: 118)
+                                .background(Circle().fill(Theme.cream))
+                                .overlay(Circle().stroke(Theme.blush, lineWidth: 4))
+                        }
+                        .buttonStyle(Squish())
+                        .accessibilityLabel("Back to the chair to take a photo")
                         Spacer()
                     } else {
                         ScrollView(.vertical, showsIndicators: false) {
@@ -1323,19 +1330,19 @@ private struct SalonPhotoWall: View {
                                         } label: {
                                             ChromeIcon(name: savedToPhotos.contains(v.id) ? "checkmark" : "lock.fill", size: 15)
                                                 .foregroundStyle(.white)
-                                                .frame(width: 40, height: 40)
+                                                .frame(width: 66, height: 66)
                                                 .background(Circle().fill(savedToPhotos.contains(v.id) ? Theme.eucalyptusShade : Theme.mintShade))
                                                 .overlay(Circle().stroke(Theme.cream, lineWidth: 2.5))
                                                 .shadow(color: Theme.ink.opacity(0.22), radius: SalonFlat.isAvailable ? 0 : 3, y: 2)
                                         }
                                         .buttonStyle(Squish())
-                                        .offset(x: -40, y: -8)
+                                        .offset(x: -70, y: -8)
                                         .accessibilityLabel("Grown-ups: save a copy to Photos")
 
                                         ProtectedResetButton(
                                             symbol: "trash.fill",
                                             tint: Theme.pink,
-                                            size: 40,
+                                            size: 66,
                                             requiresConfirm: true,
                                             accessibilityLabel: "Delete Photo"
                                         ) {

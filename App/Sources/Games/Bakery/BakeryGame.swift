@@ -191,7 +191,7 @@ struct ShopView: View {
                 .coinPurse(game: "bakery")
             }
             if showCase {
-                TreatCase(store: store, close: { withAnimation(.spring(response: 0.4)) { showCase = false } }) { t in
+                TreatCase(store: store, canServe: phase == .waiting && parkedTreat == nil && ready == nil, close: { withAnimation(.spring(response: 0.4)) { showCase = false } }) { t in
                     withAnimation(.spring(response: 0.4)) { showCase = false }
                     if phase == .waiting && parkedTreat == nil {
                         BakerySound.shared.play(.magic)
@@ -713,8 +713,10 @@ struct KitchenBackground: View {
 
 struct TreatCase: View {
     @ObservedObject var store: BakeryStore
+    var canServe = true
     let close: () -> Void
     let pick: (Treat) -> Void
+    @State private var preview: Treat?
 
     var body: some View {
         ZStack {
@@ -725,7 +727,20 @@ struct TreatCase: View {
                         Spacer()
                         RoundButton(symbol: "xmark", tint: Theme.pink, action: close)
                     }
-                    if store.served.isEmpty {
+                    if let preview {
+                        TreatView(treat: preview)
+                            .frame(width: 400, height: 400)
+                        HStack(spacing: 24) {
+                            RoundButton(symbol: "arrow.left", tint: Theme.lilacShade, size: 92) {
+                                self.preview = nil
+                            }
+                            .accessibilityLabel("Back to saved treats")
+                            if canServe {
+                                RoundButton(symbol: "bell.fill", tint: Theme.eucalyptusShade, size: 92) { pick(preview) }
+                                    .accessibilityLabel("Serve this treat again")
+                            }
+                        }
+                    } else if store.served.isEmpty {
                         Sprite("thought", box: Box.thought).frame(width: 300, height: 270)
                             .overlay(TreatView(treat: .tile, plate: false).frame(width: 150, height: 150).offset(x: 24, y: -28).opacity(0.5))
                         Spacer()
@@ -734,7 +749,7 @@ struct TreatCase: View {
                             LazyVGrid(columns: Array(repeating: GridItem(.fixed(170), spacing: 18), count: 5), spacing: 18) {
                                 ForEach(Array(store.served.enumerated()), id: \.offset) { idx, t in
                                     ZStack(alignment: .topTrailing) {
-                                        Button { pick(t) } label: {
+                                        Button { preview = t } label: {
                                             TreatView(treat: t)
                                                 .padding(10)
                                                 .frame(width: 170, height: 170)

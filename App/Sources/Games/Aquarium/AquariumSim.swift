@@ -3213,6 +3213,19 @@ final class AquariumSim {
         )
     }
 
+    func assistDecorationWish(_ kind: AquaDecorKind) {
+        guard let i = decor.firstIndex(where: { $0.kind == kind }) else {
+            nextGuidedWish()
+            return
+        }
+        let point = CGPoint(x: decor[i].x, y: decor[i].y - 25)
+        pokeDecor(i)
+        fulfillWishIfMatching({ wish in
+            if case .decorPlay(let requested, _) = wish { return requested == kind }
+            return false
+        }, at: point)
+    }
+
     private func pokeDecor(_ i: Int) {
         guard decor.indices.contains(i) else { return }
         decor[i].poke = time

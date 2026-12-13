@@ -383,6 +383,7 @@ struct SpaView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var sim = SpaSim()
+    @State private var beforeReset: SpaSave?
     @State private var category: SpaCategory = .fizz
     @State private var carryingID: String?
     @State private var hand = SpaHandState()
@@ -467,15 +468,27 @@ struct SpaView: View {
                     },
                     center: { wishShelfOverlay },
                     trailing: {
-                        ProtectedResetButton(
+                        HStack(spacing: 10) {
+                            if let beforeReset {
+                                RoundButton(symbol: "arrow.uturn.backward", tint: Theme.eucalyptusShade) {
+                                    sim.restore(beforeReset)
+                                    sim.save()
+                                    category = sim.selectedCategory
+                                    self.beforeReset = nil
+                                }
+                                .accessibilityLabel("Bring back the last bath")
+                            }
+                            ProtectedResetButton(
                             symbol: "arrow.counterclockwise",
                             tint: Theme.sky,
                             size: GameChromeLayout.buttonSize,
                             requiresConfirm: true,
                             accessibilityLabel: "Fresh Bath"
                         ) {
-                            Sound.shared.play(.whoosh, volume: 0.6)
-                            sim.resetBath()
+                                Sound.shared.play(.whoosh, volume: 0.6)
+                                beforeReset = sim.makeSave()
+                                sim.resetBath()
+                            }
                         }
                     }
                 )
@@ -516,7 +529,12 @@ struct SpaView: View {
             Button {
                 Sound.shared.play(.pop, volume: 0.55)
                 Sound.shared.tap()
-                sim.openWish()
+                if celebrating || sim.needsWaterForWish {
+                    sim.openWish()
+                } else {
+                    sim.openWish()
+                    performOneTap(wish.suggestedItem)
+                }
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) {
                     category = sim.selectedCategory
                 }

@@ -514,8 +514,11 @@ struct AquariumView: View {
                         AquaSlotIcon(slot: .hoop, treatMode: treatMode).frame(width: 67, height: 64)
                     case .nightGlow:
                         ChromeIcon(name: "moon.stars.fill", size: 36).foregroundStyle(Theme.lilacShade)
-                    case .ribbonDance, .decorPlay:
-                        ChromeIcon(name: "sparkles", size: 36).foregroundStyle(Theme.skyShade)
+                    case .ribbonDance:
+                        ChromeIcon(name: "music.note", size: 40).foregroundStyle(Theme.skyShade)
+                    case .decorPlay(let kind, _):
+                        ChromeIcon(name: kind == .koiBridge ? "water.waves" : "fish.fill", size: 40)
+                            .foregroundStyle(Theme.ink)
                     }
                 }
                 .accessibilityIdentifier("aquarium.wishShelf")
@@ -546,8 +549,10 @@ struct AquariumView: View {
         case .nightGlow:
             lightsOn = false
             sim.setLights(false)
-        case .ribbonDance, .decorPlay:
-            break
+        case .ribbonDance:
+            if !sim.isRibbonDanceActive { sim.triggerRibbonDance() }
+        case .decorPlay(let kind, _):
+            sim.assistDecorationWish(kind)
         }
     }
 
