@@ -1,3 +1,3 @@
-# Real slice inventory
+# Browser-real inventory
 
-[PARITY.md](PARITY.md) is the live inventory. Only Pet Vet and Bakery are under evaluation. Prior prototype inventory at 136b970 and its proof pictures are historical, not real-port completions.
+[Live matrix and per-game checkpoint commits](PARITY.md) • [Local run and verification](README.md). Fourteen independent room routes, including the album and shop. Coloring excluded. Older proof-of-concept inventory at 136b970 is historical and provides no completion credit.

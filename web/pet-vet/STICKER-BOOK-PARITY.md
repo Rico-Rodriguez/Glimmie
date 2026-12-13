@@ -1,0 +1,8 @@
+# Sticker Book • native collection viewer
+
+Reference: 4945a700 Shared/StickerBook.swift and per-room Finds definitions. Browser evidence: [first healed Kitty and gentle-care stickers](proof/real/sticker-book.jpg), from a real visit rather than a seeded balance.
+
+- Twelve source chapters, 104 IDs. Source transactions union genuine finds before replacing a draft, so a later reset cannot retract stickers. Book-only state stores reading position and IDs already seen. The book never alters source snapshots, purchases or balances. Reopening prioritizes unseen finds; when none remain it resumes the current leaf.
+- Native pop, tap, flip and sparkle WAVs. Responsive paper spread, arch, chapter icon launching the room, peek ribbons, highlighted new stickers, completion crown, silhouette cues, press animation, semantic names, reduced motion. Four ribbons and four cells per page, not the native continuous scroll. No synthetic finds, paid reveals or game reward.
+- Art generated from Storybook JSON. Most find IDs use matching symbols. Tidy, Bakery and Dress Up use selected native props rather than procedural Swift sticker illustrations. Garden plant hues are approximate. Some source conditions are simplified or absent in their rooms. A catalog slot does not prove every discovery is reachable. No in-game fly-to-book queue, automatic pop-up or native-save migration.
+- tests/real-sticker-book.spec.js checks empty-cell tapping, real Vet rewards, no extra coins or source mutation, leaf resume, seen marks, switching to Bakery and decoding all catalog entries. It does not test finding every item in live games.

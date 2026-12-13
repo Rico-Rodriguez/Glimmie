@@ -1,6 +1,6 @@
-# Glimmie • browser-real vertical slice
+# Glimmie • browser-real
 
-Only Pet Vet and Bakery are routed. This is a partial port, not a parity claim. See [status and visual checks](PARITY.md) and [Bakery details](BAKERY-PARITY.md). The old prototype files and pictures outside proof/real are not evidence for this version.
+Fourteen real room routes are registered (coloring excluded). This is a partial port, not a parity claim. See [status and visual checks](PARITY.md) and [Bakery details](BAKERY-PARITY.md). The old prototype files and pictures outside proof/real are not evidence for this version.
 
 ## Local production build
 
@@ -28,4 +28,4 @@ The real-* Playwright specs launch production preview. For a separate component 
 
 ## Saves
 
-This origin's IndexedDB, not iCloud or a native import, stores both rooms and the coin ledger. Keep a grown-up backup before clearing browser data, changing ports or moving devices. The local mirror shares the browser's storage quota and cannot survive site-wide erasure. Opening the old prototype does not continue these visits.
+This origin's IndexedDB, not iCloud or a native import, stores the rooms, purchases, discovery history and the coin ledger. Keep a grown-up backup before clearing browser data, changing ports or moving devices. The local mirror shares the browser's storage quota and cannot survive site-wide erasure. Opening the old prototype does not continue these visits.
