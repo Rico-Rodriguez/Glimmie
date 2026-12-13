@@ -19,6 +19,9 @@ export async function mount(root:HTMLElement,api:RealApi){
   const items:Offer[]=await fetch(base+'catalog.json').then(r=>r.json());
   if(!el.isConnected)return ()=>{};
   let s:State=api.read()??{shelf:'all',page:0,last:null};
+  const filters=['all','owned',...rooms];
+  const filterPages=Math.ceil(filters.length/4);
+  let filterPage=Math.floor(filters.indexOf(s.shelf)/4);
   let preview:Offer|undefined,busy=false,alive=true,celebrate=false;
   const price=(o:Offer)=>api.owns(o.id)?'✓':'<span class="ts-coin">★</span> '+o.cost;
   function draw(){
@@ -29,7 +32,11 @@ export async function mount(root:HTMLElement,api:RealApi){
     const pages=Math.max(1,Math.ceil(listed.length/4));s.page=Math.min(s.page,pages-1);
     const shown=listed.slice(4*s.page,4*s.page+4);
     const shelf=(id:string,label:string,inside:string)=>`<button data-ts="filter:${id}" aria-label="${label} shelf" aria-pressed="${s.shelf===id}">${inside}</button>`;
-    const tabs=shelf('all','All','✦')+shelf('owned','Owned','✓')+rooms.map(id=>shelf(id,names[id],picture(items.find(o=>o.route===id)!))).join('');
+    const tabs=filters.slice(filterPage*4,filterPage*4+4).map(id=>{
+      if(id==='all')return shelf(id,'All','✦');
+      if(id==='owned')return shelf(id,'Owned','✓');
+      return shelf(id,names[id],picture(items.find(o=>o.route===id)!));
+    }).join('');
     const cards=shown.map(o=>`<button data-ts="inspect:${o.id}" aria-label="${title(o)}, ${names[o.route]}, ${api.owns(o.id)?'owned':o.cost+' coins'}">
         ${picture(o)}<b>${price(o)}</b><small>${names[o.route]}</small></button>`).join('');
     const o=preview,owned=o&&api.owns(o.id),enough=o&&api.coins()>=o.cost;
@@ -44,12 +51,15 @@ export async function mount(root:HTMLElement,api:RealApi){
     }
     el.innerHTML=`<header><button data-ts="home" aria-label="Home">⌂</button><button data-ts="mute" aria-label="Sound">${api.muted()?'♩̸':'♫'}</button>
       <h1>Treasure Shop</h1><output data-testid="shop-coins"><span class="ts-coin">★</span> ${api.coins()}</output></header>
-      <nav aria-label="Game shelves">${tabs}</nav>
+      <nav aria-label="Game shelves">
+        <button data-ts="backShelf" aria-label="Previous shelves">‹</button>
+        ${tabs}
+        <button data-ts="forwardShelf" aria-label="Next shelves">›</button>
+        <span class="ts-pages" aria-live="polite">Shelf group ${filterPage+1} of ${filterPages}</span>
+      </nav>
       <div class="ts-wares">${cards||'<button data-ts="filter:all" aria-label="Browse treasures">✦</button>'}</div>
       <footer><button data-ts="prev" aria-label="Earlier treasures" ${pages===1?'disabled':''}>‹</button>
       <span>${s.page+1} / ${pages}</span><button data-ts="next" aria-label="More treasures" ${pages===1?'disabled':''}>›</button></footer>${pop}`;
-    const active=el.querySelector<HTMLElement>('[aria-pressed=true]')!;
-    active.scrollIntoView({inline:'center',block:'nearest'});
     const modal=el.querySelector('dialog');
     if(modal){modal.oncancel=e=>{e.preventDefault();preview=undefined;draw();};modal.showModal();}
     else if(focus)el.querySelector<HTMLElement>('[data-ts="'+focus+'"]')?.focus({preventScroll:true});
@@ -59,6 +69,10 @@ export async function mount(root:HTMLElement,api:RealApi){
     const [action,id]=key.split(':');
     if(action==='home'){api.home();return;}
     if(action==='mute'){api.toggleMute();draw();return;}
+    if(action==='backShelf'||action==='forwardShelf'){
+      filterPage=(filterPage+(action==='forwardShelf'?1:-1)+filterPages)%filterPages;
+      api.sound('flip');draw();return;
+    }
     if(action==='inspect'){
       preview=items.find(o=>o.id===id);celebrate=false;draw();
       api.sound(preview&&api.coins()<preview.cost&&!api.owns(id)?'boing':'tap');return;
