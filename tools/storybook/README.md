@@ -481,3 +481,50 @@ those captures before approving face and grip changes. The staged toy
 SVGs lost the PNG catch-dots, the duck eyes have different trace inks,
 and small shower holes and wand bubbles were simplified. No replacement
 art was drawn. Cream-on-cream contrast should be judged on sky wash.
+
+## PotionLab flat art
+
+From the repo root (Python 3 + Pillow and the shared Storybook converter dependencies):
+
+```sh
+python -B tools/storybook/potionlab_flat.py build --potionlab tools/storybook/staging/potionlab --out-manifest App/Resources/Games/Storybook/storybook-potionlab.json --out-plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/potionlab_flat.py validate App/Resources/Games/Storybook/storybook-potionlab.json
+python -B tools/storybook/potionlab_flat.py sheet App/Resources/Games/Storybook/storybook-potionlab.json --out-dir build/potionlab-sheets
+```
+
+The 61 ordered part stacks use category-qualified keys: `creatures/dragon`
+and `finds/dragon` are distinct, as are bottle and code hearts/drops.
+The converter checks the source pins; Swift independently compares them
+with PotionGeometry and enum order. Both 2048×1668 room plates and all
+paths must load together, or every surface uses its pre-flat painter.
+The baked arches, sunbeam, fairy-light strings and timber share the
+same worktop line. Only the light pulse and aura are code overlays.
+
+- Feet are the live pose origin. The four original SVGs have separate
+  eye, catch-dot and mouth subpaths; remove these, including only the
+  mouth subpath of the kitty's shared paw layer, before placing the
+  staged expression glyphs in source coordinates. Keep the authored
+  cheek planes. No shared character rigs or atlases were changed.
+- The glass hole clips the live wave surface and original fluid grid,
+  extending up the translucent throat to the opening. The swirl, splash,
+  posture, heat, flame, drain, rare flash and owned tool decorations
+  remain state-driven. Lifted/air art shares the dock art at the original
+  simulation positions. No new hand or drag offset.
+- Replace each bottle's fixed stopper, interior and stripe with its
+  traced silhouette clipped at the mouth, the original outline ink,
+  live fill and a separate cork. Normalize only broad shoulders to fit
+  five slots. The transformed outline supplies the world-horizontal
+  fill plane, including while tipped. Stand posts stretch between the
+  two fixed shelf contacts. Rainbow/wild use chapter bands; other live
+  colors stay state-selected. Finds retain the staged sticker tints.
+- Unused: surplus fillers, raw periwinkle kit, cutout PNGs and standalone
+  cheeks (the traces already include blush). Paper replaces pure white
+  in code highlights. Storybook glyphs replace candy-gradient effects.
+
+Compare `build/potionlab-sheets/{expressions,cauldron,stand,tile-finds}.png`
+and the eight `room-*.png` composites against staging/potionlab/sheets.
+These are registration studies, not screenshots: fixed waves, simplified
+paddle pose, controls, dock and grip. Run PotionLabFlatTests on the iPad
+simulator for the real painters. The eight PNG attachments use the
+`potionlab-proof-` prefix. Review all expressions in the room and held
+ingredients before merge; face/head changes require Rico's visual approval.
