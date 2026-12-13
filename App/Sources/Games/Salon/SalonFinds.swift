@@ -23,6 +23,10 @@ enum SalonFind: String, CaseIterable {
 
     /// Drawn centered in a 100x100 square (-50...50).
     func drawSticker(_ g: GraphicsContext) {
+        if let flat = SalonFlat.shared {
+            flat.draw("find-" + rawValue, in: g)
+            return
+        }
         switch self {
         case .firstCut:
             drawFirstCut(g)

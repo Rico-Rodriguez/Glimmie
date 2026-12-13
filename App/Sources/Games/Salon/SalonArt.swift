@@ -67,6 +67,10 @@ enum SalonToolArt {
 
     /// Draws `tool` into a 100 x 100 box at the origin of `ctx`.
     static func draw(_ tool: SalonTool, dye: RGB, rainbow: Bool = false, open: CGFloat = 0, in ctx: GraphicsContext) {
+        if let flat = SalonFlat.shared {
+            flat.tool(tool, dye: dye, rainbow: rainbow, open: open, star: tool == .dryer && hasStarDryer, in: ctx)
+            return
+        }
         if drawIllustratedTool(tool, dye: dye, rainbow: rainbow, open: open, in: ctx) { return }
         switch tool {
         case .comb:
@@ -443,6 +447,10 @@ enum SalonRoom {
 
     /// The salon wall, arched golden vanity mirror, pastel bottle shelf, pendant lamps, and checkered floor.
     static func draw(in ctx: GraphicsContext, bounds: CGRect, floorY: CGFloat, center: CGFloat) {
+        if let flat = SalonFlat.shared {
+            flat.room(ctx, bounds: bounds, floorY: floorY, center: center)
+            return
+        }
         let minX = bounds.minX
         let maxX = bounds.maxX
         let minY = bounds.minY
