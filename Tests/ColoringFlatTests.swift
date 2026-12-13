@@ -185,8 +185,8 @@ final class ColoringFlatTests: XCTestCase {
         let colors: [PaintColor] = [.hex(0xFF4D4D), .hex(0x3C8DFF), .white, .hex(0x111111)]
         let grid = HStack(spacing: 12) {
             ForEach(colors.indices, id: \.self) { i in
-                column(colors[i], selected: false)
-                column(colors[i], selected: true)
+                self.column(colors[i], selected: false)
+                self.column(colors[i], selected: true)
             }
             VStack(spacing: 14) {
                 ColoringIcon().frame(width: 200, height: 200)

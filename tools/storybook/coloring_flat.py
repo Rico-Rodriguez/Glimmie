@@ -22,6 +22,10 @@ SHAPES = ["heart", "star", "sparkle"]
 COVERAGE = dict(stickers=["sticker-"+s for s in STICKERS], tools=["tool-"+s for s in TOOLS],
                 states=["tool-stamps-"+s for s in SHAPES],
                 code=["stamp-"+s for s in SHAPES]+["twinkle"])
+COUNTS = dict(zip(sum(COVERAGE.values(), []), [
+    27, 11, 2, 2, 14, 5, 13, 14, 2, 3, 2, 2, 10, 8, 11, 5, 6, 12, 24, 8, 7, 4, 5, 2, 7, 8,
+    12, 8, 12, 8, 9, 8, 14, 5, 4, 7, 5, 6, 6, 1, 1, 1, 1
+], strict=True))
 BOX = [-50, -50, 100, 100]
 GEO = dict(box=BOX, tray=[58, 4], tool=[62, 5], selector=[54, 6], paper=[1600, 1200],
            placed=[150, .35, 4, 8], dieCut=[11, 8], stamp=[1.6, 1.7, 1.6], plate=[1536, 1152])
@@ -147,7 +151,8 @@ def validate(m, plates):
     for key, item in m["items"].items():
         require(item["coverage"] == key and key in COVERAGE[item["category"]] and
                 item["anchor"] == [.5, .5] and item["fit"] == "contain" and item["repo"] == BOX and
-                len(item["art"]) == 2 and all(0 < n <= 1024 for n in item["art"]) and item["parts"], key)
+                len(item["art"]) == 2 and all(0 < n <= 1024 for n in item["art"]) and
+                len(item["parts"]) == COUNTS[key], key)
         subs = []
         for i, p in enumerate(item["parts"]):
             count += 1

@@ -8,7 +8,7 @@ from bakery_flat import _flatten
 from dressup_flat import parse_path
 from petvet_flat import fill_compound
 
-INK, WASH, CREAM = "#2E4057", "#FDF2CC", "#FDF8EE"
+WASH, CREAM = "#FDF2CC", "#FDF8EE"
 
 
 def mix(hex_, t):
@@ -26,11 +26,17 @@ def sprite(item, side, tint=None, angle=0, selector=False):
     dx, dy = s/2-(x+w/2)*factor, s/2-(y+h/2)*factor
     paths = [(_flatten(parse_path(p["d"]), factor, factor, dx, dy), p) for p in item["parts"]]
     if sticker:
-        for width, color in [(11, "#A9AEC0"), (8, "#FFFFFF")]:
+        for width, color in [(11, "#A7AFB9"), (8, "#FFFFFF")]:
+            spread = round(s*width/100)
+            r = (spread-1)/2
             for polygons, p in paths:
                 fill_compound(draw, polygons, color)
                 for poly in polygons:
-                    draw.line(poly+[poly[0]], fill=color, width=round(s*width/100), joint="curve")
+                    draw.line(poly+[poly[0]], fill=color, width=spread, joint="curve")
+                    # PIL's joint on very short segments can leave pinholes
+                    # in wide strokes. Match round CG joins at every vertex.
+                    for cx, cy in poly:
+                        draw.ellipse((cx-r, cy-r, cx+r, cy+r), fill=color)
     for polygons, p in paths:
         color = p["fill"]
         if tint and p.get("tintRole"):
