@@ -38,7 +38,7 @@ function inspect(key:string,d:Draft) {
 export function valid(w:World) {
   try{
     if(w?.version!==2 || !natural(w.rev)||!natural(w.coins)||!natural(w.opening) ||
-       !Array.isArray(w.creations)||!Array.isArray(w.drafts)&&(!w.drafts||typeof w.drafts!=='object')||
+       !Array.isArray(w.creations)||!w.drafts||typeof w.drafts!=='object'||
        Array.isArray(w.drafts)||!Array.isArray(w.owned)) return false;
     let balance=w.opening;
     const receipts=new Map<string,Creation>(), owned=new Set<string>();
