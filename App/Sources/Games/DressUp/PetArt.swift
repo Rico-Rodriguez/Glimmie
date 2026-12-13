@@ -220,6 +220,13 @@ enum PetPainter {
                      over: ((GraphicsContext) -> Void)? = nil, in ctx: GraphicsContext) {
         let art = PetArt.shared
         guard let a = art.animals[pet.kind] else { return }
+        // The flat renderer applies its own foot-pivot pose. Only fallback
+        // sprites and vectors need the transform below.
+        if preferredAtlas == nil,
+           DressUpFlatPainter.paintPet(pet, pose: pose, furShading: furShading,
+                                        under: under, over: over, in: ctx) {
+            return
+        }
         var g = ctx
         let feet = CGPoint(x: 300, y: PetArt.feetY)
         g.translateBy(x: feet.x, y: feet.y)
@@ -227,13 +234,6 @@ enum PetPainter {
         if pose.squash != 1 { g.scaleBy(x: 1 / sqrt(pose.squash), y: pose.squash) }
         g.translateBy(x: -feet.x, y: -feet.y)
 
-        // Sunlit flat pet (DressUpFlat.swift) unless a sprite atlas was
-        // explicitly preferred (PotionLab keeps its rigs).
-        if preferredAtlas == nil,
-           DressUpFlatPainter.paintPet(pet, pose: pose, furShading: furShading,
-                                       under: under, over: over, in: g) {
-            return
-        }
         let dyeFill = furShading ?? dyeShading(pet.dye)
         let preferredRig = preferredAtlas.flatMap { atlas in atlas.sprite(pet.kind).map { (atlas, $0) } }
         if let (atlas, sprite) = preferredRig ?? rig(for: pet.kind) {

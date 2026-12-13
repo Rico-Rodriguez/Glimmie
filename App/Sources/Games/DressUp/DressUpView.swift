@@ -687,7 +687,7 @@ private struct Tray: View {
         VStack(spacing: 14) {
             groupTabs
             categoryChips
-            ScrollView(showsIndicators: false) {
+            ScrollView(showsIndicators: group == "extras") {
                 if group == "sets" {
                     setsGrid
                 } else if group == "me" {
@@ -932,7 +932,7 @@ private struct Tray: View {
                 .accessibilityLabel("None")
             }
             ForEach(c?.availableItems ?? [], id: \.self) { id in
-                cell(selected: selected == id, scene: categoryID == "bg") {
+                cell(selected: selected == id, scene: categoryID == "bg", pale: id == "w_angel") {
                     if id.hasSuffix("_none") {
                         ChromeIcon(name: "xmark", size: 34).foregroundStyle(Theme.cocoa)
                     } else {
@@ -1008,14 +1008,16 @@ private struct Tray: View {
         return l
     }
 
-    private func cell<Content: View>(selected: Bool, scene: Bool = false, @ViewBuilder content: () -> Content,
+    private func cell<Content: View>(selected: Bool, scene: Bool = false, pale: Bool = false,
+                                     @ViewBuilder content: () -> Content,
                                      action: @escaping () -> Void) -> some View {
         Button(action: action) {
             content()
                 .padding(scene ? 0 : (smallShelf ? 5 : 8))
-                .frame(height: smallShelf ? 134 : 98)
+                .frame(height: smallShelf ? (group == "extras" ? 108 : 134) : 98)
                 .frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(selected ? Theme.skyWash : Theme.cream))
+                .background(RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(selected ? Theme.skyWash : (pale ? Theme.peachWash : Theme.cream)))
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .stroke(selected ? Theme.skyShade : Theme.blush, lineWidth: selected ? 4 : 2.5))

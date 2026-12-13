@@ -201,6 +201,12 @@ final class SalonFlat {
         g.translateBy(x: box.midX - sx * source.width / 2, y: y)
         g.scaleBy(x: sx, y: sy)
         g.translateBy(x: -source.minX, y: -source.minY)
+        // Keep the clip's authored grip and colors. A solid narrow cut edge
+        // follows the main silhouette in the tray, hand and on wet/dry hair.
+        if (id == "clip-pearl" || id == "clip-pastelBow"), let silhouette = parts.first?.path {
+            g.stroke(silhouette, with: .color(Color(hex: id == "clip-pearl" ? 0xA8825A : 0xB2607A)),
+                     style: StrokeStyle(lineWidth: 2.8 / sx, lineCap: .round, lineJoin: .round))
+        }
         for p in parts {
             var layer = g
             layer.opacity *= p.opacity

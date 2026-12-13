@@ -102,15 +102,27 @@ enum DressUpScene {
         // Use the clean bedroom plate and mount sweets on a timber rail.
         let clean = bg == "bg_candy" ? DressUpFlatArt.shared?.backgroundImage("bg_bedroom") : nil
         let picture = Image(uiImage: clean ?? image)
+        func drawPlate(in target: GraphicsContext, rect: CGRect) {
+            target.draw(picture, in: rect)
+            guard bg == "bg_park" else { return }
+            // The bundled source has a second sun beside the center gum.
+            // Seam in the adjacent sky strip, in the original plate coordinates,
+            // so the genuine upper sun and the three wide crops stay intact.
+            let sx = rect.width / 1536, sy = rect.height / 1152
+            var sky = target
+            sky.clip(to: Path(CGRect(x: rect.minX + 916*sx, y: rect.minY + 510*sy,
+                                     width: 68*sx, height: 99*sy)))
+            sky.draw(picture, in: rect.offsetBy(dx: -72*sx, dy: 0))
+        }
         if frame.minX > 0 {
             for edge in [frame.minX, frame.maxX] {
                 var margin = g
                 margin.translateBy(x: 2 * edge, y: 0)
                 margin.scaleBy(x: -1, y: 1)
-                margin.draw(picture, in: frame.insetBy(dx: -0.5, dy: 0))
+                drawPlate(in: margin, rect: frame.insetBy(dx: -0.5, dy: 0))
             }
         }
-        g.draw(picture, in: frame)
+        drawPlate(in: g, rect: frame)
         g.scaleBy(x: size.width / 1200, y: size.height / 834)
         let paper = Theme.cream
         func beam(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ reach: CGFloat, _ alpha: Double) {
@@ -132,6 +144,17 @@ enum DressUpScene {
             p.addLine(to: CGPoint(x: 0, y: 834))
             p.closeSubpath()
             g.fill(p, with: .color(color))
+        }
+
+        if clean != nil {
+            // Give the sweet-shop display its own awning rather than
+            // letting it read as the bedroom with different keepsakes.
+            g.fill(Path(CGRect(x: 0, y: 0, width: 1200, height: 82)), with: .color(Theme.berryWash))
+            for x in stride(from: CGFloat(0), to: 1200, by: 80) {
+                g.fill(Path(roundedRect: CGRect(x: x, y: -18, width: 40, height: 106), cornerRadius: 10),
+                       with: .color(Theme.berry))
+            }
+            g.fill(Path(CGRect(x: 0, y: 82, width: 1200, height: 5)), with: .color(Theme.cocoa.opacity(0.18)))
         }
 
         switch bg {

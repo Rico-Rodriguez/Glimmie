@@ -90,7 +90,6 @@ final class FairiesFlat {
 
         static var pinned: [String: [Double]] {
             func point(_ p: CGPoint) -> [Double] { [Double(p.x), Double(p.y)] }
-            let span = FGeo.salonWingHalfSpan
             var pins: [String: [Double]] = [
                 "stage": [Double(GameChromeLayout.width), Double(GameChromeLayout.height)],
                 "compactCenter": point(FGeo.compactCenter),
@@ -100,8 +99,8 @@ final class FairiesFlat {
                 "returnDropY": [Double(FGeo.returnDropY)],
                 "returnBadge": point(FGeo.returnBadgeCenter),
                 "wingCenter": [0, 10], "wingHalfSpan": [46, 34],
-                "salonWingCenter": point(FGeo.salonWingCenter),
-                "salonWingHalfSpan": [Double(span.width), Double(span.height)],
+                // Authored source geometry; drawSalonWings fits it to the live editor.
+                "salonWingCenter": [512, 400], "salonWingHalfSpan": [248, 184],
                 "salonMirrorCenter": point(FGeo.salonMirrorCenter),
                 "wandCenter": point(FGeo.salonWandCenter),
                 "wandFairy": point(FGeo.salonWandFairyCenter) + [1.65],

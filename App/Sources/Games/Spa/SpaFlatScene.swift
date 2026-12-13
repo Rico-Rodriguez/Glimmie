@@ -163,8 +163,17 @@ extension SpaFlat {
             var wrap = g
             wrap.clip(to: Path(CGRect(x: 180, y: 422, width: 240, height: 98)))
             draw("find-cozyWrap", wrap, CGRect(x: 201, y: 354, width: 198, height: 268))
+            var fold = Path()
+            fold.move(to: CGPoint(x: 230, y: 472))
+            fold.addQuadCurve(to: CGPoint(x: 371, y: 473), control: CGPoint(x: 300, y: 492))
+            fold.addQuadCurve(to: CGPoint(x: 369, y: 482), control: CGPoint(x: 370, y: 478))
+            fold.addQuadCurve(to: CGPoint(x: 232, y: 482), control: CGPoint(x: 300, y: 503))
+            fold.closeSubpath()
+            wrap.fill(fold, with: .color(Color(hex: 0x66A395)))
         }
-        if sim.cucumbersOn { draw("overlay-cucumbers-on-eyes", g) }
+        if sim.cucumbersOn {
+            for eye in SGeo.eyes { cucumber(in: g, center: eye, radius: 40.3) }
+        }
         for puff in sim.foamPuffs {
             var pg = g
             if puff.flung { pg.opacity *= Double(max(0, 1-puff.age/0.9)) }
@@ -255,7 +264,9 @@ extension SpaFlat {
         for b in sim.air {
             g.stroke(Path(ellipseIn: box(b.p, b.r*2, b.r*2)), with: .color(Theme.cream.opacity(0.8)), lineWidth: 1.2)
         }
-        g.stroke(SpaPainter.surfacePath(sim), with: .color(Theme.cream), lineWidth: 5)
+        let rim = SpaPainter.surfacePath(sim)
+        g.stroke(rim, with: .color(Self.shade), lineWidth: 7)
+        g.stroke(rim, with: .color(Self.wash), lineWidth: 2)
         SpaPainter.drainSwirl(g, sim: sim, t: sim.time)
     }
 

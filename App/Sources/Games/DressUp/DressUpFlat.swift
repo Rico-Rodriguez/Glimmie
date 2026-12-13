@@ -379,7 +379,7 @@ enum DressUpFlatPainter {
         // on the side opposite the held object, even during the dance.
         let pair = DressUpPair(hasPet: look.pet != nil && flatBox.height >= 800,
                                holding: look.picks["hold"] != nil)
-        if let pet = look.pet {
+        if pair.hasPet, let pet = look.pet {
             var pose = PetPose()
             if motion != nil {
                 pose.squash = 1 + 0.012 * CGFloat(sin(t * 2.6 + 1))
@@ -622,11 +622,24 @@ enum DressUpFlatPainter {
             return true
         }
         let detail = detailBox(id, category: item.category)
-        let box = detail ?? DressUpFit.thumbnail(id: id, item: item, look: look, art: art)
+        let collar = item.category == "neck"
+        let box = collar ? CGRect(x: 392, y: 472, width: 240, height: 180)
+            : (detail ?? DressUpFit.thumbnail(id: id, item: item, look: look, art: art))
         ctx.clip(to: Path(CGRect(origin: .zero, size: size)))
         ArtPainter.fit(&ctx, box: box, into: size)
         if detail != nil, let skin = DressUpArt.shared.skin[safe: look.skin] {
             ctx.fill(Path(ellipseIn: box), with: .color(skin.color))
+        }
+        if collar {
+            var preview = look
+            preview.picks["neck"] = nil
+            var bust = ctx
+            bust.clip(to: Path(ellipseIn: box))
+            bust.fill(Path(box), with: .color(Theme.peachWash))
+            for layer in DressUpFlat.layers(preview, .normal, art: art)
+                where ["body", "top", "dress", "outer"].contains(layer.category) {
+                DressUpFlatPainter.draw(layer, look: preview, t: 0, motion: nil, in: bust)
+            }
         }
         func drawPart(_ itemID: String, index: Int) {
             guard let it = art.manifest.items[itemID], let part = it.parts[safe: index] else { return }
@@ -638,6 +651,10 @@ enum DressUpFlatPainter {
             g.concatenate(DressUpFit.transform(id: itemID, item: it, part: part, look: look, art: art))
             if let clip = part.clipRect { g.clip(to: Path(clip)) }
             if part.fill != nil, let fill = DressUpFlat.rgb(for: part, category: it.category, look: look) {
+                if itemID == "w_angel", index == 0 {
+                    g.stroke(path, with: .color(Color(hex: 0xA8825A)),
+                             style: StrokeStyle(lineWidth: 8, lineJoin: .round))
+                }
                 g.fill(path, with: .color(fill.color))
             }
             if let stroke = DressUpFlat.strokeRGB(for: part, category: it.category, look: look) {
@@ -670,7 +687,7 @@ enum DressUpFlatPainter {
 
     /// Flat pet in pet coordinates (600x660), with the existing wear items,
     /// dye, polish, cheek sticker and sparkle drawn over it. Pose eye/mouth
-    /// swaps are baked into the flat art; squash/tilt/flap still apply.
+    /// swaps replay the kitty and puppy face over the same moving body.
     /// False -> old pet painting (also when a preferred atlas is requested,
     /// so PotionLab keeps its sprite rigs).
     @discardableResult
@@ -700,8 +717,15 @@ enum DressUpFlatPainter {
         }
 
         let paths = art.paths(pet: pet.kind)
+        let face = smallPetFace(pet.kind)
+        let swapEyes = pose.eyes == "blink" || pose.eyes == "happy"
+        let swapMouth = pose.mouth == "grin"
+        func hideBaked(_ index: Int) -> Bool {
+            guard let face else { return false }
+            return (swapEyes && face.eyes.contains(index)) || (swapMouth && face.mouth.contains(index))
+        }
         func body() {
-            for (index, part) in flat.parts.enumerated() {
+            for (index, part) in flat.parts.enumerated() where !hideBaked(index) {
                 guard let path = paths[safe: index],
                       let fill = part.fill.map(RGB.init(hex:)) else { continue }
                 var p = g
@@ -716,7 +740,7 @@ enum DressUpFlatPainter {
                     for path in paths { c.fill(path, with: .color(.white)) }
                 }
                 // body under the dye, drawn into the layer
-                for (index, part) in flat.parts.enumerated() {
+                for (index, part) in flat.parts.enumerated() where !hideBaked(index) {
                     guard let path = paths[safe: index],
                           let fill = part.fill.map(RGB.init(hex:)) else { continue }
                     l.fill(path, with: .color(fill.color))
@@ -731,6 +755,7 @@ enum DressUpFlatPainter {
         } else {
             body()
         }
+        if let face { replayPetFace(face, eyes: swapEyes ? pose.eyes : nil, grin: swapMouth, in: g) }
         under?(g)
         wear("body")
         if let n = pet.nails { PetPainter.flatPolish(n, in: g) }
@@ -743,6 +768,50 @@ enum DressUpFlatPainter {
         wear("hat")
         over?(g)
         return true
+    }
+
+    // Indices of the shipped trace, kept separate from the dyeable fur.
+    private struct SmallPetFace {
+        let eyes, mouth: Set<Int>
+        let centers: [CGPoint]
+        let nose: CGPoint
+    }
+
+    private static func smallPetFace(_ kind: String) -> SmallPetFace? {
+        switch kind {
+        case "kitty": return .init(eyes: [11], mouth: [7],
+                                  centers: [CGPoint(x: 215, y: 325), CGPoint(x: 382, y: 325)],
+                                  nose: CGPoint(x: 299, y: 344))
+        case "puppy": return .init(eyes: [11, 12], mouth: [9, 14],
+                                   centers: [CGPoint(x: 226, y: 349), CGPoint(x: 374, y: 348)],
+                                   nose: CGPoint(x: 300, y: 368))
+        default: return nil
+        }
+    }
+
+    private static func replayPetFace(_ face: SmallPetFace, eyes: String?, grin: Bool, in g: GraphicsContext) {
+        let ink = Color(hex: 0x334761)
+        if let eyes {
+            for c in face.centers {
+                var lid = Path()
+                lid.move(to: CGPoint(x: c.x-17, y: c.y))
+                lid.addQuadCurve(to: CGPoint(x: c.x+17, y: c.y),
+                                 control: CGPoint(x: c.x, y: c.y + (eyes == "happy" ? -27 : 8)))
+                g.stroke(lid, with: .color(ink), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+            }
+        }
+        if grin {
+            let n = face.nose
+            g.fill(Path(ellipseIn: CGRect(x: n.x-16, y: n.y-10, width: 32, height: 20)), with: .color(ink))
+            var smile = Path()
+            smile.move(to: CGPoint(x: n.x-30, y: n.y+14))
+            smile.addQuadCurve(to: CGPoint(x: n.x+30, y: n.y+14), control: CGPoint(x: n.x, y: n.y+25))
+            smile.addQuadCurve(to: CGPoint(x: n.x-30, y: n.y+14), control: CGPoint(x: n.x, y: n.y+60))
+            smile.closeSubpath()
+            g.fill(smile, with: .color(ink))
+            g.fill(Path(ellipseIn: CGRect(x: n.x-12, y: n.y+27, width: 24, height: 8)),
+                   with: .color(Color(hex: 0xE2857E)))
+        }
     }
 
     /// A flat pet at the flat girl's feet (1024 canvas coordinates).
