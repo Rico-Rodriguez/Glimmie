@@ -342,7 +342,7 @@ struct SalonView: View {
                 stage(layout)
                 HStack(alignment: .top, spacing: 0) {
                     TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                        shelf(layout, suggested: world.visitorAction?.tool)
+                        shelf(layout)
                     }
                     Spacer(minLength: 0)
                     if let t = tool, t.hasTray {
@@ -677,7 +677,16 @@ struct SalonView: View {
                     }
                     .frame(width: 92, height: 82)
                     .background(RoundedRectangle(cornerRadius: 16).fill(Theme.cream))
-                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.timber, lineWidth: 3))
+                    .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.ink, lineWidth: 3))
+                    .overlay(alignment: .topTrailing) {
+                        if action != nil {
+                            ChromeIcon(name: "chevron.right", size: 15)
+                                .foregroundStyle(Theme.ink)
+                                .padding(5)
+                                .accessibilityHidden(true)
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .background(alignment: .bottom) {
                         Capsule().fill(Theme.timberShade).frame(width: 103, height: 9).offset(y: 5)
                     }
@@ -692,8 +701,8 @@ struct SalonView: View {
 
     // A second tap demonstrates the tool through the same contact path as free play.
     private func guide(_ action: SalonVisitorAction) {
-        guard tool == action.tool else { select(action.tool); return }
         guard !auto.running, world.finger == nil else { return }
+        if tool != action.tool { select(action.tool) }
         switch action {
         case .clip:
             placeForHer(.clip(.bow, 3))
@@ -709,7 +718,7 @@ struct SalonView: View {
         SalonWorld.hairPalette[safe: world.look.hair] ?? RGB(0.42, 0.27, 0.2)
     }
 
-    private func shelf(_ layout: SalonLayout, suggested: SalonTool?) -> some View {
+    private func shelf(_ layout: SalonLayout) -> some View {
         let tools = SalonTool.allCases
         let columns = layout.columns
         let rows = (tools.count + columns - 1) / columns
@@ -718,7 +727,7 @@ struct SalonView: View {
                 ForEach(0..<rows, id: \.self) { row in
                     HStack(spacing: 10) {
                         ForEach(tools[(row * columns)..<min(tools.count, (row + 1) * columns)]) { t in
-                            toolButton(t, layout: layout, suggested: t == suggested)
+                            toolButton(t, layout: layout)
                         }
                     }
                 }
@@ -726,12 +735,12 @@ struct SalonView: View {
         }
     }
 
-    private func toolButton(_ t: SalonTool, layout: SalonLayout, suggested: Bool) -> some View {
+    private func toolButton(_ t: SalonTool, layout: SalonLayout) -> some View {
         let on = tool == t
         let isRainbowDye = t == .dye && dye == SalonWorld.rainbowIndex
         let brushColor = SalonView.swatch(dye, natural: naturalHairColor)
-        return GameDockTile(size: layout.toolSize, selected: on, pulsing: suggested && !on,
-                            tint: suggested ? Theme.lemonWash : (SalonFlat.isAvailable ? Theme.cream : .white),
+        return GameDockTile(size: layout.toolSize, selected: on,
+                            tint: SalonFlat.isAvailable ? Theme.cream : .white,
                             cornerRadius: 22) {
             SalonToolPicture(tool: t, dye: brushColor, rainbow: isRainbowDye, open: 0.6)
                 .padding(8)

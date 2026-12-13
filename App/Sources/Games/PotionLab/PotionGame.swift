@@ -238,7 +238,6 @@ struct PotionLabView: View {
     @State private var showStickerBook = false
     @State private var showSpellbook = false
     @State private var draggedDockKind: PIngredient? = nil
-    @State private var bottlePulse = false
 
     var body: some View {
         ZStack {
@@ -385,9 +384,6 @@ struct PotionLabView: View {
         guard !started else { return }
         started = true
         _ = PotionSound.shared
-        withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
-            bottlePulse = true
-        }
         applyLaunchArguments()
     }
 
@@ -504,7 +500,7 @@ struct PotionLabView: View {
             .frame(width: 54, height: 54)
             .overlay(Circle().stroke(.white, lineWidth: 4))
             .shadow(color: Theme.ink.opacity(0.2), radius: 5, y: 3)
-            .scaleEffect(sim.hasActiveEffect && bottlePulse ? 1.08 : 1.0)
+            .scaleEffect(sim.hasActiveEffect ? 1.08 : 1.0)
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Rinse the creature back to normal")
@@ -552,7 +548,6 @@ struct PotionLabView: View {
                 .frame(width: 66, height: 66)
                 .overlay(Circle().stroke(Theme.pink, lineWidth: 4.5))
                 .shadow(color: Theme.ink.opacity(0.24), radius: 7, y: 4)
-                .scaleEffect(bottlePulse ? 1.07 : 0.98)
             }
             .buttonStyle(Squish())
             .accessibilityLabel("Bottle Potion")
@@ -579,7 +574,6 @@ struct PotionLabView: View {
                     GameDockTile(
                         size: 82,
                         selected: count > 0 || isDragging,
-                        pulsing: sim.benchStep == .add(kind),
                         tint: PotionLabFlat.isAvailable ? Color(hex: 0xE3E8F8) : kind.tileTint,
                         cornerRadius: 24
                     ) {

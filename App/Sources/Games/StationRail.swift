@@ -12,14 +12,16 @@ struct StationRailLayout {
     init(size: CGSize) {
         let map = GameStageMap(size: size)
         let wideSide = max(48, min(96, 108 * map.scale))
-        let fitsBeside = map.origin.x >= wideSide + 32
+        // Use the whole side gutter before squeezing the stations into the header.
+        // Four abbreviated station pictures were under 40 physical points on phones.
+        let fitsBeside = map.origin.x >= wideSide + 28
         vertical = fitsBeside
-        side = fitsBeside ? wideSide : 80 * map.scale
+        side = fitsBeside ? wideSide : max(48, 80 * map.scale)
         gap = fitsBeside ? 10 : 9 * map.scale
         inset = fitsBeside ? 7 : 6 * map.scale
         // Compact header leaves Home and stickers on the left and counters on the right.
         center = fitsBeside
-            ? CGPoint(x: map.origin.x - wideSide / 2 - 16, y: size.height / 2)
+            ? CGPoint(x: map.origin.x / 2, y: size.height / 2)
             : map.screen(CGPoint(x: 389, y: 51))
     }
 }
@@ -54,7 +56,7 @@ struct StationTile<Picture: View>: View {
 
     var body: some View {
         Button(action: action) {
-            GameDockTile(size: side, selected: selected, pulsing: wanted,
+            GameDockTile(size: side, selected: selected,
                          tint: wanted ? Theme.lemonWash : Theme.cream, cornerRadius: side * 0.25) {
                 picture().frame(width: side * 0.86, height: side * 0.86)
             }
@@ -66,6 +68,15 @@ struct StationTile<Picture: View>: View {
                         .frame(width: side * 0.29, height: side * 0.29)
                         .background(Circle().fill(wanted ? Theme.berryShade : (selected ? Theme.ink : Theme.eucalyptusShade)))
                         .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay {
+                if wanted {
+                    RoundedRectangle(cornerRadius: side * 0.25)
+                        .strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [6, 3]))
+                        .padding(3)
                         .allowsHitTesting(false)
                 }
             }

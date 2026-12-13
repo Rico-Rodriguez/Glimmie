@@ -440,21 +440,27 @@ struct ICServeBellButton: View {
     let sim: IceSim
     let waiting: Bool
     let bob: Bool
+    var guided = true
     let action: () -> Void
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.15)) { _ in
             let canServe = waiting && sim.canServe
+            let highlight = canServe && guided && (sim.order.map { order in
+                ICOrder.Part.allCases.allSatisfy { !order.needs($0, at: sim.station, build: sim.build) }
+            } ?? false)
             Button {
                 guard canServe else { return }
                 action()
             } label: {
                 ZStack {
-                    if canServe {
+                    if highlight {
                         Circle()
-                            .stroke(Theme.lemon.opacity(0.85), lineWidth: 5)
+                            .stroke(style: StrokeStyle(lineWidth: 4, dash: [6, 3]))
+                            .foregroundStyle(Theme.ink)
                             .frame(width: 96, height: 96)
-                            .scaleEffect(bob ? 1.08 : 0.96)
+                            .scaleEffect(1.14)
+                            .allowsHitTesting(false)
                     }
                     Circle().fill(canServe ? Theme.eucalyptusShade : Theme.timberShade)
                     ChromeIcon(name: "bell.fill", size: 44)
@@ -466,7 +472,6 @@ struct ICServeBellButton: View {
             }
             .buttonStyle(Squish())
             .opacity(canServe ? 1 : 0.45)
-            .scaleEffect(bob && canServe ? 1.08 : 1)
             .disabled(!canServe)
             .accessibilityLabel("Serve Treat")
         }
@@ -486,6 +491,7 @@ struct IceCreamView: View {
     private enum Phase { case arriving, waiting, eating, happy, leaving }
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var store = IceCreamStore()
     @State private var sim = IceSim()
     @State private var shelf = ICWorkShelf(station: .scoop)
@@ -507,6 +513,7 @@ struct IceCreamView: View {
     @State private var jarBounce = false
     @State private var carrying: ICTopping?
     @State private var started = false
+    @State private var roomVisible = false
     @State private var demoServe = false
 
     static func dockLayout(for s: ICStation) -> (hasBase: Bool, baseSpots: [CGPoint], toppings: [ICTopping], spots: [CGPoint]) {
@@ -581,7 +588,10 @@ struct IceCreamView: View {
         }
         .ignoresSafeArea()
         .defersSystemGestures(on: .bottom)
-        .onAppear(perform: start)
+        .onAppear {
+            roomVisible = true
+            start()
+        }
         .onChange(of: scenePhase) { p in
             if p != .active {
                 IceSound.shared.stopLoops()
@@ -590,6 +600,7 @@ struct IceCreamView: View {
             }
         }
         .onDisappear {
+            roomVisible = false
             IceSound.shared.stopLoops()
             saveWork()
             store.save()
@@ -895,10 +906,12 @@ struct IceCreamView: View {
         ZStack {
             HStack(spacing: 14) {
                 HomeButton(size: GameChromeLayout.buttonSize) {
+                    roomVisible = false
                     IceSound.shared.stopLoops()
                     store.save()
                     exit()
                 }
+                .environment(\.playCanvasScale, map.s)
                 StickerBookButton(game: IceSim.gameID, size: GameChromeLayout.buttonSize) {
                     IceSound.shared.stopLoops()
                     withAnimation(.spring(response: 0.35)) { showStickers = true }
@@ -926,7 +939,7 @@ struct IceCreamView: View {
             ForEach(0..<floating, id: \.self) { i in
                 ICFloatingHeart(index: i).position(x: 879, y: 300)
             }
-            ICServeBellButton(sim: sim, waiting: phase == .waiting, bob: bob) {
+            ICServeBellButton(sim: sim, waiting: phase == .waiting, bob: false, guided: station == stationFor(order.kind)) {
                 serve()
             }
             .position(ICGeo.serveBell)
@@ -993,7 +1006,7 @@ struct IceCreamView: View {
                         ICPictureView(build: picture)
                             .equatable()
                             .frame(width: 108, height: 128)
-                        ICOrderParts(order: order, sim: sim)
+                        ICOrderParts(order: order, sim: sim, showNext: phase == .waiting && station == stationFor(order.kind))
                             .frame(width: 64)
                     }
                 }
@@ -1157,8 +1170,9 @@ struct IceCreamView: View {
         IceSound.shared.play(.door, volume: 0.7)
         withAnimation(.spring(response: 0.9, dampingFraction: 0.75)) { custX = 0 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            guard roomVisible else { return }
             withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { phase = .waiting }
-            Sound.shared.play(.bubble, volume: 0.6)
+            if !showStickers { Sound.shared.play(.bubble, volume: 0.6) }
         }
     }
 
@@ -1196,14 +1210,18 @@ struct IceCreamView: View {
         mouth = "open"
         for k in 1...3 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45 + Double(k) * 0.6) {
-                IceSound.shared.play(b.kind == .smoothie ? .slurp : .nom)
-                Sound.shared.tap()
+                guard roomVisible else { return }
+                if !showStickers {
+                    IceSound.shared.play(b.kind == .smoothie ? .slurp : .nom)
+                    Sound.shared.tap()
+                }
                 mouth = "chew"
                 sim.bites = k
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { mouth = "open" }
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+            guard roomVisible else { return }
             sim.served = nil
             withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
                 stars = s
@@ -1211,8 +1229,10 @@ struct IceCreamView: View {
             }
             eyes = s == 3 ? "star" : "happy"
             mouth = "open"
-            IceSound.shared.play(.yay)
-            Sound.shared.play(s == 3 ? .fanfare : .cheer, volume: 0.7)
+            if !showStickers {
+                IceSound.shared.play(.yay)
+                Sound.shared.play(s == 3 ? .fanfare : .cheer, volume: 0.7)
+            }
             floating = 2 + s * 2
             withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { jarBounce = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
@@ -1229,6 +1249,7 @@ struct IceCreamView: View {
         Sound.shared.play(.whoosh, volume: 0.5)
         withAnimation(.easeIn(duration: 0.6)) { custX = -440 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) {
+            guard roomVisible else { return }
             var next = Int.random(in: 0..<BakeryPalette.customers.count)
             if next == order.customer { next = (next + 1) % BakeryPalette.customers.count }
             let nextKind: ICKind
@@ -1248,9 +1269,12 @@ struct IceCreamView: View {
     }
 
     private func blinkLoop() async {
-        withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { bob = true }
+        if !reduceMotion {
+            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { bob = true }
+        }
         while !Task.isCancelled {
-            try? await Task.sleep(nanoseconds: UInt64(Double.random(in: 2.2...4.2) * 1_000_000_000))
+            do { try await Task.sleep(nanoseconds: UInt64(Double.random(in: 2.2...4.2) * 1_000_000_000)) }
+            catch { return }
             if eyes == "open" {
                 eyes = "blink"
                 try? await Task.sleep(nanoseconds: 140_000_000)
@@ -1405,6 +1429,7 @@ struct ICPictureView: View, Equatable {
 struct ICOrderParts: View {
     let order: ICOrder
     let sim: IceSim
+    var showNext = true
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.3)) { _ in
@@ -1412,7 +1437,7 @@ struct ICOrderParts: View {
             VStack(spacing: 4) {
                 ForEach(Array(ICOrder.Part.allCases.enumerated()), id: \.offset) { index, part in
                     let ok = !order.needs(part, at: sim.station, build: sim.build)
-                    let next = firstMissing == index
+                    let next = showNext && firstMissing == index
                     ZStack {
                         Circle().fill(IceCreamFlat.isAvailable ? (ok ? Theme.mintWash : Theme.skyWash)
                                       : (ok ? Color(hex: 0xD7F5DD) : Color(hex: 0xFFF1F6)))
@@ -1430,7 +1455,11 @@ struct ICOrderParts: View {
                         }
                     }
                     .frame(width: 46, height: 46)
-                    .overlay(Circle().strokeBorder(next ? Theme.lemonShade : Color.clear, lineWidth: 3))
+                    .overlay {
+                        if next {
+                            Circle().strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [5, 3]))
+                        }
+                    }
                 }
             }
         }
