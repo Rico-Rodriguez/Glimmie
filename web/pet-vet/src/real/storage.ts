@@ -1,0 +1,87 @@
+import type {Award} from './api';
+
+export type Room='pet-vet'|'bakery';
+type Book={v:1;rev:number;coins:number;hash:string;receipts:Record<string,number>;games:Partial<Record<Room,any>>};
+type Commit={room:Room;data:any;award?:Award;rev:number}|{recover:true}|{restore:Book};
+type Checks=Record<Room,(x:any)=>boolean>;
+const natural=(n:number)=>Number.isSafeInteger(n)&&n>=0;
+function seal(book:Book){
+  // Revision and payload checksum detect malformed/incomplete records, not malicious edits.
+  let h=2166136261;
+  const text=JSON.stringify({...book,hash:''});
+  for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);
+  return (h>>>0).toString(16).padStart(8,'0');
+}
+const blank=():Book=>({v:1,rev:0,coins:0,hash:'',receipts:{},games:{}});
+function sane(book:Book,checks:Checks){
+  try{
+    if(!book||book.v!==1||!natural(book.rev)||!natural(book.coins)||book.hash!==seal(book)||
+       !book.receipts||Array.isArray(book.receipts)||typeof book.receipts!=='object'||
+       !book.games||Array.isArray(book.games)||typeof book.games!=='object')return false;
+    let sum=0;
+    for(const [id,n] of Object.entries(book.receipts)){
+      if(!/^(bakery|pet-vet):[A-Za-z0-9:_-]{1,160}$/.test(id)||!natural(n)||n<1||n>5)return false;
+      sum+=n;
+    }
+    for(const [id,state] of Object.entries(book.games))if(!Object.hasOwn(checks,id)||!checks[id as Room](state))return false;
+    return sum===book.coins;
+  }catch{return false;}
+}
+export function open(){
+  return new Promise<IDBDatabase>((resolve,reject)=>{
+    const r=indexedDB.open('glimmie-real-v1',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('saves');
+    r.onblocked=r.onerror=()=>reject(Error('Cannot open storage.'));
+    r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();resolve(r.result);};
+  });
+}
+
+export function transact(db:IDBDatabase,checks:Checks,command?:Commit){
+  return new Promise<Book>((resolve,reject)=>{
+    let tx:IDBTransaction;
+    try{tx=db.transaction('saves','readwrite',{durability:'strict'});}
+    catch{tx=db.transaction('saves','readwrite');}
+    const s=tx.objectStore('saves');
+    const source=s.get('current'),copy=s.get('backup'),initialized=s.get('created');
+    let result:Book;
+    let message='Could not save. Check free space or retry.';
+    tx.onabort=()=>reject(Error(message));
+    tx.oncomplete=()=>resolve(result);
+    initialized.onsuccess=()=>{
+      try{
+        const fresh=source.result===undefined&&copy.result===undefined&&initialized.result===undefined;
+        let next=source.result;
+        if(command&&('recover' in command||'restore' in command)){
+          const sourceValid=sane(next,checks);
+          if('recover' in command&&sourceValid)throw Error('Already healthy. Please reopen.');
+          const replacement='recover' in command?copy.result:command.restore;
+          if(!sane(replacement,checks))throw Error('That copy is not readable. Nothing was replaced.');
+          if(next!==undefined)s.put(next,'archive:'+crypto.randomUUID());
+          next={...replacement,rev:Math.max(replacement.rev,sourceValid?next.rev:0)+1};
+        }else{
+          if(fresh)next=blank();
+          else if(!sane(next,checks))throw Error('This save is unreadable. The original is protected.');
+          if(command){
+            if(command.rev!==next.rev)throw Error('This book changed in another tab. Reopen to see the latest visit.');
+            if(!checks[command.room](command.data))throw Error('This checkpoint is not safe to store. Your earlier visit is intact.');
+            next.games[command.room]=command.data;
+            if(command.award){
+              const token=command.room+':'+command.award.id;
+              if(!Object.hasOwn(next.receipts,token)){
+                next.receipts[token]=command.award.amount;
+                next.coins+=command.award.amount;
+              }
+            }
+            next.rev++;
+          }
+        }
+        if(command||fresh){
+          next.hash=seal(next);
+          if(!sane(next,checks))throw Error('Invalid checkpoint. Nothing changed.');
+          s.put(true,'created');s.put(next,'backup');s.put(next,'current');
+        }
+        result=next;
+      }catch(e){message=(e as Error).message;tx.abort();}
+    };
+  });
+}
