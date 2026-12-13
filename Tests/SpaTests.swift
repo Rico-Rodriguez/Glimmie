@@ -301,6 +301,25 @@ final class SpaTests: XCTestCase {
         XCTAssertEqual(sim.activeWish.routineStep, 0)
     }
 
+    func testCleanBubbleIsOnlyForFinishedBathAndDoesNotReplayOnRestore() {
+        let sim = fresh()
+        sim.guidedWishes = true
+        sim.fulfillWish(.bathBomb)
+        XCTAssertFalse(sim.showsCleanBubble)
+        sim.openWish()
+        sim.fulfillWish(sim.activeWish)
+        XCTAssertFalse(sim.showsCleanBubble)
+        sim.openWish()
+        sim.fulfillWish(.cozyTowel)
+        XCTAssertTrue(sim.showsCleanBubble)
+        let restored = fresh()
+        restored.restore(sim.makeSave())
+        XCTAssertFalse(restored.showsCleanBubble)
+        XCTAssertEqual(restored.wishCompletedCount, 3)
+        sim.openWish()
+        XCTAssertFalse(sim.showsCleanBubble)
+    }
+
     func testDryTubBathBombDoesNotFizzOrFulfillWishUntilWaterFilled() {
         let sim = fresh()
         sim.vol = 0

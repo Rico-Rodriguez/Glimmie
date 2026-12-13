@@ -4,6 +4,16 @@ import XCTest
 final class DressUpTests: XCTestCase {
     let art = DressUpArt.shared
 
+    func testWardrobeShelfRestoresPictorialLandmarkAndHandlesStalePreferences() {
+        let hair = DressingRoom.wardrobeShelf("hairFront", in: art)
+        XCTAssertEqual(hair.category, "hairFront")
+        XCTAssertEqual(hair.group, "me")
+        let outfits = DressingRoom.wardrobeShelf("sets", in: art)
+        XCTAssertEqual(outfits.category, "sets")
+        XCTAssertEqual(outfits.group, "sets")
+        XCTAssertEqual(DressingRoom.wardrobeShelf("removed-shelf", in: art).category, "hairBack")
+    }
+
     func testEveryActivityHasOneLargeDirectDoor() {
         let doors = DressingRoom.left + DressingRoom.right
         XCTAssertEqual(doors.count, DressUpActivity.allCases.count)

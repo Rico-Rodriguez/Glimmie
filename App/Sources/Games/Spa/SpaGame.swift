@@ -382,6 +382,7 @@ struct SpaView: View {
     let exit: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sim = SpaSim()
     @State private var beforeReset: SpaSave?
     @State private var category: SpaCategory = .fizz
@@ -428,6 +429,7 @@ struct SpaView: View {
                         sim.step(tl.date)
                         ctx.translateBy(x: layout.margin, y: 0)
                         SpaPainter.draw(ctx, sim: sim)
+                        if sim.showsCleanBubble { drawCleanNoseBubble(ctx) }
                     }
                 }
                 .frame(width: layout.width, height: GameChromeLayout.height)
@@ -521,6 +523,23 @@ struct SpaView: View {
     }
 
     // MARK: - Optional Pictorial Spa Wish Shelf
+
+    /// A silent, brief finish gag, drawn in front of both renderers without another timer.
+    private func drawCleanNoseBubble(_ ctx: GraphicsContext) {
+        let nose = SGeo.fromDoll(SGeo.nose)
+        let radius: CGFloat = reduceMotion ? 27 : 27 + 3 * CGFloat(sin(sim.time * 5))
+        let y = nose.y + sim.bob - 5
+        let bubble = Path(ellipseIn: CGRect(x: nose.x - radius, y: y - radius,
+                                            width: radius * 2, height: radius * 2))
+        ctx.fill(bubble, with: .color(Theme.skyWash.opacity(0.92)))
+        ctx.stroke(bubble, with: .color(Theme.skyShade), lineWidth: 4)
+        ctx.fill(Path(ellipseIn: CGRect(x: nose.x - radius * 0.58, y: y - radius * 0.65,
+                                        width: radius * 0.67, height: radius * 0.35)),
+                 with: .color(.white))
+        ctx.fill(Path(ellipseIn: CGRect(x: nose.x + radius * 0.37, y: y + radius * 0.22,
+                                        width: radius * 0.28, height: radius * 0.28)),
+                 with: .color(Theme.blush))
+    }
 
     private var wishShelfOverlay: some View {
         TimelineView(.periodic(from: .now, by: 0.22)) { _ in

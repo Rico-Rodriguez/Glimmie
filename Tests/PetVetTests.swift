@@ -103,6 +103,24 @@ final class PetVetTests: XCTestCase {
         XCTAssertFalse(VetExamView.onPatient(CGPoint(x: -100, y: 300)))
     }
 
+    func testFirstPatientCardSurvivesNewVisitsAndOldSavesKeepCredit() throws {
+        let clinic = VetClinic(save: VetClinicSave(), animals: ["fox", "puppy"])
+        let bandage = VetSticker(prop: "bandage", x: 220, y: 450)
+        clinic.setStickers([bandage], for: "fox")
+        clinic.recordHealed("fox")
+        clinic.startNewVisit(for: "fox")
+        clinic.recordHealed("fox")
+        XCTAssertEqual(clinic.patientCard("fox"), [bandage])
+        XCTAssertNil(clinic.patientCard("puppy"))
+        XCTAssertEqual(clinic.suggestedPatient, "puppy")
+
+        let restored = try JSONDecoder().decode(VetClinicSave.self, from: JSONEncoder().encode(clinic.save))
+        XCTAssertEqual(restored.patientCards, ["fox": [bandage]])
+        let legacy = try JSONDecoder().decode(VetClinicSave.self,
+            from: Data(#"{"healed":{"fox":1},"stickers":{},"visits":{}}"#.utf8))
+        XCTAssertEqual(VetClinic(save: legacy, animals: ["fox"]).patientCard("fox"), [])
+    }
+
     func testAllEightPetVetStickersRegistered() {
         XCTAssertEqual(PetVetFind.allCases.count, 8)
         XCTAssertEqual(PetVetFind.stickers.count, 8)

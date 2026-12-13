@@ -406,10 +406,13 @@ struct VetExamView: View {
                 save()
                 if let onNextSick { onNextSick() } else { onBack() }
             }) {
-                HStack(spacing: 8) {
-                    VetPatientPicture(animal: next, face: .wow, stickers: clinic.stickers(next))
-                        .frame(width: 90, height: 92)
+                HStack(spacing: 5) {
+                    if let portrait = clinic.patientCard(animal) {
+                        VetPatientCard(animal: animal, stickers: portrait)
+                    }
                     ChromeIcon(name: "arrow.right", size: 44).foregroundStyle(Theme.eucalyptusShade)
+                    VetPatientPicture(animal: next, face: .wow, stickers: clinic.stickers(next))
+                        .frame(width: 64, height: 70)
                 }
             }
             .accessibilityIdentifier("petvet.nextPatient")
