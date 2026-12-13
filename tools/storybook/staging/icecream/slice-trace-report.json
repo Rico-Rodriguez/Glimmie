@@ -1,0 +1,2538 @@
+[
+ {
+  "id": "base_waffle",
+  "bbox": [
+   86,
+   92,
+   289,
+   352
+  ],
+  "size": [
+   203,
+   260
+  ],
+  "png": "bases/base_waffle.png",
+  "svg": "bases/base_waffle.svg",
+  "svg_bytes": 9562,
+  "paths": 4,
+  "parts": [
+   {
+    "fill": "#D78F71",
+    "paths": 2
+   },
+   {
+    "fill": "#E1B788",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#D78F71",
+   "#E1B788"
+  ],
+  "dominant": [
+   {
+    "fill": "#F0A07E",
+    "share": 0.564
+   },
+   {
+    "fill": "#BD885B",
+    "share": 0.187
+   },
+   {
+    "fill": "#BC9164",
+    "share": 0.103
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.081
+   },
+   {
+    "fill": "#E1B788",
+    "share": 0.031
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.561,
+  "page": "ic-treat1",
+  "seed": 20261901,
+  "category": "base",
+  "cell": [
+   0,
+   0
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": [
+   92,
+   146
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 0.0,
+   "note": "top-center rim at build anchor S+ICBase.topY (waffle/choco -8, cup -46, glass -132, bowl -26)"
+  },
+  "description": "one empty waffle ice cream cone, honey-oak tan with diagonal crosshatch waffle pattern, wide open top rim, pointed bottom"
+ },
+ {
+  "id": "base_choco",
+  "bbox": [
+   415,
+   92,
+   620,
+   353
+  ],
+  "size": [
+   205,
+   261
+  ],
+  "png": "bases/base_choco.png",
+  "svg": "bases/base_choco.svg",
+  "svg_bytes": 9828,
+  "paths": 6,
+  "parts": [
+   {
+    "fill": "#5B534C",
+    "paths": 1
+   },
+   {
+    "fill": "#BC9164",
+    "paths": 2
+   },
+   {
+    "fill": "#4A443E",
+    "paths": 1
+   },
+   {
+    "fill": "#F0A07E",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#5B534C",
+   "#BC9164",
+   "#4A443E",
+   "#F0A07E"
+  ],
+  "dominant": [
+   {
+    "fill": "#4A443E",
+    "share": 0.496
+   },
+   {
+    "fill": "#F0A07E",
+    "share": 0.278
+   },
+   {
+    "fill": "#BC9164",
+    "share": 0.044
+   },
+   {
+    "fill": "#BD885B",
+    "share": 0.043
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.041
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.563,
+  "page": "ic-treat1",
+  "seed": 20261901,
+  "category": "base",
+  "cell": [
+   0,
+   1
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": [
+   92,
+   146
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 0.0,
+   "note": "top-center rim at build anchor S+ICBase.topY (waffle/choco -8, cup -46, glass -132, bowl -26)"
+  },
+  "description": "one empty chocolate-dipped waffle cone, cocoa brown top half with cream sprinkles, honey-oak waffle bottom, pointed bottom"
+ },
+ {
+  "id": "base_cup",
+  "bbox": [
+   756,
+   137,
+   923,
+   313
+  ],
+  "size": [
+   167,
+   176
+  ],
+  "png": "bases/base_cup.png",
+  "svg": "bases/base_cup.svg",
+  "svg_bytes": 2993,
+  "paths": 4,
+  "parts": [
+   {
+    "fill": "#D97169",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 2
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#D97169",
+   "#F4EBD9",
+   "#E6D7BC"
+  ],
+  "dominant": [
+   {
+    "fill": "#D97169",
+    "share": 0.519
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.317
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.124
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.013
+   },
+   {
+    "fill": "#F3B397",
+    "share": 0.009
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.444,
+  "page": "ic-treat1",
+  "seed": 20261901,
+  "category": "base",
+  "cell": [
+   0,
+   2
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": [
+   104,
+   70
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 0.0,
+   "note": "top-center rim at build anchor S+ICBase.topY (waffle/choco -8, cup -46, glass -132, bowl -26)"
+  },
+  "description": "one empty small paper ice cream cup, terracotta rose with cream stripe, wide open top, flat bottom"
+ },
+ {
+  "id": "base_glass",
+  "bbox": [
+   110,
+   397,
+   267,
+   673
+  ],
+  "size": [
+   157,
+   276
+  ],
+  "png": "bases/base_glass.png",
+  "svg": "bases/base_glass.svg",
+  "svg_bytes": 3403,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#81C8FA",
+    "paths": 2
+   },
+   {
+    "fill": "#DCEEFB",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#81C8FA",
+   "#DCEEFB"
+  ],
+  "dominant": [
+   {
+    "fill": "#81C8FA",
+    "share": 0.61
+   },
+   {
+    "fill": "#DCEEFB",
+    "share": 0.315
+   },
+   {
+    "fill": "#9FDED0",
+    "share": 0.029
+   },
+   {
+    "fill": "#9FB0EF",
+    "share": 0.026
+   },
+   {
+    "fill": "#E3E8F8",
+    "share": 0.013
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.475,
+  "page": "ic-treat1",
+  "seed": 20261901,
+  "category": "base",
+  "cell": [
+   1,
+   0
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": [
+   100,
+   168
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 0.0,
+   "note": "top-center rim at build anchor S+ICBase.topY (waffle/choco -8, cup -46, glass -132, bowl -26)"
+  },
+  "description": "one empty tall sundae glass, pale sky blue transparent glass with a stem and round foot, wide open top"
+ },
+ {
+  "id": "base_bowl",
+  "bbox": [
+   379,
+   448,
+   657,
+   638
+  ],
+  "size": [
+   278,
+   190
+  ],
+  "png": "bases/base_bowl.png",
+  "svg": "bases/base_bowl.svg",
+  "svg_bytes": 2392,
+  "paths": 4,
+  "parts": [
+   {
+    "fill": "#AD6A7F",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 2
+   },
+   {
+    "fill": "#D4829C",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#AD6A7F",
+   "#F4EBD9",
+   "#D4829C"
+  ],
+  "dominant": [
+   {
+    "fill": "#AD6A7F",
+    "share": 0.517
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.301
+   },
+   {
+    "fill": "#C76B88",
+    "share": 0.103
+   },
+   {
+    "fill": "#D4829C",
+    "share": 0.029
+   },
+   {
+    "fill": "#B2607A",
+    "share": 0.017
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.426,
+  "page": "ic-treat1",
+  "seed": 20261901,
+  "category": "base",
+  "cell": [
+   1,
+   1
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": [
+   128,
+   76
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 0.0,
+   "note": "top-center rim at build anchor S+ICBase.topY (waffle/choco -8, cup -46, glass -132, bowl -26)"
+  },
+  "description": "one empty wide shallow dessert bowl, dusty berry pink outside, cream inside, small foot ring"
+ },
+ {
+  "id": "top_sprinkles",
+  "bbox": [
+   727,
+   488,
+   951,
+   592
+  ],
+  "size": [
+   224,
+   104
+  ],
+  "png": "toppings/top_sprinkles.png",
+  "svg": "toppings/top_sprinkles.svg",
+  "svg_bytes": 6561,
+  "paths": 21,
+  "parts": [
+   {
+    "fill": "#D4829C",
+    "paths": 4
+   },
+   {
+    "fill": "#8EC7BA",
+    "paths": 6
+   },
+   {
+    "fill": "#D78F71",
+    "paths": 8
+   },
+   {
+    "fill": "#FFE771",
+    "paths": 3
+   }
+  ],
+  "fills_snapped": [
+   "#D4829C",
+   "#8EC7BA",
+   "#D78F71",
+   "#FFE771"
+  ],
+  "dominant": [
+   {
+    "fill": "#D97169",
+    "share": 0.208
+   },
+   {
+    "fill": "#72B6A6",
+    "share": 0.144
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.08
+   },
+   {
+    "fill": "#F4CF65",
+    "share": 0.077
+   },
+   {
+    "fill": "#B96D67",
+    "share": 0.052
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.74,
+  "page": "ic-treat1",
+  "seed": 20261901,
+  "category": "topping",
+  "cell": [
+   1,
+   2
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; sauce/whip drape over scoop top, cherry/wafer/straw sit on top"
+  },
+  "description": "one small scattered pile of colorful capsule sprinkles, terracotta sky buttercup and sage tiny rounded dashes"
+ },
+ {
+  "id": "top_chocoSauce",
+  "bbox": [
+   66,
+   754,
+   313,
+   916
+  ],
+  "size": [
+   247,
+   162
+  ],
+  "png": "toppings/top_chocoSauce.png",
+  "svg": "toppings/top_chocoSauce.svg",
+  "svg_bytes": 1268,
+  "paths": 1,
+  "parts": [
+   {
+    "fill": "#4A443E",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#4A443E"
+  ],
+  "dominant": [
+   {
+    "fill": "#4A443E",
+    "share": 0.939
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.01
+   },
+   {
+    "fill": "#B1A185",
+    "share": 0.009
+   },
+   {
+    "fill": "#5B534C",
+    "share": 0.007
+   },
+   {
+    "fill": "#896A49",
+    "share": 0.007
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.585,
+  "page": "ic-treat1",
+  "seed": 20261901,
+  "category": "topping",
+  "cell": [
+   2,
+   0
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; sauce/whip drape over scoop top, cherry/wafer/straw sit on top"
+  },
+  "description": "one glossy-free flat cocoa brown chocolate sauce drizzle blob with three drips, like a puddle cap"
+ },
+ {
+  "id": "top_berrySauce",
+  "bbox": [
+   395,
+   753,
+   642,
+   916
+  ],
+  "size": [
+   247,
+   163
+  ],
+  "png": "toppings/top_berrySauce.png",
+  "svg": "toppings/top_berrySauce.svg",
+  "svg_bytes": 1367,
+  "paths": 1,
+  "parts": [
+   {
+    "fill": "#9F524D",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9F524D"
+  ],
+  "dominant": [
+   {
+    "fill": "#9F524D",
+    "share": 0.944
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.009
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.008
+   },
+   {
+    "fill": "#B96D67",
+    "share": 0.008
+   },
+   {
+    "fill": "#CCB4B1",
+    "share": 0.006
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.587,
+  "page": "ic-treat1",
+  "seed": 20261901,
+  "category": "topping",
+  "cell": [
+   2,
+   1
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; sauce/whip drape over scoop top, cherry/wafer/straw sit on top"
+  },
+  "description": "one flat berry-red sauce drizzle blob with three drips, like a puddle cap"
+ },
+ {
+  "id": "top_whip",
+  "bbox": [
+   733,
+   734,
+   948,
+   915
+  ],
+  "size": [
+   215,
+   181
+  ],
+  "png": "toppings/top_whip.png",
+  "svg": "toppings/top_whip.svg",
+  "svg_bytes": 2385,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4EBD9",
+   "#E6D7BC"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.884
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.111
+   },
+   {
+    "fill": "#CFCBC3",
+    "share": 0.004
+   },
+   {
+    "fill": "#F9DCD9",
+    "share": 0.001
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.519,
+  "page": "ic-treat1",
+  "seed": 20261901,
+  "category": "topping",
+  "cell": [
+   2,
+   2
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; sauce/whip drape over scoop top, cherry/wafer/straw sit on top"
+  },
+  "description": "one swirled dollop of whipped cream, cream white soft stacked peaks"
+ },
+ {
+  "id": "top_cherry",
+  "bbox": [
+   81,
+   117,
+   291,
+   334
+  ],
+  "size": [
+   210,
+   217
+  ],
+  "png": "toppings/top_cherry.png",
+  "svg": "toppings/top_cherry.svg",
+  "svg_bytes": 2993,
+  "paths": 7,
+  "parts": [
+   {
+    "fill": "#9F524D",
+    "paths": 1
+   },
+   {
+    "fill": "#9CCE9F",
+    "paths": 1
+   },
+   {
+    "fill": "#5B534C",
+    "paths": 2
+   },
+   {
+    "fill": "#896A49",
+    "paths": 1
+   },
+   {
+    "fill": "#D97169",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#9F524D",
+   "#9CCE9F",
+   "#5B534C",
+   "#896A49",
+   "#D97169"
+  ],
+  "dominant": [
+   {
+    "fill": "#9F524D",
+    "share": 0.574
+   },
+   {
+    "fill": "#8CB88E",
+    "share": 0.178
+   },
+   {
+    "fill": "#4A443E",
+    "share": 0.128
+   },
+   {
+    "fill": "#8A6443",
+    "share": 0.034
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.019
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.603,
+  "page": "ic-treat2",
+  "seed": 20261902,
+  "category": "topping",
+  "cell": [
+   0,
+   0
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; sauce/whip drape over scoop top, cherry/wafer/straw sit on top"
+  },
+  "description": "one round deep berry-red cherry with a curved brown stem and one sage leaf"
+ },
+ {
+  "id": "top_wafer",
+  "bbox": [
+   449,
+   99,
+   575,
+   350
+  ],
+  "size": [
+   126,
+   251
+  ],
+  "png": "toppings/top_wafer.png",
+  "svg": "toppings/top_wafer.svg",
+  "svg_bytes": 4678,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#BC9164",
+    "paths": 1
+   },
+   {
+    "fill": "#C9A47A",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#BC9164",
+   "#C9A47A",
+   "#F4EBD9"
+  ],
+  "dominant": [
+   {
+    "fill": "#C9A47A",
+    "share": 0.619
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.152
+   },
+   {
+    "fill": "#BC9164",
+    "share": 0.058
+   },
+   {
+    "fill": "#A8825A",
+    "share": 0.031
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.028
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.587,
+  "page": "ic-treat2",
+  "seed": 20261902,
+  "category": "topping",
+  "cell": [
+   0,
+   1
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; sauce/whip drape over scoop top, cherry/wafer/straw sit on top"
+  },
+  "description": "one long rectangular wafer stick, honey-oak with diagonal cream stripes, standing upright"
+ },
+ {
+  "id": "top_straw",
+  "bbox": [
+   792,
+   101,
+   951,
+   346
+  ],
+  "size": [
+   159,
+   245
+  ],
+  "png": "toppings/top_straw.png",
+  "svg": "toppings/top_straw.svg",
+  "svg_bytes": 4339,
+  "paths": 5,
+  "parts": [
+   {
+    "fill": "#D97169",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 2
+   },
+   {
+    "fill": "#D78F71",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#D97169",
+   "#F4EBD9",
+   "#D78F71"
+  ],
+  "dominant": [
+   {
+    "fill": "#D97169",
+    "share": 0.547
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.266
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.034
+   },
+   {
+    "fill": "#F3B397",
+    "share": 0.029
+   },
+   {
+    "fill": "#C2655E",
+    "share": 0.022
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.84,
+  "page": "ic-treat2",
+  "seed": 20261902,
+  "category": "topping",
+  "cell": [
+   0,
+   2
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; sauce/whip drape over scoop top, cherry/wafer/straw sit on top"
+  },
+  "description": "one bent drinking straw, terracotta and cream diagonal stripes, upright with bent top"
+ },
+ {
+  "id": "top_redBean",
+  "bbox": [
+   55,
+   442,
+   306,
+   607
+  ],
+  "size": [
+   251,
+   165
+  ],
+  "png": "toppings/top_redBean.png",
+  "svg": "toppings/top_redBean.svg",
+  "svg_bytes": 9837,
+  "paths": 8,
+  "parts": [
+   {
+    "fill": "#4A443E",
+    "paths": 4
+   },
+   {
+    "fill": "#9F524D",
+    "paths": 3
+   },
+   {
+    "fill": "#914E64",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#4A443E",
+   "#9F524D",
+   "#914E64"
+  ],
+  "dominant": [
+   {
+    "fill": "#9F524D",
+    "share": 0.741
+   },
+   {
+    "fill": "#4A443E",
+    "share": 0.201
+   },
+   {
+    "fill": "#5B534C",
+    "share": 0.013
+   },
+   {
+    "fill": "#CCB4B1",
+    "share": 0.006
+   },
+   {
+    "fill": "#914E64",
+    "share": 0.006
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.563,
+  "page": "ic-treat2",
+  "seed": 20261902,
+  "category": "topping",
+  "cell": [
+   1,
+   0
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; sauce/whip drape over scoop top, cherry/wafer/straw sit on top"
+  },
+  "description": "one small mound pile of dark cocoa-red sweet red beans, oval beans heaped"
+ },
+ {
+  "id": "top_mangoCubes",
+  "bbox": [
+   376,
+   443,
+   641,
+   614
+  ],
+  "size": [
+   265,
+   171
+  ],
+  "png": "toppings/top_mangoCubes.png",
+  "svg": "toppings/top_mangoCubes.svg",
+  "svg_bytes": 12079,
+  "paths": 11,
+  "parts": [
+   {
+    "fill": "#F2A45A",
+    "paths": 3
+   },
+   {
+    "fill": "#FFB764",
+    "paths": 5
+   },
+   {
+    "fill": "#F4CF65",
+    "paths": 3
+   }
+  ],
+  "fills_snapped": [
+   "#F2A45A",
+   "#FFB764",
+   "#F4CF65"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4CF65",
+    "share": 0.374
+   },
+   {
+    "fill": "#F2A45A",
+    "share": 0.315
+   },
+   {
+    "fill": "#FFB764",
+    "share": 0.217
+   },
+   {
+    "fill": "#EF9240",
+    "share": 0.058
+   },
+   {
+    "fill": "#F1DCB6",
+    "share": 0.009
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.501,
+  "page": "ic-treat2",
+  "seed": 20261902,
+  "category": "topping",
+  "cell": [
+   1,
+   1
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; sauce/whip drape over scoop top, cherry/wafer/straw sit on top"
+  },
+  "description": "one small pile of honey apricot mango cubes, chunky rounded squares heaped"
+ },
+ {
+  "id": "top_strawberries",
+  "bbox": [
+   698,
+   416,
+   978,
+   610
+  ],
+  "size": [
+   280,
+   194
+  ],
+  "png": "toppings/top_strawberries.png",
+  "svg": "toppings/top_strawberries.svg",
+  "svg_bytes": 9895,
+  "paths": 10,
+  "parts": [
+   {
+    "fill": "#D97169",
+    "paths": 2
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#9CCE9F",
+    "paths": 1
+   },
+   {
+    "fill": "#F0A07E",
+    "paths": 4
+   },
+   {
+    "fill": "#9F524D",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#D97169",
+   "#F4EBD9",
+   "#9CCE9F",
+   "#F0A07E",
+   "#9F524D"
+  ],
+  "dominant": [
+   {
+    "fill": "#D97169",
+    "share": 0.365
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.144
+   },
+   {
+    "fill": "#F0A07E",
+    "share": 0.13
+   },
+   {
+    "fill": "#8CB88E",
+    "share": 0.104
+   },
+   {
+    "fill": "#C2655E",
+    "share": 0.058
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.548,
+  "page": "ic-treat2",
+  "seed": 20261902,
+  "category": "topping",
+  "cell": [
+   1,
+   2
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; sauce/whip drape over scoop top, cherry/wafer/straw sit on top"
+  },
+  "description": "three sliced strawberries fanned, terracotta red with cream centers and sage leafy caps"
+ },
+ {
+  "id": "top_injeolmi",
+  "bbox": [
+   50,
+   728,
+   312,
+   897
+  ],
+  "size": [
+   262,
+   169
+  ],
+  "png": "toppings/top_injeolmi.png",
+  "svg": "toppings/top_injeolmi.svg",
+  "svg_bytes": 14057,
+  "paths": 14,
+  "parts": [
+   {
+    "fill": "#E1B788",
+    "paths": 7
+   },
+   {
+    "fill": "#FCE8D2",
+    "paths": 6
+   },
+   {
+    "fill": "#C9A47A",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#E1B788",
+   "#FCE8D2",
+   "#C9A47A"
+  ],
+  "dominant": [
+   {
+    "fill": "#FCE8D2",
+    "share": 0.314
+   },
+   {
+    "fill": "#E1B788",
+    "share": 0.273
+   },
+   {
+    "fill": "#F1DCB6",
+    "share": 0.209
+   },
+   {
+    "fill": "#D8C5A3",
+    "share": 0.101
+   },
+   {
+    "fill": "#C9A47A",
+    "share": 0.044
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.497,
+  "page": "ic-treat2",
+  "seed": 20261902,
+  "category": "topping",
+  "cell": [
+   2,
+   0
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; sauce/whip drape over scoop top, cherry/wafer/straw sit on top"
+  },
+  "description": "one small pile of oat cream rice cake cubes dusted buttercup tan, chunky rounded squares"
+ },
+ {
+  "id": "top_condensedMilk",
+  "bbox": [
+   380,
+   739,
+   639,
+   898
+  ],
+  "size": [
+   259,
+   159
+  ],
+  "png": "toppings/top_condensedMilk.png",
+  "svg": "toppings/top_condensedMilk.svg",
+  "svg_bytes": 2377,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4EBD9",
+   "#E6D7BC"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.89
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.101
+   },
+   {
+    "fill": "#FDF8EE",
+    "share": 0.01
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.521,
+  "page": "ic-treat2",
+  "seed": 20261902,
+  "category": "topping",
+  "cell": [
+   2,
+   1
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; sauce/whip drape over scoop top, cherry/wafer/straw sit on top"
+  },
+  "description": "one flat cream white condensed milk drizzle blob with three drips, like a puddle cap"
+ },
+ {
+  "id": "shape_scoop",
+  "bbox": [
+   717,
+   703,
+   958,
+   923
+  ],
+  "size": [
+   241,
+   220
+  ],
+  "png": "shapes/shape_scoop.png",
+  "svg": "shapes/shape_scoop.svg",
+  "svg_bytes": 4682,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#E6D7BC",
+    "paths": 2
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#E6D7BC",
+   "#F4EBD9"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.593
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.363
+   },
+   {
+    "fill": "#FDF8EE",
+    "share": 0.044
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.432,
+  "page": "ic-treat2",
+  "seed": 20261902,
+  "category": "shape",
+  "cell": [
+   2,
+   2
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center; scoop/swirl/snow tint shape seated on base rim"
+  },
+  "description": "one plain round scoop ball of vanilla ice cream, warm cream with one soft shade plane and a ruffled bottom edge, no cone"
+ },
+ {
+  "id": "fruit_strawberry",
+  "bbox": [
+   86,
+   81,
+   296,
+   315
+  ],
+  "size": [
+   210,
+   234
+  ],
+  "png": "fruit/fruit_strawberry.png",
+  "svg": "fruit/fruit_strawberry.svg",
+  "svg_bytes": 3030,
+  "paths": 4,
+  "parts": [
+   {
+    "fill": "#C76B88",
+    "paths": 1
+   },
+   {
+    "fill": "#B96D67",
+    "paths": 1
+   },
+   {
+    "fill": "#9CCE9F",
+    "paths": 1
+   },
+   {
+    "fill": "#FCE8D2",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#C76B88",
+   "#B96D67",
+   "#9CCE9F",
+   "#FCE8D2"
+  ],
+  "dominant": [
+   {
+    "fill": "#C76B88",
+    "share": 0.399
+   },
+   {
+    "fill": "#9CCE9F",
+    "share": 0.182
+   },
+   {
+    "fill": "#C2655E",
+    "share": 0.179
+   },
+   {
+    "fill": "#B96D67",
+    "share": 0.127
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.02
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.474,
+  "page": "ic-fruit1",
+  "seed": 20261903,
+  "category": "fruit",
+  "cell": [
+   0,
+   0
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": [
+   38,
+   38
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; blender bin + falling piece, radius ICFruit.r"
+  },
+  "description": "one plump terracotta-red strawberry with sage leafy cap and cream seed dots"
+ },
+ {
+  "id": "fruit_banana",
+  "bbox": [
+   386,
+   82,
+   624,
+   312
+  ],
+  "size": [
+   238,
+   230
+  ],
+  "png": "fruit/fruit_banana.png",
+  "svg": "fruit/fruit_banana.svg",
+  "svg_bytes": 1799,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#F4CF65",
+    "paths": 1
+   },
+   {
+    "fill": "#F1DCB6",
+    "paths": 1
+   },
+   {
+    "fill": "#F3C242",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4CF65",
+   "#F1DCB6",
+   "#F3C242"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4CF65",
+    "share": 0.516
+   },
+   {
+    "fill": "#F1DCB6",
+    "share": 0.412
+   },
+   {
+    "fill": "#D9AE3B",
+    "share": 0.022
+   },
+   {
+    "fill": "#FFE771",
+    "share": 0.022
+   },
+   {
+    "fill": "#FDF2CC",
+    "share": 0.009
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.7,
+  "page": "ic-fruit1",
+  "seed": 20261903,
+  "category": "fruit",
+  "cell": [
+   0,
+   1
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": [
+   34,
+   34
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; blender bin + falling piece, radius ICFruit.r"
+  },
+  "description": "one curved buttercup yellow banana with cream tip, whole fruit"
+ },
+ {
+  "id": "fruit_blueberry",
+  "bbox": [
+   705,
+   108,
+   947,
+   289
+  ],
+  "size": [
+   242,
+   181
+  ],
+  "png": "fruit/fruit_blueberry.png",
+  "svg": "fruit/fruit_blueberry.svg",
+  "svg_bytes": 4769,
+  "paths": 6,
+  "parts": [
+   {
+    "fill": "#9FB0EF",
+    "paths": 2
+   },
+   {
+    "fill": "#7789CA",
+    "paths": 1
+   },
+   {
+    "fill": "#9CCE9F",
+    "paths": 1
+   },
+   {
+    "fill": "#8CB88E",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9FB0EF",
+   "#7789CA",
+   "#9CCE9F",
+   "#8CB88E",
+   "#F4EBD9"
+  ],
+  "dominant": [
+   {
+    "fill": "#9FB0EF",
+    "share": 0.556
+   },
+   {
+    "fill": "#7789CA",
+    "share": 0.219
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.057
+   },
+   {
+    "fill": "#9CCE9F",
+    "share": 0.049
+   },
+   {
+    "fill": "#8CB88E",
+    "share": 0.039
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.508,
+  "page": "ic-fruit1",
+  "seed": 20261903,
+  "category": "fruit",
+  "cell": [
+   0,
+   2
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": [
+   20,
+   20
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; blender bin + falling piece, radius ICFruit.r"
+  },
+  "description": "one cluster of three round periwinkle blueberries with small cream star crowns and one sage leaf"
+ },
+ {
+  "id": "fruit_mango",
+  "bbox": [
+   92,
+   383,
+   295,
+   626
+  ],
+  "size": [
+   203,
+   243
+  ],
+  "png": "fruit/fruit_mango.png",
+  "svg": "fruit/fruit_mango.svg",
+  "svg_bytes": 2070,
+  "paths": 4,
+  "parts": [
+   {
+    "fill": "#FFB764",
+    "paths": 1
+   },
+   {
+    "fill": "#74A398",
+    "paths": 1
+   },
+   {
+    "fill": "#9CCE9F",
+    "paths": 1
+   },
+   {
+    "fill": "#EF9240",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#FFB764",
+   "#74A398",
+   "#9CCE9F",
+   "#EF9240"
+  ],
+  "dominant": [
+   {
+    "fill": "#F2A45A",
+    "share": 0.356
+   },
+   {
+    "fill": "#F4CF65",
+    "share": 0.194
+   },
+   {
+    "fill": "#F3C242",
+    "share": 0.14
+   },
+   {
+    "fill": "#EF9240",
+    "share": 0.101
+   },
+   {
+    "fill": "#FFB764",
+    "share": 0.06
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.436,
+  "page": "ic-fruit1",
+  "seed": 20261903,
+  "category": "fruit",
+  "cell": [
+   1,
+   0
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": [
+   32,
+   32
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; blender bin + falling piece, radius ICFruit.r"
+  },
+  "description": "one plump honey apricot mango fruit with a sage leaf"
+ },
+ {
+  "id": "fruit_kiwi",
+  "bbox": [
+   403,
+   398,
+   612,
+   618
+  ],
+  "size": [
+   209,
+   220
+  ],
+  "png": "fruit/fruit_kiwi.png",
+  "svg": "fruit/fruit_kiwi.svg",
+  "svg_bytes": 2466,
+  "paths": 5,
+  "parts": [
+   {
+    "fill": "#9CCE9F",
+    "paths": 1
+   },
+   {
+    "fill": "#B1A185",
+    "paths": 1
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#A48664",
+    "paths": 1
+   },
+   {
+    "fill": "#547956",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9CCE9F",
+   "#B1A185",
+   "#F4EBD9",
+   "#A48664",
+   "#547956"
+  ],
+  "dominant": [
+   {
+    "fill": "#9CCE9F",
+    "share": 0.644
+   },
+   {
+    "fill": "#F4EBD9",
+    "share": 0.088
+   },
+   {
+    "fill": "#C7927B",
+    "share": 0.065
+   },
+   {
+    "fill": "#A48664",
+    "share": 0.061
+   },
+   {
+    "fill": "#BC9164",
+    "share": 0.032
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.407,
+  "page": "ic-fruit1",
+  "seed": 20261903,
+  "category": "fruit",
+  "cell": [
+   1,
+   1
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": [
+   36,
+   36
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; blender bin + falling piece, radius ICFruit.r"
+  },
+  "description": "one round kiwi slice, sage green ring, pale cream center, tiny navy seed dots"
+ },
+ {
+  "id": "fruit_ice",
+  "bbox": [
+   712,
+   403,
+   939,
+   607
+  ],
+  "size": [
+   227,
+   204
+  ],
+  "png": "fruit/fruit_ice.png",
+  "svg": "fruit/fruit_ice.svg",
+  "svg_bytes": 5005,
+  "paths": 3,
+  "parts": [
+   {
+    "fill": "#9FDED0",
+    "paths": 1
+   },
+   {
+    "fill": "#81C8FA",
+    "paths": 1
+   },
+   {
+    "fill": "#DCEEFB",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#9FDED0",
+   "#81C8FA",
+   "#DCEEFB"
+  ],
+  "dominant": [
+   {
+    "fill": "#81C8FA",
+    "share": 0.392
+   },
+   {
+    "fill": "#9FDED0",
+    "share": 0.364
+   },
+   {
+    "fill": "#DCEEFB",
+    "share": 0.228
+   },
+   {
+    "fill": "#E3E8F8",
+    "share": 0.01
+   },
+   {
+    "fill": "#DCF2EC",
+    "share": 0.004
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.477,
+  "page": "ic-fruit1",
+  "seed": 20261903,
+  "category": "fruit",
+  "cell": [
+   1,
+   2
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": [
+   32,
+   32
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center; blender bin + falling piece, radius ICFruit.r"
+  },
+  "description": "three pale sky blue ice cubes stacked, flat facets, no gloss"
+ },
+ {
+  "id": "shape_softSwirl",
+  "bbox": [
+   86,
+   696,
+   304,
+   944
+  ],
+  "size": [
+   218,
+   248
+  ],
+  "png": "shapes/shape_softSwirl.png",
+  "svg": "shapes/shape_softSwirl.svg",
+  "svg_bytes": 5092,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4EBD9",
+   "#E6D7BC"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.663
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.335
+   },
+   {
+    "fill": "#FDF8EE",
+    "share": 0.002
+   },
+   {
+    "fill": "#F9DCD9",
+    "share": 0.0
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.526,
+  "page": "ic-fruit1",
+  "seed": 20261903,
+  "category": "shape",
+  "cell": [
+   2,
+   0
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center; scoop/swirl/snow tint shape seated on base rim"
+  },
+  "description": "one tall soft-serve swirl of cream ice cream, stacked ruffled spiral tiers ending in a curl tip, no cone"
+ },
+ {
+  "id": "shape_snowMound",
+  "bbox": [
+   372,
+   719,
+   645,
+   924
+  ],
+  "size": [
+   273,
+   205
+  ],
+  "png": "shapes/shape_snowMound.png",
+  "svg": "shapes/shape_snowMound.svg",
+  "svg_bytes": 4584,
+  "paths": 2,
+  "parts": [
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#DCF2EC",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4EBD9",
+   "#DCF2EC"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.625
+   },
+   {
+    "fill": "#DCF2EC",
+    "share": 0.358
+   },
+   {
+    "fill": "#DDF0DE",
+    "share": 0.01
+   },
+   {
+    "fill": "#E3E8F8",
+    "share": 0.003
+   },
+   {
+    "fill": "#D1D1D1",
+    "share": 0.003
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.506,
+  "page": "ic-fruit1",
+  "seed": 20261903,
+  "category": "shape",
+  "cell": [
+   2,
+   1
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center; scoop/swirl/snow tint shape seated on base rim"
+  },
+  "description": "one fluffy mound of shaved ice snow, cream white soft rounded heap with pale sky shade plane"
+ },
+ {
+  "id": "tool_dipper",
+  "bbox": [
+   701,
+   699,
+   946,
+   941
+  ],
+  "size": [
+   245,
+   242
+  ],
+  "png": "shapes/tool_dipper.png",
+  "svg": "shapes/tool_dipper.svg",
+  "svg_bytes": 5669,
+  "paths": 7,
+  "parts": [
+   {
+    "fill": "#B4C6C1",
+    "paths": 2
+   },
+   {
+    "fill": "#C7927B",
+    "paths": 2
+   },
+   {
+    "fill": "#D1D1D1",
+    "paths": 2
+   },
+   {
+    "fill": "#BCB09A",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#B4C6C1",
+   "#C7927B",
+   "#D1D1D1",
+   "#BCB09A"
+  ],
+  "dominant": [
+   {
+    "fill": "#C7927B",
+    "share": 0.255
+   },
+   {
+    "fill": "#D1D1D1",
+    "share": 0.231
+   },
+   {
+    "fill": "#BCB09A",
+    "share": 0.143
+   },
+   {
+    "fill": "#BABECB",
+    "share": 0.14
+   },
+   {
+    "fill": "#A48664",
+    "share": 0.088
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.739,
+  "page": "ic-fruit1",
+  "seed": 20261903,
+  "category": "tool",
+  "cell": [
+   2,
+   2
+  ],
+  "route": "local-sprite-page",
+  "design_size_pt": null,
+  "anchor": {
+   "x": 0.5,
+   "y": 0.5,
+   "note": "center drag anchor"
+  },
+  "description": "one metal ice cream scoop dipper tool, sky grey round bowl head and honey-oak handle, diagonal"
+ },
+ {
+  "id": "station_scoop",
+  "bbox": [
+   167,
+   292,
+   860,
+   737
+  ],
+  "size": [
+   693,
+   445
+  ],
+  "png": "stations/station_scoop.png",
+  "svg": "stations/station_scoop.svg",
+  "svg_bytes": 28250,
+  "paths": 33,
+  "parts": [
+   {
+    "fill": "#F4EBD9",
+    "paths": 9
+   },
+   {
+    "fill": "#DCEEFB",
+    "paths": 2
+   },
+   {
+    "fill": "#D97169",
+    "paths": 3
+   },
+   {
+    "fill": "#9FB0EF",
+    "paths": 3
+   },
+   {
+    "fill": "#C9A47A",
+    "paths": 2
+   },
+   {
+    "fill": "#8EC7BA",
+    "paths": 2
+   },
+   {
+    "fill": "#F0A07E",
+    "paths": 3
+   },
+   {
+    "fill": "#D4829C",
+    "paths": 2
+   },
+   {
+    "fill": "#A48664",
+    "paths": 1
+   },
+   {
+    "fill": "#81C8FA",
+    "paths": 1
+   },
+   {
+    "fill": "#FFE771",
+    "paths": 1
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   },
+   {
+    "fill": "#C2655E",
+    "paths": 2
+   },
+   {
+    "fill": "#D8C5A3",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4EBD9",
+   "#DCEEFB",
+   "#D97169",
+   "#9FB0EF",
+   "#C9A47A",
+   "#8EC7BA",
+   "#F0A07E",
+   "#D4829C",
+   "#A48664",
+   "#81C8FA",
+   "#FFE771",
+   "#E6D7BC",
+   "#C2655E",
+   "#D8C5A3"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.393
+   },
+   {
+    "fill": "#DCEEFB",
+    "share": 0.125
+   },
+   {
+    "fill": "#DCF2EC",
+    "share": 0.088
+   },
+   {
+    "fill": "#D97169",
+    "share": 0.053
+   },
+   {
+    "fill": "#81C8FA",
+    "share": 0.047
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.175,
+  "page": "station_scoop",
+  "seed": 20261911,
+  "category": "station",
+  "route": "local-single",
+  "design_size_pt": [
+   432,
+   284
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center on counterY=662; interactive parts (tubs/levers/jar/nozzle) split at wiring"
+  }
+ },
+ {
+  "id": "station_soft",
+  "bbox": [
+   247,
+   245,
+   783,
+   783
+  ],
+  "size": [
+   536,
+   538
+  ],
+  "png": "stations/station_soft.png",
+  "svg": "stations/station_soft.svg",
+  "svg_bytes": 17880,
+  "paths": 25,
+  "parts": [
+   {
+    "fill": "#F4EBD9",
+    "paths": 2
+   },
+   {
+    "fill": "#C76B88",
+    "paths": 3
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 4
+   },
+   {
+    "fill": "#F2A45A",
+    "paths": 1
+   },
+   {
+    "fill": "#E2857E",
+    "paths": 1
+   },
+   {
+    "fill": "#C9A47A",
+    "paths": 2
+   },
+   {
+    "fill": "#AD6A7F",
+    "paths": 2
+   },
+   {
+    "fill": "#9FB0EF",
+    "paths": 2
+   },
+   {
+    "fill": "#8EC7BA",
+    "paths": 2
+   },
+   {
+    "fill": "#D78F71",
+    "paths": 2
+   },
+   {
+    "fill": "#81C8FA",
+    "paths": 1
+   },
+   {
+    "fill": "#FFE771",
+    "paths": 1
+   },
+   {
+    "fill": "#FFFFF4",
+    "paths": 1
+   },
+   {
+    "fill": "#FFC8A9",
+    "paths": 1
+   }
+  ],
+  "fills_snapped": [
+   "#F4EBD9",
+   "#C76B88",
+   "#E6D7BC",
+   "#F2A45A",
+   "#E2857E",
+   "#C9A47A",
+   "#AD6A7F",
+   "#9FB0EF",
+   "#8EC7BA",
+   "#D78F71",
+   "#81C8FA",
+   "#FFE771",
+   "#FFFFF4",
+   "#FFC8A9"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.283
+   },
+   {
+    "fill": "#D4829C",
+    "share": 0.207
+   },
+   {
+    "fill": "#C76B88",
+    "share": 0.088
+   },
+   {
+    "fill": "#81C8FA",
+    "share": 0.069
+   },
+   {
+    "fill": "#E6D7BC",
+    "share": 0.066
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.193,
+  "page": "station_soft",
+  "seed": 20261912,
+  "category": "station",
+  "route": "local-single",
+  "design_size_pt": [
+   604,
+   280
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center on counterY=662; interactive parts (tubs/levers/jar/nozzle) split at wiring"
+  }
+ },
+ {
+  "id": "station_smoothie",
+  "bbox": [
+   122,
+   237,
+   902,
+   788
+  ],
+  "size": [
+   780,
+   551
+  ],
+  "png": "stations/station_smoothie.png",
+  "svg": "stations/station_smoothie.svg",
+  "svg_bytes": 36359,
+  "paths": 36,
+  "parts": [
+   {
+    "fill": "#D97169",
+    "paths": 3
+   },
+   {
+    "fill": "#F7FFF8",
+    "paths": 1
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 1
+   },
+   {
+    "fill": "#E2857E",
+    "paths": 1
+   },
+   {
+    "fill": "#9CCE9F",
+    "paths": 3
+   },
+   {
+    "fill": "#9FB0EF",
+    "paths": 2
+   },
+   {
+    "fill": "#81C8FA",
+    "paths": 2
+   },
+   {
+    "fill": "#F4EBD9",
+    "paths": 1
+   },
+   {
+    "fill": "#DCF2EC",
+    "paths": 1
+   },
+   {
+    "fill": "#C2655E",
+    "paths": 3
+   },
+   {
+    "fill": "#8CB88E",
+    "paths": 4
+   },
+   {
+    "fill": "#FFE771",
+    "paths": 3
+   },
+   {
+    "fill": "#7789CA",
+    "paths": 5
+   },
+   {
+    "fill": "#F4CF65",
+    "paths": 3
+   },
+   {
+    "fill": "#BCB09A",
+    "paths": 1
+   },
+   {
+    "fill": "#6B7BB5",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#D97169",
+   "#F7FFF8",
+   "#E6D7BC",
+   "#E2857E",
+   "#9CCE9F",
+   "#9FB0EF",
+   "#81C8FA",
+   "#F4EBD9",
+   "#DCF2EC",
+   "#C2655E",
+   "#8CB88E",
+   "#FFE771",
+   "#7789CA",
+   "#F4CF65",
+   "#BCB09A",
+   "#6B7BB5"
+  ],
+  "dominant": [
+   {
+    "fill": "#F7FFF8",
+    "share": 0.123
+   },
+   {
+    "fill": "#9CCE9F",
+    "share": 0.09
+   },
+   {
+    "fill": "#81C8FA",
+    "share": 0.088
+   },
+   {
+    "fill": "#E2857E",
+    "share": 0.073
+   },
+   {
+    "fill": "#D78F71",
+    "share": 0.07
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.482,
+  "page": "station_smoothie",
+  "seed": 20261913,
+  "category": "station",
+  "route": "local-single",
+  "design_size_pt": [
+   340,
+   330
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center on counterY=662; interactive parts (tubs/levers/jar/nozzle) split at wiring"
+  }
+ },
+ {
+  "id": "station_bingsu",
+  "bbox": [
+   345,
+   226,
+   679,
+   799
+  ],
+  "size": [
+   334,
+   573
+  ],
+  "png": "stations/station_bingsu.png",
+  "svg": "stations/station_bingsu.svg",
+  "svg_bytes": 12793,
+  "paths": 12,
+  "parts": [
+   {
+    "fill": "#9FDED0",
+    "paths": 1
+   },
+   {
+    "fill": "#81C8FA",
+    "paths": 1
+   },
+   {
+    "fill": "#DCF2EC",
+    "paths": 2
+   },
+   {
+    "fill": "#FEFFFF",
+    "paths": 2
+   },
+   {
+    "fill": "#E6D7BC",
+    "paths": 2
+   },
+   {
+    "fill": "#FFB764",
+    "paths": 1
+   },
+   {
+    "fill": "#74B3E0",
+    "paths": 1
+   },
+   {
+    "fill": "#BCB09A",
+    "paths": 2
+   }
+  ],
+  "fills_snapped": [
+   "#9FDED0",
+   "#81C8FA",
+   "#DCF2EC",
+   "#FEFFFF",
+   "#E6D7BC",
+   "#FFB764",
+   "#74B3E0",
+   "#BCB09A"
+  ],
+  "dominant": [
+   {
+    "fill": "#F4EBD9",
+    "share": 0.269
+   },
+   {
+    "fill": "#81C8FA",
+    "share": 0.249
+   },
+   {
+    "fill": "#DCF2EC",
+    "share": 0.158
+   },
+   {
+    "fill": "#9FDED0",
+    "share": 0.125
+   },
+   {
+    "fill": "#F6FFFF",
+    "share": 0.066
+   }
+  ],
+  "near_black_frac": 0.0,
+  "alpha_transparent_frac": 0.238,
+  "page": "station_bingsu",
+  "seed": 20261914,
+  "category": "station",
+  "route": "local-single",
+  "design_size_pt": [
+   420,
+   340
+  ],
+  "anchor": {
+   "x": 0.5,
+   "y": 1.0,
+   "note": "bottom-center on counterY=662; interactive parts (tubs/levers/jar/nozzle) split at wiring"
+  }
+ }
+]
