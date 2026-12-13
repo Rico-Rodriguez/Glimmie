@@ -1,0 +1,20 @@
+{
+  "name": "Glimmie • Sunlit Storybook",
+  "short_name": "Glimmie",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#fff4db",
+  "background_color": "#ffefd1",
+  "icons": [
+    {
+      "src": "/room/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/room/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff4db">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/room/icon.png">
+<link rel="apple-touch-icon" href="/room/icon-192.png">
+<title>Glimmie • Sunlit Storybook</title><link rel="stylesheet" href="/src/style.css">
+</head><body>
+<main>
+<header>
+  <div id="left">
+    <button data-testid="home" id="home" aria-label="Home"><svg viewBox="0 0 32 32"><path d="M3 15 16 4l13 11M7 13v14h6v-8h6v8h6V13"/></svg></button>
+    <button id="back" aria-label="Back" hidden>↶</button>
+  </div>
+  <div id="brand">Glimmie</div>
+  <div id="right">
+    <div id="balance" aria-label="Play coins"><i>★</i><b data-testid="coins">0</b></div>
+    <button id="drawer" aria-label="Open drawer" data-testid="drawer">☰</button>
+  </div>
+</header>
+<nav id="library" aria-label="Choose a game"></nav>
+<section id="play" hidden>
+  <div id="goal"></div>
+  <div id="frame">
+    <div id="art"></div>
+    <button id="stage" data-testid="stage" aria-label="Help"></button>
+    <div data-testid="celebration" hidden></div>
+  </div>
+  <div id="choices"></div>
+</section>
+<div id="live" role="status" class="sr"></div>
+<div id="feedback" role="alert" hidden></div>
+<div id="drag" hidden></div>
+<dialog id="menu" aria-label="Drawer"><button class="close" aria-label="Close">×</button>
+  <h2>Glimmie</h2>
+  <button id="saved" data-testid="saved">📚 My creations</button>
+  <button id="sound" aria-pressed="false">🔉 Sound</button>
+  <details><summary>Grown-ups • Saves</summary>
+    <p id="storage">Stored only in this browser.</p>
+    <button id="backup">Save a copy</button>
+    <button id="restore">Restore a file</button>
+  </details>
+</dialog>
+<dialog id="collection"><button class="close" aria-label="Close">×</button><h2>My creations</h2>
+  <div id="gallery"></div>
+</dialog>
+<dialog id="adult"><form id="challenge">
+  <h2 id="purpose"></h2><label id="question" for="answer"></label>
+  <input data-testid="gate-answer" type="text" inputmode="numeric" id="answer" autocomplete="off">
+  <button data-testid="gate-confirm" type="submit">Confirm</button>
+  <button type="button" class="cancel">Cancel</button><p role="alert" id="notice"></p>
+</form></dialog>
+<dialog id="recover"><h2>Save protected</h2><p id="error"></p>
+  <button id="retry">Retry</button><button id="rescue" data-testid="recover">Recover saved copy</button><button id="from-file">Restore a file</button>
+</dialog>
+<input id="file" type="file" accept=".json" hidden>
+</main><script type="module" src="/src/main.ts"></script></body></html>
