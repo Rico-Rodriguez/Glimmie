@@ -326,4 +326,6 @@ struct VetClinicSave: Codable, Equatable {
     var healed: [String: Int] = [:]
     var stickers: [String: [VetSticker]] = [:]
     var visits: [String: VetVisit] = [:]
+    /// Older clinics have no cursor. Their first unfinished case leads the bench.
+    var lastPatient: String?
 }

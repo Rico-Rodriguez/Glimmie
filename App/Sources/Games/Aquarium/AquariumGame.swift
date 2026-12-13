@@ -238,6 +238,11 @@ enum AquaCatalogTab: Equatable { case fish, decor }
 enum AquaSlot: String, CaseIterable {
     case food, wiper, hoop, sub, net, drawer
 
+    // The flat art pins each tool's home. Move only the presentation
+    // of the expanded catalog and the seven equally sized dock buttons.
+    static var catalogY: CGFloat { min(AGeo.drawerY, AGeo.dockY - 124) }
+    static var dockCenterX: CGFloat { AquaSlot.hoop.spot.x }
+
     var spot: CGPoint {
         let i = CGFloat(AquaSlot.allCases.firstIndex(of: self) ?? 0)
         return CGPoint(x: 314 + i * 92, y: GameChromeLayout.dockY)
@@ -484,13 +489,22 @@ struct AquariumView: View {
     private var aquariumWishShelf: some View {
         TimelineView(.periodic(from: .now, by: 0.19)) { _ in
             if sim.wishDelighted {
-                RoomPictureShelf(label: "Next aquarium wish", isNext: true, action: { sim.nextGuidedWish() }) {
-                    ChromeIcon(name: "arrow.right", size: 37).foregroundStyle(Theme.eucalyptusShade)
+                RoomPictureShelf(label: "Next aquarium wish", width: 112, height: 96, isNext: true, action: { sim.nextGuidedWish() }) {
+                    ChromeIcon(name: "arrow.right", size: 51).foregroundStyle(Theme.eucalyptusShade)
                 }
                 .accessibilityIdentifier("aquarium.nextWish")
+            } else if sim.guidedPlayWishes && sim.fish.isEmpty {
+                RoomPictureShelf(label: "Choose a fish", width: 112, height: 96, action: {
+                    Sound.shared.tap()
+                    catalogTab = .fish
+                    withAnimation(.easeOut(duration: 0.2)) { drawerOpen = true }
+                }) {
+                    AquaSlotIcon(slot: .drawer, treatMode: treatMode).frame(width: 82, height: 82)
+                }
+                .accessibilityIdentifier("aquarium.chooseFish")
             } else if sim.guidedPlayWishes, let wish = sim.activeWish {
                 let task = wish.kind
-                RoomPictureShelf(label: aquariumWishLabel(task), action: { tryAquariumWish(task) }) {
+                RoomPictureShelf(label: aquariumWishLabel(task), width: 112, height: 96, action: { tryAquariumWish(task) }) {
                     switch task {
                     case .pearlPellet:
                         AquaSlotIcon(slot: .food, treatMode: .pearls).frame(width: 67, height: 64)
@@ -556,16 +570,16 @@ struct AquariumView: View {
                         Canvas { ctx, size in
                             var g = ctx
                             g.translateBy(x: size.width / 2, y: size.height / 2 - 6)
-                            g.scaleBy(x: 0.78, y: 0.78)
+                            g.scaleBy(x: 1.06, y: 1.06)
                             AquaDecorPainter.treatToggleIcon(g, mode: treatMode == .pearls ? .flakes : .pearls, time: 0)
                         }
                         .allowsHitTesting(false)
-                        ChromeIcon(name: "arrow.left.and.right", size: 20)
+                        ChromeIcon(name: "arrow.left.and.right", size: 26)
                             .foregroundStyle(Theme.ink)
-                            .offset(y: 14)
+                            .offset(y: 22)
                             .accessibilityHidden(true)
                     }
-                    .frame(width: 54, height: 54)
+                    .frame(width: 82, height: 82)
                     .overlay(Circle().stroke(Theme.blush, lineWidth: 3))
                     .paperLedge()
                 }
@@ -595,7 +609,7 @@ struct AquariumView: View {
                 }
             }
         }
-        .position(x: 512, y: GameChromeLayout.dockY)
+        .position(x: AquaSlot.dockCenterX, y: GameChromeLayout.dockY)
     }
 
     private func dockGesture(_ slot: AquaSlot) -> some Gesture {
@@ -681,7 +695,8 @@ struct AquariumView: View {
         let fishList = FishKind.classicCases
         let decorList = AquaDecorKind.available
         let itemCount = catalogTab == .fish ? fishList.count + 1 : decorList.count
-        let overflows = itemCount * 92 > 572
+        let stripWidth: CGFloat = 500
+        let overflows = CGFloat(itemCount * 92) > stripWidth
 
         return GameTrayCard(cornerRadius: 28, paddingH: 14, paddingV: 10) {
             HStack(spacing: 10) {
@@ -724,7 +739,7 @@ struct AquariumView: View {
                             .padding(.vertical, 2)
                             .padding(.horizontal, 2)
                         }
-                        .frame(maxWidth: overflows ? 572 : 632, maxHeight: 88)
+                        .frame(width: overflows ? stripWidth : 616, height: 88)
                         .scrollDisabled(carrying != nil)
 
                         if overflows {
@@ -743,9 +758,9 @@ struct AquariumView: View {
                     Sound.shared.play(.pop, volume: 0.5)
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) { drawerOpen = false }
                 } label: {
-                    ChromeIcon(name: "xmark", size: 22)
+                    ChromeIcon(name: "xmark", size: 31)
                         .foregroundStyle(.white)
-                        .frame(width: 52, height: 52)
+                        .frame(width: 68, height: 68)
                         .background(Circle().fill(Theme.pink))
                         .overlay(Circle().stroke(.white, lineWidth: 3.5))
                         .shadow(color: Theme.ink.opacity(0.18), radius: AquariumFlat.isAvailable ? 0 : 5, y: 3)
@@ -754,15 +769,15 @@ struct AquariumView: View {
                 .accessibilityLabel("Close")
             }
         }
-        .position(x: 512, y: AGeo.drawerY)
+        .position(x: 512, y: AquaSlot.catalogY)
         .opacity(carrying?.hasPrefix("cat_") == true ? 0.25 : 1)
     }
 
     private func drawerChevron(systemName: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            ChromeIcon(name: systemName, size: 16)
-                .foregroundStyle(Theme.pink)
-                .frame(width: 26, height: 64)
+            ChromeIcon(name: systemName, size: 28)
+                .foregroundStyle(Theme.pinkShade)
+                .frame(width: 56, height: 82)
                 .background(
                     Capsule()
                         .fill(Theme.blush.opacity(0.38))
@@ -779,7 +794,7 @@ struct AquariumView: View {
             withAnimation(.spring(response: 0.28, dampingFraction: 0.72)) { catalogTab = tab }
         } label: {
             GameDockTile(
-                size: 68,
+                size: 88,
                 selected: selected,
                 tint: tab == .fish ? Color(hex: AquariumFlat.isAvailable ? 0xDCEEFB : 0xDCF4FF) : Color(hex: AquariumFlat.isAvailable ? 0xFCE8D2 : 0xFFF2DE),
                 cornerRadius: 20
@@ -788,7 +803,7 @@ struct AquariumView: View {
                     var g = ctx
                     g.translateBy(x: size.width / 2, y: size.height / 2)
                     if let flat = AquariumFlat.shared {
-                        return flat.sprite(tab == .fish ? "tools/fish" : "tools/decor", g, 48, 48)
+                        return flat.sprite(tab == .fish ? "tools/fish" : "tools/decor", g, 68, 68)
                     }
                     if tab == .fish {
                         g.scaleBy(x: 0.56, y: 0.56)
@@ -809,6 +824,7 @@ struct AquariumView: View {
         }
         .buttonStyle(Squish())
         .accessibilityLabel(tab == .fish ? "Fish" : "Decorations")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     func catalogEggTile(key: String) -> some View {

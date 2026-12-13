@@ -225,11 +225,12 @@ struct ShopView: View {
             // the wish bubble: the exact treat they want, and under it the four parts of the order
             if phase == .waiting || phase == .happy {
                 RoomPictureShelf(label: phase == .happy ? "Next bakery customer" :
-                    (ready == nil ? "Make the pictured order" : "Serve the finished treat"),
+                    (ready != nil ? "Serve the finished treat" : parkedTreat == nil ? "Make the pictured order" : "Continue baking"),
                     width: 198, height: 156, isNext: phase == .happy, action: {
                         if phase == .happy { if !ShopView.demoServe { leave() } }
                         else if ready != nil { serve() }
-                        else if parkedTreat == nil { make(wish) }
+                        else if parkedTreat != nil { resume() }
+                        else { make(wish) }
                     }) {
                         if phase == .happy, let r = rated {
                             VStack(spacing: 3) {
@@ -291,13 +292,17 @@ struct ShopView: View {
                     .position(x: 512, y: 704)
             }
             if let t = ready {
+                // Preserve the plate's contact with the counter after seating
+                // the fish. Its picture is a 330 pt copy of the 600 pt stage.
+                let dishLift = t.kind == .bungeoppang ? BungeoppangArt.plateOffset * 330 / Box.stage.height : 0
+                let restY: CGFloat = BakeryFlat.isAvailable ? 451 : 520
                 ZStack {
                     TreatView(treat: t, bites: bites)
                         .frame(width: 330, height: 330)
                     SparkleBurst(colors: [.white, Theme.lemon, Theme.pink], count: 14, radius: 190).id(burst)
                 }
                 .scaleEffect(treatLift ? 0.86 : 1)
-                .position(x: 470, y: treatLift ? 414 : (BakeryFlat.isAvailable ? 451 : 520))
+                .position(x: 470, y: treatLift ? 414 : restY - dishLift)
                 .onTapGesture { serve() }
                 .transition(.scale(scale: 0.4).combined(with: .opacity))
                 Sprite("bell", box: Box.thing)

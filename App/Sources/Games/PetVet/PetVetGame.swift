@@ -174,15 +174,28 @@ final class VetClinic: ObservableObject {
         return fresh
     }
 
+    /// Keep unfinished visits intact. A completed patient goes to the back
+    /// even after leaving the room, closing the game, or finishing a round.
+    func waitingOrder(after current: String? = nil) -> [String] {
+        guard !animals.isEmpty else { return [] }
+        let cursor = current ?? save.lastPatient
+        let start = cursor.flatMap { animals.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
+        let queue = Array(animals.dropFirst(start)) + Array(animals.prefix(start))
+        return queue.filter { !visit($0).healed } + queue.filter { visit($0).healed }
+    }
+
+    func prepareWaitingRoom() {
+        guard let first = waitingOrder().first, visit(first).healed else { return }
+        startNewVisit(for: first)
+    }
+
+    func nextPatient(after current: String) -> String {
+        waitingOrder(after: current).first { $0 != current } ?? current
+    }
+
     func nextSickAnimal(after current: String) -> String {
-        guard !animals.isEmpty else { return current }
-        let idx = animals.firstIndex(of: current) ?? 0
-        for offset in 1..<animals.count {
-            let candidate = animals[(idx + offset) % animals.count]
-            if !visit(candidate).healed { return candidate }
-        }
-        let next = animals[(idx + 1) % animals.count]
-        _ = startNewVisit(for: next)
+        let next = nextPatient(after: current)
+        if visit(next).healed { startNewVisit(for: next) }
         return next
     }
 
@@ -194,12 +207,15 @@ final class VetClinic: ObservableObject {
     }
 
     func recordHealed(_ animal: String) {
+        save.lastPatient = animal
         save.healed[animal, default: 0] += 1
         store()
     }
 
     @discardableResult
     func completeVisit(for animal: String, visit: VetVisit, coinOrigin: CGPoint = CGPoint(x: 512, y: 360)) -> Int {
+        guard visit.animal == animal, !visit.spots.isEmpty, visit.healed,
+              save.visits[animal]?.healed != true else { return 0 }
         update(visit)
         recordHealed(animal)
         let reward = PetVetGame.healRewardCoins
@@ -234,22 +250,27 @@ struct PetVetView: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        ZStack {
-            if let p = patient {
-                VetExamView(
-                    clinic: clinic,
-                    animal: p,
-                    onExit: exit,
-                    onBack: { go(nil) },
-                    onNextSick: { go(clinic.nextSickAnimal(after: p)) }
-                )
-                .id(p)
-                .transition(.opacity.combined(with: .scale(scale: 1.04)))
-            } else {
-                VetLobbyView(clinic: clinic, onExit: exit, onPick: { go($0) })
+        GeometryReader { geo in
+            let width = VetLayout.stageWidth(for: geo.size)
+            ZStack {
+                if let p = patient {
+                    VetExamView(
+                        clinic: clinic,
+                        animal: p,
+                        stageWidth: width,
+                        onExit: exit,
+                        onBack: { go(nil) },
+                        onNextSick: { go(clinic.nextSickAnimal(after: p)) }
+                    )
+                    .id(p)
                     .transition(.opacity)
+                } else {
+                    VetLobbyView(clinic: clinic, stageWidth: width, onExit: exit, onPick: { go($0) })
+                        .transition(.opacity)
+                }
             }
         }
+        .ignoresSafeArea()
         .background(Color(hex: 0xE7F7F1).ignoresSafeArea())
         .onAppear {
             _ = VetSound.shared

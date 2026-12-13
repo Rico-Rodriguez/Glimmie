@@ -6,6 +6,7 @@ struct VetLobbyView: View {
     static let seatBottomPadding: CGFloat = 58
 
     @ObservedObject var clinic: VetClinic
+    var stageWidth: CGFloat = GameChromeLayout.width
     let onExit: () -> Void
     let onPick: (String) -> Void
 
@@ -13,7 +14,7 @@ struct VetLobbyView: View {
 
     var body: some View {
         ZStack {
-            GameStage(background: {
+            GameStage(stageWidth: stageWidth, background: {
                 Canvas { ctx, size in VetDraw.room("lobby", size: size, in: ctx) }
             }) {
                 ZStack {
@@ -21,7 +22,7 @@ struct VetLobbyView: View {
                         Spacer(minLength: 108)
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .bottom, spacing: 18) {
-                                ForEach(Array(clinic.animals.enumerated()), id: \.element) { i, a in
+                                ForEach(Array(clinic.waitingOrder().enumerated()), id: \.element) { i, a in
                                     VetSeat(clinic: clinic, animal: a, index: i) {
                                         Sound.shared.play(.pop, volume: 0.7)
                                         VetSound.shared.play(.hop, volume: 0.6)
@@ -30,7 +31,7 @@ struct VetLobbyView: View {
                                     }
                                 }
                             }
-                            .padding(.horizontal, 40)
+                            .padding(.horizontal, 40 + VetLayout.sideInset(for: stageWidth))
                             .padding(.top, 20)
                             .padding(.bottom, Self.seatBottomPadding)
                         }
@@ -48,18 +49,30 @@ struct VetLobbyView: View {
                             }
                         },
                         center: {
-                            VetSign()
+                            if let first = clinic.waitingOrder().first {
+                                RoomPictureShelf(label: "See next patient", width: 190, height: 98, isNext: true, action: {
+                                    Sound.shared.tap()
+                                    onPick(first)
+                                }) {
+                                    HStack(spacing: 10) {
+                                        VetPatientPicture(animal: first, face: .wow, stickers: clinic.stickers(first))
+                                            .frame(width: 84, height: 90)
+                                        ChromeIcon(name: "arrow.right", size: 40).foregroundStyle(Theme.eucalyptusShade)
+                                    }
+                                }
+                            }
                         },
                         trailing: {
                             EmptyView()
                         }
                     )
+                    .padding(.horizontal, VetLayout.sideInset(for: stageWidth))
 
                     // Keep even the outer stars above the patients as the sticker flies home.
-                    StickerToast(game: PetVetGame.id, target: GameChromeLayout.stickerTarget,
-                                 center: CGPoint(x: 512, y: 206), arcHeight: 48)
+                    StickerToast(game: PetVetGame.id, target: CGPoint(x: 132 + VetLayout.sideInset(for: stageWidth), y: 50),
+                                 center: CGPoint(x: stageWidth / 2, y: 206), arcHeight: 48)
                 }
-                .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
+                .frame(width: stageWidth, height: GameChromeLayout.height)
                 .coinPurse(game: PetVetGame.id)
             }
 
@@ -73,47 +86,9 @@ struct VetLobbyView: View {
                 .zIndex(5)
             }
         }
+        .onAppear { clinic.prepareWaitingRoom() }
         .ignoresSafeArea()
         .defersSystemGestures(on: .bottom)
-    }
-}
-
-/// The clinic sign at the top: a heart with a cross.
-private struct VetSign: View {
-    @State private var beat = false
-
-    var body: some View {
-        ZStack {
-            if PetVetFlat.isAvailable {
-                Circle()
-                    .fill(Theme.cream)
-                    .frame(width: 72, height: 72)
-                    .overlay(Circle().stroke(Theme.blush, lineWidth: 3))
-                    .overlay {
-                        Canvas { ctx, size in
-                            let box = CGRect(origin: .zero, size: size).insetBy(dx: 6, dy: 6)
-                            _ = PetVetFlat.drawClinicMark(in: box, ctx: ctx)
-                        }
-                    }
-            } else {
-                Circle()
-                    .fill(Theme.cream)
-                    .frame(width: 72, height: 72)
-                    .overlay(Circle().stroke(Theme.blush, lineWidth: 4.5))
-                    .paperLedge()
-                ChromeIcon(name: "heart.fill", size: 40)
-                    .foregroundStyle(Theme.pink)
-                ChromeIcon(name: "cross.fill", size: 18)
-                    .foregroundStyle(Theme.cream)
-                    .offset(y: -1)
-            }
-        }
-        .scaleEffect(beat ? 1.07 : 0.96)
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.75).repeatForever(autoreverses: true)) {
-                beat = true
-            }
-        }
     }
 }
 

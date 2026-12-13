@@ -425,7 +425,9 @@ struct TidyLevelPicker: View {
     @State private var showBook = false
     @State private var shuffleBob = false
 
-    private var nextUpClassic: Int { TidyLevels.all.firstIndex { !store.done.contains($0.id) } ?? 0 }
+    private var nextUpClassic: Int? {
+        page.range.first { !store.done.contains(TidyLevels.all[$0].id) }
+    }
     private var nextUpUnpacking: UnpackingRoomID {
         UnpackingRoomID.allCases.first { !unpackingStore.isCompleted($0) } ?? .bedroom
     }
@@ -510,7 +512,7 @@ struct TidyLevelPicker: View {
 
     private var unpackingGrid: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 112)
+            Spacer(minLength: 132)
             LazyVGrid(
                 columns: Array(repeating: GridItem(.fixed(294), spacing: 26), count: 3),
                 spacing: 26
@@ -534,7 +536,7 @@ struct TidyLevelPicker: View {
 
     private var classicGrid: some View {
         VStack(spacing: 14) {
-            Spacer(minLength: 92)
+            Spacer(minLength: 124)
             classicSubBar
             let indices = Array(page.range)
             LazyVGrid(
@@ -556,7 +558,7 @@ struct TidyLevelPicker: View {
             }
             .id(page)
             .transition(.opacity)
-            Spacer(minLength: 68)
+            Spacer(minLength: 36)
         }
         .padding(.horizontal, 28)
     }
@@ -570,8 +572,13 @@ struct TidyLevelPicker: View {
                         UnpackingModeIcon(selected: mode == .unpacking)
                     }
                     modePillButton(for: .classic, label: "Classic Tidy Mode") {
-                        ChromeIcon(name: "square.stack.3d.up.fill", size: 21)
-                            .foregroundStyle(mode == .classic ? .white : Theme.ink.opacity(0.62))
+                        Canvas { ctx, size in
+                            let k = min(size.width / TidyScene.size.width, size.height / TidyScene.size.height)
+                            ctx.scaleBy(x: k, y: k)
+                            TidyRenderer.thumbnail(TidyLevels.toys1, filled: true, ctx)
+                        }
+                        .frame(width: 99, height: 66)
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
                     }
                 }
 
@@ -611,18 +618,19 @@ struct TidyLevelPicker: View {
             }
         } label: {
             icon()
-                .frame(width: 60, height: 42)
+                .frame(width: 122, height: 88)
                 .background(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                         .fill(selected ? Theme.pink : Color.white)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(selected ? Theme.pink : Theme.blush, lineWidth: 2)
+                        .strokeBorder(selected ? Theme.pinkShade : Theme.blush, lineWidth: selected ? 5 : 2)
                 )
         }
         .buttonStyle(Squish())
         .accessibilityLabel(label)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     /// Classic Tidy sub-switcher: Cozy 1-12 & Sparkle 13-24 + 12 stars.
@@ -641,9 +649,9 @@ struct TidyLevelPicker: View {
                                 page = tab
                             }
                         } label: {
-                            ChromeIcon(name: tab.symbol, size: 19)
-                                .foregroundStyle(selected ? .white : Theme.ink.opacity(0.6))
-                                .frame(width: 48, height: 34)
+                            ChromeIcon(name: tab.symbol, size: 40)
+                                .foregroundStyle(selected ? .white : Theme.ink.opacity(0.75))
+                                .frame(width: 90, height: 72)
                                 .background(
                                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                                         .fill(selected ? Theme.lilac : Color.white)
@@ -654,6 +662,8 @@ struct TidyLevelPicker: View {
                                 )
                         }
                         .buttonStyle(Squish())
+                        .accessibilityLabel(tab == .cozy ? "Cozy rooms" : "Sparkle rooms")
+                        .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
 
@@ -815,11 +825,11 @@ struct TidyPlayView: View {
 
                     if !showDone, !world.complete {
                         if showPlacementHint { placementCue }
-                        RoomPictureShelf(label: "Show where one thing goes", width: 88, height: 76, action: {
+                        RoomPictureShelf(label: "Show where one thing goes", width: 106, height: 92, action: {
                             Sound.shared.tap()
                             showPlacementHint.toggle()
                         }) {
-                            ChromeIcon(name: "tray.and.arrow.down.fill", size: 31)
+                            ChromeIcon(name: "tray.and.arrow.down.fill", size: 47)
                                 .foregroundStyle(showPlacementHint ? Theme.eucalyptusShade : Theme.ink)
                         }
                         .position(x: 98, y: 153)

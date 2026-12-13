@@ -383,13 +383,14 @@ struct BakeStepView: View {
         b.rotate(by: .degrees(Double(52 * tilt)))
         b.scaleBy(x: 0.75, y: 0.75)
         b.translateBy(x: -372, y: -112)
-        art.draw("bowl_back", in: b)
-        let left = max(0.15, 1 - 0.8 * level)
-        var bt = b
-        bt.translateBy(x: 200 + 90 * tilt * (1 - left * 0.5), y: 120)
-        bt.scaleBy(x: left, y: left)
-        bt.translateBy(x: -200, y: -120)
-        art.draw("batter", col, in: bt)
+        BowlGeo.drawBowl(in: b) { inside in
+            let left = max(0.15, 1 - 0.8 * level)
+            var bt = inside
+            bt.translateBy(x: 200 + 90 * tilt * (1 - left * 0.5), y: 120)
+            bt.scaleBy(x: left, y: left)
+            bt.translateBy(x: -200, y: -120)
+            art.draw("batter", col, in: bt)
+        }
         if tilt > 0.4 {
             var tongue = Path()
             tongue.move(to: CGPoint(x: 300, y: 112))
@@ -400,7 +401,6 @@ struct BakeStepView: View {
             tg.opacity = alpha * Double(min(1, (tilt - 0.4) / 0.4))
             tg.fill(tongue, with: .color(col.color))
         }
-        art.draw("bowl_front", in: b)
     }
 
     private func startPour() {
