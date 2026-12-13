@@ -358,15 +358,44 @@ enum BakeryFlat {
                              art: BakeryFlatArt? = .shared) -> Bool {
         guard let art, let item = art.manifest.items["cust_\(name)"],
               let face = item.face else { return false }
-        guard drawItem("cust_\(name)", color: RGB(1, 1, 1),
-                       in: item.repoRect, ctx: ctx, art: art) else { return false }
+        if name == "piggy" {
+            // Leave the existing eye and mouth landmarks intact for expression swaps.
+            let p = Bakehouse(g: ctx)
+            for x in [CGFloat(78), 322] {
+                p.oval(x, 71, 48, 54, Theme.pinkShade)
+                p.oval(x, 65, 37, 40, Theme.pink)
+                p.oval(x, 70, 24, 26, Theme.pinkWash)
+                p.oval(x, 318, 39, 56, Theme.pinkShade)
+                p.oval(x, 312, 35, 47, Theme.pink)
+            }
+            p.oval(200, 338, 117, 127, Theme.pinkShade)
+            p.oval(195, 325, 108, 120, Theme.pink)
+            p.oval(200, 359, 75, 91, Theme.peachWash)
+            p.oval(200, 139, 145, 121, Theme.pinkShade)
+            p.oval(195, 131, 140, 119, Theme.peach)
+            for x in [CGFloat(142), 259] {
+                p.oval(x, 128, 10, 16, Theme.ink)
+                p.oval(x-3, 122, 4, 4, Theme.cream)
+                p.oval(x < 200 ? 105 : 295, 164, 20, 11, Theme.pink)
+            }
+            p.oval(200, 167, 45, 26, Theme.pinkShade)
+            p.oval(200, 161, 45, 26, Theme.pink)
+            for x in [CGFloat(184), 216] { p.oval(x, 161, 6, 9, Theme.pinkShade) }
+            var smile = Path()
+            smile.move(to: CGPoint(x: 184, y: 201))
+            smile.addQuadCurve(to: CGPoint(x: 216, y: 201), control: CGPoint(x: 200, y: 216))
+            ctx.stroke(smile, with: .color(Theme.cocoa), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+            for x in [CGFloat(170), 230] { p.block(x-25, 252, 50, 45, 16, Theme.mintShade) }
+            p.oval(200, 273, 18, 20, Theme.mint)
+        } else if !drawItem("cust_\(name)", color: RGB(1, 1, 1),
+                            in: item.repoRect, ctx: ctx, art: art) { return false }
         let ink = RGB(hex: face.ink)
         if eyes != "open", face.eyes.count == 2 {
             for eye in face.eyes where eye.count == 4 {
                 let r = CGRect(x: eye[0], y: eye[1], width: eye[2], height: eye[3])
                 let pad = r.width * 0.06
                 ctx.fill(Path(ellipseIn: r.insetBy(dx: -pad, dy: -pad)),
-                         with: .color(RGB(hex: face.cover).color))
+                         with: .color(name == "piggy" ? Theme.peach : RGB(hex: face.cover).color))
             }
             let pairW = face.eyes[1][0] + face.eyes[1][2] - face.eyes[0][0]
             let pairH = max(face.eyes[0][3], face.eyes[1][3]) * 1.6
@@ -380,7 +409,7 @@ enum BakeryFlat {
             let r = CGRect(x: face.mouth[0], y: face.mouth[1],
                            width: face.mouth[2], height: face.mouth[3])
             ctx.fill(Path(ellipseIn: r),
-                     with: .color(RGB(hex: face.mouthCover).color))
+                     with: .color(name == "piggy" ? Theme.peach : RGB(hex: face.mouthCover).color))
             let expanded = CGRect(x: r.minX - r.width * 0.15,
                                   y: r.minY - r.height * 0.35,
                                   width: r.width * 1.3, height: r.height * 1.7)

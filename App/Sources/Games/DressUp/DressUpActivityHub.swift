@@ -42,7 +42,7 @@ struct DressUpActivityHub: View {
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.32)
+            Theme.ink.opacity(0.32)
                 .ignoresSafeArea()
                 .onTapGesture {
                     Sound.shared.play(.whoosh, volume: 0.55)
@@ -70,6 +70,7 @@ struct DressUpActivityHub: View {
                         }
                     }
                 }
+                .frame(width: 766)
                 .padding(.horizontal, 30)
                 .padding(.top, 24)
                 .padding(.bottom, 30)
@@ -81,7 +82,7 @@ struct DressUpActivityHub: View {
                     RoundedRectangle(cornerRadius: 48, style: .continuous)
                         .stroke(Theme.blush, lineWidth: 5)
                 )
-                .shadow(color: Theme.ink.opacity(0.24), radius: 22, y: 10)
+                .paperLedge(Theme.ledge, depth: 5)
             }
         }
     }
@@ -106,13 +107,7 @@ struct DressUpActivityHub: View {
         } label: {
             ZStack {
                 RoundedRectangle(cornerRadius: 32, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [style.top, style.bottom],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(style.bottom)
                 cardIllustration(activity)
                     .padding(10)
             }
@@ -127,7 +122,7 @@ struct DressUpActivityHub: View {
                     .stroke(.white.opacity(0.65), lineWidth: 2.5)
                     .padding(4)
             )
-            .shadow(color: style.border.opacity(0.28), radius: 10, y: 5)
+            .paperLedge(style.border, depth: 4)
             .overlay(alignment: .topTrailing) {
                 if activity == .gallery && hasGalleryItems {
                     ZStack {
@@ -137,7 +132,7 @@ struct DressUpActivityHub: View {
                     }
                     .frame(width: 30, height: 30)
                     .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
-                    .shadow(color: Theme.ink.opacity(0.22), radius: 4, y: 2)
+                    .paperLedge(Theme.ledge, depth: 2)
                     .offset(x: 6, y: -6)
                 }
             }
@@ -223,16 +218,16 @@ private struct MakeupStudioCardArt: View {
             lip.rotate(by: .degrees(14))
 
             let tube = Path(roundedRect: CGRect(x: -18, y: 2, width: 36, height: 50), cornerRadius: 9)
-            StorybookArt.fillAndStroke(lip, tube, fill: Color(hex: 0xC9A8FF), stroke: StorybookArt.outline(for: 0x8F68D8), width: 3)
+            StorybookArt.fillAndStroke(lip, tube, fill: Color(hex: 0x8E9ED6), stroke: StorybookArt.outline(for: 0x6B7BB5), width: 3)
             let collar = Path(roundedRect: CGRect(x: -15, y: -18, width: 30, height: 22), cornerRadius: 5)
-            StorybookArt.fillAndStroke(lip, collar, fill: Color(hex: 0xFFE07A), stroke: StorybookArt.outline(for: 0xD99A2E), width: 2.8)
+            StorybookArt.fillAndStroke(lip, collar, fill: Color(hex: 0xF4CF65), stroke: StorybookArt.outline(for: 0xD9AE3B), width: 2.8)
             var bullet = Path()
             bullet.move(to: CGPoint(x: -11, y: -16))
             bullet.addLine(to: CGPoint(x: -11, y: -40))
             bullet.addQuadCurve(to: CGPoint(x: 11, y: -50), control: CGPoint(x: -2, y: -54))
             bullet.addLine(to: CGPoint(x: 11, y: -16))
             bullet.closeSubpath()
-            StorybookArt.fillAndStroke(lip, bullet, fill: Color(hex: 0xF4508F), stroke: StorybookArt.outline(for: 0xC22D6A), width: 2.8)
+            StorybookArt.fillAndStroke(lip, bullet, fill: Color(hex: 0xD4829C), stroke: StorybookArt.outline(for: 0xB2607A), width: 2.8)
             StorybookArt.highlight(lip, in: CGRect(x: -7, y: -42, width: 6, height: 18), opacity: 0.55)
             StorybookArt.highlight(lip, in: CGRect(x: -12, y: 10, width: 7, height: 32), opacity: 0.45)
 
@@ -240,7 +235,7 @@ private struct MakeupStudioCardArt: View {
             StorybookArt.sparkle(ctx, at: CGPoint(x: w * 0.14, y: h * 0.24), radius: 10, color: Theme.lemon)
             StorybookArt.sparkle(ctx, at: CGPoint(x: w * 0.87, y: h * 0.22), radius: 11, color: Theme.lemon)
             StorybookArt.sparkle(ctx, at: CGPoint(x: w * 0.60, y: h * 0.20), radius: 7, color: .white)
-            StorybookArt.heart(ctx, at: CGPoint(x: w * 0.57, y: h * 0.78), size: 18, color: Color(hex: 0xF45C9A))
+            StorybookArt.heart(ctx, at: CGPoint(x: w * 0.57, y: h * 0.78), size: 18, color: Color(hex: 0xD4829C))
         }
     }
 }
@@ -333,7 +328,7 @@ private struct PetCornerCardArt: View {
                 let cy = h * 0.74
 
                 let badge = Path(ellipseIn: CGRect(x: cx - 28, y: cy - 28, width: 56, height: 56))
-                StorybookArt.fillAndStroke(ctx, badge, fill: .white, stroke: Color(hex: 0xFFA24C), width: 3)
+                StorybookArt.fillAndStroke(ctx, badge, fill: .white, stroke: Color(hex: 0xF2A45A), width: 3)
 
                 // Three little toe beans + heart main pad
                 let toes: [CGPoint] = [
@@ -402,7 +397,7 @@ private struct PlayhouseCardArt: View {
             StorybookArt.heart(ctx, at: CGPoint(x: hx - 12, y: hy - hh * 0.42), size: 10, color: Theme.pink)
 
             let win = Path(ellipseIn: CGRect(x: hx + 10, y: hy - hh * 0.66, width: 26, height: 26))
-            StorybookArt.fillAndStroke(ctx, win, fill: Color(hex: 0xB8E6FF), stroke: .white, width: 2.5)
+            StorybookArt.fillAndStroke(ctx, win, fill: Color(hex: 0xDCEEFB), stroke: .white, width: 2.5)
 
             // Bouncy Keepy Uppy Balloon floating on the right
             let bx = w * 0.80
@@ -412,10 +407,10 @@ private struct PlayhouseCardArt: View {
             stringPath.addCurve(to: CGPoint(x: bx - 4, y: by + 68),
                                 control1: CGPoint(x: bx + 12, y: by + 40),
                                 control2: CGPoint(x: bx - 14, y: by + 54))
-            ctx.stroke(stringPath, with: .color(Color(hex: 0x8F6B88)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+            ctx.stroke(stringPath, with: .color(Color(hex: 0x5B534C)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
 
             let balloon = Path(ellipseIn: CGRect(x: bx - 22, y: by - 26, width: 44, height: 52))
-            StorybookArt.fillAndStroke(ctx, balloon, fill: Color(hex: 0xFF72A8), stroke: StorybookArt.outline(for: 0xD94580), width: 2.8)
+            StorybookArt.fillAndStroke(ctx, balloon, fill: Color(hex: 0xD4829C), stroke: StorybookArt.outline(for: 0xB2607A), width: 2.8)
             StorybookArt.highlight(ctx, in: CGRect(x: bx - 13, y: by - 16, width: 10, height: 16), opacity: 0.6)
 
             StorybookArt.sparkle(ctx, at: CGPoint(x: w * 0.88, y: h * 0.18), radius: 9, color: Theme.lemon)
@@ -453,11 +448,11 @@ private struct RunwayCardArt: View {
             carpet.addLine(to: CGPoint(x: w * 0.86, y: h * 0.96))
             carpet.addLine(to: CGPoint(x: w * 0.14, y: h * 0.96))
             carpet.closeSubpath()
-            StorybookArt.fillAndStroke(ctx, carpet, fill: Color(hex: 0xFF79AD), stroke: Color(hex: 0xF2B83E), width: 3.5)
+            StorybookArt.fillAndStroke(ctx, carpet, fill: Color(hex: 0xD4829C), stroke: Color(hex: 0xF4CF65), width: 3.5)
 
             // Shining runway star on carpet
             let carpetStar = DressUpCulturalOutfits.starPath(center: CGPoint(x: w * 0.50, y: h * 0.78), outer: 18, inner: 8.5)
-            StorybookArt.fillAndStroke(ctx, carpetStar, fill: Color(hex: 0xFFE678), stroke: Color(hex: 0xD98B2B), width: 2.2)
+            StorybookArt.fillAndStroke(ctx, carpetStar, fill: Color(hex: 0xF4CF65), stroke: Color(hex: 0xD9AE3B), width: 2.2)
 
             // Big gleaming golden crown floating in the spotlight
             let cx = w * 0.50
@@ -471,10 +466,10 @@ private struct RunwayCardArt: View {
             crown.addLine(to: CGPoint(x: cx + 50, y: cy - 22))
             crown.addLine(to: CGPoint(x: cx + 44, y: cy + 16))
             crown.closeSubpath()
-            StorybookArt.fillAndStroke(ctx, crown, fill: Color(hex: 0xFFD95E), stroke: Color(hex: 0xC98824), width: 3.2)
+            StorybookArt.fillAndStroke(ctx, crown, fill: Color(hex: 0xF4CF65), stroke: Color(hex: 0xD9AE3B), width: 3.2)
 
             // Jewels on the crown band
-            let jewels: [(CGFloat, UInt32)] = [(-22, 0xFF6CA8), (0, 0x7FC8FF), (22, 0x92E3C4)]
+            let jewels: [(CGFloat, UInt32)] = [(-22, 0xE2857E), (0, 0x74B3E0), (22, 0x8EC7BA)]
             for (dx, hex) in jewels {
                 let gem = Path(ellipseIn: CGRect(x: cx + dx - 6, y: cy - 2, width: 12, height: 12))
                 StorybookArt.fillAndStroke(ctx, gem, fill: Color(hex: hex), stroke: .white, width: 2)
@@ -494,17 +489,17 @@ private struct PhotoAlbumCardArt: View {
         ZStack {
             // Back tilted lilac polaroid
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Color(hex: 0xFFF7FC))
+                .fill(Color(hex: 0xFDF8EE))
                 .overlay(
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .fill(Color(hex: 0xE3D5FF))
+                        .fill(Color(hex: 0xE3E8F8))
                         .padding(.top, 10)
                         .padding(.horizontal, 10)
                         .padding(.bottom, 28)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Color(hex: 0xC6B2EC), lineWidth: 3)
+                        .stroke(Color(hex: 0x8E9ED6), lineWidth: 3)
                 )
                 .frame(width: 116, height: 136)
                 .rotationEffect(.degrees(-12))
@@ -514,13 +509,7 @@ private struct PhotoAlbumCardArt: View {
             VStack(spacing: 6) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(hex: 0xFFEBF4), Color(hex: 0xDFF3FF)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
+                        .fill(Theme.skyWash)
                     DollView(look: look, expression: .happy, box: CGRect(x: 118, y: 58, width: 364, height: 364))
                         .padding(3)
                 }
@@ -537,8 +526,8 @@ private struct PhotoAlbumCardArt: View {
             }
             .padding(10)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.white))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color(hex: 0x7DC9C4), lineWidth: 3))
-            .shadow(color: Theme.ink.opacity(0.16), radius: 8, y: 4)
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color(hex: 0x8EC7BA), lineWidth: 3))
+            .paperLedge(Theme.ledge, depth: 3)
             .rotationEffect(.degrees(6))
             .offset(x: 16, y: 2)
 

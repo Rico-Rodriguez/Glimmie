@@ -436,8 +436,10 @@ enum TidySceneArt {
         for x in stride(from: CGFloat(0), to: size.width, by: 84) {
             rect(CGRect(x: x, y: 0, width: 2, height: max(0, floorTop)), Theme.blush)
         }
-        let window = CGRect(x: size.width * 0.13, y: floorTop * 0.10,
-                            width: size.width * 0.18, height: max(1, floorTop * 0.58))
+        // Keep the sash clear of the 760pt furniture plate, even on iPad.
+        let wing = max(80, (size.width - TidyScene.size.width) * 0.5)
+        let window = CGRect(x: 21, y: floorTop * 0.24,
+                            width: max(48, wing - 46), height: max(1, floorTop * 0.54))
         rect(window.insetBy(dx: -7, dy: -7), Theme.timber)
         var view = ctx
         view.clip(to: Path(window))

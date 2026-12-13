@@ -248,15 +248,16 @@ struct ShopView: View {
                                Sound.shared.tap()
                            } : nil)
                     .padding(10)
-                    .background(Capsule().fill(.white.opacity(0.92)))
-                    .overlay(Capsule().stroke(Theme.blush, lineWidth: 4))
+                    .background(Capsule().fill(Theme.cream))
+                    .overlay(Capsule().stroke(Theme.blush, lineWidth: 3))
+                    .paperLedge(Theme.ledge, depth: 4)
                     .position(x: 790, y: 404)
                     .transition(.scale(scale: 0.3).combined(with: .opacity))
             }
             BakeryCustomerSprite(name: BakeryPalette.customers[customer], eyes: eyes, mouth: mouth)
-            .frame(width: 400, height: 440)
+            .frame(width: 360, height: 396)
             .offset(y: bob ? -6 : 4)
-            .position(x: 470 + custX, y: 390)
+            .position(x: 452 + custX, y: 366)
             .onTapGesture { tickle() }
             // floating hearts track the customer cleanly
             ForEach(0..<hearts, id: \.self) { i in
@@ -267,9 +268,25 @@ struct ShopView: View {
 
     private var counterLayer: some View {
         ZStack {
-            Counter()
-                .frame(width: 2400, height: 260)
-                .position(x: 512, y: 704)
+            if BakeryFlat.isAvailable {
+                Canvas { ctx, _ in
+                    ctx.translateBy(x: 788, y: 540)
+                    let shop = Bakehouse(g: ctx)
+                    shop.counter()
+                    shop.oval(452 + custX, 5, 111, 13, Theme.cocoa.opacity(0.15))
+                    if ready != nil {
+                        shop.oval(470, 63, 135, 17, Theme.cocoa.opacity(0.22))
+                        shop.oval(750, 65, 78, 11, Theme.cocoa.opacity(0.22))
+                    }
+                }
+                .frame(width: 2600, height: 834)
+                .position(x: 512, y: 417)
+                .allowsHitTesting(false)
+            } else {
+                Counter()
+                    .frame(width: 2400, height: 260)
+                    .position(x: 512, y: 704)
+            }
             if let t = ready {
                 ZStack {
                     TreatView(treat: t, bites: bites)
@@ -277,13 +294,13 @@ struct ShopView: View {
                     SparkleBurst(colors: [.white, Theme.lemon, Theme.pink], count: 14, radius: 190).id(burst)
                 }
                 .scaleEffect(treatLift ? 0.86 : 1)
-                .position(x: 470, y: treatLift ? 470 : 520)
+                .position(x: 470, y: treatLift ? 414 : (BakeryFlat.isAvailable ? 451 : 520))
                 .onTapGesture { serve() }
                 .transition(.scale(scale: 0.4).combined(with: .opacity))
                 Sprite("bell", box: Box.thing)
-                    .frame(width: 120, height: 120)
-                    .scaleEffect(bob && phase == .waiting ? 1.12 : 1)
-                    .position(x: 750, y: 600)
+                    .frame(width: 152, height: 152)
+                    .scaleEffect(bob && phase == .waiting ? 1.08 : 1, anchor: .bottom)
+                    .position(x: 750, y: BakeryFlat.isAvailable ? 541 : 600)
                     .onTapGesture { serve() }
             } else if let parkedTreat, phase == .waiting {
                 HStack(spacing: 20) {
@@ -479,7 +496,7 @@ private struct MakeButton: View {
                 .frame(width: 190, height: 190)
                 .background(Circle().fill(.white))
                 .overlay(Circle().stroke(wished ? Theme.pink : Theme.blush, lineWidth: wished ? 9 : 6))
-                .shadow(color: Theme.ink.opacity(0.22), radius: 8, y: 6)
+                .paperLedge(Theme.ledge, depth: 5)
                 .rotationEffect(.degrees(wished && wiggle ? 5 : wished ? -5 : 0))
         }
         .buttonStyle(Squish())
@@ -511,27 +528,8 @@ private struct FloatingHeart: View {
 struct ShopBackground: View {
     var body: some View {
         ZStack(alignment: .top) {
-            if let backdrop = BakeryFlat.plateImage("backdrop"),
-               let awning = BakeryFlat.plateImage("awning") {
-                // Sunlit flat shop: apricot backdrop plate (its baked window
-                // is the left one), raster awning tiles, one flat window.
-                GeometryReader { geo in
-                    let s = geo.size.height / 834
-                    Canvas { ctx, size in
-                        ctx.draw(Image(uiImage: backdrop),
-                                 in: CGRect(origin: .zero, size: size))
-                        let tileW = size.width / 2
-                        let tileH = tileW * 441 / 1536
-                        for tx in [CGFloat(0), tileW] {
-                            ctx.draw(Image(uiImage: awning),
-                                     in: CGRect(x: tx, y: 0, width: tileW, height: tileH))
-                        }
-                        var g = ctx
-                        g.translateBy(x: size.width * 0.78, y: 150 * s)
-                        g.scaleBy(x: s * 0.8, y: s * 0.8)
-                        BakeryArt.shared.draw("window", in: g)
-                    }
-                }
+            if BakeryFlat.plateImage("backdrop") != nil, BakeryFlat.plateImage("awning") != nil {
+                Canvas { ctx, size in Bakehouse(g: ctx).room(size, kitchen: false) }
             } else {
             Canvas { ctx, size in
                 ctx.fill(
@@ -608,6 +606,10 @@ private struct Counter: View {
 struct KitchenBackground: View {
     var body: some View {
         Canvas { ctx, size in
+            if BakeryFlat.isAvailable {
+                Bakehouse(g: ctx).room(size, kitchen: true)
+                return
+            }
             ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.cream))
             let tile: CGFloat = 64
             let wallH = size.height * 0.7

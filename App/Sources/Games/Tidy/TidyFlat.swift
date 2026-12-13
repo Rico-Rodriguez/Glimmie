@@ -294,8 +294,14 @@ enum TidyFlat {
                               art: TidyFlatArt? = .shared) -> Bool {
         guard let art, let entry = art.manifest.scenes[scene.rawValue],
               let image = art.plateImage(entry.file) else { return false }
-        ctx.draw(Image(uiImage: image),
-                 in: CGRect(origin: .zero, size: TidyScene.size))
+        // Bind each inset illustration like a page. Its painted wallpaper
+        // used to cut off the larger room at a raw rectangular seam.
+        let frame = CGRect(origin: .zero, size: TidyScene.size)
+        let edge = Path(roundedRect: frame, cornerRadius: 28)
+        var panel = ctx
+        panel.clip(to: edge)
+        panel.draw(Image(uiImage: image), in: frame)
+        ctx.stroke(edge, with: .color(Theme.timber), lineWidth: 5)
         return true
     }
 

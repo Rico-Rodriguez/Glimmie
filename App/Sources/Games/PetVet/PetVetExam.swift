@@ -339,13 +339,12 @@ struct VetExamView: View {
             save()
             onBack()
         } label: {
-            Image(systemName: "pawprint.fill")
-                .font(.system(size: GameChromeLayout.buttonSize * 0.42, weight: .bold))
+            ChromeIcon(name: "pawprint.fill", size: GameChromeLayout.buttonSize * 0.46)
                 .foregroundStyle(.white)
                 .frame(width: GameChromeLayout.buttonSize, height: GameChromeLayout.buttonSize)
-                .background(Circle().fill(Color(hex: 0x6CCB8B)))
-                .overlay(Circle().stroke(.white, lineWidth: 4.5))
-                .shadow(color: Theme.ink.opacity(0.24), radius: 6, y: 4)
+                .background(Circle().fill(Theme.mintShade))
+                .overlay(Circle().stroke(Theme.cream, lineWidth: 4))
+                .paperLedge(Theme.ledge, depth: 4)
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Waiting Room")
@@ -393,8 +392,7 @@ struct VetExamView: View {
         return HStack(spacing: 6) {
             ZStack {
                 if isHealed {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 26, weight: .bold))
+                    ChromeIcon(name: "heart.fill", size: 26)
                         .foregroundStyle(Theme.pink)
                         .transition(.scale.combined(with: .opacity))
                 } else {
@@ -1402,17 +1400,14 @@ private struct VetToolTile: View {
                 VetToolPicture(tool: tool)
                     .padding(8)
                 if picked && !lifted {
-                    Image(systemName: "hand.tap.fill")
-                        .font(.system(size: 11, weight: .bold))
+                    ChromeIcon(name: "hand.tap.fill", size: 13)
                         .foregroundStyle(.white)
                         .frame(width: 20, height: 20)
                         .background(Circle().fill(Theme.pink))
                         .padding(5)
                 } else if (needed || hinted) && !lifted {
-                    Image(systemName: "sparkle")
-                        .font(.system(size: 13, weight: .black))
+                    ChromeIcon(name: "sparkle", size: 15)
                         .foregroundStyle(hinted ? Theme.pink : Theme.lemon)
-                        .shadow(color: Theme.ink.opacity(0.28), radius: 1)
                         .padding(6)
                 }
             }

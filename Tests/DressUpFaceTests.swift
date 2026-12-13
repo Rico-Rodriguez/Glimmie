@@ -8,7 +8,10 @@ final class DressUpFaceTests: XCTestCase {
         let neck = CGPoint(x: 512, y: 538).applying(DressUpFace.head)
         XCTAssertEqual(neck.x, 512, accuracy: 0.001)
         XCTAssertEqual(neck.y, 514, accuracy: 0.001)
-        let bridge = try XCTUnwrap(DressUpFlat.layers(.starter, .normal).first { $0.part?.role == "neckBridge" })
+        // The tailored body contains its own skin bridge, not a runtime insert.
+        let bridge = try XCTUnwrap(DressUpFlat.layers(.starter, .normal).first {
+            $0.category == "body" && $0.part?.role == "neck" && $0.part?.tintRole == "skin"
+        })
         XCTAssertTrue(try XCTUnwrap(bridge.path).contains(neck))
         let heads = art.manifest.items.values.filter { $0.category == "face" }
         XCTAssertEqual(heads.count, 5)

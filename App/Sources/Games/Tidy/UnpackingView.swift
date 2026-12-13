@@ -12,7 +12,21 @@ struct UnpackingRoomBackdrop: View {
             g.scaleBy(x: map.scale, y: map.scale)
             let logical = CGSize(width: size.width / map.scale, height: size.height / map.scale)
             let floorLineY = (map.origin.y / map.scale) + 556
-            UnpackingRoomArt.backdrop(roomID, g, size: logical, floorLineY: floorLineY)
+            if let art = TidyFlatArt.shared, let entry = art.manifest.rooms[roomID.rawValue],
+               let image = art.plateImage(entry.file) {
+                // Continue the narrow edge of the room into the side margins.
+                // Never move furniture or alter room-space drop coordinates.
+                let origin = map.origin.x / map.scale
+                let panel = CGRect(x: origin, y: map.origin.y / map.scale, width: 1024, height: 834)
+                for edge in [panel.minX, panel.maxX] {
+                    var margin = g
+                    margin.translateBy(x: edge, y: 0)
+                    margin.scaleBy(x: -4, y: 1)
+                    margin.draw(Image(uiImage: image), in: panel.offsetBy(dx: -edge, dy: 0))
+                }
+            } else {
+                UnpackingRoomArt.backdrop(roomID, g, size: logical, floorLineY: floorLineY)
+            }
         }
     }
 }
@@ -61,7 +75,7 @@ struct UnpackingRoomCard: View {
                     RoundedRectangle(cornerRadius: 28, style: .continuous)
                         .stroke(glow ? Theme.pink : .white, lineWidth: glow ? 5.5 : 4.5)
                 )
-                .shadow(color: Theme.ink.opacity(0.2), radius: 9, y: 6)
+                .paperLedge(Theme.ledge, depth: 4)
 
                 // Cute pictorial room icon badge in bottom-left
                 VStack {
@@ -73,7 +87,7 @@ struct UnpackingRoomCard: View {
                             .frame(width: 40, height: 40)
                             .background(Circle().fill(Color(hex: roomID.accentHex)))
                             .overlay(Circle().stroke(.white, lineWidth: 3))
-                            .shadow(color: Theme.ink.opacity(0.22), radius: 4, y: 2)
+                            .paperLedge(Theme.ledge, depth: 4)
                         Spacer()
                     }
                 }
@@ -287,7 +301,7 @@ struct UnpackingPlayView: View {
                 .frame(width: size, height: size)
                 .background(Circle().fill(confirmReset ? Theme.pink : Color.white))
                 .overlay(Circle().stroke(confirmReset ? Color.white : Theme.mintShade.opacity(0.35), lineWidth: 4.5))
-                .shadow(color: (confirmReset ? Theme.pink : Theme.ink).opacity(0.28), radius: confirmReset ? 9 : 6, y: 4)
+                .paperLedge(confirmReset ? Theme.pinkShade : Theme.ledge, depth: 4)
         }
         .buttonStyle(Squish())
         .scaleEffect(confirmReset && resetPulse ? 1.12 : 1)
@@ -336,7 +350,7 @@ struct UnpackingPlayView: View {
                         .frame(width: 132, height: 132)
                         .background(Circle().fill(Theme.timber))
                         .overlay(Circle().stroke(.white, lineWidth: 7))
-                        .shadow(color: Theme.ink.opacity(0.3), radius: 10, y: 7)
+                        .paperLedge(Theme.ledge, depth: 4)
                 }
                 .buttonStyle(Squish())
                 .accessibilityLabel("Next Room")

@@ -1269,6 +1269,8 @@ def cmd_build(args):
         "backgrounds": backgrounds,
     }
     install_head(manifest, dressup)
+    from wardrobe_fit import install
+    install(manifest)
     errors = validate(manifest, dressup)
     if errors:
         print("VALIDATION ERRORS:")
@@ -1294,6 +1296,7 @@ def main():
     h = sub.add_parser("head", help="Refresh only head vectors from the generated wardrobe")
     h.add_argument("manifest")
     h.add_argument("--dressup-json", required=True)
+    sub.add_parser("wardrobe").add_argument("manifest")
     v = sub.add_parser("validate")
     v.add_argument("manifest")
     v.add_argument("--dressup-json")
@@ -1305,6 +1308,15 @@ def main():
     if args.cmd == "build":
         return cmd_build(args)
     manifest = json.load(open(args.manifest))
+    if args.cmd == "wardrobe":
+        from wardrobe_fit import install
+        install(manifest)
+        errors = validate(manifest)
+        if errors:
+            raise ValueError(errors)
+        with open(args.manifest, "w") as output:
+            json.dump(manifest, output, separators=(",", ":"))
+        return 0
     if args.cmd == "head":
         dressup = json.load(open(args.dressup_json))
         install_head(manifest, dressup)
