@@ -2023,7 +2023,12 @@ final class PizzaSim {
                 return
             }
             paidThisPizza = true
-            reconcilePayout()
+            if demo {
+                Coins.shared.earn(Coins.reward(stars: st), game: PizzaSim.gameID,
+                                  from: CGPoint(x: PGeo.customer.x, y: PGeo.customer.y + 40))
+            } else {
+                reconcilePayout()
+            }
             if !demo {
                 StickerBook.shared.find(game: PizzaSim.gameID, id: PizzaFind.firstPizza.rawValue)
                 if st == 3 {

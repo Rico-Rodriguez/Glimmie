@@ -385,7 +385,17 @@ struct AquaFishSave: Codable, Equatable {
         growthStage = max(0, min(2, try c.decodeIfPresent(Int.self, forKey: .growthStage) ?? 2))
         growthBites = max(0, try c.decodeIfPresent(Int.self, forKey: .growthBites) ?? 0)
         grewUp = try c.decodeIfPresent(Bool.self, forKey: .grewUp) ?? false
-        residentID = try? c.decodeIfPresent(Int.self, forKey: .residentID)
+        residentID = (try? c.decodeIfPresent(Int.self, forKey: .residentID)) ?? nil
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(variant, forKey: .variant)
+        try c.encode(growthStage, forKey: .growthStage)
+        try c.encode(growthBites, forKey: .growthBites)
+        try c.encode(grewUp, forKey: .grewUp)
+        try c.encodeIfPresent(residentID, forKey: .residentID)
     }
 }
 
@@ -469,6 +479,7 @@ struct AquaSave: Codable {
         var kind: String
         var x: CGFloat
         var flip: Bool
+        var residentID: Int?
     }
 
     init(fish: [AquaFishSave], decor: [AquaDecorSave], moss: [Float], night: Bool, pump: Bool, eggs: [AquaEggSave] = []) {
@@ -487,7 +498,7 @@ struct AquaSave: Codable {
         // Silently drop retired decor kinds (e.g. legacy pillar/slate) so old aquarium.json saves migrate cleanly.
         decor = rawDecor.compactMap { raw in
             guard let kind = AquaDecorKind(rawValue: raw.kind) else { return nil }
-            return AquaDecorSave(kind: kind, x: raw.x, flip: raw.flip)
+            return AquaDecorSave(kind: kind, x: raw.x, flip: raw.flip, residentID: raw.residentID)
         }
         if let savedMoss = try c.decodeIfPresent([Float].self, forKey: .moss), savedMoss.count == AGeo.mossPresets.count {
             moss = savedMoss

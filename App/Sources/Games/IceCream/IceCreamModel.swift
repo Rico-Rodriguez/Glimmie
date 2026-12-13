@@ -496,7 +496,7 @@ final class IceCreamStore: ObservableObject {
         }
     }
 
-    private func snapshot() -> ICSave { ICSave(hearts: hearts, served: served, shelf: shelf, pending: pending) }
+    private func snapshot() -> ICSave { ICSave(hearts: hearts, served: served, shelf: shelf, pending: pending.isEmpty ? nil : pending) }
     func save() { ICStorage.save(snapshot()) }
 }
 
