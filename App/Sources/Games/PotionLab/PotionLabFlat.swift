@@ -73,7 +73,7 @@ final class PotionLabFlat {
                     let layers = parts.compactMap(\.piece)
                     if layers.count != parts.count || Set(layers) != expected { errors.append(id+" layers") }
                 }
-                let paths = parts.compactMap(Paint.init)
+                let paths = parts.compactMap { Paint($0, cauldron: item.category == "cauldron") }
                 if paths.count != parts.count { errors.append(id+" paths") }
                 cache[id] = paths
             }
@@ -136,7 +136,7 @@ final class PotionLabFlat {
         let path: Path
         let clip: Path?
         let fill, stroke: Color?
-        init?(_ p: Part) {
+        init?(_ p: Part, cauldron: Bool) {
             guard p.fill != nil || p.stroke != nil, p.bbox.count == 4, p.bbox[2] >= 0, p.bbox[3] >= 0,
                   p.bbox[2] + p.bbox[3] > 0, (p.opacity ?? 1) > 0, (p.opacity ?? 1) <= 1,
                   p.stroke == nil || (p.strokeWidth ?? 0) > 0,
@@ -149,8 +149,28 @@ final class PotionLabFlat {
                 clip = mask
             } else { clip = nil }
             part = p
-            path = parsed
-            fill = p.fill.map { RGB(hex: $0).color }
+            // The two cream front traces are a large reflection and a satellite
+            // dot. Keep one small plane on the shoulder, clear of the liquid mask.
+            if cauldron && p.piece == "front" && p.fill == "#FBF5EB" {
+                let box = parsed.boundingRect
+                let shrink = CGAffineTransform(translationX: box.midX, y: box.midY)
+                    .scaledBy(x: 0.44, y: 0.44)
+                    .translatedBy(x: -box.midX, y: -box.midY)
+                path = parsed.applying(shrink)
+                fill = box.width > 40 ? Theme.cream : nil
+            } else {
+                path = parsed
+                fill = p.fill.map { ink in
+                    guard cauldron else { return RGB(hex: ink).color }
+                    switch ink {
+                    case "#E3E6F6": return Theme.lilacWash
+                    case "#6D7CB6": return Theme.lilacShade
+                    case "#88A3DB": return Theme.lilac
+                    case "#F3D06E": return Theme.lemon
+                    default: return RGB(hex: ink).color
+                    }
+                }
+            }
             stroke = p.stroke.map { RGB(hex: $0).color }
         }
     }

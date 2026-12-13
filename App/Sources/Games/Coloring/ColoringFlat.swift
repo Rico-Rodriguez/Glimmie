@@ -65,7 +65,9 @@ final class ColoringFlat {
                     }
                     bounds = bounds.union(box)
                     if let role = part.tintRole { tints.insert(role) }
-                    paints.append(Paint(path: path.applying(fit), color: color, tint: part.tintRole))
+                    // Only the paper-white body of these two die cuts needs a warmer face.
+                    let pale = (id == "sticker-cloud" || id == "sticker-bunny") && part.fill == "#FEFFFF"
+                    paints.append(Paint(path: path.applying(fit), color: pale ? Theme.cream : color, tint: part.tintRole))
                 }
                 let required: Set<String> = item.category == "code" ? ["paint"]
                     : (ColoringFlat.tinted.contains(id) ? ["paint", "shade"] : [])
@@ -140,11 +142,31 @@ final class ColoringFlat {
     func sticker(_ kind: ColoringVectorSticker, in target: VectorDrawer.Target) -> Bool {
         guard let paints = cache["sticker-" + kind.rawValue] else { return false }
         let d = VectorDrawer(target: target, dieCut: false)
-        // The thin outer keyline is visible even on white paper and white cells.
-        for p in paints { d.fillAndStroke(p.path, fill: .white, stroke: Color(hex: 0xA7AFB9), width: 11) }
-        for p in paints { d.fillAndStroke(p.path, fill: .white, stroke: .white, width: 8) }
+        // Both targets use the same 11/8 die, including the upper contour.
+        for p in paints { d.fillAndStroke(p.path, fill: Theme.cream, stroke: Theme.timberShade, width: 11) }
+        for p in paints { d.fillAndStroke(p.path, fill: Theme.cream, stroke: Theme.cream, width: 8) }
+        // Keep a warm shoulder inside the paper border at minimum scale.
+        if (kind == .cloud || kind == .bunny), let face = paints.first {
+            d.stroke(face.path, color: Theme.timber, width: 5)
+        }
         for p in paints { d.fill(p.path, color: p.color) }
         return true
+    }
+
+    /// At 52pt the long handle crowds out the impression. Give the actual
+    /// brush mask the lower half of the tile and keep the pad in the chosen ink.
+    func stampTool(_ shape: ColoringStampShape, color: PaintColor, in g: GraphicsContext) -> Bool {
+        let fill = Color(.sRGB, red: color.r, green: color.g, blue: color.b)
+        let edge = ColoringToolIcon.outline(for: color)
+        let grip = Path(roundedRect: CGRect(x: -15, y: -46, width: 30, height: 28), cornerRadius: 12)
+        g.fill(grip, with: .color(Theme.timber))
+        let pad = Path(roundedRect: CGRect(x: -32, y: -27, width: 64, height: 14), cornerRadius: 6)
+        g.fill(pad.offsetBy(dx: 0, dy: 4), with: .color(edge))
+        StorybookArt.fillAndStroke(g, pad, fill: fill, stroke: edge, width: 2)
+        var mark = g
+        mark.translateBy(x: 0, y: 20)
+        mark.scaleBy(x: 0.80, y: 0.80)
+        return selector(shape, fill: fill, edge: edge, in: mark)
     }
 
     func tool(_ key: String, color: PaintColor, in g: GraphicsContext) -> Bool {

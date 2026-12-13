@@ -170,10 +170,10 @@ struct ColoringStudioView: View {
             .overlay(SketchbookPageCorners().allowsHitTesting(false))
             .background(
                 matShape
-                    .fill(Color(hex: 0xFAF0E4))
-                    .overlay(matShape.stroke(StorybookArt.outline(for: 0xE2C4A0), lineWidth: 3.5))
+                    .fill(Theme.cream)
+                    .overlay(matShape.stroke(Theme.blush, lineWidth: 3))
                     .padding(-10)
-                    .shadow(color: Theme.ink.opacity(0.2), radius: 10, y: 6)
+                    .paperLedge()
             )
             .frame(width: geo.size.width, height: geo.size.height)
         }
@@ -227,7 +227,7 @@ struct ColoringStudioView: View {
                             GameDockTile(
                                 size: 54,
                                 selected: studio.stampShape == shape,
-                                tint: studio.stampShape == shape ? Theme.blush.opacity(0.45) : .white,
+                                tint: studio.stampShape == shape ? Theme.skyWash : Theme.cream,
                                 cornerRadius: 16
                             ) {
                                 StampShapeIcon(shape: shape, color: studio.color)
@@ -319,10 +319,10 @@ struct ColoringStudioView: View {
                                 ColoringStickerArtView(id: id, showShadow: false)
                                     .padding(4)
                                     .frame(width: 58, height: 58)
-                                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(isBonus ? Color(hex: 0xFFFDF0) : .white))
+                                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(isBonus ? Theme.lemonWash : Theme.cream))
                                     .overlay(
                                         RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                            .stroke(isBonus ? Color(hex: 0xFFD966) : Theme.blush, lineWidth: isBonus ? 2.8 : 2)
+                                            .stroke(isBonus ? Theme.lemonShade : Theme.blush, lineWidth: isBonus ? 2.8 : 2)
                                     )
                             }
                             .buttonStyle(Squish())
@@ -348,23 +348,14 @@ struct ColoringStudioView: View {
                 withAnimation(.spring(response: 0.35)) { mixing = true }
             } label: {
                 ZStack {
-                    Capsule().fill(.white)
+                    Capsule().fill(Theme.cream)
                     MixerPaletteIcon()
                         .frame(width: 44, height: 44)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .overlay(
-                    Capsule().stroke(
-                        LinearGradient(
-                            colors: [Theme.pink, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        ),
-                        lineWidth: 3.5
-                    )
-                )
-                .shadow(color: Theme.ink.opacity(0.12), radius: 3, y: 2)
+                .overlay(Capsule().stroke(Theme.blush, lineWidth: 3))
+                .paperLedge()
             }
             .buttonStyle(Squish())
             .accessibilityLabel("Mix paint")
@@ -378,7 +369,6 @@ struct ColoringStudioView: View {
                         ColoringColorDot(color: custom, selected: studio.color == custom)
                         ChromeIcon(name: "sparkle", size: 13)
                             .foregroundStyle(Theme.lemon)
-                            .shadow(color: Theme.ink.opacity(0.35), radius: 1)
                             .offset(x: 2, y: -2)
                     }
                 }
@@ -448,7 +438,7 @@ private struct ColoringToolButton: View {
             GameDockTile(
                 size: 62,
                 selected: selected,
-                tint: selected ? Theme.blush.opacity(0.55) : (starlightRainbow ? Color(hex: 0xFFF9FF) : .white),
+                tint: selected ? Theme.skyWash : Theme.cream,
                 cornerRadius: 18
             ) {
                 ZStack {
@@ -464,15 +454,8 @@ private struct ColoringToolButton: View {
             .overlay {
                 if starlightRainbow {
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .stroke(
-                            AngularGradient(
-                                colors: [Theme.pink, Theme.peach, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac, Theme.pink],
-                                center: .center
-                            ),
-                            lineWidth: selected ? 4 : 3
-                        )
+                        .stroke(Theme.lemonShade, lineWidth: selected ? 4 : 3)
                         .padding(-2)
-                        .shadow(color: Theme.pink.opacity(0.45), radius: 5)
                         .allowsHitTesting(false)
                 }
             }
@@ -499,8 +482,8 @@ private struct SketchbookPageCorners: View {
                 p.addLine(to: b)
                 p.addLine(to: c)
                 p.closeSubpath()
-                ctx.fill(p, with: .color(StorybookArt.color(0xFFE5EE, alpha: 0.85)))
-                ctx.stroke(p, with: .color(StorybookArt.outline(for: 0xE2C4A0).opacity(0.5)), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+                ctx.fill(p, with: .color(Theme.lemonWash))
+                ctx.stroke(p, with: .color(Theme.ledge), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -518,7 +501,7 @@ private struct ColoringColorDot: View {
             .overlay(Circle().stroke(.white, lineWidth: 3.5))
             .overlay(Circle().stroke(selected ? Theme.pink : Theme.ink.opacity(0.15), lineWidth: selected ? 4 : 1).padding(selected ? -4.5 : 0))
             .scaleEffect(selected ? 1.08 : 1)
-            .shadow(color: Theme.ink.opacity(0.18), radius: 3, y: 2)
+            .paperLedge()
     }
 }
 
@@ -537,7 +520,7 @@ private struct ColoringFillSwatch: View {
             .overlay(Circle().stroke(.white, lineWidth: 3.5))
             .overlay(Circle().stroke(selected ? Theme.pink : .clear, lineWidth: 4).padding(-4.5))
             .scaleEffect(selected ? 1.08 : 1)
-            .shadow(color: Theme.ink.opacity(0.18), radius: 3, y: 2)
+            .paperLedge()
     }
 
     private static var cache: [String: UIImage] = [:]
@@ -570,8 +553,6 @@ struct ColoringTwinkles: View {
         TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
             Canvas { ctx, size in
                 let t = tl.date.timeIntervalSinceReferenceDate
-                let ink: Color = ColoringFlat.isAvailable ? Color(hex: 0x2E4057) : .black
-                ctx.addFilter(.shadow(color: ink.opacity(0.35), radius: 1.5))
                 for i in 0..<count {
                     var r = PaintRandom(seed: UInt64(i * 31 + 5))
                     let x = 0.15 + 0.7 * r.next(), y = 0.15 + 0.7 * r.next()
@@ -660,7 +641,7 @@ private struct ColoringStickerItem: View {
                         .frame(width: 30, height: 30)
                         .background(Circle().fill(Theme.pink))
                         .overlay(Circle().stroke(.white, lineWidth: 3))
-                        .shadow(color: Theme.ink.opacity(0.25), radius: 3, y: 2)
+                        .paperLedge()
                 }
                 .buttonStyle(Squish())
                 .offset(x: 10, y: -10)

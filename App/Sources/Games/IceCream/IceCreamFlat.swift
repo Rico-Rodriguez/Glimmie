@@ -184,6 +184,11 @@ final class IceCreamFlat {
         cache = paints
     }
 
+    // Use the same edge for the order, the dock and the dispenser label.
+    static func paleTopping(_ id: String) -> Bool {
+        id == "top_whip" || id == "top_condensedMilk"
+    }
+
     /// Contain each static sprite; explicit stretch is for live sim surfaces
     /// (the rim and foot, moving scoop profile) or split machine panels only.
     func draw(_ id: String, _ ctx: GraphicsContext, _ destination: CGRect? = nil,
@@ -200,6 +205,12 @@ final class IceCreamFlat {
                       y: dest.minY + (dest.height-a[3]*src.height*y)*item.anchor[1])
         g.scaleBy(x: x, y: y)
         g.translateBy(x: -a[0]-src.minX*a[2], y: -a[1]-src.minY*a[3])
+        let pale = Self.paleTopping(id)
+        if pale, let body = paints.first {
+            // Size the keyline in source space so it follows the sample at 32–60pt.
+            g.stroke(body.path, with: .color(Theme.timberShade),
+                     style: StrokeStyle(lineWidth: a[2] * 0.075, lineCap: .round, lineJoin: .round))
+        }
         for p in paints {
             var b = g
             b.opacity *= p.part.opacity ?? 1
@@ -208,7 +219,8 @@ final class IceCreamFlat {
                 let shade = p.part.tintRole == "snow" ? ICColor(0xDCEEFB) : tint.shade(-0.14)
                 b.fill(p.path, with: .color(shadow ? shade.color : tint.color))
             } else if let color = p.fill {
-                b.fill(p.path, with: .color(color))
+                let fold = pale && p.part.fill == "#E6D7BC"
+                b.fill(p.path, with: .color(fold ? Theme.timber : color))
             }
             if let color = p.stroke {
                 b.stroke(p.path, with: .color(color), style: StrokeStyle(lineWidth: p.part.strokeWidth ?? 1,

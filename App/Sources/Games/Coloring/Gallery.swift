@@ -225,7 +225,7 @@ private struct ColoringArtThumb: View {
         }
         .aspectRatio(4 / 3, contentMode: .fit)
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Theme.blush, lineWidth: 3))
-        .shadow(color: Theme.ink.opacity(0.18), radius: 6, y: 4)
+        .paperLedge()
     }
 }
 
@@ -341,7 +341,7 @@ struct ColoringButton: View {
                 .frame(width: size, height: size)
                 .background(Circle().fill(tint))
                 .overlay(Circle().stroke(selected ? Theme.ink : .white, lineWidth: selected ? 6 : 5))
-                .shadow(color: Theme.ink.opacity(0.25), radius: 6, y: 4)
+                .paperLedge()
         }
         .buttonStyle(Squish())
     }
