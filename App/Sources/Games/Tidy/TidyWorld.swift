@@ -141,6 +141,8 @@ final class TidyWorld: ObservableObject {
     private(set) var hover: Int?
     private(set) var hint: (body: Int, slot: Int, at: Double)?
     private(set) var celebrateAt: Double?
+    private(set) var finishedAt: Double?
+    @Published private(set) var selectedBodyID: Int?
 
     var size = CGSize(width: 1024, height: 834)
     private var lastDate: Date?
@@ -157,7 +159,7 @@ final class TidyWorld: ObservableObject {
 
     static let gravity: CGFloat = 2300
     static let sub: Double = 1.0 / 240
-    /// Unified snap & hover magnet radius so fast flick drops always match glowing slots.
+    /// Unified base snap & hover radius, plus a little extra reach for thin, hard-to-grab pieces.
     static let snapRadius: CGFloat = 120
     static let completionRewardCoins = 4
     static let starBroomTreasureID = "tidy/starBroom"
@@ -165,13 +167,28 @@ final class TidyWorld: ObservableObject {
     static var hasStarBroom: Bool { Coins.shared.owns(starBroomTreasureID) }
     static var hasPlushBear: Bool { Coins.shared.owns(plushBearTreasureID) }
 
+    /// Stable across resets/launches, separate for each classic level, bonus seed and Unpacking room.
+    static func rewardReceipt(roomIndex: Int, seed: UInt64? = nil, unpacking: Bool = false) -> UUID {
+        let kind: UInt8 = unpacking ? 2 : (seed == nil ? 0 : 1)
+        let n = seed ?? 0
+        return UUID(uuid: (0x54, 0x49, 0x44, 0x59, 0, 0, kind, UInt8(truncatingIfNeeded: roomIndex),
+                          UInt8(truncatingIfNeeded: n >> 56), UInt8(truncatingIfNeeded: n >> 48),
+                          UInt8(truncatingIfNeeded: n >> 40), UInt8(truncatingIfNeeded: n >> 32),
+                          UInt8(truncatingIfNeeded: n >> 24), UInt8(truncatingIfNeeded: n >> 16),
+                          UInt8(truncatingIfNeeded: n >> 8), UInt8(truncatingIfNeeded: n)))
+    }
+
     var floorY: CGFloat { size.height - 62 }
     var origin: TVec { TVec((size.width - TidyScene.size.width) / 2, 92) }
     var boxRect: CGRect { CGRect(x: 18, y: floorY - 118, width: 150, height: 118) }
     var placedCount: Int { filled.compactMap { $0 }.count }
 
-    init(level: TidyLevel, prefill: Int = 0) {
+    private let rewardReceipt: UUID?
+
+    init(level: TidyLevel, prefill: Int = 0, rewardReceipt: UUID? = nil, alreadyEarned: Bool = false) {
         self.level = level
+        self.rewardReceipt = rewardReceipt
+        didReward = alreadyEarned
         filled = Array(repeating: nil, count: level.slots.count)
         // One item per slot, shuffled so the pile comes out of the box mixed up.
         var order = Array(level.slots.indices)
@@ -235,6 +252,80 @@ final class TidyWorld: ObservableObject {
         level.slots.indices.filter { isOpen($0) && fits(b, $0) }
     }
 
+    func mark(for b: TidyBody) -> TidyMatchMark? {
+        level.slots.contains { $0.strict && $0.kind == b.kind && $0.color == b.color }
+            ? TidyMatchMark(color: b.color) : nil
+    }
+
+    private func snapReach(for body: TidyBody) -> CGFloat {
+        min(body.size.width, body.size.height) < 44 ? Self.snapRadius + 12 : Self.snapRadius
+    }
+
+    func selectBody(_ id: Int) {
+        guard bodies.indices.contains(id), bodies[id].state == .loose, held == nil, !isDone else { return }
+        selectedBodyID = id
+        hint = nil
+        lastAction = time
+    }
+
+    /// A tap never lifts a placed item. Tapping a home follows the same rules and snap as drag.
+    func tapStage(_ point: CGPoint) {
+        let pos = TVec(point)
+        if let body = pick(pos), body.state == .loose {
+            selectBody(body.id)
+            return
+        }
+        if let selected = selectedBodyID {
+            let body = bodies[selected]
+            let nearby = level.slots.indices.filter { i in
+                let size = level.slots[i].kind.size
+                return (slotPos(i) - pos).len <= max(42, max(size.width, size.height) * 0.52)
+            }
+            // Favor the closest open matching home, but don't silently accept an obviously
+            // aimed wrong mark. Overlapping entries in a stack should still be forgiving.
+            let closest = nearby.min { (slotPos($0) - pos).len < (slotPos($1) - pos).len }
+            let nearestFit = nearby.filter { isOpen($0) && fits(body, $0) }
+                .min { (slotPos($0) - pos).len < (slotPos($1) - pos).len }
+            if let nearestFit, let closest,
+               (slotPos(nearestFit) - pos).len <= (slotPos(closest) - pos).len + 14 {
+                _ = tapSlot(nearestFit)
+                return
+            }
+            if let closest {
+                _ = tapSlot(closest)
+                return
+            }
+        }
+    }
+
+    @discardableResult
+    func tapSlot(_ i: Int) -> Bool {
+        guard level.slots.indices.contains(i), let id = selectedBodyID, held == nil,
+              bodies[id].state == .loose, !isDone else { return false }
+        let body = bodies[id]
+        guard isOpen(i), fits(body, i) else {
+            if let match = eligible(for: body).min(by: {
+                (slotPos($0) - slotPos(i)).len < (slotPos($1) - slotPos(i)).len
+            }) {
+                hint = (id, match, time)
+                body.squashVel += 2.6
+            }
+            return false
+        }
+        startSnap(body, into: i)
+        return true
+    }
+
+    private func startSnap(_ body: TidyBody, into slot: Int) {
+        body.state = .snapping
+        body.slot = slot
+        filled[slot] = body.id
+        body.vel = body.vel * 0.4
+        selectedBodyID = nil
+        hint = nil
+        lastAction = time
+    }
+
     private func nearestSlot(for b: TidyBody, within r: CGFloat) -> Int? {
         var best: Int?
         var bestD = r
@@ -279,10 +370,12 @@ final class TidyWorld: ObservableObject {
         lastAction = time
         hint = nil
         guard held == nil, let b = pick(v) else { return }
+        selectedBodyID = nil
         if let s = b.slot {
             filled[s] = nil
             b.slot = nil
-            if isDone { isDone = false; complete = false; celebrateAt = nil }
+            celebrateAt = nil
+            if isDone { isDone = false; complete = false; finishedAt = nil }
         }
         b.state = .held
         b.onFloor = false
@@ -307,13 +400,10 @@ final class TidyWorld: ObservableObject {
         guard let h = held else { return }
         held = nil
         let b = bodies[h]
-        let near = hover ?? nearestSlot(for: b, within: Self.snapRadius)
+        let near = nearestSlot(for: b, within: snapReach(for: b))
         hover = nil
         if let s = near, isOpen(s), fits(b, s) {
-            b.state = .snapping
-            b.slot = s
-            filled[s] = b.id
-            b.vel = b.vel * 0.4
+            startSnap(b, into: s)
             TidySound.shared.play(.whoosh, volume: 0.25, rate: 1.3)
         } else {
             b.state = .loose
@@ -446,11 +536,12 @@ final class TidyWorld: ObservableObject {
         grab = grab * (1 - min(1, dt * 7))
         var target = carried(b, finger: finger) + grab
         var baseRot: CGFloat = 0
-        hover = nearestSlot(for: b, within: Self.snapRadius)
+        let reach = snapReach(for: b)
+        hover = nearestSlot(for: b, within: reach)
         if let s = hover {
             let sp = slotPos(s)
             let d = (sp - b.pos).len
-            let k = max(0, 1 - d / Self.snapRadius)
+            let k = max(0, 1 - d / reach)
             target = target + (sp - target) * (0.38 * k)
             baseRot = level.slots[s].rot * min(1, k * 1.6)
         }
@@ -697,9 +788,14 @@ final class TidyWorld: ObservableObject {
     private func celebrate() {
         isDone = true
         celebrateAt = nil
+        finishedAt = time
         if !didReward {
-            didReward = true
-            Coins.shared.earn(Self.completionRewardCoins, game: TidyGame.id, from: CGPoint(x: 512, y: 380))
+            if let rewardReceipt {
+                didReward = Coins.shared.earnOnce(Self.completionRewardCoins, receipt: rewardReceipt, game: TidyGame.id)
+            } else {
+                Coins.shared.earn(Self.completionRewardCoins, game: TidyGame.id, from: CGPoint(x: 512, y: 380))
+                didReward = true
+            }
             for find in TidyFind.unlocks(for: level) {
                 StickerBook.shared.find(game: TidyGame.id, id: find.rawValue)
             }
@@ -733,16 +829,12 @@ final class TidyWorld: ObservableObject {
     func assistPlacement(bodyID: Int? = nil) -> Bool {
         guard held == nil, !isDone else { return false }
         let candidates = bodies.filter { $0.state == .loose && (bodyID == nil || $0.id == bodyID) }
-        let preferred = hint.flatMap { hint in candidates.first { $0.id == hint.body } }
+        let preferred = (selectedBodyID ?? hint?.body).flatMap { id in candidates.first { $0.id == id } }
         for body in (preferred.map { [$0] } ?? []) + candidates {
             let slots = eligible(for: body)
             guard let slot = hint.flatMap({ $0.body == body.id && slots.contains($0.slot) ? $0.slot : nil }) ?? slots.first else { continue }
-            body.state = .snapping
-            body.slot = slot
             body.vel = .zero
-            filled[slot] = body.id
-            hint = nil
-            lastAction = time
+            startSnap(body, into: slot)
             return true
         }
         return false
@@ -756,7 +848,7 @@ final class TidyWorld: ObservableObject {
         return result
     }
 
-    func restorePlacements(_ colors: [Int: Int]) {
+    func restorePlacements(_ colors: [Int: Int], alreadyComplete: Bool = false) {
         let slots = colors.keys.filter { filled.indices.contains($0) }
             .sorted { level.slots[$0].pos.y > level.slots[$1].pos.y }
         for slot in slots where isOpen(slot) {
@@ -769,7 +861,14 @@ final class TidyWorld: ObservableObject {
             body.pos = slotPos(slot)
             body.angle = level.slots[slot].rot
         }
-        if !filled.isEmpty && placedCount == filled.count { celebrateAt = time + 0.25 }
+        if !filled.isEmpty && placedCount == filled.count {
+            if alreadyComplete {
+                isDone = true
+                complete = true
+            } else {
+                celebrateAt = time + 0.25
+            }
+        }
     }
 
     // MARK: Demo helpers

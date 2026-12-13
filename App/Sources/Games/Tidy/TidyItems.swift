@@ -269,6 +269,49 @@ enum TPaint {
     }
 }
 
+/// One readable silhouette per strict-sort color, shared by the illustration and its home.
+/// The high-contrast paper tag keeps the mark legible on any texture or tint.
+enum TidyMatchMark: Int, CaseIterable {
+    case sparkle, heart, dot, star, diamond, triangle, square, stripes
+
+    init(color: Int) {
+        self = Self.allCases[(color % Self.allCases.count + Self.allCases.count) % Self.allCases.count]
+    }
+
+    var name: String { String(describing: self) }
+
+    func draw(_ ctx: GraphicsContext, size: CGFloat) {
+        let tag = CGRect(x: -size / 2, y: -size / 2, width: size, height: size)
+        let frame = Path(roundedRect: tag, cornerRadius: size * 0.24)
+        ctx.fill(frame, with: .color(Theme.cream))
+        ctx.stroke(frame, with: .color(Theme.ink), lineWidth: 2.4)
+        let r = tag.insetBy(dx: size * 0.21, dy: size * 0.21)
+        let icon: Path
+        switch self {
+        case .sparkle: icon = Twinkle().path(in: r)
+        case .heart: icon = TidyHeart().path(in: r)
+        case .dot: icon = Path(ellipseIn: r)
+        case .star: icon = TidyStar5().path(in: r)
+        case .diamond:
+            icon = TPaint.poly([CGPoint(x: r.midX, y: r.minY), CGPoint(x: r.maxX, y: r.midY),
+                                CGPoint(x: r.midX, y: r.maxY), CGPoint(x: r.minX, y: r.midY)])
+        case .triangle:
+            icon = TPaint.poly([CGPoint(x: r.midX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY),
+                                CGPoint(x: r.minX, y: r.maxY)])
+        case .square: icon = Path(roundedRect: r, cornerRadius: 1)
+        case .stripes:
+            var stripes = Path()
+            let width = r.width / 5
+            for index in [0, 2, 4] {
+                stripes.addPath(Path(roundedRect: CGRect(x: r.minX + CGFloat(index) * width, y: r.minY,
+                                                         width: width, height: r.height), cornerRadius: 1))
+            }
+            icon = stripes
+        }
+        ctx.fill(icon, with: .color(Theme.ink))
+    }
+}
+
 struct TidyHeart: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()

@@ -97,6 +97,12 @@ final class UnpackingWorld: ObservableObject {
     @Published private(set) var complete: Bool = false
     @Published private(set) var shouldShowDoneButtons: Bool = false
     @Published private(set) var placedCount: Int = 0
+    enum NextAction: Equatable {
+        case box(String, opened: Bool)
+        case place(String)
+        case waiting
+    }
+    @Published private(set) var nextAction: NextAction = .waiting
 
     private(set) var isDone: Bool = false
     private(set) var boxes: [UnpackingBoxState] = []
@@ -113,6 +119,7 @@ final class UnpackingWorld: ObservableObject {
     private(set) var lastPlace: Double = -10
     private(set) var lastBounceAt: Double = -10
     private(set) var roomGlow: Double = 0
+    private(set) var finishedAt: Double?
 
     private var lastDate: Date?
     private var zCounter: Int = 1
@@ -152,6 +159,23 @@ final class UnpackingWorld: ObservableObject {
             restore(from: saved)
         }
         didReward = store?.isCompleted(roomID) == true
+        refreshNextAction()
+    }
+
+    private func refreshNextAction() {
+        let next: NextAction
+        if isDone || heldID != nil {
+            next = .waiting
+        } else if let item = items.first(where: { $0.phase == .staged }) {
+            next = .place(item.id)
+        } else if items.contains(where: { $0.phase == .emerging || $0.phase == .settling || $0.phase == .bouncingBack }) {
+            next = .waiting
+        } else if let box = boxes.first(where: { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }) {
+            next = .box(box.id, opened: box.isOpened)
+        } else {
+            next = .waiting
+        }
+        if nextAction != next { nextAction = next }
     }
 
     // MARK: - Save & Restore
@@ -277,6 +301,7 @@ final class UnpackingWorld: ObservableObject {
         hoverPreviewPos = nil
         hintSurfaceID = nil
         celebrateAt = nil
+        finishedAt = nil
         isDone = false
         complete = false
         shouldShowDoneButtons = false
@@ -735,19 +760,20 @@ final class UnpackingWorld: ObservableObject {
         celebrateAt = nil
         complete = true
         shouldShowDoneButtons = true
+        finishedAt = time
 
         // Turn on all warm cozy lights across the finished room!
         for item in items where item.kind.isLighting {
             item.isLit = true
         }
 
-        persistProgress()
-
         if !didReward {
-            didReward = true
-            Coins.shared.earn(Self.completionRewardCoins, game: TidyGame.id, from: CGPoint(x: 512, y: 380))
-            unlockStickersForRoom()
+            let index = UnpackingRoomID.allCases.firstIndex(of: room.id) ?? 0
+            let receipt = TidyWorld.rewardReceipt(roomIndex: index, unpacking: true)
+            didReward = Coins.shared.earnOnce(Self.completionRewardCoins, receipt: receipt, game: TidyGame.id)
         }
+        persistProgress()
+        unlockStickersForRoom()
 
         TidySound.shared.play(.chime, volume: 0.9)
         TidySound.shared.success()
@@ -792,6 +818,7 @@ final class UnpackingWorld: ObservableObject {
     // MARK: - Simulation Step
 
     func step(to date: Date) {
+        defer { refreshNextAction() }
         guard let last = lastDate else { lastDate = date; return }
         var dt = date.timeIntervalSince(last)
         lastDate = date
@@ -807,6 +834,7 @@ final class UnpackingWorld: ObservableObject {
 
     /// Deterministic stepper for unit tests and demos.
     func simulate(seconds: Double) {
+        defer { refreshNextAction() }
         var t = 0.0
         while t < seconds {
             advance(Self.fixedStep)
