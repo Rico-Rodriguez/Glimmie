@@ -749,6 +749,7 @@ struct PizzaView: View {
         .ignoresSafeArea()
         .defersSystemGestures(on: .bottom)
         .onAppear(perform: start)
+        .onChange(of: uiStage) { _ in sim.persist() }
         .onChange(of: scenePhase) { p in
             if p != .active {
                 sim.persist()
@@ -773,6 +774,7 @@ struct PizzaView: View {
             DispatchQueue.main.async { syncUIState() }
         }
         applyLaunchArguments()
+        sim.reconcilePayout()
         syncUIState()
     }
 
@@ -809,6 +811,7 @@ struct PizzaView: View {
                 }
             }
             .onEnded { v in
+                defer { sim.persist() }
                 let p = map.design(v.location)
                 let moved = hypot(v.location.x - v.startLocation.x, v.location.y - v.startLocation.y) / map.s
                 let tap = moved < 16 && Date().timeIntervalSince(hand.startAt) < 0.45
@@ -874,23 +877,27 @@ struct PizzaView: View {
     private var sliceBell: some View {
         TimelineView(.periodic(from: .now, by: 0.14)) { _ in
             let delivered = sim.stars != nil && sim.lifted == nil
+            let cutFirst = sim.cuts.isEmpty && !sim.ball && !sim.inOven && sim.lifted == nil
             let ready = !sim.cuts.isEmpty && sim.lifted == nil && sim.canServe
-            RoundButton(symbol: delivered ? "arrow.right" : "bell.fill",
-                        tint: (delivered || ready) ? Theme.eucalyptusShade : Theme.timberShade,
+            RoundButton(symbol: delivered ? "arrow.right" : (cutFirst ? "scissors" : "bell.fill"),
+                        tint: (delivered || ready || cutFirst) ? Theme.eucalyptusShade : Theme.timberShade,
                         size: 98) {
                 Sound.shared.tap()
                 if delivered {
                     guard sim.stage == .slice, sim.stars != nil, sim.lifted == nil else { return }
                     sim.newPizza()
+                } else if cutFirst {
+                    _ = sim.quickSlice()
+                    sim.persist()
                 } else if sim.stars == nil {
                     sim.serveFromBell()
                 }
                 syncUIState()
             }
-            .disabled(!delivered && !ready)
-            .opacity(delivered || ready ? 1 : 0.55)
+            .disabled(!delivered && !ready && !cutFirst)
+            .opacity(delivered || ready || cutFirst ? 1 : 0.55)
             .accessibilityIdentifier("pizza.counterBell")
-            .accessibilityLabel(delivered ? "Next pizza customer" : "Serve a cut slice")
+            .accessibilityLabel(delivered ? "Next pizza customer" : (cutFirst ? "Cut a slice" : "Serve a cut slice"))
         }
     }
 

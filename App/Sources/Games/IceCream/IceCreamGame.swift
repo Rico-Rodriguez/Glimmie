@@ -598,6 +598,7 @@ struct IceCreamView: View {
             if scenePhase == .active && started { saveWork() }
         }
         .onChange(of: handDown) { down in
+            if !down { saveWork() }
             if !down && hand.active {
                 sim.cancelInteraction()
                 hand.mode = .none
@@ -975,6 +976,8 @@ struct IceCreamView: View {
                 if !demoServe { leave() }
             } else if station != stationFor(order.kind) {
                 switchStation(to: stationFor(order.kind))
+            } else if phase == .waiting {
+                helpWithOrder()
             }
             Sound.shared.tap()
         } label: {
@@ -1004,7 +1007,47 @@ struct IceCreamView: View {
         }
         .buttonStyle(Squish())
         .accessibilityIdentifier("icecream.orderShelf")
-        .accessibilityLabel(delighted ? "Next ice cream customer" : "Pictured ice cream order")
+        .accessibilityLabel(delighted ? "Next ice cream customer" : "Help make the pictured ice cream")
+    }
+
+    private func helpWithOrder() {
+        guard !hand.active, sim.held == nil else { return }
+        if sim.build.base == nil {
+            sim.placeBase(order.base)
+            saveWork()
+            return
+        }
+        switch station {
+        case .scoop:
+            if let next = order.flavors.first(where: { wanted in !sim.build.scoops.contains { $0.flavor.rawValue == wanted } }) {
+                sim.tapTub(next)
+                saveWork()
+                return
+            }
+        case .soft:
+            if sim.softBurstTime > 0 || sim.lever != nil { return }
+            if sim.build.rope.count < 20 && !sim.softFull {
+                sim.triggerSoftBurst(order.flavors.first ?? 0, duration: 1)
+                return
+            }
+        case .smoothie:
+            if sim.blending { return }
+            if !sim.build.hasTreat {
+                if let fruit = order.flavors.compactMap(ICFruit.init(rawValue:)).first(where: { f in
+                    !sim.chunks.contains { $0.fruit == f } && (sim.jarFruit.indices.contains(f.rawValue) ? sim.jarFruit[f.rawValue] : 0) < 0.01
+                }) {
+                    sim.tossFruit(fruit)
+                    saveWork()
+                } else {
+                    sim.tapBlend()
+                }
+                return
+            }
+        case .bingsu:
+            if sim.snowBurstTime > 0 { return }
+            if sim.build.snowLevel < 0.5 { sim.tapShaver(); return }
+        }
+        serve()
     }
 
     private func dock(_ map: ICMap) -> some View {

@@ -3,7 +3,7 @@ import Foundation
 
 // MARK: - Pizza kitchen simulation
 
-enum PizzaStep: Int, CaseIterable {
+enum PizzaStep: Int, CaseIterable, Codable {
     case dough, prep, bake, slice
 }
 
@@ -108,11 +108,11 @@ enum CheeseKind: String, CaseIterable, Codable {
     case mozzarella, cornCheese
 }
 
-enum PrepTab: Int, CaseIterable {
+enum PrepTab: Int, CaseIterable, Codable {
     case sauces, cheeses, toppings
 }
 
-enum SliceMode: Equatable {
+enum SliceMode: String, Equatable, Codable {
     case cut, serve
 }
 
@@ -176,7 +176,7 @@ struct RollingPinState {
     }
 }
 
-struct PizzaTopping {
+struct PizzaTopping: Codable {
     var kind: ToppingKind
     var x: CGFloat
     var y: CGFloat
@@ -249,7 +249,7 @@ struct LiftedSlice {
     static let duration: Double = 1.05
 }
 
-struct PizzaOrder: Equatable {
+struct PizzaOrder: Equatable, Codable {
     var customer: Int
     var wants: [ToppingKind]
 
@@ -302,9 +302,45 @@ struct PizzaOrder: Equatable {
     }
 }
 
+struct PizzaDraft: Codable {
+    let order: PizzaOrder
+    let stage: PizzaStep
+    let shape: CrustShape
+    let tab: PrepTab
+    let selectedSauce: SauceKind
+    let selectedCheese: CheeseKind
+    let selectedTopping: ToppingKind
+    let sliceMode: SliceMode
+    let ball: Bool
+    let roll: CGFloat
+    let radii: [CGFloat]
+    let target: [CGFloat]
+    let sauce: Data
+    let saucePalette: Data
+    let cheese: Data
+    let browned: Data
+    let cheeseKind: CheeseKind
+    let toppings: [PizzaTopping]
+    let bake: Double
+    let inOven: Bool
+    let cuts: [Double]
+    let eaten: [[Double]]
+    let stars: Int?
+
+    static func bytes(_ paint: [Float]) -> Data {
+        Data(paint.map { UInt8((min(1, max(0, $0)) * 255).rounded()) })
+    }
+
+    static func paint(_ data: Data) -> [Float] {
+        data.map { Float($0) / 255 }
+    }
+}
+
 struct PizzaSave: Codable {
     var hearts = 0
     var pizzas = 0
+    var draft: PizzaDraft? = nil
+    var pendingPayout: UUID? = nil
 }
 
 private enum SliceGestureKind {
@@ -435,12 +471,77 @@ final class PizzaSim {
         for _ in 0..<6 { lumps = PizzaSim.smoothed(lumps, 0.5) }
         let lo = lumps.min() ?? 0, hi = lumps.max() ?? 1
         lumps = lumps.map { ($0 - lo) / max(0.001, hi - lo) * 2 - 1 }
-        if load, let s = GameStorage.load(PizzaSave.self, game: PizzaSim.gameID, file: "pizza.json") { save = s }
+        if load, let s = GameStorage.load(PizzaSave.self, game: PizzaSim.gameID, file: "pizza.json") {
+            save = s
+            if let draft = s.draft { restore(draft) }
+        }
     }
 
-    func persist() {
-        guard !demo else { return }
-        GameStorage.save(save, game: PizzaSim.gameID, file: "pizza.json")
+    func currentDraft() -> PizzaDraft {
+        PizzaDraft(order: order, stage: stage, shape: crustShape, tab: prepTab,
+                   selectedSauce: selectedSauce, selectedCheese: selectedCheese, selectedTopping: selectedTopping,
+                   sliceMode: sliceMode, ball: ball, roll: rollProgress, radii: r, target: rest,
+                   sauce: PizzaDraft.bytes(sauce), saucePalette: Data(saucePalette), cheese: PizzaDraft.bytes(cheese),
+                   browned: PizzaDraft.bytes(browned), cheeseKind: cheeseKind, toppings: toppings,
+                   bake: bake, inOven: inOven, cuts: cuts, eaten: eaten.map { [$0.0, $0.1] }, stars: stars)
+    }
+
+    func restore(_ draft: PizzaDraft) {
+        if PizzaOrder.customers.indices.contains(draft.order.customer) && !draft.order.wants.isEmpty {
+            order = draft.order
+        }
+        stage = draft.stage
+        crustShape = draft.shape
+        prepTab = draft.tab
+        selectedSauce = draft.selectedSauce
+        selectedCheese = draft.selectedCheese
+        selectedTopping = draft.selectedTopping
+        sliceMode = draft.sliceMode
+        ball = draft.ball
+        rollProgress = min(1, max(0, draft.roll))
+        if draft.radii.count == Self.n, draft.target.count == Self.n {
+            r = draft.radii
+            rest = draft.target
+        }
+        if draft.sauce.count == sauce.count, draft.saucePalette.count == saucePalette.count {
+            sauce = PizzaDraft.paint(draft.sauce)
+            saucePalette = Array(draft.saucePalette)
+        }
+        if draft.cheese.count == cheese.count { cheese = PizzaDraft.paint(draft.cheese) }
+        if draft.browned.count == browned.count { browned = PizzaDraft.paint(draft.browned) }
+        sauceCoverage = coverage(sauce, above: 0.14)
+        cheeseCoverage = coverage(cheese, above: 0.14)
+        sauceVersion &+= 1
+        cheeseVersion &+= 1
+        cheeseKind = draft.cheeseKind
+        toppings = draft.toppings.map { topping in
+            var settled = topping
+            settled.born = time - 5
+            settled.from = nil
+            return settled
+        }
+        bake = min(1, max(0, draft.bake))
+        inOven = draft.inOven && stage == .bake
+        ovenSlide = inOven ? 1 : 0
+        cuts = draft.cuts
+        eaten = draft.eaten.compactMap { $0.count == 2 ? ($0[0], $0[1]) : nil }
+        stars = draft.stars
+        paidThisPizza = stars != nil
+    }
+
+    @discardableResult
+    func persist() -> Bool {
+        guard !demo else { return true }
+        save.draft = currentDraft()
+        return GameStorage.save(save, game: PizzaSim.gameID, file: "pizza.json")
+    }
+
+    func reconcilePayout() {
+        guard !demo, let receipt = save.pendingPayout, let result = save.draft?.stars else { return }
+        guard Coins.shared.earnOnce(Coins.reward(stars: result), receipt: receipt, game: Self.gameID,
+                                    from: CGPoint(x: PGeo.customer.x, y: PGeo.customer.y + 40)) else { return }
+        save.pendingPayout = nil
+        _ = persist()
     }
 
     private func notifyStateChange() {
@@ -1896,15 +1997,21 @@ final class PizzaSim {
                 cheeseKind: cheeseKind,
                 cheeseCoverage: cheeseCoverage
             )
+            reconcilePayout()
+            guard save.pendingPayout == nil else { lifted = nil; return }
+            let beforeServe = save
             stars = st
             save.hearts += st
             save.pizzas += 1
-            persist()
-            if !paidThisPizza {
-                paidThisPizza = true
-                Coins.shared.earn(Coins.reward(stars: st), game: PizzaSim.gameID,
-                                  from: CGPoint(x: PGeo.customer.x, y: PGeo.customer.y + 40))
+            if !demo { save.pendingPayout = UUID() }
+            guard persist() else {
+                stars = nil
+                save = beforeServe
+                lifted = nil
+                return
             }
+            paidThisPizza = true
+            reconcilePayout()
             if !demo {
                 StickerBook.shared.find(game: PizzaSim.gameID, id: PizzaFind.firstPizza.rawValue)
                 if st == 3 {
@@ -2006,6 +2113,8 @@ final class PizzaSim {
     // MARK: - Fresh Pizza & Stage Flow
 
     func newPizza() {
+        reconcilePayout()
+        guard save.pendingPayout == nil else { return }
         var next = Int.random(in: 0..<PizzaOrder.customers.count)
         if next == order.customer { next = (next + 1) % PizzaOrder.customers.count }
         order = PizzaOrder.random(customer: next)
