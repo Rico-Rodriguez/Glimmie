@@ -845,6 +845,7 @@ struct TidyPlayView: View {
                         DragGesture(minimumDistance: 0)
                             .onChanged { v in
                                 if !touching { touching = true; world.touchDown(v.location) } else { world.touchMoved(v.location) }
+                                showPlacementHint = true
                             }
                             .onEnded { v in
                                 touching = false
@@ -970,8 +971,14 @@ struct TidyPlayView: View {
         VStack {
             Spacer()
             HStack(spacing: 34) {
-                RoundButton(symbol: "arrow.counterclockwise", tint: Theme.mintShade, size: 96) {
-                    Sound.shared.tap()
+                RoundButton(symbol: "hand.thumbsup.fill", tint: Theme.eucalyptusShade, size: 86) {
+                    showDone = false
+                }
+                .accessibilityLabel("Stay in this tidy room")
+                ProtectedResetButton(tint: Theme.mintShade, size: 96, accessibilityLabel: "Play this room again") {
+                    discarding = true
+                    store.placements[world.level.id] = nil
+                    store.save()
                     replay()
                 }
                 RoundButton(symbol: "die.face.5.fill", tint: Theme.apricot, size: 96) {
@@ -1008,10 +1015,16 @@ struct TidyPlayView: View {
                 guard body.state == .loose, let slot = world.eligible(for: body).first else { return nil }
                 return (body.pos.pt, world.slotPos(slot).pt)
             }).first else { return }
+            var dottedPath = Path()
+            dottedPath.move(to: pair.0)
+            dottedPath.addLine(to: pair.1)
+            ctx.stroke(dottedPath, with: .color(Theme.cream), lineWidth: 7)
+            ctx.stroke(dottedPath, with: .color(Theme.ink), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [7, 11]))
             for (p, color) in [(pair.0, Theme.lemonShade), (pair.1, Theme.eucalyptusShade)] {
                 let outline = Path(ellipseIn: CGRect(x: p.x - 34, y: p.y - 25, width: 68, height: 50))
                 ctx.stroke(outline, with: .color(Theme.cream), lineWidth: 8)
-                ctx.stroke(outline, with: .color(color), lineWidth: 4)
+                ctx.stroke(outline, with: .color(Theme.ink), lineWidth: 4)
+                ctx.stroke(outline, with: .color(color), style: StrokeStyle(lineWidth: 2, dash: [4, 7]))
             }
         }
         .allowsHitTesting(false)

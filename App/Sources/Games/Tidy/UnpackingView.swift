@@ -333,6 +333,12 @@ struct UnpackingPlayView: View {
         VStack {
             Spacer()
             HStack(spacing: 30) {
+                RoomPictureShelf(label: "Stay in this room", width: 104, height: 98, action: {
+                    showDone = false
+                }) {
+                    ChromeIcon(name: roomID.badgeSymbol, size: 45)
+                        .foregroundStyle(Theme.ink)
+                }
                 protectedReUnpackButton
 
                 Button {

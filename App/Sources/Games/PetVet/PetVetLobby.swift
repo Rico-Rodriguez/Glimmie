@@ -100,6 +100,7 @@ struct VetSeat: View {
     let animal: String
     let index: Int
     let tap: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bob = false
 
     var body: some View {
@@ -121,7 +122,7 @@ struct VetSeat: View {
                     stickers: clinic.stickers(animal)
                 )
                 .frame(width: 240, height: 264)
-                .scaleEffect(x: 1, y: bob ? 1.025 : 1, anchor: .bottom)
+                .scaleEffect(x: 1, y: bob && !reduceMotion ? 1.025 : 1, anchor: .bottom)
                 .offset(y: -110)
             }
             .frame(width: 250, height: 420)
@@ -132,6 +133,14 @@ struct VetSeat: View {
                         .offset(x: 10, y: 0)
                 } else {
                     VetHappyBadge()
+                        .overlay(alignment: .bottomTrailing) {
+                            if clinic.healedCount(animal) > 0 {
+                                ChromeIcon(name: "heart.fill", size: 28)
+                                    .foregroundStyle(Theme.berry)
+                                    .padding(5)
+                                    .background(Circle().fill(Theme.cream))
+                            }
+                        }
                         .offset(x: 6, y: 4)
                 }
             }

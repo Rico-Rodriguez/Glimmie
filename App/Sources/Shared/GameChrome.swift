@@ -748,8 +748,8 @@ struct GameTrayCard<Content: View>: View {
             .padding(.horizontal, paddingH)
             .padding(.vertical, paddingV)
             .background(shape.fill(Theme.cream))
-            .overlay(shape.stroke(Theme.blush, lineWidth: 3))
-            .paperLedge()
+            .overlay(shape.strokeBorder(Theme.ink, lineWidth: 3))
+            .paperLedge(Theme.timberShade)
     }
 }
 
@@ -778,7 +778,17 @@ struct RoomPictureShelf<Picture: View>: View {
             picture()
                 .frame(width: width, height: height)
                 .background(shape.fill(isNext ? Theme.eucalyptusWash : Theme.cream))
-                .overlay(shape.strokeBorder(isNext ? Theme.eucalyptusShade : Theme.timber, lineWidth: 3))
+                .overlay(shape.strokeBorder(Theme.ink, lineWidth: isNext ? 4 : 2.5))
+                .overlay(alignment: .topTrailing) {
+                    if isNext {
+                        Image(systemName: "arrow.right.circle.fill")
+                            .font(.system(size: 24, weight: .bold))
+                            .foregroundStyle(Theme.ink, Theme.cream)
+                            .padding(3)
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .background(alignment: .bottom) {
                     Capsule().fill(Theme.timberShade)
                         .frame(width: width + 10, height: 10).offset(y: 5)
@@ -827,7 +837,24 @@ struct GameDockTile<Icon: View>: View {
             }
             .frame(width: size, height: size)
             .clipShape(shape)
-            .overlay(shape.strokeBorder(edge, lineWidth: selected || pulsing ? 3.5 : 2.5))
+            .overlay(shape.strokeBorder(isEnabled ? Theme.ink : Theme.blush, lineWidth: 2.5))
+            .overlay {
+                if isEnabled && (selected || pulsing) {
+                    shape.strokeBorder(edge, lineWidth: 4)
+                        .padding(4)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if isEnabled && pulsing && !selected {
+                    Image(systemName: "arrowtriangle.right.fill")
+                        .font(.system(size: 12, weight: .black))
+                        .foregroundStyle(Theme.ink)
+                        .padding(7)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                }
+            }
             .paperLedge(selected && isEnabled ? Theme.skyShade : Theme.ledge)
             .animation(.spring(response: 0.28, dampingFraction: 0.65), value: selected)
         }
