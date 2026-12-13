@@ -582,3 +582,60 @@ Review the game-size grip and window samples before merge. Judge pale
 snow/cream on the parlor, not white. The shared Bakery traces have known
 eye-dot and face-registration limitations; the reference studies are
 not replacements for checking the actual shared renderer.
+
+## Pizza flat art
+
+Run from the repository root with Python 3.10+ and Pillow 9.1+:
+
+```sh
+python -B tools/storybook/pizza_flat.py build --pizza tools/storybook/staging/pizza --out-manifest App/Resources/Games/Storybook/storybook-pizza.json --out-plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/pizza_flat.py validate App/Resources/Games/Storybook/storybook-pizza.json --plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/pizza_flat.py sheet App/Resources/Games/Storybook/storybook-pizza.json --plate-dir App/Resources/Games/Storybook --out-dir build/pizza-sheets
+python -B tools/storybook/test_storybook_pipeline.py
+```
+
+The 36 coverage entries share 40 bundled vector items (405 parts) and one
+2048×1668 plate. `PizzaFlat` loads everything once. Invalid geometry, art,
+registration, colors, paths, tint roles, IDs or missing plate reject the
+whole bundle; all surfaces then use their legacy painters. The eight
+customers use the existing live `BakeryArt.drawCustomer` path in either
+mode, not duplicate staged sprites. The held topping is the selected
+topping. The FX heart is called `heartFX` to avoid a crust ID collision.
+
+The canopy mirrors just the right side of the wall. Crop the landscape
+inside its left pane for the live opening, so the pizzeria shows only
+one window. Repeat the traced timber to the right of the board. Isolate
+the board's 440-point inner crop around (390,411) and center its 246-point
+radius on (430,408). Register the oven semicircle with 402/346 scale at
+(512,430), extend the straight jambs, then clip the fire, logs, moving
+pizza and halo to the live arch. The simulated slide does not hit a
+baked-in bottom sill. Gold oven and star cutter honor existing ownership.
+
+Disc and rim follow the live 96 radii, not a static pizza image. All
+384 source samples are checked against the Swift profiles at load.
+The sauce and melted cheese bitmaps keep their 96×96 input fields,
+160×160 sampling and alpha. Shreds use buttercup and cream with sage
+corn flecks. The only change in `PizzaSim.swift` is inside the existing
+`ShredLayer.add` raster painter. The tool tips, scales and angles remain
+live: stretch the ladle and cutter shafts below the working heads, not
+the heads themselves. Bowls fit the 124×80 design ellipse. Flour, steam,
+hearts, heat, shadows and guides use paper, sky, berry, apricot, cocoa
+and buttercup instead of legacy gloss, black and candy ink.
+
+The composition already includes the awning. Do not additionally ship
+the raw wall, awning/window cutouts or copied customers. The flour sack,
+sauce pool and cheese pile are inventory references only. The latter two
+must not cover live grid state. The staged kitty crust includes a
+face-cue group; omit it under the no-faces-on-food rule. The SVG traces
+simplify the PNG wood grain, herb flecks and pepperoni speckles. No
+source art was redrawn.
+
+Compare `build/pizza-sheets/{counter,oven,crusts,tools,trays-tile-finds}.png`
+with `tools/storybook/staging/pizza/sheets/`. These are registration
+studies, not gameplay captures. The repeated topping positions, filled
+sauce, cheese and action props are illustrative. For approval, inspect
+the twelve `pizza-*` XCTest attachments from `PizzaFlatTests`: they use
+the real two canvases and production controls at 1:1, including the eight
+live customers in four moods, every crust, in-hand tools, treasure
+variants, sliced pizza and both oven slide and baking. Coordinator/Rico
+visual review is required before merge.
