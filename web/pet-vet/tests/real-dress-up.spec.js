@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+test('dress-up room interaction and resume',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.setViewportSize({width:1024,height:834});
+ await page.goto('/#/dress-up');
+ const scene=page.locator('canvas[data-art-ready=true]');
+ await expect(scene).toBeVisible({timeout:12000});
+ const action=name=>page.getByRole('button',{name,exact:true});
+ const tap=(x,y)=>scene.click({position:{x,y}});
+ await action('More items').click();
+ await expect.poll(()=>page.locator('.at-items').evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);
+ await action('d_aline').click();
+ await expect(action('d_aline')).toHaveAttribute('aria-pressed','true');
+ await action('Undo').click();
+ await expect(action('d_princess')).toHaveAttribute('aria-pressed','true');
+ await action('nails').click();await tap(512,214);
+ await action('makeup').click();await tap(510,475);
+ await action('photo').click();await tap(375,410);
+ await action('Save picture').click();
+ await expect(page.locator('.at-badge')).toContainText('2');
+ await action('Save picture').click();await action('gallery').click();
+ await expect(page.locator('[aria-label^="Recall "]')).toHaveCount(1);
+ await expect(scene).toHaveAttribute('data-saved','true');
+ await page.reload();await expect(scene).toBeVisible();
+ await expect(page.locator('[aria-label^="Recall "]')).toHaveCount(1);
+ await expect(page.locator('.at-badge')).toContainText('2');
+ expect(errors).toEqual([]);
+});

@@ -1,0 +1,17 @@
+.sn .gd{width:min(66%,96dvh);aspect-ratio:1024/834;overflow:hidden;background:#ffdfae}
+.sn .gd .gd-dirt{position:absolute;left:5%;top:62%;width:75%;height:12%;background:#ac7048;border:6px solid #dba469;box-shadow:0 6px #854d35;border-radius:3vmin}
+.sn .gd-plant progress{position:absolute;left:2%;width:96%;height:9px;bottom:-16%;accent-color:#46a9bd}
+.sn .gd-plant>svg{transform-origin:bottom center;animation:sn-land .3s ease-out}
+.sn .gd-ripe>svg,.sn .gd-bob>svg{transform-origin:bottom center;animation:gd-wave 1.9s ease-in-out infinite alternate}
+.sn .gd-rain>svg{animation:gd-shower 1.4s linear infinite}
+.sn .gd-want{position:absolute;left:32%;top:8%;width:21%;height:24%;border-radius:50%;background:#fffbec;padding:1.2vmin}
+.sn .gd-counter{position:absolute;bottom:0;width:100%;height:30%;background:#d9925d;border-top:1.6vmin solid #ffce8d}
+.sn .gd-craft{position:absolute;left:32%;top:26%;width:47%;height:55%}
+.sn .sn-menu .gd-craft{position:relative;inset:auto;width:100%;height:100%;min-height:12vmin}
+.sn .sn-row button:has(svg){width:var(--btn);height:var(--btn);padding:4px}
+.sn .gd-can{width:18vmin;height:15vmin;padding:4px;grid-template-rows:1fr 1.5em}
+.sn .gd b{position:absolute;bottom:5%;background:#fff6d3;border-radius:15px;padding:3px 9px}
+@keyframes gd-wave{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}
+@keyframes gd-shower{to{transform:translateY(320%)}}
+@media(max-aspect-ratio:1/1){.sn .gd{width:min(94%,54dvh);left:50%;transform:translate(-50%,-50%)}}
+.sn .gd-hole{align-self:end;width:85%;height:45%;transform:translateY(40%);border-radius:50%;background:#78482c;box-shadow:0 3px #df995f;color:#fff6d6;font-style:normal;display:grid;place-items:center}

@@ -1,0 +1,56 @@
+import {test,expect} from '@playwright/test';
+test.use({viewport:{width:1024,height:768},hasTouch:true});
+const stage=p=>p.locator('[data-testid=spa-stage][data-ready=true]');
+const button=(p,id)=>p.locator('[data-item="'+id+'"]');
+async function enter(p){await p.goto('/#/spa');await expect(stage(p)).toBeVisible();}
+async function reload(p){await p.reload();await expect(stage(p)).toBeVisible();}
+test('Spa • bath bomb, foam, wrap, resume and one-time reward',async({page:p})=>{
+ await enter(p);
+ const next=p.getByTestId('spa-next');
+ await button(p,'bomb-rose').tap();
+ await expect(next).toBeVisible();await reload(p);
+ await next.tap();await button(p,'sponge-cloud').tap();
+ await expect(stage(p)).toHaveAttribute('data-finds',/bubbleCrown/);
+ await next.tap();
+ await button(p,'towel').tap();
+ await expect(p.getByTestId('spa-coins')).toHaveText('● 5');
+ await button(p,'towel').tap();await reload(p);
+ await expect(stage(p)).toHaveAttribute('data-completed','3');
+ await expect(p.getByTestId('spa-coins')).toHaveText('● 5');
+ await next.tap();await button(p,'toy-whale').tap();
+ await expect(stage(p)).toHaveAttribute('data-finds',/whaleFountain/);
+ await next.tap();await button(p,'cucumbers').tap();await next.tap();
+ await button(p,'sheepTowel').tap();await expect(p.getByTestId('spa-coins')).toHaveText('● 10');
+ await next.tap();await button(p,'bomb-ocean').tap();await next.tap();
+ await button(p,'mask-strawberry').tap();
+ await expect(stage(p)).toHaveAttribute('data-finds',/strawberryMask/);
+ await next.tap();await button(p,'towel').tap();await expect(p.getByTestId('spa-coins')).toHaveText('● 15');
+ await reload(p);await expect(stage(p)).toHaveAttribute('data-completed','9');
+ await expect(p.getByTestId('spa-coins')).toHaveText('● 15');
+});
+test('Spa • spatial masks, water gates, stars, saved bath pictures and undo',async({page:p})=>{
+ await enter(p);
+ await p.getByRole('button',{name:'pamper'}).tap();
+ const box=await stage(p).boundingBox(),mask=await button(p,'mask-strawberry').boundingBox();
+ await p.mouse.move(mask.x+mask.width/2,mask.y+mask.height/2);await p.mouse.down();
+ await p.mouse.move(box.x+box.width*.278,box.y+box.height*.40,{steps:17});await p.mouse.up();
+ const count=Number(await stage(p).getAttribute('data-mask'));
+ expect(count).toBeGreaterThan(0);expect(count).toBeLessThan(154);
+ await reload(p);await expect(stage(p)).toHaveAttribute('data-mask',String(count));
+ await p.getByRole('button',{name:'Save and refresh bath'}).tap();
+ await expect(stage(p)).toHaveAttribute('data-mask','0');
+ await p.getByRole('button',{name:'Undo last change'}).tap();
+ await expect(stage(p)).toHaveAttribute('data-mask',String(count));
+ await p.getByRole('button',{name:'Saved bath pictures'}).tap();
+ await expect(p.getByRole('dialog')).toBeVisible();await p.getByRole('button',{name:'Close pictures'}).tap();
+ await p.getByRole('button',{name:'Pull or close drain'}).press('Enter');
+ await p.waitForTimeout(5100);await p.getByRole('button',{name:'fizz'}).tap();await button(p,'bomb-rose').tap();
+ await expect(stage(p)).toHaveAttribute('data-completed','0');
+ await p.getByTestId('spa-wish').tap();
+ await expect(stage(p)).toHaveAttribute('data-completed','1',{timeout:6000});
+ await p.getByRole('button',{name:'toys',exact:true}).tap();
+ await p.getByRole('button',{name:'More tools'}).tap();await button(p,'wand').tap();
+ for(let i=0;i<5;i++)await p.getByRole('button',{name:'Pop a star bubble'}).press('Enter');
+ await expect(stage(p)).toHaveAttribute('data-finds',/starPopper/);
+ await reload(p);await expect(stage(p)).toHaveAttribute('data-finds',/rainbowBath/);
+});
