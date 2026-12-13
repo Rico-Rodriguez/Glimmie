@@ -83,13 +83,16 @@ def make():
     items=dress["items"]
     standard=["hb_buns","face_round","e_sparkle","br_soft","n_dot","b_soft","m_smile"]
     body=list(dress.get("body",[]))
+    sample=items.get("d_green",next(value for value in items.values() if value.get("category")=="dress"))
+    body.extend(sample["parts"])
     for name in standard:
         body.extend(items.get(name,{}).get("parts",[]))
     fairy=manifest("fairies")["items"]
     salon=manifest("salon")["items"]
     spa=manifest("spa")["items"]
     d=room("bg_bedroom.png")
-    render(d,{"parts":body},(111,30),(260,235),(225,125,570,794))
+    ImageDraw.Draw(d).ellipse((185,267,306,286),fill="#D8C5A3")
+    render(d,{"parts":body},(111,51),(260,236),(225,125,570,794))
     strip(d,["dress","closet","door","back"])
     f=room("fairies-berry.png")
     ImageDraw.Draw(f).ellipse((108,198,381,262),fill="#D8C5A3")
@@ -113,6 +116,9 @@ def make():
     p=room("bg_garden.png")
     ImageDraw.Draw(p).ellipse((163,210,332,254),fill="#DDF0DE",outline="#67946A",width=3)
     render(p,dress["pets"]["kitty"],(151,65),(185,174))
+    collar=ImageDraw.Draw(p)
+    collar.arc((207,162,276,185),9,163,fill="#B2607A",width=5)
+    collar.ellipse((237,176,246,185),fill="#F4CF65",outline="#A8825A",width=1)
     strip(p,["dress","closet","more","back"])
     r=room("spa-sky.png")
     render(r,spa["tub-front"],(72,177),(345,104))
@@ -155,5 +161,5 @@ if __name__=="__main__":
         d.text((x,y+350),title,font=font(24,True),fill=INK)
         d.text((x,y+383),note,font=font(16),fill=INK)
     d.text((32,969),"Offline composition from the bundled art. Not a native screenshot or touch test.",font=font(18),fill=WOOD)
-    all.save(OUT/"glimmie-simple-character.jpg",quality=90,optimize=True)
+    all.save(OUT/"glimmie-simple-character-proof.jpg",quality=90,optimize=True)
     print("Rendered 6 scene panels")
