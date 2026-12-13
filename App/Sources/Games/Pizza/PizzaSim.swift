@@ -2223,6 +2223,36 @@ final class ShredLayer {
         path.move(to: CGPoint(x: x - dx, y: y - dy))
         path.addQuadCurve(to: CGPoint(x: x + dx, y: y + dy), control: CGPoint(x: x + nx, y: y + ny))
         let t = s.tone
+        // This cached bitmap is the only raw-cheese painter. Keep the same
+        // simulated curl, position, corn thresholds and version invalidation.
+        if PizzaFlat.shared.isAvailable {
+            c.saveGState()
+            c.addPath(path)
+            c.setStrokeColor(CGColor(red: 244/255, green: 207/255, blue: 101/255, alpha: 1))
+            c.setLineWidth(5.2)
+            c.strokePath()
+            c.addPath(path)
+            c.setStrokeColor(CGColor(red: 253/255, green: 242/255, blue: 204/255, alpha: 1))
+            c.setLineWidth(3.2)
+            c.strokePath()
+            if s.corn && t > 0.58 {
+                c.translateBy(x: x + nx*0.5, y: y + ny*0.5)
+                c.rotate(by: CGFloat(s.ang))
+                let kernel = CGRect(x: -4.2, y: -3.2, width: 8.4, height: 6.4)
+                c.addPath(CGPath(roundedRect: kernel, cornerWidth: 2.8, cornerHeight: 2.8, transform: nil))
+                c.setFillColor(CGColor(red: 244/255, green: 207/255, blue: 101/255, alpha: 1))
+                c.setStrokeColor(CGColor(red: 217/255, green: 174/255, blue: 59/255, alpha: 1))
+                c.setLineWidth(1.2)
+                c.drawPath(using: .fillStroke)
+                if t > 0.86 {
+                    c.setFillColor(CGColor(red: 140/255, green: 184/255, blue: 142/255, alpha: 1))
+                    c.fill(CGRect(x: 4.5, y: -1.5, width: 3.2, height: 2.2))
+                }
+            }
+            c.restoreGState()
+            version += 1
+            return
+        }
         // soft shadow, shred body, cream highlight
         c.addPath(path)
         c.setStrokeColor(CGColor(red: 0.45, green: 0.3, blue: 0.1, alpha: 0.22))

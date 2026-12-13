@@ -59,19 +59,23 @@ final class PotionLiquid {
 struct PotionBackdropView: View {
     let moonlit: Bool
 
+    static func stage(_ ctx: GraphicsContext, _ size: CGSize) -> (GraphicsContext, CGRect) {
+        let m = GameStageMap(size: size)
+        var g = ctx
+        g.translateBy(x: m.origin.x, y: m.origin.y)
+        g.scaleBy(x: m.scale, y: m.scale)
+        let viewport = CGRect(x: -m.origin.x/m.scale - 4, y: -m.origin.y/m.scale - 4,
+                              width: size.width/m.scale + 8, height: size.height/m.scale + 8)
+        return (g, viewport)
+    }
+
     var body: some View {
         Canvas(opaque: true) { ctx, size in
-            let m = GameStageMap(size: size)
-            var g = ctx
-            g.translateBy(x: m.origin.x, y: m.origin.y)
-            g.scaleBy(x: m.scale, y: m.scale)
-
-            let v = CGRect(
-                x: -m.origin.x / m.scale - 4,
-                y: -m.origin.y / m.scale - 4,
-                width: size.width / m.scale + 8,
-                height: size.height / m.scale + 8
-            )
+            let (g, v) = Self.stage(ctx, size)
+            if let flat = PotionLabFlat.shared {
+                flat.background(g, rect: v, moonlit: moonlit)
+                return
+            }
             let n = moonlit ? 1.0 : 0.0
             let wallTop = RGB(hex: "#E3E8F8").mix(RGB(hex: "#243447"), n)
             let wallBot = RGB(hex: "#CDD6F0").mix(RGB(hex: "#1B2838"), n)
@@ -137,30 +141,45 @@ enum PotionPainter {
     static let brassDarkHex: UInt32 = 0xAE7E32
     static let glassLine = RGB(hex: "#F2EBFF")
 
-    static func drawStage(_ g: GraphicsContext, sim: PotionSim, liquid: PotionLiquid) {
+    static func drawStage(_ g: GraphicsContext, sim: PotionSim, liquid: PotionLiquid, drawsBackground: Bool = true,
+                          ingredientFinger: CGPoint? = nil) {
         let t = CGFloat(sim.time)
         let n = Double(sim.night)
 
-        drawRoom(g, night: n, t: t)
-        drawAmbientLight(g, sim: sim, night: n, t: t)
-        drawCushion(g, t: t)
-        drawCreature(g, sim: sim, t: t)
+        if let flat = PotionLabFlat.shared {
+            if drawsBackground {
+                let rect = CGRect(x: 0, y: 0, width: PotionGeometry.stageWidth, height: PotionGeometry.stageHeight)
+                flat.background(g, rect: rect, moonlit: sim.moonlit)
+                flat.lights(g, rect: rect, sim: sim)
+            }
+            flat.cauldronLight(g, sim: sim)
+            flat.draw("tools/cushion", g)
+            drawCreature(g, sim: sim, t: t)
+            flat.worktop(g, sim: sim, time: t)
+            drawCauldron(g, sim: sim, liquid: liquid, t: t)
+            flat.flame(g, sim: sim, time: t)
+        } else {
+            drawRoom(g, night: n, t: t)
+            drawAmbientLight(g, sim: sim, night: n, t: t)
+            drawCushion(g, t: t)
+            drawCreature(g, sim: sim, t: t)
 
-        drawBasin(g, sim: sim)
-        drawBurner(g, sim: sim, t: t)
-        drawFlameDial(g, sim: sim)
-        drawTripod(g, front: false)
-        drawCauldron(g, sim: sim, liquid: liquid, t: t)
-        drawTripod(g, front: true)
-        drawDrainPipeAndValve(g, sim: sim)
+            drawBasin(g, sim: sim)
+            drawBurner(g, sim: sim, t: t)
+            drawFlameDial(g, sim: sim)
+            drawTripod(g, front: false)
+            drawCauldron(g, sim: sim, liquid: liquid, t: t)
+            drawTripod(g, front: true)
+            drawDrainPipeAndValve(g, sim: sim)
 
-        drawTastingStand(g, sim: sim, t: t)
+            drawTastingStand(g, sim: sim, t: t)
+        }
         drawDrops(g, sim: sim)
         drawAirPieces(g, sim: sim)
         drawPourArcs(g, sim: sim, t: t)
         drawFlyers(g, sim: sim, t: t)
         drawMotes(g, sim: sim, t: t)
-        drawDraggedItems(g, sim: sim, t: t)
+        drawDraggedItems(g, sim: sim, t: t, ingredientFinger: ingredientFinger)
     }
 
     // MARK: Open Sky Window & Apothecary Arch (Zero Shelves Above Creature!)
@@ -375,7 +394,9 @@ enum PotionPainter {
         )
 
         // Back-layer transformation auras (rainbow arch, sleepy cloud pillow, moonlight crescent, golden/galaxy/mermaid halo).
-        drawCreatureBackEffects(g, effect: effect, feet: feet, tint: cs.tint, t: t)
+        if !PotionLabFlat.isAvailable {
+            drawCreatureBackEffects(g, effect: effect, feet: feet, tint: cs.tint, t: t)
+        }
 
         var pet = sim.creature.petLook
         pet.glitter = (effect == .galaxy || effect == .golden || effect == .rainbow || effect == .moonlight || effect == .wild)
@@ -418,6 +439,12 @@ enum PotionPainter {
         if effect == .sleepyCloud { tilt += sin(Double(t) * 1.8) * 6.5 }
         if effect == .rainbow || effect == .wild { tilt += sin(Double(t) * 6.0) * 6.0 }
         pose.tilt = tilt
+
+        if let flat = PotionLabFlat.shared {
+            flat.creature(g, kind: sim.creature, at: feet, scale: k, pose: pose, effect: effect,
+                          tint: cs.tintAmt > 0.05 ? cs.tint.c(Double(cs.tintAmt)) : nil)
+            return
+        }
 
         var shading: GraphicsContext.Shading?
         if effect == .rainbow {
@@ -653,23 +680,28 @@ enum PotionPainter {
         let R = PotionGeometry.cauldronRadius
         let hw = PotionGeometry.neckHalfWidth
 
-        // Glass back.
-        g.fill(PotionGeometry.exterior, with: .color(.white.opacity(0.14)))
-        g.fill(
-            PotionGeometry.interior,
-            with: .radialGradient(
-                Gradient(colors: [RGB(hex: "#F2EBFF").c(0.16), RGB(hex: "#5A4A8A").c(0.18)]),
-                center: CGPoint(x: C.x - 36, y: C.y - 50),
-                startRadius: 16,
-                endRadius: R
+        let flat = PotionLabFlat.shared
+        if let flat {
+            flat.draw("cauldron/cauldron", g, piece: "back")
+        } else {
+            // Glass back.
+            g.fill(PotionGeometry.exterior, with: .color(.white.opacity(0.14)))
+            g.fill(
+                PotionGeometry.interior,
+                with: .radialGradient(
+                    Gradient(colors: [RGB(hex: "#F2EBFF").c(0.16), RGB(hex: "#5A4A8A").c(0.18)]),
+                    center: CGPoint(x: C.x - 36, y: C.y - 50),
+                    startRadius: 16,
+                    endRadius: R
+                )
             )
-        )
+        }
 
         var inside = g
-        inside.clip(to: PotionGeometry.interior)
-        drawPaddle(g, sim: sim, t: t)
+        inside.clip(to: flat?.interior ?? PotionGeometry.interior)
+        if flat == nil { drawPaddle(g, sim: sim, t: t) }
 
-        for pc in sim.pieces where pc.state == .liquid {
+        for pc in sim.pieces where flat == nil && pc.state == .liquid {
             drawPiece(inside, pc, alpha: 1)
         }
 
@@ -692,6 +724,13 @@ enum PotionPainter {
 
             var lq = inside
             lq.clip(to: surf)
+            if flat != nil {
+                // The wave path meets the traced glass even in cells outside
+                // the analytical grid. Keep the live texture over this base.
+                let (mix, amount) = sim.meanColor()
+                let tint = PotionColor.clearWater.mix(mix, Double(min(1, amount*2)))
+                lq.fill(surf, with: .color(tint.c(0.86)))
+            }
             if let img = liquid.image(sim) {
                 let box = CGRect(
                     x: PotionGeometry.gx0,
@@ -709,36 +748,74 @@ enum PotionPainter {
                 }
             }
 
-            // Soft spherical glass shading.
-            lq.fill(
-                Path(CGRect(x: x0, y: PotionGeometry.rimY, width: x1 - x0, height: PotionGeometry.bottomY - PotionGeometry.rimY + 10)),
-                with: .radialGradient(
-                    Gradient(colors: [.white.opacity(0.20), .clear, .black.opacity(0.14)]),
-                    center: CGPoint(x: C.x - 42, y: C.y - 34),
-                    startRadius: 10,
-                    endRadius: R + 18
+            if flat == nil {
+                // Soft spherical glass shading.
+                lq.fill(
+                    Path(CGRect(x: x0, y: PotionGeometry.rimY, width: x1 - x0, height: PotionGeometry.bottomY - PotionGeometry.rimY + 10)),
+                    with: .radialGradient(
+                        Gradient(colors: [.white.opacity(0.20), .clear, .black.opacity(0.14)]),
+                        center: CGPoint(x: C.x - 42, y: C.y - 34),
+                        startRadius: 10,
+                        endRadius: R + 18
+                    )
                 )
-            )
+            }
 
             // Swirling glitter inside cauldron.
             drawGlitter(lq, sim: sim, t: t)
 
-            // Rising bubbles inside cauldron.
-            var bub = Path()
-            var hi = Path()
-            for b in sim.bubbles {
-                let r = b.r * (1 + 0.08 * sin(b.phase * 2))
-                bub.addEllipse(in: CGRect(x: b.p.x - r, y: b.p.y - r, width: r * 2, height: r * 2))
-                hi.addEllipse(in: CGRect(x: b.p.x - r * 0.5, y: b.p.y - r * 0.55, width: r * 0.48, height: r * 0.42))
-            }
-            inside.fill(bub, with: .color(.white.opacity(0.2)))
-            inside.stroke(bub, with: .color(.white.opacity(0.8)), lineWidth: 1.5)
-            inside.fill(hi, with: .color(.white.opacity(0.92)))
+            if let flat {
+                for b in sim.bubbles {
+                    let r = b.r * (1 + 0.08 * sin(b.phase * 2))
+                    flat.sprite("code/bubble", lq, b.p, r*2.7)
+                }
+                var line = Path()
+                line.addLines(topPts)
+                inside.stroke(line, with: .color(Color(hex: 0xFDF8EE)), lineWidth: 2)
+            } else {
+                // Rising bubbles inside cauldron.
+                var bub = Path()
+                var hi = Path()
+                for b in sim.bubbles {
+                    let r = b.r * (1 + 0.08 * sin(b.phase * 2))
+                    bub.addEllipse(in: CGRect(x: b.p.x - r, y: b.p.y - r, width: r * 2, height: r * 2))
+                    hi.addEllipse(in: CGRect(x: b.p.x - r * 0.5, y: b.p.y - r * 0.55, width: r * 0.48, height: r * 0.42))
+                }
+                inside.fill(bub, with: .color(.white.opacity(0.2)))
+                inside.stroke(bub, with: .color(.white.opacity(0.8)), lineWidth: 1.5)
+                inside.fill(hi, with: .color(.white.opacity(0.92)))
 
-            // Rippling glossy surface highlight.
-            var surfaceLine = Path()
-            surfaceLine.addLines(topPts)
-            inside.stroke(surfaceLine, with: .color(.white.opacity(0.72)), lineWidth: 3)
+                // Rippling glossy surface highlight.
+                var surfaceLine = Path()
+                surfaceLine.addLines(topPts)
+                inside.stroke(surfaceLine, with: .color(.white.opacity(0.72)), lineWidth: 3)
+            }
+        }
+
+        if let flat {
+            for pc in sim.pieces where pc.state == .liquid {
+                drawPiece(inside, pc, alpha: 0.77)
+            }
+            // A high wave is still visible through the thick collar, but
+            // must not punch a solid rectangular hole through its front.
+            var lip = inside
+            lip.clip(to: Path(CGRect(x: 450, y: 244, width: 180, height: 54)))
+            lip.opacity *= 0.76
+            flat.draw("cauldron/cauldron", lip, piece: "back")
+            flat.draw("cauldron/cauldron", g, piece: "front")
+            if sim.hasHeartCauldron {
+                for dx: CGFloat in [-54, 0, 54] {
+                    flat.sprite("code/heart", g, CGPoint(x: C.x + dx, y: 282), 28)
+                }
+            }
+            if let kind = sim.rare {
+                Twinkles.draw(g, around: C, radius: R + 24, time: t * 1.4, count: 7, alpha: 1)
+                if sim.flash > 0 {
+                    g.fill(flat.interior, with: .color(kind.color.c(Double(sim.flash)*0.5)))
+                }
+            }
+            drawPaddle(g, sim: sim, t: t)
+            return
         }
 
         // Front glass rim, reflections & lip.
@@ -914,6 +991,10 @@ enum PotionPainter {
         let uy = dy / len
         let total: CGFloat = max(len + 74, 275)
         let end = CGPoint(x: blade.x + ux * total, y: blade.y + uy * total)
+        if let flat = PotionLabFlat.shared {
+            flat.paddle(g, sim: sim, blade: blade, end: end, time: t)
+            return
+        }
 
         var shaft = Path()
         shaft.move(to: blade)
@@ -1248,6 +1329,10 @@ enum PotionPainter {
 
     private static func drawDrops(_ g: GraphicsContext, sim: PotionSim) {
         for dp in sim.drops {
+            if let flat = PotionLabFlat.shared {
+                flat.drop(g, dp)
+                continue
+            }
             let rect = CGRect(x: dp.p.x - dp.r, y: dp.p.y - dp.r * 1.25, width: dp.r * 2, height: dp.r * 2.5)
             g.fill(Path(ellipseIn: rect), with: .color(dp.color.c(0.92)))
             g.fill(Path(ellipseIn: CGRect(x: dp.p.x - dp.r * 0.4, y: dp.p.y - dp.r * 0.7, width: dp.r * 0.6, height: dp.r * 0.6)), with: .color(.white.opacity(0.75)))
@@ -1264,7 +1349,7 @@ enum PotionPainter {
         let k = 1 - pc.dissolve * 0.65
         let a = alpha * Double(1 - pc.dissolve * 0.8)
         guard a > 0.02 else { return }
-        if pc.kind == .rainbowMane {
+        if pc.kind == .rainbowMane && !PotionLabFlat.isAvailable {
             let pts = pc.trail.isEmpty ? [pc.p, CGPoint(x: pc.p.x + 18, y: pc.p.y + 4)] : pc.trail
             var l = g
             l.opacity = a
@@ -1304,8 +1389,11 @@ enum PotionPainter {
         }
     }
 
-    private static func drawDraggedItems(_ g: GraphicsContext, sim: PotionSim, t: CGFloat) {
+    private static func drawDraggedItems(_ g: GraphicsContext, sim: PotionSim, t: CGFloat, ingredientFinger: CGPoint?) {
         if let drag = sim.draggedIngredient {
+            if let flat = PotionLabFlat.shared, let finger = ingredientFinger {
+                flat.ingredientGrip(g, center: drag.pos, finger: finger)
+            }
             let tilt: CGFloat = drag.pos.y < 360 ? -0.9 : 0
             var ctx = g
             ctx.translateBy(x: drag.pos.x, y: drag.pos.y)
@@ -1326,6 +1414,27 @@ enum PotionPainter {
     }
 
     private static func drawMotes(_ g: GraphicsContext, sim: PotionSim, t: CGFloat) {
+        if let flat = PotionLabFlat.shared {
+            for m in sim.motes {
+                let k = m.life/m.max
+                let mark: String
+                switch m.kind {
+                case .heart: mark = "heart"
+                case .fireHeart: mark = "flame"
+                case .snow: mark = "snowflake"
+                case .steam, .fog: mark = "cloud"
+                case .soap, .flash: mark = "bubble"
+                case .drip: mark = "drop"
+                case .zz: mark = "moon"
+                case .sparkle, .starOrbit, .confetti: mark = "sparkle"
+                }
+                var l = g
+                l.opacity = Double(max(0, 1-k))
+                if mark == "cloud" { l.opacity *= 0.34 }
+                flat.sprite("code/"+mark, l, m.p, m.size*2)
+            }
+            return
+        }
         let soft = sim.motes.filter { $0.kind == .steam || $0.kind == .fog }
         if !soft.isEmpty {
             g.drawLayer { l in
@@ -1400,6 +1509,10 @@ enum PotionPainter {
 
 enum IngredientIconPainter {
     static func drawEmblem(_ g: GraphicsContext, kind: PIngredient, center c: CGPoint, radius r: CGFloat) {
+        if let flat = PotionLabFlat.shared {
+            flat.sprite("ingredients/"+kind.rawValue, g, c, r*2)
+            return
+        }
         var ctx = g
         ctx.translateBy(x: c.x, y: c.y)
         let s = r / 26
@@ -1521,6 +1634,10 @@ enum IngredientIconPainter {
     }
 
     static func drawVessel(_ g: GraphicsContext, kind: PIngredient, center c: CGPoint, scale: CGFloat, time t: CGFloat) {
+        if let flat = PotionLabFlat.shared {
+            flat.sprite("ingredients/"+kind.rawValue, g, c, 96*scale)
+            return
+        }
         let bottle = PotionBottle(
             id: kind.dockIndex + 1,
             r: kind.color.r,
@@ -1565,6 +1682,10 @@ enum PotionBottlePainter {
         time t: CGFloat,
         cork: Bool = true
     ) {
+        if let flat = PotionLabFlat.shared {
+            flat.bottle(g, b, center: center, angle: angle, scale: scale, time: t, cork: cork)
+            return
+        }
         let shape = b.bottleShape
         let poly = PPoly.transform(shape.outline, at: center, angle: angle, scale: scale)
 
@@ -1625,6 +1746,12 @@ enum PotionBottlePainter {
 
     /// Spoiler-free uniform lavender mystery silhouette for unfound potions in the Picture Spellbook.
     static func mysterySilhouette(_ g: GraphicsContext, shape: PBottleShape, center: CGPoint, scale: CGFloat, time t: CGFloat) {
+        if let flat = PotionLabFlat.shared {
+            let blank = PotionBottle(id: 0, r: 0, g: 0, b: 0, fill: 0, shape: shape.rawValue,
+                                     kind: nil, magic: [:], glow: 0, sparkle: 0)
+            flat.bottle(g, blank, center: center, angle: 0, scale: scale, time: t, cork: true, mystery: true)
+            return
+        }
         let poly = PPoly.transform(shape.outline, at: center, angle: 0, scale: scale)
         var p = Path()
         p.addLines(poly)

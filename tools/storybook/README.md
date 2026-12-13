@@ -482,6 +482,7 @@ SVGs lost the PNG catch-dots, the duck eyes have different trace inks,
 and small shower holes and wand bubbles were simplified. No replacement
 art was drawn. Cream-on-cream contrast should be judged on sky wash.
 
+<<<<<<< HEAD
 ## Coloring flat stickers and tools
 
 From the repository root with Python 3.10+ and Pillow 9.1+:
@@ -526,3 +527,162 @@ a 640-point paper width, the studio is a composition study, and selected
 outlines are illustrative. The iPad suite's ColoringFlatTests also attach
 the production studio, tray, flattened picture, tools and stamp impressions.
 Rico's review of the animal samples is required before merging.
+=======
+## PotionLab flat art
+
+From the repo root (Python 3 + Pillow and the shared Storybook converter dependencies):
+
+```sh
+python -B tools/storybook/potionlab_flat.py build --potionlab tools/storybook/staging/potionlab --out-manifest App/Resources/Games/Storybook/storybook-potionlab.json --out-plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/potionlab_flat.py validate App/Resources/Games/Storybook/storybook-potionlab.json
+python -B tools/storybook/potionlab_flat.py sheet App/Resources/Games/Storybook/storybook-potionlab.json --out-dir build/potionlab-sheets
+```
+
+The 61 ordered part stacks use category-qualified keys: `creatures/dragon`
+and `finds/dragon` are distinct, as are bottle and code hearts/drops.
+The converter checks the source pins; Swift independently compares them
+with PotionGeometry and enum order. Both 2048×1668 room plates and all
+paths must load together, or every surface uses its pre-flat painter.
+The baked arches, sunbeam, fairy-light strings and timber share the
+same worktop line. Only the light pulse and aura are code overlays.
+
+- Feet are the live pose origin. The four original SVGs have separate
+  eye, catch-dot and mouth subpaths; remove these, including only the
+  mouth subpath of the kitty's shared paw layer, before placing the
+  staged expression glyphs in source coordinates. Keep the authored
+  cheek planes. No shared character rigs or atlases were changed.
+- The glass hole clips the live wave surface and original fluid grid,
+  extending up the translucent throat to the opening. The swirl, splash,
+  posture, heat, flame, drain, rare flash and owned tool decorations
+  remain state-driven. Lifted/air art shares the dock art at the original
+  simulation positions. No new hand or drag offset.
+- Replace each bottle's fixed stopper, interior and stripe with its
+  traced silhouette clipped at the mouth, the original outline ink,
+  live fill and a separate cork. Normalize only broad shoulders to fit
+  five slots. The transformed outline supplies the world-horizontal
+  fill plane, including while tipped. Stand posts stretch between the
+  two fixed shelf contacts. Rainbow/wild use chapter bands; other live
+  colors stay state-selected. Finds retain the staged sticker tints.
+- Unused: surplus fillers, raw periwinkle kit, cutout PNGs and standalone
+  cheeks (the traces already include blush). Paper replaces pure white
+  in code highlights. Storybook glyphs replace candy-gradient effects.
+
+Compare `build/potionlab-sheets/{expressions,cauldron,stand,tile-finds}.png`
+and the eight `room-*.png` composites against staging/potionlab/sheets.
+These are registration studies, not screenshots: fixed waves, simplified
+paddle pose, controls, dock and grip. Run PotionLabFlatTests on the iPad
+simulator for the real painters. The eight PNG attachments use the
+`potionlab-proof-` prefix. Review all expressions in the room and held
+ingredients before merge; face/head changes require Rico's visual approval.
+## IceCream flat parlor
+
+Run from the repository root with Python 3.10+ and Pillow 9.1+:
+
+```sh
+python -B tools/storybook/icecream_flat.py build --icecream tools/storybook/staging/icecream --out-manifest App/Resources/Games/Storybook/storybook-icecream.json --out-plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/icecream_flat.py validate App/Resources/Games/Storybook/storybook-icecream.json --plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/icecream_flat.py sheet App/Resources/Games/Storybook/storybook-icecream.json --plate-dir App/Resources/Games/Storybook --out-dir build/icecream-sheets
+python -B tools/storybook/test_storybook_pipeline.py
+```
+
+The converter checks the Swift enums, geometry and state colors against
+the staged inventory. It preserves source paint order, groups and ink bounds
+in 67 vector entries (386 parts) and copies only the 1536×1152 composed
+parlor plate. `IceCreamFlat` validates the entire schema, coverage, paint,
+plate and registration before any painter opts in. A rejected kit uses the
+old room, treats, tools, drawer and finds together. The studio paths are
+parsed once, not per animation frame.
+
+Only painters change. The cabinet replaces both baked tub rows and follows
+the live levels and dipper marks. The soft machine splits its panel from
+its base so the four levers and nozzle line up with the sim. A cropped
+blender motor sits below the live jar and bins. The shaver keeps the hopper
+above the blade and follows the actual snow fill, press and falling stream.
+The staged jars, taps and bowls are not duplicate controls.
+
+The two base contacts (rim and stand) take precedence over a sprite's
+aspect ratio. The front wall occludes the scoop bottom and rope. Soft
+serve uses the actual two-color rope, not the diagonal twist sprite, to
+keep growth, spin and tier colors. Snow backs the traced pile with its
+live profile; toppings, sauce, whip and sprinkles follow sim positions.
+The opaque smoothie glass clips liquid layers and the straw to its bowl
+and leaves the stem clear. Dipper bowl and milk spout are registered to
+their working tips. Small loose pieces ride the dipper during a drag;
+pouring tools put the traced topping on a dispenser with its outlet at
+the sim tip. Scatter uses the chapter colors instead of the old candy
+palette; selected flavor, fruit, sauce and blend colors stay live.
+
+The shop still uses `BakeryCustomerSprite` for both renderers. The
+staged customer copies, prebaked flavor examples, local expression/FX
+shapes and raw awning/plate are reference extras, not a second face,
+static treat or second awning. No shared customer art, hit areas, timing
+or save fields change.
+
+Compare `build/icecream-sheets` to the staged sheets: four `station_*`
+registration studies, customers (open/happy), flavors-fruit, orders-docks,
+toppings, held and tile-finds. They use fixed samples, not the game loop.
+`IceCreamFlatTests` attaches game-size iPad simulator component images
+to the test result, including four resting and four active stations,
+two shared-customer grids, treat combinations and the tile/finds.
+Review the game-size grip and window samples before merge. Judge pale
+snow/cream on the parlor, not white. The shared Bakery traces have known
+eye-dot and face-registration limitations; the reference studies are
+not replacements for checking the actual shared renderer.
+
+## Pizza flat art
+
+Run from the repository root with Python 3.10+ and Pillow 9.1+:
+
+```sh
+python -B tools/storybook/pizza_flat.py build --pizza tools/storybook/staging/pizza --out-manifest App/Resources/Games/Storybook/storybook-pizza.json --out-plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/pizza_flat.py validate App/Resources/Games/Storybook/storybook-pizza.json --plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/pizza_flat.py sheet App/Resources/Games/Storybook/storybook-pizza.json --plate-dir App/Resources/Games/Storybook --out-dir build/pizza-sheets
+python -B tools/storybook/test_storybook_pipeline.py
+```
+
+The 36 coverage entries share 40 bundled vector items (405 parts) and one
+2048×1668 plate. `PizzaFlat` loads everything once. Invalid geometry, art,
+registration, colors, paths, tint roles, IDs or missing plate reject the
+whole bundle; all surfaces then use their legacy painters. The eight
+customers use the existing live `BakeryArt.drawCustomer` path in either
+mode, not duplicate staged sprites. The held topping is the selected
+topping. The FX heart is called `heartFX` to avoid a crust ID collision.
+
+The canopy mirrors just the right side of the wall. Crop the landscape
+inside its left pane for the live opening, so the pizzeria shows only
+one window. Repeat the traced timber to the right of the board. Isolate
+the board's 440-point inner crop around (390,411) and center its 246-point
+radius on (430,408). Register the oven semicircle with 402/346 scale at
+(512,430), extend the straight jambs, then clip the fire, logs, moving
+pizza and halo to the live arch. The simulated slide does not hit a
+baked-in bottom sill. Gold oven and star cutter honor existing ownership.
+
+Disc and rim follow the live 96 radii, not a static pizza image. All
+384 source samples are checked against the Swift profiles at load.
+The sauce and melted cheese bitmaps keep their 96×96 input fields,
+160×160 sampling and alpha. Shreds use buttercup and cream with sage
+corn flecks. The only change in `PizzaSim.swift` is inside the existing
+`ShredLayer.add` raster painter. The tool tips, scales and angles remain
+live: stretch the ladle and cutter shafts below the working heads, not
+the heads themselves. Bowls fit the 124×80 design ellipse. Flour, steam,
+hearts, heat, shadows and guides use paper, sky, berry, apricot, cocoa
+and buttercup instead of legacy gloss, black and candy ink.
+
+The composition already includes the awning. Do not additionally ship
+the raw wall, awning/window cutouts or copied customers. The flour sack,
+sauce pool and cheese pile are inventory references only. The latter two
+must not cover live grid state. The staged kitty crust includes a
+face-cue group; omit it under the no-faces-on-food rule. The SVG traces
+simplify the PNG wood grain, herb flecks and pepperoni speckles. No
+source art was redrawn.
+
+Compare `build/pizza-sheets/{counter,oven,crusts,tools,trays-tile-finds}.png`
+with `tools/storybook/staging/pizza/sheets/`. These are registration
+studies, not gameplay captures. The repeated topping positions, filled
+sauce, cheese and action props are illustrative. For approval, inspect
+the twelve `pizza-*` XCTest attachments from `PizzaFlatTests`: they use
+the real two canvases and production controls at 1:1, including the eight
+live customers in four moods, every crust, in-hand tools, treasure
+variants, sliced pizza and both oven slide and baking. Coordinator/Rico
+visual review is required before merge.
+>>>>>>> origin/main
