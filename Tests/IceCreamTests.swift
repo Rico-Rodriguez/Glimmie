@@ -8,39 +8,6 @@ final class IceCreamTests: XCTestCase {
         return sim
     }
 
-    func testIngredientPagesGateBothDrawingAndScoopHits() {
-        let sim = freshSim()
-        sim.ingredientPage = 0
-        XCTAssertNil(sim.tub(at: ICGeo.tubs[0]))
-        sim.placeBase(.cup)
-        for page in 0...1 {
-            sim.ingredientPage = page
-            for i in ICGeo.tubs.indices {
-                XCTAssertEqual(sim.showsIngredient(i), i / 3 == page)
-                XCTAssertEqual(sim.tub(at: ICGeo.tubs[i]), i / 3 == page ? i : nil)
-            }
-        }
-        sim.showExtras = true
-        XCTAssertTrue(ICGeo.tubs.allSatisfy { sim.tub(at: $0) == nil })
-    }
-
-    func testOrderAdvancesOneScoopAtATimeThenHandsOffToBell() {
-        let sim = freshSim()
-        let order = ICOrder(customer: 0, kind: .scoops, base: .cup, flavors: [0, 5], topping: .cherry)
-        sim.order = order
-        XCTAssertEqual(sim.nextStep(for: order), .base(.cup))
-        sim.placeBase(.cup)
-        for i in order.flavors {
-            XCTAssertEqual(sim.nextStep(for: order), .scoop(i))
-            XCTAssertEqual(ICFlavor.allCases.filter { sim.wanted(flavor: $0) }.count, 1)
-            sim.tapTub(i)
-            run(sim, seconds: 1)
-        }
-        XCTAssertEqual(sim.nextStep(for: order), .topping(.cherry))
-        sim.autoTopping(.cherry)
-        XCTAssertEqual(sim.nextStep(for: order), .serve)
-    }
-
     private func run(_ sim: IceSim, seconds: Double) {
         for _ in 0..<Int(seconds * 60) { sim.step(dt: 1.0 / 60) }
     }

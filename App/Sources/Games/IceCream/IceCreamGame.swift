@@ -282,11 +282,9 @@ struct ICStationSwitcher: View {
 
     var body: some View {
         StationRail { side in
-            let stations = ICStation.allCases
-            let index = stations.firstIndex(of: active) ?? 0
-            let s = stations[(index + 1) % stations.count]
-            Group {
-                StationTile(side: side, selected: false, label: label(for: s), action: { select(s) }) {
+            ForEach(ICStation.allCases, id: \.self) { s in
+                StationTile(side: side, selected: s == active, label: label(for: s),
+                            wanted: wantedStation == s && s != active, action: { select(s) }) {
                     Canvas { ctx, size in
                         drawIcon(ctx, size: size, station: s)
                     }
@@ -452,6 +450,12 @@ struct ICServeBellButton: View {
                 action()
             } label: {
                 ZStack {
+                    if canServe {
+                        Circle()
+                            .stroke(Theme.lemon.opacity(0.85), lineWidth: 5)
+                            .frame(width: 96, height: 96)
+                            .scaleEffect(bob ? 1.08 : 0.96)
+                    }
                     Circle().fill(canServe ? Theme.eucalyptusShade : Theme.timberShade)
                     ChromeIcon(name: "bell.fill", size: 44)
                         .foregroundStyle(.white)
@@ -462,6 +466,7 @@ struct ICServeBellButton: View {
             }
             .buttonStyle(Squish())
             .opacity(canServe ? 1 : 0.45)
+            .scaleEffect(bob && canServe ? 1.08 : 1)
             .disabled(!canServe)
             .accessibilityLabel("Serve Treat")
         }
@@ -501,7 +506,6 @@ struct IceCreamView: View {
     @State private var carrying: ICTopping?
     @State private var started = false
     @State private var demoServe = false
-    @State private var toppingPage = 0
 
     static func dockLayout(for s: ICStation) -> (hasBase: Bool, baseSpots: [CGPoint], toppings: [ICTopping], spots: [CGPoint]) {
         let hasBase = (s == .scoop || s == .soft)
@@ -567,7 +571,6 @@ struct IceCreamView: View {
                         switchStation(to: next)
                     }
                 }
-                .quietChrome()
 
                 if showStickers {
                     StickerBookView(game: IceSim.gameID) {
@@ -616,7 +619,6 @@ struct IceCreamView: View {
         started = true
         _ = IceSound.shared
         sim.setStation(initialStation)
-        sim.ingredientPage = 0
         order = ICOrder.random(customer: Int.random(in: 0..<BakeryPalette.customers.count), kind: kindFor(station))
         picture = order.picture()
         applyLaunchArguments()
@@ -647,9 +649,6 @@ struct IceCreamView: View {
         }
         sim.setStation(next)
         station = next
-        sim.ingredientPage = 0
-        sim.showExtras = false
-        toppingPage = 0
         if order.kind != kindFor(next) {
             order = ICOrder.random(customer: order.customer, kind: kindFor(next))
             picture = order.picture()
@@ -713,7 +712,7 @@ struct IceCreamView: View {
             }
         case .soft:
             for (i, c) in ICGeo.softButtons.enumerated()
-            where sim.showsIngredient(i) && abs(p.x - c.x) <= ICGeo.softButtonR && abs(p.y - c.y) <= 68 {
+            where abs(p.x - c.x) <= ICGeo.softButtonR && abs(p.y - c.y) <= 68 {
                 hand.mode = .lever
                 hand.leverTapped = i
                 sim.pressLever(i)
@@ -740,7 +739,7 @@ struct IceCreamView: View {
                 grab(.milk, at: p, from: ICGeo.milkHome)
                 return
             }
-            for (i, c) in ICGeo.bins.enumerated() where sim.showsIngredient(i) && abs(p.x - c.x) < 44 && abs(p.y - c.y) < 48 {
+            for (i, c) in ICGeo.bins.enumerated() where abs(p.x - c.x) < 44 && abs(p.y - c.y) < 48 {
                 hand.mode = .bin(i)
                 Sound.shared.tap()
                 return
@@ -886,7 +885,6 @@ struct IceCreamView: View {
                 ProtectedResetButton(tint: Theme.mintShade, size: 58, accessibilityLabel: "Start over") {
                     Sound.shared.play(.whoosh, volume: 0.6)
                     sim.clearStand()
-                    sim.showExtras = false
                     carrying = nil
                     hand.toppingDragging = false
                 }
@@ -896,11 +894,9 @@ struct IceCreamView: View {
             .padding(.horizontal, 22)
             .padding(.top, 18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .quietChrome()
 
             if phase == .arriving || phase == .waiting || phase == .happy {
                 orderShelf
-                    .nextCue((phase == .waiting || phase == .happy) && !showStickers)
                     .position(x: 870, y: 179)
                     .transition(.opacity)
             }
@@ -912,11 +908,7 @@ struct IceCreamView: View {
             }
             .position(ICGeo.serveBell)
 
-            if phase == .waiting {
-                TimelineView(.periodic(from: .now, by: 0.15)) { _ in
-                    dock(map)
-                }
-            }
+            dock(map)
             StickerToast(game: IceSim.gameID, target: GameChromeLayout.stickerTarget)
         }
     }
@@ -961,8 +953,6 @@ struct IceCreamView: View {
                 if !demoServe { leave() }
             } else if station != stationFor(order.kind) {
                 switchStation(to: stationFor(order.kind))
-            } else if phase == .waiting && sim.held == nil && !sim.blending && sim.autoPour == nil {
-                advanceOrder()
             }
             Sound.shared.tap()
         } label: {
@@ -977,81 +967,58 @@ struct IceCreamView: View {
                     HStack(spacing: 10) {
                         ICPictureView(build: picture)
                             .equatable()
-                            .frame(width: 86, height: 100)
+                            .frame(width: 108, height: 128)
                         ICOrderParts(order: order, sim: sim)
                             .frame(width: 64)
                     }
                 }
             }
-            .frame(width: 178, height: 114)
+            .frame(width: 212, height: 145)
             .overlay(shape.strokeBorder(delighted ? Theme.eucalyptusShade : Theme.timber, lineWidth: 3))
             .background(alignment: .bottom) {
-                Capsule().fill(Theme.timberShade).frame(width: 188, height: 10).offset(y: 6)
+                Capsule().fill(Theme.timberShade).frame(width: 225, height: 10).offset(y: 6)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(Squish())
         .accessibilityIdentifier("icecream.orderShelf")
-        .accessibilityLabel(delighted ? "Next ice cream customer" : "Make the next part of the order")
-    }
-
-    private func advanceOrder() {
-        switch sim.nextStep(for: order) {
-        case .base(let base): sim.placeBase(base)
-        case .scoop(let i): sim.tapTub(i)
-        case .fruit(let i): sim.tossFruit(ICFruit.allCases[i])
-        case .lever(let i): sim.tapLever(i)
-        case .shave: sim.tapShaver()
-        case .blend: sim.tapBlend()
-        case .topping(let t):
-            sim.showExtras = true
-            sim.autoTopping(t)
-        case .serve: serve()
-        }
+        .accessibilityLabel(delighted ? "Next ice cream customer" : "Pictured ice cream order")
     }
 
     private func dock(_ map: ICMap) -> some View {
         let layout = IceCreamView.dockLayout(for: station)
-        let choices = layout.toppings
-        let indices = ChoicePage.indices(choices.count, page: toppingPage, limit: 2)
-        return HStack(spacing: 12) {
-            if layout.hasBase && sim.build.base == nil {
-                ForEach(ICBase.parlorBases, id: \.self) { base in
-                    ICBaseInlineButton(base: base, sim: sim, order: order, waiting: true) {
+        let trayW: CGFloat = layout.hasBase ? 972 : (layout.toppings.count <= 4 ? 592 : 684)
+        return ZStack {
+            GameTrayCard(cornerRadius: 34, paddingH: 0, paddingV: 0) {
+                Color.clear.frame(width: trayW, height: 100)
+            }
+            .position(x: 512, y: ICGeo.dockY)
+            .allowsHitTesting(false)
+
+            if layout.hasBase {
+                ForEach(Array(ICBase.parlorBases.enumerated()), id: \.element) { i, b in
+                    ICBaseInlineButton(base: b, sim: sim, order: order, waiting: phase == .waiting) {
                         Sound.shared.tap()
-                        sim.placeBase(base)
+                        sim.placeBase(b)
                     }
+                    .position(layout.baseSpots[i])
                 }
-            } else {
-                if sim.showExtras {
-                    ForEach(indices, id: \.self) { i in
-                        let t = choices[i]
-                        let x = 512 + (CGFloat(i % 2) - CGFloat(indices.count - 1) / 2) * 94 - 84
-                        let spot = CGPoint(x: x, y: ICGeo.dockY)
-                        ICDockPlate(topping: t, wanted: sim.nextStep(for: order) == .topping(t))
-                            .equatable()
-                            .opacity(carrying == t && hand.toppingDragging ? 0.35 : 1)
-                            .gesture(toppingGesture(t, spot: spot, map: map))
-                    }
-                    MoreChoices(page: $toppingPage, count: choices.count, limit: 2)
-                        .disabled(carrying != nil)
-                } else if station == .scoop || station == .smoothie {
-                    MoreChoices(page: Binding(get: { sim.ingredientPage ?? 0 },
-                                              set: { sim.ingredientPage = $0 }),
-                                count: station == .scoop ? ICGeo.tubs.count : ICGeo.bins.count)
-                        .disabled(hand.active)
-                }
-                if sim.build.hasTreat || sim.showExtras {
-                    RoundButton(symbol: sim.showExtras ? "arrow.uturn.backward" : "sparkles",
-                                tint: Theme.lilac, size: 76) {
-                        sim.showExtras.toggle()
-                    }
-                    .disabled(carrying != nil)
-                    .accessibilityLabel(sim.showExtras ? "More ingredients" : "Decorate")
-                }
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                    .fill(Theme.blush)
+                    .frame(width: 5, height: 64)
+                    .position(x: 314, y: ICGeo.dockY)
+                    .allowsHitTesting(false)
+            }
+            ForEach(Array(layout.toppings.enumerated()), id: \.element) { i, t in
+                let spot = layout.spots[i]
+                let wanted = phase == .waiting && (order.topping == t || sim.wanted(bingsu: t))
+                ICDockPlate(topping: t, wanted: wanted)
+                    .equatable()
+                    .opacity(carrying == t && hand.toppingDragging ? 0.35 : 1)
+                    .gesture(toppingGesture(t, spot: spot, map: map))
+                    .position(spot)
             }
         }
-        .position(x: 512, y: ICGeo.dockY)
     }
 
     private func toppingGesture(_ t: ICTopping, spot: CGPoint, map: ICMap) -> some Gesture {
@@ -1122,9 +1089,6 @@ struct IceCreamView: View {
         mouth = "smile"
         stars = nil
         sim.order = order
-        sim.showExtras = false
-        sim.ingredientPage = (order.flavors.first ?? 0) / 3
-        toppingPage = 0
         IceSound.shared.play(.door, volume: 0.7)
         withAnimation(.spring(response: 0.9, dampingFraction: 0.75)) { custX = 0 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
@@ -1379,31 +1343,30 @@ struct ICOrderParts: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.3)) { _ in
-            let step = sim.nextStep(for: order)
-            switch step {
-            case .serve:
-                ChromeIcon(name: "bell.fill", size: 42).foregroundStyle(Theme.eucalyptusShade)
-            case .blend:
-                ChromeIcon(name: "arrow.clockwise", size: 42).foregroundStyle(Theme.skyShade)
-            default:
-                Canvas { ctx, size in
-                    var g = ctx
-                    g.translateBy(x: size.width / 2, y: size.height / 2)
-                    g.scaleBy(x: 1.15, y: 1.15)
-                    var goal = order
-                    switch step {
-                    case .base, .shave: Self.icon(g, .base, goal)
-                    case .scoop(let i), .lever(let i), .fruit(let i):
-                        goal.flavors = [i]
-                        Self.icon(g, .flavor, goal)
-                    case .topping(let t):
-                        goal.topping = t
-                        Self.icon(g, .topping, goal)
-                    case .blend, .serve: break
+            let firstMissing = ICOrder.Part.allCases.firstIndex { order.needs($0, at: sim.station, build: sim.build) }
+            VStack(spacing: 4) {
+                ForEach(Array(ICOrder.Part.allCases.enumerated()), id: \.offset) { index, part in
+                    let ok = !order.needs(part, at: sim.station, build: sim.build)
+                    let next = firstMissing == index
+                    ZStack {
+                        Circle().fill(IceCreamFlat.isAvailable ? (ok ? Theme.mintWash : Theme.skyWash)
+                                      : (ok ? Color(hex: 0xD7F5DD) : Color(hex: 0xFFF1F6)))
+                        Canvas { ctx, size in
+                            var g = ctx
+                            g.translateBy(x: size.width / 2, y: size.height / 2)
+                            g.scaleBy(x: 1.15, y: 1.15)
+                            ICOrderParts.icon(g, part, order)
+                        }
+                        if ok {
+                            ChromeIcon(name: "checkmark.circle.fill", size: 18)
+                                .foregroundStyle(IceCreamFlat.isAvailable ? Theme.mintShade : Color(hex: 0x3EBE5E))
+                                .background(Circle().fill(.white))
+                                .offset(x: 16, y: -14)
+                        }
                     }
+                    .frame(width: 46, height: 46)
+                    .overlay(Circle().strokeBorder(next ? Theme.lemonShade : Color.clear, lineWidth: 3))
                 }
-                .frame(width: 46, height: 46)
-                .background(Circle().fill(Theme.skyWash))
             }
         }
     }

@@ -12,56 +12,18 @@ struct ColoringStudioView: View {
     @State private var celebrate = 0
     @State private var mixing = false
     @State private var finishing = false
-    private enum Tray { case tools, paint, settings, mix, sizes }
-    @State private var tray: Tray = .paint
-    @State private var page = 0
-
-    private func open(_ next: Tray) {
-        page = 0
-        tray = next
-    }
-
-    private var prompting: Bool { !mixing && !askClear && !finishing }
 
     var body: some View {
         VStack(spacing: 10) {
             topBar
-            canvas.padding(.horizontal, 18)
-            HStack(spacing: 20) {
-                HStack(spacing: 10) {
-                    ColoringToolButton(tool: studio.tool, selected: tray == .tools,
-                                       color: studio.color, stampShape: studio.stampShape) {
-                        open(tray == .tools ? .paint : .tools)
-                    }
-                    .accessibilityLabel("Tools")
-                    ColoringButton(icon: "paintpalette.fill", tint: Theme.sky, size: 64) { open(.paint) }
-                        .accessibilityLabel("Paint or stickers")
-                    ColoringButton(icon: "slider.horizontal.3", tint: Theme.lilac, size: 64) { open(.settings) }
-                        .accessibilityLabel("Tool options")
-                    if studio.tool == .stamps {
-                        ColoringButton(icon: "circle.fill", tint: Theme.peach, size: 64) { open(.sizes) }
-                            .accessibilityLabel("Stamp size")
-                    } else if studio.tool != .stickers {
-                        ColoringButton(icon: "drop.fill", tint: Theme.mint, size: 64) { open(.mix) }
-                            .accessibilityLabel("Mix or adjust color")
-                    }
-                }
-                .quietChrome()
-                switch tray {
-                case .tools: toolRack
-                case .paint: contextualTray
-                case .settings: optionsRow
-                case .sizes:
-                    HStack {
-                        brushSizeButtons
-                        stayInLinesButton
-                    }
-                case .mix:
-                    HStack(spacing: 16) {
-                        mixerRow.frame(width: studio.customColor == nil ? 58 : 116)
-                        ColoringHueSlider(studio: studio).frame(width: 154).accessibilityLabel("Hue")
-                    }
-                }
+            HStack(spacing: 14) {
+                toolRack
+                canvas
+            }
+            .padding(.horizontal, 18)
+            HStack(spacing: 8) {
+                optionsRow.layoutPriority(1)
+                contextualTray
             }
             .frame(height: 81)
             .padding(.horizontal, 18)
@@ -109,7 +71,6 @@ struct ColoringStudioView: View {
                 ColoringButton(icon: "square.grid.2x2.fill", tint: Theme.lilac, size: GameChromeLayout.buttonSize, action: onBack)
                     .accessibilityLabel("Pages")
             }
-            .quietChrome()
 
             Spacer()
 
@@ -127,12 +88,11 @@ struct ColoringStudioView: View {
 
                 ColoringZoomControls(zoom: studio.zoom)
             }
-            .quietChrome()
 
             Spacer()
 
             HStack(spacing: 12) {
-                CoinCounter(game: ColoringGallery.gameID, height: GameChromeLayout.buttonSize).quietChrome()
+                CoinCounter(game: ColoringGallery.gameID, height: GameChromeLayout.buttonSize)
                 ColoringButton(icon: "checkmark", tint: Theme.mint, size: 70) {
                     guard !finishing else { return }
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.73)) { finishing = true }
@@ -156,30 +116,31 @@ struct ColoringStudioView: View {
                 }
                 .disabled(finishing)
                 .accessibilityLabel("Done")
-                .nextCue(prompting && studio.hasEdits, radius: 35)
             }
         }
         .padding(.horizontal, 22)
         .padding(.top, 18)
     }
 
+    // MARK: Tools
+
+    /// All ten tools remain visible. Only the longer paint and sticker
+    /// collections scroll, and switching tools never moves the paper.
     private var toolRack: some View {
-        let tools = ColoringTool.allCases
-        return GameTrayCard(cornerRadius: 24, paddingH: 10, paddingV: 6) {
-            HStack(spacing: 12) {
-                ForEach(ChoicePage.indices(tools.count, page: page), id: \.self) { i in
-                    let t = tools[i]
+        let columns = Array(repeating: GridItem(.fixed(100), spacing: 12), count: 2)
+        return GameTrayCard(cornerRadius: 28, paddingH: 10, paddingV: 10) {
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(ColoringTool.allCases, id: \.self) { t in
                     ColoringToolButton(tool: t, selected: studio.tool == t,
                                        color: studio.color, stampShape: studio.stampShape) {
                         studio.tool = t
-                        open(.paint)
                     }
                     .accessibilityLabel(t.rawValue.capitalized)
                     .accessibilityIdentifier("coloring.tool." + t.rawValue)
                     .accessibilityAddTraits(studio.tool == t ? .isSelected : [])
                 }
-                MoreChoices(page: $page, count: tools.count, size: 58)
             }
+            .frame(width: 212)
         }
     }
 
@@ -230,7 +191,6 @@ struct ColoringStudioView: View {
                     .padding(-10)
                     .paperLedge()
             )
-            .nextCue(prompting && !studio.hasEdits && studio.ready && studio.tool != .stickers, radius: 16)
             .frame(width: geo.size.width, height: geo.size.height)
         }
     }
@@ -248,9 +208,7 @@ struct ColoringStudioView: View {
             HStack(spacing: 11) {
                 switch studio.tool {
                 case .fill:
-                    let fills = ColoringFill.allCases
-                    ForEach(ChoicePage.indices(fills.count, page: page), id: \.self) { i in
-                        let f = fills[i]
+                    ForEach(ColoringFill.allCases, id: \.self) { f in
                         Button {
                             Sound.shared.play(.tap, volume: 0.5)
                             studio.fillStyle = f
@@ -259,7 +217,6 @@ struct ColoringStudioView: View {
                         }
                         .buttonStyle(Squish())
                     }
-                    MoreChoices(page: $page, count: fills.count, size: 54)
                 case .stickers:
                     if let id = studio.selected {
                         ColoringButton(icon: "arrow.down.right.and.arrow.up.left", tint: Theme.sky, size: 54) { resize(id, 0.8) }
@@ -267,13 +224,17 @@ struct ColoringStudioView: View {
                         ColoringButton(icon: "rotate.right.fill", tint: Theme.lilac, size: 54) { rotate(id) }
                         ColoringButton(icon: "trash.fill", tint: Theme.peach, size: 54) { studio.removeSticker(id) }
                     } else {
-                        Button { open(.paint) } label: {
-                            ColoringStickerArtView(id: "star", showShadow: false).frame(width: 54, height: 54)
+                        HStack(spacing: 10) {
+                            ColoringStickerArtView(id: "star", showShadow: false)
+                                .frame(width: 44, height: 44)
+                            ChromeIcon(name: "hand.point.up.left.fill", size: 28)
+                                .foregroundStyle(Theme.ink.opacity(0.45))
                         }
-                        .nextCue(prompting && !studio.hasEdits)
-                        .accessibilityLabel("Choose a sticker")
+                        .padding(.horizontal, 10)
                     }
                 case .stamps:
+                    brushSizeButtons
+                    trayDivider
                     ForEach(ColoringStampShape.allCases, id: \.self) { shape in
                         Button {
                             Sound.shared.play(.tap, volume: 0.5)
@@ -291,6 +252,8 @@ struct ColoringStudioView: View {
                         }
                         .buttonStyle(Squish())
                     }
+                    trayDivider
+                    stayInLinesButton
                 default:
                     brushSizeButtons
                     trayDivider
@@ -364,13 +327,11 @@ struct ColoringStudioView: View {
     private var contextualTray: some View {
         GameTrayCard(cornerRadius: 23, paddingH: 9, paddingV: 5) {
             if studio.tool == .stickers {
-                let stickers = ColoringStickers.available
-                let indices = ChoicePage.indices(stickers.count, page: page)
-                HStack(spacing: 10) {
-                    ForEach(indices, id: \.self) { i in
-                        let id = stickers[i]
+                ScrollView(.horizontal, showsIndicators: true) {
+                    LazyHStack(spacing: 8) {
+                        ForEach(ColoringStickers.available, id: \.self) { id in
                             let bonus = ColoringVectorStickers.sticker(for: id)?.isBonusTreasure == true
-                        Button { studio.addSticker(id); open(.settings) } label: {
+                            Button { studio.addSticker(id) } label: {
                                 ColoringStickerArtView(id: id, showShadow: false)
                                     .padding(6)
                                     .frame(width: 57, height: 57)
@@ -380,14 +341,22 @@ struct ColoringStudioView: View {
                             }
                             .buttonStyle(Squish())
                             .accessibilityLabel(id)
-                        .nextCue(prompting && !studio.hasEdits && i == indices.first, radius: 15)
                         }
-                    MoreChoices(page: $page, count: stickers.count, size: 54)
+                    }
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 4)
                 }
             } else {
-                colorStrip
+                HStack(spacing: 8) {
+                    mixerRow.frame(width: studio.customColor == nil ? 54 : 110)
+                    ColoringHueSlider(studio: studio)
+                        .frame(width: 112)
+                        .accessibilityLabel("Hue")
+                    colorStrip
+                }
             }
         }
+        .frame(maxWidth: .infinity)
         .frame(height: 80)
         .accessibilityIdentifier(studio.tool == .stickers ? "coloring.stickerTray" : "coloring.paintTray")
     }
@@ -432,10 +401,9 @@ struct ColoringStudioView: View {
     }
 
     private var colorStrip: some View {
-        HStack(spacing: 12) {
-            let colors = ColoringPalette.colors
-            ForEach(ChoicePage.indices(colors.count, page: page), id: \.self) { index in
-                let color = colors[index]
+        ScrollView(.horizontal, showsIndicators: true) {
+            LazyHStack(spacing: 10) {
+                ForEach(Array(ColoringPalette.colors.enumerated()), id: \.offset) { index, color in
                     Button {
                         Sound.shared.play(.tap, volume: 0.4)
                         studio.pickColor(color)
@@ -447,7 +415,9 @@ struct ColoringStudioView: View {
                     .accessibilityLabel("Paint color " + String(index + 1))
                     .accessibilityAddTraits(studio.color == color ? .isSelected : [])
                 }
-            MoreChoices(page: $page, count: colors.count, size: 54)
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 6)
         }
     }
 
@@ -460,7 +430,6 @@ struct ColoringStudioView: View {
                 ChromeIcon(name: "trash.fill", size: 60).foregroundStyle(Theme.ink)
                 HStack(spacing: 40) {
                     ColoringButton(icon: "xmark", tint: Theme.mint, size: 96) { askClear = false }
-                        .nextCue(radius: 48)
                     ColoringButton(icon: "checkmark", tint: Theme.peach, size: 96) {
                         studio.clearAll()
                         askClear = false
@@ -490,7 +459,7 @@ private struct ColoringToolButton: View {
             action()
         } label: {
             GameDockTile(
-                size: 66,
+                size: 100,
                 selected: selected,
                 tint: selected ? Theme.skyWash : Theme.cream,
                 cornerRadius: 26

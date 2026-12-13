@@ -293,12 +293,9 @@ final class UnpackingWorld: ObservableObject {
         return popNextItem(from: box, immediatelyHeld: false, fingerPoint: nil)
     }
 
-    var stagingLimit: Int?
-
     @discardableResult
     private func popNextItem(from box: UnpackingBoxState, immediatelyHeld: Bool, fingerPoint: CGPoint?) -> UnpackingItemState? {
         guard !box.remaining.isEmpty else { return nil }
-        if let stagingLimit, items.filter({ $0.phase != .placed }).count >= stagingLimit { return nil }
         let spec = box.remaining.removeFirst()
         let item = UnpackingItemState(spec: spec)
         zCounter += 1

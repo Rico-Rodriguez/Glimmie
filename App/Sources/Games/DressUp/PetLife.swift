@@ -45,8 +45,8 @@ final class PetLife {
     // layout
     private(set) var size = CGSize(width: 1194, height: 834)
     let k: CGFloat = 0.78
-    private var leftW: CGFloat { size.width }
-    private var origin: CGPoint { CGPoint(x: leftW / 2 - 300 * k, y: 639 - PetArt.feetY * k) }
+    private var leftW: CGFloat { size.width - Self.trayW - 36 }
+    private var origin: CGPoint { CGPoint(x: leftW / 2 - 300 * k + 10, y: 732 - PetArt.feetY * k) }
     private var floorY: CGFloat { origin.y + (PetArt.feetY + 10) * k }
 
     private func toPet(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - origin.x) / k, y: (p.y - origin.y - hopY) / k) }

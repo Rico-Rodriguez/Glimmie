@@ -87,7 +87,6 @@ struct DressUpView: View {
     @State private var danceID = 0
     @State private var showRunway = false
     @State private var showBook = false
-    @State private var simpleRoute: DressChoiceRoute = .room
     /// Her skirt and hair swing (a class: it changes every frame).
     @State private var motion = DollMotion()
     @AppStorage(PinnedFairySpec.defaultsKey) private var pinnedFairyID = ""
@@ -121,10 +120,13 @@ struct DressUpView: View {
                 .id("life." + store.current.bg)
             GeometryReader { viewport in
                 DesignCanvas {
-                    ZStack {
-                        stage
-                        simpleDressingControls(tile: DressingRoom.doorSize(in: viewport.size))
-                            .accessibilityHidden(isStageCovered)
+                    HStack(spacing: 0) {
+                        stage(doorSize: DressingRoom.doorSize(in: viewport.size))
+                        Tray(store: store, group: $group, cat: $cat, onPick: celebrate)
+                            .frame(width: 480)
+                            .padding(.top, 18)
+                            .padding(.bottom, 32)
+                            .padding(.trailing, 18)
                     }
                     .coinPurse(game: LookStore.game)
                 }
@@ -238,9 +240,10 @@ struct DressUpView: View {
         .onDisappear { store.flush() }
     }
 
-    private var stage: some View {
+    private func stage(doorSize: CGFloat) -> some View {
         GeometryReader { geo in
-            let dollSize = Self.fittedDollSize(in: geo.size)
+            let dollSize = Self.fittedDollSize(in: CGSize(width: max(1, geo.size.width - 2 * doorSize - 12),
+                                                          height: geo.size.height))
             ZStack(alignment: .bottom) {
                 if !DressUpFlat.isAvailable {
                     Ellipse()
@@ -262,6 +265,14 @@ struct DressUpView: View {
                             .onEnded { _ in motion.endDrag() }
                     )
                     .accessibilityLabel("Dance")
+                if let resolved = PinnedFairySpec.resolve(fairyID: pinnedFairyID, lookData: pinnedFairyLookData) {
+                    PinnedFairyCompanionView(spec: resolved.spec, look: resolved.look, paused: isStageCovered)
+                        .frame(width: 112, height: 112)
+                        .position(
+                            x: min(geo.size.width - 66, geo.size.width * 0.5 + dollSize.width * 0.36),
+                            y: max(156, geo.size.height - dollSize.height * 0.72)
+                        )
+                }
                 if burst > 0 {
                     TwinkleBurst()
                         .id(burst)
@@ -275,142 +286,35 @@ struct DressUpView: View {
         }
         .padding(.bottom, 108)
         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-    }
-
-    private enum DressChoiceRoute: Hashable {
-        case room, wardrobe, parts(String), items(String), colors(String), patterns(String), skin, sets, activities
-    }
-
-    private func simpleDressingControls(tile: CGFloat) -> some View {
-        let dress = DressingRoom.nextDress(after: store.current.picks["dress"], available: art.category("dress")?.availableItems ?? [])
-        return ZStack {
-            CharacterGoalChip(label: "Dress the doll") {
-                if let dress {
-                    ItemThumb(item: dress, look: store.current)
-                } else {
-                    ChromeIcon(name: "tshirt.fill", size: 22).foregroundStyle(Theme.berryShade)
+        .overlay(alignment: .top) {
+            HStack(spacing: 14) {
+                HomeButton(size: GameChromeLayout.buttonSize) { store.flush(); exit() }
+                StickerBookButton(game: LookStore.game, size: GameChromeLayout.buttonSize) {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                        showBook = true
+                    }
                 }
+                .accessibilityLabel("Sticker Book")
+                Spacer()
+                CoinCounter(game: LookStore.game, height: GameChromeLayout.buttonSize)
             }
-            .position(x: 512, y: 86)
-            Group {
-                if simpleRoute == .room {
-                    CharacterChoiceStrip(choices: [
-                        CharacterChoice("Try the next dress", action: {
-                            if let dress { wearSimple(dress, category: "dress") }
-                        }) {
-                            if let dress { ItemThumb(item: dress, look: store.current) }
-                            else { ChromeIcon(name: "tshirt.fill", size: 42).foregroundStyle(Theme.berryShade) }
-                        },
-                        CharacterChoice("Open wardrobe", "hanger") { simpleRoute = .wardrobe },
-                        CharacterChoice("Visit an activity", "door.left.hand.open") { simpleRoute = .activities },
-                        CharacterChoice("Home", "house.fill") { store.flush(); exit() }
-                    ], tile: tile)
-                } else {
-                    CharacterChoicePage(choices: dressingChoices, back: { simpleRoute = simpleBack }, tile: tile)
-                        .id(simpleRoute)
-                }
-            }
-            .position(x: 512, y: 744)
+            .padding(.horizontal, 22)
+            .padding(.top, 18)
         }
-        .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
-    }
-
-    private var simpleBack: DressChoiceRoute {
-        switch simpleRoute {
-        case .room, .wardrobe, .activities: return .room
-        case .parts, .skin, .sets: return .wardrobe
-        case .items(let id): return .parts(art.category(id)?.group ?? "scene")
-        case .colors(let id), .patterns(let id): return .items(id)
+        .overlay {
+            HStack {
+                doorwayRail(DressingRoom.left, size: doorSize)
+                Spacer(minLength: 0)
+                doorwayRail(DressingRoom.right, size: doorSize)
+            }
+            .padding(.horizontal, 6)
+            .padding(.top, 44)
+            .padding(.bottom, 132)
         }
-    }
-
-    private var dressingChoices: [CharacterChoice] {
-        switch simpleRoute {
-        case .room: return []
-        case .activities:
-            return DressUpActivity.allCases.map { activity in
-                CharacterChoice(activity.accessibilityLabel, action: { openActivity(activity) }) {
-                    DressUpDoorway(activity: activity, look: store.current, latestPhoto: store.gallery.first, size: 69)
-                }
-            } + [
-                CharacterChoice("Take a photo", "camera.fill") { snap(); simpleRoute = .room },
-                CharacterChoice("Edit last photo", "photo.fill") { if let recentSnap { studio = recentSnap } },
-                CharacterChoice("Sticker book", "book.fill") { showBook = true }
-            ]
-        case .wardrobe:
-            return [
-                CharacterChoice("Clothes", "tshirt.fill") { simpleRoute = .parts("clothes") },
-                CharacterChoice("Face and hair", "face.smiling") { simpleRoute = .parts("me") },
-                CharacterChoice("Accessories", "sparkles") { simpleRoute = .parts("extras") },
-                CharacterChoice("Scenes", "photo.fill") { simpleRoute = .parts("scene") },
-                CharacterChoice("Outfits", "hanger") { simpleRoute = .sets },
-                CharacterChoice("Skin tones", "person.crop.circle.fill") { simpleRoute = .skin },
-                CharacterChoice("Surprise outfit", "dice.fill") { surprise() },
-                CharacterChoice("Undo outfit", "arrow.uturn.backward") { undoLook() }
-            ]
-        case .parts(let group):
-            return art.categories.filter { $0.group == group }.map { category in
-                CharacterChoice(category.id.capitalized, action: { simpleRoute = .items(category.id) }) {
-                    DressUpGlyph(id: category.id)
-                }
-            }
-        case .items(let id):
-            guard let category = art.category(id) else { return [] }
-            var choices = category.availableItems.map { item in
-                CharacterChoice(item, action: { wearSimple(item, category: id) }) {
-                    ItemThumb(item: item, look: store.current)
-                }
-            }
-            if !category.required {
-                choices.insert(CharacterChoice("Take it off", "xmark") {
-                    store.pushUndoSnapshot(); store.current.takeOff(id)
-                }, at: 0)
-            }
-            if ["cloth", "hair", "eye"].contains(category.palette ?? "") {
-                choices.insert(CharacterChoice("Colors", "paintpalette.fill") { simpleRoute = .colors(id) }, at: 0)
-            }
-            if let picked = store.current.picks[id], art.items[picked]?.patternable == true {
-                choices.insert(CharacterChoice("Patterns", "circle.grid.2x2.fill") { simpleRoute = .patterns(id) }, at: 0)
-            }
-            return choices
-        case .colors(let id):
-            let key = art.category(id)?.palette ?? ""
-            let palette = key == "hair" ? art.hair : (key == "eye" ? art.eye : art.cloth)
-            return palette.indices.map { index in
-                CharacterChoice("Color \(index + 1)", action: {
-                    store.pushUndoSnapshot()
-                    if key == "hair" { store.current.hair = index; store.current.mixed["hair"] = nil }
-                    else if key == "eye" { store.current.eye = index; store.current.mixed["eye"] = nil }
-                    else { store.current.colors[id] = index; store.current.mixed[id] = nil }
-                }) { Circle().fill(palette[index].color).padding(7) }
-            }
-        case .patterns(let id):
-            return (["none"] + art.patternNames).map { pattern in
-                CharacterChoice(pattern, action: {
-                    store.pushUndoSnapshot()
-                    store.current.patterns[id] = pattern == "none" ? nil : pattern
-                }) { PatternSwatch(name: pattern, base: art.cloth.first ?? Shades.white) }
-            }
-        case .skin:
-            return art.skin.indices.map { index in
-                CharacterChoice("Skin tone \(index + 1)", action: {
-                    store.pushUndoSnapshot(); store.current.skin = index
-                }) { Circle().fill(art.skin[index].color).padding(7) }
-            }
-        case .sets:
-            return OutfitSet.all.map { set in
-                CharacterChoice(set.id, action: {
-                    store.applyOutfitSet(set); DressUpFind.outfitSet.unlock(); celebrate()
-                }) { ItemThumb(item: set.icon, look: set.apply(to: Look.starter)) }
-            }
+        .overlay(alignment: .bottom) {
+            bottomControlBar
+                .padding(.bottom, 34)
         }
-    }
-
-    private func wearSimple(_ item: String, category: String) {
-        store.pushUndoSnapshot()
-        store.current.wear(item, in: category)
-        Sound.shared.tap()
-        celebrate()
     }
 
     private func doorwayRail(_ activities: [DressUpActivity], size: CGFloat) -> some View {
@@ -1360,28 +1264,39 @@ private struct WardrobeRunway: View {
                         .position(x: GameChromeLayout.width * 0.53, y: GameChromeLayout.height * 0.36)
                         .allowsHitTesting(false)
                 }
-                CharacterGoalChip(label: pose ? "Runway complete" : "Walk the runway") {
-                    ChromeIcon(name: pose ? "heart.fill" : "figure.walk", size: 23).foregroundStyle(Theme.berryShade)
+                VStack {
+                    HStack {
+                        RoundButton(symbol: "arrow.left", tint: Theme.skyShade, size: button, action: close)
+                            .accessibilityLabel("Back to dressing room")
+                        Spacer()
+                    }
+                    Spacer()
+                    GameTrayCard(cornerRadius: 29, paddingH: 18, paddingV: 12) {
+                        HStack(spacing: 18) {
+                            if pose {
+                                RoundButton(symbol: "arrow.counterclockwise", tint: Theme.berry, size: button) {
+                                    tryNextDress()
+                                    walked = false
+                                    pose = false
+                                }
+                                .accessibilityLabel("Walk again")
+                                RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: button, action: close)
+                                    .accessibilityLabel("Back to dressing room")
+                            } else {
+                                RoundButton(symbol: "tshirt.fill", tint: Theme.berry, size: button) {
+                                    tryNextDress()
+                                    Sound.shared.play(.pop, volume: 0.55)
+                                }
+                                .accessibilityLabel("Try another outfit")
+                                .disabled(walked)
+                                RoundButton(symbol: "figure.walk", tint: Theme.eucalyptusShade, size: button, action: walk)
+                                    .accessibilityLabel("Walk down the runway")
+                                    .disabled(walked)
+                            }
+                        }
+                    }
                 }
-                .position(x: 512, y: 92)
-                if !walked || pose {
-                    CharacterChoiceStrip(choices: pose ? [
-                        CharacterChoice("Walk again", "arrow.counterclockwise") {
-                            tryNextDress()
-                            walked = false
-                            pose = false
-                        },
-                        CharacterChoice("Back to dressing room", "arrow.left", action: close)
-                    ] : [
-                        CharacterChoice("Walk down the runway", "figure.walk", action: walk),
-                        CharacterChoice("Try another outfit", "tshirt.fill") {
-                            tryNextDress()
-                            Sound.shared.play(.pop, volume: 0.55)
-                        },
-                        CharacterChoice("Back to dressing room", "arrow.left", action: close)
-                    ], tile: button)
-                    .position(x: 512, y: 747)
-                }
+                .padding(18)
             }
             .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
         }

@@ -8,10 +8,10 @@ final class AquariumTests: XCTestCase {
         StickerBook.shared.resetForTests()
     }
 
-    func testCatalogClearsDockAndToolOriginsMatchBothPages() {
+    func testCatalogClearsDockAndToolOriginsMatchTheSevenSlots() {
         XCTAssertLessThan(AquaSlot.catalogY + 54 + 5, AGeo.dockY - 51)
         for (index, slot) in AquaSlot.allCases.enumerated() {
-            XCTAssertEqual(slot.spot.x, AquaSlot.dockCenterX + (CGFloat(index % 3) - 1.5) * 92)
+            XCTAssertEqual(slot.spot.x, AquaSlot.dockCenterX + CGFloat(index - 2) * 92)
         }
     }
 

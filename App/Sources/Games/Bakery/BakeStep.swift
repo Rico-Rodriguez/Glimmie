@@ -71,7 +71,6 @@ struct BakeStepView: View {
     @Binding var treat: Treat
     @Binding var done: Bool
 
-    @State private var page = 0
     private enum Phase { case choose, pour, ready, baking, done }
     @State private var phase: Phase = .choose
     @State private var flow = PourFlow()
@@ -160,6 +159,11 @@ struct BakeStepView: View {
                         .scaleEffect(ovenNudge ? 1.07 : 0.96)
                         .opacity(ovenNudge ? 0.22 : 0.95)
                         .position(windowC)
+                    Circle().stroke(Color(hex: 0xFFE38A), lineWidth: 7)
+                        .frame(width: 86, height: 86)
+                        .scaleEffect(ovenNudge ? 1.25 : 0.9)
+                        .opacity(ovenNudge ? 0.2 : 0.95)
+                        .position(x: ovenC.x, y: ovenC.y - 230 + 64)
                 }
                 .allowsHitTesting(false)
                 .onAppear {
@@ -198,13 +202,11 @@ struct BakeStepView: View {
                     TreatView(treat: { var t = Treat(kind: .cake); t.flavor = treat.flavor; t.tiers = n; return t }(), plate: false)
                         .padding(16)
                 }
-                .nextCue(n == 1, radius: 85)
                 .position(x: n == 2 ? 900 : 720, y: CGFloat(170 + n * 160) - (n == 2 ? 80 : 0))
             }
         } else if treat.kind == .bungeoppang {
-            let choices = ChoicePage.indices(BungeoppangFilling.allCases.count, page: page)
-            ForEach(choices, id: \.self) { i in
-                let f = BungeoppangFilling.allCases[i]
+            ForEach(BungeoppangFilling.allCases, id: \.self) { f in
+                let i = f.rawValue
                 PickPlate(selected: treat.filling == i, size: 118, tap: { chooseFilling(f) }) {
                     Canvas { ctx, size in
                         var g = ctx
@@ -215,21 +217,16 @@ struct BakeStepView: View {
                     }
                     .padding(10)
                 }
-                .nextCue(i == choices.first, radius: 59)
-                .position(x: 724 + CGFloat(i % 2) * 144, y: 248 + CGFloat((i % 3) / 2) * 136)
+                .position(CGPoint(x: 724 + CGFloat(i % 2) * 144, y: 248 + CGFloat(i / 2) * 136))
             }
-            MoreChoices(page: $page, count: BungeoppangFilling.allCases.count).position(x: 908, y: 384)
         } else {
-            let choices = ChoicePage.indices(BakeryPalette.liners.count, page: page)
-            ForEach(choices, id: \.self) { i in
+            ForEach(0..<BakeryPalette.liners.count, id: \.self) { i in
                 PickPlate(selected: false, size: 96, tap: { chooseLiner(i) }) {
                     Sprite("liner", color: BakeryPalette.liners[i], box: CGRect(x: 160, y: 404, width: 280, height: 140))
                         .padding(10)
                 }
-                .nextCue(i == choices.first, radius: 48)
-                .position(gridSpotBake(i % 3))
+                .position(gridSpotBake(i))
             }
-            MoreChoices(page: $page, count: BakeryPalette.liners.count).position(x: 810, y: 368)
         }
     }
 

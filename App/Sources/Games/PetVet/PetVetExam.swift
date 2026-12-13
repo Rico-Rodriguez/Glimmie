@@ -23,6 +23,11 @@ struct VetLayout {
     func toPatient(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - origin.x) / VetLayout.k, y: (p.y - origin.y) / VetLayout.k) }
 }
 
+private enum VetRightTab: String, CaseIterable {
+    case washBandage
+    case pamper
+}
+
 private struct VetParticle: Identifiable {
     enum Kind { case prop(String), sparkle(Color), heart(Color), drop, confetti(Color) }
     let id = UUID()
@@ -83,8 +88,7 @@ struct VetExamView: View {
     @State private var workingUntil = Date.distantPast
     @State private var bowColor = Int.random(in: 0..<6)
     @State private var lastFx: [String: Date] = [:]
-    @State private var toolPage = 0
-    @State private var dragTools: [VetTool]?
+    @State private var rightTab: VetRightTab
     @State private var hintTool: VetTool?
     @State private var hintToolUntil = Date.distantPast
     @State private var peelingIndex: Int?
@@ -109,6 +113,7 @@ struct VetExamView: View {
         let initialVisit = clinic.visit(animal)
         _visit = State(initialValue: initialVisit)
         _stickers = State(initialValue: clinic.stickers(animal))
+        _rightTab = State(initialValue: initialVisit.healed ? .pamper : .washBandage)
         let f = VetFX()
         if let a = VetArt.shared.animals[animal] { f.setUp(a) }
         _effects = State(initialValue: f)
@@ -136,10 +141,16 @@ struct VetExamView: View {
                         pickedToolLayer(pk)
                     }
 
-                treatmentTray
-                    .position(x: sideInset + tileSize * 0.65 + 32, y: 438)
+                    HStack(alignment: .center) {
+                        leftExamTray
+                        Spacer()
+                        rightToolsTray
+                    }
+                    .padding(.horizontal, 16 + sideInset)
+                    .padding(.top, 96)
+                    .padding(.bottom, VetLayout.bottomMargin)
 
-                visitShelf.position(x: stageSize.width / 2, y: 144)
+                    visitShelf.position(x: stageSize.width / 2, y: 154)
 
                     GameTopBar(
                         gameID: PetVetGame.id,
@@ -160,7 +171,7 @@ struct VetExamView: View {
                             }
                         },
                         center: {
-                        EmptyView()
+                            ailmentHearts
                         },
                         trailing: {
                             HStack(spacing: 12) {
@@ -170,7 +181,6 @@ struct VetExamView: View {
                         }
                     )
                     .padding(.horizontal, sideInset)
-                .quietChrome()
 
                     StickerToast(game: PetVetGame.id, target: CGPoint(x: 132 + sideInset, y: 50),
                                  center: CGPoint(x: stageSize.width / 2, y: 206))
@@ -349,8 +359,9 @@ struct VetExamView: View {
         effects.endDrag()
         visit = clinic.startNewVisit(for: animal)
         stickers = clinic.stickers(animal)
-        toolPage = 0
-        dragTools = nil
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.72)) {
+            rightTab = .washBandage
+        }
         Sound.shared.play(.ding, volume: 0.65)
         VetSound.shared.play(.hop, volume: 0.65)
         Sound.shared.tap()
@@ -374,10 +385,10 @@ struct VetExamView: View {
                 }
             }
             .accessibilityIdentifier("petvet.nextPatient")
-            .nextCue()
-        } else if let spot = treatmentSpot, let step = spot.step {
+        } else if let spot = visit.spots.first(where: { !$0.healed && $0.step != nil }), let step = spot.step {
             RoomPictureShelf(label: "Treat with " + step.tool.rawValue, width: 218, height: 98, action: {
                 guard tool == nil, !auto.running else { return }
+                if Self.washBandageTools.contains(step.tool) { rightTab = .washBandage }
                 picked = nil
                 hintTool = step.tool
                 hintToolUntil = Date().addingTimeInterval(4)
@@ -394,58 +405,186 @@ struct VetExamView: View {
         }
     }
 
-    private var treatmentSpot: VetSpot? {
-        if let hintTool, Date() < hintToolUntil,
-           let spot = visit.spots.first(where: { $0.step?.tool == hintTool }) {
-            return spot
-        }
-        return visit.spots.first { !$0.healed }
-    }
-
-    // Keep the prescribed tool in the large first slot, even while browsing.
-    static func trayTools(needed: VetTool?, page: Int) -> [VetTool] {
-        let care = examTools + washBandageTools
-        let others = (needed == nil ? pamperTools + care : care + pamperTools).filter { $0 != needed }
-        let lead = needed.map { [$0] } ?? []
-        return lead + ChoicePage.indices(others.count, page: page, limit: 3 - lead.count).map { others[$0] }
-    }
-
-    private var treatmentTray: some View {
-        let needed = treatmentSpot?.step?.tool
-        let tools = dragTools ?? Self.trayTools(needed: needed, page: toolPage)
-        let total = Self.examTools.count + Self.washBandageTools.count + Self.pamperTools.count
-        let usingMatch = (tool ?? picked).map { visit.neededTools.contains($0) } ?? false
-        return GameTrayCard(cornerRadius: 32, paddingH: 12, paddingV: 14) {
-            VStack(spacing: 14) {
-                ForEach(tools, id: \.self) { t in
-                    VetToolTile(
-                        tool: t,
-                        size: needed == t ? tileSize * 1.26 : tileSize,
-                        needed: needed == t && !usingMatch,
-                        lifted: tool == t,
-                        picked: picked == t,
-                        onDrag: { p in
-                            if auto.running { auto.cancel() }
-                            if tool == nil {
-                                dragTools = tools
-                                dragFrom = p
-                                if picked != t { picked = nil }
-                            }
-                            drag(t, p)
-                        },
-                        onEnd: {
-                            shelfEnd(t, $0)
-                            dragTools = nil
-                        }
-                    )
-                    .accessibilityLabel(t.rawValue)
-                    .accessibilityValue(needed == t ? "Next treatment" : "")
+    private var ailmentHearts: some View {
+        GameTrayCard(cornerRadius: 26, paddingH: 14, paddingV: 8) {
+            HStack(spacing: 12) {
+                ForEach(visit.ailments, id: \.self) { ailment in
+                    ailmentChip(ailment)
                 }
-                MoreChoices(page: $toolPage, count: total - (needed == nil ? 0 : 1),
-                            limit: needed == nil ? 3 : 2)
-                    .disabled(dragTools != nil)
             }
         }
+    }
+
+    private func ailmentChip(_ ailment: VetAilment) -> some View {
+        let spots = visit.spots.filter { $0.ailment == ailment }
+        let isHealed = spots.allSatisfy(\.healed)
+        let singleSpot = spots.count == 1
+        let pipCount = singleSpot ? ailment.steps.count : spots.count
+
+        return HStack(spacing: 6) {
+            ZStack {
+                if isHealed {
+                    ChromeIcon(name: "heart.fill", size: 26)
+                        .foregroundStyle(Theme.pink)
+                        .transition(.scale.combined(with: .opacity))
+                } else {
+                    VetPropPicture(prop: ailment.icon)
+                        .frame(width: 28, height: 28)
+                }
+            }
+            .frame(width: 28, height: 28)
+            .scaleEffect(isHealed ? 1.08 : 1)
+            .animation(.spring(response: 0.32, dampingFraction: 0.5), value: isHealed)
+
+            HStack(spacing: 4) {
+                ForEach(0..<pipCount, id: \.self) { i in
+                    Circle()
+                        .fill(pipColor(index: i, spots: spots, singleSpot: singleSpot, isHealed: isHealed))
+                        .frame(width: 8, height: 8)
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(
+            Capsule()
+                .fill(isHealed ? Theme.blush.opacity(0.45) : Color.white.opacity(0.85))
+        )
+    }
+
+    private func pipColor(index i: Int, spots: [VetSpot], singleSpot: Bool, isHealed: Bool) -> Color {
+        if isHealed { return Theme.pink }
+        if singleSpot, let s = spots.first {
+            if i < s.stage { return Theme.pink }
+            if i == s.stage && s.progress > 0.05 { return Theme.mint }
+            return Theme.ink.opacity(0.18)
+        }
+        guard spots.indices.contains(i) else { return Theme.ink.opacity(0.18) }
+        let s = spots[i]
+        if s.healed { return Theme.pink }
+        if s.stage > 0 || s.progress > 0.05 { return Theme.mint }
+        return Theme.ink.opacity(0.18)
+    }
+
+    // MARK: Compact grouped trays
+
+    private var activeHintTool: VetTool? {
+        Date() < hintToolUntil ? hintTool : nil
+    }
+
+    private func orderedTools(_ base: [VetTool], needed: Set<VetTool>, hinted: VetTool?) -> [VetTool] {
+        // Keep stable shelf positions so muscle memory works while needed tools glow/highlight in place.
+        return base
+    }
+
+    private var leftExamTray: some View {
+        let needed = visit.neededTools
+        let hinted = activeHintTool
+        let sorted = orderedTools(Self.examTools, needed: needed, hinted: hinted)
+        let hasNeeded = sorted.contains { needed.contains($0) || $0 == hinted }
+
+        return GameTrayCard(cornerRadius: 30, paddingH: 10, paddingV: 10) {
+            VStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    ChromeIcon(name: "stethoscope", size: 18)
+                        .foregroundStyle(hasNeeded ? Theme.pink : Theme.ink.opacity(0.6))
+                    if hasNeeded {
+                        Circle()
+                            .fill(Theme.pink)
+                            .frame(width: 8, height: 8)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(hasNeeded ? Theme.blush.opacity(0.55) : Color.white.opacity(0.85)))
+
+                toolGrid(sorted, columns: 2, tileSize: tileSize, needed: needed, hinted: hinted)
+            }
+        }
+    }
+
+    private var rightToolsTray: some View {
+        let needed = visit.neededTools
+        let hinted = activeHintTool
+        let washNeeded = Self.washBandageTools.contains { needed.contains($0) || $0 == hinted }
+        let items = rightTab == .washBandage
+            ? orderedTools(Self.washBandageTools, needed: needed, hinted: hinted)
+            : Self.pamperTools
+
+        return GameTrayCard(cornerRadius: 30, paddingH: 10, paddingV: 10) {
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    rightTabButton(.washBandage, picture: .sponge, badge: washNeeded && rightTab != .washBandage)
+                    rightTabButton(.pamper, picture: .bow, badge: visit.healed && rightTab != .pamper)
+                }
+                .padding(4)
+                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.blush.opacity(0.35)))
+
+                toolGrid(items, columns: 2, tileSize: tileSize, needed: needed, hinted: hinted)
+                    .id(rightTab)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    private func rightTabButton(_ tab: VetRightTab, picture: VetTool, badge: Bool) -> some View {
+        let selected = rightTab == tab
+        return Button {
+            guard rightTab != tab else { return }
+            Sound.shared.play(.pop, volume: 0.55)
+            Sound.shared.tap()
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.72)) {
+                rightTab = tab
+            }
+        } label: {
+            ZStack(alignment: .topTrailing) {
+                VetToolPicture(tool: picture)
+                    .frame(width: tileSize * 0.74, height: tileSize * 0.74)
+                    .frame(width: tileSize - 4, height: tileSize - 4)
+                    .background(RoundedRectangle(cornerRadius: 20).fill(selected ? Theme.skyWash : Theme.cream))
+                    .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(selected ? Theme.skyShade : Theme.blush, lineWidth: selected ? 5 : 2))
+                    .contentShape(Rectangle())
+                if badge {
+                    Circle()
+                        .fill(Theme.pink)
+                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                        .frame(width: 12, height: 12)
+                        .offset(x: 3, y: -3)
+                }
+            }
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel(tab == .pamper ? "Pamper" : "Wash and bandage")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func toolGrid(_ tools: [VetTool], columns: Int, tileSize: CGFloat, needed: Set<VetTool>, hinted: VetTool?) -> some View {
+        let rowCount = (tools.count + columns - 1) / columns
+        return VStack(spacing: 8) {
+            ForEach(0..<rowCount, id: \.self) { row in
+                HStack(spacing: 8) {
+                    let start = row * columns
+                    let end = min(tools.count, start + columns)
+                    ForEach(Array(tools[start..<end]), id: \.self) { t in
+                        VetToolTile(
+                            tool: t,
+                            size: tileSize,
+                            needed: needed.contains(t),
+                            hinted: hinted == t,
+                            lifted: tool == t,
+                            picked: picked == t,
+                            onDrag: { p in
+                                if auto.running { auto.cancel() }
+                                if tool == nil { dragFrom = p }
+                                drag(t, p)
+                            },
+                            onEnd: { shelfEnd(t, $0) }
+                        )
+                    }
+                }
+            }
+        }
+        .animation(.spring(response: 0.34, dampingFraction: 0.78), value: tools)
     }
 
     private func heldToolView(tool t: VetTool, art: VetToolArt) -> some View {
@@ -790,7 +929,9 @@ struct VetExamView: View {
             healedAt = now
             picked = nil
             clinic.completeVisit(for: animal, visit: visit, coinOrigin: CGPoint(x: stageSize.width / 2, y: 360))
-            toolPage = 0
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+                rightTab = .pamper
+            }
             react(.wow, 2.6)
             bounce(0.1)
             VetSound.shared.play(.healed)
@@ -1066,26 +1207,41 @@ struct VetExamView: View {
         let activeTool = tool ?? picked
         let pulse = CGFloat(1 + 0.11 * sin(t * 7))
 
-        if let tl = activeTool, let s = visit.spots.first(where: { $0.step?.tool == tl }) {
-            let c = s.target
-            let isMouthStep = s.step?.anchor == "mouth"
-            let baseR: CGFloat = isMouthStep ? 52 : 46
-            let r = baseR * pulse
-            let ring = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
-            if isMouthStep {
-                p.fill(ring, with: .color(Theme.blush.opacity(0.22)))
-            }
-            p.stroke(ring, with: .color(.white.opacity(0.95)), style: StrokeStyle(lineWidth: 7, lineCap: .round, dash: [14, 12], dashPhase: CGFloat(t * 30)))
-            p.stroke(ring, with: .color(Theme.pink.opacity(0.85)), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, dash: [14, 12], dashPhase: CGFloat(t * 30)))
+        // Subtle mouth cue when stage-1 cold/tummy/toothache is waiting at the mouth.
+        let mouthStage1 = visit.spots.first {
+            !$0.healed && $0.stage == 1 && $0.step?.anchor == "mouth"
+        }
+        if let ms = mouthStage1, activeTool == nil {
+            let m = ms.target
+            let r = 34 * (1 + 0.08 * CGFloat(sin(t * 4.5)))
+            let halo = Path(ellipseIn: CGRect(x: m.x - r, y: m.y - r, width: r * 2, height: r * 2))
+            p.stroke(halo, with: .color(Theme.pink.opacity(0.45)), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, dash: [8, 8], dashPhase: CGFloat(t * 18)))
+            StorybookArt.sparkle(p, at: CGPoint(x: m.x + r * 0.78, y: m.y - r * 0.65), radius: 7, color: Theme.lemon, opacity: 0.85)
+        }
 
-            // If the step happens at the mouth instead of the original spot (tummy/toothache/cold), draw a gentle dotted guide arc to the mouth.
-            if isMouthStep && hypot(s.point.x - c.x, s.point.y - c.y) > 20 {
-                var guide = Path()
-                guide.move(to: s.point)
-                let mid = CGPoint(x: (s.point.x + c.x) * 0.5 + (s.point.x <= 300 ? -34 : 34), y: (s.point.y + c.y) * 0.5)
-                guide.addQuadCurve(to: c, control: mid)
-                p.stroke(guide, with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: 6, lineCap: .round, dash: [8, 12], dashPhase: CGFloat(-t * 28)))
-                p.stroke(guide, with: .color(Theme.pink.opacity(0.75)), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [8, 12], dashPhase: CGFloat(-t * 28)))
+        // Target rings whenever a tool is dragged OR picked on a tray.
+        if let tl = activeTool {
+            for s in visit.spots where s.step?.tool == tl {
+                let c = s.target
+                let isMouthStep = s.step?.anchor == "mouth"
+                let baseR: CGFloat = isMouthStep ? 52 : 46
+                let r = baseR * pulse
+                let ring = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+                if isMouthStep {
+                    p.fill(ring, with: .color(Theme.blush.opacity(0.22)))
+                }
+                p.stroke(ring, with: .color(.white.opacity(0.95)), style: StrokeStyle(lineWidth: 7, lineCap: .round, dash: [14, 12], dashPhase: CGFloat(t * 30)))
+                p.stroke(ring, with: .color(Theme.pink.opacity(0.85)), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, dash: [14, 12], dashPhase: CGFloat(t * 30)))
+
+                // If the step happens at the mouth instead of the original spot (tummy/toothache/cold), draw a gentle dotted guide arc to the mouth.
+                if isMouthStep && hypot(s.point.x - c.x, s.point.y - c.y) > 20 {
+                    var guide = Path()
+                    guide.move(to: s.point)
+                    let mid = CGPoint(x: (s.point.x + c.x) * 0.5 + (s.point.x <= 300 ? -34 : 34), y: (s.point.y + c.y) * 0.5)
+                    guide.addQuadCurve(to: c, control: mid)
+                    p.stroke(guide, with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: 6, lineCap: .round, dash: [8, 12], dashPhase: CGFloat(-t * 28)))
+                    p.stroke(guide, with: .color(Theme.pink.opacity(0.75)), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [8, 12], dashPhase: CGFloat(-t * 28)))
+                }
             }
         }
 
@@ -1252,18 +1408,23 @@ private struct VetToolTile: View {
     let tool: VetTool
     let size: CGFloat
     let needed: Bool
+    let hinted: Bool
     let lifted: Bool
     let picked: Bool
     let onDrag: (CGPoint) -> Void
     let onEnd: (CGPoint) -> Void
 
     var body: some View {
-        let highlighted = picked && !lifted
-        let fillTint = needed ? Theme.lemonWash : (VetArt.shared.tools[tool]?.tint ?? .white)
+        let highlighted = (picked || needed || hinted) && !lifted
+        let pulsing = (needed || hinted) && !picked && !lifted
+        let fillTint: Color = picked && !lifted
+            ? Theme.blush.opacity(0.65)
+            : (VetArt.shared.tools[tool]?.tint ?? .white)
 
         GameDockTile(
             size: size,
             selected: highlighted,
+            pulsing: pulsing,
             tint: fillTint,
             cornerRadius: 22
         ) {
@@ -1276,14 +1437,13 @@ private struct VetToolTile: View {
                         .frame(width: 20, height: 20)
                         .background(Circle().fill(Theme.pink))
                         .padding(5)
-                } else if needed && !lifted {
-                    ChromeIcon(name: "sparkle", size: 21)
-                        .foregroundStyle(Theme.berryShade)
+                } else if (needed || hinted) && !lifted {
+                    ChromeIcon(name: "sparkle", size: 15)
+                        .foregroundStyle(hinted ? Theme.pink : Theme.lemon)
                         .padding(6)
                 }
             }
         }
-        .nextCue(needed && !lifted)
         .opacity(lifted ? 0.35 : 1)
         .scaleEffect(lifted ? 0.92 : 1)
         .contentShape(Rectangle())
