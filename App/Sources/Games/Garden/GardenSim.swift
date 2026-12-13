@@ -2169,6 +2169,18 @@ final class GardenSim {
         return ripe.hybrid == nil
     }
 
+    func assistedParents() -> (Int, Int)? {
+        for a in plots.indices where hasPollenPartner(for: a) {
+            guard case .ripe(let first) = plots[a].stage else { continue }
+            for b in plots.indices where b != a && pollinatable(b) {
+                if case .ripe(let second) = plots[b].stage, second.kind != first.kind {
+                    return (a, b)
+                }
+            }
+        }
+        return nil
+    }
+
     func hasPollenPartner(for i: Int) -> Bool {
         guard pollinatable(i), case .ripe(let ripe) = plots[i].stage else { return false }
         return plots.indices.contains { j in

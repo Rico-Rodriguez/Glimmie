@@ -272,7 +272,8 @@ struct GardenView: View {
         GameStage {
             GeometryReader { geo in
                 let map = GameStageMap(size: geo.size)
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: canvasPaused)) { _ in
+                // The sky and horizon move slowly. Keep hand and plant reactions on the faster foreground.
+                TimelineView(.animation(minimumInterval: 1.0 / 18, paused: canvasPaused)) { _ in
                     Canvas(opaque: true) { ctx, _ in
                         GardenPainter.drawBackdrop(ctx, map: map, sim: sim)
                     }
@@ -322,6 +323,17 @@ struct GardenView: View {
                 if ui.station == .bed {
                     if let hint = ui.suggestedHint, let slot = DockSlot.allCases.first(where: { $0.hint == hint }), carrying == nil {
                         gardenTaskShelf(slot).position(x: 106, y: 158)
+                    } else if carrying == nil, let pair = sim.assistedParents() {
+                        RoomPictureShelf(label: "Help the bee cross-pollinate", width: 148, height: 82, isNext: true, action: {
+                            _ = sim.crossBreed(fromPlot: pair.0, ontoPlot: pair.1)
+                        }) {
+                            HStack(spacing: 5) {
+                                cropPrompt(sim.plots[pair.0].plant?.kind)
+                                ChromeIcon(name: "sparkle", size: 23).foregroundStyle(Theme.ink)
+                                cropPrompt(sim.plots[pair.1].plant?.kind)
+                            }
+                        }
+                        .position(x: 112, y: 155)
                     }
                     if case .tray(let activeTray) = dockMode {
                         trayBar(activeTray)
@@ -573,6 +585,16 @@ struct GardenView: View {
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Farmstand Order")
+    }
+
+    private func cropPrompt(_ kind: PlantKind?) -> some View {
+        Canvas { ctx, size in
+            guard let kind else { return }
+            GardenPlants.drawCrop(ctx, kind: kind, variant: 0, at: CGPoint(x: size.width / 2, y: size.height / 2),
+                                  size: 0.6, rot: 0)
+        }
+        .frame(width: 48, height: 54)
+        .accessibilityHidden(true)
     }
 
     private var hybridAlmanacButton: some View {

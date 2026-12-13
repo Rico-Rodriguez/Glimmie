@@ -410,6 +410,18 @@ struct TreasureShopView: View {
             }
         }
         .buttonStyle(Squish())
+        .overlay(alignment: .topTrailing) {
+            if !owned && !afford, let onOpenGame {
+                RoundButton(symbol: "play.fill", tint: Theme.eucalyptusShade, size: 54) {
+                    Sound.shared.tap()
+                    close()
+                    onOpenGame(item.game)
+                }
+                .padding(8)
+                .accessibilityLabel("Play " + (gameEntry?.title ?? "the game") + " without this extra")
+                .accessibilityIdentifier("treasure.playWithoutPurchase." + item.id)
+            }
+        }
     }
 }
 

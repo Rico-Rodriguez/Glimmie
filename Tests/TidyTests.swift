@@ -157,6 +157,22 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(resumed.placedCount, 1)
     }
 
+    func testReUnpackPreservesEarnedStampAndSupportsUndo() {
+        let saves = UnpackingStore(loadFromDisk: false)
+        saves.update(room: .bedroom, save: SavedUnpackingRoom(completed: true, placed: [], openedBoxes: []), persist: false)
+        saves.clear(room: .bedroom, persist: false)
+        XCTAssertTrue(saves.isCompleted(.bedroom))
+
+        let world = UnpackingWorld(roomID: .bedroom)
+        XCTAssertTrue(world.assistPlacement())
+        let old = world.makeRoomSave()
+        world.resetRoom()
+        XCTAssertTrue(world.canUndoReset)
+        world.undoReset()
+        XCTAssertEqual(world.makeRoomSave().openedBoxes, old.openedBoxes)
+        XCTAssertFalse(world.canUndoReset)
+    }
+
     func testProgressRoundTrip() throws {
         let s = TidyStore.Save(done: ["fridge1", "socks2"], music: false)
         let back = try JSONDecoder().decode(TidyStore.Save.self, from: JSONEncoder().encode(s))

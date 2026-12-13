@@ -118,6 +118,8 @@ final class UnpackingWorld: ObservableObject {
     private var zCounter: Int = 1
     private var combo: Int = 0
     private var didReward: Bool = false
+    private var resetSnapshot: SavedUnpackingRoom?
+    var canUndoReset: Bool { resetSnapshot != nil }
     private var musicNoteIndex: Int = 0
     private var celebrateAt: Double?
 
@@ -149,6 +151,7 @@ final class UnpackingWorld: ObservableObject {
         if let saved = store?.roomSave(for: roomID) {
             restore(from: saved)
         }
+        didReward = store?.isCompleted(roomID) == true
     }
 
     // MARK: - Save & Restore
@@ -180,7 +183,7 @@ final class UnpackingWorld: ObservableObject {
     }
 
     private func restore(from saved: SavedUnpackingRoom) {
-        let placedByID = Dictionary(uniqueKeysWithValues: saved.placed.map { ($0.itemID, $0) })
+        let placedByID = Dictionary(saved.placed.map { ($0.itemID, $0) }, uniquingKeysWith: { first, _ in first })
         let openedSet = Set(saved.openedBoxes)
 
         items.removeAll()
@@ -251,7 +254,19 @@ final class UnpackingWorld: ObservableObject {
         }
     }
 
+    func undoReset() {
+        guard let snapshot = resetSnapshot else { return }
+        resetSnapshot = nil
+        boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
+        heldID = nil
+        hoverSurfaceID = nil
+        hoverPreviewPos = nil
+        restore(from: snapshot)
+        persistProgress()
+    }
+
     func resetRoom() {
+        if placedCount > 0 || boxes.contains(where: \.isOpened) { resetSnapshot = makeRoomSave() }
         store?.clear(room: room.id, persist: true)
         boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
         items.removeAll()
@@ -265,7 +280,6 @@ final class UnpackingWorld: ObservableObject {
         isDone = false
         complete = false
         shouldShowDoneButtons = false
-        didReward = false
         roomGlow = 0
         placedCount = 0
         zCounter = 1

@@ -224,6 +224,12 @@ struct UnpackingPlayView: View {
                                     Sound.shared.tap()
                                     levels()
                                 }
+                                if world.canUndoReset {
+                                    RoundButton(symbol: "arrow.uturn.backward", tint: Theme.eucalyptusShade) {
+                                        world.undoReset()
+                                    }
+                                    .accessibilityLabel("Bring back the previous layout")
+                                }
                                 protectedReUnpackButton
                                 TidyMusicButton(store: tidyStore, size: GameChromeLayout.buttonSize)
                             }

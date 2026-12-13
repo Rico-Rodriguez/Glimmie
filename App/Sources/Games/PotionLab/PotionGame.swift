@@ -507,7 +507,8 @@ struct PotionLabView: View {
             .scaleEffect(sim.hasActiveEffect && bottlePulse ? 1.08 : 1.0)
         }
         .buttonStyle(Squish())
-        .accessibilityLabel("Splash Clean")
+        .accessibilityLabel("Rinse the creature back to normal")
+        .accessibilityHint("Keeps your bottles and recipes")
         .position(PotionGeometry.waterResetCenter)
     }
 
@@ -860,8 +861,8 @@ private struct PotionRecipeCard: View {
                 .foregroundStyle(Theme.ink.opacity(0.42))
 
             // Spoiler-free: unfound shows a uniform lavender mystery silhouette; found shows the gleaming bottle!
-            TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !found)) { tl in
-                let t = CGFloat(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000))
+            Group {
+                let t: CGFloat = 0
                 Canvas { ctx, size in
                     let center = CGPoint(x: size.width / 2, y: size.height / 2 + 4)
                     if found || showBottle {
