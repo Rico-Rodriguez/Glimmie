@@ -93,6 +93,10 @@ final class IceCreamFlatTests: XCTestCase {
         try reject("items", items)
         items["top_cherry"] = cherry
         var paths = try XCTUnwrap(cherry["parts"] as? [[String: Any]])
+        paths[0]["clip"] = [1, 1, 1, 1]
+        items["top_cherry"]?["parts"] = paths
+        try reject("items", items)
+        paths[0]["clip"] = nil
         paths[0]["fill"] = "#000000"
         items["top_cherry"]?["parts"] = paths
         try reject("items", items)
@@ -195,9 +199,12 @@ final class IceCreamFlatTests: XCTestCase {
                 sim.ball = 0.45
                 sim.ballFlavor = .chocolate
             case .soft:
-                sim.held = .topping(.berrySauce)
-                sim.tip = CGPoint(x: sim.S.x, y: sim.S.y-(sim.build.top(0) ?? 0)-60)
-                sim.leverPull[2] = 1
+                sim.demo = true
+                sim.build = ICBuild()
+                sim.placeBase(.waffle)
+                for _ in 0..<36 { sim.step(dt: 1.0/60) }
+                sim.pressLever(2)
+                for _ in 0..<132 { sim.step(dt: 1.0/60) }
             case .smoothie:
                 sim.held = .fruit(.strawberry)
                 sim.tip = CGPoint(x: 150, y: 235)
@@ -212,6 +219,25 @@ final class IceCreamFlatTests: XCTestCase {
             sim.finger = FingerLift.finger(for: sim.tip, bottom: 834, width: 1024)
             try capture(station.rawValue + "-active", stage(sim, order, active: true))
         }
+    }
+
+    @MainActor
+    func testPouringOverAScoop() throws {
+        _ = try kit()
+        let sim = IceSim()
+        sim.demo = true
+        sim.station = .scoop
+        let order = ICOrder(customer: 1, kind: .scoops, base: .choco, flavors: [0], topping: .berrySauce)
+        sim.order = order
+        sim.build = order.picture()
+        sim.build.sauces = []
+        sim.S = sim.standTarget()
+        let tip = CGPoint(x: sim.S.x, y: sim.S.y-155)
+        sim.pickUp(.topping(.berrySauce), at: tip)
+        sim.carry(to: tip, finger: FingerLift.finger(for: tip, lift: FingerLift.pour, bottom: 834, width: 1024))
+        for _ in 0..<42 { sim.step(dt: 1.0/60) }
+        XCTAssertFalse(sim.build.sauces.isEmpty)
+        try capture("sauce-pour", stage(sim, order, active: false))
     }
 
     @MainActor
@@ -231,6 +257,46 @@ final class IceCreamFlatTests: XCTestCase {
             }
         }.frame(width: 880, height: 1395).background(Theme.skyWash)
         try capture("treats", compositions)
+    }
+
+    // Prove the actual shared renderer: the traced reference stills are
+    // insufficient to evaluate expression swaps or customer/window contact.
+    @MainActor
+    func testAllCustomerExpressionsInWindow() throws {
+        _ = try kit()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let size = CGSize(width: 1024, height: 834)
+        let map = ICMap(size: size)
+        let crop = CGRect(x: 724, y: 134, width: 300, height: 408)
+        for mood in ["open", "happy"] {
+            var panels = [UIImage]()
+            for index in BakeryPalette.customers.indices {
+                var order = samples[0]
+                order.customer = index
+                let sim = IceSim()
+                let content = ZStack {
+                    Canvas { g, _ in ICScene.drawBackdrop(g, map: map, station: .scoop) }
+                    IceCreamView.customer(order, eyes: mood, mouth: mood == "open" ? "smile" : "open",
+                                          bob: false, custX: 0)
+                    Canvas { g, _ in ICScene.draw(g, map: map, sim: sim) }
+                }.frame(width: size.width, height: size.height)
+                let renderer = ImageRenderer(content: content)
+                renderer.scale = 1
+                let panel = try XCTUnwrap(renderer.uiImage?.cgImage?.cropping(to: crop))
+                panels.append(UIImage(cgImage: panel))
+            }
+            let sheetSize = CGSize(width: crop.width*4, height: crop.height*2)
+            let sheet = UIGraphicsImageRenderer(size: sheetSize, format: format).image { _ in
+                for (i, panel) in panels.enumerated() {
+                    panel.draw(at: CGPoint(x: CGFloat(i%4)*crop.width, y: CGFloat(i/4)*crop.height))
+                }
+            }
+            let attachment = XCTAttachment(image: sheet)
+            attachment.name = "icecream-proof-customers-" + mood
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
     }
 
     @MainActor

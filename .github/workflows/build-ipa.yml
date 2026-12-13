@@ -165,7 +165,7 @@ jobs:
           out = src.parent / "icecream-proofs"
           out.mkdir()
           expected = {"scoop", "scoop-active", "soft", "soft-active", "smoothie", "smoothie-active",
-                      "bingsu", "bingsu-active", "tile-finds", "treats"}
+                      "bingsu", "bingsu-active", "tile-finds", "treats", "sauce-pour", "customers-open", "customers-happy"}
 
           def collect(record):
               if isinstance(record, list):
