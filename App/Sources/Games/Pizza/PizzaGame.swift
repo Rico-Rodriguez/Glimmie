@@ -773,6 +773,7 @@ struct PizzaView: View {
     private func start() {
         guard !started else { return }
         started = true
+        sim.manualNextCustomer = true
         _ = PizzaSound.shared
         sim.onAutoNewPizza = {
             syncUIState()
@@ -854,6 +855,9 @@ struct PizzaView: View {
                 .position(x: 512, y: PGeo.dockY)
 
             // Right Contextual Action Button (Next / Slide-to-Oven Peel / Pull-Out Peel / New Pizza)
+            if uiStage == .slice {
+                sliceBell.position(PGeo.actionButton)
+            } else {
             PizzaDynamicActionButton(sim: sim, stage: uiStage) {
                 Sound.shared.tap()
                 switch uiStage {
@@ -871,11 +875,31 @@ struct PizzaView: View {
                 syncUIState()
             }
             .position(PGeo.actionButton)
+            }
 
             PizzaDynamicCueOverlay(sim: sim, hand: hand)
             StickerToast(game: PizzaSim.gameID, target: GameChromeLayout.stickerTarget)
         }
         .frame(width: 1024, height: 834)
+    }
+
+    private var sliceBell: some View {
+        TimelineView(.periodic(from: .now, by: 0.14)) { _ in
+            let delivered = sim.stars != nil && sim.lifted == nil
+            let ready = !sim.cuts.isEmpty && sim.lifted == nil && sim.canServe
+            RoundButton(symbol: delivered ? "arrow.right" : "bell.fill",
+                        tint: (delivered || ready) ? Theme.eucalyptusShade : Theme.timberShade,
+                        size: 90) {
+                Sound.shared.tap()
+                if delivered { sim.newPizza() }
+                else { sim.serveFromBell() }
+                syncUIState()
+            }
+            .disabled(!delivered && !ready)
+            .opacity(delivered || ready ? 1 : 0.55)
+            .accessibilityIdentifier("pizza.counterBell")
+            .accessibilityLabel(delivered ? "Next pizza customer" : "Serve a cut slice")
+        }
     }
 
     /// Compact 3-stage pictorial pill bar (Dough • Prep • Oven/Feast).

@@ -1287,14 +1287,9 @@ enum PizzaPainter {
         let c = PGeo.card
         g.translateBy(x: c.x, y: c.y)
         let card = Path(roundedRect: CGRect(x: -96, y: -74, width: 192, height: 164), cornerRadius: 26)
-        var tail = Path()
-        tail.move(to: CGPoint(x: -16, y: -72))
-        tail.addLine(to: CGPoint(x: 0, y: -96))
-        tail.addLine(to: CGPoint(x: 16, y: -72))
-        tail.closeSubpath()
-        g.fill(card.offsetBy(dx: 0, dy: 5), with: .color(Theme.ink.opacity(0.18)))
-        g.fill(card, with: .color(flat ? PizzaFlat.paper : .white.opacity(0.95)))
-        g.fill(tail, with: .color(flat ? PizzaFlat.paper : .white.opacity(0.95)))
+        let shelf = Path(roundedRect: CGRect(x: -107, y: 82, width: 214, height: 14), cornerRadius: 6)
+        g.fill(shelf, with: .color(Theme.timberShade))
+        g.fill(card, with: .color(flat ? PizzaFlat.paper : .white))
         g.stroke(card, with: .color(flat ? PizzaFlat.rose : Theme.blush), lineWidth: 4)
 
         var pg = g

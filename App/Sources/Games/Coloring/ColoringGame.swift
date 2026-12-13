@@ -58,7 +58,7 @@ struct ColoringGameView: View {
                             ColoringStudioView(
                                 studio: studio,
                                 onBack: closeStudio,
-                                onDone: { closeStudio(); go(.gallery) },
+                                onDone: closeStudio,
                                 onHome: exitFromStudio,
                                 onStickerBook: openBook
                             )
