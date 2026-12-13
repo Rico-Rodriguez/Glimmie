@@ -41,7 +41,7 @@ extension IceCreamFlat {
             g.fill(Path(CGRect(x: 48, y: y, width: 384, height: 10)), with: .color(Theme.cream))
         }
         let rx = ICGeo.tubRX, ry = ICGeo.tubRY
-        for (i,c) in ICGeo.tubs.enumerated() where sim.showsIngredient(i) {
+        for (i,c) in ICGeo.tubs.enumerated() {
             let tub = sim.tubs[i], col = tub.flavor.color
             let side = CGRect(x: c.x-rx, y: c.y, width: rx*2, height: 58)
             g.fill(Path(roundedRect: side, cornerRadius: 18), with: .color(col.shade(-0.15).color))
@@ -96,7 +96,7 @@ extension IceCreamFlat {
         g.fill(Path(roundedRect: CGRect(x: 101, y: 135, width: 558, height: 167), cornerRadius: 16),
                with: .color(Theme.oat))
         g.fill(Path(CGRect(x: 80, y: 161, width: 604, height: 45)), with: .color(Theme.sky))
-        for (i,c) in ICGeo.softButtons.enumerated() where sim.showsIngredient(i) {
+        for (i,c) in ICGeo.softButtons.enumerated() {
             let f = ICSoft.allCases[i], y = c.y-4+30*sim.leverPull[i]
             let rail = CGRect(x: c.x-11, y: 158, width: 22, height: 106)
             g.fill(Path(roundedRect: rail, cornerRadius: 11), with: .color(Theme.timberShade))
@@ -134,7 +134,7 @@ extension IceCreamFlat {
             g.fill(Path(roundedRect: shelf.offsetBy(dx: 0, dy: 8), cornerRadius: 6), with: .color(Theme.timberShade))
         }
         // fruit bins on the shelves
-        for (i, c) in ICGeo.bins.enumerated() where sim.showsIngredient(i) {
+        for (i, c) in ICGeo.bins.enumerated() {
             let f = ICFruit.allCases[i]
             let crate = Path(roundedRect: CGRect(x: c.x - 34, y: c.y - 6, width: 68, height: 42), cornerRadius: 8)
             let wood = ICColor(0xC9A47A)
@@ -152,7 +152,12 @@ extension IceCreamFlat {
         }
         let bt = ICGeo.blendButton
         let glow = sim.blending ? 1.0 : 0.0
+        let readyToBlend = sim.jarOnBase && !sim.blending && (!sim.chunks.isEmpty || sim.jarVolume > 0.01) && sim.build.fill < 0.35
         let button = ICArt.circle(bt, 28)
+        if sim.blendingToggle || readyToBlend {
+            let pulse = 35 + sin(t * 7) * 3.8
+            g.stroke(ICArt.circle(bt, pulse), with: .color(Theme.lemon.opacity(0.9)), lineWidth: 4.8)
+        }
         g.fill(ICArt.circle(bt, 34), with: .color(.white.opacity(0.92)))
         g.fill(button, with: .color(ICColor(0x8CB88E).mix(ICColor(0xF4CF65), CGFloat(glow)).color))
         g.stroke(button, with: .color(ICColor(0x67946A).color), lineWidth: 3)
@@ -221,6 +226,10 @@ extension IceCreamFlat {
         let bt = ICGeo.snowButton
         let r = ICGeo.snowButtonR
         let press = sim.shavePress
+        if sim.build.snowLevel < 0.4 {
+            let pulse = r + 10 + sin(t * 5.2) * 4.5
+            g.stroke(ICArt.circle(bt, pulse), with: .color(Theme.lemon.opacity(0.8)), lineWidth: 5)
+        }
         g.fill(ICArt.circle(bt, r+6), with: .color(Theme.cream))
         var bg = g
         bg.translateBy(x: bt.x, y: bt.y+5*press)

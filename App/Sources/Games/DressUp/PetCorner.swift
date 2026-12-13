@@ -80,7 +80,6 @@ struct PetCornerView: View {
     @State private var tab: PetTab = .care
     @State private var slot = "hat"
     @State private var bigBurst = 0
-    @State private var petChoice: PetChoice = .room
 
     private let art = PetArt.shared
     private var kind: String { store.save.current }
@@ -91,150 +90,33 @@ struct PetCornerView: View {
         ZStack {
             SceneView(bg: "bg_garden").ignoresSafeArea()
             DesignCanvas {
-                ZStack {
-                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active)) { tl in
-                        Canvas { ctx, size in
-                            life.frame(tl.date.timeIntervalSinceReferenceDate, pet: pet, size: size, in: ctx)
+                GeometryReader { geo in
+                    let leftW = geo.size.width - PetLife.trayW - 36
+                    ZStack(alignment: .topLeading) {
+                        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active)) { tl in
+                            Canvas { ctx, size in
+                                life.frame(tl.date.timeIntervalSinceReferenceDate, pet: pet, size: size, in: ctx)
+                            }
                         }
-                    }
-                    .contentShape(Rectangle())
-                    .gesture(stageGesture)
-                    SparkleBurst(colors: [Theme.berry, .white, Theme.lemon], count: 14, radius: 180)
-                        .id(bigBurst)
-                        .position(x: 512, y: 380)
                         .allowsHitTesting(false)
-                    CharacterGoalChip(label: petChoice == .room ? "Play with your pet" : "Dress your pet") {
-                        ChromeIcon(name: petChoice == .room ? "pawprint.fill" : "hanger", size: 25)
-                            .foregroundStyle(Theme.berryShade)
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .frame(width: leftW, height: geo.size.height)
+                            .gesture(stageGesture)
+                        topBar
+                            .frame(width: leftW)
+                        SparkleBurst(colors: [Color(hex: 0xF45C9A), .white, Theme.lemon], count: 18, radius: 240)
+                            .id(bigBurst)
+                            .position(x: leftW / 2, y: 380)
+                        tray
+                            .frame(width: PetLife.trayW, height: geo.size.height - 36)
+                            .offset(x: geo.size.width - PetLife.trayW - 18, y: 18)
                     }
-                    .position(x: 512, y: 104)
-                    petChoices.position(x: 512, y: 744)
+                    .coordinateSpace(name: "corner")
                 }
-                .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
-                .coordinateSpace(name: "corner")
             }
         }
         .onAppear(perform: start)
-    }
-
-    private enum PetChoice: Hashable { case room, slots, garments, colors, patterns, care, pets, pamper, extras }
-
-    private var petChoices: some View {
-        Group {
-            if petChoice == .room {
-                let care = PetSave.favorites[kind] ?? "cookie"
-                CharacterChoiceStrip(choices: [
-                    CharacterChoice("Give a favorite snack", action: { useCare(care) }) { PetPropThumb(name: care) },
-                    CharacterChoice("Dress your pet", "hanger") { petChoice = .slots },
-                    CharacterChoice("Pet care and companions", "ellipsis") { petChoice = .extras },
-                    CharacterChoice("Back to dressing room", "arrow.left", action: close)
-                ])
-            } else {
-                CharacterChoicePage(choices: petPage, back: {
-                    switch petChoice {
-                    case .garments: petChoice = .slots
-                    case .colors, .patterns: petChoice = .garments
-                    case .care, .pets, .pamper: petChoice = .extras
-                    default: petChoice = .room
-                    }
-                })
-                .id(petChoice)
-            }
-        }
-    }
-
-    private var petPage: [CharacterChoice] {
-        switch petChoice {
-        case .room: return []
-        case .slots:
-            return art.slots.map { part in
-                CharacterChoice(part.capitalized, action: { slot = part; petChoice = .garments }) {
-                    PetThumb(pet: chipPet(part), box: nil)
-                }
-            }
-        case .garments:
-            var picks = (art.bySlot[slot] ?? []).map { id in
-                CharacterChoice(id, action: {
-                    var next = pet
-                    if next.wear[slot] != id { next.colors[slot] = nil; next.patterns[slot] = nil }
-                    next.wear[slot] = id
-                    setPet(next); life.cheer(); Sound.shared.tap()
-                }) {
-                    PetThumb(pet: trying(id), box: art.thumbs[slot])
-                }
-            }
-            picks += [CharacterChoice("Take it off", "xmark") {
-                var next = pet
-                next.wear[slot] = nil; next.colors[slot] = nil; next.patterns[slot] = nil
-                setPet(next)
-            }]
-            if let id = pet.wear[slot], let item = art.wear[id] {
-                picks.insert(CharacterChoice("Cloth colors", "paintpalette.fill") { petChoice = .colors }, at: 0)
-                if item.patternable {
-                    picks.insert(CharacterChoice("Cloth patterns", "circle.grid.2x2.fill") { petChoice = .patterns }, at: 1)
-                }
-            }
-            return picks
-        case .colors:
-            let palette = DressUpArt.shared.cloth
-            return palette.indices.map { i in
-                CharacterChoice("Color \(i + 1)", action: {
-                    var updated = pet; updated.colors[slot] = i; setPet(updated)
-                }) { Circle().fill(palette[i].color).padding(8) }
-            }
-        case .patterns:
-            return (["none"] + DressUpArt.shared.patternNames).map { name in
-                CharacterChoice(name, action: {
-                    var updated = pet; updated.patterns[slot] = name == "none" ? nil : name; setPet(updated)
-                }) { PatternSwatch(name: name, base: pet.wear[slot].flatMap { art.wear[$0] }.map { pet.paints(for: $0).main } ?? Shades.white) }
-            }
-        case .care:
-            return Self.careGroups.flatMap(\.items).map { id in
-                CharacterChoice(id.capitalized, action: { useCare(id) }) {
-                    if id == "bed" { ChromeIcon(name: "moon.stars.fill", size: 40).foregroundStyle(Theme.lilacShade) }
-                    else { PetPropThumb(name: id) }
-                }
-            }
-        case .pets:
-            return PetSave.pets.map { id in
-                CharacterChoice(id.capitalized, action: {
-                    store.save.current = id; life.reset(kind: id); life.cheer(); petChoice = .room
-                }) { PetThumb(pet: store.save.look(id), box: nil) }
-            }
-        case .pamper:
-            let dyes = (0...PetPainter.dyes.count).map { i in
-                CharacterChoice("Fur dye \(i + 1)", action: { pamper { $0.dye = i } }) { DyeBottle(index: i) }
-            }
-            let polish = Self.polishes.map { i in
-                CharacterChoice("Paw polish \(i + 1)", action: { pamper { $0.nails = i } }) {
-                    PolishBottle(color: DressUpArt.shared.cloth[safe: i] ?? Shades.white)
-                }
-            }
-            return [
-                CharacterChoice("Sparkle fur", "sparkles") { pamper { $0.glitter.toggle() } },
-                CharacterChoice("Heart cheek sticker", "heart.fill") { pamper { $0.cheek = "heart" } },
-                CharacterChoice("Star cheek sticker", "star.fill") { pamper { $0.cheek = "star" } },
-                CharacterChoice("Clear decoration", "xmark") { pamper { $0.dye = nil; $0.nails = nil; $0.cheek = nil } }
-            ] + dyes + polish
-        case .extras:
-            return [
-                CharacterChoice("Feed, wash and play", "pawprint.fill") { petChoice = .care },
-                CharacterChoice("Choose another pet", "hare.fill") { petChoice = .pets },
-                CharacterChoice(along ? "Leave pet home" : "Take pet along", "heart.fill") {
-                    takeAlong(along ? nil : pet)
-                },
-                CharacterChoice("Pamper", "paintbrush.fill") { petChoice = .pamper },
-                CharacterChoice("Surprise pet outfit", "dice.fill") {
-                    setPet(PetLook.random(kind: kind).sanitized() ?? pet)
-                    life.cheer()
-                }
-            ]
-        }
-    }
-
-    private func useCare(_ id: String) {
-        let point = CGPoint(x: 512, y: 728)
-        life.trayEnded(id, point, predicted: point)
     }
 
     // MARK: Setup
@@ -252,14 +134,13 @@ struct PetCornerView: View {
                 store.save.outfits[kind] = p.sanitized()
             }
             switch mode {
-            case "closet": tab = .closet; petChoice = .slots
+            case "closet": tab = .closet
             case "salon":
                 tab = .salon
-                petChoice = .pamper
                 var p = store.save.look(kind)
                 p.dye = 6; p.nails = 4; p.glitter = true; p.cheek = "heart"
                 store.save.outfits[kind] = p
-            case "pets": tab = .pets; petChoice = .pets
+            case "pets": tab = .pets
             default: break
             }
             life.demo(mode)

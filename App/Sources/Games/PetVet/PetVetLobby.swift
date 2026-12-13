@@ -11,7 +11,6 @@ struct VetLobbyView: View {
     let onPick: (String) -> Void
 
     @State private var showBook = false
-    @State private var page = 0
 
     var body: some View {
         ZStack {
@@ -21,21 +20,21 @@ struct VetLobbyView: View {
                 ZStack {
                     VStack(spacing: 0) {
                         Spacer(minLength: 108)
-                        let queue = clinic.waitingOrder()
-                        let indices = ChoicePage.indices(queue.count, page: page)
-                        HStack(spacing: 18) {
-                            ForEach(indices, id: \.self) { i in
-                                let a = queue[i]
-                                VetSeat(clinic: clinic, animal: a, index: i - (indices.first ?? 0)) {
-                                    Sound.shared.play(.pop, volume: 0.7)
-                                    VetSound.shared.play(.hop, volume: 0.6)
-                                    Sound.shared.tap()
-                                    onPick(a)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .bottom, spacing: 18) {
+                                ForEach(Array(clinic.waitingOrder().enumerated()), id: \.element) { i, a in
+                                    VetSeat(clinic: clinic, animal: a, index: i) {
+                                        Sound.shared.play(.pop, volume: 0.7)
+                                        VetSound.shared.play(.hop, volume: 0.6)
+                                        Sound.shared.tap()
+                                        onPick(a)
+                                    }
                                 }
                             }
-                            MoreChoices(page: $page, count: queue.count)
+                            .padding(.horizontal, 40 + VetLayout.sideInset(for: stageWidth))
+                            .padding(.top, 20)
+                            .padding(.bottom, Self.seatBottomPadding)
                         }
-                        .padding(.bottom, Self.seatBottomPadding)
                         .frame(height: 20 + VetSeat.cueHeight + 420 + Self.seatBottomPadding)
                     }
 
@@ -49,13 +48,25 @@ struct VetLobbyView: View {
                                 showBook = true
                             }
                         },
-                    center: { EmptyView() },
+                        center: {
+                            if let first = clinic.waitingOrder().first {
+                                RoomPictureShelf(label: "See next patient", width: 190, height: 98, isNext: true, action: {
+                                    Sound.shared.tap()
+                                    onPick(first)
+                                }) {
+                                    HStack(spacing: 10) {
+                                        VetPatientPicture(animal: first, face: .wow, stickers: clinic.stickers(first))
+                                            .frame(width: 84, height: 90)
+                                        ChromeIcon(name: "arrow.right", size: 40).foregroundStyle(Theme.eucalyptusShade)
+                                    }
+                                }
+                            }
+                        },
                         trailing: {
                             EmptyView()
                         }
                     )
                     .padding(.horizontal, VetLayout.sideInset(for: stageWidth))
-                .quietChrome()
 
                     // Keep even the outer stars above the patients as the sticker flies home.
                     StickerToast(game: PetVetGame.id, target: CGPoint(x: 132 + VetLayout.sideInset(for: stageWidth), y: 50),
@@ -89,6 +100,7 @@ struct VetSeat: View {
     let animal: String
     let index: Int
     let tap: () -> Void
+    @State private var bob = false
 
     var body: some View {
         let visit = clinic.visit(animal)
@@ -109,20 +121,46 @@ struct VetSeat: View {
                     stickers: clinic.stickers(animal)
                 )
                 .frame(width: 240, height: 264)
+                .scaleEffect(x: 1, y: bob ? 1.025 : 1, anchor: .bottom)
                 .offset(y: -110)
             }
             .frame(width: 250, height: 420)
             .padding(.top, Self.cueHeight)
-            .overlay(alignment: .top) {
-                if index == 0, let first = visit.openAilments.first {
-                    VetThought(icons: [first.icon])
+            .overlay(alignment: .topTrailing) {
+                if sick {
+                    VetThought(icons: Array(visit.openAilments.prefix(3)).map(\.icon))
+                        .offset(x: 10, y: 0)
+                } else {
+                    VetHappyBadge()
+                        .offset(x: 6, y: 4)
                 }
             }
-            .scaleEffect(index == 0 ? 1 : 0.82, anchor: .bottom)
+            .overlay(alignment: .bottom) {
+                if clinic.healedCount(animal) > 0 {
+                    HStack(spacing: 3) {
+                        ForEach(0..<min(5, clinic.healedCount(animal)), id: \.self) { _ in
+                            ChromeIcon(name: "heart.fill", size: 18)
+                                .foregroundStyle(Theme.pink)
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(Theme.cream.opacity(0.95)))
+                    .overlay(Capsule().stroke(Theme.blush, lineWidth: 2.5))
+                    .padding(.bottom, 14)
+                }
+            }
         }
         .buttonStyle(Squish())
-        .nextCue(index == 0, radius: 60)
-        .accessibilityLabel(animal)
+        .onAppear {
+            withAnimation(
+                .easeInOut(duration: 1.2 + Double(index % 4) * 0.15)
+                    .repeatForever(autoreverses: true)
+                    .delay(Double(index % 5) * 0.2)
+            ) {
+                bob = true
+            }
+        }
     }
 }
 
@@ -160,3 +198,21 @@ private struct VetThought: View {
 }
 
 /// Warm badge showing a healed patient is ready for happy checkups, treats, and bows.
+private struct VetHappyBadge: View {
+    var body: some View {
+        HStack(spacing: 4) {
+            ChromeIcon(name: "heart.fill", size: 22)
+                .foregroundStyle(Theme.pink)
+            ChromeIcon(name: "sparkles", size: 18)
+                .foregroundStyle(Theme.lemon)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(
+            Capsule()
+                .fill(Theme.cream)
+                .overlay(Capsule().stroke(Theme.mint, lineWidth: 3))
+                .paperLedge(Theme.ledge, depth: 3)
+        )
+    }
+}

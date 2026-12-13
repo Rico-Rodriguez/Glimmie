@@ -137,44 +137,6 @@ final class IceSim {
     static let gravity: CGFloat = 1800
 
     var station: ICStation = .scoop
-    // In the shop, the very same page gates Canvas painting and hit testing.
-    var ingredientPage: Int?
-    var showExtras = false
-
-    func showsIngredient(_ index: Int) -> Bool {
-        guard let page = ingredientPage else { return true }
-        guard !showExtras, build.base != nil else { return false }
-        return station == .soft || index / 3 == page
-    }
-
-    enum OrderStep: Equatable {
-        case base(ICBase), scoop(Int), lever(Int), fruit(Int), blend, shave, topping(ICTopping), serve
-    }
-
-    func nextStep(for order: ICOrder) -> OrderStep {
-        if build.base != order.base { return .base(order.base) }
-        switch station {
-        case .scoop:
-            if let flavor = order.flavors.first(where: { raw in
-                !build.scoops.contains { $0.flavor.rawValue == raw }
-            }) { return .scoop(flavor) }
-        case .soft:
-            if !build.hasTreat { return .lever(order.flavors.first ?? 0) }
-        case .smoothie:
-            if !build.hasTreat {
-                if let fruit = order.flavors.first(where: { raw in
-                    !chunks.contains { $0.fruit.rawValue == raw } && jarFruit[raw] == 0
-                }) { return .fruit(fruit) }
-                return .blend
-            }
-        case .bingsu:
-            if build.snowLevel < 0.4 { return .shave }
-            if let hero = ICBingsuHero(rawValue: order.flavors.first ?? 0), !build.has(hero.topping) {
-                return .topping(hero.topping)
-            }
-        }
-        return build.has(order.topping) ? .serve : .topping(order.topping)
-    }
     var time: Double = 0
     private var last: Date?
 
@@ -693,7 +655,7 @@ final class IceSim {
     /// Which tub the dipper's bowl is in, if any.
     func tub(at p: CGPoint) -> Int? {
         guard station == .scoop else { return nil }
-        for (i, c) in ICGeo.tubs.enumerated() where showsIngredient(i) {
+        for (i, c) in ICGeo.tubs.enumerated() {
             let lv = (1 - tubs[i].level) * 16
             let dx = (p.x - c.x) / (ICGeo.tubRX + 8)
             let dy = (p.y - (c.y + lv)) / (ICGeo.tubRY + 22)
@@ -1043,19 +1005,25 @@ final class IceSim {
 
     func wanted(flavor f: ICFlavor) -> Bool {
         guard let o = order, o.kind == .scoops else { return false }
-        return nextStep(for: o) == .scoop(f.rawValue)
+        return o.flavors.contains(f.rawValue)
     }
 
     func wanted(soft f: ICSoft) -> Bool {
         guard let o = order, o.kind == .soft else { return false }
-        return nextStep(for: o) == .lever(f.rawValue)
+        return o.flavors.first == f.rawValue
     }
 
     func wanted(fruit f: ICFruit) -> Bool {
         guard let o = order, o.kind == .smoothie else { return false }
-        return nextStep(for: o) == .fruit(f.rawValue)
+        return o.flavors.contains(f.rawValue)
     }
 
+    func wanted(bingsu t: ICTopping) -> Bool {
+        guard let o = order, o.kind == .bingsu else { return false }
+        if o.topping == t { return true }
+        if let raw = o.flavors.first, let hero = ICBingsuHero(rawValue: raw), hero.topping == t { return true }
+        return false
+    }
 
     // MARK: Particles
 

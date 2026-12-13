@@ -234,7 +234,6 @@ struct SalonView: View {
     @State private var hat: String?
     @State private var showPhotos = false
     @State private var showBook = false
-    @State private var simpleMenu = 0
     @State private var flash = 0.0
     @State private var burstID = 0
     @State private var pressStart: (tool: SalonTool, wasSelected: Bool)?
@@ -341,7 +340,25 @@ struct SalonView: View {
         GameStage(background: { SalonBackdropView() }) {
             ZStack {
                 stage(layout)
-                simpleSalonControls(layout)
+                HStack(alignment: .top, spacing: 0) {
+                    TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+                        shelf(layout, suggested: world.visitorAction?.tool)
+                    }
+                    Spacer(minLength: 0)
+                    if let t = tool, t.hasTray {
+                        tray(t, layout: layout)
+                            .transition(.move(edge: .trailing).combined(with: .opacity))
+                    }
+                }
+                .frame(width: layout.width - 28, height: layout.height, alignment: .top)
+                .position(x: 512, y: layout.top + layout.height / 2)
+
+                turnButtons(size: layout.toolSize)
+
+                visitorShelf
+                    .scaleEffect(layout.wishSize / 82)
+                    .position(x: max(180, layout.shelfRight + layout.wishSize * 0.65),
+                              y: layout.top + layout.wishSize / 2 + 8)
 
                 if draggingFromHair {
                     ReturnDropBadge(hovered: overReturnBadge)
@@ -349,6 +366,91 @@ struct SalonView: View {
                         .transition(.scale.combined(with: .opacity))
                         .allowsHitTesting(false)
                 }
+
+                GameTopBar(
+                    gameID: SalonGame.id,
+                    showStickerBook: true,
+                    showCoins: true,
+                    onExit: {
+                        auto.cancel()
+                        SalonSound.shared.stopAll()
+                        saveCurrent()
+                        exit()
+                    },
+                    onStickerBook: {
+                        auto.cancel()
+                        SalonSound.shared.stopAll()
+                        saveCurrent()
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                            showBook = true
+                        }
+                    },
+                    trailing: {
+                        HStack(spacing: 12) {
+                            RoundButton(
+                                symbol: "arrow.uturn.backward",
+                                tint: Theme.sky,
+                                size: GameChromeLayout.buttonSize
+                            ) {
+                                _ = world.undo()
+                                syncUI()
+                            }
+                            .opacity(canUndo ? 1 : 0.4)
+                            .disabled(!canUndo)
+                            .accessibilityLabel("Undo")
+
+                            SalonMyDollButton(size: GameChromeLayout.buttonSize) {
+                                switchToMyDoll()
+                            }
+                            .accessibilityLabel("My Doll")
+
+                            RoundButton(
+                                symbol: "person.crop.circle.badge.plus",
+                                tint: Theme.lilac,
+                                size: GameChromeLayout.buttonSize
+                            ) {
+                                switchToNewClient()
+                            }
+                            .accessibilityLabel("New Client")
+
+                            RoundButton(
+                                symbol: "camera.fill",
+                                tint: Theme.pink,
+                                size: GameChromeLayout.buttonSize
+                            ) {
+                                snap()
+                            }
+                            .accessibilityLabel("Take Photo")
+
+                            ZStack(alignment: .topTrailing) {
+                                RoundButton(
+                                    symbol: "photo.on.rectangle.angled",
+                                    tint: Theme.mintShade,
+                                    size: GameChromeLayout.buttonSize
+                                ) {
+                                    Sound.shared.play(.pop)
+                                    Sound.shared.tap()
+                                    auto.cancel()
+                                    withAnimation(.easeInOut(duration: 0.3)) { showPhotos = true }
+                                }
+                                .accessibilityLabel("Photo Wall")
+
+                                if !store.photos.isEmpty {
+                                    Text("\(store.photos.count)")
+                                        .font(.system(size: 16, weight: .heavy, design: .rounded))
+                                        .foregroundStyle(.white)
+                                        .frame(minWidth: 26, minHeight: 26)
+                                        .background(Circle().fill(Theme.pink))
+                                        .overlay(Circle().stroke(.white, lineWidth: 2))
+                                        .offset(x: 6, y: -5)
+                                        .allowsHitTesting(false)
+                                }
+                            }
+                        }
+                    }
+                )
+                .frame(width: layout.width / layout.headerScale)
+                .scaleEffect(layout.headerScale, anchor: .top)
 
                 if burstID > 0 {
                     SparkleBurst(colors: [.white, Theme.lemon, Theme.pink, Theme.lilac], count: 16, radius: 240)
@@ -423,6 +525,10 @@ struct SalonView: View {
         return false
     }
 
+    private func isOverRightTray(_ p: CGPoint, layout: SalonLayout) -> Bool {
+        guard let t = tool, t.hasTray else { return false }
+        return p.x >= layout.trayLeft
+    }
 
     // MARK: Stage
 
@@ -447,14 +553,14 @@ struct SalonView: View {
                             draggingFromHair = dragging
                         }
                     }
-                    let hovered = dragging && (isOverReturnDrop(finger: v.location))
+                    let hovered = dragging && (isOverReturnDrop(finger: v.location) || isOverRightTray(v.location, layout: layout))
                     if hovered != overReturnBadge {
                         overReturnBadge = hovered
                     }
                 }
                 .onEnded { v in
                     let wasTap = ToolTap.isTap(v.translation)
-                    let discard = draggingFromHair && (isOverReturnDrop(finger: v.location))
+                    let discard = draggingFromHair && (isOverReturnDrop(finger: v.location) || isOverRightTray(v.location, layout: layout))
                     world.release(discarding: discard)
                     if draggingFromHair || overReturnBadge {
                         withAnimation(.spring(response: 0.28, dampingFraction: 0.75)) {
@@ -533,100 +639,6 @@ struct SalonView: View {
     }
 
     // The request is supported by a timber shelf beside the chair, never over her face.
-    private func simpleSalonControls(_ layout: SalonLayout) -> some View {
-        TimelineView(.periodic(from: .now, by: 0.17)) { _ in
-            let action = world.visitorAction
-            let label = action?.label ?? "Next client"
-            CharacterGoalChip(label: label) {
-                if let action {
-                    SalonToolPicture(tool: action.tool, dye: naturalHairColor, rainbow: false, open: 0.6)
-                } else {
-                    ChromeIcon(name: "heart.fill", size: 22).foregroundStyle(Theme.berry)
-                }
-            }
-            .position(x: 512, y: 104)
-
-            Group {
-                switch simpleMenu {
-                case 1:
-                    CharacterChoicePage(choices: SalonTool.allCases.map { t in
-                        CharacterChoice(t.rawValue.capitalized, action: {
-                            select(t)
-                            simpleMenu = t.hasTray ? 2 : 0
-                        }) {
-                            SalonToolPicture(tool: t, dye: naturalHairColor, rainbow: false, open: 0.6)
-                        }
-                    }, back: { simpleMenu = 0 }, tile: max(100, layout.toolSize)).id(1)
-                case 2:
-                    CharacterChoicePage(choices: salonVariants, back: { simpleMenu = 1 }, tile: max(100, layout.toolSize)).id(tool)
-                case 3:
-                    CharacterChoicePage(choices: [
-                        CharacterChoice("Home", "house.fill") { auto.cancel(); SalonSound.shared.stopAll(); saveCurrent(); exit() },
-                        CharacterChoice("New client", "person.crop.circle.badge.plus") { switchToNewClient(); simpleMenu = 0 },
-                        CharacterChoice("My doll", "face.smiling") { switchToMyDoll(); simpleMenu = 0 },
-                        CharacterChoice("Undo", "arrow.uturn.backward") { _ = world.undo(); syncUI(); simpleMenu = 0 },
-                        CharacterChoice("Turn chair", "arrow.clockwise") { world.turn(1); syncUI(); simpleMenu = 0 },
-                        CharacterChoice("Take a photo", "camera.fill") { snap(); simpleMenu = 0 },
-                        CharacterChoice("Photo wall", "photo.on.rectangle") { auto.cancel(); showPhotos = true },
-                        CharacterChoice("Sticker book", "book.fill") { auto.cancel(); saveCurrent(); showBook = true }
-                    ], back: { simpleMenu = 0 }, tile: max(100, layout.toolSize)).id(3)
-                default:
-                    CharacterChoiceStrip(choices: [
-                        CharacterChoice(label, action: {
-                            if let action { guide(action) }
-                            else { switchToNewClient() }
-                        }) {
-                            if let action {
-                                SalonToolPicture(tool: action.tool, dye: naturalHairColor, rainbow: false, open: 0.6)
-                            } else {
-                                ChromeIcon(name: "arrow.right", size: 43).foregroundStyle(Theme.eucalyptusShade)
-                            }
-                        },
-                        CharacterChoice("Pick a tool", "comb.fill") { simpleMenu = 1 },
-                        CharacterChoice("Room and photos", "ellipsis") { simpleMenu = 3 }
-                    ], tile: max(100, layout.toolSize))
-                }
-            }
-            .position(x: 512, y: 748)
-        }
-    }
-
-    private var salonVariants: [CharacterChoice] {
-        if tool == .dye {
-            return (0..<(SalonWorld.dyeColors.count + 2)).map { i in
-                CharacterChoice("Hair color \(i + 1)", action: { dye = i; world.dyeColor = i; simpleMenu = 0 }) {
-                    DyeSwatch(index: i, natural: naturalHairColor, on: dye == i)
-                }
-            }
-        }
-        if tool == .glitter {
-            return SalonWorld.glitterColors.indices.map { i in
-                CharacterChoice("Glitter \(i + 1)", action: { glitter = i; world.glitterColor = i; simpleMenu = 0 }) {
-                    GlitterSwatch(color: SalonWorld.glitterColors[i], on: glitter == i)
-                }
-            }
-        }
-        let styles: [HairTie.Style] = [.pony, .braid, .bun]
-        return styles.map { style in
-            CharacterChoice("Tie hair", action: { world.applyTieStyle(style); syncUI() }) { SalonStyleIcon(style: style) }
-        } + Self.availableClipChoices.map { choice in
-            CharacterChoice("Place clip", action: { placeForHer(choice); syncUI() }) {
-                Canvas { ctx, size in
-                    var g = ctx
-                    g.translateBy(x: size.width / 2, y: size.height / 2)
-                    switch choice {
-                    case .clip(let kind, let color): ClipPainter.draw(kind, color: color, in: g)
-                    case .scrunchie(let color): ClipPainter.drawScrunchie(color: color, in: g)
-                    }
-                }
-            }
-        } + Self.hats.map { h in
-            CharacterChoice("Hat " + h, action: { world.wearHat(h); hat = world.hat }) {
-                ItemThumb(item: h, look: world.look)
-            }
-        }
-    }
-
     private var visitorShelf: some View {
         TimelineView(.periodic(from: .now, by: 0.16)) { _ in
             let action = world.visitorAction

@@ -122,7 +122,7 @@ final class FairiesSim {
     static let saveFile = "fairies.json"
     static let wishCoinReward = 2
     static let wishCoinCooldown: Double = 8.0
-    static let maxCompactFairies = 3
+    static let maxCompactFairies = FairiesSave.maxCompactFairies
     static let discoPartyDuration: Double = 6.0
     static let teaTransformDuration: Double = 30.0
     static let maxUndoDepth = 16
@@ -530,7 +530,6 @@ final class FairiesSim {
         var spawned: Set<FairyKind> = []
 
         for spot in CompactSpot.allCases {
-            guard compactActors.count < Self.maxCompactFairies else { break }
             if let kind = save.spotOccupants[spot], !spawned.contains(kind) {
                 let pos = CGPoint(x: spot.center.x + spot.fairyOffset.x, y: spot.center.y + spot.fairyOffset.y)
                 compactActors.append(makeCompactActor(kind: kind, at: pos, spot: spot))
@@ -556,7 +555,6 @@ final class FairiesSim {
             compactActors.append(makeCompactActor(kind: kind, at: pos, spot: nil))
             spawned.insert(kind)
         }
-        syncSpotOccupantsFromActors()
     }
 
     private func makeCompactActor(kind: FairyKind, at pos: CGPoint, spot: CompactSpot?) -> CompactFairyActor {

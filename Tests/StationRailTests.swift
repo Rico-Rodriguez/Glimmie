@@ -2,14 +2,6 @@ import XCTest
 @testable import Glimmie
 
 final class StationRailTests: XCTestCase {
-    @MainActor
-    func testRequestedPizzaToppingsLeadWithoutLosingAnyChoices() {
-        let kinds = PizzaView.toppingOrder(for: [.ham, .olive, .ham])
-        XCTAssertEqual(Array(kinds.prefix(2)), [.ham, .olive])
-        XCTAssertEqual(kinds.count, ToppingKind.allCases.count)
-        XCTAssertEqual(Set(kinds), Set(ToppingKind.allCases))
-    }
-
     func testStationTargetsFitWithoutCoveringPlayOrHeaderButtons() {
         for (width, height) in [(568, 320), (667, 375), (812, 375), (844, 390),
                                 (932, 430), (1024, 768), (1194, 834), (1366, 1024)] {
