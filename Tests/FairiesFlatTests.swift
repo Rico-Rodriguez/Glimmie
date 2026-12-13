@@ -92,9 +92,10 @@ final class FairiesFlatTests: XCTestCase {
         XCTAssertEqual(g["returnBadge"], xy(FGeo.returnBadgeCenter))
         XCTAssertEqual(g["wingCenter"], [0, 10])
         XCTAssertEqual(g["wingHalfSpan"], [46, 34])
-        XCTAssertEqual(g["salonWingCenter"], xy(FGeo.salonWingCenter))
-        let span = FGeo.salonWingHalfSpan
-        XCTAssertEqual(g["salonWingHalfSpan"], [Double(span.width), Double(span.height)])
+        // Authored source geometry; the live editor (FGeo) fits it to a
+        // lower, wider-than-tall fan in drawSalonWings.
+        XCTAssertEqual(g["salonWingCenter"], [512, 400])
+        XCTAssertEqual(g["salonWingHalfSpan"], [248, 184])
         XCTAssertEqual(g["salonMirrorCenter"], xy(FGeo.salonMirrorCenter))
         XCTAssertEqual(g["wandCenter"], xy(FGeo.salonWandCenter))
         XCTAssertEqual(g["wandFairy"], xy(FGeo.salonWandFairyCenter) + [1.65])
@@ -209,7 +210,7 @@ final class FairiesFlatTests: XCTestCase {
         let samples = [WingPoint(u: 0.55, v: -0.35), WingPoint(u: 0.42, v: 0.46)]
         for side in [-1, 1] as [CGFloat] {
             for sample in samples {
-                let p = CGPoint(x: 512 + side * CGFloat(sample.u) * 248, y: 400 + CGFloat(sample.v) * 184)
+                let p = CGPoint(x: center.x + side * CGFloat(sample.u) * span.width, y: center.y + CGFloat(sample.v) * span.height)
                 let mapped = try XCTUnwrap(FairyWingPainter.toCanonical(
                     stagePoint: p, wingCenter: center, wingHalfSpan: span))
                 XCTAssertEqual(mapped.u, sample.u, accuracy: 0.0001)
@@ -254,7 +255,10 @@ final class FairiesFlatTests: XCTestCase {
                 let id = (salon ? "wing-" : "fairy-") + kind.rawValue
                 let item = try XCTUnwrap(art.manifest.items[id])
                 XCTAssertNotNil(StorybookPathParser.path(try XCTUnwrap(item.wingMask)), id)
-                let dest = salon ? CGRect(x: 264, y: 216, width: 496, height: 368) : item.repoRect
+                let dest = salon ? CGRect(x: FGeo.salonWingCenter.x - FGeo.salonWingHalfSpan.width,
+                                          y: FGeo.salonWingCenter.y - FGeo.salonWingHalfSpan.height,
+                                          width: FGeo.salonWingHalfSpan.width * 2,
+                                          height: FGeo.salonWingHalfSpan.height * 2) : item.repoRect
                 let mask = try XCTUnwrap(art.wingMask(for: id, in: dest))
                 if !salon {
                     for y in [-15, -5, 0, 5, 10, 15] {
@@ -266,7 +270,7 @@ final class FairiesFlatTests: XCTestCase {
                     ctx.translateBy(x: 128, y: 128)
                     let scale: CGFloat = salon ? 0.5 : 2
                     ctx.scaleBy(x: scale, y: scale)
-                    if salon { ctx.translateBy(x: -512, y: -400) }
+                    if salon { ctx.translateBy(x: -FGeo.salonWingCenter.x, y: -FGeo.salonWingCenter.y) }
                     return ctx
                 }
                 @MainActor func render(_ saved: FairyWingDesign?) throws -> [UInt8] {
