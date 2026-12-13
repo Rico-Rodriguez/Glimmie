@@ -263,3 +263,61 @@ not redrawn. Compare `build/fairies-sheets/` against
 `tools/storybook/staging/fairies/sheets/`; `FairiesFlatTests` also runs
 actual SwiftUI renders, validates the whole bundle, and checks canonical
 geometry, unchanged saves and mask containment.
+
+## Garden flat art
+
+Run from the repository root with Python 3.10+ and the storybook
+dependencies (including Pillow). No new art generation or tracing is needed.
+
+```sh
+python -B tools/storybook/garden_flat.py build --garden tools/storybook/staging/garden --out-manifest App/Resources/Games/Storybook/storybook-garden.json --out-plate-dir App/Resources/Games/Storybook
+python -B tools/storybook/garden_flat.py validate App/Resources/Games/Storybook/storybook-garden.json
+python -B tools/storybook/garden_flat.py sheet App/Resources/Games/Storybook/storybook-garden.json --out-dir build/garden-sheets
+python -B tools/storybook/test_storybook_pipeline.py
+```
+
+The app loads 56 ordered vector stacks (624 parts), the 15 sticker
+recipes and one 2048×1536 backyard plate together. The converter pins the
+Swift sizes and state tables. `GardenFlat` checks coverage, paint, geometry,
+path bounds, plate decoding and size before publishing its single cache.
+Any failure keeps all Garden surfaces on their original painters. The
+flower wish's lower petals reach source y=102 on its nominal 100-unit
+canvas; fit the actual bounds instead of cropping them.
+
+- **Growth:** shared sprout, seedling and bud meet at heights 16, 25
+  and 36. At 50% the whole plant starts at 36 and eases into its ripe
+  size by 95%. For flowers, register the head at the simulation height
+  by stretching only the lower stem. The carrot trace ends at the
+  shoulder: the existing tapered root is painted once, behind the soil
+  or with the lifting top, and included in harvested icons and finds.
+  Live special colors and selected farmstand colors remain game state.
+- **Composition:** use the full-bleed backyard, not the alternate sage
+  kit. A cloud in plate space covers the printed sun; the live sun and
+  moon use the original anchor. Seasonal washes and the oak canopy,
+  clouds, gusts, rain, night and firefly state are layered over the same
+  plate. The staged fence is an isolated section and the soil single
+  cannot follow moving soil columns. Neither is bundled: continuous
+  fence posts, the live cutaway bed, treehouse, bench, vase, picnic
+  cloth and farmstand counter remain code-drawn. The props use timber,
+  cocoa, sky, sage and rose in the flat chapter. The charged-bloom
+  aura uses berry instead of candy pink; saved colors and FX timing stay live.
+- **Attachment:** clip the rotor and waving flag apart from their
+  stationary poles, and anchor rotation at the hub and wave at the
+  hoist. Visitors keep their baked faces and a species-specific crown
+  registration. Bee and butterfly bodies still travel and tilt but their
+  traced wings do not flap independently. Keep the owl facial discs
+  and critter eye rings as supplied. The basket and wrapped bouquet
+  use the vessel layers, not their decorative example harvest, so a
+  draft shows only its actual contents. The staged heart and sparkle
+  are available in the bundle but the animated effects keep their
+  original geometry.
+
+Compare the 11 sheets in `build/garden-sheets/` with
+`tools/storybook/staging/garden/sheets/`. The converter renders the
+bundled paths in placement studies, not screenshots. Check
+`growth-boundaries` for transitions, `pollen-anchors` for head contact,
+`decor-pull` for carrot and pole motion, and `seasons` for all 16
+season/weather pairs. The iPad simulator's `GardenFlatTests` exercises
+the actual SwiftUI painters; its `garden-proof-*` XCTest attachments
+include all four seasonal grids, the three live drafts, growth,
+visitor/crown/wish, decor/tool and sticker/tile composites.

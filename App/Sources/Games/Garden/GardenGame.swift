@@ -26,8 +26,8 @@ private struct GardenTileIcon: View {
             mound.closeSubpath()
             StorybookArt.fillAndStroke(
                 g, mound,
-                fill: StorybookArt.color(0x9A6A43),
-                stroke: StorybookArt.outline(for: 0x9A6A43),
+                fill: StorybookArt.color(GardenFlat.isAvailable ? 0xA8825A : 0x9A6A43),
+                stroke: StorybookArt.outline(for: GardenFlat.isAvailable ? 0xA8825A : 0x9A6A43),
                 width: 6
             )
 
@@ -220,6 +220,7 @@ private struct GardenDockIcon: View {
                     b.scaleBy(x: 0.56, y: 0.56)
                     GardenPainter.packet(b, kind: .sunflower)
                 case .decor:
+                    if GardenFlat.draw(g, "tool_decorTray", in: CGRect(x: -28, y: -23, width: 56, height: 46)) { return }
                     var a = g
                     a.translateBy(x: -14, y: 31)
                     a.scaleBy(x: 0.39, y: 0.39)
@@ -466,7 +467,7 @@ struct GardenView: View {
         } label: {
             ZStack {
                 Circle()
-                    .fill(active ? (target == .bed ? Color(hex: 0x7ED87E) : Theme.pink) : .white)
+                    .fill(active ? (target == .bed ? Color(hex: GardenFlat.isAvailable ? 0x8CB88E : 0x7ED87E) : (GardenFlat.isAvailable ? Color(hex: 0xE2857E) : Theme.pink)) : .white)
                 StationIconView(station: target, active: active)
                     .frame(width: 28, height: 28)
             }
@@ -515,6 +516,8 @@ struct GardenView: View {
                     Circle().fill(Theme.cream)
                     Canvas { ctx, size in
                         var g = ctx
+                        if GardenFlat.draw(g, "visitor_" + order.customer.rawValue,
+                                           in: CGRect(x: 4, y: 4, width: size.width - 8, height: size.height - 8)) { return }
                         g.translateBy(x: size.width / 2, y: size.height * 0.78)
                         let s: CGFloat = order.customer == .hummingbird ? 0.42 : 0.36
                         g.scaleBy(x: s, y: s)
@@ -529,7 +532,7 @@ struct GardenView: View {
                     let done = idx < activeMatches.count && activeMatches[idx]
                     ZStack {
                         Circle()
-                            .fill(done ? Color(hex: 0xE6FFF1) : .white)
+                            .fill(done ? Color(hex: GardenFlat.isAvailable ? 0xDDF0DE : 0xE6FFF1) : .white)
                         Canvas { ctx, size in
                             GardenPlants.drawRequirement(
                                 ctx,
@@ -542,7 +545,7 @@ struct GardenView: View {
                         .allowsHitTesting(false)
                     }
                     .frame(width: 46, height: 46)
-                    .overlay(Circle().stroke(done ? Color(hex: 0x3CC48A) : Theme.blush, lineWidth: done ? 2.5 : 1.5))
+                    .overlay(Circle().stroke(done ? Color(hex: GardenFlat.isAvailable ? 0x67946A : 0x3CC48A) : Theme.blush, lineWidth: done ? 2.5 : 1.5))
                 }
             }
             .padding(.horizontal, 9)
@@ -580,6 +583,10 @@ struct GardenView: View {
                         let pt = CGPoint(x: c.x + cos(a) * ringR, y: c.y + sin(a) * ringR)
                         let found = discovered.contains(h)
                         let dot = Path(ellipseIn: CGRect(x: pt.x - 5.2, y: pt.y - 5.2, width: 10.4, height: 10.4))
+                        if found && GardenFlat.isAvailable {
+                            GardenPlants.drawHybridIcon(ctx, hybrid: h, at: pt, size: 0.17, rot: 0, time: 0)
+                            continue
+                        }
                         ctx.fill(dot, with: .color(found ? h.primaryColor.color : Theme.blush.opacity(0.65)))
                         ctx.stroke(dot, with: .color(.white), lineWidth: 1.2)
                     }
@@ -941,13 +948,13 @@ struct GardenView: View {
         } label: {
             ZStack {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(Color(hex: 0xE8F9DF))
+                    .fill(Color(hex: GardenFlat.isAvailable ? 0xDDF0DE : 0xE8F9DF))
                 ChromeIcon(name: "leaf.fill", size: 32)
                     .foregroundStyle(Theme.ink)
                 .allowsHitTesting(false)
             }
             .frame(width: 76, height: 78)
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color(hex: 0x7ED87E), lineWidth: 3))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color(hex: GardenFlat.isAvailable ? 0x8CB88E : 0x7ED87E), lineWidth: 3))
             .shadow(color: Theme.ink.opacity(0.12), radius: 4, y: 2)
         }
         .buttonStyle(Squish())
@@ -1096,6 +1103,7 @@ private struct StationIconView: View {
             case .bed:
                 GardenPlants.drawCrop(g, kind: .tulip, variant: 0, at: CGPoint(x: 0, y: 1), size: 0.48, rot: 0)
             case .farmstand:
+                if GardenFlat.draw(g, "farmstand_basket", in: CGRect(x: -12, y: -12, width: 24, height: 24)) { return }
                 let top = Path(roundedRect: CGRect(x: -11, y: -10, width: 22, height: 8), cornerRadius: 3)
                 StorybookArt.fillAndStroke(g, top, fill: active ? Theme.cream : Theme.pink, stroke: StorybookArt.outline(for: 0xE2857E), width: 1.5)
                 let box = Path(roundedRect: CGRect(x: -9, y: -1, width: 18, height: 11), cornerRadius: 2.5)
@@ -1114,6 +1122,18 @@ private struct SeasonButtonIcon: View {
             var g = ctx
             let r = min(size.width, size.height) * 0.5
             g.translateBy(x: size.width / 2, y: size.height / 2)
+            if GardenFlat.isAvailable {
+                let box = CGRect(x: -r * 0.88, y: -r * 0.88, width: r * 1.76, height: r * 1.76)
+                switch season {
+                case .spring:
+                    g.fill(Path(ellipseIn: box.insetBy(dx: box.width / 4, dy: box.height / 4)), with: .color(Theme.lemon))
+                    GardenFlat.draw(g, "wish_flower", in: box)
+                    return
+                case .summer: GardenFlat.draw(g, "fx_sun", in: box); return
+                case .autumn: GardenFlat.draw(g, "fx_leaf", in: box); return
+                case .winter: break // No snowflake in the staged singles.
+                }
+            }
             switch season {
             case .spring:
                 for i in 0..<5 {
@@ -1157,9 +1177,9 @@ private struct SeasonButtonIcon: View {
                     arm.move(to: CGPoint(x: -r * 0.22, y: -r * 0.62))
                     arm.addLine(to: CGPoint(x: 0, y: -r * 0.46))
                     arm.addLine(to: CGPoint(x: r * 0.22, y: -r * 0.62))
-                    sg.stroke(arm, with: .color(Color(hex: 0x58B4F2)), style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+                    sg.stroke(arm, with: .color(Color(hex: GardenFlat.isAvailable ? 0x74B3E0 : 0x58B4F2)), style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
                 }
-                g.fill(Path(ellipseIn: CGRect(x: -r * 0.16, y: -r * 0.16, width: r * 0.32, height: r * 0.32)), with: .color(Color(hex: 0xB8E6FF)))
+                g.fill(Path(ellipseIn: CGRect(x: -r * 0.16, y: -r * 0.16, width: r * 0.32, height: r * 0.32)), with: .color(Color(hex: GardenFlat.isAvailable ? 0xDCEEFB : 0xB8E6FF)))
             }
         }
         .allowsHitTesting(false)
@@ -1254,7 +1274,7 @@ private struct HybridAlmanacView: View {
                     .foregroundStyle(Theme.lilac)
                 ZStack {
                     Circle()
-                        .fill(found ? Color(hex: 0xFFFBF0) : Theme.blush.opacity(0.32))
+                        .fill(found ? Color(hex: GardenFlat.isAvailable ? 0xFDF8EE : 0xFFFBF0) : Theme.blush.opacity(0.32))
                         .overlay(Circle().stroke(found ? Theme.lemon : Theme.blush, lineWidth: found ? 3.5 : 2))
                     Canvas { ctx, size in
                         var g = ctx
