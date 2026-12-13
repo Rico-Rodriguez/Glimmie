@@ -150,6 +150,50 @@ jobs:
           xcodebuild test -project Glimmie.xcodeproj -scheme Glimmie -configuration Debug \
             -destination "id=$UDID" -derivedDataPath testbuild CODE_SIGNING_ALLOWED=NO \
             | tee test.log | grep -E "error:|Test Case .*(passed|failed)|Executed|TEST (SUCCEEDED|FAILED)"
+      - name: Export IceCream visual proofs (review branch only)
+        if: github.ref == 'refs/heads/astra/icecream-flat' && github.event_name == 'workflow_dispatch' && success()
+        run: |
+          set -euo pipefail
+          results=$(find testbuild/Logs/Test -name '*.xcresult' -print -quit)
+          test -n "$results"
+          xcrun xcresulttool export attachments --path "$results" --output-path "$RUNNER_TEMP/icecream-attachments"
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, os, re, shutil
+
+          src = Path(os.environ["RUNNER_TEMP"]) / "icecream-attachments"
+          out = src.parent / "icecream-proofs"
+          out.mkdir()
+          expected = {"scoop", "scoop-active", "soft", "soft-active", "smoothie", "smoothie-active",
+                      "bingsu", "bingsu-active", "tile-finds", "treats"}
+
+          def collect(record):
+              if isinstance(record, list):
+                  for entry in record:
+                      collect(entry)
+              elif isinstance(record, dict):
+                  file = record.get("exportedFileName")
+                  if file:
+                      labels = " ".join(str(x) for x in record.values() if isinstance(x, str))
+                      image = src / Path(file).name
+                      match = re.search(r"icecream-proof-([a-zA-Z0-9-]+)", labels)
+                      if match and match.group(1) in expected and image.read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a")):
+                          shutil.copyfile(image, out / (match.group(1) + ".png"))
+                  for value in record.values():
+                      collect(value)
+
+          collect(json.loads((src / "manifest.json").read_text()))
+          found = {p.stem for p in out.glob("*.png")}
+          print("IceCream runtime captures:", sorted(found))
+          assert found == expected, expected - found
+          PY
+      - uses: actions/upload-artifact@v5
+        if: github.ref == 'refs/heads/astra/icecream-flat' && github.event_name == 'workflow_dispatch' && success()
+        with:
+          name: icecream-runtime-proofs
+          path: ${{ runner.temp }}/icecream-proofs/*.png
+          if-no-files-found: error
+          retention-days: 2
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
