@@ -75,10 +75,10 @@ export function bowl(s:Bakery) {
 export function oven(s:Bakery) {
   const p=s.heat/3, fill=s.pour/2.4, color=batter[s.t.flavor];
   let pan=layer('pan',[101,288,278,69]);
-  if(s.t.kind==='bungeoppang')pan='<g transform="translate(61 -6) scale(.6 .75)">'+fish(s.t)+'</g>';
+  if(s.t.kind==='bungeoppang')pan=p>=.8?'<g transform="translate(61 -6) scale(.6 .75)">'+fish(s.t)+'</g>':'<path transform="translate(61 -6) scale(.6 .75)" d="'+glaze+'" fill="#745351" stroke="#CBB39D" stroke-width="18"/>';
   else if(s.t.kind==='cupcake')pan=layer('liner',[163,266,154,89],liners[Math.max(0,s.t.shape)]);
   const h=fill*(25+p*67);
-  const dough=s.t.kind==='bungeoppang'?'<path transform="translate(61 -6) scale(.6 .75)" d="'+glaze+'" fill="#'+(p>.8?'EB9F4F':color)+'"/>':
+  const dough=s.t.kind==='bungeoppang'?'<path transform="translate(241 259) scale('+(fill*.6)+' '+(fill*.75)+') translate(-300 -353)" d="'+glaze+'" fill="#'+(p>.8?'EB9F4F':color)+'"/>':
     layer('batter',s.t.kind==='cupcake'?[162,292-h,156,h]:[113,313-h,254,h],p>.8?'DEA366':color);
   return svg(layer('oven')+'<g transform="rotate('+(p*360)+' 240 64)">'+layer('dial')+'</g>'+
     (s.t.shape<0?'':pan+(fill?dough:'')),'0 0 480 466');

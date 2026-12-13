@@ -99,7 +99,7 @@ export function mountBakery(host:HTMLElement,api:RealApi) {
         s.parked?btn('resume','Continue baking',icon(stageArt[phases.indexOf(s.stage)])+glyph('next'),'bk-resume')+btn('discard','Set this bake aside',glyph('bin')):
         kinds.map(pictureChoice).join(''))+'</div></div>';
   }
-  function options(items:string[],limit=6) {
+  function options(items:string[],limit=4) {
     if(items.length<=limit)return '<div class="bk-grid">'+items.join('')+'</div>';
     const n=Math.ceil(items.length/limit);
     page=clamp(page,0,n-1);
@@ -116,9 +116,7 @@ export function mountBakery(host:HTMLElement,api:RealApi) {
       if(s.added.length<5){
         const want=ingredients.find(k=>!s.added.includes(k));
         label='Mixing bowl';how='Add '+want;
-        tools=options(ingredients.map(k=>s.added.includes(k)?
-          '<span class="bk-done" role="img" aria-label="'+k+' added">'+icon(k)+badge(true)+'</span>':
-          btn('add:'+k,'Add '+k,icon(k)+ask(k===want)+(s.pours[k]?'<progress max="1" value="'+s.pours[k]+'"></progress>':''))));
+        tools=options(ingredients.filter(k=>!s.added.includes(k)).slice(0,4).map(k=>btn('add:'+k,'Add '+k,icon(k)+ask(k===want)+(s.pours[k]?'<progress max="1" value="'+s.pours[k]+'"></progress>':''))));
       }else{
         const choices=flavors.map((v,i)=>btn('flavor:'+i,'Mix '+v,jar(i)+ask(t.flavor<0&&o.flavor===i)+badge(t.flavor===i)));
         tools=options(choices);
@@ -250,7 +248,7 @@ export function mountBakery(host:HTMLElement,api:RealApi) {
     const [key,arg]=id.split(':'),n=Number(arg),st=stage();
     if(key==='more'||key==='prev'){
       const size=st==='decorate'?trays[s.tray].length:st==='bake'?shapeCount(s.t.kind):12;
-      const pages=Math.ceil(size/6);page=(page+(key==='more'?1:pages-1))%pages;render();return;
+      const pages=Math.ceil(size/4);page=(page+(key==='more'?1:pages-1))%pages;render();return;
     }
     if(id==='close'){activePanel='';render();return;}
     if(id==='guest'&&st!=='happy'){
@@ -298,19 +296,26 @@ export function mountBakery(host:HTMLElement,api:RealApi) {
       b.stage=phases[n];b.baking=false;page=0;
     }else if(key==='next'&&ready(s)){
       b.stage=phases[phases.indexOf(s.stage)+1];page=0;
-      if(b.stage==='decorate'&&!t.drops.length){b.tray=trays.findIndex(row=>row.includes(o.top));page=Math.floor(trays[b.tray].indexOf(o.top)/6);b.selected=o.top;}
-      if(b.stage==='frost'&&b.t.color===-1)page=Math.floor(o.color/6);
+      if(b.stage==='decorate'&&!t.drops.length){b.tray=trays.findIndex(row=>row.includes(o.top));page=Math.floor(trays[b.tray].indexOf(o.top)/4);b.selected=o.top;}
+      if(b.stage==='frost'&&b.t.color===-1)page=Math.floor(o.color/4);
       if(b.stage==='ready')sound='magic';
       say(stageNames[phases.indexOf(b.stage)]);
     }else if(st==='mix'){
       if(key==='add'&&ingredients.includes(arg)&&!b.added.includes(arg)) {
-        if(arg==='eggs')b.eggs=dragged?Math.min(4,b.eggs+1):4;
+        if(arg==='eggs'){
+          if(dragged&&point){
+            const rim=Math.hypot((point.x-300)/266,(point.y-276)/124);
+            if(rim<.62){say('Knock the egg on the rim');render();return;}
+          }
+          b.eggs=dragged?Math.min(4,b.eggs+1):4;
+          say('Egg '+Math.ceil(b.eggs/2)+(b.eggs%2?' cracked':' added'));
+        }
         const fraction=arg==='eggs'?b.eggs/4:!dragged||arg==='butter'?1:Math.min(1,(s.pours[arg]||0)+Math.max(.25,hold/1200));
         b.pours[arg]=fraction;
         if(fraction===1)b.added.push(arg);
-        if(b.added.length===5)page=Math.floor(o.flavor/6);
+        if(b.added.length===5)page=Math.floor(o.flavor/4);
         anim='knock';sound=arg==='milk'?'glug':arg==='flour'||arg==='sugar'?'grains':'plop';
-        say(arg+(fraction===1?' added':' pouring'));
+        if(arg!=='eggs')say(arg+(fraction===1?' added':' pouring'));
       }else if(key==='flavor'&&b.added.length===5){
         t.flavor=n;sound='glug';anim='knock';
       }else if(key==='stir'&&t.flavor>=0){
@@ -342,7 +347,7 @@ export function mountBakery(host:HTMLElement,api:RealApi) {
           }
           const pts=t.strokes.flat();
           if(samples.filter(p=>pts.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<=68)).length/samples.length>.72)t.spread=true;
-        }else t.spread=true;
+        }else if(!dragged)t.spread=true;
         sound='smear';anim='knock';
       }else return;
     }else if(st==='decorate'){
@@ -362,7 +367,7 @@ export function mountBakery(host:HTMLElement,api:RealApi) {
     }else return;
     void commit(b,sound);
   }
-  let drag:{id:string;pointer:number;x:number;y:number;time:number;stroke:Point[];moving:number;el:HTMLElement;ghost?:HTMLElement}|null=null;
+  let drag:{id:string;pointer:number;x:number;y:number;time:number;lastX:number;lastY:number;distance:number;inside:boolean;dose:number;stroke:Point[];moving:number;el:HTMLElement;ghost?:HTMLElement}|null=null;
   let ignoreClick=0;
   function local(x:number,y:number):Point|null{
     const box=$('.bk-work svg')?.getBoundingClientRect();if(!box)return null;
@@ -379,14 +384,23 @@ export function mountBakery(host:HTMLElement,api:RealApi) {
     if(id==='place'&&p)for(let i=s.t.drops.length-1;i>=0;i--){
       const d=s.t.drops[i];if(Math.hypot(d.x-p.x,d.y-p.y)<43){moving=i;break;}
     }
-    drag={id,pointer:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),moving,stroke:p?[p]:[],el};
+    drag={id,pointer:e.pointerId,x:e.clientX,y:e.clientY,time:performance.now(),lastX:e.clientX,lastY:e.clientY,distance:0,inside:false,dose:0,moving,stroke:p?[p]:[],el};
     el.setPointerCapture(e.pointerId);
   };
+  function sampleDrag(d:NonNullable<typeof drag>,e:PointerEvent,p:Point|null){
+    const now=performance.now(), delta=Math.hypot(e.clientX-d.lastX,e.clientY-d.lastY);
+    d.distance+=delta;
+    const inside=!!p&&Math.hypot((p.x-300)/266,(p.y-276)/124)<=1;
+    if(d.inside&&inside)d.dose+=now-d.time+Math.min(20,delta);
+    d.inside=inside;d.lastX=e.clientX;d.lastY=e.clientY;
+    if(d.id.startsWith('add:'))d.time=now;
+  }
   root.onpointermove=e=>{
     if(!drag||drag.pointer!==e.pointerId)return;
     const p=local(e.clientX,e.clientY);
+    sampleDrag(drag,e,p);
     if(p&&drag.stroke.length<1200)drag.stroke.push(p);
-    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+    if(drag.distance<8)return;
     if(!drag.ghost){
       const g=document.createElement('div');g.className='bk-ghost';
       g.innerHTML=drag.id==='spread'||drag.id==='pipe'?icon('pipingbag',icing[s.t.color]):
@@ -409,12 +423,13 @@ export function mountBakery(host:HTMLElement,api:RealApi) {
   root.onpointerup=e=>{
     if(!drag||drag.pointer!==e.pointerId)return;
     const d=drag;drag=null;d.ghost?.remove();
-    const moved=Math.hypot(e.clientX-d.x,e.clientY-d.y)>10;
-    const elapsed=performance.now()-d.time;
     const p=local(e.clientX,e.clientY);
+    sampleDrag(d,e,p);
+    const moved=d.distance>10;
+    const elapsed=d.id.startsWith('add:')?d.dose:performance.now()-d.time;
     ignoreClick=performance.now()+350;
     if(moved&&!p){render();return;}
-    if(moved&&d.id.startsWith('add:')&&p&&(p.x<46||p.x>554||p.y>476)){render();return;}
+    if(moved&&d.id.startsWith('add:')&&!d.inside){render();return;}
     act(d.id,moved||d.id==='place'?p??undefined:undefined,moved?d.stroke:undefined,moved?d.moving:-1,moved,elapsed);
   };
   root.onclick=e=>{

@@ -42,7 +42,8 @@
 .bk-bite1{clip-path:inset(25% 0 0)}
 .bk-bite2{clip-path:inset(50% 0 0)}
 .bk-bite3{clip-path:inset(85% 0 0)}
-.bk-serve .bk-bell{right:8%;width:18%;height:69%;bottom:14%;animation:bk-heart 2s infinite}
+.bk-serve .bk-bell{right:8%;width:18%;height:69%;bottom:14%}
+.bk-serve .bk-bell>svg{animation:bk-heart 2s infinite}
 .bk-serve .bk-edit{position:absolute;left:8%}
 .bk-serve .bk-yes{width:min(20cqh,20cqw);height:min(20cqh,20cqw);padding:3vmin}
 .bk-zone{position:absolute;left:2%;bottom:3%;width:55%;top:var(--head);display:grid;place-items:center}
@@ -81,8 +82,8 @@
 .bk-ghost{position:fixed;z-index:90;pointer-events:none;width:19vmin;height:19vmin;transform:translate(-50%,-89%) rotate(-14deg)}
 .bk-live{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
 .bk-warning{position:absolute;inset:auto 5% 10%;background:#fff6d4;border-radius:1em;padding:1em;z-index:35}
-.bk-knock{animation:bk-knock .38s ease-in-out}
-.bk-pipe{animation:bk-pipe .8s ease-in-out}
+.bk-knock>svg{animation:bk-knock .38s ease-in-out}
+.bk-pipe>svg{animation:bk-pipe .8s ease-in-out}
 .bk-stirring .bk-spoon{transform-origin:200px 123px;animation:bk-stir .45s linear 3}
 @keyframes bk-stir{0%,100%{transform:translate(-64px,0) rotate(-30deg)}25%{transform:translate(0,20px)}50%{transform:translate(64px,0) rotate(22deg)}75%{transform:translate(0,-20px)}}
 @keyframes bk-arrive{from{transform:translateX(16%)}to{transform:translateX(0)}}
@@ -115,3 +116,11 @@
  .bk-head .bk-totals{gap:6px}
 }
 @media(prefers-reduced-motion:reduce){.bk *{animation:none!important;transition:none!important}}
+
+.bk svg{min-width:0;min-height:0}
+.bk button,.bk-done,.bk-shelf>span,.bk-row>span,.bk-small-wish,.bk-stations>span,.bk-totals>span,.bk-zone .bk-work{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.bk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bk-grid button[data-bake^="add:"]{background:#88bcac}
+.bk-grid button>svg{overflow:hidden}
+.bk-table{background:#efb879;border-top:7px solid #bc774c;box-shadow:inset 0 7px #ffdc94}
+.bk-table>svg{position:absolute;top:59%;height:41%;width:100%}
