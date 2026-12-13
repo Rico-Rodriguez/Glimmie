@@ -205,7 +205,7 @@ struct ColoringMixer: View {
     @State private var last: CGPoint?
     @State private var travelled: CGFloat = 0
     @State private var dropCount = 0
-
+    @State private var page = 0
     private let wellSize = CGSize(width: 432, height: 288)
 
     var body: some View {
@@ -239,10 +239,12 @@ struct ColoringMixer: View {
                         close()
                     }
                     .opacity(picked == nil ? 0.5 : 1)
+                .nextCue(picked != nil, radius: 32)
                 }
                 HStack(alignment: .top, spacing: 16) {
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(46), spacing: 6), count: 3), spacing: 6) {
-                        ForEach(0..<ColoringPalette.colors.count, id: \.self) { i in
+                VStack(spacing: 16) {
+                    let indices = ChoicePage.indices(ColoringPalette.colors.count, page: page)
+                    ForEach(indices, id: \.self) { i in
                             let c = ColoringPalette.colors[i]
                             Button { drop(c) } label: {
                                 Circle()
@@ -252,9 +254,11 @@ struct ColoringMixer: View {
                                     .shadow(color: Theme.ink.opacity(0.18), radius: 2, y: 1)
                             }
                             .buttonStyle(Squish())
+                        .nextCue(picked == nil && i == indices.first, radius: 22)
                         }
-                    }
-                    .frame(width: 150)
+                    MoreChoices(page: $page, count: ColoringPalette.colors.count, size: 52)
+                }
+                .frame(width: 76)
                     palette
                 }
             }

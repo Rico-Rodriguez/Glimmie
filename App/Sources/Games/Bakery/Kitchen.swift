@@ -48,8 +48,6 @@ struct KitchenView: View {
     let onShop: () -> Void
 
     @State private var canNext = false
-    /// The flavor counts as chosen once she picks a bottle (the batter starts out as vanilla).
-    @State private var flavorPicked = false
 
     private let steps: [BakeStep] = [.mix, .bake, .frost, .decorate]
 
@@ -63,8 +61,6 @@ struct KitchenView: View {
                         .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                                 removal: .move(edge: .leading).combined(with: .opacity)))
                     topBar
-                    OrderCard(order: order, treat: treat, known: known)
-                        .position(x: 232, y: 178)
                 }
                 .frame(width: 1024, height: 834)
                 .environment(\.bakeryOrder, order)
@@ -75,16 +71,9 @@ struct KitchenView: View {
         }
     }
 
-    /// The parts of the order she has had a chance to choose so far.
-    private var known: Set<BakeryOrder.Part> {
-        var k: Set<BakeryOrder.Part> = [.kind, .color, .topping]
-        if flavorPicked || steps[step] != .mix { k.insert(.flavor) }
-        return k
-    }
-
     @ViewBuilder private var stepView: some View {
         switch steps[step] {
-        case .mix: MixStepView(treat: $treat, done: $canNext, onFlavor: { flavorPicked = true })
+        case .mix: MixStepView(treat: $treat, done: $canNext)
         case .bake: BakeStepView(treat: $treat, done: $canNext)
         case .frost: FrostStepView(treat: $treat, done: $canNext)
         case .decorate: DecorateStepView(treat: $treat, done: $canNext)
@@ -99,13 +88,15 @@ struct KitchenView: View {
                 onShop()
             }
             .accessibilityLabel("Back to Counter")
+            .quietChrome()
             Spacer()
-            GameTrayCard(cornerRadius: 28, paddingH: 12, paddingV: 7) {
-                HStack(spacing: 18) {
-                    ForEach(Array(steps.enumerated()), id: \.offset) { i, station in
-                        stationButton(station, index: i)
-                    }
+            if step > 0 {
+                Button { stepBack(to: step - 1) } label: {
+                    Sprite(steps[step - 1].icon.0, box: steps[step - 1].icon.1)
+                        .frame(width: 84, height: 84)
                 }
+                .accessibilityLabel("Previous station")
+                .quietChrome()
             }
             Spacer()
             Button(action: next) {
@@ -118,6 +109,7 @@ struct KitchenView: View {
             }
             .buttonStyle(Squish())
             .accessibilityLabel(step == steps.count - 1 ? "Serve" : "Next station")
+            .nextCue(canNext, radius: 50)
             .opacity(canNext ? 1 : 0)
             .scaleEffect(canNext ? 1 : 0.3)
             .animation(.spring(response: 0.4, dampingFraction: 0.55), value: canNext)
@@ -126,33 +118,6 @@ struct KitchenView: View {
         .padding(.horizontal, 26)
         .frame(maxHeight: .infinity, alignment: .top)
         .padding(.top, 9)
-    }
-
-    private func stationButton(_ station: BakeStep, index: Int) -> some View {
-        let current = index == step
-        let reachable = index == step + 1 && canNext
-        return Button {
-            if reachable { next() } else { stepBack(to: index) }
-        } label: {
-            GameDockTile(size: 98, selected: current, pulsing: reachable, cornerRadius: 22) {
-                Sprite(station.icon.0, box: station.icon.1)
-                    .padding(8)
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if index < step || reachable {
-                    ChromeIcon(name: reachable ? "arrow.right" : "checkmark", size: 21)
-                        .foregroundStyle(Theme.cream)
-                        .frame(width: 34, height: 34)
-                        .background(Circle().fill(Theme.eucalyptusShade))
-                        .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(Squish())
-        .disabled(index > step && !reachable)
-        .accessibilityLabel(station.title)
-        .accessibilityAddTraits(current ? .isSelected : [])
     }
 
     private func stepBack(to index: Int) {
@@ -305,7 +270,7 @@ struct WoodSpoon: View {
 struct MixStepView: View {
     @Binding var treat: Treat
     @Binding var done: Bool
-    var onFlavor: () -> Void = {}
+    @State private var flavorPage = 0
     @Environment(\.bakeryOrder) private var order
 
     static let ingredients = ["flour", "sugar", "eggs", "milk", "butter"]
@@ -401,26 +366,37 @@ struct MixStepView: View {
             if burst > 0 { SparkleBurst(count: 16, radius: 260).id(burst).position(x: bowlCenter.x, y: bowlCenter.y - 80) }
 
             if allIn {
-                ForEach(0..<BakeryPalette.flavors.count, id: \.self) { i in
+                let choices = ChoicePage.indices(BakeryPalette.flavors.count, page: flavorPage)
+                let lead = choices.first { $0 == order?.flavor } ?? choices.first
+                ForEach(choices, id: \.self) { i in
                     PickPlate(selected: picked && treat.flavor == i, size: 96, tap: { pick(i) }) {
                         FlavorJar(sprite: "bottle", flavor: i).padding(6)
                     }
-                    .wanted(order.map { $0.flavor == i } ?? false)
+                    .nextCue(!picked && i == lead, radius: 48)
                     .position(flavorSpot(i))
-                    .transition(.scale.combined(with: .opacity))
                 }
+                MoreChoices(page: $flavorPage, count: BakeryPalette.flavors.count)
+                    .position(x: 822, y: 452)
             }
         }
-        .onAppear(perform: demo)
+        .onAppear {
+            flavorPage = (order?.flavor ?? 0) / 3
+            demo()
+        }
         .onDisappear { stirAuto.cancel() }
         .onReceive(timer) { now in tick(now) }
     }
 
     // MARK: Ingredient plates (the recipe: each one gets a tick when it's in)
 
+    private var remaining: [Int] {
+        Array(Self.ingredients.indices.filter { !added.contains(Self.ingredients[$0]) }.prefix(3))
+    }
+
     private var ingredientPlates: some View {
         ZStack {
-            ForEach(Array(MixStepView.ingredients.enumerated()), id: \.offset) { i, name in
+            ForEach(remaining, id: \.self) { i in
+                let name = Self.ingredients[i]
                 let isIn = added.contains(name)
                 let p = progress[name] ?? 0
                 ZStack {
@@ -445,18 +421,10 @@ struct MixStepView: View {
                         }
                         .offset(y: 50)
                     }
-                    if isIn {
-                        ChromeIcon(name: "checkmark", size: 26)
-                            .foregroundStyle(.white)
-                            .frame(width: 48, height: 48)
-                            .background(Circle().fill(Color(hex: 0x4FBF72)))
-                            .overlay(Circle().stroke(.white, lineWidth: 4))
-                            .offset(x: 38, y: 38)
-                            .transition(.scale(scale: 0.2).combined(with: .opacity))
-                    }
                 }
                 .frame(width: 118, height: 118)
                 .paperLedge()
+                .nextCue(i == remaining.first, radius: 59)
                 .position(MixStepView.slots[i])
                 .animation(.spring(response: 0.3, dampingFraction: 0.55), value: isIn)
             }
@@ -533,7 +501,7 @@ struct MixStepView: View {
     }
 
     private func slot(at p: CGPoint) -> Int? {
-        MixStepView.slots.indices.first { hypot(MixStepView.slots[$0].x - p.x, MixStepView.slots[$0].y - p.y) < 64 }
+        remaining.first { hypot(MixStepView.slots[$0].x - p.x, MixStepView.slots[$0].y - p.y) < 64 }
     }
 
     private func knocked(_ k: HandsOnBowl.Knock) {
@@ -666,7 +634,7 @@ struct MixStepView: View {
 
     // MARK: Flavor and stirring
 
-    private func flavorSpot(_ i: Int) -> CGPoint { gridSpot(i, cols: 4, x0: 660, y0: 250, dx: 108, dy: 150) }
+    private func flavorSpot(_ i: Int) -> CGPoint { gridSpot(i % 3, cols: 3, x0: 700, y0: 308, dx: 115, dy: 120) }
 
     private var stirGesture: some Gesture {
         DragGesture(minimumDistance: 0)
@@ -752,7 +720,6 @@ struct MixStepView: View {
             treat.flavor = i
             picked = true
         }
-        onFlavor()
         if done { burst += 1 }
     }
 
@@ -775,7 +742,6 @@ struct MixStepView: View {
             sim.setTarget(BakeryPalette.flavors[treat.flavor].color)
             added = MixStepView.ingredients
             picked = true
-            onFlavor()
             stirring = true
             let t0 = Date()
             for k in 0..<60 {
@@ -834,7 +800,8 @@ struct FrostStepView: View {
     @Binding var treat: Treat
     @Binding var done: Bool
     @Environment(\.bakeryOrder) private var order
-
+    @State private var colorPage = 0
+    @State private var stylesOpen = false
     /// Spatula strokes this time (stage units): only the frosting under them shows until it's spread.
     @State private var strokes: [[CGPoint]] = []
     @State private var dragging = false
@@ -875,6 +842,7 @@ struct FrostStepView: View {
             picker
         }
         .onAppear {
+            colorPage = (order?.frosting ?? 0) / 2
             if treat.frosting == nil { treat.frosting = treat.kind == .cake && treat.freshCreamCrown == true ? 0 : 2 }
             if treat.kind == .cake {
                 samples = FrostStepView.makeSamples(tiers: treat.tiers)
@@ -1162,7 +1130,14 @@ struct FrostStepView: View {
     // MARK: Picking
 
     @ViewBuilder private var picker: some View {
-        if treat.kind == .cupcake {
+        if treat.kind != .bungeoppang {
+            RoundButton(symbol: stylesOpen ? "xmark" : "sparkles", tint: Theme.lilac, size: 76) {
+                stylesOpen.toggle()
+            }
+            .accessibilityLabel(stylesOpen ? "Frosting colors" : "Frosting styles")
+            .position(x: 840, y: 512)
+        }
+        if stylesOpen && treat.kind == .cupcake {
             ForEach(Array(BakeryPalette.frostStyles.enumerated()), id: \.offset) { i, style in
                 PickPlate(selected: treat.frostStyle == style, size: 110, tap: { pickStyle(style) }) {
                     TreatView(treat: { var t = treat; t.frostStyle = style; t.frostStage = 3; t.toppings = []; return t }(), plate: false)
@@ -1170,7 +1145,7 @@ struct FrostStepView: View {
                 }
                 .position(x: 720 + CGFloat(i) * 122, y: 190)
             }
-        } else if treat.kind == .cake {
+        } else if stylesOpen && treat.kind == .cake {
             // Classic Drip Cake vs Korean Strawberry Fresh-Cream Cake
             PickPlate(selected: treat.freshCreamCrown != true, size: 110, tap: { pickCakeCrown(false) }) {
                 TreatView(treat: { var t = treat; t.freshCreamCrown = false; t.frosting = treat.frosting ?? 2; t.toppings = []; return t }(), plate: false)
@@ -1183,14 +1158,18 @@ struct FrostStepView: View {
                     .padding(10)
             }
             .position(x: 906, y: 186)
-        }
-        let y0: CGFloat = (treat.kind == .cupcake || treat.kind == .cake) ? 330 : 240
-        ForEach(0..<BakeryPalette.frostings.count, id: \.self) { i in
-            PickPlate(selected: treat.frosting == i, size: 92, tap: { pickColor(i) }) {
-                Sprite("top_cream", color: BakeryPalette.frostings[i], box: Box.topping).padding(10)
+        } else {
+            ForEach(ChoicePage.indices(BakeryPalette.frostings.count, page: colorPage, limit: 2), id: \.self) { i in
+                PickPlate(selected: treat.frosting == i, size: 92, tap: { pickColor(i) }) {
+                    Sprite("top_cream", color: BakeryPalette.frostings[i], box: Box.topping).padding(10)
+                }
+                .overlay(alignment: .topTrailing) {
+                    if order?.frosting == i { ChromeIcon(name: "heart.fill").foregroundStyle(Theme.pink) }
+                }
+                .position(x: 730 + CGFloat(i % 2) * 112, y: 336)
             }
-            .wanted(order.map { $0.frosting == i } ?? false)
-            .position(gridSpot(i, cols: 3, x0: 720, y0: y0, dx: 122, dy: 112))
+            MoreChoices(page: $colorPage, count: BakeryPalette.frostings.count, limit: 2)
+                .position(x: 948, y: 336)
         }
     }
 
@@ -1299,7 +1278,12 @@ struct DecorateStepView: View {
     @Binding var done: Bool
     @Environment(\.bakeryOrder) private var order
 
-    @State private var tray = 0
+    @State private var toppingPage = 0
+    private var toppings: [String] {
+        let all = BakeryPalette.trays.flatMap { $0.items }
+        guard let wanted = all.first(where: { "top_" + $0 == order?.topping }) else { return all }
+        return [wanted] + all.filter { $0 != wanted }
+    }
     /// nil = a surprise color for every topping
     @State private var colorPick: Int?
     @State private var born: [UUID: Date] = [:]
@@ -1538,94 +1522,70 @@ struct DecorateStepView: View {
 
     private var trayPanel: some View {
         VStack(spacing: 12) {
-            HStack(spacing: 8) {
-                ForEach(Array(BakeryPalette.trays.enumerated()), id: \.offset) { i, t in
-                    Button {
-                        Sound.shared.play(.flip, volume: 0.7)
-                        Sound.shared.tap()
-                        tray = i
-                    } label: {
+            let items = toppings
+            let indices = ChoicePage.indices(items.count, page: toppingPage, limit: 2)
+            HStack(spacing: 20) {
+                ForEach(indices, id: \.self) { i in
+                    let item = items[i]
+                    let sprite = item.hasPrefix("*") ? "bit_" + item.dropFirst() : "top_" + item
+                    Button { tapTray(item) } label: {
                         Group {
-                            if t.icon.hasPrefix("bit_") { BitsIcon(sprite: t.icon) } else { Sprite(t.icon, color: BakeryPalette.candy[0], box: Box.topping) }
+                            if item.hasPrefix("*") { BitsIcon(sprite: sprite) }
+                            else { Sprite(sprite, color: BakeryPalette.candy[colorPick ?? 0], box: Box.topping) }
                         }
-                        .padding(9)
-                        .frame(width: 56, height: 56)
-                        .background(Circle().fill(tray == i ? Theme.blush : Color(hex: 0xFFF7F2)))
-                        .overlay(Circle().stroke(tray == i ? Theme.pink : .clear, lineWidth: 4))
+                        .padding(10)
+                        .frame(width: 86, height: 86)
+                        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(hex: 0xFFF7F2)))
+                        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .stroke(selected == sprite ? Theme.pink : Theme.blush, lineWidth: selected == sprite ? 5 : 3))
                     }
                     .buttonStyle(Squish())
-                    .wanted(order.map { o in t.items.contains { "top_" + $0 == o.topping } } ?? false, size: 24, out: 4)
-                }
-            }
-            ScrollView(.vertical, showsIndicators: false) {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(86), spacing: 10), count: 3), spacing: 10) {
-                    ForEach(BakeryPalette.trays[min(tray, BakeryPalette.trays.count - 1)].items, id: \.self) { item in
-                        let sprite = item.hasPrefix("*") ? "bit_" + item.dropFirst() : "top_" + item
-                        Button { tapTray(item) } label: {
-                            Group {
-                                if item.hasPrefix("*") { BitsIcon(sprite: sprite) }
-                                else { Sprite(sprite, color: BakeryPalette.candy[colorPick ?? 0], box: Box.topping) }
+                    .overlay(alignment: .topTrailing) {
+                        if order?.topping == sprite { ChromeIcon(name: "heart.fill").foregroundStyle(Theme.pink) }
+                    }
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 12, coordinateSpace: .named("decorateRoot"))
+                            .onChanged { v in
+                                if trayDragSprite == nil {
+                                    guard v.translation.width < -14,
+                                          abs(v.translation.width) > abs(v.translation.height) * 0.7 else { return }
+                                    trayDragSprite = sprite
+                                    selected = sprite
+                                    Sound.shared.tap()
+                                }
+                                guard trayDragSprite == sprite else { return }
+                                trayDragPos = FingerLift.point(v.location, lift: FingerLift.item, bottom: 834, width: 1024)
                             }
-                            .padding(10)
-                            .frame(width: 86, height: 86)
-                            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(hex: 0xFFF7F2)))
-                            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .stroke(selected == sprite ? Theme.pink : Theme.blush, lineWidth: selected == sprite ? 5 : 3))
-                        }
-                        .buttonStyle(Squish())
-                        .wanted(order?.topping == sprite, size: 30, out: 0)
-                        .simultaneousGesture(
-                            DragGesture(minimumDistance: 12, coordinateSpace: .named("decorateRoot"))
-                                .onChanged { v in
-                                    if trayDragSprite == nil {
-                                        guard v.translation.width < -14,
-                                              abs(v.translation.width) > abs(v.translation.height) * 0.7 else { return }
-                                        trayDragSprite = sprite
-                                        selected = sprite
-                                        Sound.shared.tap()
-                                    }
-                                    guard trayDragSprite == sprite else { return }
-                                    trayDragPos = FingerLift.point(v.location, lift: FingerLift.item, bottom: 834, width: 1024)
-                                }
-                                .onEnded { v in
-                                    guard trayDragSprite == sprite else { return }
-                                    let lifted = trayDragPos ?? FingerLift.point(v.location, lift: FingerLift.item, bottom: 834, width: 1024)
-                                    trayDragSprite = nil
-                                    trayDragPos = nil
-                                    let stageOrigin = CGPoint(x: KStage.center.x - KStage.size / 2, y: KStage.center.y - KStage.size / 2)
-                                    let sp = CGPoint(x: (lifted.x - stageOrigin.x) / KStage.k, y: (lifted.y - stageOrigin.y) / KStage.k)
-                                    if sp.x >= 0 && sp.x <= 600 && sp.y >= 0 && sp.y <= 600 {
-                                        if sprite.hasPrefix("bit_") {
-                                            scatter(sprite, around: sp, radius: 60, count: 12)
-                                        } else {
-                                            place(sprite, at: sp)
-                                        }
+                            .onEnded { v in
+                                guard trayDragSprite == sprite else { return }
+                                let lifted = trayDragPos ?? FingerLift.point(v.location, lift: FingerLift.item, bottom: 834, width: 1024)
+                                trayDragSprite = nil
+                                trayDragPos = nil
+                                let stageOrigin = CGPoint(x: KStage.center.x - KStage.size / 2, y: KStage.center.y - KStage.size / 2)
+                                let sp = CGPoint(x: (lifted.x - stageOrigin.x) / KStage.k, y: (lifted.y - stageOrigin.y) / KStage.k)
+                                if sp.x >= 0 && sp.x <= 600 && sp.y >= 0 && sp.y <= 600 {
+                                    if sprite.hasPrefix("bit_") {
+                                        scatter(sprite, around: sp, radius: 60, count: 12)
+                                    } else {
+                                        place(sprite, at: sp)
                                     }
                                 }
-                        )
-                    }
+                            }
+                    )
                 }
-                .padding(.vertical, 6)
             }
-            .frame(height: tray == 0 ? 465 : 368)
-            .scrollDisabled(trayDragSprite != nil)
-
-            if tray != 0 {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(42), spacing: 7), count: 6), spacing: 7) {
-                    Button { Sound.shared.play(.sparkle, volume: 0.5); colorPick = nil } label: {
-                        Circle()
-                            .fill(AngularGradient(colors: [Theme.pink, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac, Theme.pink], center: .center))
-                            .frame(width: 42, height: 42)
-                            .overlay(Circle().stroke(colorPick == nil ? Theme.ink : .white, lineWidth: 3))
-                    }
-                    ForEach(0..<min(11, BakeryPalette.candy.count), id: \.self) { i in
-                        Button { Sound.shared.play(.tap); colorPick = i } label: {
-                            Circle().fill(BakeryPalette.candy[i].color)
-                                .frame(width: 42, height: 42)
-                                .overlay(Circle().stroke(colorPick == i ? Theme.ink : Theme.blush, lineWidth: 3))
-                        }
-                    }
+            HStack(spacing: 20) {
+                Button {
+                    let next = (colorPick ?? -1) + 1
+                    colorPick = next < BakeryPalette.candy.count ? next : nil
+                } label: {
+                    Circle().fill(colorPick.map { BakeryPalette.candy[$0].color } ?? Theme.cream)
+                        .frame(width: 64, height: 64)
+                        .overlay(ChromeIcon(name: "palette.fill"))
                 }
+                .accessibilityLabel("Change candy color")
+                MoreChoices(page: $toppingPage, count: items.count, limit: 2)
+                    .disabled(trayDragSprite != nil)
             }
             HStack(spacing: 20) {
                 RoundButton(symbol: "arrow.uturn.backward", tint: Theme.lilac, size: 64) { undo() }
@@ -1637,9 +1597,10 @@ struct DecorateStepView: View {
                     accessibilityLabel: "Clear Toppings"
                 ) { clearAll() }
             }
+            .quietChrome()
         }
         .padding(16)
-        .frame(width: 330, height: 690)
+        .frame(width: 284, height: 318)
         .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream.opacity(0.96)))
         .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.ledge, lineWidth: 3))
         .paperLedge()
