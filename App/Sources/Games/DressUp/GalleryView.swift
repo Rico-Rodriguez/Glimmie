@@ -221,6 +221,16 @@ struct GalleryView: View {
             }
             .buttonStyle(Squish())
 
+            Button { store.togglePlayhouseFavorite(photo.id) } label: {
+                ChromeIcon(name: photo.favorite == true ? "heart.fill" : "heart", size: 24)
+                    .foregroundStyle(.white)
+                    .frame(width: 56, height: 56)
+                    .background(Circle().fill(Theme.berry))
+            }
+            .buttonStyle(Squish())
+            .accessibilityLabel(photo.favorite == true ? "Unfavorite playhouse photo" : "Keep this playhouse photo")
+            .padding(.trailing, 56)
+
             deleteButton(id: photo.id) {
                 store.deletePlayhousePhoto(photo)
             }
