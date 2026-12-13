@@ -1,5 +1,15 @@
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(c => c.addAll(files)));
+  // Limit in-flight fetches so a large local asset set cannot starve
+  // game input on low-memory tablets. No partial install can activate.
+  event.waitUntil((async()=>{
+    const cache=await caches.open(cacheName);
+    try{
+      for(let i=0;i<files.length;i+=48)await cache.addAll(files.slice(i,i+48));
+    }catch(error){
+      await caches.delete(cacheName);
+      throw error;
+    }
+  })());
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
