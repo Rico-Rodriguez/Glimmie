@@ -302,6 +302,13 @@ struct PizzaOrder: Equatable, Codable {
     }
 }
 
+/// The pinned order offers one real next job, or a passive picture while waiting.
+enum PizzaOrderGuide: Equatable {
+    case roll, prep, sauce, topping(ToppingKind), oven, baking, pull, cut, serve, delivering, nextGuest
+
+    var actionable: Bool { self != .baking && self != .delivering }
+}
+
 struct PizzaDraft: Codable {
     let order: PizzaOrder
     let stage: PizzaStep
@@ -2219,6 +2226,53 @@ final class PizzaSim {
         if s == .bake { enterOven() }
         if s == .slice { sliceMode = .cut }
         notifyStateChange()
+    }
+
+    var orderGuide: PizzaOrderGuide {
+        switch stage {
+        case .dough:
+            if tossStart != nil { return .delivering }
+            return ready(.dough) ? .prep : .roll
+        case .prep:
+            if sauceCoverage <= 0.3 && cheeseCoverage <= 0.3 && toppings.isEmpty { return .sauce }
+            if let missing = order.wants.first(where: { !orderHas($0) }) { return .topping(missing) }
+            if order.wants.isEmpty && toppings.count < 3 { return .topping(.basil) }
+            return .oven
+        case .bake:
+            return canPullFromOven ? .pull : .baking
+        case .slice:
+            if lifted != nil || draggedSlice != nil { return .delivering }
+            if stars != nil { return .nextGuest }
+            if isUnbakedEmptyDough { return .oven }
+            if cuts.isEmpty { return .cut }
+            return canServe ? .serve : .oven
+        }
+    }
+
+    /// Reject taps on a stale picture and run the same actions as the physical tools.
+    func followOrderGuide(_ expected: PizzaOrderGuide) {
+        guard expected == orderGuide, expected.actionable else { return }
+        switch expected {
+        case .roll: rollTap(at: PGeo.center)
+        case .prep: go(.prep)
+        case .sauce: swirlFillSauce()
+        case .topping(let kind):
+            prepTab = .toppings
+            selectTopping(kind)
+            // Spread matching pieces across fresh spots; don't confiscate earlier toppings.
+            let needed = order.wants.isEmpty ? 3 - toppings.count :
+                PizzaOrder.enough - toppings.filter { $0.kind == kind }.count
+            for _ in 0..<max(0, needed) {
+                place(kind, at: randomSpot(0.66), from: nil)
+            }
+        case .oven: go(.bake)
+        case .pull: pullFromOven()
+        case .cut: _ = quickSlice()
+        case .serve: serveFromBell()
+        case .nextGuest: newPizza()
+        case .baking, .delivering: break
+        }
+        persist()
     }
 
     func ready(_ s: PizzaStep) -> Bool {

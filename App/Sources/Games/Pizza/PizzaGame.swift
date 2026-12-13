@@ -345,25 +345,6 @@ private struct PizzaStationIcon: View, Equatable {
     }
 }
 
-private struct PizzaStationCue: View {
-    let sim: PizzaSim
-    let step: PizzaStep
-    let side: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.15)) { tl in
-            let canCut = sim.stage == .bake && sim.canPullFromOven
-            if (step == .bake && !canCut && sim.time - sim.ovenNudgeAt < 2.2) ||
-                (step == .slice && canCut) {
-                let pulse = reduceMotion ? 1.0 : 0.8 + 0.2 * sin(tl.date.timeIntervalSinceReferenceDate * 5)
-                RoundedRectangle(cornerRadius: side * 0.25, style: .continuous)
-                    .strokeBorder(Theme.apricotShade.opacity(pulse), lineWidth: 4)
-            }
-        }
-        .allowsHitTesting(false)
-    }
-}
 
 private struct PizzaDynamicHeartsBadge: View {
     let sim: PizzaSim
@@ -398,25 +379,6 @@ private struct PizzaHeartsBadge: View {
     }
 }
 
-/// Right-side contextual action button: Next (dough), Slide-to-Oven Peel (prep), Pull-Out Peel + golden progress ring (bake), New Pizza (served).
-private struct PizzaDynamicActionButton: View {
-    let sim: PizzaSim
-    let stage: PizzaStep
-    let onAction: () -> Void
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.12)) { _ in
-            PizzaActionButtonView(
-                stage: stage,
-                ready: sim.ready(stage),
-                canPullEarly: sim.canPullFromOven,
-                bakeProgress: sim.bake,
-                served: sim.stars != nil,
-                onAction: onAction
-            )
-        }
-    }
-}
 
 private struct PizzaActionButtonView: View {
     let stage: PizzaStep
@@ -542,148 +504,106 @@ private struct PizzaActionButtonView: View {
     }
 }
 
-private enum PizzaCueKind: Hashable {
-    case rollDough, paintSauce, goToppings(x: CGFloat), stokeFire, pullBaked, swipeCut, serveSlice
-}
-
-private struct PizzaDynamicCueOverlay: View {
-    let sim: PizzaSim
-    let hand: PizzaHand
+/// One readable, tappable picture lives on the customer's order ledge.
+private struct PizzaGuidePicture: View {
+    let guide: PizzaOrderGuide
+    let sauce: SauceKind
+    let progress: Double
+    let stars: Int?
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.22)) { _ in
-            if let cue = activeCue {
-                PizzaPictorialCue(kind: cue)
+        ZStack {
+            RoundedRectangle(cornerRadius: 25).fill(Theme.cream)
+            RoundedRectangle(cornerRadius: 25).strokeBorder(Theme.ink, lineWidth: 3)
+            VStack(spacing: 8) {
+                if guide == .nextGuest, let stars {
+                    HStack(spacing: 8) {
+                        ForEach(0..<stars, id: \.self) { _ in
+                            ChromeIcon(name: "star.fill", size: 22).foregroundStyle(Theme.pink)
+                        }
+                    }
+                }
+                picture
+                    .frame(width: 98, height: 60)
+                if guide == .baking {
+                    ProgressView(value: min(1, max(0, progress)))
+                        .tint(Theme.eucalyptusShade)
+                        .frame(width: 76)
+                }
             }
+            if guide.actionable {
+                ChromeIcon(name: "hand.tap.fill", size: 21)
+                    .foregroundStyle(Theme.ink)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(11)
+            }
+        }
+        .frame(width: 156, height: 124)
+        .paperLedge(Theme.ledge, depth: 5)
+        .contentShape(Rectangle())
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var picture: some View {
+        switch guide {
+        case .roll:
+            HStack(spacing: 0) {
+                Capsule().fill(Theme.timberShade).frame(width: 17, height: 10)
+                RoundedRectangle(cornerRadius: 11)
+                    .fill(Theme.timber)
+                    .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(Theme.ink, lineWidth: 3))
+                    .frame(width: 56, height: 25)
+                Capsule().fill(Theme.timberShade).frame(width: 17, height: 10)
+            }
+            .rotationEffect(.degrees(-22))
+        case .sauce, .topping, .oven, .pull:
+            Canvas { context, size in
+                var g = context
+                g.translateBy(x: size.width / 2, y: size.height / 2)
+                switch guide {
+                case .sauce: PizzaPainter.sauceBowl(g, kind: sauce)
+                case .topping(let kind): PizzaPainter.topping(g, kind, seed: 3, bake: 0)
+                case .oven: PizzaPainter.peelIcon(g, flame: true)
+                case .pull: PizzaPainter.peelIcon(g, flame: false)
+                default: break
+                }
+            }
+        case .prep, .nextGuest:
+            ChromeIcon(name: "arrow.right", size: 46).foregroundStyle(Theme.eucalyptusShade)
+        case .baking:
+            ChromeIcon(name: "flame.fill", size: 40).foregroundStyle(Theme.apricotShade)
+        case .cut:
+            ChromeIcon(name: "scissors", size: 48).foregroundStyle(Theme.eucalyptusShade)
+        case .serve:
+            ChromeIcon(name: "bell.fill", size: 48).foregroundStyle(Theme.eucalyptusShade)
+        case .delivering:
+            ChromeIcon(name: "heart.fill", size: 42).foregroundStyle(Theme.pink)
+        }
+    }
+}
+
+private extension PizzaOrderGuide {
+    var accessibilityLabel: String {
+        switch self {
+        case .roll: return "Roll the dough"
+        case .prep: return "Move dough to the topping counter"
+        case .sauce: return "Swirl on sauce"
+        case .topping(let kind): return "Add " + (kind == .cornCheese ? "corn cheese" : kind.rawValue)
+        case .oven: return "Slide pizza into the oven"
+        case .baking: return "Pizza is baking"
+        case .pull: return "Take the pizza out of the oven"
+        case .cut: return "Cut a slice"
+        case .serve: return "Ring the bell to serve a slice"
+        case .delivering: return "Watch the pizza"
+        case .nextGuest: return "Next pizza customer"
         }
     }
 
-    private var activeCue: PizzaCueKind? {
-        guard !hand.active, !sim.hold else { return nil }
-        let idle = Date().timeIntervalSince(hand.idleSince)
-        switch sim.stage {
-        case .dough:
-            if (sim.ball || sim.rollProgress < 0.72) && sim.tossStart == nil && idle > 1.8 {
-                return .rollDough
-            }
-        case .prep:
-            if sim.prepTab == .sauces && sim.sauceCoverage < 0.15 && idle > 2.6 {
-                return .paintSauce
-            }
-            if sim.prepTab != .toppings
-                && (sim.sauceCoverage >= 0.30 || sim.cheeseCoverage >= 0.30)
-                && !sim.order.wants.allSatisfy({ sim.orderHas($0) })
-                && idle > 2.2 {
-                return .goToppings(x: sim.prepTab == .sauces ? 398 : 440)
-            }
-        case .bake:
-            if sim.bake >= 0.98 && idle > 0.9 { return .pullBaked }
-            if sim.bake < 0.92 && idle > 1.8 { return .stokeFire }
-        case .slice:
-            if sim.cuts.isEmpty && (idle > 1.4 || sim.time - sim.cutterNudgeAt < 2.2) {
-                return .swipeCut
-            }
-            if !sim.cuts.isEmpty && sim.stars == nil && sim.lifted == nil && idle > 2.2 {
-                return .serveSlice
-            }
+    var identifier: String {
+        switch self {
+        case .cut, .serve, .nextGuest: return "pizza.counterBell"
+        default: return "pizza.orderGuide"
         }
-        return nil
-    }
-}
-
-/// Zero-text pictorial idle cues.
-private struct PizzaPictorialCue: View {
-    let kind: PizzaCueKind
-    @State private var animate = false
-
-    var body: some View {
-        Group {
-            switch kind {
-            case .rollDough:
-                ChromeIcon(name: "hand.point.up.left.fill", size: 56)
-                    .foregroundStyle(.white)
-                    .shadow(color: Theme.ink.opacity(0.35), radius: PizzaPainter.flat ? 0 : 6, y: 3)
-                    .offset(x: animate ? 62 : -62, y: animate ? -22 : 22)
-                    .position(PGeo.center)
-            case .paintSauce:
-                ChromeIcon(name: "hand.point.up.left.fill", size: 52)
-                    .foregroundStyle(.white)
-                    .shadow(color: Theme.ink.opacity(0.35), radius: PizzaPainter.flat ? 0 : 6, y: 3)
-                    .offset(x: animate ? 72 : -72, y: animate ? -36 : 36)
-                    .position(PGeo.center)
-            case .goToppings(let tabX):
-                VStack(spacing: -6) {
-                    ChromeIcon(name: "heart.fill", size: 24)
-                        .foregroundStyle(Theme.pink)
-                    ChromeIcon(name: "chevron.down", size: 32)
-                        .foregroundStyle(Theme.lemon)
-                }
-                .shadow(color: Theme.ink.opacity(0.35), radius: PizzaPainter.flat ? 0 : 5, y: 3)
-                .offset(y: animate ? 10 : -8)
-                .position(x: tabX, y: 668)
-            case .stokeFire:
-                ZStack {
-                    Circle()
-                        .stroke(Theme.lemon, lineWidth: 7)
-                        .frame(width: 106, height: 106)
-                        .scaleEffect(animate ? 1.28 : 0.86)
-                        .opacity(animate ? 0.12 : 0.88)
-                    ChromeIcon(name: "flame.fill", size: 36)
-                        .foregroundStyle(Color(hex: PizzaPainter.flat ? 0xF4CF65 : 0xFFE378))
-                        .shadow(color: Color(hex: PizzaPainter.flat ? 0xD6833A : 0xFF6A2A).opacity(0.6), radius: PizzaPainter.flat ? 0 : 6)
-                        .scaleEffect(animate ? 1.15 : 0.92)
-                }
-                .position(x: 315, y: 308)
-            case .pullBaked:
-                ZStack {
-                    Circle()
-                        .stroke(Theme.lemon, lineWidth: 7)
-                        .frame(width: 148, height: 148)
-                        .scaleEffect(animate ? 1.26 : 0.88)
-                        .opacity(animate ? 0.14 : 0.9)
-                    ChromeIcon(name: "hand.tap.fill", size: 52)
-                        .foregroundStyle(.white)
-                        .shadow(color: Theme.ink.opacity(0.4), radius: PizzaPainter.flat ? 0 : 6, y: 3)
-                }
-                .position(PGeo.ovenCenter)
-            case .swipeCut:
-                ZStack {
-                    Capsule()
-                        .stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [12, 12]))
-                        .frame(width: 260, height: 2)
-                        .rotationEffect(.degrees(-25))
-                    ChromeIcon(name: "hand.point.up.left.fill", size: 54)
-                        .foregroundStyle(.white)
-                        .shadow(color: Theme.ink.opacity(0.38), radius: PizzaPainter.flat ? 0 : 6, y: 3)
-                        .offset(x: animate ? 96 : -96, y: animate ? -46 : 46)
-                }
-                .position(PGeo.center)
-            case .serveSlice:
-                HStack(spacing: -6) {
-                    ChromeIcon(name: "chevron.right", size: 36)
-                        .foregroundStyle(.white.opacity(0.92))
-                    ChromeIcon(name: "chevron.right", size: 36)
-                        .foregroundStyle(Theme.lemon)
-                }
-                .shadow(color: Theme.ink.opacity(0.35), radius: PizzaPainter.flat ? 0 : 5, y: 3)
-                .offset(x: animate ? 34 : -14, y: animate ? -20 : 8)
-                .opacity(animate ? 0.25 : 0.95)
-                .position(x: PGeo.center.x + 150, y: PGeo.center.y - 70)
-            }
-        }
-        .allowsHitTesting(false)
-        .onAppear {
-            animate = false
-            let bounce: Bool
-            switch kind {
-            case .rollDough, .paintSauce, .goToppings, .stokeFire: bounce = true
-            default: bounce = false
-            }
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: bounce)) {
-                animate = true
-            }
-        }
-        .id(kind)
     }
 }
 
@@ -705,7 +625,8 @@ struct PizzaView: View {
     @State private var uiTopping: ToppingKind = .pepperoni
     @State private var uiSliceMode: SliceMode = .cut
     @State private var uiHasCuts = false
-    @State private var uiWants: [ToppingKind] = []
+    @State private var toppingPage = 0
+    private static let toppingsPerPage = 5
     @State private var draggingTopping: ToppingKind?
     @State private var showStickers = false
     @State private var started = false
@@ -731,6 +652,7 @@ struct PizzaView: View {
                 controls(map)
                     .frame(width: 1024, height: 834)
                     .coinPurse(game: PizzaSim.gameID)
+                    .environment(\.playCanvasScale, map.s)
                     .scaleEffect(map.s)
                     .position(x: geo.size.width / 2, y: geo.size.height / 2)
 
@@ -787,7 +709,6 @@ struct PizzaView: View {
         uiTopping = sim.selectedTopping
         uiSliceMode = sim.sliceMode
         uiHasCuts = !sim.cuts.isEmpty
-        uiWants = sim.order.wants
     }
 
     // MARK: Direct Canvas Hand Gesture
@@ -845,59 +766,35 @@ struct PizzaView: View {
             bottomDock(map)
                 .position(x: 512, y: PGeo.dockY)
 
-            // Right Contextual Action Button (Next / Slide-to-Oven Peel / Pull-Out Peel / New Pizza)
-            if uiStage == .slice {
-                sliceBell.position(PGeo.actionButton)
-            } else {
-                PizzaDynamicActionButton(sim: sim, stage: uiStage) {
-                    Sound.shared.tap()
-                    switch uiStage {
-                    case .dough:
-                        Sound.shared.play(.pop, volume: 0.6)
-                        sim.go(.prep)
-                    case .prep:
-                        Sound.shared.play(.pop, volume: 0.6)
-                        sim.go(.bake)
-                    case .bake:
-                        sim.pullFromOven()
-                    case .slice:
-                        break // Only the delivery bell advances the customer.
-                    }
-                    syncUIState()
-                }
-                .position(PGeo.actionButton)
-            }
-
-            PizzaDynamicCueOverlay(sim: sim, hand: hand)
+            orderGuide.position(PGeo.card)
             StickerToast(game: PizzaSim.gameID, target: GameChromeLayout.stickerTarget)
         }
         .frame(width: 1024, height: 834)
     }
 
-    private var sliceBell: some View {
-        TimelineView(.periodic(from: .now, by: 0.14)) { _ in
-            let delivered = sim.stars != nil && sim.lifted == nil
-            let cutFirst = sim.cuts.isEmpty && !sim.ball && !sim.inOven && sim.lifted == nil
-            let ready = !sim.cuts.isEmpty && sim.lifted == nil && sim.canServe
-            RoundButton(symbol: delivered ? "arrow.right" : (cutFirst ? "scissors" : "bell.fill"),
-                        tint: (delivered || ready || cutFirst) ? Theme.eucalyptusShade : Theme.timberShade,
-                        size: 98) {
-                Sound.shared.tap()
-                if delivered {
-                    guard sim.stage == .slice, sim.stars != nil, sim.lifted == nil else { return }
-                    sim.newPizza()
-                } else if cutFirst {
-                    _ = sim.quickSlice()
-                    sim.persist()
-                } else if sim.stars == nil {
-                    sim.serveFromBell()
+    private var orderGuide: some View {
+        TimelineView(.animation(minimumInterval: 0.15, paused: scenePhase != .active || showStickers)) { _ in
+            let guide = sim.orderGuide
+            let picture = PizzaGuidePicture(guide: guide, sauce: uiSauce, progress: sim.bake, stars: sim.stars)
+            Group {
+                if guide.actionable {
+                    Button {
+                        guard !hand.active, draggingTopping == nil else { return }
+                        Sound.shared.tap()
+                        sim.followOrderGuide(guide)
+                        syncUIState()
+                    } label: { picture }
+                    .buttonStyle(Squish())
+                    .accessibilityLabel(guide.accessibilityLabel)
+                    .accessibilityIdentifier(guide.identifier)
+                } else {
+                    picture
+                        .accessibilityHidden(false)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(guide.accessibilityLabel)
+                        .accessibilityIdentifier(guide.identifier)
                 }
-                syncUIState()
             }
-            .disabled(!delivered && !ready && !cutFirst)
-            .opacity(delivered || ready || cutFirst ? 1 : 0.55)
-            .accessibilityIdentifier("pizza.counterBell")
-            .accessibilityLabel(delivered ? "Next pizza customer" : (cutFirst ? "Cut a slice" : "Serve a cut slice"))
         }
     }
 
@@ -911,11 +808,6 @@ struct PizzaView: View {
                     syncUIState()
                 }) {
                     PizzaStationIcon(stage: step).equatable()
-                }
-                .overlay {
-                    if step == .bake || step == .slice {
-                        PizzaStationCue(sim: sim, step: step, side: side)
-                    }
                 }
                 .accessibilityIdentifier("pizza.station.\(step)")
             }
@@ -991,7 +883,6 @@ struct PizzaView: View {
                 HStack(spacing: 6) {
                     ForEach(PrepTab.allCases, id: \.self) { tab in
                         let selected = uiPrepTab == tab
-                        let needsToppingBadge = tab == .toppings && !uiWants.allSatisfy { sim.orderHas($0) }
                         Button {
                             Sound.shared.tap()
                             Sound.shared.play(.pop, volume: 0.5)
@@ -1008,16 +899,6 @@ struct PizzaView: View {
                                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                                     .stroke(selected ? Color.white : Theme.blush, lineWidth: selected ? 3.5 : 2.5)
                             )
-                            .overlay(alignment: .topTrailing) {
-                                if needsToppingBadge {
-                                    ChromeIcon(name: "heart.fill", size: 13)
-                                        .foregroundStyle(.white)
-                                        .frame(width: 22, height: 22)
-                                        .background(Circle().fill(Theme.pink))
-                                        .overlay(Circle().stroke(.white, lineWidth: 2))
-                                        .offset(x: 5, y: -5)
-                                }
-                            }
                             .shadow(color: Theme.ink.opacity(selected ? 0.2 : 0.1), radius: PizzaPainter.flat ? 0 : 4, y: 2)
                             .scaleEffect(selected ? 1.05 : 0.96)
                             .animation(.spring(response: 0.28, dampingFraction: 0.65), value: uiPrepTab)
@@ -1160,11 +1041,14 @@ struct PizzaView: View {
     }
 
     private func toppingsStrip(_ map: GMap) -> some View {
-        HStack(spacing: 6) {
-            ForEach(ToppingKind.allCases, id: \.self) { kind in
+        let offset = toppingPage * Self.toppingsPerPage
+        let toppings = ToppingKind.allCases
+        let visible = Array(toppings.dropFirst(offset).prefix(Self.toppingsPerPage))
+        return HStack(spacing: 6) {
+            toppingPageButton(back: true, enabled: toppingPage > 0)
+            ForEach(visible, id: \.self) { kind in
                 let isSelected = uiTopping == kind
-                let wanted = uiWants.contains(kind)
-                GameDockTile(size: 66, selected: isSelected, tint: .white, cornerRadius: 19) {
+                GameDockTile(size: 88, selected: isSelected, tint: .white, cornerRadius: 19) {
                     Canvas { ctx, size in
                         var g = ctx
                         g.translateBy(x: size.width / 2, y: size.height / 2)
@@ -1178,20 +1062,28 @@ struct PizzaView: View {
                     }
                     .allowsHitTesting(false)
                 }
-                .overlay(alignment: .topTrailing) {
-                    if wanted {
-                        ChromeIcon(name: "heart.fill", size: 14)
-                            .foregroundStyle(Theme.pink)
-                            .padding(4)
-                            .background(Circle().fill(.white))
-                            .overlay(Circle().stroke(Theme.blush, lineWidth: 2))
-                            .offset(x: 6, y: -6)
-                            .allowsHitTesting(false)
-                    }
-                }
                 .gesture(toppingTileGesture(kind, map))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(kind == .cornCheese ? "corn cheese" : kind.rawValue)
+                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction {
+                    sim.selectTopping(kind)
+                    syncUIState()
+                }
             }
+            toppingPageButton(back: false, enabled: offset + visible.count < toppings.count)
         }
+    }
+
+    private func toppingPageButton(back: Bool, enabled: Bool) -> some View {
+        RoundButton(symbol: back ? "chevron.backward" : "chevron.forward",
+                    tint: Theme.eucalyptusShade, size: 78) {
+            guard enabled, draggingTopping == nil else { return }
+            toppingPage += back ? -1 : 1
+        }
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.35)
+        .accessibilityLabel(back ? "Previous toppings shelf" : "Next toppings shelf")
     }
 
     /// Tap selects `kind` (never auto-drops!); dragging carries a live topping straight onto the pizza.
@@ -1235,7 +1127,7 @@ struct PizzaView: View {
                 Sound.shared.tap()
                 sim.stoke()
             } label: {
-                GameDockTile(size: 76, selected: false, pulsing: true, tint: Color(hex: PizzaPainter.flat ? 0xFDF2CC : 0xFFF0D4), cornerRadius: 22) {
+                GameDockTile(size: 76, selected: false, tint: Color(hex: PizzaPainter.flat ? 0xFDF2CC : 0xFFF0D4), cornerRadius: 22) {
                     ChromeIcon(name: "flame.fill", size: 40)
                         .foregroundStyle(Color(hex: PizzaPainter.flat ? 0xC2655E : 0xFF6B24))
                 }
@@ -1254,7 +1146,7 @@ struct PizzaView: View {
                     sim.quickSlice()
                     syncUIState()
                 } label: {
-                    GameDockTile(size: 78, selected: uiSliceMode == .cut, pulsing: !uiHasCuts, tint: .white, cornerRadius: 22) {
+                    GameDockTile(size: 78, selected: uiSliceMode == .cut, tint: .white, cornerRadius: 22) {
                         Canvas { ctx, size in
                             var g = ctx
                             g.translateBy(x: size.width / 2, y: size.height / 2)
@@ -1277,7 +1169,7 @@ struct PizzaView: View {
                         sim.sliceMode = .serve
                         syncUIState()
                     } label: {
-                        GameDockTile(size: 78, selected: uiSliceMode == .serve, pulsing: uiSliceMode == .cut, tint: Color(hex: PizzaPainter.flat ? 0xFDF2CC : 0xFFF4DC), cornerRadius: 22) {
+                        GameDockTile(size: 78, selected: uiSliceMode == .serve, tint: Color(hex: PizzaPainter.flat ? 0xFDF2CC : 0xFFF4DC), cornerRadius: 22) {
                             Canvas { ctx, size in
                                 var g = ctx
                                 g.translateBy(x: size.width / 2, y: size.height / 2 + 4)
@@ -1330,7 +1222,6 @@ extension PizzaView {
         _uiTopping = State(initialValue: sim.selectedTopping)
         _uiSliceMode = State(initialValue: sim.sliceMode)
         _uiHasCuts = State(initialValue: !sim.cuts.isEmpty)
-        _uiWants = State(initialValue: sim.order.wants)
     }
 
     var snapshotAction: some View {

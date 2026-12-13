@@ -160,7 +160,6 @@ enum PizzaPainter {
         }
         drawPuffs(g, sim: sim)
         drawCustomer(g, sim: sim)
-        drawCard(g, sim: sim)
         drawFalling(g, sim: sim)
         if oven < 0.3 {
             drawActiveRollingPin(g, sim: sim)
