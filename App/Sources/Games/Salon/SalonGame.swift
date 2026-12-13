@@ -39,19 +39,23 @@ final class SalonStore: ObservableObject {
         GameStorage.load(SalonVisit.self, game: SalonGame.id, file: "current.json")
     }
 
-    static func saveCurrent(_ v: SalonVisit) {
+    @discardableResult
+    static func saveCurrent(_ v: SalonVisit) -> Bool {
         var c = v
         c.saved = Date()
-        GameStorage.save(c, game: SalonGame.id, file: "current.json")
+        return GameStorage.save(c, game: SalonGame.id, file: "current.json")
     }
 
-    func addPhoto(_ v: SalonVisit) {
+    @discardableResult
+    func addPhoto(_ v: SalonVisit) -> Bool {
         var p = v
         p.id = UUID()
+        p.pendingCredit = nil
         p.saved = Date()
-        photos.insert(p, at: 0)
-        if photos.count > SalonStore.maxPhotos { photos.removeLast(photos.count - SalonStore.maxPhotos) }
-        GameStorage.save(photos, game: SalonGame.id, file: "photos.json")
+        let next = Array(([p] + photos).prefix(Self.maxPhotos))
+        guard GameStorage.save(next, game: SalonGame.id, file: "photos.json") else { return false }
+        photos = next
+        return true
     }
 
     func deletePhoto(id: UUID) {
@@ -316,6 +320,9 @@ struct SalonView: View {
             }
         }
         .ignoresSafeArea(.container, edges: .vertical)
+        .onAppear {
+            if world.hasPendingCredit { creditStyledVisit() }
+        }
         .onDisappear {
             auto.cancel()
             SalonSound.shared.stopAll()
@@ -481,11 +488,25 @@ struct SalonView: View {
     }
 
     /// Auto-saves an edited client to the photo wall before switching away so no hairstyle is ever lost.
-    private func backupStyledClientIfNeeded() {
+    private func backupStyledClientIfNeeded() -> Bool {
         if world.hasBeenStyled && !world.savedSinceStyle {
-            store.addPhoto(world.visit(positions: true))
+            guard store.addPhoto(world.visit(positions: true)) else { return false }
             world.markSavedToWall()
         }
+        return creditStyledVisit()
+    }
+
+    @discardableResult
+    private func creditStyledVisit() -> Bool {
+        guard world.requestCredit() else { return true }
+        let visit = world.visit(positions: true)
+        guard SalonStore.saveCurrent(visit),
+              Coins.shared.earnOnce(4, receipt: visit.id, game: SalonGame.id, from: CGPoint(x: 512, y: 360)) else {
+            return false
+        }
+        _ = world.consumeCoinReward()
+        saveCurrent()
+        return true
     }
 
     private func switchToNewClient() {
@@ -494,7 +515,7 @@ struct SalonView: View {
         SalonSound.shared.play(.chime, volume: 0.6)
         Sound.shared.play(.whoosh, volume: 0.5)
         Sound.shared.tap()
-        backupStyledClientIfNeeded()
+        guard backupStyledClientIfNeeded() else { return }
         saveCurrent()
         world.newClient()
         hat = nil
@@ -508,7 +529,7 @@ struct SalonView: View {
         SalonSound.shared.play(.chime, volume: 0.65)
         Sound.shared.play(.sparkle, volume: 0.55)
         Sound.shared.tap()
-        backupStyledClientIfNeeded()
+        guard backupStyledClientIfNeeded() else { return }
         saveCurrent()
         world.loadMyDoll()
         hat = nil
@@ -627,12 +648,10 @@ struct SalonView: View {
         Sound.shared.play(.sparkle, volume: 0.6)
         Sound.shared.tap()
         world.cheer()
-        store.addPhoto(world.visit(positions: true))
+        guard store.addPhoto(world.visit(positions: true)) else { return }
         world.markSavedToWall()
         SalonFind.salonStar.unlock()
-        if world.consumeCoinReward() {
-            Coins.shared.earn(4, game: SalonGame.id, from: CGPoint(x: 512, y: 360))
-        }
+        _ = creditStyledVisit()
         burstID += 1
         flash = 0.9
         withAnimation(.easeOut(duration: 0.5)) { flash = 0 }
