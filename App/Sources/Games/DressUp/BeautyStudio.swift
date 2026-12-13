@@ -1030,16 +1030,18 @@ struct BeautyStudio: View {
         let _ = tick
         ZStack {
             Theme.peachWash.ignoresSafeArea()
-            DesignCanvas {
-                HStack(spacing: 18) {
-                    stage
-                        .frame(width: Self.stageSize.width, height: Self.stageSize.height)
-                        .padding(.leading, 22)
-                    panel
-                        .padding(.vertical, 22)
-                        .padding(.trailing, 22)
+            GeometryReader { viewport in
+                DesignCanvas {
+                    HStack(spacing: 18) {
+                        stage
+                            .frame(width: Self.stageSize.width, height: Self.stageSize.height)
+                            .padding(.leading, 22)
+                        panel(button: DressingRoom.doorSize(in: viewport.size))
+                            .padding(.vertical, 22)
+                            .padding(.trailing, 22)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .defersSystemGestures(on: .bottom)
@@ -1173,27 +1175,29 @@ struct BeautyStudio: View {
 
     // MARK: Panel
 
-    private var panel: some View {
+    private func panel(button: CGFloat) -> some View {
         VStack(spacing: 14) {
             HStack(spacing: 8) {
-                RoundButton(symbol: "xmark", tint: Theme.pink, size: 54) {
+                RoundButton(symbol: "xmark", tint: Theme.pink, size: button) {
                     Sound.shared.play(.whoosh, volume: 0.6)
                     cancel()
                 }
                 .accessibilityLabel("Close")
-                modeButton(.makeup, symbol: "paintbrush.pointed.fill", label: "Makeup Studio")
-                modeButton(.nails, symbol: "hand.raised.fill", label: "Nail Salon")
                 Spacer(minLength: 4)
-                RoundButton(symbol: "arrow.uturn.backward", tint: Theme.lilac, size: 54) {
+                RoundButton(symbol: "arrow.uturn.backward", tint: Theme.lilac, size: button) {
                     world.undo(); tick += 1
                 }
                 .opacity(world.canUndo ? 1 : 0.4)
                 .accessibilityLabel("Undo")
-                RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: 54) {
+                RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: button) {
                     Sound.shared.play(.fanfare, volume: 0.7)
                     done(world.finished())
                 }
                 .accessibilityLabel("Done")
+            }
+            HStack(spacing: 18) {
+                modeButton(.makeup, activity: .makeup)
+                modeButton(.nails, activity: .nails)
             }
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
@@ -1207,7 +1211,7 @@ struct BeautyStudio: View {
                         ProtectedResetButton(
                             symbol: "trash.fill",
                             tint: Color(hex: 0xE8475A),
-                            size: 56,
+                            size: button,
                             requiresConfirm: true,
                             accessibilityLabel: "Clear"
                         ) {
@@ -1270,7 +1274,7 @@ struct BeautyStudio: View {
             .overlay(Capsule().stroke(.white, lineWidth: 3))
     }
 
-    private func modeButton(_ m: BeautyWorld.Mode, symbol: String, label: String) -> some View {
+    private func modeButton(_ m: BeautyWorld.Mode, activity: DressUpActivity) -> some View {
         Button {
             guard world.mode != m else { return }
             Sound.shared.play(.whoosh, volume: 0.6)
@@ -1278,14 +1282,18 @@ struct BeautyStudio: View {
             mode = m
             tick += 1
         } label: {
-            ChromeIcon(name: symbol, size: 26)
-                .foregroundStyle(world.mode == m ? .white : Theme.pink)
-                .frame(width: 58, height: 54)
-                .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(world.mode == m ? Theme.pink.opacity(0.92) : Theme.blush.opacity(0.7)))
+            GameDockTile(size: DressingRoom.stationSize, selected: mode == m, tint: Theme.peachWash) {
+                DressUpActivityPicture(activity: activity, look: world.look, latestPhoto: nil)
+                    .frame(width: 222, height: 184)
+                    .scaleEffect(DressingRoom.stationSize / 222)
+                    .allowsHitTesting(false)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(Squish())
-        .accessibilityLabel(label)
+        .accessibilityLabel(activity.accessibilityLabel)
+        .accessibilityIdentifier("dressup.studio." + activity.rawValue)
+        .accessibilityAddTraits(mode == m ? .isSelected : [])
     }
 
     private var tools: [BeautyWorld.Tool] {

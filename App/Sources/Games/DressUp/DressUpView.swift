@@ -49,6 +49,21 @@ enum MeSubTab: String, CaseIterable, Identifiable {
     }
 }
 
+enum DressingRoom {
+    static let left: [DressUpActivity] = [.makeup, .nails, .pets]
+    static let right: [DressUpActivity] = [.runway, .gallery, .playhouse]
+    static let stationSize: CGFloat = 128
+
+    static func doorSize(in viewport: CGSize) -> CGFloat {
+        max(98, ceil(50 / GameStageMap(size: viewport).scale))
+    }
+
+    static func nextDress(after current: String?, available: [String]) -> String? {
+        guard let current, let index = available.firstIndex(of: current) else { return available.first }
+        return available[(index + 1) % available.count]
+    }
+}
+
 struct DressUpView: View {
     @Environment(\.scenePhase) private var scenePhase
     let exit: () -> Void
@@ -103,16 +118,18 @@ struct DressUpView: View {
             SceneLife(bg: store.current.bg, paused: isStageCovered)
                 .ignoresSafeArea()
                 .id("life." + store.current.bg)
-            DesignCanvas {
-                HStack(spacing: 0) {
-                    stage
-                    Tray(store: store, group: $group, cat: $cat, onPick: celebrate)
-                        .frame(width: 480)
-                        .padding(.top, 18)
-                        .padding(.bottom, 32)
-                        .padding(.trailing, 18)
+            GeometryReader { viewport in
+                DesignCanvas {
+                    HStack(spacing: 0) {
+                        stage(doorSize: DressingRoom.doorSize(in: viewport.size))
+                        Tray(store: store, group: $group, cat: $cat, onPick: celebrate)
+                            .frame(width: 480)
+                            .padding(.top, 18)
+                            .padding(.bottom, 32)
+                            .padding(.trailing, 18)
+                    }
+                    .coinPurse(game: LookStore.game)
                 }
-                .coinPurse(game: LookStore.game)
             }
             if flash {
                 Color.white.ignoresSafeArea().transition(.opacity)
@@ -223,9 +240,10 @@ struct DressUpView: View {
         .onDisappear { store.flush() }
     }
 
-    private var stage: some View {
+    private func stage(doorSize: CGFloat) -> some View {
         GeometryReader { geo in
-            let dollSize = Self.fittedDollSize(in: CGSize(width: max(1, geo.size.width - 166), height: geo.size.height))
+            let dollSize = Self.fittedDollSize(in: CGSize(width: max(1, geo.size.width - 2 * doorSize - 12),
+                                                          height: geo.size.height))
             ZStack(alignment: .bottom) {
                 if !DressUpFlat.isAvailable {
                     Ellipse()
@@ -285,9 +303,9 @@ struct DressUpView: View {
         }
         .overlay {
             HStack {
-                doorwayRail([.makeup, .nails, .pets])
+                doorwayRail(DressingRoom.left, size: doorSize)
                 Spacer(minLength: 0)
-                doorwayRail([.runway, .gallery, .playhouse])
+                doorwayRail(DressingRoom.right, size: doorSize)
             }
             .padding(.horizontal, 6)
             .padding(.top, 44)
@@ -299,11 +317,12 @@ struct DressUpView: View {
         }
     }
 
-    private func doorwayRail(_ activities: [DressUpActivity]) -> some View {
-        VStack(spacing: 9) {
+    private func doorwayRail(_ activities: [DressUpActivity], size: CGFloat) -> some View {
+        VStack(spacing: 16) {
             ForEach(activities) { activity in
                 Button { openActivity(activity) } label: {
-                    DressUpDoorway(activity: activity, hasPhotos: store.hasGalleryItems)
+                    DressUpDoorway(activity: activity, look: store.current,
+                                   latestPhoto: store.gallery.first, size: size)
                 }
                 .buttonStyle(Squish())
                 .accessibilityLabel(activity.accessibilityLabel)
@@ -1148,21 +1167,11 @@ private struct MusicNotes: View {
     }
 }
 
-/// A room fixture, not another sheet of identical tiles.
 private struct DressUpDoorway: View {
     let activity: DressUpActivity
-    let hasPhotos: Bool
-
-    private var icon: String {
-        switch activity {
-        case .makeup: return "paintbrush.pointed.fill"
-        case .nails: return "paintbrush.fill"
-        case .pets: return "pawprint.fill"
-        case .playhouse: return "house.fill"
-        case .runway: return "sparkles"
-        case .gallery: return "photo.on.rectangle.angled"
-        }
-    }
+    let look: Look
+    let latestPhoto: Look?
+    let size: CGFloat
 
     private var tint: Color {
         switch activity {
@@ -1174,46 +1183,28 @@ private struct DressUpDoorway: View {
     }
 
     var body: some View {
-        ZStack {
-            if activity == .pets {
-                Ellipse().fill(Theme.berryShade)
-                    .frame(width: 76, height: 25).offset(y: 21)
-                Ellipse().fill(tint)
-                    .frame(width: 70, height: 26).offset(y: 14)
-            } else {
-                RoundedRectangle(cornerRadius: activity == .gallery ? 10 : 22)
-                    .fill(tint).frame(width: 65, height: activity == .playhouse ? 73 : 62)
-                    .overlay(RoundedRectangle(cornerRadius: activity == .gallery ? 10 : 22)
-                        .strokeBorder(Theme.timber, lineWidth: 3))
-                Capsule().fill(Theme.timberShade).frame(width: 76, height: 7).offset(y: 31)
+        RoundedRectangle(cornerRadius: 24)
+            .fill(tint)
+            .overlay {
+                // The illustrations use an authored card coordinate system.
+                DressUpActivityPicture(activity: activity, look: look, latestPhoto: latestPhoto)
+                    .frame(width: 222, height: 184)
+                    .scaleEffect(size / 222)
+                    .allowsHitTesting(false)
             }
-            if activity == .nails {
-                // A polish bottle reads as a thing to use, not a hand gesture.
-                VStack(spacing: -2) {
-                    RoundedRectangle(cornerRadius: 3).fill(Theme.berryShade).frame(width: 15, height: 13)
-                    RoundedRectangle(cornerRadius: 6).fill(Theme.berry).frame(width: 26, height: 22)
-                        .overlay(Circle().fill(Theme.cream).frame(width: 8, height: 8))
+            .clipShape(RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Theme.timber, lineWidth: 3))
+            .overlay(alignment: .bottom) {
+                Capsule().fill(Theme.timberShade).frame(height: 8).offset(y: 4)
+            }
+            .overlay(alignment: .topTrailing) {
+                if activity == .gallery && latestPhoto != nil {
+                    Circle().fill(Theme.lemon).frame(width: 16, height: 16)
+                        .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
                 }
-                .rotationEffect(.degrees(-8))
-            } else if activity == .runway {
-                HStack(spacing: 4) {
-                    RoundedRectangle(cornerRadius: 7)
-                        .fill(Theme.berryShade).frame(width: 14, height: 35)
-                    ChromeIcon(name: icon, size: 20).foregroundStyle(Theme.lemonShade)
-                    RoundedRectangle(cornerRadius: 7)
-                        .fill(Theme.berryShade).frame(width: 14, height: 35)
-                }
-            } else {
-                ChromeIcon(name: icon, size: activity == .pets ? 33 : 29)
-                    .foregroundStyle(activity == .gallery ? Theme.skyShade : Theme.ink)
-                    .offset(y: activity == .pets ? 4 : 0)
             }
-            if activity == .gallery && hasPhotos {
-                Circle().fill(Theme.lemon).frame(width: 10, height: 10).offset(x: 24, y: -24)
-            }
-        }
-        .frame(width: 82, height: 80)
-        .contentShape(Rectangle())
+            .frame(width: size, height: size)
+            .contentShape(Rectangle())
     }
 }
 
@@ -1223,22 +1214,30 @@ private struct WardrobeRunway: View {
     let look: Look
     let close: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var choice = -1
+    @State private var choice: String?
     @State private var walked = false
     @State private var pose = false
     @State private var finishTask: Task<Void, Never>?
     @State private var burst = 0
 
     private var dresses: [String] {
-        Array((DressUpArt.shared.categories.first { $0.id == "dress" }?.availableItems ?? []).prefix(4))
+        DressUpArt.shared.categories.first { $0.id == "dress" }?.availableItems ?? []
     }
     private var preview: Look {
         var copy = look
-        if dresses.indices.contains(choice) { copy.wear(dresses[choice], in: "dress") }
+        if let choice { copy.wear(choice, in: "dress") }
         return copy
     }
 
     var body: some View {
+        GeometryReader { viewport in
+            runway(button: DressingRoom.doorSize(in: viewport.size))
+        }
+        .ignoresSafeArea()
+        .onDisappear { finishTask?.cancel() }
+    }
+
+    private func runway(button: CGFloat) -> some View {
         GameStage(background: { SceneView(bg: "bg_stage") }) {
             ZStack {
                 Canvas { ctx, _ in
@@ -1255,9 +1254,9 @@ private struct WardrobeRunway: View {
                 }
                 .allowsHitTesting(false)
                 DollView(look: preview, expression: pose ? .happy : .normal, box: DressUpView.stageBox)
-                    .frame(width: walked ? 386 : 290, height: walked ? 540 : 410)
+                    .frame(width: walked ? 366 : 290, height: walked ? 516 : 410)
                     .position(x: GameChromeLayout.width * (walked ? 0.53 : 0.50),
-                              y: GameChromeLayout.height * (walked ? 0.52 : 0.46))
+                              y: GameChromeLayout.height * (walked ? 0.47 : 0.42))
                     .allowsHitTesting(false)
                 if pose {
                     SparkleBurst(colors: [Theme.lemon, Theme.berry, Theme.cream], count: 14, radius: 156)
@@ -1267,7 +1266,7 @@ private struct WardrobeRunway: View {
                 }
                 VStack {
                     HStack {
-                        RoundButton(symbol: "arrow.left", tint: Theme.skyShade, size: 76, action: close)
+                        RoundButton(symbol: "arrow.left", tint: Theme.skyShade, size: button, action: close)
                             .accessibilityLabel("Back to dressing room")
                         Spacer()
                     }
@@ -1275,22 +1274,22 @@ private struct WardrobeRunway: View {
                     GameTrayCard(cornerRadius: 29, paddingH: 18, paddingV: 12) {
                         HStack(spacing: 18) {
                             if pose {
-                                RoundButton(symbol: "arrow.counterclockwise", tint: Theme.berry, size: 78) {
+                                RoundButton(symbol: "arrow.counterclockwise", tint: Theme.berry, size: button) {
+                                    tryNextDress()
                                     walked = false
                                     pose = false
                                 }
                                 .accessibilityLabel("Walk again")
-                                RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: 78, action: close)
+                                RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: button, action: close)
                                     .accessibilityLabel("Back to dressing room")
                             } else {
-                                RoundButton(symbol: "tshirt.fill", tint: Theme.berry, size: 78) {
-                                    guard !dresses.isEmpty else { return }
-                                    choice = (choice + 1) % dresses.count
+                                RoundButton(symbol: "tshirt.fill", tint: Theme.berry, size: button) {
+                                    tryNextDress()
                                     Sound.shared.play(.pop, volume: 0.55)
                                 }
                                 .accessibilityLabel("Try another outfit")
                                 .disabled(walked)
-                                RoundButton(symbol: "figure.walk", tint: Theme.eucalyptusShade, size: 78, action: walk)
+                                RoundButton(symbol: "figure.walk", tint: Theme.eucalyptusShade, size: button, action: walk)
                                     .accessibilityLabel("Walk down the runway")
                                     .disabled(walked)
                             }
@@ -1301,8 +1300,10 @@ private struct WardrobeRunway: View {
             }
             .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
         }
-        .ignoresSafeArea()
-        .onDisappear { finishTask?.cancel() }
+    }
+
+    private func tryNextDress() {
+        choice = DressingRoom.nextDress(after: choice ?? look.picks["dress"], available: dresses)
     }
 
     private func walk() {

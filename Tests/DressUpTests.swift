@@ -4,6 +4,30 @@ import XCTest
 final class DressUpTests: XCTestCase {
     let art = DressUpArt.shared
 
+    func testEveryActivityHasOneLargeDirectDoor() {
+        let doors = DressingRoom.left + DressingRoom.right
+        XCTAssertEqual(doors.count, DressUpActivity.allCases.count)
+        for activity in DressUpActivity.allCases {
+            XCTAssertTrue(doors.contains(activity))
+        }
+        for viewport in [CGSize(width: 568, height: 320), CGSize(width: 844, height: 390),
+                         CGSize(width: 1024, height: 768)] {
+            let side = DressingRoom.doorSize(in: viewport)
+            let scale = min(viewport.width / 1024, viewport.height / 834)
+            XCTAssertGreaterThanOrEqual(side * scale, 48)
+            XCTAssertGreaterThanOrEqual(DressingRoom.stationSize * scale, 48)
+            XCTAssertLessThan(3 * side + 32, 834 - 132 - 100)
+        }
+    }
+
+    func testRunwayReplayUsesWholeWardrobeAndWraps() {
+        let options = ["a", "b", "c", "d", "e"]
+        XCTAssertEqual(DressingRoom.nextDress(after: "d", available: options), "e")
+        XCTAssertEqual(DressingRoom.nextDress(after: "e", available: options), "a")
+        XCTAssertEqual(DressingRoom.nextDress(after: nil, available: options), "a")
+        XCTAssertNil(DressingRoom.nextDress(after: "e", available: []))
+    }
+
     func testArtLoads() {
         XCTAssertGreaterThan(art.items.count, 150)
         XCTAssertEqual(art.skin.count, 8)

@@ -60,6 +60,26 @@ enum FairyRoomFraming {
     }
 }
 
+/// Extend the wallpaper and controls to the screen edges. Keep all play
+/// coordinates relative to the center of the original illustrated room.
+struct FairyPlayLayout {
+    let width: CGFloat
+    let stationSize: CGFloat
+    let dockScale: CGFloat
+    let headerScale: CGFloat
+
+    init(viewport: CGSize) {
+        let scale = GameStageMap(size: viewport).scale
+        width = max(GameChromeLayout.width, viewport.width / scale)
+        stationSize = max(84, ceil(50 / scale))
+        dockScale = min(width / 1024, 1.45)
+        headerScale = max(1, ceil(48 / scale) / 64)
+    }
+
+    var margin: CGFloat { (width - 1024) / 2 }
+    var railX: CGFloat { 1024 + margin - stationSize / 2 - 18 }
+}
+
 private final class FairiesSimHolder: ObservableObject {
     let sim = FairiesSim()
 }
@@ -88,69 +108,17 @@ struct FairiesView: View {
         let paused = showBook || scenePhase != .active
 
         ZStack {
-            GameStage(background: {
+            GeometryReader { viewport in
+                let layout = FairyPlayLayout(viewport: viewport.size)
                 FairiesBackdropFill(
                     station: current.station,
                     isNightMode: current.isNightMode,
                     hasHanbokTea: current.hasHanbokTea
                 )
-            }) {
-                ZStack {
-                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: paused)) { tl in
-                        Canvas { ctx, _ in
-                            sim.step(tl.date)
-                            FairiesArt.drawScene(ctx, sim: sim)
-                        }
-                    }
-                    .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
-                    .contentShape(Rectangle())
-                    .gesture(sceneGesture)
-
-                    if current.station == .stage,
-                       current.draggingCompactFairy != nil,
-                       current.compactDragStartedInRoom {
-                        ReturnDropBadge(hovered: current.compactReturnHovered)
-                            .position(FGeo.returnBadgeCenter.applying(FairyRoomFraming.stage))
-                            .allowsHitTesting(false)
-                            .transition(.scale.combined(with: .opacity))
-                    }
-
-                    if current.station == .salon || current.station == .teaTable {
-                        sideFairyRail(current)
-                            .position(x: 54, y: 400)
-                    }
-
-                    bottomDock(current)
-                        .position(x: GameChromeLayout.width / 2, y: GameChromeLayout.dockY)
-
-                    if let goal = current.visitorGoal {
-                        visitorShelf(goal)
-                            .position(x: current.station == .stage ? 131 : 160, y: 154)
-                    }
-
-                    GameTopBar(
-                        gameID: FairiesSim.gameID,
-                        showStickerBook: true,
-                        showCoins: true,
-                        onExit: {
-                            sim.save()
-                            exit()
-                        },
-                        onStickerBook: {
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                                showBook = true
-                            }
-                        },
-                        center: {
-                            stationTogglePill(current)
-                        }
-                    )
-
-                    StickerToast(game: FairiesSim.gameID, target: GameChromeLayout.stickerTarget)
+                .ignoresSafeArea()
+                DesignCanvas {
+                    room(current, layout: layout, paused: paused)
                 }
-                .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
-                .coordinateSpace(name: "fairies")
-                .coinPurse(game: FairiesSim.gameID)
             }
 
             if showBook {
@@ -163,7 +131,7 @@ struct FairiesView: View {
                 .zIndex(5)
             }
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(.container, edges: .vertical)
         .defersSystemGestures(on: .bottom)
         .onAppear {
             sim.onUIStateChange = { next in
@@ -190,8 +158,97 @@ struct FairiesView: View {
         }
     }
 
+    private func room(_ current: FairiesUIState, layout: FairyPlayLayout, paused: Bool) -> some View {
+        ZStack {
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: paused)) { tl in
+                Canvas { ctx, size in
+                    sim.step(tl.date)
+                    ctx.translateBy(x: layout.margin, y: 0)
+                    FairiesArt.drawScene(ctx, sim: sim, width: size.width)
+                }
+            }
+            .frame(width: layout.width, height: GameChromeLayout.height)
+            .contentShape(Rectangle())
+            .gesture(sceneGesture)
+
+            if current.station == .stage, current.draggingCompactFairy != nil, current.compactDragStartedInRoom {
+                ReturnDropBadge(hovered: current.compactReturnHovered)
+                    .position(FGeo.returnBadgeCenter.applying(FairyRoomFraming.stage))
+                    .allowsHitTesting(false)
+                    .transition(.scale.combined(with: .opacity))
+            }
+
+            if current.station != .stage {
+                sideFairyRail(current)
+                    .scaleEffect(min(layout.dockScale, 1.22))
+                    .position(x: 54 - layout.margin * 0.72, y: 400)
+            }
+
+            stationRail(current, size: layout.stationSize)
+                .position(x: layout.railX, y: 386)
+
+            if let target = hintTarget(current) {
+                Circle().strokeBorder(Theme.cream, lineWidth: 9)
+                    .overlay(Circle().strokeBorder(Theme.lemonShade, lineWidth: 5))
+                    .frame(width: 106, height: 106)
+                    .position(target)
+                    .allowsHitTesting(false)
+            }
+
+            bottomDock(current)
+                .scaleEffect(layout.dockScale)
+                .position(x: GameChromeLayout.width / 2, y: GameChromeLayout.dockY)
+
+            GameTopBar(
+                gameID: FairiesSim.gameID,
+                showStickerBook: true,
+                showCoins: true,
+                onExit: {
+                    sim.save()
+                    exit()
+                },
+                onStickerBook: {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                        showBook = true
+                    }
+                },
+                center: {
+                    if let goal = current.visitorGoal { visitorShelf(goal) }
+                }
+            )
+            .frame(width: layout.width / layout.headerScale)
+            .scaleEffect(layout.headerScale, anchor: .top)
+
+            StickerToast(game: FairiesSim.gameID, target: CGPoint(
+                x: GameChromeLayout.stickerTarget.x * layout.headerScale - layout.margin,
+                y: GameChromeLayout.stickerTarget.y * layout.headerScale))
+        }
+        .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
+        .coordinateSpace(name: "fairies")
+        .coinPurse(game: FairiesSim.gameID)
+    }
+
+    private func hintTarget(_ current: FairiesUIState) -> CGPoint? {
+        guard let goal = current.visitorGoal, !goal.complete, current.station == goal.destination,
+              current.draggingCompactFairy == nil else { return nil }
+        if let spot = goal.wish.matchingSpot {
+            return spot.center.applying(FairyRoomFraming.stage)
+        }
+        guard current.selectedFairy == goal.guest else { return nil }
+        switch current.station {
+        case .teaTable where current.tea.stage == .awaitingPour && !current.tea.cupFilled:
+            return FGeo.teapotShelfCenter(for: current.tea.wish.nectar)
+        case .salon where current.salonTool != .wandBuilder && current.salonTool != .wipe:
+            return CGPoint(x: FGeo.salonWingCenter.x + 132, y: FGeo.salonWingCenter.y - 42)
+        default: return nil
+        }
+    }
+
     private func visitorShelf(_ goal: FairyVisitorGoal) -> some View {
-        Button { sim.guideVisitorGoal() } label: {
+        Button {
+            resetLocalDrags()
+            sim.guideVisitorGoal()
+        } label: {
             HStack(spacing: 2) {
                 Canvas { ctx, size in
                     var g = ctx
@@ -228,45 +285,42 @@ struct FairiesView: View {
         .accessibilityLabel(goal.complete ? "Next fairy visitor" : "Help the fairy with " + goal.wish.rawValue)
     }
 
-    // MARK: - Top Bar 3-Station Pictorial Toggle
-
-    private func stationTogglePill(_ current: FairiesUIState) -> some View {
-        HStack(spacing: 10) {
-            stationButton(target: .stage, current: current, tint: Theme.blush, label: "Fairy room")
-            stationButton(target: .salon, current: current, tint: Theme.lilac.opacity(0.65), label: "Wing Salon")
-            stationButton(target: .teaTable, current: current, tint: Theme.mint.opacity(0.65), label: "Pixie Tea")
+    private func stationRail(_ current: FairiesUIState, size: CGFloat) -> some View {
+        GameTrayCard(cornerRadius: 30, paddingH: 9, paddingV: 10) {
+            VStack(spacing: 13) {
+                stationButton(.stage, current, size, "Fairy room")
+                stationButton(.salon, current, size, "Wing salon")
+                stationButton(.teaTable, current, size, "Pixie tea")
+            }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(Theme.cream.opacity(0.96)))
-        .overlay(Capsule().stroke(Theme.blush, lineWidth: 3.5))
-        .shadow(color: Theme.ink.opacity(0.18), radius: 8, y: 4)
     }
 
-    private func stationButton(target: FairyStation, current: FairiesUIState, tint: Color, label: String) -> some View {
-        let isSelected = current.station == target
+    private func stationButton(_ target: FairyStation, _ current: FairiesUIState,
+                               _ size: CGFloat, _ label: String) -> some View {
+        let selected = current.station == target
+        let goal = current.visitorGoal
+        let requested = goal?.complete == false && goal?.destination == target
         return Button {
             resetLocalDrags()
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.74)) {
-                sim.selectStation(target)
-            }
+            if requested { sim.guideVisitorGoal() }
+            else { sim.selectStation(target) }
         } label: {
-            ZStack {
-                Circle()
-                    .fill(isSelected ? tint : .white)
+            GameDockTile(size: size, selected: selected, pulsing: requested && !selected,
+                         tint: requested ? Theme.lemonWash : Theme.cream) {
                 Canvas { ctx, sz in
                     var g = ctx
                     g.translateBy(x: sz.width / 2, y: sz.height / 2)
+                    g.scaleBy(x: size / 62, y: size / 62)
                     FairiesArt.drawStationIcon(g, station: target)
                 }
                 .allowsHitTesting(false)
             }
-            .frame(width: 58, height: 58)
-            .overlay(Circle().stroke(isSelected ? Theme.pink : Theme.blush, lineWidth: isSelected ? 4 : 2.5))
-            .scaleEffect(isSelected ? 1.06 : 0.94)
+            .contentShape(Rectangle())
         }
         .buttonStyle(Squish())
         .accessibilityLabel(label)
+        .accessibilityIdentifier("fairies.station." + target.rawValue)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     // MARK: - Left Vertical Fairy Selector (Salon & Tea Table)
@@ -780,7 +834,7 @@ struct FairiesView: View {
         let wished = current.tea.wish.sugarStar == star && !current.tea.sugarStars.contains(star)
         return GameDockTile(
             size: 62,
-            selected: wished,
+            selected: wished && current.tea.cupFilled,
             tint: FairiesFlat.isAvailable ? Theme.mintWash : Color(hex: star.colorHex, alpha: 0.18),
             cornerRadius: 20
         ) {
@@ -800,7 +854,7 @@ struct FairiesView: View {
         let wished = current.tea.wish.treat == treat && current.tea.platedTreat != treat
         return GameDockTile(
             size: 62,
-            selected: wished,
+            selected: wished && current.tea.cupFilled && current.tea.sugarCount > 0,
             tint: FairiesFlat.isAvailable ? Theme.berryWash : Color(hex: treat.accentHex, alpha: 0.18),
             cornerRadius: 20
         ) {
