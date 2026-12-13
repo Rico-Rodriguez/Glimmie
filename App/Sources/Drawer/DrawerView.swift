@@ -168,7 +168,7 @@ private struct SoundMuteButton: View {
                     .foregroundStyle(muted ? Theme.cocoa.opacity(0.45) : Theme.skyShade)
             }
             .frame(width: 64, height: 64)
-            .overlay(Circle().stroke(Theme.blush, lineWidth: 3.5))
+            .overlay(Circle().stroke(Theme.blush, lineWidth: 3))
             .paperLedge(depth: 4)
         }
         .buttonStyle(Squish())
@@ -209,7 +209,7 @@ private struct TreasureShopButton: View {
                             .offset(x: 4, y: -4)
                     }
                 }
-                .paperLedge(Theme.pinkShade, depth: 3)
+                .paperLedge(Theme.pinkShade)
             }
         }
         .buttonStyle(Squish())
@@ -282,10 +282,11 @@ private struct GameTile: View {
                 }
                 .frame(width: Self.designSize, height: Self.designSize)
                 .clipShape(RoundedRectangle(cornerRadius: 56, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 56, style: .continuous).stroke(Theme.blush, lineWidth: 7))
                 .scaleEffect(size / Self.designSize)
                 .frame(width: size, height: size)
-                .paperLedge(depth: 6)
+                .overlay(RoundedRectangle(cornerRadius: 56 * size / Self.designSize, style: .continuous)
+                    .stroke(Theme.blush, lineWidth: 3))
+                .paperLedge()
                 .overlay(alignment: .topTrailing) {
                     if hasNewSticker {
                         ZStack {

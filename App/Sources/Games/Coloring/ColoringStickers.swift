@@ -1066,21 +1066,21 @@ enum ColoringVectorStickers {
 
         if let kind = sticker(for: id) {
             let s = size / 100
-            cg.setShadow(
-                offset: CGSize(width: 0, height: max(1, 2.5 * s)),
-                blur: max(1.5, 4 * s),
-                color: UIColor(Theme.ink.opacity(0.24)).cgColor
-            )
             if let flat = ColoringFlat.shared {
-                cg.beginTransparencyLayer(auxiliaryInfo: nil)
+                cg.saveGState()
                 cg.scaleBy(x: s, y: s)
                 let drawn = flat.sticker(kind, in: .cg(cg))
-                cg.endTransparencyLayer()
+                cg.restoreGState()
                 if drawn {
                     cg.restoreGState()
                     return
                 }
             }
+            cg.setShadow(
+                offset: CGSize(width: 0, height: max(1, 2.5 * s)),
+                blur: max(1.5, 4 * s),
+                color: UIColor(Theme.ink.opacity(0.24)).cgColor
+            )
             if let rig = ColoringIllustrations.rigImage("sticker-\(kind.rawValue)") {
                 rig.draw(in: CGRect(x: -50 * s, y: -50 * s, width: 100 * s, height: 100 * s))
                 cg.restoreGState()
@@ -1112,7 +1112,7 @@ struct ColoringStickerArtView: View {
             Canvas { ctx, size in
                 ColoringVectorStickers.draw(kind, in: ctx, size: size)
             }
-            .shadow(color: showShadow ? Theme.ink.opacity(0.22) : .clear, radius: showShadow ? 3 : 0, y: showShadow ? 2 : 0)
+            .shadow(color: showShadow && !ColoringFlat.isAvailable ? Theme.ink.opacity(0.22) : .clear, radius: 3, y: 2)
         } else {
             GeometryReader { geo in
                 let d = min(geo.size.width, geo.size.height)

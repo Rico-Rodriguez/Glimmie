@@ -490,18 +490,22 @@ struct AquariumView: View {
                     treatMode = sim.treatMode
                 } label: {
                     ZStack {
-                        Circle()
-                            .fill(treatMode == .pearls ? Color(hex: AquariumFlat.isAvailable ? 0xE3E8F8 : 0xEDE6FF) : Color(hex: AquariumFlat.isAvailable ? 0xFCE8D2 : 0xFFF3DE))
+                        Circle().fill(Theme.cream)
                         Canvas { ctx, size in
                             var g = ctx
-                            g.translateBy(x: size.width / 2, y: size.height / 2)
+                            g.translateBy(x: size.width / 2, y: size.height / 2 - 6)
+                            g.scaleBy(x: 0.78, y: 0.78)
                             AquaDecorPainter.treatToggleIcon(g, mode: treatMode == .pearls ? .flakes : .pearls, time: 0)
                         }
                         .allowsHitTesting(false)
+                        ChromeIcon(name: "arrow.left.and.right", size: 20)
+                            .foregroundStyle(Theme.ink)
+                            .offset(y: 14)
+                            .accessibilityHidden(true)
                     }
                     .frame(width: 54, height: 54)
-                    .overlay(Circle().stroke(treatMode == .pearls ? Theme.lilac : Theme.peach, lineWidth: 3))
-                    .shadow(color: Theme.ink.opacity(0.14), radius: AquariumFlat.isAvailable ? 0 : 4, y: 2)
+                    .overlay(Circle().stroke(Theme.blush, lineWidth: 3))
+                    .paperLedge()
                 }
                 .buttonStyle(Squish())
                 .accessibilityLabel(treatMode == .pearls ? "Switch to rainbow flakes" : "Switch to pearl pellets")
@@ -525,6 +529,7 @@ struct AquariumView: View {
                     .contentShape(Rectangle())
                     .gesture(dockGesture(slot))
                     .accessibilityLabel(slot.accessibilityName)
+                    .accessibilityValue(slot == .food ? (treatMode == .pearls ? "Pearl pellets" : "Rainbow flakes") : "")
                 }
             }
         }

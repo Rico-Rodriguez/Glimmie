@@ -221,17 +221,27 @@ final class PizzaFlat {
             if paint.part.clip == "disc", let disc = paints.first { b.clip(to: disc.path) }
             if var rgb = paint.fill {
                 if paint.part.tintRole == "sauce", let sauce { rgb = Self.inks[sauce.rawValue]! }
+                if key == "mushroom" {
+                    // A sand cap vanishes on raw dough. Keep the gills darker through roasting.
+                    if paint.part.fill == "#E6D7BC" { rgb = Self.mushroomCap }
+                    if paint.part.fill == "#C7927B" { rgb = Self.cocoa }
+                }
                 if roast > 0 { rgb = rgb.mix(Self.cocoa, roast * 0.19) }
                 b.fill(paint.path, with: .color(rgb.color))
             }
             if let stroke = paint.stroke {
-                b.stroke(paint.path, with: .color(stroke), style: StrokeStyle(
+                let edge = paint.part.tintRole == "rim" ? Self.rawCrust.color : stroke
+                b.stroke(paint.path, with: .color(edge), style: StrokeStyle(
                     lineWidth: paint.part.strokeWidth ?? 1, lineCap: .round, lineJoin: .round))
             }
         }
         return true
     }
 
+    // The manifest keeps the source swatches for validation. Resolve the rim
+    // here for both the traced picker and the live deformable dough.
+    static let rawCrust = RGB(hex: "#D78F71")
+    static let mushroomCap = RGB(hex: "#C9A47A")
     static let inks = fills.mapValues { RGB(hex: $0) }
     static let cocoa = RGB(hex: "#5B534C")
     static let shade = Color(hex: 0xA8825A)

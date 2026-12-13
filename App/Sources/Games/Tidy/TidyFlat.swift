@@ -264,6 +264,14 @@ enum TidyFlat {
         let paths = art.paths(item: id)
         for (index, part) in item.parts.enumerated() {
             guard index < paths.count else { continue }
+            // A narrow local edge keeps the pale working ends visible at tray size.
+            if index == 0 && (id == "fork" || id == "knife" || id == "glass" || id == "toothbrush") {
+                var tip = g
+                let height = item.art[1] * (id == "glass" ? 0.21 : id == "toothbrush" ? 0.29 : 0.57)
+                tip.clip(to: Path(CGRect(x: 0, y: 0, width: item.art[0], height: height)))
+                tip.stroke(paths[index], with: .color(Theme.lilacShade),
+                           style: StrokeStyle(lineWidth: 6, lineJoin: .round))
+            }
             g.fill(paths[index], with: .color(rgb(for: part, colorIndex: colorIndex).color))
         }
         if id == "teddy" {

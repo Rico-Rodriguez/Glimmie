@@ -186,9 +186,9 @@ struct ColoringBookView: View {
                                                 .frame(width: 80, height: 80)
                                                 .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(c.cover == nil ? c.tint : .white))
                                                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                                                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(category == c.id ? Theme.pink : .white, lineWidth: category == c.id ? 5.5 : 3.5))
+                                                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(category == c.id ? Theme.skyShade : Theme.blush, lineWidth: category == c.id ? 4.5 : 2.5))
                                                 .scaleEffect(category == c.id ? 1.07 : 1)
-                                                .shadow(color: Theme.ink.opacity(0.18), radius: 4, y: 3)
+                                                .paperLedge()
                                         }
                                         .buttonStyle(Squish())
                                         .id(c.id)
@@ -303,7 +303,7 @@ private struct ColoringPageTile: View {
         }
         .aspectRatio(4 / 3, contentMode: .fit)
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(tint, lineWidth: 6))
-        .shadow(color: Theme.ink.opacity(0.18), radius: 6, y: 4)
+        .paperLedge()
     }
 }
 
@@ -489,8 +489,6 @@ struct ColoringIcon: View {
 
 struct ColoringBackground: View {
     var body: some View {
-        LinearGradient(colors: [Theme.cream, Theme.oat, Theme.skyWash],
-                       startPoint: .topLeading, endPoint: .bottomTrailing)
-            .ignoresSafeArea()
+        Theme.lemonWash.ignoresSafeArea()
     }
 }

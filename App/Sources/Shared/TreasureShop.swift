@@ -368,7 +368,8 @@ struct TreasureShopView: View {
                         if owned {
                             HStack(spacing: 8) {
                                 ChromeIcon(name: "checkmark.circle.fill", size: 40)
-                                    .foregroundStyle(Theme.cream, Theme.eucalyptusShade)
+                                    .foregroundStyle(Theme.eucalyptusShade)
+                                    .background(Circle().fill(Theme.cream))
                                 if onOpenGame != nil {
                                     ZStack {
                                         Circle().fill(Theme.pink)
@@ -383,9 +384,14 @@ struct TreasureShopView: View {
                             .transition(.scale.combined(with: .opacity))
                         } else {
                             HStack(spacing: 6) {
+                                if !afford {
+                                    ChromeIcon(name: "lock.fill", size: 26)
+                                        .foregroundStyle(Theme.cocoa)
+                                        .accessibilityLabel("Need more coins")
+                                }
                                 CoinIcon().frame(width: 34, height: 34)
                                 Text("\(item.price)")
-                                    .font(.storyDisplay(30))
+                                    .font(.storyDisplay(22))
                                     .foregroundStyle(Theme.ink)
                             }
                             .padding(.horizontal, 14).padding(.vertical, 5)

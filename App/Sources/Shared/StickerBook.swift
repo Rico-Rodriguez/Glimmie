@@ -298,15 +298,17 @@ struct StickerBookButton: View {
 struct StickerToast: View {
     let game: String
     let target: CGPoint
-    var center = CGPoint(x: 512, y: 330)
+    let center: CGPoint
+    let arcHeight: CGFloat
     @ObservedObject private var book = StickerBook.shared
 
     static let flight = 1.7
 
-    init(game: String, target: CGPoint, center: CGPoint = CGPoint(x: 512, y: 330)) {
+    init(game: String, target: CGPoint, center: CGPoint = CGPoint(x: 512, y: 330), arcHeight: CGFloat = 120) {
         self.game = game
         self.target = target
         self.center = center
+        self.arcHeight = arcHeight
     }
 
     var body: some View {
@@ -329,7 +331,7 @@ struct StickerToast: View {
         let fly = max(0, min(1, (a - 1.05) / CGFloat(StickerToast.flight - 1.05)))
         let e = fly * fly * (3 - 2 * fly)
         let x = center.x + (target.x - center.x) * e
-        let y = center.y + (target.y - center.y) * e - 120 * sin(e * .pi)
+        let y = center.y + (target.y - center.y) * e - arcHeight * sin(e * .pi)
         let scale = (pop < 1 ? pop * popScale : 1) * (1 - 0.8 * e)
         let wiggle = a > 0.35 && a < 1.05 ? sin((a - 0.35) * 18) * 0.12 * (1 - (a - 0.35) / 0.7) : 0
         ZStack {
@@ -373,7 +375,7 @@ private struct TabUnseenBadge: View {
                     .scaleEffect(CGFloat(active ? 0.88 + 0.18 * sin(t * 5) : 1))
             }
             .frame(width: 26, height: 26)
-            .shadow(color: Theme.ink.opacity(0.28), radius: 2, y: 1)
+            .paperLedge(Theme.lilacShade, depth: 2)
         }
         .allowsHitTesting(false)
     }
@@ -396,8 +398,10 @@ private struct StorybookCrown: View {
             crown.addQuadCurve(to: CGPoint(x: w * 0.14, y: h * 0.82), control: CGPoint(x: w * 0.50, y: h * 0.92))
             crown.closeSubpath()
 
-            let gold = Gradient(colors: [Theme.lemonWash, Theme.lemon, Theme.lemonShade])
-            ctx.fill(crown, with: .linearGradient(gold, startPoint: CGPoint(x: w * 0.5, y: h * 0.14), endPoint: CGPoint(x: w * 0.5, y: h * 0.88)))
+            ctx.fill(crown, with: .color(Theme.lemon))
+            var band = ctx
+            band.clip(to: crown)
+            band.fill(Path(CGRect(x: 0, y: h * 0.68, width: w, height: h * 0.32)), with: .color(Theme.lemonShade))
             let strokeWidth = max(1.5, min(w, h) * 0.065)
             ctx.stroke(crown, with: .color(Theme.timberShade),
                        style: StrokeStyle(lineWidth: strokeWidth, lineCap: .round, lineJoin: .round))
@@ -610,11 +614,11 @@ struct StickerBookView: View {
     }
 
     /// Ribbon bookmark tabs down the right edge of the cover, one per game page. The selected
-    /// ribbon reaches further out; the rest sit shorter and dimmer, tucked into the book.
+    /// ribbon reaches further out; the rest sit shorter, tucked into the book.
     private var ribbonTabs: some View {
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 3.5) {
+                VStack(alignment: .leading, spacing: 7) {
                     ForEach(StickerBook.pages) { g in
                         let selected = page == g.id
                         let unseen = book.hasUnseen(game: g.id)
@@ -632,38 +636,36 @@ struct StickerBookView: View {
                                     .paperLedge(Theme.timberShade.opacity(0.45), depth: 2)
                                 ZStack {
                                     RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Theme.cream)
-                                    g.icon().padding(3)
+                                    g.icon().padding(2)
                                 }
-                                .frame(width: 32, height: 32)
+                                .frame(width: 42, height: 42)
                                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                                 .padding(.leading, 5)
-                            }
-                            .frame(width: selected ? 76 : 60, height: 42)
-                            .opacity(selected ? 1 : 0.72)
-                            .overlay(alignment: .topTrailing) {
-                                if unseen {
-                                    TabUnseenBadge(active: true)
-                                        .offset(x: 2, y: -8)
+                                // Both discovery and completion can be true on the last find.
+                                VStack(spacing: 4) {
+                                    if unseen { TabUnseenBadge(active: true) }
+                                    if complete { TabCompleteBadge() }
                                 }
+                                .padding(.leading, 51)
                             }
-                            .overlay(alignment: .bottomTrailing) {
-                                if complete {
-                                    TabCompleteBadge()
-                                        .offset(x: 2, y: 8)
+                            .frame(width: selected ? 96 : 92, height: 64)
+                            .overlay(alignment: .leading) {
+                                if selected {
+                                    Capsule().fill(Theme.skyShade).frame(width: 4, height: 48)
                                 }
                             }
                         }
                         .buttonStyle(Squish())
                         .accessibilityLabel(g.title)
                         .id(g.id)
-                        .frame(width: 84, alignment: .leading)
+                        .frame(width: 96, alignment: .leading)
                         .zIndex(unseen || complete ? 1 : 0)
                     }
                 }
                 .padding(.vertical, 10)
                 .padding(.trailing, 6)
             }
-            .frame(width: 90)
+            .frame(width: 102)
             .onAppear {
                 proxy.scrollTo(page, anchor: .center)
             }
@@ -703,7 +705,7 @@ struct StickerBookView: View {
                         .frame(width: 16, height: 16)
                     StorybookCrown()
                         .frame(width: 48, height: 40)
-                        .shadow(color: Color(hex: 0xC98814).opacity(0.25), radius: 3, y: 2)
+                        .paperLedge(Theme.lemonShade, depth: 2)
                     Twinkle()
                         .fill(Theme.mint)
                         .frame(width: 16, height: 16)
@@ -713,10 +715,7 @@ struct StickerBookView: View {
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 10)
-        .background(
-            Capsule()
-                .fill(LinearGradient(colors: [Theme.cream, Theme.lemonWash], startPoint: .top, endPoint: .bottom))
-        )
+        .background(Capsule().fill(Theme.lemonWash))
         .overlay(Capsule().stroke(Theme.lemon, lineWidth: 3.5))
         .paperLedge(Theme.lemonShade, depth: 4)
     }
@@ -846,7 +845,7 @@ struct StickerBookView: View {
                 }
             }
             .padding(.leading, 22)
-            .padding(.trailing, 46)
+            .padding(.trailing, 58)
             .padding(.top, 26)
             .padding(.bottom, 26)
         }

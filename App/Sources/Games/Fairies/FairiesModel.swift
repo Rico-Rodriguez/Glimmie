@@ -695,8 +695,9 @@ enum FGeo {
     static let returnBadgeCenter = CGPoint(x: 512, y: 644)
 
     static let salonMirrorCenter = CGPoint(x: 512, y: 390)
-    static let salonWingCenter = CGPoint(x: 512, y: 400)
-    static let salonWingHalfSpan = CGSize(width: 248, height: 184)
+    // A lower, wider-than-tall editor fan. The sim still stores normalized WingPoints.
+    static let salonWingCenter = CGPoint(x: 512, y: 404)
+    static let salonWingHalfSpan = CGSize(width: 224, height: 128)
     static let salonWandCenter = CGPoint(x: 512, y: 396)
     static let salonWandFairyCenter = CGPoint(x: 274, y: 422)
 

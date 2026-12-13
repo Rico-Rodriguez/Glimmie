@@ -451,7 +451,7 @@ struct GardenView: View {
         .padding(5)
         .background(Capsule().fill(Theme.cream.opacity(0.96)))
         .overlay(Capsule().stroke(Theme.blush, lineWidth: 3))
-        .shadow(color: Theme.ink.opacity(0.16), radius: 5, y: 3)
+        .paperLedge()
     }
 
     private func stationTabButton(_ target: GardenStation) -> some View {
@@ -546,6 +546,13 @@ struct GardenView: View {
                     }
                     .frame(width: 46, height: 46)
                     .overlay(Circle().stroke(done ? Color(hex: GardenFlat.isAvailable ? 0x67946A : 0x3CC48A) : Theme.blush, lineWidth: done ? 2.5 : 1.5))
+                    .overlay(alignment: .bottomTrailing) {
+                        if done {
+                            ChromeIcon(name: "checkmark.circle.fill", size: 18)
+                                .foregroundStyle(Theme.eucalyptusShade)
+                                .background(Circle().fill(Theme.cream))
+                        }
+                    }
                 }
             }
             .padding(.horizontal, 9)
@@ -555,7 +562,7 @@ struct GardenView: View {
                 Capsule()
                     .stroke(ui.orderReadyInInventory ? Theme.lemon : Theme.blush, lineWidth: ui.orderReadyInInventory ? 3.5 : 2.8)
             )
-            .shadow(color: Theme.ink.opacity(0.16), radius: 5, y: 3)
+            .paperLedge()
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Farmstand Order")
@@ -598,9 +605,18 @@ struct GardenView: View {
             .overlay(
                 Circle()
                     .stroke(recent ? Theme.lemon : Theme.blush, lineWidth: recent ? 4 : 3)
-                    .shadow(color: recent ? Theme.lemon.opacity(0.75) : .clear, radius: 6)
             )
-            .shadow(color: Theme.ink.opacity(0.16), radius: 5, y: 3)
+            .paperLedge()
+            .overlay(alignment: .topTrailing) {
+                if recent {
+                    ChromeIcon(name: "star.fill", size: 14)
+                        .foregroundStyle(Theme.lemon)
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(Theme.ink))
+                        .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
+                        .offset(x: 3, y: -3)
+                }
+            }
             .scaleEffect(recent ? 1.06 : 1.0)
         }
         .buttonStyle(Squish())
@@ -622,7 +638,7 @@ struct GardenView: View {
                 }
                 .frame(width: btnSize, height: btnSize)
                 .overlay(Circle().stroke(ui.season.tint, lineWidth: 3.8))
-                .shadow(color: Theme.ink.opacity(0.18), radius: 5, y: 3)
+                .paperLedge()
             }
             .buttonStyle(Squish())
             .accessibilityLabel(ui.season.rawValue.capitalized)
@@ -791,7 +807,7 @@ struct GardenView: View {
                         .frame(width: 44, height: 44)
                         .background(Circle().fill(Theme.pink))
                         .overlay(Circle().stroke(.white, lineWidth: 3))
-                        .shadow(color: Theme.ink.opacity(0.18), radius: 4, y: 2)
+                        .paperLedge(Theme.pinkShade)
                 }
                 .buttonStyle(Squish())
                 .accessibilityLabel("Close")
@@ -912,7 +928,7 @@ struct GardenView: View {
                             .frame(width: 52, height: 52)
                             .background(Circle().fill(Theme.peach))
                             .overlay(Circle().stroke(.white, lineWidth: 3))
-                            .shadow(color: Theme.ink.opacity(0.18), radius: 4, y: 2)
+                            .paperLedge(Theme.peachShade)
                     }
                     .buttonStyle(Squish())
                     .accessibilityLabel("Return Items")
@@ -955,7 +971,7 @@ struct GardenView: View {
             }
             .frame(width: 76, height: 78)
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color(hex: GardenFlat.isAvailable ? 0x8CB88E : 0x7ED87E), lineWidth: 3))
-            .shadow(color: Theme.ink.opacity(0.12), radius: 4, y: 2)
+            .paperLedge()
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Back to Garden")
@@ -1206,7 +1222,7 @@ private struct HybridAlmanacView: View {
                             let has = foundSet.contains(h)
                             ChromeIcon(name: has ? "star.fill" : "star", size: 26)
                                 .foregroundStyle(has ? Theme.lemon : Theme.ink.opacity(0.2))
-                                .shadow(color: has ? Theme.ink.opacity(0.22) : .clear, radius: 1, y: 1)
+                                .paperLedge(has ? Theme.lemonShade : .clear, depth: 1)
                         }
                     }
                     .padding(.top, 24)
@@ -1223,7 +1239,7 @@ private struct HybridAlmanacView: View {
                 .background(Theme.cream)
                 .clipShape(RoundedRectangle(cornerRadius: 42, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 42, style: .continuous).stroke(.white, lineWidth: 8))
-                .shadow(color: Theme.ink.opacity(0.32), radius: 18, y: 10)
+                .paperLedge()
                 .overlay(alignment: .topTrailing) {
                     Button(action: shut) {
                         ChromeIcon(name: "xmark", size: 26)
@@ -1231,7 +1247,7 @@ private struct HybridAlmanacView: View {
                             .frame(width: 62, height: 62)
                             .background(Circle().fill(Theme.pink))
                             .overlay(Circle().stroke(.white, lineWidth: 5))
-                            .shadow(color: Theme.ink.opacity(0.25), radius: 5, y: 3)
+                            .paperLedge(Theme.pinkShade)
                     }
                     .buttonStyle(Squish())
                     .accessibilityLabel("Close")
@@ -1302,7 +1318,7 @@ private struct HybridAlmanacView: View {
                 RoundedRectangle(cornerRadius: 28, style: .continuous)
                     .stroke(found ? Theme.lemon : Theme.blush, lineWidth: found ? 4 : 2.5)
             )
-            .shadow(color: Theme.ink.opacity(0.1), radius: 6, y: 3)
+            .paperLedge()
         }
         .buttonStyle(Squish())
     }

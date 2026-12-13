@@ -1029,8 +1029,7 @@ struct BeautyStudio: View {
     var body: some View {
         let _ = tick
         ZStack {
-            LinearGradient(colors: [Color(hex: 0xFFE3EE), Color(hex: 0xF3E6FF)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
+            Theme.peachWash.ignoresSafeArea()
             DesignCanvas {
                 HStack(spacing: 18) {
                     stage
@@ -1060,8 +1059,8 @@ struct BeautyStudio: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(.white, lineWidth: 6))
-        .shadow(color: Theme.ink.opacity(0.2), radius: 14, y: 8)
+        .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.blush, lineWidth: 3))
+        .shadow(color: Theme.ledge, radius: 0, y: 4)
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)
@@ -1221,9 +1220,9 @@ struct BeautyStudio: View {
             }
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream.opacity(0.96)))
-        .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.blush, lineWidth: 4))
-        .shadow(color: Theme.ink.opacity(0.18), radius: 16, y: 8)
+        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream))
+        .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.blush, lineWidth: 3))
+        .shadow(color: Theme.ledge, radius: 0, y: 4)
     }
 
     private var dipButton: some View {

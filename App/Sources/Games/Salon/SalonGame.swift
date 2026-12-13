@@ -1008,7 +1008,7 @@ struct DyeSwatch: View {
                     shade.fill(Path(CGRect(x: r.midX + r.width * 0.2, y: r.minY, width: r.width, height: r.height)),
                                with: .color((flat.dyes[safe: index] ?? tint).mul(0.82, 0.82, 0.82).color))
                     if index == SalonWorld.naturalIndex {
-                        StorybookArt.sparkle(ctx, at: CGPoint(x: r.midX, y: r.midY), radius: 12, color: Theme.cream)
+                        naturalReturn(in: ctx, swatch: r)
                     }
                 }
                 ctx.stroke(blob, with: .color(Theme.ink.opacity(0.42)), lineWidth: 2)
@@ -1024,11 +1024,7 @@ struct DyeSwatch: View {
                 ctx.fill(blob, with: .color(c.color))
                 ctx.stroke(blob, with: .color(Shades.outline(c).color), lineWidth: 3)
                 if index == SalonWorld.naturalIndex {
-                    // match her natural hair color (sparkle + return arrow)
-                    var g = ctx
-                    g.translateBy(x: r.midX, y: r.midY)
-                    g.fill(ClipPainter.star(10, points: 4, inner: 0.42), with: .color(.white.opacity(0.95)))
-                    g.stroke(ClipPainter.star(10, points: 4, inner: 0.42), with: .color(Shades.outline(c).color), lineWidth: 1.8)
+                    naturalReturn(in: ctx, swatch: r)
                 }
             }
             var s = ctx
@@ -1039,6 +1035,20 @@ struct DyeSwatch: View {
                 ctx.stroke(Path(ellipseIn: CGRect(origin: .zero, size: size).insetBy(dx: 1.5, dy: 1.5)), with: .color(Theme.pink), lineWidth: 4)
             }
         }
+    }
+
+    private func naturalReturn(in ctx: GraphicsContext, swatch r: CGRect) {
+        let radius = min(r.width, r.height) * 0.30
+        let center = CGPoint(x: r.midX, y: r.midY)
+        let tip = CGPoint(x: center.x - radius, y: center.y)
+        var arrow = Path()
+        arrow.addArc(center: center, radius: radius, startAngle: .degrees(-90),
+                     endAngle: .degrees(180), clockwise: false)
+        arrow.move(to: CGPoint(x: tip.x - radius * 0.28, y: tip.y + radius * 0.36))
+        arrow.addLine(to: tip)
+        arrow.addLine(to: CGPoint(x: tip.x + radius * 0.32, y: tip.y + radius * 0.20))
+        ctx.stroke(arrow, with: .color(Theme.ink), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+        ctx.stroke(arrow, with: .color(Theme.cream), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
     }
 }
 

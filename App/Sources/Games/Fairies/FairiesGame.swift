@@ -778,20 +778,13 @@ struct FairiesView: View {
             }
         } label: {
             ZStack {
-                Circle()
-                    .fill(
-                        pinned
-                            ? LinearGradient(colors: [Color(hex: 0xFFF2A6), Color(hex: 0xFFC93C)], startPoint: .top, endPoint: .bottom)
-                            : LinearGradient(colors: [.white, Theme.cream], startPoint: .top, endPoint: .bottom)
-                    )
+                Circle().fill(pinned ? Color(hex: 0xF4CF65) : Theme.cream)
                 ChromeIcon(name: pinned ? "star.fill" : "star", size: size * 0.45)
-                    .foregroundStyle(pinned ? .white : Color(hex: 0xE6A424))
-                    .shadow(color: pinned ? Color(hex: 0xB9770E).opacity(0.45) : .clear, radius: 2, y: 1)
+                    .foregroundStyle(pinned ? Theme.ink : Theme.cocoa)
             }
             .frame(width: size, height: size)
-            .overlay(Circle().stroke(pinned ? Color(hex: 0xFFB830) : Color(hex: 0xFFD97D), lineWidth: pinned ? 4 : 3))
-            .shadow(color: Color(hex: 0xE2A726).opacity(pinned ? 0.42 : 0.16), radius: pinned ? 8 : 4, y: 3)
-            .scaleEffect(pinned ? 1.07 : 1)
+            .overlay(Circle().stroke(pinned ? Color(hex: 0xD9AE3B) : Theme.blush, lineWidth: 3))
+            .shadow(color: pinned ? Color(hex: 0xD9AE3B) : Theme.ledge, radius: 0, y: 4)
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Pin Fairy Companion")

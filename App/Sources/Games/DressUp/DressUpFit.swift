@@ -95,13 +95,23 @@ enum DressUpFit {
             if id == "g_sun" { return fit(294, 352, 112) }
             return CGAffineTransform(translationX: 0, y: -5)
         case "hat":
+            // Fit to the visible head, not the long ponytail/braid bounds.
+            // The top envelope starts at the center parting; side buns
+            // require extra clearance above the ear band.
+            let back = look.picks["hairBack"] ?? ""
+            let front = look.picks["hairFront"]
+            let crown = art.manifest.items[front ?? back]?.parts
+                .filter { $0.bboxRect.minX < 512 && $0.bboxRect.maxX > 512 }
+                .map(\.bboxRect.minY).min() ?? 192
+            let lift = max(-38, min(0, crown - 192))
+            let bunClearance: CGFloat = back == "hb_buns" ? 10 : 0
             switch id {
-            case "h_bunny": return fit(305, 77, 178)
+            case "h_bunny": return fit(305 - bunClearance, 77 + lift - bunClearance, 178)
             case "h_earmuffs": return .identity // generated cups centered at (337, 398) and (687, 398)
-            case "h_cat", "h_bear", "h_fox": return fit(326, 111, 159)
-            case "h_sunhat": return fit(480, 103, 185)
-            case "h_beret": return fit(395, 117, 155)
-            case "h_cap", "h_beanie": return fit(436, 95, 201)
+            case "h_cat", "h_bear", "h_fox": return fit(326 - bunClearance, 111 + lift - bunClearance, 159)
+            case "h_sunhat": return fit(480, 103 + lift, 185)
+            case "h_beret": return fit(395, 117 + lift, 155)
+            case "h_cap", "h_beanie": return fit(436, 95 + lift, 201)
             case "h_partyhat": return fit(164, 52, 171)
             case "h_pointy", "h_witch": return fit(336, 45, 204)
             case "h_unicorn": return fit(290, 66, 211)

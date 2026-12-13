@@ -403,7 +403,7 @@ enum PizzaPainter {
         inside.clip(to: path)
         if flat {
             g.fill(path, with: .color(base.color))
-            let edge = PizzaFlat.inks["rawRim"]!.mix(PizzaFlat.inks["bakedRim"]!, degree)
+            let edge = PizzaFlat.rawCrust.mix(PizzaFlat.inks["bakedRim"]!, degree)
             inside.stroke(path, with: .color(edge.color), lineWidth: rim*2)
             let inner = doughPath(sim, scale: max(0.5, (R-rim)/max(1,R)))
             inside.stroke(inner, with: .color(PizzaFlat.shade.opacity(0.42)), lineWidth: 3)

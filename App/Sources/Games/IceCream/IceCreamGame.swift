@@ -177,7 +177,8 @@ struct ICDockPlate: View, Equatable {
     let wanted: Bool
 
     var body: some View {
-        GameDockTile(size: 82, selected: false, pulsing: false, tint: .white, cornerRadius: 24) {
+        let pale = IceCreamFlat.isAvailable && IceCreamFlat.paleTopping("top_" + topping.rawValue)
+        GameDockTile(size: 82, selected: false, pulsing: false, tint: pale ? Theme.skyWash : .white, cornerRadius: 24) {
             Canvas { ctx, size in
                 var g = ctx
                 g.translateBy(x: size.width / 2, y: size.height / 2)
@@ -337,7 +338,29 @@ struct ICStationSwitcher: View {
         g.translateBy(x: (size.width - 48 * s) / 2, y: (size.height - 48 * s) / 2)
         g.scaleBy(x: s, y: s)
         if let flat = IceCreamFlat.shared {
-            flat.draw("station_" + station.rawValue, g, CGRect(x: 3, y: 3, width: 42, height: 40))
+            // A single large cue survives the 46pt frame and the wanted heart.
+            switch station {
+            case .scoop:
+                flat.draw("base_cup", g, CGRect(x: 7, y: 26, width: 34, height: 18), stretch: true)
+                flat.draw("shape_scoop", g, CGRect(x: 9, y: 5, width: 30, height: 25),
+                          tint: ICColor(0xD4829C), stretch: true)
+            case .soft:
+                flat.draw("base_waffle", g, CGRect(x: 14, y: 26, width: 20, height: 19), stretch: true)
+                flat.draw("swirl_twist", g, CGRect(x: 10, y: 3, width: 28, height: 27))
+            case .smoothie:
+                // Keep the wide handle above the base, trim the fruit bins below.
+                var blender = g
+                var silhouette = Path(CGRect(x: 7, y: 4, width: 34, height: 24))
+                silhouette.addRect(CGRect(x: 10.5, y: 27, width: 23, height: 17))
+                blender.clip(to: silhouette)
+                flat.draw("station_smoothie", blender, CGRect(x: 7, y: 4, width: 34, height: 40),
+                          crop: CGRect(x: 0.23, y: 0, width: 0.54, height: 1))
+            case .bingsu:
+                flat.draw("base_bowl", g, CGRect(x: 5, y: 27, width: 38, height: 16), stretch: true)
+                flat.draw("shape_snowMound", g, CGRect(x: 8, y: 9, width: 32, height: 21),
+                          tint: ICColor(0xFDF8EE), stretch: true)
+                flat.draw("snowflake", g, CGRect(x: 14, y: 5, width: 20, height: 20))
+            }
             return
         }
 
@@ -1362,7 +1385,11 @@ struct ICOrderParts: View {
         if let flat = IceCreamFlat.shared {
             switch p {
             case .topping:
-                flat.draw("top_" + o.topping.rawValue, g, CGRect(x: -16, y: -16, width: 32, height: 32))
+                let id = "top_" + o.topping.rawValue
+                if IceCreamFlat.paleTopping(id) {
+                    g.fill(ICArt.circle(.zero, 20), with: .color(Theme.skyWash))
+                }
+                flat.draw(id, g, CGRect(x: -16, y: -16, width: 32, height: 32))
                 return
             case .flavor where o.kind == .scoops:
                 for (i, f) in o.flavors.enumerated() {

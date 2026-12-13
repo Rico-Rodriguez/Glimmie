@@ -1084,7 +1084,8 @@ enum TidyRenderer {
     /// The see-through shape of what goes in a slot. Strict slots preserve a crisp white emblem cue over the tint;
     /// locked upper stack slots show a clear dotted outline.
     static func ghost(_ ctx: GraphicsContext, _ s: TidySlot, alpha: Double, scale: CGFloat, glow: Bool, lockedStack: Bool = false) {
-        let tint: Color = s.strict ? TidyPalette.c(s.color).mix(.white, 0.15).color : TRGB.ink.color
+        let pale = !s.strict && [TidyKind.fork, .knife, .glass, .toothbrush].contains(s.kind)
+        let tint: Color = s.strict ? TidyPalette.c(s.color).mix(.white, 0.15).color : pale ? Theme.oat : TRGB.ink.color
         let big = CGRect(x: -200, y: -200, width: 400, height: 400)
         if glow {
             var g = ctx
@@ -1092,18 +1093,21 @@ enum TidyRenderer {
             g.rotate(by: .radians(Double(s.rot)))
             g.scaleBy(x: scale * 1.14, y: scale * 1.14)
             g.opacity = 0.7
-            g.addFilter(.blur(radius: 6))
+            if !pale { g.addFilter(.blur(radius: 6)) }
             g.drawLayer { l in
                 TidyArt.draw(s.kind, color: s.color, in: l)
                 l.blendMode = .sourceAtop
-                l.fill(Path(big), with: .color(.white))
+                l.fill(Path(big), with: .color(pale ? Theme.skyShade : .white))
             }
         }
         var c = ctx
         c.translateBy(x: s.pos.x, y: s.pos.y)
         c.rotate(by: .radians(Double(s.rot)))
         c.scaleBy(x: scale, y: scale)
-        c.opacity = min(1, alpha)
+        c.opacity = min(1, pale ? alpha * 2.5 : alpha)
+        if pale {
+            c.addFilter(.shadow(color: Theme.timberShade, radius: 0, x: 1.5, y: 2))
+        }
         c.drawLayer { l in
             TidyArt.draw(s.kind, color: s.color, in: l)
             l.blendMode = .sourceAtop

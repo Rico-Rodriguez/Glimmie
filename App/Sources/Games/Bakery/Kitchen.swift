@@ -127,9 +127,9 @@ struct KitchenView: View {
                 ChromeIcon(name: step == steps.count - 1 ? "bell.fill" : "arrow.right", size: 40)
                     .foregroundStyle(.white)
                     .frame(width: 92, height: 92)
-                    .background(Circle().fill(Color(hex: 0x6CCB8B)))
-                    .overlay(Circle().stroke(.white, lineWidth: 6))
-                    .shadow(color: Theme.ink.opacity(0.25), radius: 6, y: 4)
+                    .background(Circle().fill(Theme.eucalyptus))
+                    .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
+                    .paperLedge(Theme.eucalyptusShade)
                     .scaleEffect(pulse ? 1.08 : 0.96)
             }
             .buttonStyle(Squish())
@@ -179,7 +179,7 @@ struct StageTreat: View {
     }
 }
 
-/// A round pick button with a white plate behind it.
+/// A round paper selector with a solid sky wash for the current choice.
 struct PickPlate<Content: View>: View {
     let selected: Bool
     var size: CGFloat = 104
@@ -190,9 +190,9 @@ struct PickPlate<Content: View>: View {
         Button(action: tap) {
             content()
                 .frame(width: size, height: size)
-                .background(Circle().fill(.white))
-                .overlay(Circle().stroke(selected ? Theme.pink : Theme.blush, lineWidth: selected ? 7 : 4))
-                .shadow(color: Theme.ink.opacity(0.18), radius: 5, y: 4)
+                .background(Circle().fill(selected ? Theme.skyWash : Theme.cream))
+                .overlay(Circle().stroke(selected ? Theme.skyShade : Theme.blush, lineWidth: 3))
+                .paperLedge(selected ? Theme.skyShade : Theme.ledge)
                 .scaleEffect(selected ? 1.1 : 1)
         }
         .buttonStyle(Squish())
@@ -256,14 +256,7 @@ struct WoodSpoon: View {
         handle.addCurve(to: CGPoint(x: 7, y: -32), control1: CGPoint(x: 12.5, y: -126), control2: CGPoint(x: 8, y: -74))
         handle.closeSubpath()
 
-        g.fill(
-            handle,
-            with: .linearGradient(
-                Gradient(colors: [StorybookArt.color(0xF6C994), StorybookArt.color(0xE3A46B), StorybookArt.color(0xC9854C)]),
-                startPoint: CGPoint(x: -12, y: -90),
-                endPoint: CGPoint(x: 12, y: -90)
-            )
-        )
+        g.fill(handle, with: .color(Theme.timber))
         g.stroke(handle, with: .color(outline), style: StrokeStyle(lineWidth: 3.6, lineCap: .round, lineJoin: .round))
 
         var grain = Path()
@@ -273,34 +266,13 @@ struct WoodSpoon: View {
         grain.addQuadCurve(to: CGPoint(x: 2.5, y: -56), control: CGPoint(x: 6, y: -100))
         g.stroke(grain, with: .color(outline.opacity(0.28)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
 
-        var hShine = Path()
-        hShine.move(to: CGPoint(x: -5.5, y: -152))
-        hShine.addLine(to: CGPoint(x: -3.2, y: -48))
-        g.stroke(hShine, with: .color(.white.opacity(0.5)), style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
-
         let bowlRect = CGRect(x: -30, y: -40, width: 60, height: 80)
         let bowl = Path(ellipseIn: bowlRect)
-        g.fill(
-            bowl,
-            with: .radialGradient(
-                Gradient(colors: [StorybookArt.color(0xF8CFA0), StorybookArt.color(0xE6AA72), StorybookArt.color(0xC9854D)]),
-                center: CGPoint(x: -10, y: -12),
-                startRadius: 4,
-                endRadius: 50
-            )
-        )
+        g.fill(bowl, with: .color(Theme.timber))
         g.stroke(bowl, with: .color(outline), lineWidth: 3.8)
 
         let dish = Path(ellipseIn: CGRect(x: -21, y: -27, width: 42, height: 55))
-        g.fill(
-            dish,
-            with: .radialGradient(
-                Gradient(colors: [StorybookArt.color(0xCE8E57, alpha: 0.55), StorybookArt.color(0xF3C38E, alpha: 0.2)]),
-                center: CGPoint(x: 6, y: 8),
-                startRadius: 2,
-                endRadius: 34
-            )
-        )
+        g.fill(dish, with: .color(Theme.timberShade))
 
         if let b = batter {
             var cling = Path()
@@ -312,11 +284,7 @@ struct WoodSpoon: View {
             clipped.clip(to: bowl)
             clipped.fill(cling, with: .color(b.color))
             clipped.stroke(cling, with: .color(Shades.outline(b).color.opacity(0.6)), lineWidth: 2)
-            StorybookArt.highlight(clipped, in: CGRect(x: -14, y: 6, width: 12, height: 8), opacity: 0.55)
         }
-
-        StorybookArt.highlight(g, in: CGRect(x: -19, y: -23, width: 11, height: 24), opacity: 0.45)
-        StorybookArt.highlight(g, in: CGRect(x: -14, y: -32, width: 14, height: 5.5), opacity: 0.35)
     }
 }
 
@@ -444,8 +412,8 @@ struct MixStepView: View {
                 let isIn = added.contains(name)
                 let p = progress[name] ?? 0
                 ZStack {
-                    Circle().fill(.white)
-                    Circle().stroke(Theme.blush, lineWidth: 4)
+                    Circle().fill(Theme.cream)
+                    Circle().stroke(Theme.blush, lineWidth: 3)
                     Circle().trim(from: 0, to: CGFloat(p))
                         .stroke(Color(hex: 0x6CCB8B), style: StrokeStyle(lineWidth: 9, lineCap: .round))
                         .rotationEffect(.degrees(-90))
@@ -476,7 +444,7 @@ struct MixStepView: View {
                     }
                 }
                 .frame(width: 118, height: 118)
-                .shadow(color: Theme.ink.opacity(0.18), radius: 5, y: 4)
+                .paperLedge()
                 .position(MixStepView.slots[i])
                 .animation(.spring(response: 0.3, dampingFraction: 0.55), value: isIn)
             }
@@ -1288,25 +1256,16 @@ struct Spatula: View {
             var h = Path()
             h.move(to: CGPoint(x: 132, y: 88))
             h.addLine(to: CGPoint(x: 196, y: 24))
-            g.stroke(h, with: .color(Color(hex: 0x8A5A3A)), style: StrokeStyle(lineWidth: 26, lineCap: .round))
-            g.stroke(h, with: .color(Color(hex: 0xD49A66)), style: StrokeStyle(lineWidth: 19, lineCap: .round))
-            var hs = Path()
-            hs.move(to: CGPoint(x: 146, y: 70))
-            hs.addLine(to: CGPoint(x: 186, y: 30))
-            g.stroke(hs, with: .color(.white.opacity(0.4)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            g.stroke(h, with: .color(Theme.timberShade), style: StrokeStyle(lineWidth: 26, lineCap: .round))
+            g.stroke(h, with: .color(Theme.timber), style: StrokeStyle(lineWidth: 19, lineCap: .round))
             var b = g
             b.translateBy(x: 86, y: 134)
             b.rotate(by: .degrees(-45))
             let blade = RoundedRectangle(cornerRadius: 15, style: .continuous).path(in: CGRect(x: -58, y: -17, width: 110, height: 34))
-            b.fill(blade, with: .linearGradient(Gradient(colors: [Color(hex: 0xF5F8FC), Color(hex: 0xC3CCD8), Color(hex: 0xE3E8EF)]),
-                                               startPoint: CGPoint(x: 0, y: -17), endPoint: CGPoint(x: 0, y: 17)))
-            b.stroke(blade, with: .color(Color(hex: 0x7D8796)), lineWidth: 3)
-            var shine = Path()
-            shine.move(to: CGPoint(x: -44, y: -8))
-            shine.addLine(to: CGPoint(x: 38, y: -8))
-            b.stroke(shine, with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-            b.fill(RoundedRectangle(cornerRadius: 4).path(in: CGRect(x: 50, y: -12, width: 14, height: 24)), with: .color(Color(hex: 0xB9C1CC)))
-            b.stroke(RoundedRectangle(cornerRadius: 4).path(in: CGRect(x: 50, y: -12, width: 14, height: 24)), with: .color(Color(hex: 0x7D8796)), lineWidth: 2.5)
+            b.fill(blade, with: .color(Theme.lilacWash))
+            b.stroke(blade, with: .color(Theme.lilacShade), lineWidth: 3)
+            b.fill(Path(roundedRect: CGRect(x: 50, y: -12, width: 14, height: 24), cornerRadius: 4),
+                   with: .color(Theme.lilacShade))
             if load > 0.05 {
                 let w = 22 + 46 * load
                 var f = Path()
@@ -1316,7 +1275,6 @@ struct Spatula: View {
                 f.closeSubpath()
                 b.fill(f, with: .color(color.color))
                 b.stroke(f, with: .color(Shades.outline(color).color), lineWidth: 2.5)
-                b.fill(Path(ellipseIn: CGRect(x: -48, y: -8 - 4 * load, width: 12, height: 6)), with: .color(.white.opacity(0.7)))
             }
         }
     }
@@ -1672,7 +1630,7 @@ struct DecorateStepView: View {
         .frame(width: 330, height: 690)
         .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream.opacity(0.96)))
         .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.ledge, lineWidth: 3))
-        .paperLedge(depth: 5)
+        .paperLedge()
     }
 }
 

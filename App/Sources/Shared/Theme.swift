@@ -110,7 +110,7 @@ struct HomeButton: View {
                 .frame(width: size, height: size)
                 .background(Circle().fill(Theme.pink))
                 .overlay(Circle().stroke(Theme.cream, lineWidth: 4))
-                .paperLedge(Theme.pinkShade, depth: size * 0.06)
+                .paperLedge(Theme.pinkShade)
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Home")
@@ -121,7 +121,7 @@ struct HomeButton: View {
 struct Squish: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.92 : 1)
+            .scaleEffect(configuration.isPressed ? 0.93 : 1)
             .offset(y: configuration.isPressed ? 2 : 0)
             .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
     }
@@ -179,8 +179,8 @@ struct RoundButton: View {
                 .foregroundStyle(tint)
                 .frame(width: size, height: size)
                 .background(Circle().fill(Theme.cream))
-                .overlay(Circle().stroke(Theme.blush, lineWidth: 3.5))
-                .paperLedge(depth: size * 0.06)
+                .overlay(Circle().stroke(Theme.blush, lineWidth: 3))
+                .paperLedge()
         }
         .buttonStyle(Squish())
     }

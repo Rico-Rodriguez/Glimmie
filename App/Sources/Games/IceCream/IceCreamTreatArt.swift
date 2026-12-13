@@ -784,7 +784,7 @@ enum ICArt {
         for b in beads {
             pts.append((CGPoint(x: S.x + b.x, y: S.y - b.h + b.z * 0.3), b.z > -0.5, b.r, 0))
         }
-        let cream = ICColor(0xFFFDF8)
+        let cream = ICColor(IceCreamFlat.isAvailable ? 0xF4EBD9 : 0xFFFDF8)
         drawRuns(g, pts, front: false, color: { _ in cream })
         drawRuns(g, pts, front: true, color: { _ in cream })
     }
@@ -838,8 +838,10 @@ enum ICArt {
     // MARK: Toppings
 
     private static func sauce(_ g: GraphicsContext, _ s: ICSauce, _ b: ICBuild, _ S: CGPoint) {
-        let col = s.topping.sauceColor ?? ICColor(0x5A2F1F)
         let isMilk = s.topping == .condensedMilk
+        let paperMilk = isMilk && IceCreamFlat.isAvailable
+        let col = paperMilk ? ICColor(0xF4EBD9) : (s.topping.sauceColor ?? ICColor(0x5A2F1F))
+        let edgeInk = paperMilk ? Theme.timberShade : ICColor(0xE2C894).color(0.7)
         var i = 0
         let n = ICBuild.columns
         while i < n {
@@ -865,7 +867,7 @@ enum ICArt {
                 for q in bottom.reversed() { p.addLine(to: q) }
                 p.closeSubpath()
                 if isMilk {
-                    g.stroke(p, with: .color(ICColor(0xE2C894).color(0.7)), lineWidth: 2)
+                    g.stroke(p, with: .color(edgeInk), style: StrokeStyle(lineWidth: paperMilk ? 3 : 2, lineJoin: .round))
                 }
                 g.fill(p, with: .color(col.color))
                 // drip ends
@@ -873,7 +875,7 @@ enum ICArt {
                     let a = bottom[k - 1].y, m = bottom[k].y, c = bottom[k + 1].y
                     if m > a && m >= c && m - top[k].y > 14 {
                         if isMilk {
-                            g.stroke(circle(CGPoint(x: bottom[k].x, y: m - 1), 3.8), with: .color(ICColor(0xE2C894).color(0.7)), lineWidth: 1.4)
+                            g.stroke(circle(CGPoint(x: bottom[k].x, y: m - 1), 3.8), with: .color(edgeInk), lineWidth: paperMilk ? 2.4 : 1.4)
                         }
                         g.fill(circle(CGPoint(x: bottom[k].x, y: m - 1), 3.6), with: .color(col.color))
                     }

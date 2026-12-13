@@ -48,6 +48,8 @@ extension SpaFlat {
             draw("tool-sponge", g, centred(55), tint: foamColor(tint))
         case .mask(let kind):
             draw("tool-mask", g, centred(56), tint: maskColor(kind))
+        case .cucumbers:
+            cucumberPair(in: g, center: .zero, radius: 13)
         default:
             draw("tool-" + item.id, g, centred(56))
         }
@@ -68,7 +70,7 @@ extension SpaFlat {
         case .foamHair:
             draw("tool-sponge", g, CGRect(x: -22, y: -10, width: 44, height: 38))
             draw("bubble-cluster", g, CGRect(x: -25, y: -27, width: 50, height: 30))
-        case .cucumbers: draw("tool-cucumbers", g, centred(54))
+        case .cucumbers: cucumberPair(in: g, center: .zero, radius: 13)
         case .whaleToy: draw("toy-whale", g, centred(55))
         case .cozyTowel: draw("tool-towel", g, centred(54))
         case .faceMask: draw("tool-mask", g, centred(52))
@@ -86,6 +88,27 @@ extension SpaFlat {
         }
         StorybookArt.heart(g, at: CGPoint(x: 150, y: 208), size: 32, color: Theme.pink)
         draw("sparkle", g, CGRect(x: 236, y: 38, width: 32, height: 32))
+    }
+
+    func cucumber(in g: GraphicsContext, center: CGPoint, radius r: CGFloat) {
+        func oval(_ k: CGFloat) -> Path {
+            Path(ellipseIn: CGRect(x: center.x-r*k, y: center.y-r*k, width: 2*r*k, height: 2*r*k))
+        }
+        g.fill(oval(1), with: .color(Color(hex: 0x67946A)))
+        g.fill(oval(0.77), with: .color(Color(hex: 0xDDF0DE)))
+        var seed = Path()
+        seed.move(to: CGPoint(x: center.x, y: center.y-r*0.40))
+        seed.addQuadCurve(to: CGPoint(x: center.x, y: center.y+r*0.35),
+                          control: CGPoint(x: center.x+r*0.53, y: center.y+r*0.20))
+        seed.addQuadCurve(to: CGPoint(x: center.x, y: center.y-r*0.40),
+                          control: CGPoint(x: center.x-r*0.53, y: center.y+r*0.20))
+        seed.closeSubpath()
+        g.fill(seed, with: .color(Color(hex: 0x67946A)))
+    }
+
+    private func cucumberPair(in g: GraphicsContext, center: CGPoint, radius r: CGFloat) {
+        cucumber(in: g, center: CGPoint(x: center.x-r*0.88, y: center.y-r*0.34), radius: r)
+        cucumber(in: g, center: CGPoint(x: center.x+r*0.88, y: center.y+r*0.34), radius: r)
     }
 
     /// Map two measured art contacts onto the live working point and
@@ -133,7 +156,7 @@ extension SpaFlat {
         case .towel:
             draw("tool-towel", grip(74, 53, 140, 141), native: true)
         case .cucumbers:
-            draw("tool-cucumbers", grip(139, 30, 47, 122), native: true)
+            cucumberPair(in: grip(139, 30, 47, 122), center: CGPoint(x: 104, y: 79), radius: 46)
         case .sheepTowel:
             draw("tool-sheepTowel", grip(125, 23, 197, 120), tint: sim.sheepTowelTint.color.color, native: true)
         case .mist:

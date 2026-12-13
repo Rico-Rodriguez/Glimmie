@@ -326,7 +326,7 @@ enum FairiesArt {
 
     private static func drawWingSalonScene(_ g: GraphicsContext, sim: FairiesSim) {
         let t = sim.time
-        drawSalonBackdrop(g, time: t)
+        drawSalonBackdrop(g)
         drawSalonVanityMirror(g, time: t)
 
         let fairy = sim.selectedFairy
@@ -389,45 +389,22 @@ enum FairiesArt {
             )
         }
 
-        if design?.isEmpty ?? true {
-            for side in [-1.0, 1.0] as [CGFloat] {
-                let pt = FairyWingPainter.toStagePoint(
-                    WingPoint(u: 0.56, v: -0.36),
-                    side: side,
-                    wingCenter: FGeo.salonWingCenter,
-                    wingHalfSpan: FGeo.salonWingHalfSpan
-                )
-                let pulse = 0.55 + 0.45 * sin(t * 4.2)
-                StorybookArt.sparkle(g, at: pt, radius: 13 * CGFloat(pulse), color: Theme.lemon, opacity: 0.85)
-            }
-        }
-
         drawSalonFairyBackSilhouette(g, kind: fairy, accessory: sim.accessories[fairy], time: t)
         drawFallingGlitter(g, grains: sim.fallingGlitter)
         drawParticles(g, particles: sim.particles, time: t)
         drawActiveSalonCursor(g, sim: sim, time: t)
     }
 
-    private static func drawSalonBackdrop(_ g: GraphicsContext, time t: Double) {
+    private static func drawSalonBackdrop(_ g: GraphicsContext) {
         let stage = CGRect(x: 0, y: 0, width: GameChromeLayout.width, height: GameChromeLayout.height)
-        g.fill(
-            Path(stage),
-            with: .linearGradient(
-                Gradient(colors: [
-                    Theme.cream,
-                    Theme.peachWash,
-                    Theme.berryWash,
-                ]),
-                startPoint: .zero,
-                endPoint: CGPoint(x: 1024, y: 834)
-            )
-        )
-        for i in 0..<16 {
-            let x = CGFloat((i * 157 + 68) % 960) + 32
-            let y = CGFloat((i * 113 + 74) % 680) + 48
-            let alpha = 0.25 + 0.2 * sin(t * 1.8 + Double(i))
-            StorybookArt.sparkle(g, at: CGPoint(x: x, y: y), radius: CGFloat(6 + (i % 3) * 3), color: i.isMultiple(of: 2) ? Theme.lemon : .white, opacity: alpha * 1.6)
-        }
+        g.fill(Path(stage), with: .color(Theme.berryWash))
+        var light = Path()
+        light.move(to: CGPoint(x: 52, y: 0))
+        light.addLine(to: CGPoint(x: 325, y: 0))
+        light.addLine(to: CGPoint(x: 880, y: stage.maxY))
+        light.addLine(to: CGPoint(x: 550, y: stage.maxY))
+        light.closeSubpath()
+        g.fill(light, with: .color(Theme.cream.opacity(0.48)))
     }
 
     private static func drawSalonVanityMirror(_ g: GraphicsContext, time t: Double) {
@@ -506,7 +483,7 @@ enum FairiesArt {
     ) {
         let p = salonPalette(kind)
         var c = g
-        c.translateBy(x: FGeo.salonWingCenter.x, y: FGeo.salonWingCenter.y + 10)
+        c.translateBy(x: FGeo.salonMirrorCenter.x, y: FGeo.salonMirrorCenter.y + 20)
         c.scaleBy(x: 1.55, y: 1.55)
 
         let dressOutline = StorybookArt.outline(for: p.dressAccent, factor: 0.72)

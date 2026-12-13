@@ -410,10 +410,20 @@ struct PotionLabView: View {
                     } label: {
                         ZStack {
                             if let flat = PotionLabFlat.shared {
-                                Circle().fill(Color(hex: 0xE3E8F8))
+                                Circle().fill(selected ? Theme.skyWash : Theme.lilacWash)
                                 Canvas { g, size in
-                                    flat.creature(g, kind: kind, at: CGPoint(x: size.width/2, y: 60),
-                                                  scale: 0.085, pose: .still)
+                                    // Rounded-up radial extents about (0, -330), including ears
+                                    // and feet. Reserve 4pt for the ring and a paper margin.
+                                    let radius: CGFloat
+                                    switch kind {
+                                    case .unicorn: radius = 340
+                                    case .dragon: radius = 380
+                                    case .kitty: radius = 395
+                                    case .frog: radius = 424
+                                    }
+                                    let scale = (min(size.width, size.height) / 2 - 4) / radius
+                                    let feet = CGPoint(x: size.width/2, y: size.height/2 + 330*scale)
+                                    flat.creature(g, kind: kind, at: feet, scale: scale, pose: .still)
                                 }
                             } else {
                                 Circle().fill(kind.badgeTint.opacity(0.92))
@@ -423,9 +433,9 @@ struct PotionLabView: View {
                         }
                         .frame(width: 50, height: 50)
                         .clipShape(Circle())
-                        .overlay(Circle().stroke(selected ? Theme.pink : .white, lineWidth: selected ? 4.5 : 3))
-                        .shadow(color: Theme.ink.opacity(selected ? 0.28 : 0.14), radius: selected ? 6 : 3, y: 2)
-                        .scaleEffect(selected ? 1.12 : 1)
+                        .overlay(Circle().stroke(selected ? Theme.skyShade : Theme.blush, lineWidth: selected ? 3 : 2.5))
+                        .paperLedge(selected ? Theme.skyShade : Theme.ledge, depth: 2)
+                        .scaleEffect(selected ? 1.05 : 1)
                         .animation(.spring(response: 0.28, dampingFraction: 0.65), value: selected)
                     }
                     .buttonStyle(Squish())
@@ -434,9 +444,9 @@ struct PotionLabView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(Capsule().fill(Theme.cream.opacity(0.94)))
+            .background(Capsule().fill(Theme.cream))
             .overlay(Capsule().stroke(Theme.blush, lineWidth: 3))
-            .shadow(color: Theme.ink.opacity(0.16), radius: 7, y: 4)
+            .paperLedge()
             .position(PotionGeometry.creatureSwitcherCenter)
 
             // Sparkling Water Drop Reset button beside the cushion.
