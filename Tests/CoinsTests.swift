@@ -68,6 +68,39 @@ final class CoinsTests: XCTestCase {
         XCTAssertEqual(c.balance, 0)
     }
 
+    func testPurchasePublishesOnlyAfterACombinedSnapshotSucceeds() {
+        let c = Coins.shared
+        c.resetForTests(balance: 10)
+        var writes = 0
+        XCTAssertFalse(c.buy("test/gift", price: 4) { proposal in
+            writes += 1
+            XCTAssertEqual(proposal.balance, 6)
+            XCTAssertEqual(proposal.owned, ["test/gift"])
+            XCTAssertEqual(proposal.unseenTreasures, ["test/gift"])
+            return false
+        })
+        XCTAssertEqual(c.balance, 10)
+        XCTAssertFalse(c.owns("test/gift"))
+        XCTAssertTrue(c.buy("test/gift", price: 4) { proposal in
+            writes += 1
+            XCTAssertEqual(proposal.balance, 6)
+            XCTAssertEqual(proposal.owned, ["test/gift"])
+            return true
+        })
+        XCTAssertTrue(c.buy("test/gift", price: 4) { _ in XCTFail("duplicate write"); return false })
+        XCTAssertEqual(writes, 2)
+        XCTAssertEqual(c.balance, 6)
+    }
+
+    func testReceiptPaysOnlyOnce() {
+        let c = Coins.shared
+        let receipt = UUID()
+        XCTAssertTrue(c.earnOnce(4, receipt: receipt, game: "icecream"))
+        XCTAssertTrue(c.earnOnce(4, receipt: receipt, game: "icecream"))
+        XCTAssertEqual(c.balance, 4)
+        XCTAssertEqual(c.activePayments.count, 1)
+    }
+
     func testTheCoinSoundsShip() {
         for sfx in [SFX.coin, .till] {
             XCTAssertNotNil(Sound.url(for: sfx), sfx.rawValue)

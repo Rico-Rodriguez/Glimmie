@@ -22,11 +22,12 @@ final class Coins: ObservableObject {
     static let shared = Coins()
     static let folder = "coins"
 
-    private struct Save: Codable {
+    struct Save: Codable {
         var balance: Int
         var owned: [String]
         var earned: Int
         var unseenTreasures: [String]?
+        var receipts: Set<UUID>? = nil
     }
 
     /// One payment on its way to the purse (for the flying coins).
@@ -55,6 +56,7 @@ final class Coins: ObservableObject {
     /// Screenshots and demos don't keep their coins.
     var demo = false
 
+    private var receipts: Set<UUID> = []
     private var settleWorkItem: DispatchWorkItem?
 
     private init() {
@@ -65,6 +67,7 @@ final class Coins: ObservableObject {
         owned = availableItems
         unseenTreasures = Set(s?.unseenTreasures ?? []).intersection(availableItems)
         earned = s?.earned ?? 0
+        receipts = s?.receipts ?? []
         demo = ProcessInfo.processInfo.arguments.contains("-coinsDemo")
         if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-coinsDemo"),
            i + 1 < ProcessInfo.processInfo.arguments.count,
@@ -98,9 +101,32 @@ final class Coins: ObservableObject {
     /// She was paid `n` coins in `game`. The coins hop out of `from` and fly into that game's `CoinCounter`.
     func earn(_ n: Int, game: String, from: CGPoint = CGPoint(x: 512, y: 400)) {
         guard n > 0 else { return }
-        let now = Date()
         balance += n
         earned += n
+        animatePayment(n, game: game, from: from)
+        save()
+    }
+
+    /// For an order already journaled by a game. The receipt and payment share one committed snapshot.
+    /// Replaying a pending award after an interruption never credits or animates it twice.
+    @discardableResult
+    func earnOnce(_ n: Int, receipt: UUID, game: String, from: CGPoint = CGPoint(x: 512, y: 400)) -> Bool {
+        guard n > 0 else { return false }
+        if receipts.contains(receipt) { return true }
+        var updated = snapshot()
+        updated.balance += n
+        updated.earned += n
+        updated.receipts = receipts.union([receipt])
+        guard commit(updated) else { return false }
+        balance = updated.balance
+        earned = updated.earned
+        receipts.insert(receipt)
+        animatePayment(n, game: game, from: from)
+        return true
+    }
+
+    private func animatePayment(_ n: Int, game: String, from: CGPoint) {
+        let now = Date()
         activePayments.removeAll {
             let age = now.timeIntervalSince($0.at)
             return age < 0 || age >= Coins.counterDuration(amount: $0.amount)
@@ -135,7 +161,6 @@ final class Coins: ObservableObject {
                 if i == n - 1 { Sound.shared.tap() }
             }
         }
-        save()
     }
 
     /// Defers `earn(_:game:from:)` to the next main run-loop turn for callers running inside SwiftUI render passes.
@@ -203,11 +228,22 @@ final class Coins: ObservableObject {
     /// Buys an extra once. Returns true if she has it now (bought just now or before), false if she hasn't enough.
     @discardableResult
     func buy(_ id: String, price: Int) -> Bool {
+        buy(id, price: price, persist: commit)
+    }
+
+    @discardableResult
+    func buy(_ id: String, price: Int, persist: (Save) -> Bool) -> Bool {
         if owned.contains(id) { return true }
-        guard spend(price) else { return false }
+        guard price >= 0, balance >= price else { return false }
+        var updated = snapshot()
+        updated.balance -= price
+        updated.owned = owned.union([id]).sorted()
+        updated.unseenTreasures = unseenTreasures.union([id]).sorted()
+        guard persist(updated) else { return false }
+        balance = updated.balance
         owned.insert(id)
         unseenTreasures.insert(id)
-        save()
+        Sound.shared.play(.till, volume: 0.6)
         return true
     }
 
@@ -221,13 +257,18 @@ final class Coins: ObservableObject {
         return true
     }
 
+    private func snapshot() -> Save {
+        Save(balance: balance, owned: owned.sorted(), earned: earned,
+             unseenTreasures: unseenTreasures.sorted(), receipts: receipts)
+    }
+
+    private func commit(_ snapshot: Save) -> Bool {
+        demo || GameStorage.save(snapshot, game: Coins.folder, file: "purse.json")
+    }
+
     private func save() {
         guard !demo else { return }
-        GameStorage.saveAsync(
-            Save(balance: balance, owned: owned.sorted(), earned: earned, unseenTreasures: unseenTreasures.sorted()),
-            game: Coins.folder,
-            file: "purse.json"
-        )
+        GameStorage.saveAsync(snapshot(), game: Coins.folder, file: "purse.json")
     }
 
     #if DEBUG
@@ -241,6 +282,7 @@ final class Coins: ObservableObject {
         owned = []
         unseenTreasures = []
         earned = 0
+        receipts = []
         activePayments = []
         lastPay = nil
     }

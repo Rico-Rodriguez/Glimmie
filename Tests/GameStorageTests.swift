@@ -3,6 +3,39 @@ import XCTest
 @testable import Glimmie
 
 final class GameStorageTests: XCTestCase {
+    func testDistinguishesMissingAndProtectedAndRefusesToOverwrite() throws {
+        let game = "test-recovery-\(UUID().uuidString)"
+        let folder = GameStorage.folder(game)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        if case .missing = GameStorage.read(Int.self, game: game, file: "state") {} else { XCTFail("expected new slot") }
+        let url = folder.appendingPathComponent("state")
+        let damaged = Data([0xff, 0x00])
+        try damaged.write(to: url)
+        if case .protected = GameStorage.read(Int.self, game: game, file: "state") {} else { XCTFail("expected protected slot") }
+        XCTAssertFalse(GameStorage.save(0, game: game, file: "state"))
+        GameStorage.saveAsync(1, game: game, file: "state")
+        GameStorage.flushAsyncSaves()
+        XCTAssertEqual(try Data(contentsOf: url), damaged)
+    }
+
+    func testRecoversPreviousGoodFileAndArchivesDamagedBytes() throws {
+        let game = "test-recovery-\(UUID().uuidString)"
+        let folder = GameStorage.folder(game)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        GameStorage.saveAsync(1, game: game, file: "state")
+        XCTAssertTrue(GameStorage.save(2, game: game, file: "state"))
+        let damaged = Data([0xff, 0x00])
+        try damaged.write(to: folder.appendingPathComponent("state"))
+        if case .recovered(let n) = GameStorage.read(Int.self, game: game, file: "state") {
+            XCTAssertEqual(n, 1)
+        } else { XCTFail("expected previous good snapshot") }
+        XCTAssertTrue(GameStorage.save(3, game: game, file: "state"))
+        XCTAssertEqual(GameStorage.load(Int.self, game: game, file: "state"), 3)
+        let archive = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .first { $0.lastPathComponent.contains(".damaged-") })
+        XCTAssertEqual(try Data(contentsOf: archive), damaged)
+    }
+
     func testEveryGameHasAUniqueId() {
         let ids = GameRegistry.all.map(\.id)
         XCTAssertEqual(ids.count, Set(ids).count)
