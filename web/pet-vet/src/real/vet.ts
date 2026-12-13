@@ -55,12 +55,40 @@ export async function mountVet(host:HTMLElement,api:RealApi){
     clinic.page=s?Math.floor(tools.indexOf(next(s)!.tool)/4):4;
     clinic.picked=null;
   }
+  function fittedTool(tool:string,scale:number){
+    const ghost=image('tool-'+tool,'v-drag');
+    const {repo:[x,y,w,h],tip}=meta.items['tool:'+tool];
+    const [tx,ty]=tip??[70,70];
+    Object.assign(ghost.style,{width:w*scale+'px',height:h*scale+'px',objectFit:'fill',
+      translate:(x-tx)*scale+'px '+(y-ty)*scale+'px',transformOrigin:(tx-x)*scale+'px '+(ty-y)*scale+'px'});
+    return ghost;
+  }
+
+  // Keep assistance concrete: the same native tool follows the same patient-space
+  // target as manual treatment. Visual feedback is never the payment boundary.
+  function demonstrate(tool:string,p:Point){
+    const pad=scene.querySelector<HTMLElement>('.v-frame');
+    if(!pad||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const scale=pad.clientWidth/600;
+    const ghost=fittedTool(tool,scale);
+    ghost.style.position='absolute';position(ghost,p);pad.append(ghost);
+    const wash=['sponge','swab','toothbrush','towel','tissue','comb','brush','feather','cream'].includes(tool);
+    const wrap=tool==='wrap',drink=tool==='treat'||tool==='syrup';
+    const frames=wash?['translate(40%,-40%)','translate(-26%,0)','translate(26%,2%)','translate(-26%,0)','translate(26%,2%)','translate(0,0)']:
+      wrap?['translate(-34%,0) rotate(-22deg)','translate(30%,-26%) rotate(30deg)','translate(15%,18%) rotate(90deg)','translate(-8%,0)']:
+      drink?['translate(50%,15%) scale(1)','translate(0,0) rotate(-14deg) scale(.92)','translate(0,0) rotate(-20deg) scale(.58)']:
+      tool==='shower'?['translate(10%,-110%)','translate(-25%,-95%)','translate(22%,-90%)','translate(0,-86%)']:
+      ['translate(32%,-20%)','translate(0,0) scale(.93)','translate(0,0) scale(1)','translate(0,0) scale(.96)'];
+    const animation=ghost.animate(frames.map(transform=>({transform})),{duration:wash?780:620,easing:'ease-in-out'});
+    animation.onfinish=()=>ghost.remove();
+  }
   async function save(award?:Award,pose?:string,p:Point={x:300,y:220},propId?:string,tool?:string){
     if(dead||busy)return;
     busy=true;
     const ok=await api.save(clinic,award);
     if(!ok||dead){busy=false;return;}
     await rebuild();
+    if(tool)demonstrate(tool,p);
     if(pose)stage?.react(pose,p,propId,tool);
     if(award&&!dead){
       const badge=test(node('v-award','+5 ★'),'vet-award');
@@ -142,6 +170,7 @@ export async function mountVet(host:HTMLElement,api:RealApi){
     bar.append(left,right);scene.append(bar);
   }
   function waiting(){
+    scene.onclick=null;
     scene.dataset.testid='vet-lobby';scene.className='v-scene v-lobby';delete scene.dataset.animal;
     header(false);
     const order=queue(clinic),offset=waitingPage*4;
@@ -198,11 +227,16 @@ export async function mountVet(host:HTMLElement,api:RealApi){
       say('All twelve spots are full. Peel a sticker to make room.');
       const d=modal('Stickers are full');d.append(node('v-note','Peel a sticker to make room.'));return;
     }
+    if(tool==='treat'){
+      const item=meta.items['patient:'+clinic.active];
+      p={x:item.mouth[0],y:item.mouth[1]};
+    }
     if(tool==='bow'){
+      if(Math.hypot(p.x-300,p.y-250)>185){say('Place the bow on the head.');stage?.react('wow',center('forehead'));return;}
       place(v,'bow'+(clinic.bow++%6),Math.max(195,Math.min(405,p.x)),Math.max(157,Math.min(220,p.y)),-9);
       unlock(clinic,'bowStylist');
     }else if(tool==='bandage'){
-      const unclean=v.spots.find(s=>s.kind==='scrape'&&!s.stage);
+      const unclean=v.spots.find(s=>{const q=center(s.anchor);return s.kind==='scrape'&&!s.stage&&Math.hypot(q.x-p.x,q.y-p.y)<140.4;});
       if(unclean){guide('swab');return;}
       place(v,'bandage',Math.max(152,Math.min(447,p.x)),Math.max(198,Math.min(570,p.y)),12);
     }
@@ -259,7 +293,7 @@ export async function mountVet(host:HTMLElement,api:RealApi){
       const first=point(e);
       let pos=first,index=-1,last=performance.now(),closed=false,dirty=false,worked=false,checkpointAt=0;
       const flush=()=>{if(dirty){dirty=false;checkpointAt=performance.now();void api.save(clinic);}};
-      const ghost=image('tool-'+tool,'v-drag');
+      const ghost=fittedTool(tool,Math.max(.64,r.width/600));
       const hover=(p:Point)=>{
         let best=-1,min=Infinity;
         current().spots.forEach((s,i)=>{
@@ -335,13 +369,26 @@ export async function mountVet(host:HTMLElement,api:RealApi){
     scene.append(hearts);
     const frame=node('v-frame'),table=image('roomProp-exam_table','v-table');
     frame.append(table,node('v-shadow'),stage.canvas);
-    const bare=btn('vet-pat','Pat '+animal,'',()=>{
-      if(clinic.picked){
-        const i=v.spots.findIndex(s=>matches(s,clinic.picked!));
-        if(i>=0)applySpot(i,clinic.picked);
-        else pamper(clinic.picked,{x:300,y:clinic.picked==='bow'?190:407});
-      }else {api.sound('giggle');stage?.react('giggle',{x:300,y:364});}
-    },'v-bare');
+    function tapPatient(p:Point,preferred=-1){
+      const picked=clinic.picked;
+      if(picked){
+        let best=-1,dist=Infinity;
+        v.spots.forEach((s,i)=>{
+          if(!matches(s,picked))return;
+          const q=center(picked==='tissue'?'nose':target(s));
+          const d=Math.hypot(q.x-p.x,q.y-p.y);
+          if(d<dist){best=i;dist=d;}
+        });
+        if(best>=0)applySpot(best,picked);else pamper(picked,p);
+      }else if(preferred>=0)applySpot(preferred,next(v.spots[preferred])!.tool);
+      else {api.sound('giggle');stage?.react('giggle',p);}
+    }
+    const bare=btn('vet-pat','Pat '+animal,'',()=>{},'v-bare');
+    bare.onclick=e=>{
+      const box=frame.getBoundingClientRect();
+      tapPatient(e.detail?{x:(e.clientX-box.left)*600/box.width,y:(e.clientY-box.top)*660/box.height}:
+        {x:300,y:clinic.picked==='bow'?190:407});
+    };
     frame.append(bare);
     v.stickers.forEach((s,i)=>{
       const peelable=btn('peel-'+i,'Peel '+s.prop,'',()=>askPeel(i),'v-peel');
@@ -356,14 +403,16 @@ export async function mountVet(host:HTMLElement,api:RealApi){
       const step=next(s);if(!step)return;
       const p=center(target(s));
       const action=btn('spot-'+i,display(step.tool)+' on '+display(target(s))+' for '+s.kind,'',()=>{
-        if(clinic.picked&&matches(s,clinic.picked))applySpot(i,clinic.picked);
-        else applySpot(i,step.tool);
+        tapPatient(p,i);
       },'v-target');
       action.dataset.tool=step.tool;action.dataset.anchor=target(s);
       action.style.setProperty('--progress',s.progress*360+'deg');
       if(i===first||clinic.picked&&matches(s,clinic.picked))action.classList.add('v-targeted');
       position(action,p);frame.append(action);
     });
+    scene.onclick=e=>{
+      if((e.target===scene||e.target===frame)&&clinic.picked&&!busy){clinic.picked=null;void save();}
+    };
     scene.append(frame);
     const help=node('v-cue');
     if(first>=0){
