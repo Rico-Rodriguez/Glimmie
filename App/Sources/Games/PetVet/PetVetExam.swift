@@ -3,9 +3,18 @@ import SwiftUI
 
 // MARK: - Exam room
 
-/// Where the patient sits inside the 1024 x 834 stage.
+/// Match DesignCanvas horizontally while keeping the patient and table centered.
 struct VetLayout {
     let size: CGSize
+    static func stageWidth(for viewport: CGSize) -> CGFloat {
+        max(GameChromeLayout.width, viewport.width / max(0.1, viewport.height / GameChromeLayout.height))
+    }
+
+    static func sideInset(for width: CGFloat) -> CGFloat {
+        // Keep the tool shelves inside the rounded corners on wide phones.
+        min(112, max(0, (width - 1200) / 4))
+    }
+
     static let k: CGFloat = 0.86
     static let bottomMargin: CGFloat = 50
     var patient: CGSize { CGSize(width: 600 * VetLayout.k, height: 660 * VetLayout.k) }
@@ -86,13 +95,16 @@ struct VetExamView: View {
     @State private var peelingOffset: CGSize = .zero
     @State private var bareTouchActive = false
     @State private var showBook = false
-    @State private var bellPulse = false
     @State private var effects: VetFX
 
     private let timer = Timer.publish(every: 1.0 / 30, on: .main, in: .common).autoconnect()
-    private let stageSize = CGSize(width: GameChromeLayout.width, height: GameChromeLayout.height)
+    private let stageSize: CGSize
+    private var sideInset: CGFloat { VetLayout.sideInset(for: stageSize.width) }
+    private var tileSize: CGFloat { min(116, 88 + (stageSize.width - 1024) / 12) }
 
-    init(clinic: VetClinic, animal: String, onExit: @escaping () -> Void, onBack: @escaping () -> Void, onNextSick: (() -> Void)? = nil) {
+    init(clinic: VetClinic, animal: String, stageWidth: CGFloat = GameChromeLayout.width,
+         onExit: @escaping () -> Void, onBack: @escaping () -> Void, onNextSick: (() -> Void)? = nil) {
+        stageSize = CGSize(width: stageWidth, height: GameChromeLayout.height)
         self.clinic = clinic
         self.animal = animal
         self.onExit = onExit
@@ -111,7 +123,7 @@ struct VetExamView: View {
 
     var body: some View {
         ZStack {
-            GameStage(background: {
+            GameStage(stageWidth: stageSize.width, background: {
                 Canvas { ctx, s in
                     VetDraw.room("exam", size: s, in: ctx)
                     PetVetFlat.drawExamTable(in: ctx, size: s)
@@ -134,11 +146,11 @@ struct VetExamView: View {
                         Spacer()
                         rightToolsTray
                     }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 16 + sideInset)
                     .padding(.top, 96)
                     .padding(.bottom, VetLayout.bottomMargin)
 
-                    visitShelf.position(x: GameChromeLayout.width / 2, y: 152)
+                    visitShelf.position(x: stageSize.width / 2, y: 154)
 
                     GameTopBar(
                         gameID: PetVetGame.id,
@@ -163,19 +175,21 @@ struct VetExamView: View {
                         },
                         trailing: {
                             HStack(spacing: 12) {
-                                newCheckupButton
+                                if !visit.healed { newCheckupButton }
                                 lobbyButton
                             }
                         }
                     )
+                    .padding(.horizontal, sideInset)
 
-                    StickerToast(game: PetVetGame.id, target: GameChromeLayout.stickerTarget)
+                    StickerToast(game: PetVetGame.id, target: CGPoint(x: 132 + sideInset, y: 50),
+                                 center: CGPoint(x: stageSize.width / 2, y: 206))
 
                     if let t = tool, let art = VetArt.shared.tools[t] {
                         heldToolView(tool: t, art: art)
                     }
                 }
-                .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
+                .frame(width: stageSize.width, height: GameChromeLayout.height)
                 .coordinateSpace(name: "exam")
                 .coinPurse(game: PetVetGame.id)
             }
@@ -197,9 +211,6 @@ struct VetExamView: View {
                 effects.demo(toRoom: layout.toRoom)
             }
             holdDemoTool(layout)
-            withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) {
-                bellPulse = true
-            }
         }
         .onReceive(timer) { _ in
             guard !showBook, scenePhase == .active else { return }
@@ -307,17 +318,15 @@ struct VetExamView: View {
     // MARK: Top bar controls
 
     private var newCheckupButton: some View {
-        let healed = visit.healed
-        return ProtectedResetButton(
+        ProtectedResetButton(
             symbol: "bell.fill",
-            tint: healed ? Color(hex: 0xF5A623) : Theme.mint,
+            tint: Theme.mint,
             size: GameChromeLayout.buttonSize,
-            requiresConfirm: !healed,
+            requiresConfirm: true,
             accessibilityLabel: "New Checkup"
         ) {
             startNewCheckup()
         }
-        .scaleEffect(healed && bellPulse ? 1.09 : 1)
     }
 
     private var lobbyButton: some View {
@@ -363,29 +372,33 @@ struct VetExamView: View {
 
     @ViewBuilder private var visitShelf: some View {
         if visit.healed {
-            RoomPictureShelf(label: "Next patient", width: 110, height: 80, isNext: true, action: {
+            let next = clinic.nextPatient(after: animal)
+            RoomPictureShelf(label: "Next patient, " + next, width: 204, height: 98, isNext: true, action: {
                 Sound.shared.tap()
                 save()
                 if let onNextSick { onNextSick() } else { onBack() }
             }) {
-                ChromeIcon(name: "arrow.right", size: 37).foregroundStyle(Theme.eucalyptusShade)
+                HStack(spacing: 8) {
+                    VetPatientPicture(animal: next, face: .wow, stickers: clinic.stickers(next))
+                        .frame(width: 90, height: 92)
+                    ChromeIcon(name: "arrow.right", size: 44).foregroundStyle(Theme.eucalyptusShade)
+                }
             }
             .accessibilityIdentifier("petvet.nextPatient")
         } else if let spot = visit.spots.first(where: { !$0.healed && $0.step != nil }), let step = spot.step {
-            RoomPictureShelf(label: "Pick the tool for the next treatment", width: 154, height: 80, action: {
-                guard tool == nil else { return }
-                if auto.running { auto.cancel() }
+            RoomPictureShelf(label: "Treat with " + step.tool.rawValue, width: 218, height: 98, action: {
+                guard tool == nil, !auto.running else { return }
                 if Self.washBandageTools.contains(step.tool) { rightTab = .washBandage }
-                picked = step.tool
+                picked = nil
                 hintTool = step.tool
                 hintToolUntil = Date().addingTimeInterval(4)
                 Sound.shared.play(.pop, volume: 0.6)
-                Sound.shared.tap()
+                runAuto(step.tool, targetRoom: layout.toRoom(spot.target))
             }) {
                 HStack(spacing: 5) {
-                    VetPropPicture(prop: spot.ailment.icon).frame(width: 47, height: 51)
-                    ChromeIcon(name: "arrow.right", size: 16).foregroundStyle(Theme.timberShade)
-                    VetToolPicture(tool: step.tool).frame(width: 56, height: 58)
+                    VetPropPicture(prop: spot.ailment.icon).frame(width: 65, height: 68)
+                    ChromeIcon(name: "arrow.right", size: 24).foregroundStyle(Theme.timberShade)
+                    VetToolPicture(tool: step.tool).frame(width: 78, height: 78)
                 }
             }
             .accessibilityIdentifier("petvet.nextTreatment")
@@ -485,7 +498,7 @@ struct VetExamView: View {
                 .padding(.vertical, 6)
                 .background(Capsule().fill(hasNeeded ? Theme.blush.opacity(0.55) : Color.white.opacity(0.85)))
 
-                toolGrid(sorted, columns: 2, tileSize: 74, needed: needed, hinted: hinted)
+                toolGrid(sorted, columns: 2, tileSize: tileSize, needed: needed, hinted: hinted)
             }
         }
     }
@@ -497,13 +510,12 @@ struct VetExamView: View {
         let items = rightTab == .washBandage
             ? orderedTools(Self.washBandageTools, needed: needed, hinted: hinted)
             : Self.pamperTools
-        let tileSize: CGFloat = rightTab == .pamper ? 80 : 74
 
         return GameTrayCard(cornerRadius: 30, paddingH: 10, paddingV: 10) {
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
-                    rightTabButton(.washBandage, symbol: "bandage.fill", badge: washNeeded && rightTab != .washBandage)
-                    rightTabButton(.pamper, symbol: "sparkles", badge: false)
+                    rightTabButton(.washBandage, picture: .sponge, badge: washNeeded && rightTab != .washBandage)
+                    rightTabButton(.pamper, picture: .bow, badge: visit.healed && rightTab != .pamper)
                 }
                 .padding(4)
                 .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.blush.opacity(0.35)))
@@ -515,7 +527,7 @@ struct VetExamView: View {
         }
     }
 
-    private func rightTabButton(_ tab: VetRightTab, symbol: String, badge: Bool) -> some View {
+    private func rightTabButton(_ tab: VetRightTab, picture: VetTool, badge: Bool) -> some View {
         let selected = rightTab == tab
         return Button {
             guard rightTab != tab else { return }
@@ -526,13 +538,12 @@ struct VetExamView: View {
             }
         } label: {
             ZStack(alignment: .topTrailing) {
-                ChromeIcon(name: symbol, size: 20)
-                    .foregroundStyle(selected ? .white : Theme.ink.opacity(0.65))
-                    .frame(width: 68, height: 38)
-                    .background(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .fill(selected ? Theme.pink : Color.white)
-                    )
+                VetToolPicture(tool: picture)
+                    .frame(width: tileSize * 0.74, height: tileSize * 0.74)
+                    .frame(width: tileSize - 4, height: tileSize - 4)
+                    .background(RoundedRectangle(cornerRadius: 20).fill(selected ? Theme.skyWash : Theme.cream))
+                    .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(selected ? Theme.skyShade : Theme.blush, lineWidth: selected ? 5 : 2))
+                    .contentShape(Rectangle())
                 if badge {
                     Circle()
                         .fill(Theme.pink)
@@ -543,6 +554,8 @@ struct VetExamView: View {
             }
         }
         .buttonStyle(Squish())
+        .accessibilityLabel(tab == .pamper ? "Pamper" : "Wash and bandage")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func toolGrid(_ tools: [VetTool], columns: Int, tileSize: CGFloat, needed: Set<VetTool>, hinted: VetTool?) -> some View {
@@ -915,7 +928,7 @@ struct VetExamView: View {
         case .allHealed:
             healedAt = now
             picked = nil
-            clinic.completeVisit(for: animal, visit: visit, coinOrigin: CGPoint(x: 512, y: 360))
+            clinic.completeVisit(for: animal, visit: visit, coinOrigin: CGPoint(x: stageSize.width / 2, y: 360))
             withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
                 rightTab = .pamper
             }

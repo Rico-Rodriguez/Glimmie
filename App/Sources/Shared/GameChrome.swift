@@ -589,13 +589,16 @@ struct GameStageMap {
 }
 
 struct GameStage<Background: View, Content: View>: View {
+    let stageWidth: CGFloat
     let background: () -> Background
     let content: () -> Content
 
     init(
+        stageWidth: CGFloat = GameChromeLayout.width,
         @ViewBuilder background: @escaping () -> Background,
         @ViewBuilder content: @escaping () -> Content
     ) {
+        self.stageWidth = stageWidth
         self.background = background
         self.content = content
     }
@@ -605,7 +608,7 @@ struct GameStage<Background: View, Content: View>: View {
             background().ignoresSafeArea()
             DesignCanvas {
                 content()
-                    .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
+                    .frame(width: stageWidth, height: GameChromeLayout.height)
             }
         }
         .defersSystemGestures(on: .bottom)

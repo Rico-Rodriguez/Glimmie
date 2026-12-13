@@ -13,8 +13,20 @@ struct Bakehouse {
         g.fill(Path(ellipseIn: CGRect(x: x-rx, y: y-ry, width: 2*rx, height: 2*ry)), with: .color(color))
     }
 
-    func bun(_ x: CGFloat, _ y: CGFloat, _ kind: Int) {
-        oval(x, y, 34, 6, Theme.cocoa.opacity(0.18))
+    /// Give each row a common resting line, then overlap the bases with
+    /// its front lip. A shadow alone leaves a gap below the square cakes.
+    func breadShelf(_ x: CGFloat, _ y: CGFloat, width: CGFloat, kinds: [Int]) {
+        guard !kinds.isEmpty else { return }
+        block(x, y - 4, width, 18, 5, Theme.timberShade)
+        let pitch = width / CGFloat(kinds.count)
+        for (index, kind) in kinds.enumerated() {
+            bun(x + (CGFloat(index) + 0.5) * pitch, y + 3, kind)
+        }
+        block(x, y, width, 8, 4, Theme.timber)
+    }
+
+    private func bun(_ x: CGFloat, _ y: CGFloat, _ kind: Int) {
+        oval(x, y - 2, 34, 6, Theme.cocoa.opacity(0.18))
         switch kind % 3 {
         case 0:
             block(x-23, y-33, 46, 32, 9, Theme.skyShade)
@@ -106,12 +118,8 @@ struct Bakehouse {
             // A pictorial menu and a shelf of warm loaves on the return wall.
             block(-284, 355, 232, 166, 20, Theme.timberShade)
             block(-273, 366, 210, 144, 14, Theme.ink)
-            bun(-218, 459, 0)
-            bun(-119, 459, 2)
-            block(-252, 480, 165, 6, 3, Theme.oat)
-            block(858, 503, 206, 17, 6, Theme.timberShade)
-            bun(914, 503, 1)
-            bun(998, 503, 2)
+            breadShelf(-263, 459, width: 190, kinds: [0, 2])
+            breadShelf(858, 503, width: 206, kinds: [1, 2])
         }
         // A shallow scalloped valance leaves air above the customer's ears.
         for i in -10...20 {
@@ -156,13 +164,9 @@ struct Bakehouse {
         oval(103, 51, 157, 17, Theme.cocoa.opacity(0.16))
         block(-43, -141, 292, 191, 29, Theme.timberShade)
         block(-33, -131, 272, 169, 19, Theme.skyWash)
-        block(-33, -53, 272, 10, 0, Theme.timber)
-        for i in 0..<3 {
-            let x = 16 + CGFloat(i)*86
-            bun(x, -53, i)
-            bun(x, 32, 4-i)
-        }
-        block(-56, 32, 318, 22, 7, Theme.timber)
-        block(-56, 32, 318, 8, 4, Theme.apricotWash)
+        breadShelf(-33, -53, width: 272, kinds: [0, 1, 2])
+        breadShelf(-33, 32, width: 272, kinds: [4, 3, 2])
+        block(-56, 39, 318, 15, 6, Theme.timber)
+        block(-56, 39, 318, 6, 3, Theme.apricotWash)
     }
 }

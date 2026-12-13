@@ -8,6 +8,13 @@ final class AquariumTests: XCTestCase {
         StickerBook.shared.resetForTests()
     }
 
+    func testCatalogClearsDockAndToolOriginsMatchTheSevenSlots() {
+        XCTAssertLessThan(AquaSlot.catalogY + 54 + 5, AGeo.dockY - 51)
+        for (index, slot) in AquaSlot.allCases.enumerated() {
+            XCTAssertEqual(slot.spot.x, AquaSlot.dockCenterX + CGFloat(index - 2) * 92)
+        }
+    }
+
     private func freshSim() -> AquariumSim {
         let sim = AquariumSim(save: nil)
         sim.demo = true

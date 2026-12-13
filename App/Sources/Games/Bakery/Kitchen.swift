@@ -21,6 +21,15 @@ enum KStage {
 enum BakeStep {
     case mix, bake, frost, decorate
 
+    var title: String {
+        switch self {
+        case .mix: return "Mix"
+        case .bake: return "Bake"
+        case .frost: return "Frost"
+        case .decorate: return "Decorate"
+        }
+    }
+
     var icon: (String, CGRect) {
         switch self {
         case .mix: return ("eggs", Box.thing)
@@ -39,7 +48,6 @@ struct KitchenView: View {
     let onShop: () -> Void
 
     @State private var canNext = false
-    @State private var pulse = false
     /// The flavor counts as chosen once she picks a bottle (the batter starts out as vanilla).
     @State private var flavorPicked = false
 
@@ -56,7 +64,7 @@ struct KitchenView: View {
                                                 removal: .move(edge: .leading).combined(with: .opacity)))
                     topBar
                     OrderCard(order: order, treat: treat, known: known)
-                        .position(x: 232, y: 168)
+                        .position(x: 232, y: 178)
                 }
                 .frame(width: 1024, height: 834)
                 .environment(\.bakeryOrder, order)
@@ -64,9 +72,6 @@ struct KitchenView: View {
         }
         .onChange(of: canNext) { ready in
             if ready && steps[step] == .bake { next() }
-        }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { pulse = true }
         }
     }
 
@@ -88,37 +93,17 @@ struct KitchenView: View {
 
     private var topBar: some View {
         HStack(spacing: 0) {
-            RoundButton(symbol: "chevron.backward", tint: Theme.lilac, size: GameChromeLayout.buttonSize) {
+            RoundButton(symbol: "chevron.backward", tint: Theme.lilac, size: 94) {
                 Sound.shared.play(.whoosh, volume: 0.6)
                 Sound.shared.tap()
                 onShop()
             }
             .accessibilityLabel("Back to Counter")
             Spacer()
-            HStack(spacing: 16) {
-                ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
-                    let pill = Sprite(s.icon.0, box: s.icon.1)
-                        .padding(9)
-                        .frame(width: 66, height: 66)
-                        .background(Circle().fill(i == step ? Color.white : Color.white.opacity(i < step ? 0.88 : 0.55)))
-                        .overlay(Circle().stroke(i < step ? Theme.mint : i == step ? Theme.pink : Color.clear, lineWidth: 5))
-                        .overlay(alignment: .bottomTrailing) {
-                            if i < step {
-                                ChromeIcon(name: "checkmark", size: 13)
-                                    .foregroundStyle(.white)
-                                    .frame(width: 24, height: 24)
-                                    .background(Circle().fill(Color(hex: 0x4FBF72)))
-                                    .overlay(Circle().stroke(.white, lineWidth: 2.5))
-                                    .offset(x: 4, y: 4)
-                            }
-                        }
-                        .scaleEffect(i == step ? 1.15 : 0.92)
-                        .opacity(i <= step ? 1 : 0.6)
-                    if i < step {
-                        Button { stepBack(to: i) } label: { pill }
-                            .buttonStyle(Squish())
-                    } else {
-                        pill
+            GameTrayCard(cornerRadius: 28, paddingH: 12, paddingV: 7) {
+                HStack(spacing: 18) {
+                    ForEach(Array(steps.enumerated()), id: \.offset) { i, station in
+                        stationButton(station, index: i)
                     }
                 }
             }
@@ -126,13 +111,13 @@ struct KitchenView: View {
             Button(action: next) {
                 ChromeIcon(name: step == steps.count - 1 ? "bell.fill" : "arrow.right", size: 40)
                     .foregroundStyle(.white)
-                    .frame(width: 92, height: 92)
+                    .frame(width: 100, height: 100)
                     .background(Circle().fill(Theme.eucalyptus))
                     .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
                     .paperLedge(Theme.eucalyptusShade)
-                    .scaleEffect(pulse ? 1.08 : 0.96)
             }
             .buttonStyle(Squish())
+            .accessibilityLabel(step == steps.count - 1 ? "Serve" : "Next station")
             .opacity(canNext ? 1 : 0)
             .scaleEffect(canNext ? 1 : 0.3)
             .animation(.spring(response: 0.4, dampingFraction: 0.55), value: canNext)
@@ -140,7 +125,34 @@ struct KitchenView: View {
         }
         .padding(.horizontal, 26)
         .frame(maxHeight: .infinity, alignment: .top)
-        .padding(.top, 20)
+        .padding(.top, 9)
+    }
+
+    private func stationButton(_ station: BakeStep, index: Int) -> some View {
+        let current = index == step
+        let reachable = index == step + 1 && canNext
+        return Button {
+            if reachable { next() } else { stepBack(to: index) }
+        } label: {
+            GameDockTile(size: 98, selected: current, pulsing: reachable, cornerRadius: 22) {
+                Sprite(station.icon.0, box: station.icon.1)
+                    .padding(8)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if index < step || reachable {
+                    ChromeIcon(name: reachable ? "arrow.right" : "checkmark", size: 21)
+                        .foregroundStyle(Theme.cream)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(Theme.eucalyptusShade))
+                        .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(Squish())
+        .disabled(index > step && !reachable)
+        .accessibilityLabel(station.title)
+        .accessibilityAddTraits(current ? .isSelected : [])
     }
 
     private func stepBack(to index: Int) {

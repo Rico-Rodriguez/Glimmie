@@ -35,6 +35,23 @@ enum BowlGeo {
     static func uv(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - center.x) / rx, y: (p.y - center.y) / ry) }
     static let plane = CGAffineTransform(a: rx, b: 0, c: 0, d: ry, tx: center.x, ty: center.y)
     static let gravity: CGFloat = 1500
+
+    // The flat front is an opaque silhouette starting at y=110. Paint the
+    // vessel first and inset a well around the simulation's entire liquid plane.
+    static let opening = CGRect(x: center.x - rx - 8, y: center.y - ry - 12,
+                                width: 2 * (rx + 8), height: 2 * (ry + 12))
+
+    static func drawBowl(in context: GraphicsContext, contents: (GraphicsContext) -> Void) {
+        let art = BakeryArt.shared
+        art.draw("bowl_back", in: context)
+        art.draw("bowl_front", in: context)
+        let well = Path(ellipseIn: opening)
+        context.fill(well, with: .color(Theme.oat))
+        var inside = context
+        inside.clip(to: well)
+        contents(inside)
+        context.stroke(well, with: .color(Theme.cream), lineWidth: 5)
+    }
 }
 
 enum Ingredient: String {
@@ -387,7 +404,6 @@ final class BowlSim {
     // MARK: Drawing
 
     func draw(in ctx: GraphicsContext, now: Date) {
-        let art = BakeryArt.shared
         var g = ctx
         // the bowl jiggles a little when something lands in it
         var wob: CGFloat = 0
@@ -400,9 +416,7 @@ final class BowlSim {
             g.scaleBy(x: 1 + wob, y: 1 - wob)
             g.translateBy(x: -200, y: -284)
         }
-        art.draw("bowl_back", in: g)
-        drawSurface(g, now)
-        art.draw("bowl_front", in: g)
+        BowlGeo.drawBowl(in: g) { drawSurface($0, now) }
         drawSpoonHandle(g, now)
         for ev in pours {
             let t = now.timeIntervalSince(ev.start)
