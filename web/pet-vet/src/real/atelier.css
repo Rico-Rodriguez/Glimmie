@@ -12,3 +12,11 @@
 .at-room .at-badge{position:absolute;left:2%;bottom:3%;font-size:22px;background:#ffedb6;padding:8px;border-radius:16px}
 @media(orientation:portrait){.at-room .at-tools{top:auto;bottom:14%;left:50%;transform:translateX(-50%);right:auto;flex-direction:row;max-width:96%}.at-room .at-items{max-width:96%}.at-room .at-badge{bottom:auto;top:13%}}
 @media(max-height:510px){.at-room .at-nav,.at-room .at-tools,.at-room .at-items{padding:4px;gap:5px}.at-room .at-badge{font-size:15px}}
+.at-room{--at:clamp(48px,7.7vmin,79px)}
+.at-room button{width:var(--at);height:var(--at);box-sizing:border-box;scroll-snap-align:start}
+.at-room .at-more{scroll-snap-type:x mandatory;max-width:min(95%,calc(4 * var(--at) + 41px));scrollbar-width:thin;scrollbar-color:#bd7658 #fff3d9;scroll-padding:7px}
+.at-room .at-tools.at-more{scroll-snap-type:y mandatory;max-height:min(91%,calc(4 * var(--at) + 41px))}
+.at-room .at-more::-webkit-scrollbar{height:7px;width:7px}
+.at-room .at-more::-webkit-scrollbar-thumb{background:#cb8062;border-radius:8px}
+@media(orientation:portrait){.at-room .at-tools.at-more{scroll-snap-type:x mandatory}}
+@media(max-height:510px){.at-room .at-more{max-width:218px;scroll-padding:4px}.at-room .at-tools.at-more{max-height:218px}}

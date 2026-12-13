@@ -55,7 +55,7 @@ export async function atelier(root:HTMLElement,api:RealApi,id:string,assets:stri
    const box=host.querySelector<HTMLElement>('.at-'+name)!;
    const focus=box.contains(document.activeElement)?document.activeElement?.getAttribute('aria-label'):null;
    let old=box.scrollLeft,top=box.scrollTop;
-   box.replaceChildren();
+   box.replaceChildren();box.classList.toggle('at-more',items.length>4);
    for(const [label,icon,action,active] of items){
      const el=document.createElement('button');el.setAttribute('aria-label',label);el.title=label;
      if(active!==undefined)el.setAttribute('aria-pressed',String(active));
@@ -109,13 +109,15 @@ export async function atelier(root:HTMLElement,api:RealApi,id:string,assets:stri
    raf=requestAnimationFrame(frame);
    return ()=>{off();cancelAnimationFrame(raf);host.remove()}
  }
+ let revision=0;
  function save(value:any,amount=0,receipt=uid()){
-   return api.save(structuredClone(value),amount?{id:receipt,amount}:undefined).then(ok=>{money();return ok})
+   const seq=++revision;canvas.dataset.saved="pending";
+   return api.save(structuredClone(value),amount?{id:receipt,amount}:undefined).then(ok=>{if(seq===revision)canvas.dataset.saved=String(ok);money();return ok})
  }
  function photo(){
    const a=10+Math.floor(Math.random()*20),b=4+Math.floor(Math.random()*10);
-   if(prompt('Grown-ups: to download this picture, what is '+a+' + '+b+'?')?.trim()!==String(a+b))return;
-   const link=document.createElement('a');link.href=canvas.toDataURL('image/png');link.download='Glimmie-'+id+'.png';link.click()
+   if(prompt('Grown-ups: to download this picture, what is '+a+' + '+b+'?')?.trim()!==String(a+b)){badge.textContent='Not downloaded';return;}
+   const link=document.createElement('a');link.href=canvas.toDataURL('image/png');link.download='Glimmie-'+id+'.png';link.click();badge.textContent='PNG download started'
  }
  return {host,canvas,c,data,menu,plate,play,save,photo,burst};
 }

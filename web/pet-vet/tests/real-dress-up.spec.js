@@ -18,6 +18,7 @@ test('dress-up room interaction and resume',async({page})=>{
  await expect(page.locator('.at-badge')).toContainText('2');
  await action('Save picture').click();await action('gallery').click();
  await expect(page.locator('[aria-label^="Recall "]')).toHaveCount(1);
+ await expect(scene).toHaveAttribute('data-saved','true');
  await page.reload();await expect(scene).toBeVisible();
  await expect(page.locator('[aria-label^="Recall "]')).toHaveCount(1);
  await expect(page.locator('.at-badge')).toContainText('2');

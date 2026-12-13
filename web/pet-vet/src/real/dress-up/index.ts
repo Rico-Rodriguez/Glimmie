@@ -8,7 +8,8 @@ const rooms:Record<string,string>={closet:'👗',makeup:'💄',nails:'💅',pets
 const categories:Record<string,string>={dress:'👗',top:'👚',bottom:'👖',outer:'🧥',socks:'🧦',shoes:'👟',hat:'👑',hairBack:'👩',hairFront:'💇',face:'👧',brows:'〰️',eyes:'👁️',nose:'👃',mouth:'👄',cheeks:'☺️',makeup:'🌸',earrings:'💎',neck:'📿',glasses:'👓',back:'🦋',hold:'🧸',background:'🏞️',sets:'🎁'};
 const palette=['#ee6980','#feae43','#ffe895','#71d6af','#77b7ee','#b79be9','#713f39','#f8c69e','#8e5841','#fff7e4'];
 const fresh=():Look=>({wear:{hairBack:'hb_twintails',hairFront:'hf_wispy',face:'face_round',eyes:'e_sparkle',mouth:'m_grin',nose:'n_button',cheeks:'b_rosy',brows:'br_soft',dress:'d_princess',shoes:'sh_maryjane',hat:'h_crown'},colors:{},bg:'bg_bedroom',face:[],nails:Array.from({length:5},()=>[]),pet:'kitty',petAcc:'',stickers:[]});
-const initial=()=>({look:fresh(),gallery:[] as {id:string;look:Look;stage:boolean}[],finds:[] as string[],paid:[] as string[],theme:0,room:'closet',affection:0});
+const stageDefaults=()=>({stageX:450,stageY:548,mode:'balloon',frozen:false,guest:'bunny'});
+const initial=()=>({stage:stageDefaults(),look:fresh(),gallery:[] as {id:string;look:Look;stage:boolean}[],finds:[] as string[],paid:[] as string[],theme:0,room:'closet',affection:0});
 const inkOK=(s:any)=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s);
 function goodLines(a:any){return Array.isArray(a)&&a.length<=512&&a.every(v=>inkOK(v?.ink)&&v.w>0&&v.w<=60&&Array.isArray(v.p)&&v.p.length<=1024&&v.p.every(validPt))}
 function goodLook(x:any){
@@ -16,21 +17,22 @@ function goodLook(x:any){
 }
 export function valid(data:unknown):boolean{
  const d=data as any;
- return !!(goodLook(d?.look)&&Object.hasOwn(rooms,d.room)&&Number.isInteger(d.theme)&&d.theme>=0&&d.theme<3&&Number.isFinite(d.affection)&&Array.isArray(d.gallery)&&d.gallery.every((a:any)=>typeof a?.id==='string'&&goodLook(a.look)&&typeof a.stage==='boolean')&&Array.isArray(d.paid)&&d.paid.every((a:any)=>typeof a==='string')&&Array.isArray(d.finds)&&d.finds.every((f:string)=>discoveries.includes(f)));
+ return !!(goodLook(d?.look)&&(!d.stage||Number.isFinite(d.stage.stageX)&&Number.isFinite(d.stage.stageY)&&typeof d.stage.guest==='string'&&typeof d.stage.frozen==='boolean'&&['balloon','xylophone','tea'].includes(d.stage.mode))&&Object.hasOwn(rooms,d.room)&&Number.isInteger(d.theme)&&d.theme>=0&&d.theme<3&&Number.isFinite(d.affection)&&Array.isArray(d.gallery)&&d.gallery.every((a:any)=>typeof a?.id==='string'&&goodLook(a.look)&&typeof a.stage==='boolean')&&Array.isArray(d.paid)&&d.paid.every((a:any)=>typeof a==='string')&&Array.isArray(d.finds)&&d.finds.every((f:string)=>discoveries.includes(f)));
 }
 export async function mount(root:HTMLElement,api:RealApi){
  const bgs='bedroom park beach castle night candy garden sea stage snow rainbow dots space sunset forest bakery'.split(' ').map(v=>'@bg_'+v);
  const {c,canvas,data,play,menu,save,burst,plate,photo,host}=await atelier(root,api,'dress-up',['dressup','fairies',...bgs]);
  const d=data.dressup,items=d.items;
  let s:ReturnType<typeof initial>=api.read()??initial(),cat='dress',color=palette[0],mix=false,tool='brush',page=0,mark='🌟',run=0,score=0;
- let drawing:Line|null=null,nail=-1,drag=-1,history:Look[]=[],lastPet=0,stageX=450,stageY=548,mode='balloon',ball:Pt=[700,325],vy=0,frozen=false,guest='bunny',feed='🍎';
+ let drawing:Line|null=null,nail=-1,drag=-1,history:Look[]=[],lastPet=0,ball:Pt=[700,325],vy=0,feed='🍎';
+ let {stageX,stageY,mode,frozen,guest}=s.stage??stageDefaults();
  const now=()=>performance.now()/1000;
  function find(k:string){if(!s.finds.includes(k)){s.finds.push(k);burst(480,250,'⭐')}}
  function remember(){history.push(structuredClone(s.look));if(history.length>40)history.shift()}
  function undo(){if(history.length){s.look=history.pop()!;api.sound('flip');commit()}}
  const allowed=(k:string)=>!['h_moonband','p_fairyWand','h_hanbokCrown'].includes(k)||api.owns('dressup/'+k);
  const options=(k:string)=>Object.keys(items).filter(v=>items[v].category===k&&allowed(v));
- function commit(reward=0){void save(s,reward);controls()}
+ function commit(reward=0){s.stage={stageX,stageY,mode,frozen,guest};void save(s,reward);controls()}
  function change(k:string,v:string){
    const l=s.look;
    if(k==='dress'){delete l.wear.top;delete l.wear.bottom}
@@ -142,9 +144,9 @@ export async function mount(root:HTMLElement,api:RealApi){
      for(const id of themes[s.theme].slice(1))a.push([id,g=>sprite(g,items[id],60,60,104),()=>equip(items[id].category,id)]);
      if(s.gallery.length)nav.push(['Replay looks','🎞️',()=>{remember();s.look=structuredClone(s.gallery[page++%s.gallery.length].look);commit()}])
    }else if(s.room==='playhouse'){
-     for(const [m,i] of [['balloon','🎈'],['xylophone','🎹'],['tea','🫖']])a.push([m,i,()=>{mode=m;controls()},mode===m]);
-     a.push(['Freeze',frozen?'▶️':'❄️',()=>{frozen=!frozen;controls()},frozen]);
-     for(const v of Object.keys(d.pets))a.push([v,g=>sprite(g,d.pets[v],60,60,102),()=>{guest=v;controls()},guest===v]);
+     for(const [m,i] of [['balloon','🎈'],['xylophone','🎹'],['tea','🫖']])a.push([m,i,()=>{mode=m;commit()},mode===m]);
+     a.push(['Freeze',frozen?'▶️':'❄️',()=>{frozen=!frozen;commit()},frozen]);
+     for(const v of Object.keys(d.pets))a.push([v,g=>sprite(g,d.pets[v],60,60,102),()=>{guest=v;commit()},guest===v]);
    }else if(s.room==='photo'){
      for(const v of ['🌟','🌸','🎀','💗','🍭','🍒','🌈','🦋'])a.push([v,v,()=>{mark=v;controls()},mark===v]);
      nav.push(['Grown-up download','📥',photo]);
@@ -180,7 +182,7 @@ export async function mount(root:HTMLElement,api:RealApi){
    const moving=room==='runway'&&run>t;
    const x=moving?512+Math.sin((run-t)*2.095)*192:512;
    oval(c,x,691,166,29,'#ca9069');
-   local(c,x,691+bob,.70,()=>{c.translate(-512,-963);dress(c,l,t)},moving?.072*Math.sin(t*10):0);
+   local(c,x,691+bob,.70,()=>{c.translate(-512,-876);dress(c,l,t)},moving?.072*Math.sin(t*10):0);
    animal(c,l,x+244,609+bob,178);
 
    if(pin)sprite(c,data.fairies.items[pin],257,356+12*Math.sin(t*2),157);
@@ -227,11 +229,11 @@ export async function mount(root:HTMLElement,api:RealApi){
        else if(mode==='xylophone'&&y>531){api.sound('note'+limit(Math.round((x-206)/120),1,4));burst(x,y,'🎵')}
        else if(within(x,y,stageX,stageY-205,231))drag=1
      }
-     if(drag===1){stageX=limit(x,175,849);stageY=limit(y+182,440,631);if(k==='end')drag=-1}
+     if(drag===1){stageX=limit(x,175,849);stageY=limit(y+182,440,631);if(k==='end'){drag=-1;commit()}}
    }else if(room==='runway'&&k==='end')walk();
    else if(k==='end'){burst(x,y,'🌸');api.sound('tap')}
  }
  const pin=api.readRoom('fairies')?.pin;
  controls();
- return play(draw,touch,()=>{s=api.read()??initial();history=[];drag=-1;drawing=null;controls()})
+ return play(draw,touch,()=>{s=api.read()??initial();({stageX,stageY,mode,frozen,guest}=s.stage??stageDefaults());history=[];drag=-1;drawing=null;controls()})
 }
