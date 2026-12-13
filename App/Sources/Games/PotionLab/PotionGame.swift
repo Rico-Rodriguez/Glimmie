@@ -24,6 +24,10 @@ private struct PotionTileIcon: View {
                 g.translateBy(x: (size.width - 300 * k) / 2, y: (size.height - 300 * k) / 2)
                 g.scaleBy(x: k, y: k)
 
+                if let flat = PotionLabFlat.shared {
+                    flat.tile(g, time: t)
+                    return
+                }
                 // Soft magical aura behind the flask.
                 g.fill(
                     Path(ellipseIn: CGRect(x: 44, y: 58, width: 212, height: 212)),
@@ -218,6 +222,7 @@ private final class StageHand {
     var active = false
     var grab: StageTouch = .none
     var start = CGPoint.zero
+    var ingredientFinger: CGPoint?
 }
 
 // MARK: - Main Potion Lab Screen
@@ -240,13 +245,25 @@ struct PotionLabView: View {
         ZStack {
             GameStage {
                 PotionBackdropView(moonlit: sim.moonlit)
+                    .overlay {
+                        if let flat = PotionLabFlat.shared {
+                            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: scenePhase != .active || showStickerBook || showSpellbook)) { _ in
+                                Canvas { ctx, size in
+                                    let (g, rect) = PotionBackdropView.stage(ctx, size)
+                                    flat.lights(g, rect: rect, sim: sim)
+                                }
+                            }
+                            .allowsHitTesting(false)
+                        }
+                    }
             } content: {
                 ZStack {
                     TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active || showStickerBook || showSpellbook)) { tl in
                         Canvas { ctx, _ in
                             sim.step(tl.date)
                             playSounds()
-                            PotionPainter.drawStage(ctx, sim: sim, liquid: liquid)
+                            PotionPainter.drawStage(ctx, sim: sim, liquid: liquid, drawsBackground: false,
+                                                    ingredientFinger: hand.ingredientFinger)
                         }
                     }
                     .frame(width: PotionGeometry.stageWidth, height: PotionGeometry.stageHeight)
@@ -392,9 +409,17 @@ struct PotionLabView: View {
                         sim.selectCreature(kind)
                     } label: {
                         ZStack {
-                            Circle().fill(kind.badgeTint.opacity(0.92))
-                            PetThumb(pet: kind.petLook, box: CGRect(x: 86, y: 58, width: 428, height: 420), preferredAtlas: .potionLab)
-                                .padding(4)
+                            if let flat = PotionLabFlat.shared {
+                                Circle().fill(Color(hex: 0xE3E8F8))
+                                Canvas { g, size in
+                                    flat.creature(g, kind: kind, at: CGPoint(x: size.width/2, y: 60),
+                                                  scale: 0.085, pose: .still)
+                                }
+                            } else {
+                                Circle().fill(kind.badgeTint.opacity(0.92))
+                                PetThumb(pet: kind.petLook, box: CGRect(x: 86, y: 58, width: 428, height: 420), preferredAtlas: .potionLab)
+                                    .padding(4)
+                            }
                         }
                         .frame(width: 50, height: 50)
                         .clipShape(Circle())
@@ -420,9 +445,14 @@ struct PotionLabView: View {
                 sim.resetCreatureEffects()
             } label: {
                 ZStack {
-                    Circle().fill(sim.hasActiveEffect ? Color(hex: 0x76DCFF) : Color.white.opacity(0.92))
-                    ChromeIcon(name: "drop.fill", size: 25)
-                        .foregroundStyle(sim.hasActiveEffect ? .white : Color(hex: 0x56BFE8))
+                    if let flat = PotionLabFlat.shared {
+                        Circle().fill(Color(hex: sim.hasActiveEffect ? 0xDCF2EC : 0xFDF8EE))
+                        Canvas { g, _ in flat.draw("tools/waterBucket", g, CGRect(x: 7, y: 5, width: 40, height: 44)) }
+                    } else {
+                        Circle().fill(sim.hasActiveEffect ? Color(hex: 0x76DCFF) : Color.white.opacity(0.92))
+                        ChromeIcon(name: "drop.fill", size: 25)
+                            .foregroundStyle(sim.hasActiveEffect ? .white : Color(hex: 0x56BFE8))
+                    }
                 }
                 .frame(width: 54, height: 54)
                 .overlay(Circle().stroke(.white, lineWidth: 4))
@@ -502,7 +532,7 @@ struct PotionLabView: View {
                     GameDockTile(
                         size: 82,
                         selected: count > 0 || isDragging,
-                        tint: kind.tileTint,
+                        tint: PotionLabFlat.isAvailable ? Color(hex: 0xE3E8F8) : kind.tileTint,
                         cornerRadius: 24
                     ) {
                         ZStack(alignment: .bottom) {
@@ -529,6 +559,7 @@ struct PotionLabView: View {
                                 if moved > 14 && value.location.y < PotionGeometry.dockY - 52 {
                                     draggedDockKind = kind
                                     let lifted = FingerLift.point(value.location, lift: 74, bottom: PotionGeometry.stageHeight, width: PotionGeometry.stageWidth)
+                                    hand.ingredientFinger = value.location
                                     sim.draggedIngredient = (kind, lifted)
                                 }
                             }
@@ -536,6 +567,7 @@ struct PotionLabView: View {
                                 let moved = hypot(value.translation.width, value.translation.height)
                                 let origin = sim.draggedIngredient?.pos ?? PotionGeometry.dockSlotCenter(kind.dockIndex)
                                 draggedDockKind = nil
+                                hand.ingredientFinger = nil
                                 sim.draggedIngredient = nil
 
                                 // Tap OR drag upward toward the cauldron adds a guaranteed integer scoop!
@@ -736,7 +768,7 @@ private struct PotionRecipeCard: View {
                     }
                     ZStack {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(ing.tileTint)
+                            .fill(PotionLabFlat.isAvailable ? Color(hex: 0xE3E8F8) : ing.tileTint)
                         IngredientIconView(kind: ing)
                             .padding(4)
                     }
@@ -749,23 +781,23 @@ private struct PotionRecipeCard: View {
                         .foregroundStyle(Theme.ink.opacity(0.45))
                     // Two bold flames visually match the 2-tap Boil setting on the burner dial.
                     ZStack {
-                        Capsule().fill(Color(hex: 0xFFE3CA))
+                        Capsule().fill(Color(hex: PotionLabFlat.isAvailable ? 0xFCE8D2 : 0xFFE3CA))
                         HStack(spacing: -2) {
                             ChromeIcon(name: "flame.fill", size: 22)
-                                .foregroundStyle(Color(hex: 0xFF6B3D))
+                                .foregroundStyle(Color(hex: PotionLabFlat.isAvailable ? 0xF2A45A : 0xFF6B3D))
                             ChromeIcon(name: "flame.fill", size: 25)
-                                .foregroundStyle(Color(hex: 0xFF5228))
+                                .foregroundStyle(Color(hex: PotionLabFlat.isAvailable ? 0xD6833A : 0xFF5228))
                         }
                     }
                     .frame(width: 58, height: 42)
-                    .overlay(Capsule().stroke(Color(hex: 0xFF8C52), lineWidth: 2.5))
+                    .overlay(Capsule().stroke(Color(hex: PotionLabFlat.isAvailable ? 0xD6833A : 0xFF8C52), lineWidth: 2.5))
                 }
 
                 if recipe.requiresMoonlit {
                     ChromeIcon(name: "plus", size: 13)
                         .foregroundStyle(Theme.ink.opacity(0.45))
                     ZStack {
-                        Circle().fill(Color(hex: 0x2F245C))
+                        Circle().fill(Color(hex: PotionLabFlat.isAvailable ? 0x2E4057 : 0x2F245C))
                         ChromeIcon(name: "moon.stars.fill", size: 20)
                             .foregroundStyle(Theme.lemon)
                     }

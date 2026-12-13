@@ -20,6 +20,17 @@ struct IceCreamTileIcon: View {
             var g = ctx
             g.translateBy(x: (size.width - 240 * s) / 2, y: (size.height - 240 * s) / 2)
             g.scaleBy(x: s, y: s)
+            if IceCreamFlat.isAvailable {
+                let snow = ICOrder(customer: 0, kind: .bingsu, base: .bowl, flavors: [2], topping: .redBean)
+                let cone = ICOrder(customer: 0, kind: .scoops, base: .waffle, flavors: [3, 2], topping: .cherry)
+                var pair = g
+                pair.translateBy(x: 118, y: 128)
+                pair.scaleBy(x: 0.68, y: 0.68)
+                ICArt.drawBuild(pair, snow.picture(), at: CGPoint(x: 56, y: 30), time: 0)
+                pair.rotate(by: .degrees(-12))
+                ICArt.drawBuild(pair, cone.picture(), at: CGPoint(x: -70, y: -22), time: 0)
+                return
+            }
 
             // Soft sunlit parlor glow behind the treats
             g.fill(
@@ -161,7 +172,7 @@ final class IceHand {
     var offset = CGSize.zero
 }
 
-private struct ICDockPlate: View, Equatable {
+struct ICDockPlate: View, Equatable {
     let topping: ICTopping
     let wanted: Bool
 
@@ -170,6 +181,10 @@ private struct ICDockPlate: View, Equatable {
             Canvas { ctx, size in
                 var g = ctx
                 g.translateBy(x: size.width / 2, y: size.height / 2)
+                if let flat = IceCreamFlat.shared {
+                    flat.draw("top_" + topping.rawValue, g, CGRect(x: -30, y: -30, width: 60, height: 60))
+                    return
+                }
                 switch topping {
                 case .cherry:
                     g.translateBy(x: 0, y: 10)
@@ -208,7 +223,7 @@ private struct ICDockPlate: View, Equatable {
     }
 }
 
-private struct ICBaseInlineButton: View {
+struct ICBaseInlineButton: View {
     let base: ICBase
     let sim: IceSim
     let order: ICOrder
@@ -220,7 +235,7 @@ private struct ICBaseInlineButton: View {
             let selected = sim.build.base == base
             let wanted = waiting && order.base == base && !selected
             Button(action: tap) {
-                GameDockTile(size: 76, selected: selected, pulsing: false, tint: Color(hex: 0xFFF9F4), cornerRadius: 22) {
+                GameDockTile(size: 76, selected: selected, pulsing: false, tint: IceCreamFlat.isAvailable ? Theme.skyWash : Color(hex: 0xFFF9F4), cornerRadius: 22) {
                     Canvas { ctx, size in
                         var g = ctx
                         var one = ICBuild()
@@ -258,7 +273,7 @@ private struct ICBaseInlineButton: View {
     }
 }
 
-private struct ICStationSwitcher: View {
+struct ICStationSwitcher: View {
     let active: ICStation
     var wantedStation: ICStation? = nil
     let disabled: Bool
@@ -321,6 +336,10 @@ private struct ICStationSwitcher: View {
         var g = ctx
         g.translateBy(x: (size.width - 48 * s) / 2, y: (size.height - 48 * s) / 2)
         g.scaleBy(x: s, y: s)
+        if let flat = IceCreamFlat.shared {
+            flat.draw("station_" + station.rawValue, g, CGRect(x: 3, y: 3, width: 42, height: 40))
+            return
+        }
 
         switch station {
         case .scoop:
@@ -422,7 +441,7 @@ private struct ICStationSwitcher: View {
     }
 }
 
-private struct ICServeBellButton: View {
+struct ICServeBellButton: View {
     let sim: IceSim
     let waiting: Bool
     let bob: Bool
@@ -442,13 +461,14 @@ private struct ICServeBellButton: View {
                             .frame(width: 96, height: 96)
                             .scaleEffect(bob ? 1.08 : 0.96)
                     }
-                    Circle().fill(canServe ? Color(hex: 0xFFD84A) : Color(hex: 0xE5DDD2))
+                    Circle().fill(IceCreamFlat.isAvailable ? (canServe ? Theme.lemon : Theme.ledge)
+                                  : (canServe ? Color(hex: 0xFFD84A) : Color(hex: 0xE5DDD2)))
                     ChromeIcon(name: "bell.fill", size: 36)
                         .foregroundStyle(.white)
                 }
                 .frame(width: 82, height: 82)
                 .overlay(Circle().stroke(.white, lineWidth: 5.5))
-                .shadow(color: Theme.ink.opacity(canServe ? 0.25 : 0.1), radius: 6, y: 4)
+                .shadow(color: Theme.ink.opacity(canServe ? 0.25 : 0.1), radius: IceCreamFlat.isAvailable ? 0 : 6, y: 4)
             }
             .buttonStyle(Squish())
             .opacity(canServe ? 1 : 0.45)
@@ -931,8 +951,8 @@ struct IceCreamView: View {
     private var orderBubble: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .fill(.white)
-                .shadow(color: Theme.ink.opacity(0.22), radius: 8, y: 5)
+                .fill(IceCreamFlat.isAvailable ? Theme.cream : .white)
+                .shadow(color: Theme.ink.opacity(0.22), radius: IceCreamFlat.isAvailable ? 0 : 8, y: 5)
             if phase == .happy, let s = stars {
                 StarRating(filled: s, size: 48)
             } else {
@@ -1030,6 +1050,10 @@ struct IceCreamView: View {
     // MARK: The customer
 
     private var customerLayer: some View {
+        Self.customer(order, eyes: eyes, mouth: mouth, bob: bob, custX: custX)
+    }
+
+    static func customer(_ order: ICOrder, eyes: String, mouth: String, bob: Bool, custX: CGFloat) -> some View {
         let name = BakeryPalette.customers[max(0, min(BakeryPalette.customers.count - 1, order.customer))]
         return BakeryCustomerSprite(name: name, eyes: eyes, mouth: mouth)
         .frame(width: 400, height: 440)
@@ -1282,13 +1306,16 @@ struct IceCreamView: View {
 // MARK: - Order card pieces
 
 /// The dreamed-of treat, drawn once.
-private struct ICPictureView: View, Equatable {
+struct ICPictureView: View, Equatable {
     let build: ICBuild
 
     var body: some View {
         Canvas { ctx, size in
             var g = ctx
-            let top = (build.profile.max() ?? 0) + (build.cherry != nil ? 30 : 0) + (build.straw != nil ? 40 : 0) + (build.wafer != nil ? 50 : 0)
+            var top = (build.profile.max() ?? 0) + (build.cherry != nil ? 30 : 0) + (build.straw != nil ? 40 : 0) + (build.wafer != nil ? 50 : 0)
+            if IceCreamFlat.isAvailable, let straw = build.straw {
+                top = max(top, straw.h + (build.base == .glass ? 210 : 150))
+            }
             let depth = build.base?.depth ?? 120
             let total = max(120, top + depth + 20)
             let k = min(0.6, size.height / total)
@@ -1300,7 +1327,7 @@ private struct ICPictureView: View, Equatable {
 }
 
 /// The three parts of the order, each ticked green once the treat on the stand matches it.
-private struct ICOrderParts: View {
+struct ICOrderParts: View {
     let order: ICOrder
     let sim: IceSim
 
@@ -1310,7 +1337,8 @@ private struct ICOrderParts: View {
                 ForEach(Array(ICOrder.Part.allCases.enumerated()), id: \.offset) { _, part in
                     let ok = order.matches(part, sim.build)
                     ZStack {
-                        Circle().fill(ok ? Color(hex: 0xD7F5DD) : Color(hex: 0xFFF1F6))
+                        Circle().fill(IceCreamFlat.isAvailable ? (ok ? Theme.mintWash : Theme.skyWash)
+                                      : (ok ? Color(hex: 0xD7F5DD) : Color(hex: 0xFFF1F6)))
                         Canvas { ctx, size in
                             var g = ctx
                             g.translateBy(x: size.width / 2, y: size.height / 2)
@@ -1319,7 +1347,7 @@ private struct ICOrderParts: View {
                         }
                         if ok {
                             ChromeIcon(name: "checkmark.circle.fill", size: 18)
-                                .foregroundStyle(Color(hex: 0x3EBE5E))
+                                .foregroundStyle(IceCreamFlat.isAvailable ? Theme.mintShade : Color(hex: 0x3EBE5E))
                                 .background(Circle().fill(.white))
                                 .offset(x: 16, y: -14)
                         }
@@ -1331,6 +1359,30 @@ private struct ICOrderParts: View {
     }
 
     static func icon(_ g: GraphicsContext, _ p: ICOrder.Part, _ o: ICOrder) {
+        if let flat = IceCreamFlat.shared {
+            switch p {
+            case .topping:
+                flat.draw("top_" + o.topping.rawValue, g, CGRect(x: -16, y: -16, width: 32, height: 32))
+                return
+            case .flavor where o.kind == .scoops:
+                for (i, f) in o.flavors.enumerated() {
+                    let x: CGFloat = o.flavors.count == 1 ? 0 : (i == 0 ? -6 : 6)
+                    flat.scoop(g, CGPoint(x: x, y: 0), 10, 10, ICFlavor(rawValue: f) ?? .vanilla, nil)
+                }
+                return
+            case .flavor where o.kind == .soft:
+                let flavor = ICSoft(rawValue: o.flavors.first ?? 0) ?? .vanilla
+                let rect = CGRect(x: -15, y: -16, width: 30, height: 32)
+                flat.draw("shape_softSwirl", g, rect, tint: flavor.colors.0)
+                if flavor == .twist {
+                    var half = g
+                    half.clip(to: Path(CGRect(x: 0, y: -16, width: 15, height: 32)))
+                    flat.draw("shape_softSwirl", half, rect, tint: flavor.colors.1)
+                }
+                return
+            default: break
+            }
+        }
         switch p {
         case .base:
             var b = ICBuild()

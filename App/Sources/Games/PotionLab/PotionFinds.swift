@@ -9,6 +9,7 @@ enum PotionFind {
     }
 
     static func drawPotion(_ g: GraphicsContext, _ k: PotionKind) {
+        if let flat = PotionLabFlat.shared { flat.find(g, id: k.rawValue); return }
         let b = PotionBottle(
             id: 3,
             r: k.color.r,
@@ -25,6 +26,7 @@ enum PotionFind {
     }
 
     static func drawUnicorn(_ g: GraphicsContext, _ id: String) {
+        if let flat = PotionLabFlat.shared { flat.find(g, id: id); return }
         var pg = g
         let k: CGFloat = 0.15
         pg.translateBy(x: 0, y: 40)
