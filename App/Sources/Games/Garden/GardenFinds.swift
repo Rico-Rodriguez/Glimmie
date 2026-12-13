@@ -26,6 +26,14 @@ enum GardenFind: String, CaseIterable {
     }
 
     func drawSticker(_ g: GraphicsContext) {
+        if let find = GardenFlat.shared?.manifest.finds[rawValue] {
+            let tint = find.tint.flatMap { UInt32($0.dropFirst(), radix: 16) }.map { GRGB($0) }
+            _ = GardenPlants.flatCrop(g, id: find.base, size: self == .giantPumpkin ? 96 : 80, tint: tint)
+            if plant != nil {
+                GardenVisitorPainter.twinkles(g, around: .zero, radius: 40, time: 0.6, count: 3, alpha: 1)
+            }
+            return
+        }
         if let k = plant {
             let v = Plant.specialVariant
             switch k {
@@ -499,16 +507,21 @@ enum GardenVisitorPainter {
         g.translateBy(x: p.x, y: p.y)
         g.scaleBy(x: scale, y: scale)
 
-        let palette = colors.isEmpty
-            ? [GRGB(0xFF7CB4), GRGB(0xFFD24A), GRGB(0xC89EFF), GRGB(0x7FE3B0), GRGB(0xFF9AC8)]
-            : colors
+        let defaults = GardenFlat.isAvailable
+            ? [GRGB(0xD4829C), GRGB(0xF4CF65), GRGB(0x8E9ED6), GRGB(0xF2A45A), GRGB(0x8EC7BA)]
+            : [GRGB(0xFF7CB4), GRGB(0xFFD24A), GRGB(0xC89EFF), GRGB(0x7FE3B0), GRGB(0xFF9AC8)]
+        let palette = colors.isEmpty ? defaults : colors
 
         // Leafy woven headband arc
         var vine = Path()
         vine.move(to: CGPoint(x: -17, y: 3))
         vine.addQuadCurve(to: CGPoint(x: 17, y: 3), control: CGPoint(x: 0, y: -7))
-        g.stroke(vine, with: .color(GRGB(0x3B7C38).color), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-        g.stroke(vine, with: .color(GRGB(0x63BD52).color), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
+        if GardenFlat.isAvailable {
+            g.stroke(vine, with: .color(Color(hex: 0x547C59)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        } else {
+            g.stroke(vine, with: .color(GRGB(0x3B7C38).color), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+            g.stroke(vine, with: .color(GRGB(0x63BD52).color), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
+        }
 
         // Tiny protruding leaves
         for (lx, ly, ang) in [(-15.0, 2.0, -2.6), (15.0, 2.0, -0.5), (-6.0, -3.5, -2.1), (6.0, -3.5, -1.0)] as [(CGFloat, CGFloat, CGFloat)] {
@@ -551,7 +564,7 @@ enum GardenVisitorPainter {
         cg.scaleBy(x: scale, y: scale)
         v.p = .zero
         draw(cg, v, time: t, night: 0, nowTime: nil)
-        if cheering {
+        if cheering && !GardenFlat.isAvailable {
             let cheekY: CGFloat = kind == .bunny ? -48 : (kind == .owl ? -34 : -20)
             let cheekX: CGFloat = kind == .owl ? 12 : 16
             cg.fill(
@@ -579,7 +592,7 @@ enum GardenVisitorPainter {
         draw(cg, v, time: t, night: 0, nowTime: nil)
 
         // Animated rosy munching cheeks when eating on the picnic blanket
-        if munching || pc.state == .happy {
+        if !GardenFlat.isAvailable && (munching || pc.state == .happy) {
             let glow = 0.72 + 0.25 * sin(t * 9 + CGFloat(pc.id))
             let cheekY: CGFloat
             let cheekX: CGFloat
@@ -605,23 +618,94 @@ enum GardenVisitorPainter {
         var c = g
         c.translateBy(x: v.p.x, y: v.p.y)
         c.scaleBy(x: v.facing < 0 ? -1 : 1, y: 1)
-        switch v.kind {
-        case .bunny: bunny(c, v, t, react)
-        case .frog: frog(c, v, t, react)
-        case .snail: snail(c, v, t, react)
-        case .hedgehog: hedgehog(c, v, t, react)
-        case .bluebird: bluebird(c, v, t, react)
-        case .owl: owl(c, v, t, react)
-        case .hummingbird: hummingbird(c, v, t, react)
+        if GardenFlat.isAvailable {
+            flatVisitor(c, v, react: react, hovering: nowTime != nil && v.kind == .hummingbird)
+        } else {
+            switch v.kind {
+            case .bunny: bunny(c, v, t, react)
+            case .frog: frog(c, v, t, react)
+            case .snail: snail(c, v, t, react)
+            case .hedgehog: hedgehog(c, v, t, react)
+            case .bluebird: bluebird(c, v, t, react)
+            case .owl: owl(c, v, t, react)
+            case .hummingbird: hummingbird(c, v, t, react)
+            }
         }
         if nowTime != nil && v.state == .staying && !v.fulfilled {
             drawWishBubble(g, for: v, time: t)
         }
     }
 
+    // These offsets are relative to the trimmed feet/perch, not the image
+    // canvas. Apply the same facing, hop and poke transforms to the crown.
+    private static func flatVisitor(_ ctx: GraphicsContext, _ v: GVisitor, react: CGFloat, hovering: Bool) {
+        var g = ctx
+        let crown: (x: CGFloat, y: CGFloat, scale: CGFloat)
+        switch v.kind {
+        case .bunny:
+            let hop = v.moving ? abs(sin(v.walk / 22)) * 16 : 0
+            g.translateBy(x: 0, y: -hop - react * 34)
+            crown = (0, -55, 0.77)
+        case .frog:
+            let hop = v.moving ? abs(sin(v.walk / 26)) * 22 : 0
+            g.translateBy(x: 0, y: -hop - react * 40)
+            crown = (0, -40, 0.65)
+        case .snail:
+            let stretch = v.moving ? 1 + 0.08 * sin(v.walk / 3) : 1
+            g.scaleBy(x: stretch * (1 - 0.18 * react), y: 1 - 0.15 * react)
+            crown = (17, -32, 0.46)
+        case .hedgehog:
+            g.translateBy(x: 0, y: v.moving ? -abs(sin(v.walk / 7)) * 2 : 0)
+            g.scaleBy(x: 1 - 0.22 * react, y: 1 + 0.06 * react)
+            crown = (17, -47, 0.68)
+        case .bluebird:
+            if !v.moving { g.translateBy(x: 0, y: -react * 12) }
+            crown = (14, -41, 0.53)
+        case .owl:
+            g.scaleBy(x: 1 + 0.08 * react, y: 1 - 0.1 * react)
+            crown = (0, -60, 0.90)
+        case .hummingbird:
+            // In the garden the simulation positions this flier at a flower;
+            // the seated customer and picnic versions still use a baseline.
+            g.translateBy(x: 0, y: (hovering ? v.kind.stickerHeight / 2 : 0) - react * 10)
+            crown = (12, -43, 0.48)
+        }
+        let h = v.kind.stickerHeight
+        GardenFlat.draw(g, "visitor_" + v.kind.rawValue, in: CGRect(x: -80, y: -h, width: 160, height: h), bottom: true)
+        if v.wearingCrown {
+            drawFlowerCrown(g, at: CGPoint(x: crown.x, y: crown.y), colors: v.crownColors, scale: crown.scale)
+        }
+    }
+
     private static func drawWishBubble(_ g: GraphicsContext, for v: GVisitor, time t: CGFloat) {
         let center = v.bubbleCenter(time: t)
         let tailToward = CGPoint(x: v.p.x, y: v.p.y - (v.kind.flies ? 10 : v.kind.stickerHeight * 0.72))
+        if GardenFlat.isAvailable {
+            // Stationary birds stand on a perch. Keep the bubble off their
+            // eyes and inside the original 38pt wish target (sim unchanged).
+            let perched = v.kind == .owl || v.kind == .bluebird
+            let p = perched ? CGPoint(x: center.x + 16 * v.facing, y: center.y - 10) : center
+            StorybookArt.thoughtBubble(g, center: p, radius: perched ? 18 : 26, tailToward: tailToward)
+            let id: String
+            switch v.kind.wish {
+            case .plant(let kind):
+                GardenPlants.drawCrop(g, kind: kind, variant: 0, at: p, size: kind == .pumpkin ? 0.56 : 0.62,
+                                      rot: kind == .carrot ? 0.35 : 0)
+                return
+            case .anyFlower:
+                // The authored glyph supplies five separate petals. Tie them
+                // together with the same buttercup center as the crown.
+                g.fill(Path(ellipseIn: CGRect(x: p.x - 7.5, y: p.y - 7, width: 15, height: 15)),
+                       with: .color(Color(hex: 0xF4CF65)))
+                id = "wish_flower"
+            case .raindrop: id = "fx_raindrop"
+            case .decor(let kind): id = "decor_" + kind.rawValue
+            case .moon: id = "fx_moon"
+            }
+            let r: CGFloat = perched ? 11 : 15
+            GardenFlat.draw(g, id, in: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2))
+            return
+        }
         StorybookArt.thoughtBubble(g, center: center, radius: 26, tailToward: tailToward)
         switch v.kind.wish {
         case .plant(let kind):
