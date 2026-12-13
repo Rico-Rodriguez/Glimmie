@@ -241,11 +241,11 @@ enum AquaSlot: String, CaseIterable {
     // The flat art pins each tool's home. Move only the presentation
     // of the expanded catalog and the seven equally sized dock buttons.
     static var catalogY: CGFloat { min(AGeo.drawerY, AGeo.dockY - 124) }
-    static var dockCenterX: CGFloat { AquaSlot.hoop.spot.x }
+    static var dockCenterX: CGFloat { 512 }
 
     var spot: CGPoint {
-        let i = CGFloat(AquaSlot.allCases.firstIndex(of: self) ?? 0)
-        return CGPoint(x: 314 + i * 92, y: GameChromeLayout.dockY)
+        let column = (AquaSlot.allCases.firstIndex(of: self) ?? 0) % 3
+        return CGPoint(x: Self.dockCenterX + (CGFloat(column) - 1.5) * 92, y: GameChromeLayout.dockY)
     }
 
     var tileTint: Color {
@@ -340,8 +340,8 @@ struct AquariumView: View {
     @State private var hand = AquaHandState()
     @State private var started = false
     @State private var book = false
-    @State private var hasHungryFish = false
-    @State private var hasDirtyGlass = false
+    @State private var toolPage = 0
+    @State private var catalogPage = 0
     @State private var showReturnZone = false
     @State private var hoveringReturnZone = false
     @State private var subActive = false
@@ -369,16 +369,15 @@ struct AquariumView: View {
                     .contentShape(Rectangle())
                     .gesture(handGesture)
 
-                    topBar
+                topBar.quietChrome()
 
-                    dockLayer
+                if !drawerOpen { dockLayer }
                     if !drawerOpen && carrying == nil && !subActive {
                         aquariumWishShelf.position(x: 123, y: 159)
                     }
 
                     if drawerOpen {
                         catalogDrawer
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
 
                     returnZoneOverlay
@@ -422,13 +421,9 @@ struct AquariumView: View {
         AquaSound.shared.prewarmFeedingCues()
         lightsOn = sim.lightsOn
         pump = sim.pump
-        hasHungryFish = sim.anyHungry
-        hasDirtyGlass = sim.dirtiness > 0.3
         subActive = sim.submarine.active
         treatMode = sim.treatMode
         sim.onUIStateChange = { state in
-            if hasHungryFish != state.hasHungryFish { hasHungryFish = state.hasHungryFish }
-            if hasDirtyGlass != state.hasDirtyGlass { hasDirtyGlass = state.hasDirtyGlass }
             if showReturnZone != state.isCarryingReturnable {
                 withAnimation(.spring(response: 0.28, dampingFraction: 0.72)) {
                     showReturnZone = state.isCarryingReturnable
@@ -464,6 +459,31 @@ struct AquariumView: View {
             },
             trailing: {
                 HStack(spacing: 12) {
+                        Button {
+                            Sound.shared.tap()
+                            sim.toggleTreatMode()
+                            treatMode = sim.treatMode
+                        } label: {
+                            ZStack {
+                                Circle().fill(Theme.cream)
+                                Canvas { ctx, size in
+                                    var g = ctx
+                                    g.translateBy(x: size.width / 2, y: size.height / 2 - 6)
+                                    g.scaleBy(x: 1.06, y: 1.06)
+                                    AquaDecorPainter.treatToggleIcon(g, mode: treatMode == .pearls ? .flakes : .pearls, time: 0)
+                                }
+                                .allowsHitTesting(false)
+                                ChromeIcon(name: "arrow.left.and.right", size: 26)
+                                    .foregroundStyle(Theme.ink)
+                                    .offset(y: 22)
+                                    .accessibilityHidden(true)
+                            }
+                            .frame(width: 82, height: 82)
+                            .overlay(Circle().stroke(Theme.blush, lineWidth: 3))
+                            .paperLedge()
+                        }
+                        .buttonStyle(Squish())
+                        .accessibilityLabel(treatMode == .pearls ? "Switch to rainbow flakes" : "Switch to pearl pellets")
                     AquaDayNightButton(lightsOn: lightsOn, size: GameChromeLayout.buttonSize) {
                         Sound.shared.tap()
                         lightsOn.toggle()
@@ -493,15 +513,18 @@ struct AquariumView: View {
                     ChromeIcon(name: "arrow.right", size: 51).foregroundStyle(Theme.eucalyptusShade)
                 }
                 .accessibilityIdentifier("aquarium.nextWish")
+                .nextCue()
             } else if sim.guidedPlayWishes && sim.fish.isEmpty {
                 RoomPictureShelf(label: "Choose a fish", width: 112, height: 96, action: {
                     Sound.shared.tap()
                     catalogTab = .fish
+                    catalogPage = 0
                     withAnimation(.easeOut(duration: 0.2)) { drawerOpen = true }
                 }) {
                     AquaSlotIcon(slot: .drawer, treatMode: treatMode).frame(width: 82, height: 82)
                 }
                 .accessibilityIdentifier("aquarium.chooseFish")
+                .nextCue()
             } else if sim.guidedPlayWishes, let wish = sim.activeWish {
                 let task = wish.kind
                 RoomPictureShelf(label: aquariumWishLabel(task), width: 112, height: 96, action: { tryAquariumWish(task) }) {
@@ -519,6 +542,15 @@ struct AquariumView: View {
                     }
                 }
                 .accessibilityIdentifier("aquarium.wishShelf")
+                .nextCue()
+            } else if sim.guidedPlayWishes {
+                RoomPictureShelf(label: "Wake the tank", action: {
+                    lightsOn = true
+                    sim.setLights(true)
+                }) {
+                    ChromeIcon(name: "sun.max.fill", size: 44)
+                }
+                .nextCue()
             }
         }
     }
@@ -554,46 +586,17 @@ struct AquariumView: View {
     // MARK: - Bottom Dock
 
     var dockLayer: some View {
-        let canPulse = carrying == nil && !drawerOpen && !subActive && !book
-        let foodPulse = canPulse && hasHungryFish
-        let wiperPulse = canPulse && !foodPulse && hasDirtyGlass
-
+        let slots = AquaSlot.allCases
+        let indices = ChoicePage.indices(slots.count, page: toolPage)
         return GameTrayCard(cornerRadius: 30, paddingH: 14, paddingV: 10) {
             HStack(spacing: 10) {
-                Button {
-                    Sound.shared.tap()
-                    sim.toggleTreatMode()
-                    treatMode = sim.treatMode
-                } label: {
-                    ZStack {
-                        Circle().fill(Theme.cream)
-                        Canvas { ctx, size in
-                            var g = ctx
-                            g.translateBy(x: size.width / 2, y: size.height / 2 - 6)
-                            g.scaleBy(x: 1.06, y: 1.06)
-                            AquaDecorPainter.treatToggleIcon(g, mode: treatMode == .pearls ? .flakes : .pearls, time: 0)
-                        }
-                        .allowsHitTesting(false)
-                        ChromeIcon(name: "arrow.left.and.right", size: 26)
-                            .foregroundStyle(Theme.ink)
-                            .offset(y: 22)
-                            .accessibilityHidden(true)
-                    }
-                    .frame(width: 82, height: 82)
-                    .overlay(Circle().stroke(Theme.blush, lineWidth: 3))
-                    .paperLedge()
-                }
-                .buttonStyle(Squish())
-                .accessibilityLabel(treatMode == .pearls ? "Switch to rainbow flakes" : "Switch to pearl pellets")
-
-                ForEach(AquaSlot.allCases, id: \.rawValue) { slot in
+                ForEach(indices, id: \.self) { i in
+                    let slot = slots[i]
                     let isHidden = hidden == slot.rawValue
-                    let pulsing = (slot == .food && foodPulse) || (slot == .wiper && wiperPulse)
                     let selected = (slot == .drawer && drawerOpen) || (slot == .sub && subActive)
                     GameDockTile(
                         size: 82,
                         selected: selected,
-                        pulsing: pulsing,
                         tint: slot == .food && treatMode == .pearls ? Color(hex: AquariumFlat.isAvailable ? 0xE3E8F8 : 0xEFEAFF) : slot.tileTint,
                         cornerRadius: 22
                     ) {
@@ -606,7 +609,10 @@ struct AquariumView: View {
                     .gesture(dockGesture(slot))
                     .accessibilityLabel(slot.accessibilityName)
                     .accessibilityValue(slot == .food ? (treatMode == .pearls ? "Pearl pellets" : "Rainbow flakes") : "")
+                    .nextCue(slot == .sub && subActive)
                 }
+                MoreChoices(page: $toolPage, count: slots.count, size: 82)
+                    .disabled(subActive || carrying != nil)
             }
         }
         .position(x: AquaSlot.dockCenterX, y: GameChromeLayout.dockY)
@@ -695,64 +701,25 @@ struct AquariumView: View {
         let fishList = FishKind.classicCases
         let decorList = AquaDecorKind.available
         let itemCount = catalogTab == .fish ? fishList.count + 1 : decorList.count
-        let stripWidth: CGFloat = 500
-        let overflows = CGFloat(itemCount * 92) > stripWidth
+        let indices = ChoicePage.indices(itemCount, page: catalogPage, limit: 2)
 
         return GameTrayCard(cornerRadius: 28, paddingH: 14, paddingV: 10) {
             HStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    catalogTabButton(.fish)
-                    catalogTabButton(.decor)
-                }
-
-                Capsule()
-                    .fill(Theme.blush)
-                    .frame(width: 3, height: 64)
-
-                ScrollViewReader { proxy in
-                    HStack(spacing: 4) {
-                        if overflows {
-                            drawerChevron(systemName: "chevron.left") {
-                                Sound.shared.tap()
-                                withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) {
-                                    proxy.scrollTo(0, anchor: .leading)
-                                }
-                            }
-                        }
-
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 10) {
-                                if catalogTab == .fish {
-                                    catalogEggTile(key: "egg_0")
-                                        .id(0)
-                                    ForEach(Array(fishList.enumerated()), id: \.offset) { idx, kind in
-                                        catalogFishTile(kind, key: "fish_\(idx)")
-                                            .id(idx + 1)
-                                    }
-                                } else {
-                                    ForEach(Array(decorList.enumerated()), id: \.offset) { idx, kind in
-                                        catalogDecorTile(kind, key: "decor_\(idx)")
-                                            .id(idx)
-                                    }
-                                }
-                            }
-                            .padding(.vertical, 2)
-                            .padding(.horizontal, 2)
-                        }
-                        .frame(width: overflows ? stripWidth : 616, height: 88)
-                        .scrollDisabled(carrying != nil)
-
-                        if overflows {
-                            drawerChevron(systemName: "chevron.right") {
-                                Sound.shared.tap()
-                                withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) {
-                                    proxy.scrollTo(max(0, itemCount - 1), anchor: .trailing)
-                                }
-                            }
+                catalogTabButton(catalogTab == .fish ? .decor : .fish)
+                ForEach(indices, id: \.self) { i in
+                    Group {
+                        if catalogTab == .decor {
+                            catalogDecorTile(decorList[i], key: "decor_\(i)")
+                        } else if i == 0 {
+                            catalogEggTile(key: "egg_0")
+                        } else {
+                            catalogFishTile(fishList[i - 1], key: "fish_\(i - 1)")
                         }
                     }
+                    .nextCue(i == indices.first && carrying == nil)
                 }
-
+                MoreChoices(page: $catalogPage, count: itemCount, limit: 2)
+                    .disabled(carrying != nil)
                 Button {
                     Sound.shared.tap()
                     Sound.shared.play(.pop, volume: 0.5)
@@ -773,25 +740,13 @@ struct AquariumView: View {
         .opacity(carrying?.hasPrefix("cat_") == true ? 0.25 : 1)
     }
 
-    private func drawerChevron(systemName: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            ChromeIcon(name: systemName, size: 28)
-                .foregroundStyle(Theme.pinkShade)
-                .frame(width: 56, height: 82)
-                .background(
-                    Capsule()
-                        .fill(Theme.blush.opacity(0.38))
-                )
-        }
-        .buttonStyle(Squish())
-    }
-
     func catalogTabButton(_ tab: AquaCatalogTab) -> some View {
         let selected = catalogTab == tab
         return Button {
             Sound.shared.tap()
             Sound.shared.play(.pop, volume: 0.5)
-            withAnimation(.spring(response: 0.28, dampingFraction: 0.72)) { catalogTab = tab }
+            catalogPage = 0
+            catalogTab = tab
         } label: {
             GameDockTile(
                 size: 88,

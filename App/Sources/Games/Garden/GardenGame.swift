@@ -258,6 +258,8 @@ struct GardenView: View {
     @State private var auto = AutoTool()
     @State private var showBook = false
     @State private var showAlmanac = false
+    @State private var trayPage = 0
+    @State private var stockPage = 0
 
     init(exit: @escaping () -> Void) {
         self.exit = exit
@@ -313,24 +315,21 @@ struct GardenView: View {
                     center: { topCenterCluster },
                     trailing: { weatherBar }
                 )
+            .quietChrome()
 
-                if let order = ui.activeOrder {
+                if ui.station == .farmstand, let order = ui.activeOrder {
                     orderPreviewPill(order)
                         .position(x: 512, y: 166)
                 }
 
                 if ui.station == .bed {
-                    if let hint = ui.suggestedHint, let slot = DockSlot.allCases.first(where: { $0.hint == hint }), carrying == nil {
-                        gardenTaskShelf(slot).position(x: 106, y: 158)
-                    }
                     if case .tray(let activeTray) = dockMode {
                         trayBar(activeTray)
-                            .position(x: 512, y: GGeo.trayY)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
-
-                    dockBar(hint: dockMode == .hand ? ui.suggestedHint : nil)
                         .position(x: 512, y: GGeo.dockY)
+                } else {
+                    dockBar(hint: ui.suggestedHint ?? .can)
+                        .position(x: 512, y: GGeo.dockY)
+                }
 
                     if ui.showReturnBadge {
                         ReturnDropBadge(hovered: ui.overReturnBadge)
@@ -498,13 +497,8 @@ struct GardenView: View {
     }
 
     private func orderPreviewPill(_ order: FarmstandOrder) -> some View {
-        var rawPool = ui.inventory + (sim.activeDraft?.items ?? [])
-        if let dragged = ui.draggedStockItem, !rawPool.contains(where: { $0.id == dragged.id }) {
-            rawPool.append(dragged)
-        }
-        let pool = rawPool.filter { order.kind.accepts($0) }
-        let previewMatch = FarmstandMatcher.match(requirements: order.requirements, items: pool)
-        let activeMatches = ui.station == .farmstand ? ui.draftMatchedSlots : previewMatch.slotMatched
+        let activeMatches = ui.draftMatchedSlots
+        let next = order.requirements.indices.first { $0 >= activeMatches.count || !activeMatches[$0] }
         return Button {
             cancelAutoTool()
             cancelActiveStockDrag()
@@ -535,7 +529,8 @@ struct GardenView: View {
                 .frame(width: 54, height: 54)
                 .overlay(Circle().stroke(Theme.blush, lineWidth: 2))
 
-                ForEach(Array(order.requirements.enumerated()), id: \.offset) { idx, req in
+                if let idx = next ?? order.requirements.indices.last {
+                    let req = order.requirements[idx]
                     let done = idx < activeMatches.count && activeMatches[idx]
                     ZStack {
                         Circle()
@@ -660,27 +655,6 @@ struct GardenView: View {
         }
     }
 
-    // MARK: Bed Bottom Dock
-
-    private func gardenTaskShelf(_ slot: DockSlot) -> some View {
-        RoomPictureShelf(label: "Try the " + slot.rawValue, width: 110, height: 96, action: {
-            Sound.shared.tap()
-            switch slot {
-            case .shovel, .can:
-                dockMode = .hand
-                runAutoTool(slot)
-            case .seeds, .decor:
-                cancelAutoTool()
-                withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) {
-                    dockMode = .tray(slot == .seeds ? .seeds : .decor)
-                }
-            }
-        }) {
-            GardenDockIcon(slot: slot, hidden: false).frame(width: 80, height: 80)
-        }
-        .accessibilityIdentifier("garden.nextAction")
-    }
-
     private func dockBar(hint: GardenDockHint?) -> some View {
         GameTrayCard(cornerRadius: 32, paddingH: 14, paddingV: 10) {
             HStack(spacing: 12) {
@@ -690,7 +664,7 @@ struct GardenView: View {
                     GameDockTile(
                         size: 82,
                         selected: selected,
-                        pulsing: hint == slot.hint && hidden != slot.rawValue
+                        pulsing: hint == slot.hint && carrying == nil && !canvasPaused
                     ) {
                         GardenDockIcon(slot: slot, hidden: hidden == slot.rawValue)
                     }
@@ -698,6 +672,7 @@ struct GardenView: View {
                     .contentShape(Rectangle())
                     .gesture(dockGesture(slot))
                     .accessibilityLabel(slot.rawValue.capitalized)
+                    .accessibilityIdentifier(hint == slot.hint ? "garden.nextAction" : "garden." + slot.rawValue)
                 }
             }
         }
@@ -722,6 +697,7 @@ struct GardenView: View {
                     Sound.shared.tap()
                     Sound.shared.play(.pop, volume: 0.6)
                     cancelAutoTool()
+                    trayPage = 0
                     let want: GardenTray = slot == .seeds ? .seeds : .decor
                     withAnimation(.spring(response: 0.36, dampingFraction: 0.76)) {
                         dockMode = dockMode == .tray(want) ? .hand : .tray(want)
@@ -806,20 +782,14 @@ struct GardenView: View {
 
     private func trayBar(_ t: GardenTray) -> some View {
         let count = t == .seeds ? PlantKind.allCases.count : DecorKind.available.count
-        let maxScrollWidth: CGFloat = t == .seeds ? 656 : 736
+        let indices = ChoicePage.indices(count, page: trayPage, limit: 2)
         return GameTrayCard(cornerRadius: 28, paddingH: 12, paddingV: 8) {
             HStack(spacing: 10) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(0..<count, id: \.self) { i in
-                            trayTile(t, index: i, count: count)
-                        }
-                    }
-                    .padding(.horizontal, 2)
+                ForEach(indices, id: \.self) { i in
+                    trayTile(t, index: i, count: indices.count)
+                        .nextCue(i == indices.first && carrying == nil, radius: 18)
                 }
-                .frame(maxWidth: min(maxScrollWidth, CGFloat(count) * 82))
-                .frame(height: 76)
-                .scrollDisabled(carrying != nil)
+                MoreChoices(page: $trayPage, count: count, limit: 2).disabled(carrying != nil)
 
                 Button {
                     Sound.shared.tap()
@@ -871,12 +841,13 @@ struct GardenView: View {
         .onTapGesture {
             if t == .seeds {
                 let kind = PlantKind.allCases[i]
-                let approxX = 512 + (CGFloat(i) - CGFloat(count - 1) / 2) * 82
-                sim.tossSeed(kind, from: CGPoint(x: max(180, min(840, approxX)), y: GGeo.trayY - 24))
+                let approxX = 512 + (CGFloat(i % 2) - CGFloat(count - 1) / 2) * 82
+                sim.tossSeed(kind, from: CGPoint(x: approxX, y: GGeo.dockY - 24))
             } else {
                 let kind = DecorKind.available[i]
                 sim.placeDecorOnFreeSpot(kind)
             }
+            dockMode = .hand
         }
         .simultaneousGesture(
             DragGesture(minimumDistance: 10, coordinateSpace: .named("garden"))
@@ -912,34 +883,33 @@ struct GardenView: View {
         if let dragged = ui.draggedStockItem, !shelfPool.contains(where: { $0.id == dragged.id }) {
             shelfPool.append(dragged)
         }
+        let needed = order?.requirements.enumerated().first { pair in
+            pair.offset >= ui.draftMatchedSlots.count || !ui.draftMatchedSlots[pair.offset]
+        }?.element
         let sortedItems = shelfPool.sorted { a, b in
-            let aOk = order?.kind.accepts(a) ?? true
-            let bOk = order?.kind.accepts(b) ?? true
+            let aOk = needed?.matches(a) ?? true
+            let bOk = needed?.matches(b) ?? true
             if aOk != bOk { return aOk }
             if a.isGiant != b.isGiant { return a.isGiant }
             return a.id.uuidString < b.id.uuidString
         }
-        let hasAccepted = sortedItems.contains { order?.kind.accepts($0) ?? true }
+        let hasAccepted = sortedItems.contains { needed?.matches($0) ?? true }
+        let indices = ChoicePage.indices(sortedItems.count, page: stockPage, limit: 2)
 
         return GameTrayCard(cornerRadius: 30, paddingH: 14, paddingV: 10) {
             HStack(spacing: 12) {
                 if !hasAccepted {
-                    goGrowShortcutTile
-                }
-
-                if !sortedItems.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
-                            ForEach(sortedItems) { item in
-                                let accepted = order?.kind.accepts(item) ?? true
-                                farmstandStockTile(item, accepted: accepted)
-                            }
-                        }
-                        .padding(.horizontal, 2)
+                    goGrowShortcutTile.nextCue()
+                } else {
+                    ForEach(indices, id: \.self) { i in
+                        let item = sortedItems[i]
+                        let accepted = needed?.matches(item) ?? true
+                        farmstandStockTile(item, accepted: accepted)
+                            .nextCue(i == indices.first && accepted && draggedStockID == nil)
                     }
-                    .frame(maxWidth: 680)
-                    .frame(height: 82)
-                    .scrollDisabled(draggedStockID != nil)
+                    MoreChoices(page: $stockPage, count: sortedItems.count, limit: 2)
+                        .disabled(draggedStockID != nil)
+                        .nextCue(indices.first.map { !(needed?.matches(sortedItems[$0]) ?? true) } ?? false)
                 }
 
                 if ui.draftItemCount > 0 && !ui.isCelebrating {
@@ -960,7 +930,7 @@ struct GardenView: View {
                     .accessibilityLabel("Return Items")
                 }
 
-                if !ui.isCelebrating {
+                if !ui.isCelebrating && ui.draftItemCount == 0 {
                     Button {
                         cancelActiveStockDrag()
                         sim.clearDraft()
@@ -974,11 +944,9 @@ struct GardenView: View {
                     .buttonStyle(Squish())
                     .accessibilityLabel("Next customer")
                 }
-                if hasAccepted {
-                    goGrowShortcutTile
-                }
             }
         }
+        .onChange(of: ui.draftItemCount) { _ in stockPage = 0 }
     }
 
     private var goGrowShortcutTile: some View {

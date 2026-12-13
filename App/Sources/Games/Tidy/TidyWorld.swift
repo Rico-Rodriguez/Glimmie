@@ -170,6 +170,8 @@ final class TidyWorld: ObservableObject {
     var boxRect: CGRect { CGRect(x: 18, y: floorY - 118, width: 150, height: 118) }
     var placedCount: Int { filled.compactMap { $0 }.count }
 
+    var choiceLimit: Int?
+
     init(level: TidyLevel, prefill: Int = 0) {
         self.level = level
         filled = Array(repeating: nil, count: level.slots.count)
@@ -376,7 +378,17 @@ final class TidyWorld: ObservableObject {
     private func advance(_ dt: Double) {
         time += dt
         let fdt = CGFloat(dt)
-        for b in bodies where b.state == .waiting && time >= b.spawnAt { launch(b) }
+        if let choiceLimit {
+            // A stack may need a specific base. Never fill the floor with locked pieces.
+            let out = bodies.lazy.filter { $0.state == .loose || $0.state == .held }.count
+            if out < choiceLimit, let next = bodies.first(where: {
+                $0.state == .waiting && time >= $0.spawnAt && !eligible(for: $0).isEmpty
+            }) {
+                launch(next)
+            }
+        } else {
+            for b in bodies where b.state == .waiting && time >= b.spawnAt { launch(b) }
+        }
         for b in bodies {
             switch b.state {
             case .waiting: break
