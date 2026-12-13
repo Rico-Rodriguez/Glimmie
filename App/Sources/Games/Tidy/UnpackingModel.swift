@@ -276,6 +276,7 @@ struct SavedUnpackingRoom: Codable, Equatable {
 
 struct UnpackingSave: Codable, Equatable {
     var rooms: [String: SavedUnpackingRoom] = [:]
+    var earnedRooms: Set<String>? = nil
 }
 
 final class UnpackingStore: ObservableObject {
@@ -297,7 +298,7 @@ final class UnpackingStore: ObservableObject {
     }
 
     func isCompleted(_ id: UnpackingRoomID) -> Bool {
-        data.rooms[id.rawValue]?.completed == true
+        data.earnedRooms?.contains(id.rawValue) == true || data.rooms[id.rawValue]?.completed == true
     }
 
     var completedCount: Int {
@@ -305,13 +306,21 @@ final class UnpackingStore: ObservableObject {
     }
 
     func update(room id: UnpackingRoomID, save roomSave: SavedUnpackingRoom, persist: Bool = true) {
+        if roomSave.completed { rememberCompletion(id) }
         data.rooms[id.rawValue] = roomSave
         if persist {
             GameStorage.saveAsync(data, game: TidyGame.id, file: Self.fileName)
         }
     }
 
+    private func rememberCompletion(_ id: UnpackingRoomID) {
+        var completed = data.earnedRooms ?? []
+        completed.insert(id.rawValue)
+        data.earnedRooms = completed
+    }
+
     func clear(room id: UnpackingRoomID, persist: Bool = true) {
+        if isCompleted(id) { rememberCompletion(id) }
         data.rooms.removeValue(forKey: id.rawValue)
         if persist {
             GameStorage.saveAsync(data, game: TidyGame.id, file: Self.fileName)

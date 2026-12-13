@@ -353,11 +353,13 @@ extension SpaWish {
 
 struct SpaLayout {
     let width: CGFloat
+    let screenScale: CGFloat
     let tile: CGFloat
     let headerScale: CGFloat
 
     init(viewport: CGSize) {
         let scale = GameStageMap(size: viewport).scale
+        screenScale = scale
         width = max(GameChromeLayout.width, viewport.width / scale)
         let target = ceil(48 / scale)
         tile = max(target, min(100, floor(width / 12)))
@@ -382,7 +384,9 @@ struct SpaView: View {
     let exit: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sim = SpaSim()
+    @State private var beforeReset: SpaSave?
     @State private var category: SpaCategory = .fizz
     @State private var carryingID: String?
     @State private var hand = SpaHandState()
@@ -427,28 +431,17 @@ struct SpaView: View {
                         sim.step(tl.date)
                         ctx.translateBy(x: layout.margin, y: 0)
                         SpaPainter.draw(ctx, sim: sim)
+                        if sim.showsCleanBubble { drawCleanNoseBubble(ctx) }
                     }
                 }
                 .frame(width: layout.width, height: GameChromeLayout.height)
                 .contentShape(Rectangle())
                 .gesture(sceneGesture)
 
-                TimelineView(.periodic(from: .now, by: 0.22)) { _ in
-                    let filling = !sim.awaitingNextWish && sim.needsWaterForWish
-                    let hint = sim.awaitingNextWish || filling ? nil : sim.activeWish
-                    ZStack {
-                        stationRail(size: layout.tile, hint: hint)
-                            .position(x: layout.railX, y: layout.railY)
-                        bottomDock(size: layout.tile, hint: hint)
-                            .position(x: GameChromeLayout.width / 2, y: GameChromeLayout.dockY)
-                        if filling {
-                            Circle().strokeBorder(Theme.lemonShade, lineWidth: 6)
-                                .frame(width: 104, height: 104)
-                                .position(SGeo.handle)
-                                .allowsHitTesting(false)
-                        }
-                    }
-                }
+                stationRail(size: layout.tile)
+                    .position(x: layout.railX, y: layout.railY)
+                bottomDock(size: layout.tile)
+                    .position(x: GameChromeLayout.width / 2, y: GameChromeLayout.dockY)
 
                 GameTopBar(
                     gameID: SpaSim.gameID,
@@ -467,19 +460,32 @@ struct SpaView: View {
                     },
                     center: { wishShelfOverlay },
                     trailing: {
-                        ProtectedResetButton(
+                        HStack(spacing: 10) {
+                            if let beforeReset {
+                                RoundButton(symbol: "arrow.uturn.backward", tint: Theme.eucalyptusShade) {
+                                    sim.restore(beforeReset)
+                                    sim.save()
+                                    category = sim.selectedCategory
+                                    self.beforeReset = nil
+                                }
+                                .accessibilityLabel("Bring back the last bath")
+                            }
+                            ProtectedResetButton(
                             symbol: "arrow.counterclockwise",
                             tint: Theme.sky,
                             size: GameChromeLayout.buttonSize,
                             requiresConfirm: true,
                             accessibilityLabel: "Fresh Bath"
                         ) {
-                            Sound.shared.play(.whoosh, volume: 0.6)
-                            sim.resetBath()
+                                Sound.shared.play(.whoosh, volume: 0.6)
+                                beforeReset = sim.makeSave()
+                                sim.resetBath()
+                            }
                         }
                     }
                 )
                 .frame(width: layout.width / layout.headerScale)
+                .environment(\.playCanvasScale, layout.screenScale * layout.headerScale)
                 .scaleEffect(layout.headerScale, anchor: .top)
 
                 StickerToast(game: SpaSim.gameID, target: CGPoint(
@@ -509,14 +515,38 @@ struct SpaView: View {
 
     // MARK: - Optional Pictorial Spa Wish Shelf
 
+    /// A silent, brief finish gag, drawn in front of both renderers without another timer.
+    private func drawCleanNoseBubble(_ ctx: GraphicsContext) {
+        let nose = SGeo.fromDoll(SGeo.nose)
+        let radius: CGFloat = reduceMotion ? 27 : 27 + 3 * CGFloat(sin(sim.time * 5))
+        let y = nose.y + sim.bob - 5
+        let bubble = Path(ellipseIn: CGRect(x: nose.x - radius, y: y - radius,
+                                            width: radius * 2, height: radius * 2))
+        ctx.fill(bubble, with: .color(Theme.skyWash.opacity(0.92)))
+        ctx.stroke(bubble, with: .color(Theme.skyShade), lineWidth: 4)
+        ctx.fill(Path(ellipseIn: CGRect(x: nose.x - radius * 0.58, y: y - radius * 0.65,
+                                        width: radius * 0.67, height: radius * 0.35)),
+                 with: .color(.white))
+        ctx.fill(Path(ellipseIn: CGRect(x: nose.x + radius * 0.37, y: y + radius * 0.22,
+                                        width: radius * 0.28, height: radius * 0.28)),
+                 with: .color(Theme.blush))
+    }
+
     private var wishShelfOverlay: some View {
         TimelineView(.periodic(from: .now, by: 0.22)) { _ in
             let celebrating = sim.awaitingNextWish
             let wish = sim.activeWish
+            let needsWater = !celebrating && sim.needsWaterForWish
+            let waitingForWater = needsWater && sim.tapOn
             Button {
                 Sound.shared.play(.pop, volume: 0.55)
                 Sound.shared.tap()
-                sim.openWish()
+                if celebrating || sim.needsWaterForWish {
+                    sim.openWish()
+                } else {
+                    sim.openWish()
+                    performOneTap(wish.suggestedItem)
+                }
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) {
                     category = sim.selectedCategory
                 }
@@ -526,26 +556,42 @@ struct SpaView: View {
                         ChromeIcon(name: wish.routineStep == 0 ? "arrow.counterclockwise" : "arrow.right", size: 34)
                             .foregroundStyle(Theme.eucalyptusShade)
                     }
-                    Canvas { ctx, size in
-                        var g = ctx
-                        g.translateBy(x: size.width / 2, y: size.height / 2)
-                        SpaIconPainter.drawWish(wish, in: g)
+                    if needsWater {
+                        ChromeIcon(name: "drop.fill", size: 42)
+                            .foregroundStyle(Theme.ink)
+                            .frame(width: 76, height: 76)
+                    } else {
+                        Canvas { ctx, size in
+                            var g = ctx
+                            g.translateBy(x: size.width / 2, y: size.height / 2)
+                            SpaIconPainter.drawWish(wish, in: g)
+                        }
+                        .frame(width: 76, height: 76)
                     }
-                    .frame(width: 76, height: 76)
                 }
                 .padding(.horizontal, 10)
                 .padding(.bottom, 7)
                 .background(RoundedRectangle(cornerRadius: 18).fill(Theme.cream))
-                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Theme.timber, lineWidth: 3))
+                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(waitingForWater ? Theme.timber : Theme.ink, lineWidth: 3))
+                .overlay(alignment: .topTrailing) {
+                    if !waitingForWater && !celebrating {
+                        ChromeIcon(name: "chevron.right", size: 15)
+                            .foregroundStyle(Theme.ink)
+                            .padding(5)
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .background(alignment: .bottom) {
                     Capsule().fill(Theme.timberShade).frame(width: 108, height: 10).offset(y: 6)
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(Squish())
+            .disabled(waitingForWater)
             .accessibilityIdentifier("spa.wishShelf")
             .accessibilityLabel(celebrating ? (wish.routineStep == 0 ? "Play another bath routine" : "Next bath wish")
-                                : "Open tools for the bath wish")
+                                : (waitingForWater ? "The bath is filling" : (needsWater ? "Fill the bath" : "Do the pictured bath wish")))
             .overlay(alignment: .bottom) {
                 HStack(spacing: 4) {
                     ForEach(0..<3, id: \.self) { step in
@@ -562,12 +608,11 @@ struct SpaView: View {
 
     // MARK: - Four always-visible stations and one row of tools
 
-    private func stationRail(size: CGFloat, hint: SpaWish?) -> some View {
+    private func stationRail(size: CGFloat) -> some View {
         GameTrayCard(cornerRadius: 30, paddingH: 10, paddingV: 10) {
             VStack(spacing: 10) {
                 ForEach(SpaCategory.allCases) { tab in
                     let selected = category == tab
-                    let suggested = hint?.category == tab
                     Button {
                         Sound.shared.play(.pop, volume: 0.55)
                         Sound.shared.tap()
@@ -576,8 +621,7 @@ struct SpaView: View {
                             sim.selectedCategory = tab
                         }
                     } label: {
-                        GameDockTile(size: size, selected: selected, pulsing: suggested && !selected,
-                                     tint: suggested ? Theme.lemonWash : Theme.cream, cornerRadius: 22) {
+                        GameDockTile(size: size, selected: selected, cornerRadius: 22) {
                             Canvas { ctx, sz in
                                 var g = ctx
                                 g.translateBy(x: sz.width / 2, y: sz.height / 2)
@@ -597,22 +641,21 @@ struct SpaView: View {
         }
     }
 
-    private func bottomDock(size: CGFloat, hint: SpaWish?) -> some View {
+    private func bottomDock(size: CGFloat) -> some View {
         GameTrayCard(cornerRadius: 32, paddingH: 14, paddingV: 10) {
             HStack(spacing: 10) {
                 ForEach(SpaDockItem.items(for: category)) { item in
-                    dockTile(item, size: size, suggested: item == hint?.suggestedItem)
+                    dockTile(item, size: size)
                 }
             }
         }
     }
 
-    private func dockTile(_ item: SpaDockItem, size: CGFloat, suggested: Bool) -> some View {
+    private func dockTile(_ item: SpaDockItem, size: CGFloat) -> some View {
         let isHidden = carryingID == item.id
         let paper = SpaFlat.isAvailable ? Theme.cream : Color.white
         let treasure = SpaFlat.isAvailable ? Theme.lemonWash : Color(hex: 0xFFF7DC)
-        return GameDockTile(size: size, selected: false, pulsing: suggested,
-                            tint: suggested ? Theme.lemonWash : (item.isTreasure ? treasure : paper), cornerRadius: 22) {
+        return GameDockTile(size: size, tint: item.isTreasure ? treasure : paper, cornerRadius: 22) {
             if !isHidden {
                 Canvas { ctx, sz in
                     var g = ctx

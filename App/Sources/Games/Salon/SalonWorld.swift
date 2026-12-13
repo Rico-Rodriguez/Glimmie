@@ -175,6 +175,8 @@ struct SalonVisit: Codable, Identifiable {
     var cape: Int
     var hat: String?
     var saved = Date()
+    var styled: Bool? = nil
+    var pendingCredit: Bool? = nil
 }
 
 enum SalonVisitorAction: Equatable {
@@ -328,6 +330,7 @@ final class SalonWorld {
     private(set) var hasBeenStyled = false
     private(set) var hasUnrewardedStyling = false
     private(set) var savedSinceStyle = false
+    private(set) var hasPendingCredit = false
 
     // undo stack
     private var undoStack: [HairSim.Save] = []
@@ -394,6 +397,9 @@ final class SalonWorld {
             cape = v.cape
             hat = v.hat
             visitID = v.id
+            hasBeenStyled = v.styled ?? false
+            hasPendingCredit = v.pendingCredit ?? false
+            hasUnrewardedStyling = hasPendingCredit
         } else {
             let c = SalonWorld.makeClient()
             look = c.0
@@ -496,6 +502,7 @@ final class SalonWorld {
         turnTarget = 0
         hasBeenStyled = false
         hasUnrewardedStyling = false
+        hasPendingCredit = false
         savedSinceStyle = false
         changed = true
     }
@@ -518,6 +525,7 @@ final class SalonWorld {
         turnTarget = 0
         hasBeenStyled = false
         hasUnrewardedStyling = false
+        hasPendingCredit = false
         savedSinceStyle = false
         changed = true
     }
@@ -540,6 +548,7 @@ final class SalonWorld {
         turnTarget = sim.yaw
         hasBeenStyled = false
         hasUnrewardedStyling = false
+        hasPendingCredit = false
         savedSinceStyle = false
         changed = true
     }
@@ -551,9 +560,16 @@ final class SalonWorld {
         changed = true
     }
 
+    func requestCredit() -> Bool {
+        guard hasUnrewardedStyling else { return false }
+        hasPendingCredit = true
+        return true
+    }
+
     func consumeCoinReward() -> Bool {
         guard hasUnrewardedStyling else { return false }
         hasUnrewardedStyling = false
+        hasPendingCredit = false
         return true
     }
 
@@ -564,7 +580,8 @@ final class SalonWorld {
     func visit(positions: Bool) -> SalonVisit {
         var l = look
         l.picks["hat"] = nil
-        return SalonVisit(id: visitID, look: l, hair: sim.save(positions: positions), cape: cape, hat: hat)
+        return SalonVisit(id: visitID, look: l, hair: sim.save(positions: positions), cape: cape, hat: hat,
+                          styled: hasBeenStyled, pendingCredit: hasPendingCredit)
     }
 
     func wearHat(_ id: String?) {

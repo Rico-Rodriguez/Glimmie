@@ -491,6 +491,7 @@ final class GardenTests: XCTestCase {
         let reqs: [HarvestRequirement] = [.anyFlower, .species(.tulip)]
         let both = FarmstandMatcher.match(requirements: reqs, items: [tulip, daisy])
         XCTAssertEqual(both.slotMatched, [true, true])
+        XCTAssertEqual(both.slotItems.map { $0?.id }, [daisy.id, tulip.id])
         XCTAssertTrue(both.allMatched)
 
         // Single tulip must match at most 1 slot (strict 1-to-1).
@@ -561,6 +562,59 @@ final class GardenTests: XCTestCase {
         } else {
             XCTFail("Expected new order after celebration finishes")
         }
+    }
+
+    func testFarmstandPackAndServeKeepsPartialDraftAndPaysOnlyOnce() throws {
+        let sim = freshSim()
+        sim.setStation(.farmstand)
+        let order = FarmstandOrder(customer: .bunny, kind: .jamJar, requirements: [.species(.strawberry)])
+        let strawberry = HarvestItem(source: .plant(kind: .strawberry, variant: 0, isGiant: false))
+        sim.farmstandPhase = .crafting(order: order, draft: FarmstandDraft())
+        sim.inventory = [strawberry]
+        XCTAssertNil(sim.packageAndServeFarmstandOrder(), "An empty package cannot serve")
+        XCTAssertTrue(sim.addStockItemToDraft(strawberry.id))
+        sim.selectLid(.mintGingham)
+
+        let data = try JSONEncoder().encode(sim.makeSave())
+        let restored = GardenSim(save: try JSONDecoder().decode(GardenSave.self, from: data))
+        restored.demo = true
+        XCTAssertEqual(restored.station, .farmstand)
+        let packedShelf = restored.currentUIState()
+        XCTAssertTrue(restored.removeDraftItem(id: strawberry.id))
+        let returnedShelf = restored.currentUIState()
+        XCTAssertTrue(packedShelf.inventory.isEmpty)
+        XCTAssertEqual(packedShelf.packedItems.map(\.id), [strawberry.id])
+        XCTAssertTrue(returnedShelf.packedItems.isEmpty)
+        XCTAssertEqual(returnedShelf.inventory.map(\.id), [strawberry.id])
+        XCTAssertTrue(restored.addStockItemToDraft(strawberry.id))
+        XCTAssertEqual(restored.currentUIState().draftSlotItems.compactMap { $0?.id }, [strawberry.id])
+        XCTAssertEqual(restored.activeDraft?.lid, .mintGingham)
+        XCTAssertTrue(restored.inventory.isEmpty)
+
+        let coinsBefore = Coins.shared.balance
+        XCTAssertEqual(restored.packageAndServeFarmstandOrder(), 3)
+        XCTAssertNil(restored.packageAndServeFarmstandOrder())
+        restored.drainEffectsForTesting()
+        XCTAssertEqual(restored.farmstandServedCount, 1)
+        XCTAssertEqual(Coins.shared.balance, coinsBefore + Coins.reward(stars: 3))
+    }
+
+    func testGardenFrameClockResumesWithoutCatchUpAndSkipsHiddenCritterWork() {
+        let sim = freshSim()
+        let start = Date(timeIntervalSinceReferenceDate: 100)
+        sim.step(start)
+        sim.setStation(.farmstand)
+        let wormPhaseAtCounter = sim.worm.phase
+        let timeAtCounter = sim.time
+        run(sim, seconds: 1)
+        XCTAssertEqual(sim.worm.phase, wormPhaseAtCounter)
+        XCTAssertEqual(sim.time - timeAtCounter, 1, accuracy: 0.0001)
+        sim.setStation(.bed)
+        sim.resetFrameClock()
+        let beforeResume = sim.time
+        sim.step(start.addingTimeInterval(60))
+        XCTAssertEqual(sim.time - beforeResume, 1.0 / 60, accuracy: 0.0001)
+        XCTAssertGreaterThan(sim.worm.phase, wormPhaseAtCounter)
     }
 
     func testJamPressThreeTapAndDragPlungerGinghamLidAndScoring() {
@@ -670,6 +724,37 @@ final class GardenTests: XCTestCase {
         XCTAssertEqual(restored.treehouseStage, 5)
         XCTAssertEqual(restored.inventory.first?.isGiant, true)
         XCTAssertEqual(restored.activeOrder?.id, sim.activeOrder?.id)
+    }
+
+    func testFarmstandJournalsConsumedStockBeforePayingAndResumesReceiptOnce() throws {
+        let sim = GardenSim(save: nil)
+        defer { sim.demo = true }
+        let flower = HarvestItem(source: .plant(kind: .tulip, variant: 0, isGiant: false))
+        let order = FarmstandOrder(customer: .bunny, kind: .bouquet, requirements: [.species(.tulip)])
+        sim.farmstandPhase = .crafting(order: order, draft: FarmstandDraft(items: [flower]))
+        let before = Coins.shared.balance
+
+        XCTAssertNil(sim.serveFarmstandOrder(commit: { _ in false }))
+        XCTAssertEqual(sim.activeDraft?.items.map(\.id), [flower.id])
+        XCTAssertEqual(sim.farmstandServedCount, 0)
+        XCTAssertEqual(Coins.shared.balance, before)
+
+        var firstWrite: GardenSave?
+        let stars = try XCTUnwrap(sim.serveFarmstandOrder { draft in
+            if firstWrite == nil { firstWrite = draft }
+            return true
+        })
+        let journal = try XCTUnwrap(firstWrite)
+        XCTAssertEqual(journal.pendingFarmstandAwards?.count, 1)
+        XCTAssertNil(journal.savedDraft)
+        XCTAssertFalse(journal.resolvedInventory(maxCount: GardenSim.maxInventory).contains { $0.id == flower.id })
+        let data = try JSONEncoder().encode(journal)
+        for _ in 0..<2 {
+            let resumed = GardenSim(save: try JSONDecoder().decode(GardenSave.self, from: data))
+            resumed.reconcileFarmstandPayouts { _ in true }
+            XCTAssertEqual(resumed.farmstandServedCount, 1)
+        }
+        XCTAssertEqual(Coins.shared.balance, before + Coins.reward(stars: stars))
     }
 
     // MARK: Backyard Visitors, Picnic & Crowns Consume Real Inventory

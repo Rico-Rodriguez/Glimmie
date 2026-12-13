@@ -589,6 +589,7 @@ struct StoryStage: View {
     @State private var overBin = false
     @State private var flash = false
     @State private var snapBurst = 0
+    @State private var photoNeedsRetry = false
     @State private var lastSnapPreview: UIImage?
     @State private var lastTickDate: Date?
     @State private var currentStageSize = CGSize(width: 1024, height: 606)
@@ -748,6 +749,11 @@ struct StoryStage: View {
         }
         .padding(.horizontal, 22)
         .padding(.top, 18)
+        .alert("Picture not saved", isPresented: $photoNeedsRetry) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your playhouse is still here. You can take another picture.")
+        }
     }
 
     // MARK: Interactive Playhouse Stage
@@ -1192,20 +1198,12 @@ struct StoryStage: View {
             me: me,
             sourceStageSize: currentStageSize
         ) {
-            if let store {
-                store.savePlayhouseSnapshot(image)
-                store.awardPlayhouseSnapCoins(
-                    signature: playhouse.sceneSignature,
-                    from: CGPoint(x: 512, y: 360)
-                )
-            } else {
-                let fallbackStore = LookStore()
-                fallbackStore.savePlayhouseSnapshot(image)
-                fallbackStore.awardPlayhouseSnapCoins(
-                    signature: playhouse.sceneSignature,
-                    from: CGPoint(x: 512, y: 360)
-                )
+            let album = store ?? LookStore()
+            guard album.savePlayhouseSnapshot(image) != nil else {
+                photoNeedsRetry = true
+                return
             }
+            album.awardPlayhouseSnapCoins(signature: playhouse.sceneSignature, from: CGPoint(x: 512, y: 360))
             withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) {
                 lastSnapPreview = image
             }

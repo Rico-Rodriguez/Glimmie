@@ -132,6 +132,50 @@ struct ICSpill {
     var age: CGFloat = 0
 }
 
+/// Save the food and the ticket together. Transient hand gestures and sounds
+/// are deliberately not restarted on return.
+struct ICWork: Codable, Equatable {
+    struct Fruit: Codable, Equatable {
+        var kind: ICFruit
+        var position: CGPoint
+        var radius: CGFloat
+        var rotation: CGFloat
+        var seed: Int
+        var inside: Bool
+    }
+
+    let order: ICOrder
+    let build: ICBuild
+    let turn: Int
+    let radius: CGFloat
+    let full: Bool
+    let fruit: [Fruit]
+    let volume: CGFloat
+    let paint: ICPaint
+    let amounts: [CGFloat]
+
+    init(_ sim: IceSim, order: ICOrder) {
+        self.order = order
+        build = sim.build
+        turn = sim.prevTurn
+        radius = sim.rho
+        full = sim.softFull
+        fruit = sim.chunks.map {
+            Fruit(kind: $0.fruit, position: $0.p, radius: $0.r, rotation: $0.rot, seed: $0.seed, inside: $0.inside)
+        }
+        volume = sim.jarVolume
+        paint = sim.jarPaint
+        amounts = sim.jarFruit
+    }
+}
+
+struct ICWorkShelf: Codable, Equatable {
+    var station: ICStation
+    var work: [ICStation: ICWork] = [:]
+
+
+}
+
 final class IceSim {
     static let gameID = "icecream"
     static let gravity: CGFloat = 1800
@@ -291,6 +335,39 @@ final class IceSim {
         standV.dy += ((t.y - S.y) * k - standV.dy * c) * dt
         S.x += standV.dx * dt
         S.y += standV.dy * dt
+    }
+
+    func resume(_ draft: ICWork?, at destination: ICStation) {
+        cancelInteraction()
+        served = nil
+        bites = 0
+        resetBlender()
+        parts.removeAll()
+        returning.removeAll()
+        baseDrop = nil
+        build = draft?.build ?? ICBuild()
+        resetSoft()
+        station = destination
+        if let draft {
+            prevTurn = draft.turn
+            rho = draft.radius
+            softFull = draft.full
+            nextScoopID = (build.scoops.map(\.id).max() ?? 0) + 1
+            chunks = draft.fruit.map {
+                ICChunk(fruit: $0.kind, p: $0.position, v: .zero, r: $0.radius,
+                        rot: $0.rotation, spin: 0, seed: $0.seed, inside: $0.inside)
+            }
+            jarVolume = draft.volume
+            jarPaint = draft.paint
+            jarFruit = draft.amounts
+        }
+        if build.base == nil {
+            if destination == .smoothie { placeBase(.glass) }
+            if destination == .bingsu { placeBase(.bowl) }
+        }
+        profileDirty = true
+        S = standTarget()
+        standV = .zero
     }
 
     func setStation(_ s: ICStation) {

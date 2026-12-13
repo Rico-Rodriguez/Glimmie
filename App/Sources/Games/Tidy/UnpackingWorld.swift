@@ -97,6 +97,12 @@ final class UnpackingWorld: ObservableObject {
     @Published private(set) var complete: Bool = false
     @Published private(set) var shouldShowDoneButtons: Bool = false
     @Published private(set) var placedCount: Int = 0
+    enum NextAction: Equatable {
+        case box(String, opened: Bool)
+        case place(String)
+        case waiting
+    }
+    @Published private(set) var nextAction: NextAction = .waiting
 
     private(set) var isDone: Bool = false
     private(set) var boxes: [UnpackingBoxState] = []
@@ -113,11 +119,14 @@ final class UnpackingWorld: ObservableObject {
     private(set) var lastPlace: Double = -10
     private(set) var lastBounceAt: Double = -10
     private(set) var roomGlow: Double = 0
+    private(set) var finishedAt: Double?
 
     private var lastDate: Date?
     private var zCounter: Int = 1
     private var combo: Int = 0
     private var didReward: Bool = false
+    private var resetSnapshot: SavedUnpackingRoom?
+    var canUndoReset: Bool { resetSnapshot != nil }
     private var musicNoteIndex: Int = 0
     private var celebrateAt: Double?
 
@@ -149,6 +158,24 @@ final class UnpackingWorld: ObservableObject {
         if let saved = store?.roomSave(for: roomID) {
             restore(from: saved)
         }
+        didReward = store?.isCompleted(roomID) == true
+        refreshNextAction()
+    }
+
+    private func refreshNextAction() {
+        let next: NextAction
+        if isDone || heldID != nil {
+            next = .waiting
+        } else if let item = items.first(where: { $0.phase == .staged }) {
+            next = .place(item.id)
+        } else if items.contains(where: { $0.phase == .emerging || $0.phase == .settling || $0.phase == .bouncingBack }) {
+            next = .waiting
+        } else if let box = boxes.first(where: { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }) {
+            next = .box(box.id, opened: box.isOpened)
+        } else {
+            next = .waiting
+        }
+        if nextAction != next { nextAction = next }
     }
 
     // MARK: - Save & Restore
@@ -180,7 +207,7 @@ final class UnpackingWorld: ObservableObject {
     }
 
     private func restore(from saved: SavedUnpackingRoom) {
-        let placedByID = Dictionary(uniqueKeysWithValues: saved.placed.map { ($0.itemID, $0) })
+        let placedByID = Dictionary(saved.placed.map { ($0.itemID, $0) }, uniquingKeysWith: { first, _ in first })
         let openedSet = Set(saved.openedBoxes)
 
         items.removeAll()
@@ -251,7 +278,19 @@ final class UnpackingWorld: ObservableObject {
         }
     }
 
+    func undoReset() {
+        guard let snapshot = resetSnapshot else { return }
+        resetSnapshot = nil
+        boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
+        heldID = nil
+        hoverSurfaceID = nil
+        hoverPreviewPos = nil
+        restore(from: snapshot)
+        persistProgress()
+    }
+
     func resetRoom() {
+        if placedCount > 0 || boxes.contains(where: \.isOpened) { resetSnapshot = makeRoomSave() }
         store?.clear(room: room.id, persist: true)
         boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
         items.removeAll()
@@ -262,10 +301,10 @@ final class UnpackingWorld: ObservableObject {
         hoverPreviewPos = nil
         hintSurfaceID = nil
         celebrateAt = nil
+        finishedAt = nil
         isDone = false
         complete = false
         shouldShowDoneButtons = false
-        didReward = false
         roomGlow = 0
         placedCount = 0
         zCounter = 1
@@ -563,6 +602,24 @@ final class UnpackingWorld: ObservableObject {
         TidySound.shared.haptic(.light)
     }
 
+    /// Use real room hit testing and landing rules, including box footprints.
+    @discardableResult
+    func assistPlacement(itemID: String? = nil) -> Bool {
+        guard heldID == nil else { return false }
+        for item in items where item.phase == .staged && (itemID == nil || item.id == itemID) {
+            for zone in room.surfaces where item.kind.allowedSurfaces.contains(zone.kind) {
+                for fraction: CGFloat in [0.5, 0.25, 0.75, 0.1, 0.9] {
+                    let point = CGPoint(x: zone.rect.minX + zone.rect.width * fraction, y: zone.rect.midY)
+                    if bestSurface(for: item, at: point) != nil {
+                        return dropItem(item.id, at: point)
+                    }
+                }
+            }
+        }
+        guard itemID == nil, let box = boxes.first(where: { !$0.remaining.isEmpty && !$0.isGone && !$0.isCollapsing }) else { return false }
+        _ = tapBox(box.id)
+        return true
+    }
     /// Directly attempts to drop an item at `point` (used by unit tests and programmatic placement).
     @discardableResult
     func dropItem(_ itemID: String, at point: CGPoint) -> Bool {
@@ -703,19 +760,20 @@ final class UnpackingWorld: ObservableObject {
         celebrateAt = nil
         complete = true
         shouldShowDoneButtons = true
+        finishedAt = time
 
         // Turn on all warm cozy lights across the finished room!
         for item in items where item.kind.isLighting {
             item.isLit = true
         }
 
-        persistProgress()
-
         if !didReward {
-            didReward = true
-            Coins.shared.earn(Self.completionRewardCoins, game: TidyGame.id, from: CGPoint(x: 512, y: 380))
-            unlockStickersForRoom()
+            let index = UnpackingRoomID.allCases.firstIndex(of: room.id) ?? 0
+            let receipt = TidyWorld.rewardReceipt(roomIndex: index, unpacking: true)
+            didReward = Coins.shared.earnOnce(Self.completionRewardCoins, receipt: receipt, game: TidyGame.id)
         }
+        persistProgress()
+        unlockStickersForRoom()
 
         TidySound.shared.play(.chime, volume: 0.9)
         TidySound.shared.success()
@@ -760,6 +818,7 @@ final class UnpackingWorld: ObservableObject {
     // MARK: - Simulation Step
 
     func step(to date: Date) {
+        defer { refreshNextAction() }
         guard let last = lastDate else { lastDate = date; return }
         var dt = date.timeIntervalSince(last)
         lastDate = date
@@ -775,6 +834,7 @@ final class UnpackingWorld: ObservableObject {
 
     /// Deterministic stepper for unit tests and demos.
     func simulate(seconds: Double) {
+        defer { refreshNextAction() }
         var t = 0.0
         while t < seconds {
             advance(Self.fixedStep)

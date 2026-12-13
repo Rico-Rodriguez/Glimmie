@@ -238,6 +238,7 @@ struct PlayhousePhoto: Codable, Equatable, Identifiable {
     var id = UUID()
     var fileName: String
     var saved = Date()
+    var favorite: Bool? = nil
 
     var fileURL: URL {
         GameStorage.folder(LookStore.game).appendingPathComponent(fileName)
@@ -349,13 +350,15 @@ final class LookStore: ObservableObject {
         } catch {
             return nil
         }
-        playhousePhotos.insert(photo, at: 0)
-        if playhousePhotos.count > Self.maxPlayhousePhotos {
-            let evicted = playhousePhotos.suffix(from: Self.maxPlayhousePhotos)
-            for old in evicted { try? FileManager.default.removeItem(at: old.fileURL) }
-            playhousePhotos.removeLast(playhousePhotos.count - Self.maxPlayhousePhotos)
+        var next = [photo] + playhousePhotos
+        while next.count > Self.maxPlayhousePhotos {
+            guard let index = next.indices.reversed().first(where: { next[$0].favorite != true && next[$0].id != photo.id }) else { break }
+            next.remove(at: index)
         }
-        GameStorage.save(playhousePhotos, game: Self.game, file: "playhouse_gallery.json")
+        guard commitPlayhouseAlbum(next) else {
+            try? FileManager.default.removeItem(at: photo.fileURL)
+            return nil
+        }
         return photo
     }
 
@@ -368,9 +371,28 @@ final class LookStore: ObservableObject {
     }
 
     func deletePlayhousePhoto(_ photo: PlayhousePhoto) {
-        playhousePhotos.removeAll { $0.id == photo.id }
-        try? FileManager.default.removeItem(at: photo.fileURL)
-        GameStorage.save(playhousePhotos, game: Self.game, file: "playhouse_gallery.json")
+        _ = commitPlayhouseAlbum(playhousePhotos.filter { $0.id != photo.id })
+    }
+
+    func togglePlayhouseFavorite(_ id: UUID) {
+        var next = playhousePhotos
+        guard let i = next.firstIndex(where: { $0.id == id }) else { return }
+        next[i].favorite = next[i].favorite != true
+        _ = commitPlayhouseAlbum(next)
+    }
+
+    private func commitPlayhouseAlbum(_ next: [PlayhousePhoto]) -> Bool {
+        // Commit the new index before collecting any PNG. The previous index remains recoverable.
+        guard GameStorage.save(next, game: Self.game, file: "playhouse_gallery.json") else { return false }
+        let keep = Set((playhousePhotos + next).map(\.fileName))
+        playhousePhotos = next
+        let folder = GameStorage.folder(Self.game)
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.lastPathComponent.hasPrefix("playhouse_") && file.pathExtension == "png" &&
+            !keep.contains(file.lastPathComponent) {
+            try? FileManager.default.removeItem(at: file)
+        }
+        return true
     }
 
     /// Puts a decorated photo back in its place in the gallery.

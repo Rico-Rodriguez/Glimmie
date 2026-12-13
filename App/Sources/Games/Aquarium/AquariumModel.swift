@@ -363,12 +363,14 @@ struct AquaFishSave: Codable, Equatable {
     var growthStage: Int
     var growthBites: Int
     var grewUp: Bool
+    var residentID: Int?
 
     private enum CodingKeys: String, CodingKey {
-        case kind, variant, growthStage, growthBites, grewUp
+        case kind, variant, growthStage, growthBites, grewUp, residentID
     }
 
-    init(kind: FishKind, variant: Int, growthStage: Int = 2, growthBites: Int = 0, grewUp: Bool = false) {
+    init(kind: FishKind, variant: Int, growthStage: Int = 2, growthBites: Int = 0, grewUp: Bool = false, residentID: Int? = nil) {
+        self.residentID = residentID
         self.kind = kind
         self.variant = variant
         self.growthStage = max(0, min(2, growthStage))
@@ -383,6 +385,7 @@ struct AquaFishSave: Codable, Equatable {
         growthStage = max(0, min(2, try c.decodeIfPresent(Int.self, forKey: .growthStage) ?? 2))
         growthBites = max(0, try c.decodeIfPresent(Int.self, forKey: .growthBites) ?? 0)
         grewUp = try c.decodeIfPresent(Bool.self, forKey: .grewUp) ?? false
+        residentID = try? c.decodeIfPresent(Int.self, forKey: .residentID)
     }
 }
 
@@ -447,6 +450,7 @@ struct AquaDecorSave: Codable, Equatable {
     var kind: AquaDecorKind
     var x: CGFloat
     var flip: Bool
+    var residentID: Int? = nil
 }
 
 struct AquaSave: Codable {

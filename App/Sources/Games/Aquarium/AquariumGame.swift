@@ -331,6 +331,8 @@ struct AquariumView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var sim = AquariumSim()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("aquarium.calmTank") private var calmTank = false
     @State private var drawerOpen = false
     @State private var catalogTab: AquaCatalogTab = .fish
     @State private var lightsOn = true
@@ -359,8 +361,9 @@ struct AquariumView: View {
                         .opacity(lightsOn ? 0 : 1)
                         .animation(.easeInOut(duration: 0.65), value: lightsOn)
 
-                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: book || scenePhase != .active)) { tl in
+                    TimelineView(.animation(minimumInterval: (calmTank || reduceMotion) ? 1.0 / 30 : 1.0 / 60, paused: book || scenePhase != .active)) { tl in
                         Canvas { ctx, _ in
+                            guard !book, scenePhase == .active else { return }
                             sim.step(tl.date)
                             AquaPainter.draw(ctx, sim: sim)
                             sim.schedulePostFrameFlush()
@@ -374,6 +377,21 @@ struct AquariumView: View {
                     dockLayer
                     if !drawerOpen && carrying == nil && !subActive {
                         aquariumWishShelf.position(x: 123, y: 159)
+                        Button {
+                            calmTank.toggle()
+                        } label: {
+                            Image(systemName: calmTank || reduceMotion ? "tortoise.fill" : "tortoise")
+                                .font(.system(size: 48)).foregroundStyle(Theme.ink)
+                                .frame(width: 112, height: 112)
+                                .background(Theme.cream, in: Circle())
+                                .overlay(Circle().stroke(Theme.ink, lineWidth: 3))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Calm tank and larger taps")
+                        .accessibilityValue(calmTank || reduceMotion ? "On" : "Off")
+                        .disabled(reduceMotion)
+                        .accessibilityIdentifier("aquarium.calmTank")
+                        .position(x: 895, y: 162)
                     }
 
                     if drawerOpen {
@@ -400,6 +418,7 @@ struct AquariumView: View {
         .ignoresSafeArea()
         .defersSystemGestures(on: .bottom)
         .onAppear(perform: start)
+        .onChange(of: calmTank || reduceMotion) { sim.calmTank = $0 }
         .onReceive(NotificationCenter.default.publisher(for: Sound.pauseLoopsNotification)) { _ in
             AquaSound.shared.stopLoops()
         }
@@ -420,6 +439,7 @@ struct AquariumView: View {
         guard !started else { return }
         started = true
         AquaSound.shared.prewarmFeedingCues()
+        sim.calmTank = calmTank || reduceMotion
         lightsOn = sim.lightsOn
         pump = sim.pump
         hasHungryFish = sim.anyHungry
@@ -464,6 +484,15 @@ struct AquariumView: View {
             },
             trailing: {
                 HStack(spacing: 12) {
+                    TimelineView(.periodic(from: .now, by: 0.4)) { _ in
+                        if sim.canUndoReturn {
+                            RoundButton(symbol: "arrow.uturn.backward", tint: Theme.eucalyptusShade) {
+                                sim.undoReturn()
+                            }
+                            .accessibilityLabel("Bring the last fish or decoration back")
+                        }
+                    }
+
                     AquaDayNightButton(lightsOn: lightsOn, size: GameChromeLayout.buttonSize) {
                         Sound.shared.tap()
                         lightsOn.toggle()
@@ -488,7 +517,17 @@ struct AquariumView: View {
 
     private var aquariumWishShelf: some View {
         TimelineView(.periodic(from: .now, by: 0.19)) { _ in
-            if sim.wishDelighted {
+            if let egg = sim.focusEgg {
+                RoomPictureShelf(label: "Tap the egg to help it hatch", width: 120, height: 112, action: {
+                    sim.tapFocusedEgg(id: egg.id)
+                }) {
+                    Canvas { ctx, size in
+                        ctx.translateBy(x: size.width / 2, y: size.height / 2 + 22)
+                        AquaDecorPainter.egg(ctx, palette: egg.palette, taps: egg.taps, time: 0, species: egg.species)
+                    }.frame(width: 78, height: 78)
+                }
+                .accessibilityIdentifier("aquarium.hatchEgg")
+            } else if sim.wishDelighted {
                 RoomPictureShelf(label: "Next aquarium wish", width: 112, height: 96, isNext: true, action: { sim.nextGuidedWish() }) {
                     ChromeIcon(name: "arrow.right", size: 51).foregroundStyle(Theme.eucalyptusShade)
                 }
@@ -514,8 +553,11 @@ struct AquariumView: View {
                         AquaSlotIcon(slot: .hoop, treatMode: treatMode).frame(width: 67, height: 64)
                     case .nightGlow:
                         ChromeIcon(name: "moon.stars.fill", size: 36).foregroundStyle(Theme.lilacShade)
-                    case .ribbonDance, .decorPlay:
-                        ChromeIcon(name: "sparkles", size: 36).foregroundStyle(Theme.skyShade)
+                    case .ribbonDance:
+                        ChromeIcon(name: "music.note", size: 40).foregroundStyle(Theme.skyShade)
+                    case .decorPlay(let kind, _):
+                        ChromeIcon(name: kind == .koiBridge ? "water.waves" : "fish.fill", size: 40)
+                            .foregroundStyle(Theme.ink)
                     }
                 }
                 .accessibilityIdentifier("aquarium.wishShelf")
@@ -546,15 +588,17 @@ struct AquariumView: View {
         case .nightGlow:
             lightsOn = false
             sim.setLights(false)
-        case .ribbonDance, .decorPlay:
-            break
+        case .ribbonDance:
+            if !sim.isRibbonDanceActive { sim.triggerRibbonDance() }
+        case .decorPlay(let kind, _):
+            sim.assistDecorationWish(kind)
         }
     }
 
     // MARK: - Bottom Dock
 
     var dockLayer: some View {
-        let canPulse = carrying == nil && !drawerOpen && !subActive && !book
+        let canPulse = !sim.guidedPlayWishes && carrying == nil && !drawerOpen && !subActive && !book
         let foodPulse = canPulse && hasHungryFish
         let wiperPulse = canPulse && !foodPulse && hasDirtyGlass
 
@@ -899,6 +943,14 @@ struct AquariumView: View {
                 .allowsHitTesting(false)
             }
             .frame(width: 82, height: 82)
+        .overlay(alignment: .bottomTrailing) {
+            if !sim.hasRoom(for: kind) {
+                ChromeIcon(name: "xmark", size: 22).foregroundStyle(Theme.cream)
+                    .padding(6).background(Circle().fill(Theme.ink))
+                    .allowsHitTesting(false)
+            }
+        }
+        .accessibilityValue(sim.hasRoom(for: kind) ? "Add fish" : "Tank full")
             .opacity(hidden == dragKey ? 0.25 : 1)
             .contentShape(Rectangle())
             .accessibilityLabel(kind.rawValue.capitalized)
@@ -1021,7 +1073,15 @@ struct AquariumView: View {
                 let p = v.location
                 let moved = hypot(v.location.x - v.startLocation.x, v.location.y - v.startLocation.y)
                 let tap = moved < 14 && Date().timeIntervalSince(hand.startAt) < 0.45
-                sim.handEnded(p, tap: tap)
+                if tap && sim.hitsFocus(p) && !showReturnZone {
+                    let eggID = sim.focusEgg?.id
+                    let task = sim.activeWish?.kind
+                    sim.handEnded(p, tap: false)
+                    if let eggID { sim.tapFocusedEgg(id: eggID) }
+                    else if let task { tryAquariumWish(task) }
+                } else {
+                    sim.handEnded(p, tap: tap)
+                }
                 hand.active = false
             }
     }

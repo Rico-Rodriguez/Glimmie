@@ -38,6 +38,8 @@ struct GardenUIState: Equatable {
     var farmstandServedCount: Int
     var treehouseStage: Int
     var draftMatchedSlots: [Bool]
+    var draftSlotItems: [HarvestItem?]
+    var packedItems: [HarvestItem]
     var draftItemCount: Int
     var draftCanServe: Bool
     var draftWrap: WrapPaperStyle
@@ -402,6 +404,7 @@ final class GardenSim {
 
     var time: Double = 0
     private var last: Date?
+    private var nextPassiveUIProbe: Double = 0
     private var lastSave: Double = 0
     private var nextWeed: Double = 18
     private var nextLeaf: Double = 0
@@ -600,6 +603,7 @@ final class GardenSim {
         discoveredHybrids = s.discoveredHybrids ?? []
         picnicFeedCount = max(0, s.picnicFeedCount ?? 0)
         farmstandServedCount = max(0, s.farmstandServedCount ?? 0)
+        pendingFarmstandAwards = s.pendingFarmstandAwards ?? [:]
         let computedStage = (farmstandServedCount + picnicFeedCount) / 2
         treehouseStage = max(0, min(GardenSim.maxTreehouseStage, max(s.treehouseStage ?? 0, computedStage)))
         season = s.season ?? .spring
@@ -614,6 +618,7 @@ final class GardenSim {
             let reserved = Set(draft.items.map(\.id))
             inventory.removeAll { reserved.contains($0.id) }
             farmstandPhase = .crafting(order: savedOrder, draft: draft)
+            if !draft.items.isEmpty { station = s.savedStation ?? .bed }
         } else {
             let fresh = FarmstandOrderGenerator.nextOrder(
                 inventory: inventory,
@@ -652,6 +657,10 @@ final class GardenSim {
             activeOrder: activeOrder
         )
         snapshot.savedDraft = activeDraft
+        snapshot.pendingFarmstandAwards = pendingFarmstandAwards.isEmpty ? nil : pendingFarmstandAwards
+        if station == .farmstand, activeDraft?.items.isEmpty == false {
+            snapshot.savedStation = .farmstand
+        }
         snapshot.crownColors = craftedCrownColors
         snapshot.sharedProduce = sharedProduce.intersection(persistedInventory.map(\.id))
         return snapshot
@@ -660,7 +669,7 @@ final class GardenSim {
     func save() {
         guard !demo else { return }
         GameStorage.flushAsyncSaves()
-        GardenStorage.save(makeSave())
+        _ = GardenStorage.save(makeSave())
     }
 
     func saveAsync() {
@@ -786,6 +795,8 @@ final class GardenSim {
             farmstandServedCount: farmstandServedCount,
             treehouseStage: treehouseStage,
             draftMatchedSlots: matchResult?.slotMatched ?? [],
+            draftSlotItems: matchResult?.slotItems ?? [],
+            packedItems: draft?.items ?? [],
             draftItemCount: draft?.items.count ?? 0,
             draftCanServe: !(draft?.items.isEmpty ?? true),
             draftWrap: draft?.wrap ?? .blushGingham,
@@ -917,6 +928,10 @@ final class GardenSim {
 
     // MARK: Frame
 
+    func resetFrameClock() {
+        last = nil
+    }
+
     func step(_ now: Date) {
         let raw = last.map { now.timeIntervalSince($0) } ?? 1.0 / 60
         last = now
@@ -934,7 +949,9 @@ final class GardenSim {
         stepParticles(dt)
         stepFlyers()
         stepDecor(dt)
-        stepCritters(dt)
+        // No insects are drawn or tappable at the counter. Keep soil, crops,
+        // airborne harvests and the save clock running independently.
+        if station == .bed { stepCritters(dt) }
         stepPicnic(dt)
         stepFinds(dt)
         stepProps(dt)
@@ -944,8 +961,11 @@ final class GardenSim {
             lastSave = time
             enqueueEffect(.save)
         }
-        let current = currentUIState()
-        if uiStateDirty || current != lastPublishedUIState {
+        // Direct taps and effect commits already schedule their own outbox flush.
+        // Poll passive weather/plant hint changes at a human cadence instead of
+        // re-matching the order and copying a UI snapshot on every render.
+        if time >= nextPassiveUIProbe {
+            nextPassiveUIProbe = time + 0.125
             schedulePostFrameFlush()
         }
     }
@@ -1148,7 +1168,35 @@ final class GardenSim {
     }
 
     @discardableResult
-    func serveFarmstandOrder() -> Int? {
+    func packageAndServeFarmstandOrder() -> Int? {
+        guard case .crafting(let order, let draft) = farmstandPhase, !draft.items.isEmpty else { return nil }
+        switch order.kind {
+        case .bouquet:
+            if !draft.dewSpritzed { spritzBouquetDew() }
+        case .jamJar:
+            if draft.pressProgress < 0.99 { setJamPressProgress(1) }
+        case .farmBasket:
+            break
+        }
+        return serveFarmstandOrder()
+    }
+
+    private var pendingFarmstandAwards: [UUID: Int] = [:]
+
+    func reconcileFarmstandPayouts(commit: (GardenSave) -> Bool = GardenStorage.save) {
+        guard !demo, !pendingFarmstandAwards.isEmpty else { return }
+        let origin = CGPoint(x: GGeo.Farmstand.customerSeat.x, y: GGeo.Farmstand.customerSeat.y - 68)
+        let paid = pendingFarmstandAwards.compactMap { id, amount in
+            Coins.shared.earnOnce(amount, receipt: id, game: GardenSim.gameID, from: origin) ? id : nil
+        }
+        guard !paid.isEmpty else { return }
+        for id in paid { pendingFarmstandAwards.removeValue(forKey: id) }
+        // If clearing the journal is interrupted, the purse already remembers the receipts.
+        _ = commit(makeSave())
+    }
+
+    @discardableResult
+    func serveFarmstandOrder(commit: (GardenSave) -> Bool = GardenStorage.save) -> Int? {
         guard case .crafting(let order, let draft) = farmstandPhase, !draft.items.isEmpty else {
             farmstandBellBounceV += 6
             Sound.shared.play(.boing, volume: 0.3)
@@ -1156,14 +1204,12 @@ final class GardenSim {
         }
         let stars = FarmstandScoring.evaluate(order: order, draft: draft)
         let coins = Coins.reward(stars: stars)
-
+        let oldCount = farmstandServedCount
+        let oldStage = treehouseStage
+        let receipt = UUID()
         farmstandServedCount += 1
         let targetStage = min(GardenSim.maxTreehouseStage, (farmstandServedCount + picnicFeedCount) / 2)
-        if targetStage > treehouseStage {
-            treehouseStage = targetStage
-            treehouseUpgradeAt = time
-            treehouseBounceV += 14
-        }
+        treehouseStage = max(oldStage, targetStage)
 
         let celebration = FarmstandCelebration(
             customer: order.customer,
@@ -1177,6 +1223,22 @@ final class GardenSim {
             startedAt: time
         )
         farmstandPhase = .celebrating(celebration)
+        if !demo {
+            pendingFarmstandAwards[receipt] = coins
+            GameStorage.flushAsyncSaves()
+            guard commit(makeSave()) else {
+                pendingFarmstandAwards.removeValue(forKey: receipt)
+                farmstandPhase = .crafting(order: order, draft: draft)
+                farmstandServedCount = oldCount
+                treehouseStage = oldStage
+                return nil
+            }
+            reconcileFarmstandPayouts(commit: commit)
+        }
+        if treehouseStage > oldStage {
+            treehouseUpgradeAt = time
+            treehouseBounceV += 14
+        }
         lastJamPressMilestone = 0
         farmstandBellBounceV += 14
         farmstandCraftBounceV += 12
@@ -1190,7 +1252,7 @@ final class GardenSim {
         Sound.shared.play(.fanfare, volume: 0.55)
         enqueueEffect(.haptic)
 
-        earnCoins(coins, from: customerOrigin)
+        if demo { earnCoins(coins, from: customerOrigin) }
         if let sticker = GardenFind(rawValue: order.customer.rawValue) {
             discover(sticker, at: customerOrigin)
         }
@@ -2167,6 +2229,18 @@ final class GardenSim {
     func pollinatable(_ i: Int) -> Bool {
         guard plots.indices.contains(i), case .ripe(let ripe) = plots[i].stage else { return false }
         return ripe.hybrid == nil
+    }
+
+    func assistedParents() -> (Int, Int)? {
+        for a in plots.indices where hasPollenPartner(for: a) {
+            guard case .ripe(let first) = plots[a].stage else { continue }
+            for b in plots.indices where b != a && pollinatable(b) {
+                if case .ripe(let second) = plots[b].stage, second.kind != first.kind {
+                    return (a, b)
+                }
+            }
+        }
+        return nil
     }
 
     func hasPollenPartner(for i: Int) -> Bool {
@@ -4084,6 +4158,6 @@ final class GardenSim {
 
 enum GardenStorage {
     static func load() -> GardenSave? { GameStorage.load(GardenSave.self, game: GardenSim.gameID, file: "garden.json") }
-    static func save(_ s: GardenSave) { GameStorage.save(s, game: GardenSim.gameID, file: "garden.json") }
+    static func save(_ s: GardenSave) -> Bool { GameStorage.save(s, game: GardenSim.gameID, file: "garden.json") }
     static func saveAsync(_ s: GardenSave) { GameStorage.saveAsync(s, game: GardenSim.gameID, file: "garden.json") }
 }

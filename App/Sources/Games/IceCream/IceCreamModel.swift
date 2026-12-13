@@ -58,7 +58,7 @@ struct ICColor: Equatable, Codable {
 }
 
 /// Pigment that adds up: each pour or chopped fruit adds its color with a weight.
-struct ICPaint: Equatable {
+struct ICPaint: Equatable, Codable {
     var r: Double = 0
     var g: Double = 0
     var b: Double = 0
@@ -80,7 +80,7 @@ struct ICPaint: Equatable {
 
 // MARK: Choices
 
-enum ICStation: String, CaseIterable {
+enum ICStation: String, CaseIterable, Codable {
     case scoop, soft, smoothie, bingsu
 }
 
@@ -250,7 +250,7 @@ enum ICKind: String, CaseIterable, Codable {
 
 // MARK: - Orders
 
-struct ICOrder: Equatable {
+struct ICOrder: Equatable, Codable {
     var customer: Int
     var kind: ICKind
     var base: ICBase
@@ -411,24 +411,46 @@ struct ICRandom {
 // MARK: - Saves
 
 /// shop.json in the game's save folder.
+struct ICServeReceipt: Codable, Equatable {
+    let id: UUID
+    let treat: ICBuild
+    let stars: Int
+    let servedCount: Int
+}
+
 struct ICSave: Codable, Equatable {
     var hearts: Int = 0
     var served: Int = 0
+    var shelf: ICWorkShelf? = nil
+    var pending: [ICServeReceipt]? = nil
+
+    mutating func serve(_ treat: ICBuild, stars: Int, station: ICStation, receipt: UUID = UUID()) {
+        if pending?.contains(where: { $0.id == receipt }) == true { return }
+        hearts += max(1, stars)
+        served += 1
+        shelf?.work[station] = nil
+        pending = (pending ?? []) + [ICServeReceipt(id: receipt, treat: treat, stars: stars, servedCount: served)]
+    }
 }
 
 enum ICStorage {
     static func load() -> ICSave { GameStorage.load(ICSave.self, game: IceSim.gameID, file: "shop.json") ?? ICSave() }
-    static func save(_ s: ICSave) { GameStorage.save(s, game: IceSim.gameID, file: "shop.json") }
+    @discardableResult
+    static func save(_ s: ICSave) -> Bool { GameStorage.save(s, game: IceSim.gameID, file: "shop.json") }
 }
 
 final class IceCreamStore: ObservableObject {
     @Published var hearts: Int
     @Published var served: Int
+    private(set) var shelf: ICWorkShelf?
+    private var pending: [ICServeReceipt]
 
     init() {
         let s = ICStorage.load()
         hearts = s.hearts
         served = s.served
+        shelf = s.shelf
+        pending = s.pending ?? []
     }
 
     func recordServe(hearts earned: Int) {
@@ -437,9 +459,45 @@ final class IceCreamStore: ObservableObject {
         save()
     }
 
-    func save() {
-        ICStorage.save(ICSave(hearts: hearts, served: served))
+    @discardableResult
+    func saveWork(_ work: ICWorkShelf) -> Bool {
+        guard shelf != work else { return true }
+        var updated = snapshot()
+        updated.shelf = work
+        guard ICStorage.save(updated) else { return false }
+        shelf = work
+        return true
     }
+
+    @discardableResult
+    func serve(_ treat: ICBuild, stars: Int, station: ICStation, work: ICWorkShelf) -> Bool {
+        var updated = snapshot()
+        updated.shelf = work
+        updated.serve(treat, stars: stars, station: station)
+        guard ICStorage.save(updated) else { return false }
+        shelf = updated.shelf
+        pending = updated.pending ?? []
+        hearts = updated.hearts
+        served = updated.served
+        reconcileRewards()
+        return true
+    }
+
+    func reconcileRewards() {
+        for receipt in pending {
+            guard Coins.shared.earnOnce(Coins.reward(stars: receipt.stars), receipt: receipt.id, game: IceSim.gameID,
+                                        from: CGPoint(x: ICGeo.customer.x, y: ICGeo.customer.y - 20)) else { break }
+            for find in IceCreamFind.earned(for: receipt.treat, stars: receipt.stars, totalServed: receipt.servedCount) {
+                StickerBook.shared.find(game: IceSim.gameID, id: find.rawValue)
+            }
+            pending.removeAll { $0.id == receipt.id }
+            // Replaying this receipt is harmless if the game is interrupted before deleting it.
+            save()
+        }
+    }
+
+    private func snapshot() -> ICSave { ICSave(hearts: hearts, served: served, shelf: shelf, pending: pending) }
+    func save() { ICStorage.save(snapshot()) }
 }
 
 // MARK: - Sounds

@@ -49,8 +49,8 @@ struct VetLobbyView: View {
                             }
                         },
                         center: {
-                            if let first = clinic.waitingOrder().first {
-                                RoomPictureShelf(label: "See next patient", width: 190, height: 98, isNext: true, action: {
+                            if let first = clinic.suggestedPatient {
+                                RoomPictureShelf(label: "See next patient, " + first, width: 190, height: 98, isNext: true, action: {
                                     Sound.shared.tap()
                                     onPick(first)
                                 }) {
@@ -100,6 +100,7 @@ struct VetSeat: View {
     let animal: String
     let index: Int
     let tap: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bob = false
 
     var body: some View {
@@ -121,7 +122,7 @@ struct VetSeat: View {
                     stickers: clinic.stickers(animal)
                 )
                 .frame(width: 240, height: 264)
-                .scaleEffect(x: 1, y: bob ? 1.025 : 1, anchor: .bottom)
+                .scaleEffect(x: 1, y: bob && !reduceMotion ? 1.025 : 1, anchor: .bottom)
                 .offset(y: -110)
             }
             .frame(width: 250, height: 420)
@@ -132,26 +133,27 @@ struct VetSeat: View {
                         .offset(x: 10, y: 0)
                 } else {
                     VetHappyBadge()
+                        .overlay(alignment: .bottomTrailing) {
+                            if clinic.healedCount(animal) > 0 {
+                                ChromeIcon(name: "heart.fill", size: 28)
+                                    .foregroundStyle(Theme.berry)
+                                    .padding(5)
+                                    .background(Circle().fill(Theme.cream))
+                            }
+                        }
                         .offset(x: 6, y: 4)
                 }
             }
             .overlay(alignment: .bottom) {
-                if clinic.healedCount(animal) > 0 {
-                    HStack(spacing: 3) {
-                        ForEach(0..<min(5, clinic.healedCount(animal)), id: \.self) { _ in
-                            ChromeIcon(name: "heart.fill", size: 18)
-                                .foregroundStyle(Theme.pink)
-                        }
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(Theme.cream.opacity(0.95)))
-                    .overlay(Capsule().stroke(Theme.blush, lineWidth: 2.5))
-                    .padding(.bottom, 14)
+                if let portrait = clinic.patientCard(animal) {
+                    VetPatientCard(animal: animal, stickers: portrait)
+                        .padding(.bottom, 14)
                 }
             }
         }
         .buttonStyle(Squish())
+        .accessibilityLabel(animal)
+        .accessibilityValue(clinic.patientCard(animal) != nil ? "Care card collected" : "")
         .onAppear {
             withAnimation(
                 .easeInOut(duration: 1.2 + Double(index % 4) * 0.15)
@@ -161,6 +163,30 @@ struct VetSeat: View {
                 bob = true
             }
         }
+    }
+}
+
+/// Collectible portrait stays the same on repeat appointments.
+struct VetPatientCard: View {
+    let animal: String
+    let stickers: [VetSticker]
+
+    var body: some View {
+        VetPatientPicture(animal: animal, face: .giggle, stickers: stickers)
+            .frame(width: 58, height: 62)
+            .background(RoundedRectangle(cornerRadius: 9).fill(Theme.skyWash))
+            .padding(5)
+            .padding(.bottom, 8)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.cream))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.timber, lineWidth: 2))
+            .overlay(alignment: .bottomTrailing) {
+                ChromeIcon(name: "heart.fill", size: 24)
+                    .foregroundStyle(Theme.berry)
+                    .padding(3)
+                    .background(Circle().fill(Theme.cream))
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

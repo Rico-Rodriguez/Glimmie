@@ -598,6 +598,8 @@ final class SpaSim {
     var giggleUntil: Double = -10
     var cozyUntil: Double = -10
     var quickShowerUntil: Double = -10
+    private var cleanBubbleUntil: Double = -10
+    var showsCleanBubble: Bool { time < cleanBubbleUntil }
     var blinkAt: Double = 2.4
     var bob: CGFloat = 0
     var bobV: CGFloat = 0
@@ -610,7 +612,10 @@ final class SpaSim {
     var guidedWishes = false
     private(set) var awaitingNextWish = false
 
-    func continueWishRoutine() { awaitingNextWish = false }
+    func continueWishRoutine() {
+        awaitingNextWish = false
+        cleanBubbleUntil = -10
+    }
 
     var needsWaterForWish: Bool {
         (activeWish == .bathBomb && !hasEnoughWaterForBomb) || (activeWish == .whaleToy && !hasWater)
@@ -687,6 +692,7 @@ final class SpaSim {
     }
 
     func restore(_ s: SpaSave) {
+        continueWishRoutine()
         vol = max(0, min(SGeo.maxDepth, CGFloat(s.vol)))
         warm = max(0, min(1, CGFloat(s.warm)))
         soap = max(0, CGFloat(s.soap))
@@ -895,6 +901,7 @@ final class SpaSim {
         pops.append(SPop(p: origin, r: 48, sparkle: true))
         play(.chime, 0.75, gap: 0.2)
         if wish.routineStep == 2 {
+            cleanBubbleUntil = time + 2
             triggerQuickShower()
             spawnHearts(at: SGeo.fromDoll(SGeo.nose), count: 14)
             if !demo { Coins.shared.earn(5, game: SpaSim.gameID, from: origin) }

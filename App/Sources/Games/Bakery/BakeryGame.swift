@@ -28,8 +28,8 @@ struct BakeryGameView: View {
     @State private var making: Treat?
     @State private var ready: Treat?
     @State private var fromShowcase = false
-    @State private var autoServeTrigger = 0
     @State private var startStep = 0
+    @State private var kitchenProgress = BakeryKitchenProgress()
     @State private var order = BakeryOrder.random(customer: Int.random(in: 0..<BakeryPalette.customers.count))
 
     var body: some View {
@@ -39,7 +39,6 @@ struct BakeryGameView: View {
                 ready: $ready,
                 order: $order,
                 fromShowcase: $fromShowcase,
-                autoServeTrigger: autoServeTrigger,
                 isActive: making == nil || parked,
                 parkedTreat: parked ? making : nil,
                 resume: { parked = false },
@@ -55,23 +54,24 @@ struct BakeryGameView: View {
                 Sound.shared.tap()
                 if parked { parked = false; return }
                 startStep = 0
+                kitchenProgress = BakeryKitchenProgress()
                 fromShowcase = false
                 withAnimation(.easeInOut(duration: 0.35)) { making = Treat(kind: kind) }
             }
             .opacity(making == nil || parked ? 1 : 0)
             .allowsHitTesting(making == nil || parked)
+            .accessibilityHidden(making != nil && !parked)
 
             if let t = making {
                 KitchenView(treat: Binding(get: { making ?? t }, set: { making = $0 }), order: order, step: $startStep,
+                            progress: $kitchenProgress,
                             onDone: { finished in
                                 withAnimation(.easeInOut(duration: 0.35)) {
                                     fromShowcase = false
                                     ready = finished
                                     making = nil
                                     parked = false
-                                    store.draft = nil
-                                    store.save()
-                                    autoServeTrigger += 1
+                                    saveCounter()
                                 }
                             },
                             onShop: { parked = true; saveCounter() })
@@ -84,13 +84,18 @@ struct BakeryGameView: View {
         }
         .onAppear {
             if let draft = store.draft {
-                making = draft.treat
                 order = draft.order
                 startStep = max(0, min(3, draft.step))
-                parked = true
+                kitchenProgress = draft.progress ?? BakeryKitchenProgress()
+                if draft.readyToServe == true { ready = draft.treat }
+                else { making = draft.treat; parked = true }
             }
             applyLaunchArguments()
         }
+        .onChange(of: kitchenProgress) { _ in saveCounter() }
+        .onChange(of: making) { _ in saveCounter() }
+        .onChange(of: startStep) { _ in saveCounter() }
+        .onChange(of: ready) { _ in saveCounter() }
         .onChange(of: scenePhase) { phase in
             if phase != .active { saveCounter() }
         }
@@ -98,7 +103,13 @@ struct BakeryGameView: View {
     }
 
     private func saveCounter() {
-        store.draft = making.map { BakeryDraft(treat: $0, order: order, step: startStep) }
+        if let making {
+            store.draft = BakeryDraft(treat: making, order: order, step: startStep, progress: kitchenProgress)
+        } else if let ready, !fromShowcase {
+            store.draft = BakeryDraft(treat: ready, order: order, step: 3, progress: kitchenProgress, readyToServe: true)
+        } else {
+            store.draft = nil
+        }
         store.save()
     }
 
@@ -135,7 +146,6 @@ struct ShopView: View {
     @Binding var ready: Treat?
     @Binding var order: BakeryOrder
     @Binding var fromShowcase: Bool
-    let autoServeTrigger: Int
     let isActive: Bool
     let parkedTreat: Treat?
     let resume: () -> Void
@@ -147,6 +157,7 @@ struct ShopView: View {
     @State private var phase: Phase = .arriving
     /// The treat just served and its stars (shown while the customer is happy).
     @State private var rated: (treat: Treat, stars: Int)?
+    @State private var inFlight: Treat?
     /// Screenshot hook (-bakeryRated): serve the ready treat right away and stay.
     static var demoServe = false
 
@@ -179,7 +190,7 @@ struct ShopView: View {
                 .coinPurse(game: "bakery")
             }
             if showCase {
-                TreatCase(store: store, close: { withAnimation(.spring(response: 0.4)) { showCase = false } }) { t in
+                TreatCase(store: store, canServe: phase == .waiting && parkedTreat == nil && ready == nil, close: { withAnimation(.spring(response: 0.4)) { showCase = false } }) { t in
                     withAnimation(.spring(response: 0.4)) { showCase = false }
                     if phase == .waiting && parkedTreat == nil {
                         BakerySound.shared.play(.magic)
@@ -201,19 +212,12 @@ struct ShopView: View {
             }
         }
         .onAppear {
+            if !ShopView.demoServe { store.reconcileSales() }
             if phase == .arriving { arrive() }
             if ShopView.demoServe { DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { serve() } }
         }
         .onDisappear {
             cancelScheduledTransitions()
-        }
-        .onChange(of: autoServeTrigger) { _ in
-            guard isActive, ready != nil, phase == .waiting else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.38) {
-                if isActive, ready != nil, phase == .waiting {
-                    serve()
-                }
-            }
         }
         .task { await blinkLoop() }
     }
@@ -222,41 +226,26 @@ struct ShopView: View {
 
     private var customerLayer: some View {
         ZStack {
-            // the wish bubble: the exact treat they want, and under it the four parts of the order
+            // The pinned picture is the wish, not a second bell or resume button.
             if phase == .waiting || phase == .happy {
-                RoomPictureShelf(label: phase == .happy ? "Next bakery customer" :
-                    (ready != nil ? "Serve the finished treat" : parkedTreat == nil ? "Make the pictured order" : "Continue baking"),
-                    width: 198, height: 156, isNext: phase == .happy, action: {
-                        if phase == .happy { if !ShopView.demoServe { leave() } }
-                        else if ready != nil { serve() }
-                        else if parkedTreat != nil { resume() }
-                        else { make(wish) }
-                    }) {
-                        if phase == .happy, let r = rated {
-                            VStack(spacing: 3) {
-                                StarRating(filled: r.stars, size: 40)
-                                ChromeIcon(name: "arrow.right", size: 31)
-                                    .foregroundStyle(Theme.eucalyptusShade)
-                            }
-                        } else {
-                            TreatView(treat: order.picture, plate: false)
-                                .frame(width: 144, height: 144)
+                Group {
+                    if phase == .happy, let result = rated {
+                        RoomPictureShelf(label: "Next bakery customer", width: 144, height: 104,
+                                         isNext: true, action: { if !ShopView.demoServe { leave() } }) {
+                            StarRating(filled: result.stars, size: 31)
                         }
+                    } else {
+                        TreatView(treat: order.picture, plate: false)
+                            .frame(width: 104, height: 104)
+                            .background(Theme.cream, in: RoundedRectangle(cornerRadius: 20))
+                            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.ink, lineWidth: 3))
+                            .paperLedge(Theme.ledge, depth: 4)
+                            .accessibilityLabel("Customer's treat wish")
+                            .allowsHitTesting(false)
                     }
-                    .position(x: 773, y: 252)
-                    .accessibilityIdentifier("bakery.orderShelf")
-                    .transition(.opacity)
-                OrderParts(order: order, treat: phase == .happy ? rated?.treat : ready, item: 60,
-                           choose: phase == .waiting && ready == nil && parkedTreat == nil ? { part in
-                               order.cycle(part)
-                               Sound.shared.tap()
-                           } : nil)
-                    .padding(10)
-                    .background(Capsule().fill(Theme.cream))
-                    .overlay(Capsule().stroke(Theme.blush, lineWidth: 3))
-                    .paperLedge(Theme.ledge, depth: 4)
-                    .position(x: 790, y: 404)
-                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+                }
+                .position(x: 765, y: 252)
+                .accessibilityIdentifier("bakery.orderShelf")
             }
             BakeryCustomerSprite(name: BakeryPalette.customers[customer], eyes: eyes, mouth: mouth)
             .frame(width: 360, height: 396)
@@ -278,7 +267,7 @@ struct ShopView: View {
                     let shop = Bakehouse(g: ctx)
                     shop.counter()
                     shop.oval(452 + custX, 5, 111, 13, Theme.cocoa.opacity(0.15))
-                    if ready != nil {
+                    if ready != nil || inFlight != nil {
                         shop.oval(470, 63, 135, 17, Theme.cocoa.opacity(0.22))
                         shop.oval(750, 65, 78, 11, Theme.cocoa.opacity(0.22))
                     }
@@ -291,7 +280,7 @@ struct ShopView: View {
                     .frame(width: 2400, height: 260)
                     .position(x: 512, y: 704)
             }
-            if let t = ready {
+            if let t = ready ?? inFlight {
                 // Preserve the plate's contact with the counter after seating
                 // the fish. Its picture is a 330 pt copy of the 600 pt stage.
                 let dishLift = t.kind == .bungeoppang ? BungeoppangArt.plateOffset * 330 / Box.stage.height : 0
@@ -303,13 +292,19 @@ struct ShopView: View {
                 }
                 .scaleEffect(treatLift ? 0.86 : 1)
                 .position(x: 470, y: treatLift ? 414 : restY - dishLift)
-                .onTapGesture { serve() }
+                .allowsHitTesting(false)
                 .transition(.scale(scale: 0.4).combined(with: .opacity))
-                Sprite("bell", box: Box.thing)
-                    .frame(width: 152, height: 152)
-                    .scaleEffect(bob && phase == .waiting ? 1.08 : 1, anchor: .bottom)
+                if phase == .waiting {
+                    Button(action: serve) {
+                        Sprite("bell", box: Box.thing)
+                            .frame(width: 152, height: 152)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(Squish())
+                    .accessibilityLabel("Ring the bell to serve")
+                    .accessibilityIdentifier("bakery.counterBell")
                     .position(x: 750, y: BakeryFlat.isAvailable ? 541 : 600)
-                    .onTapGesture { serve() }
+                }
             } else if let parkedTreat, phase == .waiting {
                 HStack(spacing: 20) {
                     Button(action: resume) {
@@ -407,7 +402,12 @@ struct ShopView: View {
     private func serve() {
         guard let t = ready, phase == .waiting else { return }
         cancelScheduledTransitions()
-        let isShowcaseReplay = fromShowcase
+        let stars = order.stars(for: t)
+        if !fromShowcase && !ShopView.demoServe {
+            guard store.recordCounterSale(t, stars: stars) else { return }
+        }
+        inFlight = t
+        ready = nil
         fromShowcase = false
         phase = .eating
         Sound.shared.play(.whoosh, volume: 0.6)
@@ -423,7 +423,6 @@ struct ShopView: View {
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
-            let stars = order.stars(for: t)
             let matched = stars == 3
             withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
                 rated = (t, stars)
@@ -431,17 +430,7 @@ struct ShopView: View {
             }
             eyes = matched ? "star" : "happy"
             mouth = "open"
-            if !isShowcaseReplay {
-                store.serve(t, hearts: stars)
-                // the customer pays: coins hop out of their paws into the purse
-                Coins.shared.earn(Coins.reward(stars: stars), game: "bakery", from: CGPoint(x: 470, y: 360))
-                if !ShopView.demoServe {
-                    for find in BakeryFind.earned(for: t, stars: stars, totalServed: store.served.count) {
-                        StickerBook.shared.find(game: BakeryStore.game, id: find.rawValue)
-                    }
-                }
-            }
-            withAnimation(.easeOut(duration: 0.25)) { ready = nil }
+            withAnimation(.easeOut(duration: 0.25)) { inFlight = nil }
             BakerySound.shared.play(.yay)
             Sound.shared.play(matched ? .fanfare : .cheer, volume: 0.7)
             hearts = 2 + stars * 2
@@ -489,6 +478,7 @@ private struct MakeButton: View {
     let kind: TreatKind
     let wished: Bool
     let tap: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var wiggle = false
 
     var body: some View {
@@ -500,11 +490,21 @@ private struct MakeButton: View {
                 .background(Circle().fill(.white))
                 .overlay(Circle().stroke(wished ? Theme.pink : Theme.blush, lineWidth: wished ? 9 : 6))
                 .paperLedge(Theme.ledge, depth: 5)
-                .rotationEffect(.degrees(wished && wiggle ? 5 : wished ? -5 : 0))
+                .rotationEffect(.degrees(reduceMotion || !wished ? 0 : wiggle ? 5 : -5))
+                .overlay(alignment: .topTrailing) {
+                    if wished {
+                        ChromeIcon(name: "heart.fill", size: 26)
+                            .foregroundStyle(Theme.ink)
+                            .frame(width: 49, height: 49)
+                            .background(Theme.cream, in: Circle())
+                            .overlay(Circle().strokeBorder(Theme.ink, lineWidth: 3))
+                    }
+                }
         }
         .buttonStyle(Squish())
         .onAppear {
-            withAnimation(.easeInOut(duration: 0.45).repeatForever(autoreverses: true)) { wiggle = true }
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { wiggle = true }
         }
     }
 }
@@ -701,8 +701,10 @@ struct KitchenBackground: View {
 
 struct TreatCase: View {
     @ObservedObject var store: BakeryStore
+    var canServe = true
     let close: () -> Void
     let pick: (Treat) -> Void
+    @State private var preview: Treat?
 
     var body: some View {
         ZStack {
@@ -713,7 +715,20 @@ struct TreatCase: View {
                         Spacer()
                         RoundButton(symbol: "xmark", tint: Theme.pink, action: close)
                     }
-                    if store.served.isEmpty {
+                    if let preview {
+                        TreatView(treat: preview)
+                            .frame(width: 400, height: 400)
+                        HStack(spacing: 24) {
+                            RoundButton(symbol: "arrow.left", tint: Theme.lilacShade, size: 92) {
+                                self.preview = nil
+                            }
+                            .accessibilityLabel("Back to saved treats")
+                            if canServe {
+                                RoundButton(symbol: "bell.fill", tint: Theme.eucalyptusShade, size: 92) { pick(preview) }
+                                    .accessibilityLabel("Serve this treat again")
+                            }
+                        }
+                    } else if store.served.isEmpty {
                         Sprite("thought", box: Box.thought).frame(width: 300, height: 270)
                             .overlay(TreatView(treat: .tile, plate: false).frame(width: 150, height: 150).offset(x: 24, y: -28).opacity(0.5))
                         Spacer()
@@ -722,7 +737,7 @@ struct TreatCase: View {
                             LazyVGrid(columns: Array(repeating: GridItem(.fixed(170), spacing: 18), count: 5), spacing: 18) {
                                 ForEach(Array(store.served.enumerated()), id: \.offset) { idx, t in
                                     ZStack(alignment: .topTrailing) {
-                                        Button { pick(t) } label: {
+                                        Button { preview = t } label: {
                                             TreatView(treat: t)
                                                 .padding(10)
                                                 .frame(width: 170, height: 170)

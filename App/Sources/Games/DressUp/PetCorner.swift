@@ -453,7 +453,7 @@ struct PetCornerView: View {
             }
             ForEach(art.bySlot[slot] ?? [], id: \.self) { id in
                 wearCell(selected: selected == id) {
-                    PetThumb(pet: trying(id), box: art.thumbs[slot])
+                    PetThumb(pet: trying(id), box: CGRect(x: 40, y: -10, width: 520, height: 660))
                 } action: {
                     Sound.shared.play(.pop)
                     Sound.shared.tap()
@@ -469,12 +469,12 @@ struct PetCornerView: View {
     }
 
     private func trying(_ id: String) -> PetLook {
-        var p = PetLook(kind: kind)
-        p.wear[slot] = id
-        if pet.wear[slot] == id {
-            p.colors[slot] = pet.colors[slot]
-            p.patterns[slot] = pet.patterns[slot]
+        var p = pet
+        if p.wear[slot] != id {
+            p.colors[slot] = nil
+            p.patterns[slot] = nil
         }
+        p.wear[slot] = id
         return p
     }
 

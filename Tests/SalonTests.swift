@@ -2,6 +2,21 @@ import XCTest
 @testable import Glimmie
 
 final class SalonTests: XCTestCase {
+    func testPendingStylingCreditRetainsTheSameVisitIdentity() throws {
+        let world = SalonWorld(visit: nil)
+        XCTAssertFalse(world.requestCredit())
+        world.markStyled()
+        XCTAssertTrue(world.requestCredit())
+        let initial = world.visit(positions: false)
+        let roundTrip = try JSONDecoder().decode(SalonVisit.self, from: JSONEncoder().encode(initial))
+        let restored = SalonWorld(visit: roundTrip)
+        XCTAssertTrue(restored.hasPendingCredit)
+        XCTAssertEqual(restored.visit(positions: false).id, initial.id)
+        XCTAssertTrue(restored.consumeCoinReward())
+        XCTAssertFalse(restored.hasPendingCredit)
+        XCTAssertFalse(restored.consumeCoinReward())
+    }
+
     private func sim(_ seed: UInt64 = 3) -> HairSim {
         HairSim(recipe: HairRecipe(seed: seed, color: 2, length: 2, fringe: 4, curl: 0, tangle: 0.5), palette: DressUpArt.shared.hair)
     }

@@ -7,6 +7,7 @@ struct DrawerView: View {
     @ObservedObject private var book = StickerBook.shared
     @ObservedObject private var sound = Sound.shared
     @State private var bookOpen = false
+    @AppStorage("drawer.recentInScopeChapter") private var recentChapter = ""
     @State private var shop = DrawerView.launchShop
 
     var body: some View {
@@ -19,6 +20,12 @@ struct DrawerView: View {
                     }
                     Spacer()
                     Title()
+                    if let recent = GameRegistry.all.first(where: { $0.id == recentChapter }) {
+                        GameTile(game: recent, size: 60, hasNewSticker: false, hasNewTreasure: false,
+                                 isStickerComplete: false) { launch(recent.id) }
+                            .accessibilityLabel("Play " + recent.title + " again")
+                            .accessibilityIdentifier("drawer.recentChapter")
+                    }
                     Spacer()
                     HStack(spacing: 16) {
                         TreasureShopButton(hasAffordable: coins.hasAffordableUnbought()) {
@@ -49,7 +56,7 @@ struct DrawerView: View {
                                     ) {
                                         Sound.shared.play(.pop)
                                         Sound.shared.tap()
-                                        open(game.id)
+                                        launch(game.id)
                                     }
                                 }
                             }
@@ -66,16 +73,21 @@ struct DrawerView: View {
                 }
             }
             if bookOpen {
-                StickerBookView(onOpenGame: open) { withAnimation(.easeOut(duration: 0.2)) { bookOpen = false } }
+                StickerBookView(onOpenGame: launch) { withAnimation(.easeOut(duration: 0.2)) { bookOpen = false } }
                     .transition(.opacity)
                     .zIndex(2)
             }
             if shop {
-                TreasureShopView(onOpenGame: open) { withAnimation(.easeOut(duration: 0.2)) { shop = false } }
+                TreasureShopView(onOpenGame: launch) { withAnimation(.easeOut(duration: 0.2)) { shop = false } }
                     .transition(.opacity)
                     .zIndex(3)
             }
         }
+    }
+
+    private func launch(_ id: String) {
+        if id != "coloring" { recentChapter = id }
+        open(id)
     }
 
     /// `-treasureShop` on launch opens the treasure shop (for screenshots).
