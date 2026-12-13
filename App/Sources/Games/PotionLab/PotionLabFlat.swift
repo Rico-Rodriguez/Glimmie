@@ -62,6 +62,7 @@ final class PotionLabFlat {
                 let parts = item.parts
                 if item.category == "bottles" {
                     if parts.count != 2 || parts.first?.tintRole != "liquid" ||
+                        parts.last?.tintRole != nil || parts.first?.d != parts.last?.d ||
                         parts.first?.fill == nil || parts.last?.stroke == nil { errors.append(id+" liquid") }
                 } else if parts.contains(where: { $0.tintRole != nil }) { errors.append(id+" tint") }
                 if parts.compactMap(\.clip).count != (item.category == "cauldron" ? 1 : 0) {
@@ -69,7 +70,8 @@ final class PotionLabFlat {
                 }
                 if id == "tools/burner" || item.category == "cauldron" {
                     let expected: Set<String> = id == "tools/burner" ? ["base", "flame"] : ["back", "front"]
-                    if Set(parts.compactMap(\.piece)) != expected { errors.append(id+" layers") }
+                    let layers = parts.compactMap(\.piece)
+                    if layers.count != parts.count || Set(layers) != expected { errors.append(id+" layers") }
                 }
                 let paths = parts.compactMap(Paint.init)
                 if paths.count != parts.count { errors.append(id+" paths") }
@@ -190,11 +192,14 @@ final class PotionLabFlat {
         interior = mask
     }
 
-    func background(_ g: GraphicsContext, rect r: CGRect, moonlit: Bool) {
+    static func roomFrame(in r: CGRect) -> CGRect {
         // Keep the baked worktop pinned on wide screens, even when its sides crop.
         let k = max(r.width/1024, (Geo.tableY-r.minY)/620, (r.maxY-Geo.tableY)/214)
-        let dest = CGRect(x: r.midX-512*k, y: Geo.tableY-620*k, width: 1024*k, height: 834*k)
-        g.draw(Image(uiImage: plates[moonlit ? "night" : "day"]!), in: dest)
+        return CGRect(x: r.midX-512*k, y: Geo.tableY-620*k, width: 1024*k, height: 834*k)
+    }
+
+    func background(_ g: GraphicsContext, rect r: CGRect, moonlit: Bool) {
+        g.draw(Image(uiImage: plates[moonlit ? "night" : "day"]!), in: Self.roomFrame(in: r))
     }
 
     func draw(_ key: String, _ ctx: GraphicsContext, _ target: CGRect? = nil, piece: String? = nil) {
@@ -213,6 +218,18 @@ final class PotionLabFlat {
 
     func sprite(_ key: String, _ g: GraphicsContext, _ center: CGPoint, _ side: CGFloat) {
         draw(key, g, CGRect(x: center.x-side/2, y: center.y-side/2, width: side, height: side))
+    }
+
+    /// A paper keyline under a small effect when it meets matching fur.
+    func faceEffect(_ key: String, _ g: GraphicsContext, _ center: CGPoint, _ side: CGFloat) {
+        let rect = CGRect(x: center.x-side/2, y: center.y-side/2, width: side, height: side)
+        var edge = g
+        edge.concatenate(manifest.items[key]!.projection(rect))
+        let first = cache[key]![0]
+        let width = (first.part.strokeWidth ?? 0) + 14
+        edge.stroke(first.path, with: .color(Color(hex: 0xFDF8EE)),
+                    style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+        draw(key, g, rect)
     }
 
     private static let bands = [0xE2857E, 0xF2A45A, 0xF4CF65, 0x8CB88E, 0x74B3E0, 0x8E9ED6].map { Color(hex: UInt32($0)) }
@@ -275,7 +292,8 @@ final class PotionLabFlat {
         g.stroke(glass, with: .color(ink), style: stroke)
         var tool = g
         tool.concatenate(pose)
-        if cork { sprite("code/cork", tool, CGPoint(x: 0, y: -67), 44) }
+        // Top of the cap at y=22 in the 120px glyph, pinned to local -78.
+        if cork { sprite("code/cork", tool, CGPoint(x: 0, y: -78 + CGFloat(38)/3), 40) }
         if mystery || b.potion != nil {
             sprite("code/sparkle", tool, CGPoint(x: mystery ? 0 : 35, y: mystery ? 10 : -39), 19+3*sin(time*3))
         }

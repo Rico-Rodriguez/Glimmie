@@ -222,6 +222,7 @@ private final class StageHand {
     var active = false
     var grab: StageTouch = .none
     var start = CGPoint.zero
+    var ingredientFinger: CGPoint?
 }
 
 // MARK: - Main Potion Lab Screen
@@ -244,13 +245,25 @@ struct PotionLabView: View {
         ZStack {
             GameStage {
                 PotionBackdropView(moonlit: sim.moonlit)
+                    .overlay {
+                        if let flat = PotionLabFlat.shared {
+                            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: scenePhase != .active || showStickerBook || showSpellbook)) { _ in
+                                Canvas { ctx, size in
+                                    let (g, rect) = PotionBackdropView.stage(ctx, size)
+                                    flat.lights(g, rect: rect, sim: sim)
+                                }
+                            }
+                            .allowsHitTesting(false)
+                        }
+                    }
             } content: {
                 ZStack {
                     TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active || showStickerBook || showSpellbook)) { tl in
                         Canvas { ctx, _ in
                             sim.step(tl.date)
                             playSounds()
-                            PotionPainter.drawStage(ctx, sim: sim, liquid: liquid, drawsBackground: false)
+                            PotionPainter.drawStage(ctx, sim: sim, liquid: liquid, drawsBackground: false,
+                                                    ingredientFinger: hand.ingredientFinger)
                         }
                     }
                     .frame(width: PotionGeometry.stageWidth, height: PotionGeometry.stageHeight)
@@ -546,6 +559,7 @@ struct PotionLabView: View {
                                 if moved > 14 && value.location.y < PotionGeometry.dockY - 52 {
                                     draggedDockKind = kind
                                     let lifted = FingerLift.point(value.location, lift: 74, bottom: PotionGeometry.stageHeight, width: PotionGeometry.stageWidth)
+                                    hand.ingredientFinger = value.location
                                     sim.draggedIngredient = (kind, lifted)
                                 }
                             }
@@ -553,6 +567,7 @@ struct PotionLabView: View {
                                 let moved = hypot(value.translation.width, value.translation.height)
                                 let origin = sim.draggedIngredient?.pos ?? PotionGeometry.dockSlotCenter(kind.dockIndex)
                                 draggedDockKind = nil
+                                hand.ingredientFinger = nil
                                 sim.draggedIngredient = nil
 
                                 // Tap OR drag upward toward the cauldron adds a guaranteed integer scoop!

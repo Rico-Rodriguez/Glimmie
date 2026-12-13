@@ -76,7 +76,7 @@ def render(data, plates, out):
                     break
             liquid(im, poly, row, tint)
         paint(im, key, target, lambda p: p.get("stroke"))
-        paint(im, "code/cork", rect(x, y-67*scale, 44*scale))
+        paint(im, "code/cork", rect(x, y-(78-38/3)*scale, 40*scale))
 
     def stand(im, start, level):
         paint(im, "tools/tastingStand")
@@ -107,6 +107,7 @@ def render(data, plates, out):
         creature(im, coverage["creatures"][n % 4], MOODS[n % 6])
         boiler(im, n % 3)
         stand(im, n, [.12, .55, .9][n % 3])
+        ImageDraw.Draw(im).ellipse((305, 543, 359, 597), PAPER)
         paint(im, "tools/waterBucket", [312, 548, 40, 44])
         for i, ingredient in enumerate(coverage["ingredients"]):
             x = 183+94*i

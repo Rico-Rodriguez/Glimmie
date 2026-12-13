@@ -105,6 +105,11 @@ def make_item(folder, cat, name):
     source = folder / cat / (name+".svg")
     size, layers = (load_code if cat == "code" else load)(source)
     rect, fit, anchor = geometry(cat, name)
+    if cat == "code" and name == "cork":
+        # Seat the stopper across the traced 26–36pt lips. Widen the
+        # authored 44px plug to 75px without lengthening its insertion.
+        for p in layers:
+            p["subs"] = transform(p["subs"], lambda x, y: (60+(x-60)*75/44, y))
     if cat == "creatures":
         eyes, mouth, index = FEATURES[name]
         catch = dict(unicorn=2, dragon=4, kitty=6, frog=3)[name]
@@ -221,6 +226,12 @@ def validate(data, plates):
                 and min(item["artRect"][2:]) > 0 and item["parts"], key)
         parts = item["parts"]
         require([p["tintRole"] for p in parts if "tintRole" in p] == (["liquid"] if cat == "bottles" else []), key)
+        if cat == "bottles":
+            require(len(parts) == 2 and parts[0].get("tintRole") == "liquid" and parts[0].get("fill")
+                    and parts[1].get("stroke") and parts[0]["d"] == parts[1]["d"], key+" glass")
+        if name in ("burner", "cauldron"):
+            layers = {"base", "flame"} if name == "burner" else {"back", "front"}
+            require({p.get("piece") for p in parts} == layers, key+" layers")
         require(sum("clip" in p for p in parts) == (name == "cauldron"), key)
         for p in parts:
             require(p.get("fill") or p.get("stroke"), key)

@@ -55,6 +55,19 @@ final class PotionLabFlatTests: XCTestCase {
         ]
         XCTAssertEqual(m.geometry, expected)
         XCTAssertEqual(m.geometry, PotionLabFlat.geometry)
+        // The wire may crop on a wide device, but the animated lights and
+        // baked bulbs share one projection and the tabletop stays at 620.
+        for size in [CGSize(width: 1024, height: 834), CGSize(width: 1366, height: 1024),
+                     CGSize(width: 1812, height: 834), CGSize(width: 768, height: 1024)] {
+            let map = GameStageMap(size: size)
+            let viewport = CGRect(origin: map.design(.zero),
+                                  size: CGSize(width: size.width/map.scale, height: size.height/map.scale))
+            let plate = PotionLabFlat.roomFrame(in: viewport)
+            let k = plate.width / 1024
+            XCTAssertEqual(plate.minY + 620*k, Geo.tableY, accuracy: 0.001)
+            XCTAssertTrue(plate.insetBy(dx: -0.001, dy: -0.001).contains(viewport))
+            if size.width == 1812 { XCTAssertLessThan(plate.minY + 138*k, viewport.minY) }
+        }
         for i in PIngredient.allCases.indices {
             XCTAssertEqual(Geo.dockSlotCenter(i), CGPoint(x: CGFloat(183 + 94*i), y: 740))
         }
@@ -353,7 +366,7 @@ final class PotionLabFlatTests: XCTestCase {
             grid(stands, columns: 3, crop: CGRect(x: 731, y: 298, width: 290, height: 340))
             grid(pours, columns: 7, crop: CGRect(x: 226, y: 177, width: 142, height: 144))
         }
-        try proof("bottles", image)
+        try proof("bottles", image.background(Color(hex: 0xE3E8F8)))
     }
 
     @MainActor
