@@ -1,0 +1,4493 @@
+{
+ "game": "potionlab",
+ "date": "2026-12-11",
+ "status": "asset-only, not wired/shipped, no repo writes",
+ "repo_basis": "read-only SSH mothership-wsl /mnt/c/Users/rico2/Glimmie HEAD 126ae53; LabCreature unicorn/dragon/kitty/frog (atlas watercolor rigs only dragon/frog, expressions calm/blink/happy/sparkle/open_mouth/ouch, artBox 600x660); PIngredient 8 with hex/magic/vesselShape; PBottleShape round/tall/heart/star/drop/square/diamond mouth-62 bottom58 cork-78; PotionKind 10 (not 11) + PotionFinds 10 kind stickers + rainbowUnicorn/floatingUnicorn = 12 finds (queue est 13); PMagic 8; TransformationEffect 11; PotionGeometry cauldron center 540,432 r138 neck88 rim250 glass8, creature feet 185,567 scale .34, cushion 185,572, tableY620, burner 540,604, dial 398,610 r28, valve 668,570, basin 694,590 48x32, stand slots/shelves 446/578, arch windows 48,112 274x344 + 416,114 248x274, design 1024x834",
+ "coverage": {
+  "queue_items": 34,
+  "repo_exact_surfaces": 33,
+  "creatures": 4,
+  "ingredients": 8,
+  "bottles": 7,
+  "cauldron_room": 2,
+  "finds": 12,
+  "remaining": 0,
+  "note": "33 = queue 34 -1 (PotionKind is 10, finds 12 not 13); plus 9 tools, 20 code shapes, 3 fillers, night backdrop variant"
+ },
+ "generation": {
+  "route": "local Ideogram 4.6 Dev Q6_K ComfyUI PC, template v2",
+  "units": 8,
+  "seeds": [
+   20261901,
+   20261902,
+   20261903,
+   20261904,
+   20261905,
+   20261906,
+   20261907,
+   20261908
+  ],
+  "accepted": "8/8 first try (4 creature singles, cauldron single, ingredients/bottles/tools pages)",
+  "rejected": "0 units; bottles page tall/heart cells swapped by model, corrected with hand boxes (scripts/boxes.json)",
+  "queue_note": "shared queue, nothing restarted/killed"
+ },
+ "assets": [
+  {
+   "id": "unicorn",
+   "bbox": [
+    280,
+    175,
+    745,
+    854
+   ],
+   "size": [
+    465,
+    679
+   ],
+   "png": "creatures/unicorn.png",
+   "svg": "creatures/unicorn.svg",
+   "svg_bytes": 15091,
+   "paths": 25,
+   "parts": [
+    {
+     "fill": "#FCE8D2",
+     "paths": 3
+    },
+    {
+     "fill": "#9FDED0",
+     "paths": 2
+    },
+    {
+     "fill": "#F3B397",
+     "paths": 4
+    },
+    {
+     "fill": "#E6D7BC",
+     "paths": 6
+    },
+    {
+     "fill": "#FFE771",
+     "paths": 2
+    },
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 2
+    },
+    {
+     "fill": "#F0A07E",
+     "paths": 2
+    },
+    {
+     "fill": "#334761",
+     "paths": 1
+    },
+    {
+     "fill": "#F4CF65",
+     "paths": 2
+    }
+   ],
+   "fills_snapped": [
+    "#FCE8D2",
+    "#9FDED0",
+    "#F3B397",
+    "#E6D7BC",
+    "#FFE771",
+    "#D4829C",
+    "#8EC7BA",
+    "#F0A07E",
+    "#334761",
+    "#F4CF65"
+   ],
+   "paint_order": [
+    "#FCE8D2",
+    "#9FDED0",
+    "#F3B397",
+    "#E6D7BC",
+    "#FFE771",
+    "#D4829C",
+    "#8EC7BA",
+    "#F0A07E",
+    "#334761",
+    "#F4CF65"
+   ],
+   "dominant": [
+    {
+     "fill": "#FCE8D2",
+     "share": 0.643
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.073
+    },
+    {
+     "fill": "#F3B397",
+     "share": 0.048
+    },
+    {
+     "fill": "#E6D7BC",
+     "share": 0.042
+    },
+    {
+     "fill": "#FDF8EE",
+     "share": 0.035
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.347,
+   "page": "single-unicorn",
+   "seed": 20261901,
+   "category": "creature",
+   "cell": [
+    0,
+    0
+   ],
+   "route": "local-single",
+   "design_size_pt": [
+    204,
+    224
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center feet; repo feet 185,567 scale 0.34, canvas 600x660 feetY632 headCenter 300,262"
+   },
+   "description": "a warm cream baby unicorn with one short buttercup yellow spiral horn on its forehead, a flat Heeler sky blue and dusty berry mane tuft and tail, cream muzzle, small peach hooves",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. one cute magical baby animal sitting facing the viewer, chibi proportions with a large round head and small round body, two small front paws and two small feet visible at the bottom, gentle smile, soft peach cheek ovals, two navy oval eyes each with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes, no clothes, no accessories, no props, centered, whole body fully inside the frame with wide cream margins: a warm cream baby unicorn with one short buttercup yellow spiral horn on its forehead, a flat Heeler sky blue and dusty berry mane tuft and tail, cream muzzle, small peach hooves. Plain solid warm paper cream #FDF8EE background, nothing else in frame.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "calm",
+    "blink",
+    "happy",
+    "sparkle",
+    "open_mouth",
+    "ouch",
+    "pose eyes sparkle/happy/wince/blink",
+    "mouth grin/o/wavy/smile",
+    "transformations: bubbleFloat rainbow dragonFire frostCrown sleepyCloud love galaxy moonlight golden mermaid wild",
+    "fur tint (tintAmt) + rainbow/wild/frost/golden shading variants; eye/mouth swaps = code/ shapes"
+   ],
+   "tint": "badge #FFB4DC -> dusty berry family",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.347,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "body oat-cream, mane/tail small; ears read cat-like at small size"
+  },
+  {
+   "id": "dragon",
+   "bbox": [
+    289,
+    210,
+    765,
+    813
+   ],
+   "size": [
+    476,
+    603
+   ],
+   "png": "creatures/dragon.png",
+   "svg": "creatures/dragon.svg",
+   "svg_bytes": 13677,
+   "paths": 16,
+   "parts": [
+    {
+     "fill": "#8EC7BA",
+     "paths": 1
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 5
+    },
+    {
+     "fill": "#72B6A6",
+     "paths": 3
+    },
+    {
+     "fill": "#F4CF65",
+     "paths": 1
+    },
+    {
+     "fill": "#334761",
+     "paths": 1
+    },
+    {
+     "fill": "#F0A07E",
+     "paths": 1
+    },
+    {
+     "fill": "#CFCBC3",
+     "paths": 4
+    }
+   ],
+   "fills_snapped": [
+    "#8EC7BA",
+    "#F4EBD9",
+    "#72B6A6",
+    "#F4CF65",
+    "#334761",
+    "#F0A07E",
+    "#CFCBC3"
+   ],
+   "paint_order": [
+    "#8EC7BA",
+    "#F4EBD9",
+    "#72B6A6",
+    "#F4CF65",
+    "#334761",
+    "#F0A07E",
+    "#CFCBC3"
+   ],
+   "dominant": [
+    {
+     "fill": "#9FDED0",
+     "share": 0.358
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.296
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.17
+    },
+    {
+     "fill": "#72B6A6",
+     "share": 0.095
+    },
+    {
+     "fill": "#F4CF65",
+     "share": 0.025
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.332,
+   "page": "single-dragon",
+   "seed": 20261902,
+   "category": "creature",
+   "cell": [
+    0,
+    0
+   ],
+   "route": "local-single",
+   "design_size_pt": [
+    204,
+    224
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center feet; repo feet 185,567 scale 0.34, canvas 600x660 feetY632 headCenter 300,262"
+   },
+   "description": "a veranda mint green baby dragon with a cream belly with three simple belly lines, two small buttercup yellow horns, two small eucalyptus sage wings behind its shoulders, cream muzzle, long tail with a sage spade tip curled beside it, tiny cream claws",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. one cute magical baby animal sitting facing the viewer, chibi proportions with a large round head and small round body, two small front paws and two small feet visible at the bottom, gentle smile, soft peach cheek ovals, two navy oval eyes each with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes, no clothes, no accessories, no props, centered, whole body fully inside the frame with wide cream margins: a veranda mint green baby dragon with a cream belly with three simple belly lines, two small buttercup yellow horns, two small eucalyptus sage wings behind its shoulders, cream muzzle, long tail with a sage spade tip curled beside it, tiny cream claws. Plain solid warm paper cream #FDF8EE background, nothing else in frame.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "calm",
+    "blink",
+    "happy",
+    "sparkle",
+    "open_mouth",
+    "ouch",
+    "pose eyes sparkle/happy/wince/blink",
+    "mouth grin/o/wavy/smile",
+    "transformations: bubbleFloat rainbow dragonFire frostCrown sleepyCloud love galaxy moonlight golden mermaid wild",
+    "fur tint (tintAmt) + rainbow/wild/frost/golden shading variants; eye/mouth swaps = code/ shapes"
+   ],
+   "tint": "badge #A8E8C8 -> veranda mint",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.332,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "eyes horizontal ovals (sleepy read) vs vertical template; catch-dots present, no sclera/lashes"
+  },
+  {
+   "id": "kitty",
+   "bbox": [
+    247,
+    180,
+    774,
+    847
+   ],
+   "size": [
+    527,
+    667
+   ],
+   "png": "creatures/kitty.png",
+   "svg": "creatures/kitty.svg",
+   "svg_bytes": 12023,
+   "paths": 15,
+   "parts": [
+    {
+     "fill": "#F2A45A",
+     "paths": 3
+    },
+    {
+     "fill": "#F1DCB6",
+     "paths": 4
+    },
+    {
+     "fill": "#C2655E",
+     "paths": 3
+    },
+    {
+     "fill": "#EF9240",
+     "paths": 4
+    },
+    {
+     "fill": "#2E4057",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F2A45A",
+    "#F1DCB6",
+    "#C2655E",
+    "#EF9240",
+    "#2E4057"
+   ],
+   "paint_order": [
+    "#F2A45A",
+    "#F1DCB6",
+    "#C2655E",
+    "#EF9240",
+    "#2E4057"
+   ],
+   "dominant": [
+    {
+     "fill": "#F2A45A",
+     "share": 0.563
+    },
+    {
+     "fill": "#FFB764",
+     "share": 0.2
+    },
+    {
+     "fill": "#EF9240",
+     "share": 0.06
+    },
+    {
+     "fill": "#F1DCB6",
+     "share": 0.057
+    },
+    {
+     "fill": "#C2655E",
+     "share": 0.037
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.298,
+   "page": "single-kitty",
+   "seed": 20261903,
+   "category": "creature",
+   "cell": [
+    0,
+    0
+   ],
+   "route": "local-single",
+   "design_size_pt": [
+    204,
+    224
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center feet; repo feet 185,567 scale 0.34, canvas 600x660 feetY632 headCenter 300,262"
+   },
+   "description": "a honey apricot orange kitten with triangle ears with terracotta rose inner ears, cream muzzle and belly, three darker apricot forehead stripes, tail curled beside it",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. one cute magical baby animal sitting facing the viewer, chibi proportions with a large round head and small round body, two small front paws and two small feet visible at the bottom, gentle smile, soft peach cheek ovals, two navy oval eyes each with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes, no clothes, no accessories, no props, centered, whole body fully inside the frame with wide cream margins: a honey apricot orange kitten with triangle ears with terracotta rose inner ears, cream muzzle and belly, three darker apricot forehead stripes, tail curled beside it. Plain solid warm paper cream #FDF8EE background, nothing else in frame.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "calm",
+    "blink",
+    "happy",
+    "sparkle",
+    "open_mouth",
+    "ouch",
+    "pose eyes sparkle/happy/wince/blink",
+    "mouth grin/o/wavy/smile",
+    "transformations: bubbleFloat rainbow dragonFire frostCrown sleepyCloud love galaxy moonlight golden mermaid wild",
+    "fur tint (tintAmt) + rainbow/wild/frost/golden shading variants; eye/mouth swaps = code/ shapes"
+   ],
+   "tint": "badge #FFD2A6 -> peach/apricot",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.298,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "none observed"
+  },
+  {
+   "id": "frog",
+   "bbox": [
+    213,
+    190,
+    811,
+    844
+   ],
+   "size": [
+    598,
+    654
+   ],
+   "png": "creatures/frog.png",
+   "svg": "creatures/frog.svg",
+   "svg_bytes": 11626,
+   "paths": 10,
+   "parts": [
+    {
+     "fill": "#9CCE9F",
+     "paths": 2
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 2
+    },
+    {
+     "fill": "#74A398",
+     "paths": 4
+    },
+    {
+     "fill": "#334761",
+     "paths": 1
+    },
+    {
+     "fill": "#FFC8A9",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#9CCE9F",
+    "#F4EBD9",
+    "#74A398",
+    "#334761",
+    "#FFC8A9"
+   ],
+   "paint_order": [
+    "#9CCE9F",
+    "#F4EBD9",
+    "#74A398",
+    "#334761",
+    "#FFC8A9"
+   ],
+   "dominant": [
+    {
+     "fill": "#9CCE9F",
+     "share": 0.73
+    },
+    {
+     "fill": "#74A398",
+     "share": 0.113
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.079
+    },
+    {
+     "fill": "#FFC8A9",
+     "share": 0.016
+    },
+    {
+     "fill": "#334761",
+     "share": 0.016
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.342,
+   "page": "single-frog",
+   "seed": 20261904,
+   "category": "creature",
+   "cell": [
+    0,
+    0
+   ],
+   "route": "local-single",
+   "design_size_pt": [
+    204,
+    224
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "bottom-center feet; repo feet 185,567 scale 0.34, canvas 600x660 feetY632 headCenter 300,262"
+   },
+   "description": "an eucalyptus sage green frog with two round eye bumps on top of its head holding the navy oval eyes, wide gentle smile, cream belly, splayed webbed feet",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. one cute magical baby animal sitting facing the viewer, chibi proportions with a large round head and small round body, two small front paws and two small feet visible at the bottom, gentle smile, soft peach cheek ovals, two navy oval eyes each with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes, no clothes, no accessories, no props, centered, whole body fully inside the frame with wide cream margins: an eucalyptus sage green frog with two round eye bumps on top of its head holding the navy oval eyes, wide gentle smile, cream belly, splayed webbed feet. Plain solid warm paper cream #FDF8EE background, nothing else in frame.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "calm",
+    "blink",
+    "happy",
+    "sparkle",
+    "open_mouth",
+    "ouch",
+    "pose eyes sparkle/happy/wince/blink",
+    "mouth grin/o/wavy/smile",
+    "transformations: bubbleFloat rainbow dragonFire frostCrown sleepyCloud love galaxy moonlight golden mermaid wild",
+    "fur tint (tintAmt) + rainbow/wild/frost/golden shading variants; eye/mouth swaps = code/ shapes"
+   ],
+   "tint": "badge #B8EC98 -> sage",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.342,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "eye bumps read as ears, eyes sit below bumps; wide flat smile"
+  },
+  {
+   "id": "cauldron",
+   "bbox": [
+    195,
+    146,
+    829,
+    882
+   ],
+   "size": [
+    634,
+    736
+   ],
+   "png": "cauldron/cauldron.png",
+   "svg": "cauldron/cauldron.svg",
+   "svg_bytes": 12481,
+   "paths": 9,
+   "parts": [
+    {
+     "fill": "#E3E6F6",
+     "paths": 0
+    },
+    {
+     "fill": "#A7C0EB",
+     "paths": 0
+    },
+    {
+     "fill": "#CAD2EC",
+     "paths": 0
+    },
+    {
+     "fill": "#FBF5EB",
+     "paths": 0
+    },
+    {
+     "fill": "#6D7CB6",
+     "paths": 0
+    },
+    {
+     "fill": "#88A3DB",
+     "paths": 0
+    },
+    {
+     "fill": "#9E6976",
+     "paths": 0
+    },
+    {
+     "fill": "#F3D06E",
+     "paths": 0
+    }
+   ],
+   "fills_snapped": [
+    "#E3E6F6",
+    "#A7C0EB",
+    "#CAD2EC",
+    "#FBF5EB",
+    "#6D7CB6",
+    "#88A3DB",
+    "#9E6976",
+    "#F3D06E"
+   ],
+   "paint_order": [
+    "#E3E6F6",
+    "#A7C0EB",
+    "#CAD2EC",
+    "#FBF5EB",
+    "#6D7CB6",
+    "#88A3DB",
+    "#9E6976",
+    "#F3D06E"
+   ],
+   "dominant": [
+    {
+     "fill": "#E3E8F8",
+     "share": 0.742
+    },
+    {
+     "fill": "#9FB0EF",
+     "share": 0.096
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.075
+    },
+    {
+     "fill": "#FDF8EE",
+     "share": 0.038
+    },
+    {
+     "fill": "#8E9ED6",
+     "share": 0.023
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.309,
+   "page": "single-cauldron",
+   "seed": 20261905,
+   "category": "cauldron",
+   "cell": [
+    0,
+    0
+   ],
+   "route": "local-single",
+   "design_size_pt": [
+    292,
+    340
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.535,
+    "note": "center 540,432 of 292x340 exterior; rim y250, neck half-width 88, radius 138, glass 8"
+   },
+   "description": "the empty glass cauldron with heart gem",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. one large empty round glass potion cauldron seen from the front, a wide open mouth with a thick flat periwinkle glass lip ring at the top, a short straight glass neck below the lip, then a big round spherical glass belly, pale periwinkle wash glass with one flat cream highlight arc on the upper left of the belly and one soft periwinkle shade plane on the lower right, a small dusty berry heart gem with a buttercup gold bezel centered on the front of the belly, absolutely no liquid, no bubbles, no steam, no fire, no stand, no face, no eyes, no mouth, centered, whole cauldron fully inside the frame with wide cream margins: the empty glass cauldron with heart gem. Plain solid warm paper cream #FDF8EE background, nothing else in frame.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "empty",
+    "liquid sim fill (code)",
+    "heart adornments (hasHeartCauldron)",
+    "rare flash + twinkles",
+    "bubbles/glitter code FX"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.309,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "pale wash body low contrast on periwinkle wash; periwinkle-shade edge ring added in post; heart gem small vs repo adornment; neck shorter than repo join geometry"
+  },
+  {
+   "id": "fairyRose",
+   "bbox": [
+    106,
+    102,
+    294,
+    319
+   ],
+   "size": [
+    188,
+    217
+   ],
+   "png": "ingredients/fairyRose.png",
+   "svg": "ingredients/fairyRose.svg",
+   "svg_bytes": 6386,
+   "paths": 7,
+   "parts": [
+    {
+     "fill": "#B2607A",
+     "paths": 1
+    },
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 2
+    },
+    {
+     "fill": "#FFC8A9",
+     "paths": 1
+    },
+    {
+     "fill": "#74A398",
+     "paths": 1
+    },
+    {
+     "fill": "#F0A07E",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#B2607A",
+    "#D4829C",
+    "#8EC7BA",
+    "#FFC8A9",
+    "#74A398",
+    "#F0A07E"
+   ],
+   "paint_order": [
+    "#B2607A",
+    "#D4829C",
+    "#8EC7BA",
+    "#FFC8A9",
+    "#74A398",
+    "#F0A07E"
+   ],
+   "dominant": [
+    {
+     "fill": "#D4829C",
+     "share": 0.283
+    },
+    {
+     "fill": "#B2607A",
+     "share": 0.223
+    },
+    {
+     "fill": "#914E64",
+     "share": 0.152
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.134
+    },
+    {
+     "fill": "#FFC8A9",
+     "share": 0.057
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.435,
+   "page": "p-ingredients",
+   "seed": 20261906,
+   "category": "ingredient",
+   "cell": [
+    0,
+    0
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    76,
+    76
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; dock pitch 94, vessel=bottle shape + emblem badge r19*scale at +12*scale"
+   },
+   "description": "a lush dusty berry pink rose blossom with five round petals and a peach blossom center, two eucalyptus sage leaves below, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless magical ingredient emblems, each a single bold object fully inside its cell, no animals, no faces, no eyes, no bottles, no jars: top row a lush dusty berry pink rose blossom with five round petals and a peach blossom center, two eucalyptus sage leaves below, no face, a veranda mint scallop seashell with cream rib lines and one round cream pearl at its base, a small Heeler sky blue wave curl beside it, no face, one bold buttercup yellow five-pointed star with two small cream four-point sparkles beside it, no face, no eyes; middle row a five-band rainbow arch in terracotta rose, honey apricot, buttercup, eucalyptus sage and Heeler sky blue with two fluffy cream cloud puffs at its feet, no face, one bold Heeler sky blue six-arm snowflake with round tips and a pale sky wash center, no face, a cluster of three round periwinkle purple berries with cream highlight dots and one eucalyptus sage leaf on top, no face, no eyes; bottom row one curved terracotta rose red chili pepper with a eucalyptus sage green stem, one small honey apricot flame shape beside its tip, no face, a sprig of lavender with a sage stem and six oval periwinkle and dusty berry buds, one small buttercup crescent moon beside it, no face, one buttercup yellow crescent moon with two small cream stars beside it, no face, no eyes.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "dock vessel (bottle shape + emblem badge)",
+    "dragged",
+    "pour liquid/pieces",
+    "dose count"
+   ],
+   "tint": "repo #FF62AE -> dusty berry",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.435,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "outer petals deep berry shade, darker than dusty berry lit tone"
+  },
+  {
+   "id": "mermaidWave",
+   "bbox": [
+    400,
+    118,
+    628,
+    298
+   ],
+   "size": [
+    228,
+    180
+   ],
+   "png": "ingredients/mermaidWave.png",
+   "svg": "ingredients/mermaidWave.svg",
+   "svg_bytes": 6248,
+   "paths": 6,
+   "parts": [
+    {
+     "fill": "#DDF0DE",
+     "paths": 2
+    },
+    {
+     "fill": "#9FDED0",
+     "paths": 2
+    },
+    {
+     "fill": "#81C8FA",
+     "paths": 1
+    },
+    {
+     "fill": "#F7FFF8",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#DDF0DE",
+    "#9FDED0",
+    "#81C8FA",
+    "#F7FFF8"
+   ],
+   "paint_order": [
+    "#DDF0DE",
+    "#9FDED0",
+    "#81C8FA",
+    "#F7FFF8"
+   ],
+   "dominant": [
+    {
+     "fill": "#9FDED0",
+     "share": 0.6
+    },
+    {
+     "fill": "#81C8FA",
+     "share": 0.131
+    },
+    {
+     "fill": "#DDF0DE",
+     "share": 0.102
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.052
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.051
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.539,
+   "page": "p-ingredients",
+   "seed": 20261906,
+   "category": "ingredient",
+   "cell": [
+    0,
+    1
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    76,
+    76
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; dock pitch 94, vessel=bottle shape + emblem badge r19*scale at +12*scale"
+   },
+   "description": "a veranda mint scallop seashell with cream rib lines and one round cream pearl at its base, a small Heeler sky blue wave curl beside it, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless magical ingredient emblems, each a single bold object fully inside its cell, no animals, no faces, no eyes, no bottles, no jars: top row a lush dusty berry pink rose blossom with five round petals and a peach blossom center, two eucalyptus sage leaves below, no face, a veranda mint scallop seashell with cream rib lines and one round cream pearl at its base, a small Heeler sky blue wave curl beside it, no face, one bold buttercup yellow five-pointed star with two small cream four-point sparkles beside it, no face, no eyes; middle row a five-band rainbow arch in terracotta rose, honey apricot, buttercup, eucalyptus sage and Heeler sky blue with two fluffy cream cloud puffs at its feet, no face, one bold Heeler sky blue six-arm snowflake with round tips and a pale sky wash center, no face, a cluster of three round periwinkle purple berries with cream highlight dots and one eucalyptus sage leaf on top, no face, no eyes; bottom row one curved terracotta rose red chili pepper with a eucalyptus sage green stem, one small honey apricot flame shape beside its tip, no face, a sprig of lavender with a sage stem and six oval periwinkle and dusty berry buds, one small buttercup crescent moon beside it, no face, one buttercup yellow crescent moon with two small cream stars beside it, no face, no eyes.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "dock vessel (bottle shape + emblem badge)",
+    "dragged",
+    "pour liquid/pieces",
+    "dose count"
+   ],
+   "tint": "repo #26D8CC -> veranda mint",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.539,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "wave curl detached from shell"
+  },
+  {
+   "id": "starGlitter",
+   "bbox": [
+    727,
+    114,
+    931,
+    296
+   ],
+   "size": [
+    204,
+    182
+   ],
+   "png": "ingredients/starGlitter.png",
+   "svg": "ingredients/starGlitter.svg",
+   "svg_bytes": 2307,
+   "paths": 3,
+   "parts": [
+    {
+     "fill": "#F4CF65",
+     "paths": 1
+    },
+    {
+     "fill": "#F1DCB6",
+     "paths": 1
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F4CF65",
+    "#F1DCB6",
+    "#F4EBD9"
+   ],
+   "paint_order": [
+    "#F4CF65",
+    "#F1DCB6",
+    "#F4EBD9"
+   ],
+   "dominant": [
+    {
+     "fill": "#F4CF65",
+     "share": 0.909
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.029
+    },
+    {
+     "fill": "#F1DCB6",
+     "share": 0.027
+    },
+    {
+     "fill": "#FFE771",
+     "share": 0.015
+    },
+    {
+     "fill": "#FDF2CC",
+     "share": 0.006
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.605,
+   "page": "p-ingredients",
+   "seed": 20261906,
+   "category": "ingredient",
+   "cell": [
+    0,
+    2
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    76,
+    76
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; dock pitch 94, vessel=bottle shape + emblem badge r19*scale at +12*scale"
+   },
+   "description": "one bold buttercup yellow five-pointed star with two small cream four-point sparkles beside it, no face, no eyes",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless magical ingredient emblems, each a single bold object fully inside its cell, no animals, no faces, no eyes, no bottles, no jars: top row a lush dusty berry pink rose blossom with five round petals and a peach blossom center, two eucalyptus sage leaves below, no face, a veranda mint scallop seashell with cream rib lines and one round cream pearl at its base, a small Heeler sky blue wave curl beside it, no face, one bold buttercup yellow five-pointed star with two small cream four-point sparkles beside it, no face, no eyes; middle row a five-band rainbow arch in terracotta rose, honey apricot, buttercup, eucalyptus sage and Heeler sky blue with two fluffy cream cloud puffs at its feet, no face, one bold Heeler sky blue six-arm snowflake with round tips and a pale sky wash center, no face, a cluster of three round periwinkle purple berries with cream highlight dots and one eucalyptus sage leaf on top, no face, no eyes; bottom row one curved terracotta rose red chili pepper with a eucalyptus sage green stem, one small honey apricot flame shape beside its tip, no face, a sprig of lavender with a sage stem and six oval periwinkle and dusty berry buds, one small buttercup crescent moon beside it, no face, one buttercup yellow crescent moon with two small cream stars beside it, no face, no eyes.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "dock vessel (bottle shape + emblem badge)",
+    "dragged",
+    "pour liquid/pieces",
+    "dose count"
+   ],
+   "tint": "repo #FFD44A -> buttercup",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.605,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "sparkles pale, low contrast on cream"
+  },
+  {
+   "id": "rainbowMane",
+   "bbox": [
+    85,
+    413,
+    315,
+    613
+   ],
+   "size": [
+    230,
+    200
+   ],
+   "png": "ingredients/rainbowMane.png",
+   "svg": "ingredients/rainbowMane.svg",
+   "svg_bytes": 5677,
+   "paths": 6,
+   "parts": [
+    {
+     "fill": "#F4CF65",
+     "paths": 1
+    },
+    {
+     "fill": "#C2655E",
+     "paths": 1
+    },
+    {
+     "fill": "#8CB88E",
+     "paths": 1
+    },
+    {
+     "fill": "#F2A45A",
+     "paths": 1
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#81C8FA",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F4CF65",
+    "#C2655E",
+    "#8CB88E",
+    "#F2A45A",
+    "#F4EBD9",
+    "#81C8FA"
+   ],
+   "paint_order": [
+    "#F4CF65",
+    "#C2655E",
+    "#8CB88E",
+    "#F2A45A",
+    "#F4EBD9",
+    "#81C8FA"
+   ],
+   "dominant": [
+    {
+     "fill": "#F4EBD9",
+     "share": 0.224
+    },
+    {
+     "fill": "#C2655E",
+     "share": 0.21
+    },
+    {
+     "fill": "#F2A45A",
+     "share": 0.163
+    },
+    {
+     "fill": "#F4CF65",
+     "share": 0.135
+    },
+    {
+     "fill": "#81C8FA",
+     "share": 0.085
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.471,
+   "page": "p-ingredients",
+   "seed": 20261906,
+   "category": "ingredient",
+   "cell": [
+    1,
+    0
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    76,
+    76
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; dock pitch 94, vessel=bottle shape + emblem badge r19*scale at +12*scale"
+   },
+   "description": "a five-band rainbow arch in terracotta rose, honey apricot, buttercup, eucalyptus sage and Heeler sky blue with two fluffy cream cloud puffs at its feet, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless magical ingredient emblems, each a single bold object fully inside its cell, no animals, no faces, no eyes, no bottles, no jars: top row a lush dusty berry pink rose blossom with five round petals and a peach blossom center, two eucalyptus sage leaves below, no face, a veranda mint scallop seashell with cream rib lines and one round cream pearl at its base, a small Heeler sky blue wave curl beside it, no face, one bold buttercup yellow five-pointed star with two small cream four-point sparkles beside it, no face, no eyes; middle row a five-band rainbow arch in terracotta rose, honey apricot, buttercup, eucalyptus sage and Heeler sky blue with two fluffy cream cloud puffs at its feet, no face, one bold Heeler sky blue six-arm snowflake with round tips and a pale sky wash center, no face, a cluster of three round periwinkle purple berries with cream highlight dots and one eucalyptus sage leaf on top, no face, no eyes; bottom row one curved terracotta rose red chili pepper with a eucalyptus sage green stem, one small honey apricot flame shape beside its tip, no face, a sprig of lavender with a sage stem and six oval periwinkle and dusty berry buds, one small buttercup crescent moon beside it, no face, one buttercup yellow crescent moon with two small cream stars beside it, no face, no eyes.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "dock vessel (bottle shape + emblem badge)",
+    "dragged",
+    "pour liquid/pieces",
+    "dose count"
+   ],
+   "tint": "repo #FF88D6 -> berry/rainbow bands",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.471,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "arch interior transparent (hole-keyed); bands include red-orange shade"
+  },
+  {
+   "id": "frostFlake",
+   "bbox": [
+    396,
+    397,
+    629,
+    628
+   ],
+   "size": [
+    233,
+    231
+   ],
+   "png": "ingredients/frostFlake.png",
+   "svg": "ingredients/frostFlake.svg",
+   "svg_bytes": 4981,
+   "paths": 1,
+   "parts": [
+    {
+     "fill": "#9FDED0",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#9FDED0"
+   ],
+   "paint_order": [
+    "#9FDED0"
+   ],
+   "dominant": [
+    {
+     "fill": "#81C8FA",
+     "share": 0.744
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.158
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.06
+    },
+    {
+     "fill": "#E3E8F8",
+     "share": 0.025
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.009
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.627,
+   "page": "p-ingredients",
+   "seed": 20261906,
+   "category": "ingredient",
+   "cell": [
+    1,
+    1
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    76,
+    76
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; dock pitch 94, vessel=bottle shape + emblem badge r19*scale at +12*scale"
+   },
+   "description": "one bold Heeler sky blue six-arm snowflake with round tips and a pale sky wash center, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless magical ingredient emblems, each a single bold object fully inside its cell, no animals, no faces, no eyes, no bottles, no jars: top row a lush dusty berry pink rose blossom with five round petals and a peach blossom center, two eucalyptus sage leaves below, no face, a veranda mint scallop seashell with cream rib lines and one round cream pearl at its base, a small Heeler sky blue wave curl beside it, no face, one bold buttercup yellow five-pointed star with two small cream four-point sparkles beside it, no face, no eyes; middle row a five-band rainbow arch in terracotta rose, honey apricot, buttercup, eucalyptus sage and Heeler sky blue with two fluffy cream cloud puffs at its feet, no face, one bold Heeler sky blue six-arm snowflake with round tips and a pale sky wash center, no face, a cluster of three round periwinkle purple berries with cream highlight dots and one eucalyptus sage leaf on top, no face, no eyes; bottom row one curved terracotta rose red chili pepper with a eucalyptus sage green stem, one small honey apricot flame shape beside its tip, no face, a sprig of lavender with a sage stem and six oval periwinkle and dusty berry buds, one small buttercup crescent moon beside it, no face, one buttercup yellow crescent moon with two small cream stars beside it, no face, no eyes.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "dock vessel (bottle shape + emblem badge)",
+    "dragged",
+    "pour liquid/pieces",
+    "dose count"
+   ],
+   "tint": "repo #7FE4FF -> sky wash",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.627,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "trace collapsed to 1 path (single fill) - SVG is silhouette+center, fine for tint"
+  },
+  {
+   "id": "bubbleBerry",
+   "bbox": [
+    722,
+    398,
+    929,
+    618
+   ],
+   "size": [
+    207,
+    220
+   ],
+   "png": "ingredients/bubbleBerry.png",
+   "svg": "ingredients/bubbleBerry.svg",
+   "svg_bytes": 4731,
+   "paths": 6,
+   "parts": [
+    {
+     "fill": "#9FB0EF",
+     "paths": 1
+    },
+    {
+     "fill": "#8EC7BA",
+     "paths": 2
+    },
+    {
+     "fill": "#8E9ED6",
+     "paths": 1
+    },
+    {
+     "fill": "#74A398",
+     "paths": 1
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#9FB0EF",
+    "#8EC7BA",
+    "#8E9ED6",
+    "#74A398",
+    "#F4EBD9"
+   ],
+   "paint_order": [
+    "#9FB0EF",
+    "#8EC7BA",
+    "#8E9ED6",
+    "#74A398",
+    "#F4EBD9"
+   ],
+   "dominant": [
+    {
+     "fill": "#9FB0EF",
+     "share": 0.722
+    },
+    {
+     "fill": "#8E9ED6",
+     "share": 0.083
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.046
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.029
+    },
+    {
+     "fill": "#9CCE9F",
+     "share": 0.028
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.525,
+   "page": "p-ingredients",
+   "seed": 20261906,
+   "category": "ingredient",
+   "cell": [
+    1,
+    2
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    76,
+    76
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; dock pitch 94, vessel=bottle shape + emblem badge r19*scale at +12*scale"
+   },
+   "description": "a cluster of three round periwinkle purple berries with cream highlight dots and one eucalyptus sage leaf on top, no face, no eyes",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless magical ingredient emblems, each a single bold object fully inside its cell, no animals, no faces, no eyes, no bottles, no jars: top row a lush dusty berry pink rose blossom with five round petals and a peach blossom center, two eucalyptus sage leaves below, no face, a veranda mint scallop seashell with cream rib lines and one round cream pearl at its base, a small Heeler sky blue wave curl beside it, no face, one bold buttercup yellow five-pointed star with two small cream four-point sparkles beside it, no face, no eyes; middle row a five-band rainbow arch in terracotta rose, honey apricot, buttercup, eucalyptus sage and Heeler sky blue with two fluffy cream cloud puffs at its feet, no face, one bold Heeler sky blue six-arm snowflake with round tips and a pale sky wash center, no face, a cluster of three round periwinkle purple berries with cream highlight dots and one eucalyptus sage leaf on top, no face, no eyes; bottom row one curved terracotta rose red chili pepper with a eucalyptus sage green stem, one small honey apricot flame shape beside its tip, no face, a sprig of lavender with a sage stem and six oval periwinkle and dusty berry buds, one small buttercup crescent moon beside it, no face, one buttercup yellow crescent moon with two small cream stars beside it, no face, no eyes.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "dock vessel (bottle shape + emblem badge)",
+    "dragged",
+    "pour liquid/pieces",
+    "dose count"
+   ],
+   "tint": "repo #9F6EFF -> periwinkle",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.525,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "four berries vs repo three; highlight dots read as eyes at tiny size (no faces intended)"
+  },
+  {
+   "id": "dragonChili",
+   "bbox": [
+    94,
+    720,
+    307,
+    919
+   ],
+   "size": [
+    213,
+    199
+   ],
+   "png": "ingredients/dragonChili.png",
+   "svg": "ingredients/dragonChili.svg",
+   "svg_bytes": 2611,
+   "paths": 4,
+   "parts": [
+    {
+     "fill": "#C2655E",
+     "paths": 1
+    },
+    {
+     "fill": "#F0A07E",
+     "paths": 1
+    },
+    {
+     "fill": "#9CCE9F",
+     "paths": 1
+    },
+    {
+     "fill": "#E2857E",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#C2655E",
+    "#F0A07E",
+    "#9CCE9F",
+    "#E2857E"
+   ],
+   "paint_order": [
+    "#C2655E",
+    "#F0A07E",
+    "#9CCE9F",
+    "#E2857E"
+   ],
+   "dominant": [
+    {
+     "fill": "#C2655E",
+     "share": 0.633
+    },
+    {
+     "fill": "#F2A45A",
+     "share": 0.157
+    },
+    {
+     "fill": "#8CB88E",
+     "share": 0.074
+    },
+    {
+     "fill": "#E2857E",
+     "share": 0.03
+    },
+    {
+     "fill": "#9CCE9F",
+     "share": 0.016
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.707,
+   "page": "p-ingredients",
+   "seed": 20261906,
+   "category": "ingredient",
+   "cell": [
+    2,
+    0
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    76,
+    76
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; dock pitch 94, vessel=bottle shape + emblem badge r19*scale at +12*scale"
+   },
+   "description": "one curved terracotta rose red chili pepper with a eucalyptus sage green stem, one small honey apricot flame shape beside its tip, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless magical ingredient emblems, each a single bold object fully inside its cell, no animals, no faces, no eyes, no bottles, no jars: top row a lush dusty berry pink rose blossom with five round petals and a peach blossom center, two eucalyptus sage leaves below, no face, a veranda mint scallop seashell with cream rib lines and one round cream pearl at its base, a small Heeler sky blue wave curl beside it, no face, one bold buttercup yellow five-pointed star with two small cream four-point sparkles beside it, no face, no eyes; middle row a five-band rainbow arch in terracotta rose, honey apricot, buttercup, eucalyptus sage and Heeler sky blue with two fluffy cream cloud puffs at its feet, no face, one bold Heeler sky blue six-arm snowflake with round tips and a pale sky wash center, no face, a cluster of three round periwinkle purple berries with cream highlight dots and one eucalyptus sage leaf on top, no face, no eyes; bottom row one curved terracotta rose red chili pepper with a eucalyptus sage green stem, one small honey apricot flame shape beside its tip, no face, a sprig of lavender with a sage stem and six oval periwinkle and dusty berry buds, one small buttercup crescent moon beside it, no face, one buttercup yellow crescent moon with two small cream stars beside it, no face, no eyes.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "dock vessel (bottle shape + emblem badge)",
+    "dragged",
+    "pour liquid/pieces",
+    "dose count"
+   ],
+   "tint": "repo #FF6B3D -> terracotta",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.707,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "flame detached beside tip"
+  },
+  {
+   "id": "sleepyLavender",
+   "bbox": [
+    402,
+    713,
+    618,
+    926
+   ],
+   "size": [
+    216,
+    213
+   ],
+   "png": "ingredients/sleepyLavender.png",
+   "svg": "ingredients/sleepyLavender.svg",
+   "svg_bytes": 8215,
+   "paths": 6,
+   "parts": [
+    {
+     "fill": "#9CCE9F",
+     "paths": 1
+    },
+    {
+     "fill": "#F4CF65",
+     "paths": 2
+    },
+    {
+     "fill": "#9FB0EF",
+     "paths": 2
+    },
+    {
+     "fill": "#D4829C",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#9CCE9F",
+    "#F4CF65",
+    "#9FB0EF",
+    "#D4829C"
+   ],
+   "paint_order": [
+    "#9CCE9F",
+    "#F4CF65",
+    "#9FB0EF",
+    "#D4829C"
+   ],
+   "dominant": [
+    {
+     "fill": "#9FB0EF",
+     "share": 0.305
+    },
+    {
+     "fill": "#8CB88E",
+     "share": 0.173
+    },
+    {
+     "fill": "#F4CF65",
+     "share": 0.11
+    },
+    {
+     "fill": "#8E9ED6",
+     "share": 0.08
+    },
+    {
+     "fill": "#D4829C",
+     "share": 0.064
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.704,
+   "page": "p-ingredients",
+   "seed": 20261906,
+   "category": "ingredient",
+   "cell": [
+    2,
+    1
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    76,
+    76
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; dock pitch 94, vessel=bottle shape + emblem badge r19*scale at +12*scale"
+   },
+   "description": "a sprig of lavender with a sage stem and six oval periwinkle and dusty berry buds, one small buttercup crescent moon beside it, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless magical ingredient emblems, each a single bold object fully inside its cell, no animals, no faces, no eyes, no bottles, no jars: top row a lush dusty berry pink rose blossom with five round petals and a peach blossom center, two eucalyptus sage leaves below, no face, a veranda mint scallop seashell with cream rib lines and one round cream pearl at its base, a small Heeler sky blue wave curl beside it, no face, one bold buttercup yellow five-pointed star with two small cream four-point sparkles beside it, no face, no eyes; middle row a five-band rainbow arch in terracotta rose, honey apricot, buttercup, eucalyptus sage and Heeler sky blue with two fluffy cream cloud puffs at its feet, no face, one bold Heeler sky blue six-arm snowflake with round tips and a pale sky wash center, no face, a cluster of three round periwinkle purple berries with cream highlight dots and one eucalyptus sage leaf on top, no face, no eyes; bottom row one curved terracotta rose red chili pepper with a eucalyptus sage green stem, one small honey apricot flame shape beside its tip, no face, a sprig of lavender with a sage stem and six oval periwinkle and dusty berry buds, one small buttercup crescent moon beside it, no face, one buttercup yellow crescent moon with two small cream stars beside it, no face, no eyes.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "dock vessel (bottle shape + emblem badge)",
+    "dragged",
+    "pour liquid/pieces",
+    "dose count"
+   ],
+   "tint": "repo #B48EFF -> periwinkle",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.704,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "diagonal sprig, moon detached; two berry buds"
+  },
+  {
+   "id": "round",
+   "bbox": [
+    105,
+    109,
+    328,
+    355
+   ],
+   "size": [
+    223,
+    246
+   ],
+   "png": "bottles/round.png",
+   "svg": "bottles/round.svg",
+   "svg_bytes": 8264,
+   "paths": 6,
+   "parts": [
+    {
+     "fill": "#E5EEF6",
+     "paths": 0
+    },
+    {
+     "fill": "#9BCCF0",
+     "paths": 0
+    },
+    {
+     "fill": "#6C7CB5",
+     "paths": 0
+    },
+    {
+     "fill": "#B9DBF4",
+     "paths": 0
+    },
+    {
+     "fill": "#E0A168",
+     "paths": 0
+    },
+    {
+     "fill": "#EEBC8D",
+     "paths": 0
+    }
+   ],
+   "fills_snapped": [
+    "#E5EEF6",
+    "#9BCCF0",
+    "#6C7CB5",
+    "#B9DBF4",
+    "#E0A168",
+    "#EEBC8D"
+   ],
+   "paint_order": [
+    "#E5EEF6",
+    "#9BCCF0",
+    "#6C7CB5",
+    "#B9DBF4",
+    "#E0A168",
+    "#EEBC8D"
+   ],
+   "dominant": [
+    {
+     "fill": "#E3E8F8",
+     "share": 0.482
+    },
+    {
+     "fill": "#81C8FA",
+     "share": 0.26
+    },
+    {
+     "fill": "#DCEEFB",
+     "share": 0.099
+    },
+    {
+     "fill": "#9FB0EF",
+     "share": 0.077
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.03
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.458,
+   "page": "p-bottles",
+   "seed": 20261907,
+   "category": "bottle",
+   "cell": [
+    0,
+    0
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    84,
+    136
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "center of outline mouth-62..bottom58 (cork to -78); stand scale .72 slots, finds .74, spellbook .52"
+   },
+   "description": "a round spherical potion bottle with a short narrow neck",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless glass potion bottles standing upright, each a single bottle fully inside its cell, pale periwinkle wash glass with a flat periwinkle liquid fill in the lower two thirds, one cream highlight stripe, a honey-oak cork stopper, no faces, no eyes, no labels, no text: top row a round spherical potion bottle with a short narrow neck, a tall slender potion bottle with straight sides and a short narrow neck, a heart-shaped potion bottle with a short narrow neck at the top center dip; middle row a five-pointed star-shaped potion bottle with a short narrow neck at the top point, a teardrop-shaped potion bottle with a short narrow neck at the pointed top, a square potion bottle with rounded corners and a short narrow neck; bottom row a diamond-shaped potion bottle with a short narrow neck at the top point, a small pile of three honey-oak cork stoppers, no face, a buttercup brass funnel with a wide cone top and narrow spout, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "empty",
+    "fill level 0-1 tintable liquid",
+    "corked/uncorked",
+    "mystery silhouette",
+    "glow/sparkle/magic FX code"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.458,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "liquid sky vs periwinkle prompt (tintable)"
+  },
+  {
+   "id": "tall",
+   "bbox": [
+    751,
+    88,
+    881,
+    355
+   ],
+   "size": [
+    130,
+    267
+   ],
+   "png": "bottles/tall.png",
+   "svg": "bottles/tall.svg",
+   "svg_bytes": 10027,
+   "paths": 7,
+   "parts": [
+    {
+     "fill": "#E5EEF6",
+     "paths": 0
+    },
+    {
+     "fill": "#9DB3E1",
+     "paths": 0
+    },
+    {
+     "fill": "#6C7BB5",
+     "paths": 0
+    },
+    {
+     "fill": "#CDDDEA",
+     "paths": 0
+    },
+    {
+     "fill": "#BDCDF0",
+     "paths": 0
+    },
+    {
+     "fill": "#DEA370",
+     "paths": 0
+    },
+    {
+     "fill": "#EEBB8E",
+     "paths": 0
+    }
+   ],
+   "fills_snapped": [
+    "#E5EEF6",
+    "#9DB3E1",
+    "#6C7BB5",
+    "#CDDDEA",
+    "#BDCDF0",
+    "#DEA370",
+    "#EEBB8E"
+   ],
+   "paint_order": [
+    "#E5EEF6",
+    "#9DB3E1",
+    "#6C7BB5",
+    "#CDDDEA",
+    "#BDCDF0",
+    "#DEA370",
+    "#EEBB8E"
+   ],
+   "dominant": [
+    {
+     "fill": "#E3E8F8",
+     "share": 0.526
+    },
+    {
+     "fill": "#9FB0EF",
+     "share": 0.302
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.049
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.036
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.034
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.405,
+   "page": "p-bottles",
+   "seed": 20261907,
+   "category": "bottle",
+   "cell": [
+    0,
+    1
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    56,
+    136
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "center of outline mouth-62..bottom58 (cork to -78); stand scale .72 slots, finds .74, spellbook .52"
+   },
+   "description": "a tall slender potion bottle with straight sides and a short narrow neck",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless glass potion bottles standing upright, each a single bottle fully inside its cell, pale periwinkle wash glass with a flat periwinkle liquid fill in the lower two thirds, one cream highlight stripe, a honey-oak cork stopper, no faces, no eyes, no labels, no text: top row a round spherical potion bottle with a short narrow neck, a tall slender potion bottle with straight sides and a short narrow neck, a heart-shaped potion bottle with a short narrow neck at the top center dip; middle row a five-pointed star-shaped potion bottle with a short narrow neck at the top point, a teardrop-shaped potion bottle with a short narrow neck at the pointed top, a square potion bottle with rounded corners and a short narrow neck; bottom row a diamond-shaped potion bottle with a short narrow neck at the top point, a small pile of three honey-oak cork stoppers, no face, a buttercup brass funnel with a wide cone top and narrow spout, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "empty",
+    "fill level 0-1 tintable liquid",
+    "corked/uncorked",
+    "mystery silhouette",
+    "glow/sparkle/magic FX code"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.405,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "cell swapped with heart on page, hand-box corrected; liquid level low"
+  },
+  {
+   "id": "heart",
+   "bbox": [
+    407,
+    133,
+    632,
+    355
+   ],
+   "size": [
+    225,
+    222
+   ],
+   "png": "bottles/heart.png",
+   "svg": "bottles/heart.svg",
+   "svg_bytes": 8535,
+   "paths": 10,
+   "parts": [
+    {
+     "fill": "#E5EEF6",
+     "paths": 0
+    },
+    {
+     "fill": "#9EB4E1",
+     "paths": 0
+    },
+    {
+     "fill": "#6C7CB5",
+     "paths": 0
+    },
+    {
+     "fill": "#CDDEEC",
+     "paths": 0
+    },
+    {
+     "fill": "#BDCEF0",
+     "paths": 0
+    },
+    {
+     "fill": "#DD9F6B",
+     "paths": 0
+    },
+    {
+     "fill": "#EDBB8E",
+     "paths": 0
+    }
+   ],
+   "fills_snapped": [
+    "#E5EEF6",
+    "#9EB4E1",
+    "#6C7CB5",
+    "#CDDEEC",
+    "#BDCEF0",
+    "#DD9F6B",
+    "#EDBB8E"
+   ],
+   "paint_order": [
+    "#E5EEF6",
+    "#9EB4E1",
+    "#6C7CB5",
+    "#CDDEEC",
+    "#BDCEF0",
+    "#DD9F6B",
+    "#EDBB8E"
+   ],
+   "dominant": [
+    {
+     "fill": "#E3E8F8",
+     "share": 0.565
+    },
+    {
+     "fill": "#9FB0EF",
+     "share": 0.281
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.053
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.032
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.022
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.501,
+   "page": "p-bottles",
+   "seed": 20261907,
+   "category": "bottle",
+   "cell": [
+    0,
+    2
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    93,
+    136
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "center of outline mouth-62..bottom58 (cork to -78); stand scale .72 slots, finds .74, spellbook .52"
+   },
+   "description": "a heart-shaped potion bottle with a short narrow neck at the top center dip",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless glass potion bottles standing upright, each a single bottle fully inside its cell, pale periwinkle wash glass with a flat periwinkle liquid fill in the lower two thirds, one cream highlight stripe, a honey-oak cork stopper, no faces, no eyes, no labels, no text: top row a round spherical potion bottle with a short narrow neck, a tall slender potion bottle with straight sides and a short narrow neck, a heart-shaped potion bottle with a short narrow neck at the top center dip; middle row a five-pointed star-shaped potion bottle with a short narrow neck at the top point, a teardrop-shaped potion bottle with a short narrow neck at the pointed top, a square potion bottle with rounded corners and a short narrow neck; bottom row a diamond-shaped potion bottle with a short narrow neck at the top point, a small pile of three honey-oak cork stoppers, no face, a buttercup brass funnel with a wide cone top and narrow spout, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "empty",
+    "fill level 0-1 tintable liquid",
+    "corked/uncorked",
+    "mystery silhouette",
+    "glow/sparkle/magic FX code"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.501,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "cell swapped with tall on page, hand-box corrected"
+  },
+  {
+   "id": "star",
+   "bbox": [
+    98,
+    403,
+    335,
+    650
+   ],
+   "size": [
+    237,
+    247
+   ],
+   "png": "bottles/star.png",
+   "svg": "bottles/star.svg",
+   "svg_bytes": 10798,
+   "paths": 9,
+   "parts": [
+    {
+     "fill": "#EFEADF",
+     "paths": 0
+    },
+    {
+     "fill": "#F6D86A",
+     "paths": 0
+    },
+    {
+     "fill": "#6C7CB5",
+     "paths": 0
+    },
+    {
+     "fill": "#DBDAD5",
+     "paths": 0
+    },
+    {
+     "fill": "#DE9F6A",
+     "paths": 0
+    },
+    {
+     "fill": "#EEBA8B",
+     "paths": 0
+    }
+   ],
+   "fills_snapped": [
+    "#EFEADF",
+    "#F6D86A",
+    "#6C7CB5",
+    "#DBDAD5",
+    "#DE9F6A",
+    "#EEBA8B"
+   ],
+   "paint_order": [
+    "#EFEADF",
+    "#F6D86A",
+    "#6C7CB5",
+    "#DBDAD5",
+    "#DE9F6A",
+    "#EEBA8B"
+   ],
+   "dominant": [
+    {
+     "fill": "#F4EBD9",
+     "share": 0.45
+    },
+    {
+     "fill": "#F4CF65",
+     "share": 0.366
+    },
+    {
+     "fill": "#FFE771",
+     "share": 0.072
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.041
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.019
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.571,
+   "page": "p-bottles",
+   "seed": 20261907,
+   "category": "bottle",
+   "cell": [
+    1,
+    0
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    100,
+    136
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "center of outline mouth-62..bottom58 (cork to -78); stand scale .72 slots, finds .74, spellbook .52"
+   },
+   "description": "a five-pointed star-shaped potion bottle with a short narrow neck at the top point",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless glass potion bottles standing upright, each a single bottle fully inside its cell, pale periwinkle wash glass with a flat periwinkle liquid fill in the lower two thirds, one cream highlight stripe, a honey-oak cork stopper, no faces, no eyes, no labels, no text: top row a round spherical potion bottle with a short narrow neck, a tall slender potion bottle with straight sides and a short narrow neck, a heart-shaped potion bottle with a short narrow neck at the top center dip; middle row a five-pointed star-shaped potion bottle with a short narrow neck at the top point, a teardrop-shaped potion bottle with a short narrow neck at the pointed top, a square potion bottle with rounded corners and a short narrow neck; bottom row a diamond-shaped potion bottle with a short narrow neck at the top point, a small pile of three honey-oak cork stoppers, no face, a buttercup brass funnel with a wide cone top and narrow spout, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "empty",
+    "fill level 0-1 tintable liquid",
+    "corked/uncorked",
+    "mystery silhouette",
+    "glow/sparkle/magic FX code"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.571,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "liquid buttercup vs periwinkle prompt (tintable); glass cream tint"
+  },
+  {
+   "id": "drop",
+   "bbox": [
+    425,
+    404,
+    614,
+    650
+   ],
+   "size": [
+    189,
+    246
+   ],
+   "png": "bottles/drop.png",
+   "svg": "bottles/drop.svg",
+   "svg_bytes": 5712,
+   "paths": 10,
+   "parts": [
+    {
+     "fill": "#EFEAE0",
+     "paths": 0
+    },
+    {
+     "fill": "#95C6B3",
+     "paths": 0
+    },
+    {
+     "fill": "#6C7CB5",
+     "paths": 0
+    },
+    {
+     "fill": "#DFD4C8",
+     "paths": 0
+    },
+    {
+     "fill": "#B6D9CC",
+     "paths": 0
+    },
+    {
+     "fill": "#DF9E68",
+     "paths": 0
+    },
+    {
+     "fill": "#EDBA8E",
+     "paths": 0
+    }
+   ],
+   "fills_snapped": [
+    "#EFEAE0",
+    "#95C6B3",
+    "#6C7CB5",
+    "#DFD4C8",
+    "#B6D9CC",
+    "#DF9E68",
+    "#EDBA8E"
+   ],
+   "paint_order": [
+    "#EFEAE0",
+    "#95C6B3",
+    "#6C7CB5",
+    "#DFD4C8",
+    "#B6D9CC",
+    "#DF9E68",
+    "#EDBA8E"
+   ],
+   "dominant": [
+    {
+     "fill": "#F4EBD9",
+     "share": 0.462
+    },
+    {
+     "fill": "#8EC7BA",
+     "share": 0.365
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.057
+    },
+    {
+     "fill": "#B4C3CD",
+     "share": 0.03
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.022
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.502,
+   "page": "p-bottles",
+   "seed": 20261907,
+   "category": "bottle",
+   "cell": [
+    1,
+    1
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    80,
+    136
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "center of outline mouth-62..bottom58 (cork to -78); stand scale .72 slots, finds .74, spellbook .52"
+   },
+   "description": "a teardrop-shaped potion bottle with a short narrow neck at the pointed top",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless glass potion bottles standing upright, each a single bottle fully inside its cell, pale periwinkle wash glass with a flat periwinkle liquid fill in the lower two thirds, one cream highlight stripe, a honey-oak cork stopper, no faces, no eyes, no labels, no text: top row a round spherical potion bottle with a short narrow neck, a tall slender potion bottle with straight sides and a short narrow neck, a heart-shaped potion bottle with a short narrow neck at the top center dip; middle row a five-pointed star-shaped potion bottle with a short narrow neck at the top point, a teardrop-shaped potion bottle with a short narrow neck at the pointed top, a square potion bottle with rounded corners and a short narrow neck; bottom row a diamond-shaped potion bottle with a short narrow neck at the top point, a small pile of three honey-oak cork stoppers, no face, a buttercup brass funnel with a wide cone top and narrow spout, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "empty",
+    "fill level 0-1 tintable liquid",
+    "corked/uncorked",
+    "mystery silhouette",
+    "glow/sparkle/magic FX code"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.502,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "liquid mint vs periwinkle prompt (tintable); glass cream tint"
+  },
+  {
+   "id": "square",
+   "bbox": [
+    716,
+    402,
+    917,
+    651
+   ],
+   "size": [
+    201,
+    249
+   ],
+   "png": "bottles/square.png",
+   "svg": "bottles/square.svg",
+   "svg_bytes": 7126,
+   "paths": 7,
+   "parts": [
+    {
+     "fill": "#E4EEF6",
+     "paths": 0
+    },
+    {
+     "fill": "#9DB4E2",
+     "paths": 0
+    },
+    {
+     "fill": "#6C7CB5",
+     "paths": 0
+    },
+    {
+     "fill": "#CEDEEB",
+     "paths": 0
+    },
+    {
+     "fill": "#BDCEF1",
+     "paths": 0
+    },
+    {
+     "fill": "#E0A06A",
+     "paths": 0
+    },
+    {
+     "fill": "#EDB888",
+     "paths": 0
+    }
+   ],
+   "fills_snapped": [
+    "#E4EEF6",
+    "#9DB4E2",
+    "#6C7CB5",
+    "#CEDEEB",
+    "#BDCEF1",
+    "#E0A06A",
+    "#EDB888"
+   ],
+   "paint_order": [
+    "#E4EEF6",
+    "#9DB4E2",
+    "#6C7CB5",
+    "#CEDEEB",
+    "#BDCEF1",
+    "#E0A06A",
+    "#EDB888"
+   ],
+   "dominant": [
+    {
+     "fill": "#E3E8F8",
+     "share": 0.429
+    },
+    {
+     "fill": "#9FB0EF",
+     "share": 0.413
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.05
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.04
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.019
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.371,
+   "page": "p-bottles",
+   "seed": 20261907,
+   "category": "bottle",
+   "cell": [
+    1,
+    2
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    72,
+    136
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "center of outline mouth-62..bottom58 (cork to -78); stand scale .72 slots, finds .74, spellbook .52"
+   },
+   "description": "a square potion bottle with rounded corners and a short narrow neck",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless glass potion bottles standing upright, each a single bottle fully inside its cell, pale periwinkle wash glass with a flat periwinkle liquid fill in the lower two thirds, one cream highlight stripe, a honey-oak cork stopper, no faces, no eyes, no labels, no text: top row a round spherical potion bottle with a short narrow neck, a tall slender potion bottle with straight sides and a short narrow neck, a heart-shaped potion bottle with a short narrow neck at the top center dip; middle row a five-pointed star-shaped potion bottle with a short narrow neck at the top point, a teardrop-shaped potion bottle with a short narrow neck at the pointed top, a square potion bottle with rounded corners and a short narrow neck; bottom row a diamond-shaped potion bottle with a short narrow neck at the top point, a small pile of three honey-oak cork stoppers, no face, a buttercup brass funnel with a wide cone top and narrow spout, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "empty",
+    "fill level 0-1 tintable liquid",
+    "corked/uncorked",
+    "mystery silhouette",
+    "glow/sparkle/magic FX code"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.371,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "none observed"
+  },
+  {
+   "id": "diamond",
+   "bbox": [
+    99,
+    680,
+    335,
+    931
+   ],
+   "size": [
+    236,
+    251
+   ],
+   "png": "bottles/diamond.png",
+   "svg": "bottles/diamond.svg",
+   "svg_bytes": 10872,
+   "paths": 9,
+   "parts": [
+    {
+     "fill": "#E4EEF7",
+     "paths": 0
+    },
+    {
+     "fill": "#9FB5E2",
+     "paths": 0
+    },
+    {
+     "fill": "#6D7DB6",
+     "paths": 0
+    },
+    {
+     "fill": "#CEDEEC",
+     "paths": 0
+    },
+    {
+     "fill": "#BECEF1",
+     "paths": 0
+    },
+    {
+     "fill": "#DF9F69",
+     "paths": 0
+    },
+    {
+     "fill": "#EDBA8E",
+     "paths": 0
+    }
+   ],
+   "fills_snapped": [
+    "#E4EEF7",
+    "#9FB5E2",
+    "#6D7DB6",
+    "#CEDEEC",
+    "#BECEF1",
+    "#DF9F69",
+    "#EDBA8E"
+   ],
+   "paint_order": [
+    "#E4EEF7",
+    "#9FB5E2",
+    "#6D7DB6",
+    "#CEDEEC",
+    "#BECEF1",
+    "#DF9F69",
+    "#EDBA8E"
+   ],
+   "dominant": [
+    {
+     "fill": "#E3E8F8",
+     "share": 0.432
+    },
+    {
+     "fill": "#9FB0EF",
+     "share": 0.375
+    },
+    {
+     "fill": "#D1D1D1",
+     "share": 0.065
+    },
+    {
+     "fill": "#DCEEFB",
+     "share": 0.04
+    },
+    {
+     "fill": "#DCF2EC",
+     "share": 0.031
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.585,
+   "page": "p-bottles",
+   "seed": 20261907,
+   "category": "bottle",
+   "cell": [
+    2,
+    0
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    80,
+    136
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "center of outline mouth-62..bottom58 (cork to -78); stand scale .72 slots, finds .74, spellbook .52"
+   },
+   "description": "a diamond-shaped potion bottle with a short narrow neck at the top point",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless glass potion bottles standing upright, each a single bottle fully inside its cell, pale periwinkle wash glass with a flat periwinkle liquid fill in the lower two thirds, one cream highlight stripe, a honey-oak cork stopper, no faces, no eyes, no labels, no text: top row a round spherical potion bottle with a short narrow neck, a tall slender potion bottle with straight sides and a short narrow neck, a heart-shaped potion bottle with a short narrow neck at the top center dip; middle row a five-pointed star-shaped potion bottle with a short narrow neck at the top point, a teardrop-shaped potion bottle with a short narrow neck at the pointed top, a square potion bottle with rounded corners and a short narrow neck; bottom row a diamond-shaped potion bottle with a short narrow neck at the top point, a small pile of three honey-oak cork stoppers, no face, a buttercup brass funnel with a wide cone top and narrow spout, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "empty",
+    "fill level 0-1 tintable liquid",
+    "corked/uncorked",
+    "mystery silhouette",
+    "glow/sparkle/magic FX code"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.585,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "none observed"
+  },
+  {
+   "id": "paddle",
+   "bbox": [
+    137,
+    63,
+    269,
+    355
+   ],
+   "size": [
+    132,
+    292
+   ],
+   "png": "tools/paddle.png",
+   "svg": "tools/paddle.svg",
+   "svg_bytes": 2443,
+   "paths": 5,
+   "parts": [
+    {
+     "fill": "#F0A07E",
+     "paths": 1
+    },
+    {
+     "fill": "#C68649",
+     "paths": 2
+    },
+    {
+     "fill": "#9FB0EF",
+     "paths": 1
+    },
+    {
+     "fill": "#E3E8F8",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F0A07E",
+    "#C68649",
+    "#9FB0EF",
+    "#E3E8F8"
+   ],
+   "paint_order": [
+    "#F0A07E",
+    "#C68649",
+    "#9FB0EF",
+    "#E3E8F8"
+   ],
+   "dominant": [
+    {
+     "fill": "#F0A07E",
+     "share": 0.525
+    },
+    {
+     "fill": "#C68649",
+     "share": 0.215
+    },
+    {
+     "fill": "#9FB0EF",
+     "share": 0.132
+    },
+    {
+     "fill": "#F2A45A",
+     "share": 0.03
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.018
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.708,
+   "page": "p-tools",
+   "seed": 20261908,
+   "category": "tool",
+   "cell": [
+    0,
+    0
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    48,
+    180
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; paddle pivot in cauldron, dial 398,610 r28, valve 668,570, basin 694,590 48x32, burner 540,604, cushion 185,572, stand shelves y446/578"
+   },
+   "description": "a long honey-oak wooden stirring paddle standing upright with a rounded rectangular blade at the bottom and a round periwinkle knob at the top of the handle, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless potion lab tools and furniture pieces, each a single object fully inside its cell, no animals, no faces, no eyes: top row a long honey-oak wooden stirring paddle standing upright with a rounded rectangular blade at the bottom and a round periwinkle knob at the top of the handle, no face, a buttercup brass gas burner base with three flat honey apricot and terracotta rose flame shapes rising from its top, no face, a round terracotta rose control dial with a buttercup brass bezel ring, a cream pointer notch and a small buttercup flame shape in its center, no face, no numbers; middle row a buttercup brass valve wheel hub with a Heeler sky blue lever handle and round knob pointing up, a short pale glass pipe stub at its base, no face, a small honey-oak wooden catch basin tub seen from the front with a dark cocoa oval opening on top, no face, a two-tier honey-oak wooden bottle stand with two flat shelves, two side posts and a pale periwinkle wash arched back board, empty shelves, no bottles, no face; bottom row a buttercup brass tripod stand with a round ring top and three straight legs, seen from the front, no face, a plump periwinkle floor cushion seen from the front with a pale periwinkle wash top, buttercup tassels at both corners and three small buttercup star shapes along its front, no face, a Heeler sky blue bucket with a honey-oak handle and pale sky wash water surface with one cream droplet shape above it, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "idle",
+    "active (burner simmer/boil flames, dial pointer, valve lever rotate, basin fill)"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.708,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "blade small vs repo scoop 34x48; knob periwinkle"
+  },
+  {
+   "id": "burner",
+   "bbox": [
+    418,
+    112,
+    606,
+    335
+   ],
+   "size": [
+    188,
+    223
+   ],
+   "png": "tools/burner.png",
+   "svg": "tools/burner.svg",
+   "svg_bytes": 4936,
+   "paths": 9,
+   "parts": [
+    {
+     "fill": "#F4CF65",
+     "paths": 2
+    },
+    {
+     "fill": "#F0A07E",
+     "paths": 1
+    },
+    {
+     "fill": "#334761",
+     "paths": 1
+    },
+    {
+     "fill": "#B96D67",
+     "paths": 2
+    },
+    {
+     "fill": "#C8A952",
+     "paths": 1
+    },
+    {
+     "fill": "#FFE771",
+     "paths": 2
+    }
+   ],
+   "fills_snapped": [
+    "#F4CF65",
+    "#F0A07E",
+    "#334761",
+    "#B96D67",
+    "#C8A952",
+    "#FFE771"
+   ],
+   "paint_order": [
+    "#F4CF65",
+    "#F0A07E",
+    "#334761",
+    "#B96D67",
+    "#C8A952",
+    "#FFE771"
+   ],
+   "dominant": [
+    {
+     "fill": "#F4CF65",
+     "share": 0.344
+    },
+    {
+     "fill": "#F0A07E",
+     "share": 0.281
+    },
+    {
+     "fill": "#B96D67",
+     "share": 0.096
+    },
+    {
+     "fill": "#334761",
+     "share": 0.085
+    },
+    {
+     "fill": "#FFE771",
+     "share": 0.039
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.553,
+   "page": "p-tools",
+   "seed": 20261908,
+   "category": "tool",
+   "cell": [
+    0,
+    1
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    96,
+    84
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; paddle pivot in cauldron, dial 398,610 r28, valve 668,570, basin 694,590 48x32, burner 540,604, cushion 185,572, stand shelves y446/578"
+   },
+   "description": "a buttercup brass gas burner base with three flat honey apricot and terracotta rose flame shapes rising from its top, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless potion lab tools and furniture pieces, each a single object fully inside its cell, no animals, no faces, no eyes: top row a long honey-oak wooden stirring paddle standing upright with a rounded rectangular blade at the bottom and a round periwinkle knob at the top of the handle, no face, a buttercup brass gas burner base with three flat honey apricot and terracotta rose flame shapes rising from its top, no face, a round terracotta rose control dial with a buttercup brass bezel ring, a cream pointer notch and a small buttercup flame shape in its center, no face, no numbers; middle row a buttercup brass valve wheel hub with a Heeler sky blue lever handle and round knob pointing up, a short pale glass pipe stub at its base, no face, a small honey-oak wooden catch basin tub seen from the front with a dark cocoa oval opening on top, no face, a two-tier honey-oak wooden bottle stand with two flat shelves, two side posts and a pale periwinkle wash arched back board, empty shelves, no bottles, no face; bottom row a buttercup brass tripod stand with a round ring top and three straight legs, seen from the front, no face, a plump periwinkle floor cushion seen from the front with a pale periwinkle wash top, buttercup tassels at both corners and three small buttercup star shapes along its front, no face, a Heeler sky blue bucket with a honey-oak handle and pale sky wash water surface with one cream droplet shape above it, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "idle",
+    "active (burner simmer/boil flames, dial pointer, valve lever rotate, basin fill)"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.553,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "story-navy band between flames and body; flames static (simmer/boil = code scale/count)"
+  },
+  {
+   "id": "flameDial",
+   "bbox": [
+    719,
+    123,
+    919,
+    322
+   ],
+   "size": [
+    200,
+    199
+   ],
+   "png": "tools/flameDial.png",
+   "svg": "tools/flameDial.svg",
+   "svg_bytes": 3745,
+   "paths": 9,
+   "parts": [
+    {
+     "fill": "#C76B88",
+     "paths": 2
+    },
+    {
+     "fill": "#9F524D",
+     "paths": 3
+    },
+    {
+     "fill": "#F4CF65",
+     "paths": 2
+    },
+    {
+     "fill": "#D4829C",
+     "paths": 2
+    }
+   ],
+   "fills_snapped": [
+    "#C76B88",
+    "#9F524D",
+    "#F4CF65",
+    "#D4829C"
+   ],
+   "paint_order": [
+    "#C76B88",
+    "#9F524D",
+    "#F4CF65",
+    "#D4829C"
+   ],
+   "dominant": [
+    {
+     "fill": "#C76B88",
+     "share": 0.345
+    },
+    {
+     "fill": "#9F524D",
+     "share": 0.297
+    },
+    {
+     "fill": "#F4CF65",
+     "share": 0.213
+    },
+    {
+     "fill": "#D4829C",
+     "share": 0.029
+    },
+    {
+     "fill": "#FFE771",
+     "share": 0.023
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.421,
+   "page": "p-tools",
+   "seed": 20261908,
+   "category": "tool",
+   "cell": [
+    0,
+    2
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    92,
+    92
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; paddle pivot in cauldron, dial 398,610 r28, valve 668,570, basin 694,590 48x32, burner 540,604, cushion 185,572, stand shelves y446/578"
+   },
+   "description": "a round terracotta rose control dial with a buttercup brass bezel ring, a cream pointer notch and a small buttercup flame shape in its center, no face, no numbers",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless potion lab tools and furniture pieces, each a single object fully inside its cell, no animals, no faces, no eyes: top row a long honey-oak wooden stirring paddle standing upright with a rounded rectangular blade at the bottom and a round periwinkle knob at the top of the handle, no face, a buttercup brass gas burner base with three flat honey apricot and terracotta rose flame shapes rising from its top, no face, a round terracotta rose control dial with a buttercup brass bezel ring, a cream pointer notch and a small buttercup flame shape in its center, no face, no numbers; middle row a buttercup brass valve wheel hub with a Heeler sky blue lever handle and round knob pointing up, a short pale glass pipe stub at its base, no face, a small honey-oak wooden catch basin tub seen from the front with a dark cocoa oval opening on top, no face, a two-tier honey-oak wooden bottle stand with two flat shelves, two side posts and a pale periwinkle wash arched back board, empty shelves, no bottles, no face; bottom row a buttercup brass tripod stand with a round ring top and three straight legs, seen from the front, no face, a plump periwinkle floor cushion seen from the front with a pale periwinkle wash top, buttercup tassels at both corners and three small buttercup star shapes along its front, no face, a Heeler sky blue bucket with a honey-oak handle and pale sky wash water surface with one cream droplet shape above it, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "idle",
+    "active (burner simmer/boil flames, dial pointer, valve lever rotate, basin fill)"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.421,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "pointer notch merges with flame icon; face deep berry vs terracotta/apricot states (tint per BurnerLevel)"
+  },
+  {
+   "id": "drainValve",
+   "bbox": [
+    125,
+    343,
+    280,
+    670
+   ],
+   "size": [
+    155,
+    327
+   ],
+   "png": "tools/drainValve.png",
+   "svg": "tools/drainValve.svg",
+   "svg_bytes": 8376,
+   "paths": 14,
+   "parts": [
+    {
+     "fill": "#F4CF65",
+     "paths": 4
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 2
+    },
+    {
+     "fill": "#81C8FA",
+     "paths": 3
+    },
+    {
+     "fill": "#C8A952",
+     "paths": 3
+    },
+    {
+     "fill": "#E6D7BC",
+     "paths": 1
+    },
+    {
+     "fill": "#DCEEFB",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F4CF65",
+    "#F4EBD9",
+    "#81C8FA",
+    "#C8A952",
+    "#E6D7BC",
+    "#DCEEFB"
+   ],
+   "paint_order": [
+    "#F4CF65",
+    "#F4EBD9",
+    "#81C8FA",
+    "#C8A952",
+    "#E6D7BC",
+    "#DCEEFB"
+   ],
+   "dominant": [
+    {
+     "fill": "#F4CF65",
+     "share": 0.455
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.196
+    },
+    {
+     "fill": "#81C8FA",
+     "share": 0.116
+    },
+    {
+     "fill": "#C8A952",
+     "share": 0.064
+    },
+    {
+     "fill": "#FFE771",
+     "share": 0.032
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.677,
+   "page": "p-tools",
+   "seed": 20261908,
+   "category": "tool",
+   "cell": [
+    1,
+    0
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    56,
+    96
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; paddle pivot in cauldron, dial 398,610 r28, valve 668,570, basin 694,590 48x32, burner 540,604, cushion 185,572, stand shelves y446/578"
+   },
+   "description": "a buttercup brass valve wheel hub with a Heeler sky blue lever handle and round knob pointing up, a short pale glass pipe stub at its base, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless potion lab tools and furniture pieces, each a single object fully inside its cell, no animals, no faces, no eyes: top row a long honey-oak wooden stirring paddle standing upright with a rounded rectangular blade at the bottom and a round periwinkle knob at the top of the handle, no face, a buttercup brass gas burner base with three flat honey apricot and terracotta rose flame shapes rising from its top, no face, a round terracotta rose control dial with a buttercup brass bezel ring, a cream pointer notch and a small buttercup flame shape in its center, no face, no numbers; middle row a buttercup brass valve wheel hub with a Heeler sky blue lever handle and round knob pointing up, a short pale glass pipe stub at its base, no face, a small honey-oak wooden catch basin tub seen from the front with a dark cocoa oval opening on top, no face, a two-tier honey-oak wooden bottle stand with two flat shelves, two side posts and a pale periwinkle wash arched back board, empty shelves, no bottles, no face; bottom row a buttercup brass tripod stand with a round ring top and three straight legs, seen from the front, no face, a plump periwinkle floor cushion seen from the front with a pale periwinkle wash top, buttercup tassels at both corners and three small buttercup star shapes along its front, no face, a Heeler sky blue bucket with a honey-oak handle and pale sky wash water surface with one cream droplet shape above it, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "idle",
+    "active (burner simmer/boil flames, dial pointer, valve lever rotate, basin fill)"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.677,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "wheel reads ship-like; pipe stub is a pedestal, drain pipe is code-drawn at wiring"
+  },
+  {
+   "id": "basin",
+   "bbox": [
+    405,
+    483,
+    618,
+    628
+   ],
+   "size": [
+    213,
+    145
+   ],
+   "png": "tools/basin.png",
+   "svg": "tools/basin.svg",
+   "svg_bytes": 5057,
+   "paths": 9,
+   "parts": [
+    {
+     "fill": "#F0A07E",
+     "paths": 2
+    },
+    {
+     "fill": "#4A443E",
+     "paths": 1
+    },
+    {
+     "fill": "#D78F71",
+     "paths": 3
+    },
+    {
+     "fill": "#F3B397",
+     "paths": 3
+    }
+   ],
+   "fills_snapped": [
+    "#F0A07E",
+    "#4A443E",
+    "#D78F71",
+    "#F3B397"
+   ],
+   "paint_order": [
+    "#F0A07E",
+    "#4A443E",
+    "#D78F71",
+    "#F3B397"
+   ],
+   "dominant": [
+    {
+     "fill": "#F0A07E",
+     "share": 0.319
+    },
+    {
+     "fill": "#F2A45A",
+     "share": 0.207
+    },
+    {
+     "fill": "#4A443E",
+     "share": 0.163
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.143
+    },
+    {
+     "fill": "#F3B397",
+     "share": 0.105
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.431,
+   "page": "p-tools",
+   "seed": 20261908,
+   "category": "tool",
+   "cell": [
+    1,
+    1
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    48,
+    42
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; paddle pivot in cauldron, dial 398,610 r28, valve 668,570, basin 694,590 48x32, burner 540,604, cushion 185,572, stand shelves y446/578"
+   },
+   "description": "a small honey-oak wooden catch basin tub seen from the front with a dark cocoa oval opening on top, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless potion lab tools and furniture pieces, each a single object fully inside its cell, no animals, no faces, no eyes: top row a long honey-oak wooden stirring paddle standing upright with a rounded rectangular blade at the bottom and a round periwinkle knob at the top of the handle, no face, a buttercup brass gas burner base with three flat honey apricot and terracotta rose flame shapes rising from its top, no face, a round terracotta rose control dial with a buttercup brass bezel ring, a cream pointer notch and a small buttercup flame shape in its center, no face, no numbers; middle row a buttercup brass valve wheel hub with a Heeler sky blue lever handle and round knob pointing up, a short pale glass pipe stub at its base, no face, a small honey-oak wooden catch basin tub seen from the front with a dark cocoa oval opening on top, no face, a two-tier honey-oak wooden bottle stand with two flat shelves, two side posts and a pale periwinkle wash arched back board, empty shelves, no bottles, no face; bottom row a buttercup brass tripod stand with a round ring top and three straight legs, seen from the front, no face, a plump periwinkle floor cushion seen from the front with a pale periwinkle wash top, buttercup tassels at both corners and three small buttercup star shapes along its front, no face, a Heeler sky blue bucket with a honey-oak handle and pale sky wash water surface with one cream droplet shape above it, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "idle",
+    "active (burner simmer/boil flames, dial pointer, valve lever rotate, basin fill)"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.431,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "interior dark cocoa (near-black frac still 0.0 at <40 threshold); wider than repo 48x32"
+  },
+  {
+   "id": "tastingStand",
+   "bbox": [
+    695,
+    417,
+    942,
+    654
+   ],
+   "size": [
+    247,
+    237
+   ],
+   "png": "tools/tastingStand.png",
+   "svg": "tools/tastingStand.svg",
+   "svg_bytes": 7843,
+   "paths": 7,
+   "parts": [
+    {
+     "fill": "#F0A07E",
+     "paths": 3
+    },
+    {
+     "fill": "#E3E8F8",
+     "paths": 1
+    },
+    {
+     "fill": "#F3B397",
+     "paths": 2
+    },
+    {
+     "fill": "#D78F71",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F0A07E",
+    "#E3E8F8",
+    "#F3B397",
+    "#D78F71"
+   ],
+   "paint_order": [
+    "#F0A07E",
+    "#E3E8F8",
+    "#F3B397",
+    "#D78F71"
+   ],
+   "dominant": [
+    {
+     "fill": "#E3E8F8",
+     "share": 0.372
+    },
+    {
+     "fill": "#F0A07E",
+     "share": 0.31
+    },
+    {
+     "fill": "#F3B397",
+     "share": 0.158
+    },
+    {
+     "fill": "#F2A45A",
+     "share": 0.042
+    },
+    {
+     "fill": "#D78F71",
+     "share": 0.037
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.569,
+   "page": "p-tools",
+   "seed": 20261908,
+   "category": "tool",
+   "cell": [
+    1,
+    2
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    234,
+    294
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; paddle pivot in cauldron, dial 398,610 r28, valve 668,570, basin 694,590 48x32, burner 540,604, cushion 185,572, stand shelves y446/578"
+   },
+   "description": "a two-tier honey-oak wooden bottle stand with two flat shelves, two side posts and a pale periwinkle wash arched back board, empty shelves, no bottles, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless potion lab tools and furniture pieces, each a single object fully inside its cell, no animals, no faces, no eyes: top row a long honey-oak wooden stirring paddle standing upright with a rounded rectangular blade at the bottom and a round periwinkle knob at the top of the handle, no face, a buttercup brass gas burner base with three flat honey apricot and terracotta rose flame shapes rising from its top, no face, a round terracotta rose control dial with a buttercup brass bezel ring, a cream pointer notch and a small buttercup flame shape in its center, no face, no numbers; middle row a buttercup brass valve wheel hub with a Heeler sky blue lever handle and round knob pointing up, a short pale glass pipe stub at its base, no face, a small honey-oak wooden catch basin tub seen from the front with a dark cocoa oval opening on top, no face, a two-tier honey-oak wooden bottle stand with two flat shelves, two side posts and a pale periwinkle wash arched back board, empty shelves, no bottles, no face; bottom row a buttercup brass tripod stand with a round ring top and three straight legs, seen from the front, no face, a plump periwinkle floor cushion seen from the front with a pale periwinkle wash top, buttercup tassels at both corners and three small buttercup star shapes along its front, no face, a Heeler sky blue bucket with a honey-oak handle and pale sky wash water surface with one cream droplet shape above it, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "idle",
+    "active (burner simmer/boil flames, dial pointer, valve lever rotate, basin fill)"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.569,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "back board only behind top shelf vs repo full arch board; shelves empty as intended"
+  },
+  {
+   "id": "tripod",
+   "bbox": [
+    105,
+    730,
+    300,
+    961
+   ],
+   "size": [
+    195,
+    231
+   ],
+   "png": "tools/tripod.png",
+   "svg": "tools/tripod.svg",
+   "svg_bytes": 3639,
+   "paths": 3,
+   "parts": [
+    {
+     "fill": "#F4CF65",
+     "paths": 2
+    },
+    {
+     "fill": "#F2A45A",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F4CF65",
+    "#F2A45A"
+   ],
+   "paint_order": [
+    "#F4CF65",
+    "#F2A45A"
+   ],
+   "dominant": [
+    {
+     "fill": "#F4CF65",
+     "share": 0.512
+    },
+    {
+     "fill": "#C8A952",
+     "share": 0.2
+    },
+    {
+     "fill": "#FFE771",
+     "share": 0.16
+    },
+    {
+     "fill": "#F1DCB6",
+     "share": 0.031
+    },
+    {
+     "fill": "#F2A45A",
+     "share": 0.03
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.702,
+   "page": "p-tools",
+   "seed": 20261908,
+   "category": "tool",
+   "cell": [
+    2,
+    0
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    184,
+    110
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; paddle pivot in cauldron, dial 398,610 r28, valve 668,570, basin 694,590 48x32, burner 540,604, cushion 185,572, stand shelves y446/578"
+   },
+   "description": "a buttercup brass tripod stand with a round ring top and three straight legs, seen from the front, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless potion lab tools and furniture pieces, each a single object fully inside its cell, no animals, no faces, no eyes: top row a long honey-oak wooden stirring paddle standing upright with a rounded rectangular blade at the bottom and a round periwinkle knob at the top of the handle, no face, a buttercup brass gas burner base with three flat honey apricot and terracotta rose flame shapes rising from its top, no face, a round terracotta rose control dial with a buttercup brass bezel ring, a cream pointer notch and a small buttercup flame shape in its center, no face, no numbers; middle row a buttercup brass valve wheel hub with a Heeler sky blue lever handle and round knob pointing up, a short pale glass pipe stub at its base, no face, a small honey-oak wooden catch basin tub seen from the front with a dark cocoa oval opening on top, no face, a two-tier honey-oak wooden bottle stand with two flat shelves, two side posts and a pale periwinkle wash arched back board, empty shelves, no bottles, no face; bottom row a buttercup brass tripod stand with a round ring top and three straight legs, seen from the front, no face, a plump periwinkle floor cushion seen from the front with a pale periwinkle wash top, buttercup tassels at both corners and three small buttercup star shapes along its front, no face, a Heeler sky blue bucket with a honey-oak handle and pale sky wash water surface with one cream droplet shape above it, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "idle",
+    "active (burner simmer/boil flames, dial pointer, valve lever rotate, basin fill)"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.702,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "three legs visible (repo front pair + ring); ring ellipse deep"
+  },
+  {
+   "id": "cushion",
+   "bbox": [
+    373,
+    756,
+    651,
+    929
+   ],
+   "size": [
+    278,
+    173
+   ],
+   "png": "tools/cushion.png",
+   "svg": "tools/cushion.svg",
+   "svg_bytes": 4825,
+   "paths": 6,
+   "parts": [
+    {
+     "fill": "#9FB0EF",
+     "paths": 3
+    },
+    {
+     "fill": "#E3E8F8",
+     "paths": 1
+    },
+    {
+     "fill": "#F0A07E",
+     "paths": 1
+    },
+    {
+     "fill": "#D78F71",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#9FB0EF",
+    "#E3E8F8",
+    "#F0A07E",
+    "#D78F71"
+   ],
+   "paint_order": [
+    "#9FB0EF",
+    "#E3E8F8",
+    "#F0A07E",
+    "#D78F71"
+   ],
+   "dominant": [
+    {
+     "fill": "#9FB0EF",
+     "share": 0.612
+    },
+    {
+     "fill": "#E3E8F8",
+     "share": 0.172
+    },
+    {
+     "fill": "#F0A07E",
+     "share": 0.057
+    },
+    {
+     "fill": "#8E9ED6",
+     "share": 0.048
+    },
+    {
+     "fill": "#E1B788",
+     "share": 0.033
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.457,
+   "page": "p-tools",
+   "seed": 20261908,
+   "category": "tool",
+   "cell": [
+    2,
+    1
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    208,
+    64
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; paddle pivot in cauldron, dial 398,610 r28, valve 668,570, basin 694,590 48x32, burner 540,604, cushion 185,572, stand shelves y446/578"
+   },
+   "description": "a plump periwinkle floor cushion seen from the front with a pale periwinkle wash top, buttercup tassels at both corners and three small buttercup star shapes along its front, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless potion lab tools and furniture pieces, each a single object fully inside its cell, no animals, no faces, no eyes: top row a long honey-oak wooden stirring paddle standing upright with a rounded rectangular blade at the bottom and a round periwinkle knob at the top of the handle, no face, a buttercup brass gas burner base with three flat honey apricot and terracotta rose flame shapes rising from its top, no face, a round terracotta rose control dial with a buttercup brass bezel ring, a cream pointer notch and a small buttercup flame shape in its center, no face, no numbers; middle row a buttercup brass valve wheel hub with a Heeler sky blue lever handle and round knob pointing up, a short pale glass pipe stub at its base, no face, a small honey-oak wooden catch basin tub seen from the front with a dark cocoa oval opening on top, no face, a two-tier honey-oak wooden bottle stand with two flat shelves, two side posts and a pale periwinkle wash arched back board, empty shelves, no bottles, no face; bottom row a buttercup brass tripod stand with a round ring top and three straight legs, seen from the front, no face, a plump periwinkle floor cushion seen from the front with a pale periwinkle wash top, buttercup tassels at both corners and three small buttercup star shapes along its front, no face, a Heeler sky blue bucket with a honey-oak handle and pale sky wash water surface with one cream droplet shape above it, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "idle",
+    "active (burner simmer/boil flames, dial pointer, valve lever rotate, basin fill)"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.457,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "domed oval vs repo flat 208x48 cushion; tassels read as paws"
+  },
+  {
+   "id": "waterBucket",
+   "bbox": [
+    714,
+    713,
+    924,
+    959
+   ],
+   "size": [
+    210,
+    246
+   ],
+   "png": "tools/waterBucket.png",
+   "svg": "tools/waterBucket.svg",
+   "svg_bytes": 5697,
+   "paths": 9,
+   "parts": [
+    {
+     "fill": "#81C8FA",
+     "paths": 2
+    },
+    {
+     "fill": "#F0A07E",
+     "paths": 3
+    },
+    {
+     "fill": "#72B6A6",
+     "paths": 1
+    },
+    {
+     "fill": "#E3E8F8",
+     "paths": 2
+    },
+    {
+     "fill": "#DCEEFB",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#81C8FA",
+    "#F0A07E",
+    "#72B6A6",
+    "#E3E8F8",
+    "#DCEEFB"
+   ],
+   "paint_order": [
+    "#81C8FA",
+    "#F0A07E",
+    "#72B6A6",
+    "#E3E8F8",
+    "#DCEEFB"
+   ],
+   "dominant": [
+    {
+     "fill": "#81C8FA",
+     "share": 0.445
+    },
+    {
+     "fill": "#F0A07E",
+     "share": 0.086
+    },
+    {
+     "fill": "#72B6A6",
+     "share": 0.079
+    },
+    {
+     "fill": "#E3E8F8",
+     "share": 0.063
+    },
+    {
+     "fill": "#9FDED0",
+     "share": 0.063
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.523,
+   "page": "p-tools",
+   "seed": 20261908,
+   "category": "tool",
+   "cell": [
+    2,
+    2
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": [
+    64,
+    64
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "center; paddle pivot in cauldron, dial 398,610 r28, valve 668,570, basin 694,590 48x32, burner 540,604, cushion 185,572, stand shelves y446/578"
+   },
+   "description": "a Heeler sky blue bucket with a honey-oak handle and pale sky wash water surface with one cream droplet shape above it, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless potion lab tools and furniture pieces, each a single object fully inside its cell, no animals, no faces, no eyes: top row a long honey-oak wooden stirring paddle standing upright with a rounded rectangular blade at the bottom and a round periwinkle knob at the top of the handle, no face, a buttercup brass gas burner base with three flat honey apricot and terracotta rose flame shapes rising from its top, no face, a round terracotta rose control dial with a buttercup brass bezel ring, a cream pointer notch and a small buttercup flame shape in its center, no face, no numbers; middle row a buttercup brass valve wheel hub with a Heeler sky blue lever handle and round knob pointing up, a short pale glass pipe stub at its base, no face, a small honey-oak wooden catch basin tub seen from the front with a dark cocoa oval opening on top, no face, a two-tier honey-oak wooden bottle stand with two flat shelves, two side posts and a pale periwinkle wash arched back board, empty shelves, no bottles, no face; bottom row a buttercup brass tripod stand with a round ring top and three straight legs, seen from the front, no face, a plump periwinkle floor cushion seen from the front with a pale periwinkle wash top, buttercup tassels at both corners and three small buttercup star shapes along its front, no face, a Heeler sky blue bucket with a honey-oak handle and pale sky wash water surface with one cream droplet shape above it, no face.",
+   "settings": {
+    "model": "Ideogram-4.6-dev-Q6_K",
+    "size": [
+     1024,
+     1024
+    ],
+    "steps": 12,
+    "sampler": "euler",
+    "mu": 1.25,
+    "std": 2.25
+   },
+   "states": [
+    "idle",
+    "active (burner simmer/boil flames, dial pointer, valve lever rotate, basin fill)"
+   ],
+   "tint": "palette-snapped Sunlit +0.82/1.12 shade planes",
+   "qa": {
+    "near_black_frac": 0.0,
+    "alpha_transparent_frac": 0.523,
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "droplet pale on water surface"
+  },
+  {
+   "id": "love",
+   "category": "finds-sticker",
+   "base": "bottles/heart",
+   "shape": "heart",
+   "repo_color": "#FF529E",
+   "tint_target": "#D4829C",
+   "magic": "love",
+   "effect": "love",
+   "tinted_px": 12537,
+   "png": "finds/love.png",
+   "svg": "finds/love.svg",
+   "fills": [
+    "#E5EEF6",
+    "#E292AB",
+    "#B66B83",
+    "#E9A9BF",
+    "#DD9F6B",
+    "#EDBB8E",
+    "#E5C3D0"
+   ],
+   "paint_order": [
+    "#E5EEF6",
+    "#E292AB",
+    "#B66B83",
+    "#E9A9BF",
+    "#DD9F6B",
+    "#EDBB8E",
+    "#E5C3D0"
+   ],
+   "paths": 11,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ],
+   "seed": null,
+   "prompt": "tint/reuse of base asset, no generation",
+   "qa": {
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "none observed"
+  },
+  {
+   "id": "mermaid",
+   "category": "finds-sticker",
+   "base": "bottles/drop",
+   "shape": "drop",
+   "repo_color": "#1CD4C4",
+   "tint_target": "#66A395",
+   "magic": "bubble",
+   "effect": "mermaid",
+   "tinted_px": 12729,
+   "png": "finds/mermaid.png",
+   "svg": "finds/mermaid.svg",
+   "fills": [
+    "#EEEAE0",
+    "#82C6B6",
+    "#6BB5A4",
+    "#D8DAD6",
+    "#8FD9C8",
+    "#DF9E68",
+    "#EEBB8E"
+   ],
+   "paint_order": [
+    "#EEEAE0",
+    "#82C6B6",
+    "#6BB5A4",
+    "#D8DAD6",
+    "#8FD9C8",
+    "#DF9E68",
+    "#EEBB8E"
+   ],
+   "paths": 10,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ],
+   "seed": null,
+   "prompt": "tint/reuse of base asset, no generation",
+   "qa": {
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "none observed"
+  },
+  {
+   "id": "frost",
+   "category": "finds-sticker",
+   "base": "bottles/tall",
+   "shape": "tall",
+   "repo_color": "#8CE6FF",
+   "tint_target": "#74B3E0",
+   "magic": "frost",
+   "effect": "frostCrown",
+   "tinted_px": 11548,
+   "png": "finds/frost.png",
+   "svg": "finds/frost.svg",
+   "fills": [
+    "#E5EEF6",
+    "#7FB8E2",
+    "#6694B5",
+    "#DFA26F",
+    "#EEBB8E"
+   ],
+   "paint_order": [
+    "#E5EEF6",
+    "#7FB8E2",
+    "#6694B5",
+    "#DFA26F",
+    "#EEBB8E"
+   ],
+   "paths": 9,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ],
+   "seed": null,
+   "prompt": "tint/reuse of base asset, no generation",
+   "qa": {
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "none observed"
+  },
+  {
+   "id": "moonlight",
+   "category": "finds-sticker",
+   "base": "bottles/round",
+   "shape": "round",
+   "repo_color": "#DFD6FF",
+   "tint_target": "#8E9ED6",
+   "magic": "glow",
+   "effect": "moonlight",
+   "tinted_px": 16720,
+   "png": "finds/moonlight.png",
+   "svg": "finds/moonlight.svg",
+   "fills": [
+    "#E5EFF7",
+    "#9BADF0",
+    "#6B7CB6",
+    "#AFBDED",
+    "#E0A168",
+    "#EFBC8D"
+   ],
+   "paint_order": [
+    "#E5EFF7",
+    "#9BADF0",
+    "#6B7CB6",
+    "#AFBDED",
+    "#E0A168",
+    "#EFBC8D"
+   ],
+   "paths": 7,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ],
+   "seed": null,
+   "prompt": "tint/reuse of base asset, no generation",
+   "qa": {
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "none observed"
+  },
+  {
+   "id": "dream",
+   "category": "finds-sticker",
+   "base": "bottles/drop",
+   "shape": "drop",
+   "repo_color": "#A882FF",
+   "tint_target": "#8E9ED6",
+   "magic": "sleepy",
+   "effect": "sleepyCloud",
+   "tinted_px": 12729,
+   "png": "finds/dream.png",
+   "svg": "finds/dream.svg",
+   "fills": [
+    "#EEEAE0",
+    "#8997C6",
+    "#6B7CB5",
+    "#D8DAD6",
+    "#DF9E68",
+    "#EEBA8D"
+   ],
+   "paint_order": [
+    "#EEEAE0",
+    "#8997C6",
+    "#6B7CB5",
+    "#D8DAD6",
+    "#DF9E68",
+    "#EEBA8D"
+   ],
+   "paths": 10,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ],
+   "seed": null,
+   "prompt": "tint/reuse of base asset, no generation",
+   "qa": {
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "none observed"
+  },
+  {
+   "id": "dragon",
+   "category": "finds-sticker",
+   "base": "bottles/square",
+   "shape": "square",
+   "repo_color": "#FF5A24",
+   "tint_target": "#E2857E",
+   "magic": "fire",
+   "effect": "dragonFire",
+   "tinted_px": 20229,
+   "png": "finds/dragon.png",
+   "svg": "finds/dragon.svg",
+   "fills": [
+    "#E5EEF6",
+    "#E28E87",
+    "#B6716B",
+    "#E0A06A",
+    "#EEB888"
+   ],
+   "paint_order": [
+    "#E5EEF6",
+    "#E28E87",
+    "#B6716B",
+    "#E0A06A",
+    "#EEB888"
+   ],
+   "paths": 6,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ],
+   "seed": null,
+   "prompt": "tint/reuse of base asset, no generation",
+   "qa": {
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "eyes horizontal ovals (sleepy read) vs vertical template; catch-dots present, no sclera/lashes"
+  },
+  {
+   "id": "galaxy",
+   "category": "finds-sticker",
+   "base": "bottles/star",
+   "shape": "star",
+   "repo_color": "#5835C8",
+   "tint_target": "#6B7BB5",
+   "magic": "sparkle",
+   "effect": "galaxy",
+   "tinted_px": 15031,
+   "png": "finds/galaxy.png",
+   "svg": "finds/galaxy.svg",
+   "fills": [
+    "#EFEAE0",
+    "#6A88F5",
+    "#6B7BB5",
+    "#839CFB",
+    "#DE9F6A",
+    "#EFBA8A"
+   ],
+   "paint_order": [
+    "#EFEAE0",
+    "#6A88F5",
+    "#6B7BB5",
+    "#839CFB",
+    "#DE9F6A",
+    "#EFBA8A"
+   ],
+   "paths": 11,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ],
+   "seed": null,
+   "prompt": "tint/reuse of base asset, no generation",
+   "qa": {
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "liquid saturated blue, deeper than periwinkle shade target"
+  },
+  {
+   "id": "golden",
+   "category": "finds-sticker",
+   "base": "bottles/diamond",
+   "shape": "diamond",
+   "repo_color": "#FFC736",
+   "tint_target": "#F4CF65",
+   "magic": "glow",
+   "effect": "golden",
+   "tinted_px": 15050,
+   "png": "finds/golden.png",
+   "svg": "finds/golden.svg",
+   "fills": [
+    "#E5EFF7",
+    "#E2C36A",
+    "#B79D56",
+    "#DF9F69",
+    "#EDBA8D"
+   ],
+   "paint_order": [
+    "#E5EFF7",
+    "#E2C36A",
+    "#B79D56",
+    "#DF9F69",
+    "#EDBA8D"
+   ],
+   "paths": 8,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ],
+   "seed": null,
+   "prompt": "tint/reuse of base asset, no generation",
+   "qa": {
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "none observed"
+  },
+  {
+   "id": "rainbow",
+   "category": "finds-sticker",
+   "base": "bottles/star",
+   "shape": "star",
+   "repo_color": "#FF8CD4",
+   "tint_target": "#D4829C",
+   "magic": "rainbow",
+   "effect": "rainbow",
+   "tinted_px": 15031,
+   "png": "finds/rainbow.png",
+   "svg": "finds/rainbow.svg",
+   "fills": [
+    "#EFEAE0",
+    "#F56B96",
+    "#B56B83",
+    "#FA86AB",
+    "#DE9F6A",
+    "#EFBA8A"
+   ],
+   "paint_order": [
+    "#EFEAE0",
+    "#F56B96",
+    "#B56B83",
+    "#FA86AB",
+    "#DE9F6A",
+    "#EFBA8A"
+   ],
+   "paths": 9,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ],
+   "seed": null,
+   "prompt": "tint/reuse of base asset, no generation",
+   "qa": {
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "single berry tint, rainbow bands are code FX"
+  },
+  {
+   "id": "wild",
+   "category": "finds-sticker",
+   "base": "bottles/square",
+   "shape": "square",
+   "repo_color": "#6EE278",
+   "tint_target": "#8CB88E",
+   "magic": "rainbow",
+   "effect": "wild",
+   "tinted_px": 20229,
+   "png": "finds/wild.png",
+   "svg": "finds/wild.svg",
+   "fills": [
+    "#E5EEF6",
+    "#9DE2A1",
+    "#6CB670",
+    "#BCF1BF",
+    "#E0A06A",
+    "#EEB888"
+   ],
+   "paint_order": [
+    "#E5EEF6",
+    "#9DE2A1",
+    "#6CB670",
+    "#BCF1BF",
+    "#E0A06A",
+    "#EEB888"
+   ],
+   "paths": 6,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ],
+   "seed": null,
+   "prompt": "tint/reuse of base asset, no generation",
+   "qa": {
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "none observed"
+  },
+  {
+   "id": "rainbowUnicorn",
+   "category": "finds-sticker",
+   "base": "creatures/unicorn",
+   "tint_target": "6 flat bands terracotta/apricot/buttercup/sage/sky/periwinkle (repo rainbow gradient flattened)",
+   "png": "finds/rainbowUnicorn.png",
+   "svg": "finds/rainbowUnicorn.svg",
+   "fills": [
+    "#F7C18F",
+    "#90CDF9",
+    "#90F995",
+    "#F9DD90",
+    "#8EA5F6",
+    "#F1928B",
+    "#C67972",
+    "#C49971",
+    "#EBAF78",
+    "#3C4D69",
+    "#7285C6",
+    "#85E78A",
+    "#74AFD9"
+   ],
+   "paint_order": [
+    "#F7C18F",
+    "#90CDF9",
+    "#90F995",
+    "#F9DD90",
+    "#8EA5F6",
+    "#F1928B",
+    "#C67972",
+    "#C49971",
+    "#EBAF78",
+    "#3C4D69",
+    "#7285C6",
+    "#85E78A",
+    "#74AFD9"
+   ],
+   "paths": 38,
+   "route": "tint-only",
+   "design_size_pt": [
+    90,
+    99
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "feet; finds scale 0.15 of 600x660, sparkle eyes grin pose"
+   },
+   "states": [
+    "found"
+   ],
+   "seed": null,
+   "prompt": "tint/reuse of base asset, no generation",
+   "qa": {
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "hard horizontal bands across face (repo gradient flattened to 6 bands)"
+  },
+  {
+   "id": "floatingUnicorn",
+   "category": "finds-sticker",
+   "base": "creatures/unicorn",
+   "tint_target": "none; bubble overlay = code/bubble.svg r46 + highlight (repo radial gradient flattened)",
+   "png": "finds/floatingUnicorn.png",
+   "svg": "finds/floatingUnicorn.svg",
+   "route": "reuse+code-overlay",
+   "design_size_pt": [
+    92,
+    99
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "feet; bubble center (0,-2) r46 in sticker space"
+   },
+   "states": [
+    "found"
+   ],
+   "seed": null,
+   "prompt": "tint/reuse of base asset, no generation",
+   "qa": {
+    "visual": "inspected on cream + periwinkle-wash sheets"
+   },
+   "defects": "bubble is code overlay (code/bubble.svg), not baked"
+  }
+ ],
+ "fillers": [
+  {
+   "id": "filler-moon",
+   "bbox": [
+    732,
+    722,
+    917,
+    921
+   ],
+   "size": [
+    185,
+    199
+   ],
+   "png": "rejected/filler-moon.png",
+   "svg": "rejected/filler-moon.svg",
+   "svg_bytes": 1850,
+   "paths": 3,
+   "parts": [
+    {
+     "fill": "#F4CF65",
+     "paths": 1
+    },
+    {
+     "fill": "#F4EBD9",
+     "paths": 1
+    },
+    {
+     "fill": "#F1DCB6",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F4CF65",
+    "#F4EBD9",
+    "#F1DCB6"
+   ],
+   "paint_order": [
+    "#F4CF65",
+    "#F4EBD9",
+    "#F1DCB6"
+   ],
+   "dominant": [
+    {
+     "fill": "#F4CF65",
+     "share": 0.592
+    },
+    {
+     "fill": "#F3C242",
+     "share": 0.23
+    },
+    {
+     "fill": "#F4EBD9",
+     "share": 0.079
+    },
+    {
+     "fill": "#F1DCB6",
+     "share": 0.031
+    },
+    {
+     "fill": "#FCE8D2",
+     "share": 0.031
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.613,
+   "page": "p-ingredients",
+   "seed": 20261906,
+   "category": "filler",
+   "cell": [
+    2,
+    2
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": null,
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "filler"
+   },
+   "description": "one buttercup yellow crescent moon with two small cream stars beside it, no face, no eyes",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless magical ingredient emblems, each a single bold object fully inside its cell, no animals, no faces, no eyes, no bottles, no jars: top row a lush dusty berry pink rose blossom with five round petals and a peach blossom center, two eucalyptus sage leaves below, no face, a veranda mint scallop seashell with cream rib lines and one round cream pearl at its base, a small Heeler sky blue wave curl beside it, no face, one bold buttercup yellow five-pointed star with two small cream four-point sparkles beside it, no face, no eyes; middle row a five-band rainbow arch in terracotta rose, honey apricot, buttercup, eucalyptus sage and Heeler sky blue with two fluffy cream cloud puffs at its feet, no face, one bold Heeler sky blue six-arm snowflake with round tips and a pale sky wash center, no face, a cluster of three round periwinkle purple berries with cream highlight dots and one eucalyptus sage leaf on top, no face, no eyes; bottom row one curved terracotta rose red chili pepper with a eucalyptus sage green stem, one small honey apricot flame shape beside its tip, no face, a sprig of lavender with a sage stem and six oval periwinkle and dusty berry buds, one small buttercup crescent moon beside it, no face, one buttercup yellow crescent moon with two small cream stars beside it, no face, no eyes.",
+   "defects": "filler cell, not a queue item"
+  },
+  {
+   "id": "filler-corks",
+   "bbox": [
+    419,
+    737,
+    620,
+    893
+   ],
+   "size": [
+    201,
+    156
+   ],
+   "png": "rejected/filler-corks.png",
+   "svg": "rejected/filler-corks.svg",
+   "svg_bytes": 3379,
+   "paths": 3,
+   "parts": [
+    {
+     "fill": "#C9A47A",
+     "paths": 1
+    },
+    {
+     "fill": "#D8C5A3",
+     "paths": 1
+    },
+    {
+     "fill": "#A48664",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#C9A47A",
+    "#D8C5A3",
+    "#A48664"
+   ],
+   "paint_order": [
+    "#C9A47A",
+    "#D8C5A3",
+    "#A48664"
+   ],
+   "dominant": [
+    {
+     "fill": "#C9A47A",
+     "share": 0.611
+    },
+    {
+     "fill": "#D8C5A3",
+     "share": 0.214
+    },
+    {
+     "fill": "#BCB09A",
+     "share": 0.055
+    },
+    {
+     "fill": "#B1A185",
+     "share": 0.043
+    },
+    {
+     "fill": "#A48664",
+     "share": 0.028
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.512,
+   "page": "p-bottles",
+   "seed": 20261907,
+   "category": "filler",
+   "cell": [
+    2,
+    1
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": null,
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "filler"
+   },
+   "description": "a small pile of three honey-oak cork stoppers, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless glass potion bottles standing upright, each a single bottle fully inside its cell, pale periwinkle wash glass with a flat periwinkle liquid fill in the lower two thirds, one cream highlight stripe, a honey-oak cork stopper, no faces, no eyes, no labels, no text: top row a round spherical potion bottle with a short narrow neck, a tall slender potion bottle with straight sides and a short narrow neck, a heart-shaped potion bottle with a short narrow neck at the top center dip; middle row a five-pointed star-shaped potion bottle with a short narrow neck at the top point, a teardrop-shaped potion bottle with a short narrow neck at the pointed top, a square potion bottle with rounded corners and a short narrow neck; bottom row a diamond-shaped potion bottle with a short narrow neck at the top point, a small pile of three honey-oak cork stoppers, no face, a buttercup brass funnel with a wide cone top and narrow spout, no face.",
+   "defects": "filler cell, not a queue item"
+  },
+  {
+   "id": "filler-funnel",
+   "bbox": [
+    704,
+    707,
+    928,
+    931
+   ],
+   "size": [
+    224,
+    224
+   ],
+   "png": "rejected/filler-funnel.png",
+   "svg": "rejected/filler-funnel.svg",
+   "svg_bytes": 2807,
+   "paths": 3,
+   "parts": [
+    {
+     "fill": "#F2A45A",
+     "paths": 2
+    },
+    {
+     "fill": "#C8A952",
+     "paths": 1
+    }
+   ],
+   "fills_snapped": [
+    "#F2A45A",
+    "#C8A952"
+   ],
+   "paint_order": [
+    "#F2A45A",
+    "#C8A952"
+   ],
+   "dominant": [
+    {
+     "fill": "#F2A45A",
+     "share": 0.487
+    },
+    {
+     "fill": "#C8A952",
+     "share": 0.28
+    },
+    {
+     "fill": "#F4CF65",
+     "share": 0.18
+    },
+    {
+     "fill": "#E1B788",
+     "share": 0.014
+    },
+    {
+     "fill": "#F1DCB6",
+     "share": 0.013
+    }
+   ],
+   "near_black_frac": 0.0,
+   "alpha_transparent_frac": 0.693,
+   "page": "p-bottles",
+   "seed": 20261907,
+   "category": "filler",
+   "cell": [
+    2,
+    2
+   ],
+   "route": "local-sprite-page",
+   "design_size_pt": null,
+   "anchor": {
+    "x": 0.5,
+    "y": 0.5,
+    "note": "filler"
+   },
+   "description": "a buttercup brass funnel with a wide cone top and narrow spout, no face",
+   "prompt": "Flat geometric children's picture-book illustration in a modern Australian animated TV style. Clean flat silhouettes made of simple rounded shapes, exactly two tones per shape: one flat lit color and one soft shade plane. No gradients, no watercolor texture, no paper grain, no gloss, no black outlines, no black ink at all; edges are defined by color shapes, story navy #2E4057 only for animal eyes and tiny details. Sun-baked pastel palette only: warm paper cream #FDF8EE, Heeler sky blue #74B3E0, honey apricot #F2A45A, eucalyptus sage #8CB88E, buttercup yellow #F4CF65, terracotta rose #E2857E, oat linen #F4EBD9, honey-oak #C9A47A, dusty berry #D4829C, periwinkle #8E9ED6, peach blossom #F3B397, veranda mint #8EC7BA. Animals have simplified navy oval eyes with a single small cream catch-dot, no white sclera, no eyelashes, no anime eyes. Inanimate objects, decorations and tools have absolutely NO faces, NO eyes, NO mouths, NO cheeks. Bold chunky shapes readable at small size. No text, no letters, no numbers, no watermark. A sprite sheet of exactly 9 separate subjects arranged in a neat 3 by 3 grid with wide even spacing, each subject centered in its own cell and not touching any other subject, plain solid warm paper cream #FDF8EE background, no grid lines, no text: nine faceless glass potion bottles standing upright, each a single bottle fully inside its cell, pale periwinkle wash glass with a flat periwinkle liquid fill in the lower two thirds, one cream highlight stripe, a honey-oak cork stopper, no faces, no eyes, no labels, no text: top row a round spherical potion bottle with a short narrow neck, a tall slender potion bottle with straight sides and a short narrow neck, a heart-shaped potion bottle with a short narrow neck at the top center dip; middle row a five-pointed star-shaped potion bottle with a short narrow neck at the top point, a teardrop-shaped potion bottle with a short narrow neck at the pointed top, a square potion bottle with rounded corners and a short narrow neck; bottom row a diamond-shaped potion bottle with a short narrow neck at the top point, a small pile of three honey-oak cork stoppers, no face, a buttercup brass funnel with a wide cone top and narrow spout, no face.",
+   "defects": "filler cell, not a queue item"
+  }
+ ],
+ "code_shapes": [
+  "eye_open",
+  "eye_closed",
+  "eye_happy",
+  "eye_sparkle",
+  "eye_wince",
+  "mouth_smile",
+  "mouth_grin",
+  "mouth_o",
+  "mouth_wavy",
+  "cheeks",
+  "bubble",
+  "sparkle",
+  "heart",
+  "flame",
+  "moon",
+  "drop",
+  "snowflake",
+  "rainbowArc",
+  "cloud",
+  "cork"
+ ],
+ "backdrop": [
+  {
+   "id": "room-arches",
+   "file": "backdrop/room-arches.png",
+   "size": [
+    2048,
+    1668
+   ],
+   "design_size_pt": [
+    1024,
+    834
+   ],
+   "paint_order": [
+    "plate-potionlab-periwinkle (kit, wall wash #E3E8F8, star motif)",
+    "arched windows honey-oak frame skyWash/hills sage two-plane clouds (left 48,112 274x344; center 416,114 248x274)",
+    "fairy lights spans 20-345/695-1004",
+    "workbench table y620 honey-oak + apron planks",
+    "sunbeam buttercupWash alpha40"
+   ],
+   "route": "backdrop-kit composition",
+   "anchor": "full stage 1024x834",
+   "states": [
+    "day"
+   ]
+  },
+  {
+   "id": "room-arches-night",
+   "file": "backdrop/room-arches-night.png",
+   "size": [
+    2048,
+    1668
+   ],
+   "design_size_pt": [
+    1024,
+    834
+   ],
+   "paint_order": [
+    "plate + storyNavy alpha150 moonlit wash",
+    "arched windows storyNavy sky buttercup stars crescent moon (left window)",
+    "fairy lights",
+    "table timberShade/apron cocoaSlate"
+   ],
+   "route": "tint variant (moonlit state)",
+   "anchor": "full stage 1024x834",
+   "states": [
+    "moonlit"
+   ]
+  },
+  {
+   "id": "plate-potionlab-periwinkle",
+   "file": "backdrop/plate-potionlab-periwinkle.png",
+   "size": [
+    1536,
+    1152
+   ],
+   "route": "backdrop-kit reuse",
+   "chapter_tint": "#8E9ED6",
+   "wall_wash": "#E3E8F8",
+   "anchor": "full-bleed stage scale-to-fill"
+  }
+ ],
+ "defects_global": "Baked creature eyes/mouths need code-shape swap for blink/happy/sparkle/wince + grin/o/wavy at wiring (code/ shapes supplied); bottle liquid is a baked fill level, tintable region = saturated liquid, fill-level animation needs clip/tint in code; cauldron interior is opaque pale wash, liquid sim must draw over or mask interior at wiring; backdrop patch seam faint at x~545 where plate baked window was covered; finds tints hue-rotated toward Sunlit family, not exact repo candy hexes; rainbow/wild liquid bands are code FX, finds use single tint"
+}

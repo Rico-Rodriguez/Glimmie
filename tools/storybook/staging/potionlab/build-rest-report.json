@@ -1,0 +1,598 @@
+{
+ "finds": [
+  {
+   "id": "love",
+   "category": "finds-sticker",
+   "base": "bottles/heart",
+   "shape": "heart",
+   "repo_color": "#FF529E",
+   "tint_target": "#D4829C",
+   "magic": "love",
+   "effect": "love",
+   "tinted_px": 12537,
+   "png": "finds/love.png",
+   "svg": "finds/love.svg",
+   "fills": [
+    "#E5EEF6",
+    "#E292AB",
+    "#B66B83",
+    "#E9A9BF",
+    "#DD9F6B",
+    "#EDBB8E",
+    "#E5C3D0"
+   ],
+   "paint_order": [
+    "#E5EEF6",
+    "#E292AB",
+    "#B66B83",
+    "#E9A9BF",
+    "#DD9F6B",
+    "#EDBB8E",
+    "#E5C3D0"
+   ],
+   "paths": 11,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ]
+  },
+  {
+   "id": "mermaid",
+   "category": "finds-sticker",
+   "base": "bottles/drop",
+   "shape": "drop",
+   "repo_color": "#1CD4C4",
+   "tint_target": "#66A395",
+   "magic": "bubble",
+   "effect": "mermaid",
+   "tinted_px": 12729,
+   "png": "finds/mermaid.png",
+   "svg": "finds/mermaid.svg",
+   "fills": [
+    "#EEEAE0",
+    "#82C6B6",
+    "#6BB5A4",
+    "#D8DAD6",
+    "#8FD9C8",
+    "#DF9E68",
+    "#EEBB8E"
+   ],
+   "paint_order": [
+    "#EEEAE0",
+    "#82C6B6",
+    "#6BB5A4",
+    "#D8DAD6",
+    "#8FD9C8",
+    "#DF9E68",
+    "#EEBB8E"
+   ],
+   "paths": 10,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ]
+  },
+  {
+   "id": "frost",
+   "category": "finds-sticker",
+   "base": "bottles/tall",
+   "shape": "tall",
+   "repo_color": "#8CE6FF",
+   "tint_target": "#74B3E0",
+   "magic": "frost",
+   "effect": "frostCrown",
+   "tinted_px": 11548,
+   "png": "finds/frost.png",
+   "svg": "finds/frost.svg",
+   "fills": [
+    "#E5EEF6",
+    "#7FB8E2",
+    "#6694B5",
+    "#DFA26F",
+    "#EEBB8E"
+   ],
+   "paint_order": [
+    "#E5EEF6",
+    "#7FB8E2",
+    "#6694B5",
+    "#DFA26F",
+    "#EEBB8E"
+   ],
+   "paths": 9,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ]
+  },
+  {
+   "id": "moonlight",
+   "category": "finds-sticker",
+   "base": "bottles/round",
+   "shape": "round",
+   "repo_color": "#DFD6FF",
+   "tint_target": "#8E9ED6",
+   "magic": "glow",
+   "effect": "moonlight",
+   "tinted_px": 16720,
+   "png": "finds/moonlight.png",
+   "svg": "finds/moonlight.svg",
+   "fills": [
+    "#E5EFF7",
+    "#9BADF0",
+    "#6B7CB6",
+    "#AFBDED",
+    "#E0A168",
+    "#EFBC8D"
+   ],
+   "paint_order": [
+    "#E5EFF7",
+    "#9BADF0",
+    "#6B7CB6",
+    "#AFBDED",
+    "#E0A168",
+    "#EFBC8D"
+   ],
+   "paths": 7,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ]
+  },
+  {
+   "id": "dream",
+   "category": "finds-sticker",
+   "base": "bottles/drop",
+   "shape": "drop",
+   "repo_color": "#A882FF",
+   "tint_target": "#8E9ED6",
+   "magic": "sleepy",
+   "effect": "sleepyCloud",
+   "tinted_px": 12729,
+   "png": "finds/dream.png",
+   "svg": "finds/dream.svg",
+   "fills": [
+    "#EEEAE0",
+    "#8997C6",
+    "#6B7CB5",
+    "#D8DAD6",
+    "#DF9E68",
+    "#EEBA8D"
+   ],
+   "paint_order": [
+    "#EEEAE0",
+    "#8997C6",
+    "#6B7CB5",
+    "#D8DAD6",
+    "#DF9E68",
+    "#EEBA8D"
+   ],
+   "paths": 10,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ]
+  },
+  {
+   "id": "dragon",
+   "category": "finds-sticker",
+   "base": "bottles/square",
+   "shape": "square",
+   "repo_color": "#FF5A24",
+   "tint_target": "#E2857E",
+   "magic": "fire",
+   "effect": "dragonFire",
+   "tinted_px": 20229,
+   "png": "finds/dragon.png",
+   "svg": "finds/dragon.svg",
+   "fills": [
+    "#E5EEF6",
+    "#E28E87",
+    "#B6716B",
+    "#E0A06A",
+    "#EEB888"
+   ],
+   "paint_order": [
+    "#E5EEF6",
+    "#E28E87",
+    "#B6716B",
+    "#E0A06A",
+    "#EEB888"
+   ],
+   "paths": 6,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ]
+  },
+  {
+   "id": "galaxy",
+   "category": "finds-sticker",
+   "base": "bottles/star",
+   "shape": "star",
+   "repo_color": "#5835C8",
+   "tint_target": "#6B7BB5",
+   "magic": "sparkle",
+   "effect": "galaxy",
+   "tinted_px": 15031,
+   "png": "finds/galaxy.png",
+   "svg": "finds/galaxy.svg",
+   "fills": [
+    "#EFEAE0",
+    "#6A88F5",
+    "#6B7BB5",
+    "#839CFB",
+    "#DE9F6A",
+    "#EFBA8A"
+   ],
+   "paint_order": [
+    "#EFEAE0",
+    "#6A88F5",
+    "#6B7BB5",
+    "#839CFB",
+    "#DE9F6A",
+    "#EFBA8A"
+   ],
+   "paths": 11,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ]
+  },
+  {
+   "id": "golden",
+   "category": "finds-sticker",
+   "base": "bottles/diamond",
+   "shape": "diamond",
+   "repo_color": "#FFC736",
+   "tint_target": "#F4CF65",
+   "magic": "glow",
+   "effect": "golden",
+   "tinted_px": 15050,
+   "png": "finds/golden.png",
+   "svg": "finds/golden.svg",
+   "fills": [
+    "#E5EFF7",
+    "#E2C36A",
+    "#B79D56",
+    "#DF9F69",
+    "#EDBA8D"
+   ],
+   "paint_order": [
+    "#E5EFF7",
+    "#E2C36A",
+    "#B79D56",
+    "#DF9F69",
+    "#EDBA8D"
+   ],
+   "paths": 8,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ]
+  },
+  {
+   "id": "rainbow",
+   "category": "finds-sticker",
+   "base": "bottles/star",
+   "shape": "star",
+   "repo_color": "#FF8CD4",
+   "tint_target": "#D4829C",
+   "magic": "rainbow",
+   "effect": "rainbow",
+   "tinted_px": 15031,
+   "png": "finds/rainbow.png",
+   "svg": "finds/rainbow.svg",
+   "fills": [
+    "#EFEAE0",
+    "#F56B96",
+    "#B56B83",
+    "#FA86AB",
+    "#DE9F6A",
+    "#EFBA8A"
+   ],
+   "paint_order": [
+    "#EFEAE0",
+    "#F56B96",
+    "#B56B83",
+    "#FA86AB",
+    "#DE9F6A",
+    "#EFBA8A"
+   ],
+   "paths": 9,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ]
+  },
+  {
+   "id": "wild",
+   "category": "finds-sticker",
+   "base": "bottles/square",
+   "shape": "square",
+   "repo_color": "#6EE278",
+   "tint_target": "#8CB88E",
+   "magic": "rainbow",
+   "effect": "wild",
+   "tinted_px": 20229,
+   "png": "finds/wild.png",
+   "svg": "finds/wild.svg",
+   "fills": [
+    "#E5EEF6",
+    "#9DE2A1",
+    "#6CB670",
+    "#BCF1BF",
+    "#E0A06A",
+    "#EEB888"
+   ],
+   "paint_order": [
+    "#E5EEF6",
+    "#9DE2A1",
+    "#6CB670",
+    "#BCF1BF",
+    "#E0A06A",
+    "#EEB888"
+   ],
+   "paths": 6,
+   "route": "tint-only",
+   "design_size_pt": [
+    76,
+    102
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 0.456,
+    "note": "bottle center; finds draw scale 0.74 fill 0.84 center (0,4)"
+   },
+   "states": [
+    "found",
+    "mysterySilhouette (code: ink .18 fill + lilac dashed stroke + sparkle)"
+   ]
+  },
+  {
+   "id": "rainbowUnicorn",
+   "category": "finds-sticker",
+   "base": "creatures/unicorn",
+   "tint_target": "6 flat bands terracotta/apricot/buttercup/sage/sky/periwinkle (repo rainbow gradient flattened)",
+   "png": "finds/rainbowUnicorn.png",
+   "svg": "finds/rainbowUnicorn.svg",
+   "fills": [
+    "#F7C18F",
+    "#90CDF9",
+    "#90F995",
+    "#F9DD90",
+    "#8EA5F6",
+    "#F1928B",
+    "#C67972",
+    "#C49971",
+    "#EBAF78",
+    "#3C4D69",
+    "#7285C6",
+    "#85E78A",
+    "#74AFD9"
+   ],
+   "paint_order": [
+    "#F7C18F",
+    "#90CDF9",
+    "#90F995",
+    "#F9DD90",
+    "#8EA5F6",
+    "#F1928B",
+    "#C67972",
+    "#C49971",
+    "#EBAF78",
+    "#3C4D69",
+    "#7285C6",
+    "#85E78A",
+    "#74AFD9"
+   ],
+   "paths": 38,
+   "route": "tint-only",
+   "design_size_pt": [
+    90,
+    99
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "feet; finds scale 0.15 of 600x660, sparkle eyes grin pose"
+   },
+   "states": [
+    "found"
+   ]
+  },
+  {
+   "id": "floatingUnicorn",
+   "category": "finds-sticker",
+   "base": "creatures/unicorn",
+   "tint_target": "none; bubble overlay = code/bubble.svg r46 + highlight (repo radial gradient flattened)",
+   "png": "finds/floatingUnicorn.png",
+   "svg": "finds/floatingUnicorn.svg",
+   "route": "reuse+code-overlay",
+   "design_size_pt": [
+    92,
+    99
+   ],
+   "anchor": {
+    "x": 0.5,
+    "y": 1.0,
+    "note": "feet; bubble center (0,-2) r46 in sticker space"
+   },
+   "states": [
+    "found"
+   ]
+  }
+ ],
+ "code_shapes": [
+  "eye_open",
+  "eye_closed",
+  "eye_happy",
+  "eye_sparkle",
+  "eye_wince",
+  "mouth_smile",
+  "mouth_grin",
+  "mouth_o",
+  "mouth_wavy",
+  "cheeks",
+  "bubble",
+  "sparkle",
+  "heart",
+  "flame",
+  "moon",
+  "drop",
+  "snowflake",
+  "rainbowArc",
+  "cloud",
+  "cork"
+ ],
+ "backdrop": [
+  {
+   "id": "room-arches",
+   "file": "backdrop/room-arches.png",
+   "size": [
+    2048,
+    1668
+   ],
+   "design_size_pt": [
+    1024,
+    834
+   ],
+   "paint_order": [
+    "plate-potionlab-periwinkle (kit, wall wash #E3E8F8, star motif)",
+    "arched windows honey-oak frame skyWash/hills sage two-plane clouds (left 48,112 274x344; center 416,114 248x274)",
+    "fairy lights spans 20-345/695-1004",
+    "workbench table y620 honey-oak + apron planks",
+    "sunbeam buttercupWash alpha40"
+   ],
+   "route": "backdrop-kit composition",
+   "anchor": "full stage 1024x834",
+   "states": [
+    "day"
+   ]
+  },
+  {
+   "id": "room-arches-night",
+   "file": "backdrop/room-arches-night.png",
+   "size": [
+    2048,
+    1668
+   ],
+   "design_size_pt": [
+    1024,
+    834
+   ],
+   "paint_order": [
+    "plate + storyNavy alpha150 moonlit wash",
+    "arched windows storyNavy sky buttercup stars crescent moon (left window)",
+    "fairy lights",
+    "table timberShade/apron cocoaSlate"
+   ],
+   "route": "tint variant (moonlit state)",
+   "anchor": "full stage 1024x834",
+   "states": [
+    "moonlit"
+   ]
+  },
+  {
+   "id": "plate-potionlab-periwinkle",
+   "file": "backdrop/plate-potionlab-periwinkle.png",
+   "size": [
+    1536,
+    1152
+   ],
+   "route": "backdrop-kit reuse",
+   "chapter_tint": "#8E9ED6",
+   "wall_wash": "#E3E8F8",
+   "anchor": "full-bleed stage scale-to-fill"
+  }
+ ]
+}
