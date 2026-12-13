@@ -29,9 +29,10 @@ const ready={
 // Book is captured after a real earned discovery in its own integration test.
 const taps={
   spa:['[data-item="bomb-rose"]','[data-testid="spa-next"]','[data-item="sponge-cloud"]'],
-  tidy:['[data-do="classic"]','[data-do="level:0"]'],
+  tidy:['[data-do="classic"]','[data-do="level:0"]','[data-do="pick:0"]','[data-do="assist"]'],
   pizza:['heart crust','Toss dough','Roll dough','Roll dough','Spread tomato sauce','Cheeses','Sprinkle mozzarella','Toppings','Add pepperoni','Add pepperoni'],
-  'potion-lab':['Fairy rose','Star glitter','Stir'],
+  garden:['seed','seed:0','plot:1','plot:1','seed','seed:1','plot:2','plot:2','rain'].map(k=>'[data-do="'+k+'"]'),
+  'potion-lab':['Fairy rose','Star glitter','Stir','Bottle potion','Fairy rose','Star glitter','Stir'],
   'treasure-shop':['Pizza shelf'],
 };
 
@@ -61,6 +62,8 @@ async function capture(browser,url,id){
       const b=step.startsWith('[')?page.locator(step):page.getByRole('button',{name:step,exact:true});
       await b.tap();
     }
+    if(id==='spa')await page.waitForTimeout(1400); // wait for the one-shot foam burst
+    if(id==='garden')await page.waitForTimeout(5000); // photograph the blooms, not bare earth
     await page.waitForLoadState('networkidle');
     await page.waitForFunction(()=>[...document.querySelectorAll('svg use')].every(el=>{
       if(!el.getClientRects().length)return true;
