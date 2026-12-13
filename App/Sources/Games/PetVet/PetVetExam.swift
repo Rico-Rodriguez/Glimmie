@@ -417,7 +417,8 @@ struct VetExamView: View {
             }
             .accessibilityIdentifier("petvet.nextPatient")
         } else if let spot = visit.spots.first(where: { !$0.healed && $0.step != nil }), let step = spot.step {
-            RoomPictureShelf(label: "Treat with " + step.tool.rawValue, width: 218, height: 98, action: {
+            RoomPictureShelf(label: "Treat with " + step.tool.rawValue, width: 218, height: 98,
+                             isNext: tool == nil && !auto.running, action: {
                 assistTreatment(spot)
             }) {
                 HStack(spacing: 5) {
@@ -426,6 +427,7 @@ struct VetExamView: View {
                     VetToolPicture(tool: step.tool).frame(width: 78, height: 78)
                 }
             }
+            .disabled(tool != nil || auto.running)
             .accessibilityIdentifier("petvet.nextTreatment")
         }
     }
@@ -1441,7 +1443,6 @@ private struct VetToolTile: View {
 
     var body: some View {
         let highlighted = (picked || needed || hinted) && !lifted
-        let pulsing = (needed || hinted) && !picked && !lifted
         let fillTint: Color = picked && !lifted
             ? Theme.blush.opacity(0.65)
             : (VetArt.shared.tools[tool]?.tint ?? .white)
@@ -1449,7 +1450,6 @@ private struct VetToolTile: View {
         GameDockTile(
             size: size,
             selected: highlighted,
-            pulsing: pulsing,
             tint: fillTint,
             cornerRadius: 22
         ) {

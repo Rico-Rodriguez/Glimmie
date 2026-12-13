@@ -345,7 +345,7 @@ struct GardenView: View {
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
 
-                    dockBar(hint: dockMode == .hand ? ui.suggestedHint : nil)
+                    dockBar
                         .position(x: 512, y: GGeo.dockY)
 
                     if ui.showReturnBadge {
@@ -693,7 +693,7 @@ struct GardenView: View {
     // MARK: Bed Bottom Dock
 
     private func gardenTaskShelf(_ slot: DockSlot) -> some View {
-        RoomPictureShelf(label: "Try the " + slot.rawValue, width: 110, height: 96, action: {
+        RoomPictureShelf(label: "Try the " + slot.rawValue, width: 110, height: 96, isNext: true, action: {
             Sound.shared.tap()
             switch slot {
             case .shovel, .can:
@@ -711,7 +711,7 @@ struct GardenView: View {
         .accessibilityIdentifier("garden.nextAction")
     }
 
-    private func dockBar(hint: GardenDockHint?) -> some View {
+    private var dockBar: some View {
         GameTrayCard(cornerRadius: 32, paddingH: 14, paddingV: 10) {
             HStack(spacing: 12) {
                 ForEach(DockSlot.allCases, id: \.rawValue) { slot in
@@ -719,8 +719,7 @@ struct GardenView: View {
                         || (dockMode == .tray(.decor) && slot == .decor)
                     GameDockTile(
                         size: 82,
-                        selected: selected,
-                        pulsing: hint == slot.hint && hidden != slot.rawValue
+                        selected: selected
                     ) {
                         GardenDockIcon(slot: slot, hidden: hidden == slot.rawValue)
                     }
