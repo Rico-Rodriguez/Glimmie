@@ -1,0 +1,7 @@
+# Salon chair
+
+Native source 4945a700 SalonGame, SalonWorld, SalonHair, SalonFlat. Browser /#/salon, tests/real-salon.spec.js covers touching hair with comb, bow and scissors, saving, switching clients, reload, wall recall, rear styling and one credit per identity.
+
+- Native berry room, layered furniture and cape, Dress Up face, clips and native tool art. Independently sampled locks with wetness, foam, glitter, tangles, comb pull, per-lock color, curl, length, falling ends, animated blow drying and tie shapes. Front/back styling, rinse, towel, shampoo, dye, rainbow, grow, cut, curl, straighten, glitter and clip/scrunchie tools. Real treasure checks. Tools are selected in a tray then used on the client's hair, not awarded on selection.
+- Native rotating ordered visitor requests. Photos append to the local wall. Edited clients automatically archived on switch. Four coins once per styled visit UUID; existing credited portraits don't repay. Recall and gated PNG scene download. First twenty-nine-lock client or Dress Up face cross-read.
+- Differences: sampled ribbons rather than native constraint physics. Simplified yaw, gloss, leaf, foam, dry timing, front/rear coverage, palette, visitor expressions and portrait framing. No unguarded Photos access or destructive wall trimming. No native save import; no claim of native visual match, full assistive controls, or physical-device validation.

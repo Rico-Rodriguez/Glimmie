@@ -110,7 +110,7 @@ export async function atelier(root:HTMLElement,api:RealApi,id:string,assets:stri
    return ()=>{off();cancelAnimationFrame(raf);host.remove()}
  }
  let revision=0;
- function save(value:any,amount=0,receipt=uid()){
+ function save(value:any,amount=0,receipt:string=uid()){
    const seq=++revision;canvas.dataset.saved="pending";
    return api.save(structuredClone(value),amount?{id:receipt,amount}:undefined).then(ok=>{if(seq===revision)canvas.dataset.saved=String(ok);money();return ok})
  }
