@@ -6,6 +6,12 @@ export const bake = (page, value) => page.locator('[data-bake="' + value + '"]')
 export async function scene(page, game) {
   await page.goto('/');
   const card = id(page,'game-' + game);
+  await expect(page.locator('[data-testid^="game-"]').first()).toBeVisible();
+  for(let turn=0;turn<3&&!await card.isVisible();turn++){
+    const next=id(page,'next-page');
+    if(!await next.isVisible())break;
+    await next.tap();
+  }
   await expect(card).toBeVisible();
   await card.tap();
   await expect(page).toHaveURL(url => url.hash === '#/' + game);
