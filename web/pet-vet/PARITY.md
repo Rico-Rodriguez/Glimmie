@@ -12,7 +12,7 @@ Reference: Glimmie 1.0.452 at 9f88ae4d7fd75326ee1c1a14ce620f6c8eaffcfe. Phase 2 
 | Fleas, rash, tummy, sprain, leaves | Comb, cream, stethoscope then syrup, ice then wrap, brush; spot-specific tap, timed contact and travel | Activity-specific rednose, lather, swelling, swirl, flea motion and dressing layers respond to progress. Native particle and cloth physics differ. Direct assisted actions can finish a stage in one press. |
 | Twenty tools and pamper | Paged trays of four, aligned tips, dragging, illustrated assist, pat, bow, treat, spray, feather, custom bandages | Native grouped shelves, hand movement, water, cloth, sparks, mood choreography and particle timing differ. Owned heartScope and bowBandage have web art accents (c71d826); full Swift effects not verified. |
 | Drawn patient feedback | Landscape hero fit to the native 834-point stage and 50-point margin with the 612×250 table; eye movement, blink, bob, expression changes, 17 local WAVs | Timing, expression and sound mix differ. No guarantee of matching every cue. |
-| Checkups and care book | Protected first portrait, visit archive and return, separate medical and custom stickers, removal controls, local finds | Rejects overflow rather than evicting a decoration. No shared native collection. |
+| Checkups and care book | Protected first portrait, visit archive and return, separate medical and custom stickers, removal controls, local finds | Rejects overflow rather than evicting a decoration. Shared browser Sticker Book, not a native save import. |
 | Progress and coins | Intermediate rub/hold checkpoints, settled stages and five coins per healed visit with a unique receipt | Hard kill before a pending checkpoint can lose the last motion. Animation clock and active pointer not restored. |
 
 ## Bakery • partial
@@ -26,6 +26,8 @@ Reference: Glimmie 1.0.452 at 9f88ae4d7fd75326ee1c1a14ce620f6c8eaffcfe. Phase 2 
 See [station-by-station Bakery matrix](BAKERY-PARITY.md).
 
 ## Common behavior and proof limits
+
+[Live contact sheet](proof/real/contact.jpg) • [capture details](proof/real/WEB-EVIDENCE.md) • [visual comparison notes](proof/real/VISUAL-QA.md). The web sheet was captured before the 1a383c0 CSS change removing opacity transitions in Pizza, Potion Lab and Shop. It covers static states rather than motion.
 
 - Separate real-save namespace. One IndexedDB transaction records the snapshot, receipt and coins. Checksum, structural validation, mirror and archival recovery protect against damaged individual records, not deletion of site data. Backup transfer is grown-up gated. Neither native room exposes a Photos flow, so no browser Photos feature is claimed.
 - Semantic controls and alternative actions exist. No VoiceOver, Switch Control, real iPad installation, physical kill, child playtest or exhaustive device-layout sign-off. No assertion of universal visual-audit compliance.
@@ -50,7 +52,7 @@ Home (1f0ed5c) uses a port of the native endpaper pattern, four cards per page, 
 | [Pizza](PIZZA-PARITY.md) / [view](proof/real/pizza.jpg) | b4855ae, c46eefd | Dough, painted toppings, oven, slicing, customers and receipts. | Shape and flow simulation approximate; motion not saved mid-stroke. |
 | [Potion Lab](POTION-LAB-PARITY.md) / [view](proof/real/potion-lab.jpg) | 771c95b | Ten recipes, heat and moon gates, saved bottles, feeding, wishes and discoveries. | Simpler creature transformations and shelf behavior. Discovery award persists across launches. |
 | [Sticker Book](STICKER-BOOK-PARITY.md) / [view](proof/real/sticker-book.jpg) | 7b47291 | Source-only discovery ledger, unseen marks, mystery cells, poke feedback and chapter resume. No payout. | 104 mapped entries, not 104 identical drawings. Some symbols recomposed. No in-game flying sticker queue. |
-| [Treasure Shop](TREASURE-SHOP-PARITY.md) / [view](proof/real/treasure-shop.jpg) | f1d9f20 | 30 non-coloring SKUs, filters, preview, ownership, atomic debit and Play links. | Confirmation and paged shelves differ. Not every downstream ownership effect or native Swift thumbnail matched. |
+| [Treasure Shop](TREASURE-SHOP-PARITY.md) / [view](proof/real/treasure-shop.jpg) | f1d9f20, cfe2e87 | 30 non-coloring SKUs, filters, preview, ownership, atomic debit and Play links. | Confirmation and paged shelves differ. Not every downstream ownership effect or native Swift thumbnail matched. |
 
 All web captures are browser evidence, not proof of all states. The two historical side-by-sides are the only matched native comparisons. Tests exercise selected paths, not every option, sound event, discovery and purchase combination. Picture menus and trays are split into groups; four or fewer *total controls* on every screen and complete semantic equivalents for every gesture are not certified. Protected browser galleries are distinct from native libraries. Physical iPad reach, installation, VoiceOver and actual current-simulator comparisons remain outstanding.
 

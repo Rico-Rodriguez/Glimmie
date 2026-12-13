@@ -1,6 +1,6 @@
 # Pet Vet and Bakery · visual evidence
 
-November 19 is the accepted temporary baseline. These are **historical simulator / live web** comparisons, not proof that the web app matches the current iPad build. The current native source target is `9f88ae4d7fd75326ee1c1a14ce620f6c8eaffcfe` (1.0.452). No current iPad Simulator or physical-device run was available here. The November images predate the latest Sunlit artwork and control changes; do not attribute every visible difference to the port.
+November 19 is the accepted temporary baseline. These are **historical simulator / live web** comparisons, not proof that the web app matches the current iPad build. The original clinic/kitchen study used `9f88ae4d7fd75326ee1c1a14ce620f6c8eaffcfe` (1.0.452); the expanded port targets `4945a70052b2fedeca80953e431aa00c7f3e7460` (1.0.457). Pet Vet and Bakery retain the same source artwork. No current iPad Simulator or physical-device run was available here. The November images predate the latest Sunlit artwork and control changes; do not attribute every visible difference to the port.
 
 ## What was compared
 
@@ -25,4 +25,4 @@ The iPad JPEGs were committed by GitHub Actions on November 19, 2026, in [e06a99
 
 From `web/pet-vet`, run `npm run build`, then `npm test -- --workers=1`. A normal run leaves fresh evidence under `test-results/real`. To regenerate these tracked images intentionally, set `GLIMMIE_PROOF=1` for that test invocation. [Capture harness](../../tests/real-parity.spec.js) checks both game states and waits for CSS plates, images, fonts and external SVG geometry to finish loading.
 
-For current-native sign-off, run 1.0.452 on an iPad simulator or device, capture these same states with the exact saved Kitty fixture, and compare again. Also verify VoiceOver/Switch Control, actual haptics and audio, sustained-play frame pacing, PWA installation and interruption recovery on iOS. The browser suite checks byte-for-byte native WAV inclusion, not a one-for-one match of every sound trigger.
+For current-native sign-off, run 1.0.457 on an iPad simulator or device, capture these same states with the exact saved Kitty fixture, and compare again. Also verify VoiceOver/Switch Control, actual haptics and audio, sustained-play frame pacing, PWA installation and interruption recovery on iOS. The browser suite checks byte-for-byte native WAV inclusion, not a one-for-one match of every sound trigger.

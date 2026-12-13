@@ -15,6 +15,10 @@ npx vite preview --host 127.0.0.1 --port 5180 --strictPort
 
 Open http://127.0.0.1:5180/ in a modern browser. Use this same origin to resume. The port avoids the earlier prototype's service worker. Preview, not the development server, is the offline build. Let the worker finish installing while connected before going offline. Use the browser's installation control where supported. A separate device requires secure hosting; this command intentionally listens only on loopback.
 
+For the local Windows worktree, start in `C:\Users\rico2\Glimmie\build\browser-real\web\pet-vet` and skip the cd above. Use the left and right drawer arrows to reach all rooms.
+
+[Contact sheet](proof/real/contact.jpg) · [Per-room shots](proof/real/WEB-EVIDENCE.md) · [Historical vs. browser](proof/real/VISUAL-QA.md)
+
 ## Tests
 
 In this package after building, with port 5173 free:
