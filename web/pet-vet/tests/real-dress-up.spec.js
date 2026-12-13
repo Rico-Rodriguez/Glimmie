@@ -7,6 +7,8 @@ test('dress-up room interaction and resume',async({page})=>{
  await expect(scene).toBeVisible({timeout:12000});
  const action=name=>page.getByRole('button',{name,exact:true});
  const tap=(x,y)=>scene.click({position:{x,y}});
+ await action('More items').click();
+ await expect.poll(()=>page.locator('.at-items').evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);
  await action('d_aline').click();
  await expect(action('d_aline')).toHaveAttribute('aria-pressed','true');
  await action('Undo').click();

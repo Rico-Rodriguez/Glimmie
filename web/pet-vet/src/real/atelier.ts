@@ -51,6 +51,7 @@ export async function atelier(root:HTMLElement,api:RealApi,id:string,assets:stri
  }));
  const badge=host.querySelector<HTMLElement>('.at-badge')!;
  const money=()=>badge.textContent='🪙 '+api.coins();
+ // The clipped strips must still advertise more choices to pre-readers.
  function row(name:string,items:Button[]){
    const box=host.querySelector<HTMLElement>('.at-'+name)!;
    const focus=box.contains(document.activeElement)?document.activeElement?.getAttribute('aria-label'):null;
@@ -64,6 +65,20 @@ export async function atelier(root:HTMLElement,api:RealApi,id:string,assets:stri
      el.onclick=action;box.append(el);if(label===focus)el.focus({preventScroll:true});
    }
    box.scrollLeft=old;box.scrollTop=top;
+   host.querySelector('.at-next-'+name)?.remove();
+   if(items.length>4){
+     const arrow=document.createElement('button');
+     arrow.className='at-next at-next-'+name;arrow.setAttribute('aria-label','More '+name);
+     arrow.onclick=()=>{
+       const vertical=getComputedStyle(box).flexDirection==='column';
+       const point=vertical?'scrollTop':'scrollLeft';
+       const span=vertical?box.clientHeight:box.clientWidth;
+       const max=(vertical?box.scrollHeight:box.scrollWidth)-span;
+       box[point]=box[point]>=max-2?0:Math.min(max,box[point]+span-10);
+       api.sound('flip');
+     };
+     host.append(arrow)
+   }
  }
  function menu(nav:Button[],tools:Button[],items:Button[]){
    row('nav',[['Home','🏠',api.home],['Sound',api.muted()?'🔇':'🔊',()=>{api.toggleMute();menu(nav,tools,items)}],...nav]);
