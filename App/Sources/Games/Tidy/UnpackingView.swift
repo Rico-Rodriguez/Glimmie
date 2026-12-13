@@ -164,6 +164,7 @@ struct UnpackingPlayView: View {
                             let _ = tl.date
                             UnpackingRenderer.draw(world, ctx)
                         }
+                        .accessibilityChildren { stageActions }
                         .onChange(of: tl.date) { date in
                             world.step(to: date)
                         }
@@ -186,6 +187,15 @@ struct UnpackingPlayView: View {
                                 world.touchUp(v.location)
                             }
                     )
+
+                    if !world.shouldShowDoneButtons && !showDone {
+                        RoomPictureShelf(label: "Open a box or place one thing", width: 106, height: 92, isNext: true) {
+                            _ = world.assistPlacement()
+                        } picture: {
+                            ChromeIcon(name: "shippingbox.fill", size: 43).foregroundStyle(Theme.ink)
+                        }
+                        .position(x: 98, y: 153)
+                    }
 
                     if let box = world.boxes.first(where: { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }), !showDone {
                         RoomPictureShelf(label: box.isOpened ? "Take the next item from the box" : "Open the first box",
@@ -297,6 +307,19 @@ struct UnpackingPlayView: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
                 .background(Capsule().fill(.white.opacity(0.88)))
+            }
+        }
+    }
+
+    private var stageActions: some View {
+        VStack {
+            ForEach(world.boxes.filter { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }) { box in
+                Button("Unpack a thing") { _ = world.tapBox(box.id) }
+                    .accessibilityIdentifier("unpacking.box." + box.id)
+            }
+            ForEach(world.items.filter { $0.phase == .staged }) { item in
+                Button("Place " + item.kind.rawValue) { _ = world.assistPlacement(itemID: item.id) }
+                    .accessibilityIdentifier("unpacking.item." + item.id)
             }
         }
     }

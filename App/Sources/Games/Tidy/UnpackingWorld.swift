@@ -563,6 +563,24 @@ final class UnpackingWorld: ObservableObject {
         TidySound.shared.haptic(.light)
     }
 
+    /// Use real room hit testing and landing rules, including box footprints.
+    @discardableResult
+    func assistPlacement(itemID: String? = nil) -> Bool {
+        guard heldID == nil else { return false }
+        for item in items where item.phase == .staged && (itemID == nil || item.id == itemID) {
+            for zone in room.surfaces where item.kind.allowedSurfaces.contains(zone.kind) {
+                for fraction: CGFloat in [0.5, 0.25, 0.75, 0.1, 0.9] {
+                    let point = CGPoint(x: zone.rect.minX + zone.rect.width * fraction, y: zone.rect.midY)
+                    if bestSurface(for: item, at: point) != nil {
+                        return dropItem(item.id, at: point)
+                    }
+                }
+            }
+        }
+        guard itemID == nil, let box = boxes.first(where: { !$0.remaining.isEmpty && !$0.isGone && !$0.isCollapsing }) else { return false }
+        _ = tapBox(box.id)
+        return true
+    }
     /// Directly attempts to drop an item at `point` (used by unit tests and programmatic placement).
     @discardableResult
     func dropItem(_ itemID: String, at point: CGPoint) -> Bool {

@@ -727,6 +727,27 @@ final class TidyWorld: ObservableObject {
         }
     }
 
+    /// Match the same body and slot as the visible hint. Go through the normal
+    /// spring and land path so assistance cannot bypass stacks or pay twice.
+    @discardableResult
+    func assistPlacement(bodyID: Int? = nil) -> Bool {
+        guard held == nil, !isDone else { return false }
+        let candidates = bodies.filter { $0.state == .loose && (bodyID == nil || $0.id == bodyID) }
+        let preferred = hint.flatMap { hint in candidates.first { $0.id == hint.body } }
+        for body in (preferred.map { [$0] } ?? []) + candidates {
+            let slots = eligible(for: body)
+            guard let slot = hint.flatMap({ $0.body == body.id && slots.contains($0.slot) ? $0.slot : nil }) ?? slots.first else { continue }
+            body.state = .snapping
+            body.slot = slot
+            body.vel = .zero
+            filled[slot] = body.id
+            hint = nil
+            lastAction = time
+            return true
+        }
+        return false
+    }
+
     // MARK: Demo helpers
 
     /// Puts the first `n` items straight into their slots (screenshots and tests).

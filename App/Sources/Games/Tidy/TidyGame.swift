@@ -765,6 +765,17 @@ struct TidyPlayView: View {
     @State private var resetArmedAt = Date.distantPast
     @State private var resetPulse = false
 
+    private var stageActions: some View {
+        ZStack {
+            ForEach(world.bodies.filter { $0.state == .loose }, id: \.id) { item in
+                Button("Put away " + item.kind.rawValue) { _ = world.assistPlacement(bodyID: item.id) }
+                    .frame(width: 104, height: 104)
+                    .position(x: item.pos.x, y: item.pos.y)
+                    .accessibilityIdentifier("tidy.item.\(item.id)")
+            }
+        }
+    }
+
     private var canShuffleRoom: Bool {
         world.level.isShuffle || store.done.contains(TidyLevels.all[roomIndex].id)
     }
@@ -806,6 +817,7 @@ struct TidyPlayView: View {
                             let _ = tl.date
                             TidyRenderer.draw(world, ctx)
                         }
+                        .accessibilityChildren { stageActions }
                         .onChange(of: tl.date) { date in
                             world.step(to: date)
                         }
@@ -825,9 +837,9 @@ struct TidyPlayView: View {
 
                     if !showDone, !world.complete {
                         if showPlacementHint { placementCue }
-                        RoomPictureShelf(label: "Show where one thing goes", width: 106, height: 92, action: {
+                        RoomPictureShelf(label: "Place one thing", width: 106, height: 92, isNext: true, action: {
                             Sound.shared.tap()
-                            showPlacementHint.toggle()
+                            if !world.assistPlacement() { showPlacementHint = true }
                         }) {
                             ChromeIcon(name: "tray.and.arrow.down.fill", size: 47)
                                 .foregroundStyle(showPlacementHint ? Theme.eucalyptusShade : Theme.ink)

@@ -123,6 +123,28 @@ final class TidyTests: XCTestCase {
         XCTAssertGreaterThan(w.bodies[h].pos.y, 600)
     }
 
+    func testSemanticItemSelectionUsesTheMatchingPlacement() throws {
+        let world = TidyWorld(level: TidyLevels.all[0])
+        world.simulate(seconds: 3)
+        let item = try XCTUnwrap(world.bodies.first { $0.state == .loose })
+        XCTAssertFalse(world.assistPlacement(bodyID: -1))
+        XCTAssertTrue(world.assistPlacement(bodyID: item.id))
+        XCTAssertNotNil(item.slot)
+        XCTAssertFalse(world.assistPlacement(bodyID: item.id))
+    }
+
+    func testUnpackingAssistCanActOnIndividualObject() throws {
+        let world = UnpackingWorld(roomID: .bedroom, store: UnpackingStore(loadFromDisk: false))
+        XCTAssertTrue(world.assistPlacement())
+        world.simulate(seconds: 1)
+        XCTAssertTrue(world.assistPlacement())
+        world.simulate(seconds: 1)
+        let item = try XCTUnwrap(world.items.first { $0.phase == .staged })
+        XCTAssertFalse(world.assistPlacement(itemID: "missing"))
+        XCTAssertTrue(world.assistPlacement(itemID: item.id))
+        XCTAssertFalse(world.assistPlacement(itemID: item.id))
+    }
+
     func testProgressRoundTrip() throws {
         let s = TidyStore.Save(done: ["fridge1", "socks2"], music: false)
         let back = try JSONDecoder().decode(TidyStore.Save.self, from: JSONEncoder().encode(s))
