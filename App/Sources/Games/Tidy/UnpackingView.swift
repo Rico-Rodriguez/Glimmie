@@ -187,6 +187,16 @@ struct UnpackingPlayView: View {
                             }
                     )
 
+                    if let box = world.boxes.first(where: { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }), !showDone {
+                        RoomPictureShelf(label: box.isOpened ? "Take the next item from the box" : "Open the first box",
+                                         width: 88, height: 76, action: { _ = world.tapBox(box.id) }) {
+                            ChromeIcon(name: box.isOpened ? "shippingbox.and.arrow.backward.fill" : "shippingbox.fill", size: 32)
+                                .foregroundStyle(Theme.timberShade)
+                        }
+                        .position(x: 94, y: 152)
+                        .accessibilityIdentifier("tidy.unpackBox")
+                    }
+
                     GameTopBar(
                         gameID: TidyGame.id,
                         showStickerBook: true,

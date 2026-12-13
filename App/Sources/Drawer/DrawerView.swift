@@ -36,7 +36,7 @@ struct DrawerView: View {
                 GeometryReader { geo in
                     let layout = DrawerLayout.best(count: GameRegistry.all.count, in: geo.size)
                     let gameRows = DrawerLayout.split(GameRegistry.all, columns: layout.columns)
-                    ScrollView(.vertical, showsIndicators: false) {
+                    ScrollView(.vertical, showsIndicators: layout.tile * CGFloat(gameRows.count) + DrawerLayout.rowSpacing * CGFloat(max(0, gameRows.count - 1)) + 24 > geo.size.height) {
                         VStack(spacing: DrawerLayout.rowSpacing) {
                             ForEach(Array(gameRows.enumerated()), id: \.offset) { _, row in
                                 HStack(spacing: DrawerLayout.columnSpacing) {
@@ -92,8 +92,8 @@ struct DrawerLayout: Equatable {
     static let rowSpacing: CGFloat = 16
     static let sidePadding: CGFloat = 32
     static let verticalPadding: CGFloat = 12
-    /// Room under each tile for its name.
-    static let labelHeight: CGFloat = 40
+    /// Solid ledge clearance. The chapter name is spoken by VoiceOver, not printed under the picture.
+    static let labelHeight: CGFloat = 5
     static let maxTile: CGFloat = 260
     /// Smallest tile we accept to fit everything on one screen.
     static let minFitTile: CGFloat = 140
@@ -119,7 +119,7 @@ struct DrawerLayout: Equatable {
         // Too many to fit: the most columns that keep tiles at least `scrollTile` wide.
         var cols = 1
         while cols < n, tileWidth(columns: cols + 1, width: size.width) >= scrollTile { cols += 1 }
-        let tile = max(120, min(tileWidth(columns: cols, width: size.width), maxTile))
+        let tile = max(44, min(tileWidth(columns: cols, width: size.width), maxTile))
         return DrawerLayout(columns: cols, tile: tile)
     }
 
@@ -275,10 +275,10 @@ private struct GameTile: View {
                         RoundedRectangle(cornerRadius: 42, style: .continuous)
                             .fill(game.tint)
                         game.icon()
-                            .padding(22)
+                            .padding(11)
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 42, style: .continuous))
-                    .padding(16)
+                    .padding(12)
                 }
                 .frame(width: Self.designSize, height: Self.designSize)
                 .clipShape(RoundedRectangle(cornerRadius: 56, style: .continuous))
@@ -324,16 +324,11 @@ private struct GameTile: View {
                     }
                 }
 
-                Text(game.title)
-                    .font(.storyLabel(min(28, max(20, size * 0.12))))
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .frame(width: size + DrawerLayout.columnSpacing - 4)
-                    .frame(width: size)
             }
         }
         .buttonStyle(Squish())
+        .accessibilityLabel(game.title)
+        .accessibilityIdentifier("chapter." + game.id)
     }
 }
 

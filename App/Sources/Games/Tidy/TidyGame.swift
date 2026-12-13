@@ -747,6 +747,7 @@ struct TidyPlayView: View {
     let exit: () -> Void
     @StateObject private var world: TidyWorld
     @State private var touching = false
+    @State private var showPlacementHint = false
     @State private var showDone = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var showBook = false
@@ -812,6 +813,19 @@ struct TidyPlayView: View {
                             }
                     )
 
+                    if !showDone, !world.complete {
+                        if showPlacementHint { placementCue }
+                        RoomPictureShelf(label: "Show where one thing goes", width: 88, height: 76, action: {
+                            Sound.shared.tap()
+                            showPlacementHint.toggle()
+                        }) {
+                            ChromeIcon(name: "tray.and.arrow.down.fill", size: 31)
+                                .foregroundStyle(showPlacementHint ? Theme.eucalyptusShade : Theme.ink)
+                        }
+                        .position(x: 98, y: 153)
+                        .accessibilityIdentifier("tidy.placementHint")
+                    }
+
                     GameTopBar(
                         gameID: TidyGame.id,
                         showStickerBook: true,
@@ -863,6 +877,7 @@ struct TidyPlayView: View {
             }
         }
         .ignoresSafeArea()
+        .onChange(of: world.placedCount) { _ in showPlacementHint = false }
         .onChange(of: world.complete) { done in
             if done {
                 if !world.level.isShuffle {
@@ -961,6 +976,23 @@ struct TidyPlayView: View {
             }
             .padding(.bottom, 74)
         }
+    }
+
+    /// Match the next real loose object and a reachable slot without moving either.
+    private var placementCue: some View {
+        Canvas { ctx, _ in
+            guard let pair = world.bodies.lazy.compactMap({ body -> (CGPoint, CGPoint)? in
+                guard body.state == .loose, let slot = world.eligible(for: body).first else { return nil }
+                return (body.pos.pt, world.slotPos(slot).pt)
+            }).first else { return }
+            for (p, color) in [(pair.0, Theme.lemonShade), (pair.1, Theme.eucalyptusShade)] {
+                let outline = Path(ellipseIn: CGRect(x: p.x - 34, y: p.y - 25, width: 68, height: 50))
+                ctx.stroke(outline, with: .color(Theme.cream), lineWidth: 8)
+                ctx.stroke(outline, with: .color(color), lineWidth: 4)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     /// -tidyHold: after the pile lands, lift one item and hold it next to its slot (screenshots).

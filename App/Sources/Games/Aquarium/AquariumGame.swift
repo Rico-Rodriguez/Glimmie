@@ -367,6 +367,9 @@ struct AquariumView: View {
                     topBar
 
                     dockLayer
+                    if !drawerOpen && carrying == nil && !subActive {
+                        aquariumWishShelf.position(x: 123, y: 159)
+                    }
 
                     if drawerOpen {
                         catalogDrawer
@@ -433,6 +436,9 @@ struct AquariumView: View {
             if treatMode != state.treatMode { treatMode = state.treatMode }
         }
         applyLaunchArguments()
+        if !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-aqua") }) {
+            sim.beginGuidedPlayWishes()
+        }
     }
 
     // MARK: - Top Bar
@@ -473,6 +479,62 @@ struct AquariumView: View {
                 }
             }
         )
+    }
+
+    private var aquariumWishShelf: some View {
+        TimelineView(.periodic(from: .now, by: 0.19)) { _ in
+            if sim.wishDelighted {
+                RoomPictureShelf(label: "Next aquarium wish", isNext: true, action: { sim.nextGuidedWish() }) {
+                    ChromeIcon(name: "arrow.right", size: 37).foregroundStyle(Theme.eucalyptusShade)
+                }
+                .accessibilityIdentifier("aquarium.nextWish")
+            } else if sim.guidedPlayWishes, let wish = sim.activeWish {
+                let task = wish.kind
+                RoomPictureShelf(label: aquariumWishLabel(task), action: { tryAquariumWish(task) }) {
+                    switch task {
+                    case .pearlPellet:
+                        AquaSlotIcon(slot: .food, treatMode: .pearls).frame(width: 67, height: 64)
+                    case .glassPolish:
+                        AquaSlotIcon(slot: .wiper, treatMode: treatMode).frame(width: 67, height: 64)
+                    case .hoopTrick:
+                        AquaSlotIcon(slot: .hoop, treatMode: treatMode).frame(width: 67, height: 64)
+                    case .nightGlow:
+                        ChromeIcon(name: "moon.stars.fill", size: 36).foregroundStyle(Theme.lilacShade)
+                    case .ribbonDance, .decorPlay:
+                        ChromeIcon(name: "sparkles", size: 36).foregroundStyle(Theme.skyShade)
+                    }
+                }
+                .accessibilityIdentifier("aquarium.wishShelf")
+            }
+        }
+    }
+
+    private func aquariumWishLabel(_ task: AquaPlayWishKind) -> String {
+        switch task {
+        case .pearlPellet: return "Feed pearl pellets"
+        case .glassPolish: return "Polish the tank"
+        case .hoopTrick: return "Give the fish a hoop"
+        case .nightGlow: return "Turn off the tank light"
+        case .ribbonDance, .decorPlay: return "Play with the fish"
+        }
+    }
+
+    private func tryAquariumWish(_ task: AquaPlayWishKind) {
+        Sound.shared.tap()
+        switch task {
+        case .pearlPellet:
+            if sim.treatMode != .pearls { sim.toggleTreatMode(); treatMode = sim.treatMode }
+            sim.tapDockFood(from: AquaSlot.food.spot)
+        case .glassPolish:
+            sim.tapDockWiper(from: AquaSlot.wiper.spot)
+        case .hoopTrick:
+            sim.tapDockHoop()
+        case .nightGlow:
+            lightsOn = false
+            sim.setLights(false)
+        case .ribbonDance, .decorPlay:
+            break
+        }
     }
 
     // MARK: - Bottom Dock

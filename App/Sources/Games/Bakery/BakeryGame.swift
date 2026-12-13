@@ -163,7 +163,6 @@ struct ShopView: View {
     @State private var showCase = false
     @State private var showStickers = false
     @State private var burst = 0
-    @State private var leaveWork: DispatchWorkItem?
     @State private var nextCustomerWork: DispatchWorkItem?
 
     var body: some View {
@@ -225,23 +224,27 @@ struct ShopView: View {
         ZStack {
             // the wish bubble: the exact treat they want, and under it the four parts of the order
             if phase == .waiting || phase == .happy {
-                ZStack {
-                    Sprite("thought", box: Box.thought)
-                    if phase == .happy, let r = rated {
-                        StarRating(filled: r.stars, size: 62)
-                            .offset(x: 22, y: -30)
-                            .transition(.scale.combined(with: .opacity))
-                    } else {
-                        TreatView(treat: order.picture, plate: false)
-                            .frame(width: 180, height: 180)
-                            .offset(x: 24, y: -28)
+                RoomPictureShelf(label: phase == .happy ? "Next bakery customer" :
+                    (ready == nil ? "Make the pictured order" : "Serve the finished treat"),
+                    width: 198, height: 156, isNext: phase == .happy, action: {
+                        if phase == .happy { if !ShopView.demoServe { leave() } }
+                        else if ready != nil { serve() }
+                        else if parkedTreat == nil { make(wish) }
+                    }) {
+                        if phase == .happy, let r = rated {
+                            VStack(spacing: 3) {
+                                StarRating(filled: r.stars, size: 40)
+                                ChromeIcon(name: "arrow.right", size: 31)
+                                    .foregroundStyle(Theme.eucalyptusShade)
+                            }
+                        } else {
+                            TreatView(treat: order.picture, plate: false)
+                                .frame(width: 144, height: 144)
+                        }
                     }
-                }
-                .frame(width: 300, height: 270)
-                .scaleEffect(bob ? 1.04 : 0.97)
-                .position(x: 720, y: 230)
-                .transition(.scale(scale: 0.3).combined(with: .opacity))
-                .onTapGesture { if ready == nil && phase == .waiting { make(wish) } }
+                    .position(x: 773, y: 252)
+                    .accessibilityIdentifier("bakery.orderShelf")
+                    .transition(.opacity)
                 OrderParts(order: order, treat: phase == .happy ? rated?.treat : ready, item: 60,
                            choose: phase == .waiting && ready == nil && parkedTreat == nil ? { part in
                                order.cycle(part)
@@ -360,8 +363,6 @@ struct ShopView: View {
     // MARK: Story
 
     private func cancelScheduledTransitions() {
-        leaveWork?.cancel()
-        leaveWork = nil
         nextCustomerWork?.cancel()
         nextCustomerWork = nil
     }
@@ -444,10 +445,7 @@ struct ShopView: View {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { jarBounce = false }
             }
         }
-        if ShopView.demoServe { return }
-        let work = DispatchWorkItem { leave() }
-        leaveWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0, execute: work)
+        // The celebration stays visible until the child calls the next customer.
     }
 
     private func leave() {

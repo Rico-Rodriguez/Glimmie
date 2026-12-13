@@ -160,6 +160,9 @@ final class AquariumSim {
     var eggs: [AquaEgg] = []
     var floatingGifts: [AquaFloatingGift] = []
     var activeWish: AquaActiveWish?
+    var guidedPlayWishes = false
+    private(set) var wishDelighted = false
+    private var guidedWishCursor = 0
     var nextWishAt: Double = 8
     var submarine = AquaSubmarine()
     var hiddenSpots: [AquaHiddenSpot] = []
@@ -2669,6 +2672,30 @@ final class AquariumSim {
         }
     }
 
+    func beginGuidedPlayWishes() {
+        guidedPlayWishes = true
+        nextWishAt = time
+        _ = spawnGuidedWish()
+    }
+
+    func nextGuidedWish() {
+        guard wishDelighted else { return }
+        wishDelighted = false
+        nextWishAt = time
+        _ = spawnGuidedWish()
+    }
+
+    @discardableResult
+    private func spawnGuidedWish() -> AquaActiveWish? {
+        var options: [AquaPlayWishKind] = [.pearlPellet, .hoopTrick]
+        if dirtiness > 0.08 { options.append(.glassPolish) }
+        if lightsOn { options.append(.nightGlow) }
+        let wanted = options[guidedWishCursor % options.count]
+        guard let started = spawnPlayWish(kind: wanted) else { return nil }
+        guidedWishCursor += 1
+        return started
+    }
+
     @discardableResult
     func spawnPlayWish(kind forcedKind: AquaPlayWishKind? = nil) -> AquaActiveWish? {
         guard activeWish == nil else { return activeWish }
@@ -2712,16 +2739,18 @@ final class AquariumSim {
 
     private func stepWishes(_ dt: CGFloat) {
         if let wish = activeWish {
-            if time >= wish.expiresAt || wishBearerPoint(wish.bearer) == nil {
+            if (!guidedPlayWishes && time >= wish.expiresAt) || wishBearerPoint(wish.bearer) == nil {
                 activeWish = nil
+                if guidedPlayWishes { nextWishAt = time; return }
                 nextWishAt = time + Double.random(in: 8...14)
             } else if wish.kind == .nightGlow && night > 0.55 {
                 fulfillWishIfMatching({ $0 == .nightGlow }, at: CGPoint(x: 512, y: 260))
             }
             return
         }
+        if guidedPlayWishes && wishDelighted { return }
         if time >= nextWishAt && (!fish.isEmpty || !visitors.isEmpty) {
-            if spawnPlayWish() == nil {
+            if (guidedPlayWishes ? spawnGuidedWish() : spawnPlayWish()) == nil {
                 nextWishAt = time + 4
             }
         }
@@ -2735,6 +2764,7 @@ final class AquariumSim {
             fish[idx].flipStart = time
         }
         activeWish = nil
+        if guidedPlayWishes { wishDelighted = true }
         nextWishAt = time + Double.random(in: 12...20)
         for k in 0..<8 {
             let a = CGFloat(k) / 8 * 2 * .pi
