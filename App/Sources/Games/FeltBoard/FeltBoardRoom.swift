@@ -113,18 +113,22 @@ private struct FeltBoardRoom: View {
 
     private var chrome: some View {
         HStack(spacing: 8) {
-            control("house.fill", label: "Home") { cancel(); exit() }
+            control("house.fill", label: "Home") { cancel(); exit(); PlayControlFeedback.turn() }
             control("square.grid.2x2.fill", label: chooser ? "Back to the felt board" : "Choose a felt board") {
                 cancel()
                 landing = nil
                 chooser.toggle()
+                PlayControlFeedback.turn()
             }
             Spacer(minLength: 0)
             if !chooser {
                 if store.board.canUndo(scene: scene) {
                     control("arrow.uturn.left", label: "Undo felt piece change") {
                         guard contact == nil else { return }
-                        report(store.undo(scene: scene))
+                        let saved = store.undo(scene: scene)
+                        if saved { selected = nil; landing = nil }
+                        PlayControlFeedback.history(saved: saved)
+                        report(saved)
                     }
                 }
                 if let selected, store.placement(scene: scene, pieceID: selected) != nil {
@@ -159,6 +163,7 @@ private struct FeltBoardRoom: View {
                     cancel()
                     landing = nil
                     selected = nil
+                    PlayControlFeedback.turn()
                     scene = value
                     chooser = false
                 } label: {
@@ -347,7 +352,7 @@ private struct FeltBoardRoom: View {
 
     private func tap(_ id: Int, placed: Bool, layout: FeltBoardLayout, token: UUID? = nil) {
         guard token != nil || contact == nil else { return }
-        if placed { selected = id }
+        if placed { selected = id; contactCue(token) }
         else { place(id, at: layout.suggestion(id), layout: layout, token: token) }
     }
 

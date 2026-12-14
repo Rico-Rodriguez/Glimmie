@@ -37,6 +37,6 @@ final class WindowFogFeedbackTests: XCTestCase {
         feedback.begin(id: quick)
         feedback.contact(id: quick)
         feedback.drip(id: quick)
-        XCTAssertEqual(log, [.firstClear, .wipe, .wipe, .drip, .firstClear])
+        XCTAssertEqual(log, [.firstClear, .wipe, .wipe, .drip, .firstClear, .dab])
     }
 }

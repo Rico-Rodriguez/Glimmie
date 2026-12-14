@@ -35,6 +35,6 @@ final class WaterPaintFeedbackTests: XCTestCase {
         feedback.contact(id: first)
         feedback.end(id: first)
         feedback.contact(id: next)
-        XCTAssertEqual(cues, [.wetContact, .waterSwish, .wetContact])
+        XCTAssertEqual(cues, [.wetContact, .waterSwish, .wetContact, .dab])
     }
 }

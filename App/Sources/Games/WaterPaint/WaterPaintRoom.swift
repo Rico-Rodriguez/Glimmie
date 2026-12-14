@@ -68,9 +68,19 @@ struct WaterPaintRoom: View {
 
     private var chrome: some View {
         VStack(spacing: 7) {
-            round("house.fill", name: "Home") { finishStroke(); exit() }
+            round("house.fill", name: "Home") {
+                finishStroke()
+                guard !saveNotice else { return }
+                exit()
+                PlayControlFeedback.turn()
+            }
             if !choosing {
-                round("square.grid.2x2.fill", name: "Choose picture") { finishStroke(); choosing = true }
+                round("square.grid.2x2.fill", name: "Choose picture") {
+                    finishStroke()
+                    guard !saveNotice else { return }
+                    choosing = true
+                    PlayControlFeedback.turn()
+                }
             }
             Spacer(minLength: 0)
             if !choosing {
@@ -104,6 +114,7 @@ struct WaterPaintRoom: View {
         return LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: 10), count: 4), spacing: 10) {
             ForEach(WaterPaintScene.allCases, id: \.self) { scene in
                 Button {
+                    PlayControlFeedback.turn()
                     page = scene
                     splash = nil
                     choosing = false
@@ -242,6 +253,7 @@ struct WaterPaintRoom: View {
     private func changeHistory(redo: Bool) {
         guard stroke == nil else { return }
         let saved = redo ? store.redo(scene: page) : store.undo(scene: page)
+        PlayControlFeedback.history(saved: saved)
         if !saved && (store.status == .writeFailed || store.status == .protected) { saveNotice = true }
     }
 

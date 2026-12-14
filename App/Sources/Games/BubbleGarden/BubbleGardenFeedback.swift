@@ -1,15 +1,16 @@
 import Foundation
 
 /// Room-owned feedback. Invoke on the UI thread only after the simulation has
-/// emitted bubbles or retired a real bubble; never from an animation frame.
+/// emitted, moved or retired a real bubble; never from an animation frame.
 final class BubbleGardenFeedback {
     enum Kind: Hashable {
-        case blow, pop
+        case blow, pop, move
 
         var interval: TimeInterval {
             switch self {
             case .blow: return 0.36
             case .pop: return 0.16
+            case .move: return 0.18
             }
         }
     }
@@ -31,6 +32,7 @@ final class BubbleGardenFeedback {
     }
 
     func blow(id: UUID) { emit(.blow, id: id) }
+    func move(contact: UUID) { emit(.move, id: contact) }
     func pop(id: UUID) { emit(.pop, id: id) }
 
     private func emit(_ kind: Kind, id: UUID) {
@@ -47,7 +49,12 @@ final class BubbleGardenFeedback {
     // Native cue bridge; existing players handle app mute and lifecycle.
     private static func playContact(_ kind: Kind) {
         switch kind {
-        case .blow: AquaSound.shared.play(.puff, volume: 0.15)
+        case .blow:
+            AquaSound.shared.play(.puff, volume: 0.15)
+            Sound.shared.tap()
+        case .move:
+            AquaSound.shared.play(.bloop, volume: 0.11)
+            Sound.shared.tap()
         case .pop:
             AquaSound.shared.play(.pop, volume: 0.19)
             Sound.shared.tap()

@@ -2,6 +2,15 @@ import XCTest
 @testable import Glimmie
 
 final class FeltBoardFeedbackTests: XCTestCase {
+    func testQuickPeelCanReplacePressAndRubDoesNotInterrupt() {
+        for phase in [FeltBoardFeedback.Phase.peel, .press] {
+            XCTAssertTrue(phase.interruptsPlayback)
+            XCTAssertTrue(phase.hasImpact)
+        }
+        XCTAssertFalse(FeltBoardFeedback.Phase.rub.interruptsPlayback)
+        XCTAssertFalse(FeltBoardFeedback.Phase.rub.hasImpact)
+    }
+
     func testPhasesNeedLiveContactAndPressTerminates() {
         var events: [FeltBoardFeedback.Phase] = []
         var now: TimeInterval = 0

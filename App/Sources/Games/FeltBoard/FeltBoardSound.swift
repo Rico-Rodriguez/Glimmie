@@ -31,7 +31,9 @@ enum FeltBoardSound {
             case .rub: envelope = sin(Double.pi * t / duration)
             case .press: envelope = exp(-33 * t)
             }
-            return Int16((smooth * level * envelope * fade * Double(Int16.max)).rounded())
+            let amplitude: Double = smooth * level * envelope
+            let sample: Double = amplitude * fade * Double(Int16.max)
+            return Int16(sample.rounded())
         }
     }
 
@@ -83,7 +85,7 @@ final class FeltBoardAudio {
                   ProcessInfo.processInfo.systemUptime - requested < 0.10,
                   let player = self.players[phase] else { return }
             if let old = self.current, self.players[old]?.isPlaying == true {
-                guard phase == .press else { return }
+                guard phase.interruptsPlayback else { return }
                 self.players[old]?.stop()
             }
             self.current = phase

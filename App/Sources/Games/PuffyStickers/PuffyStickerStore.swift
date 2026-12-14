@@ -184,17 +184,22 @@ struct PuffyStickerBoard: Codable, Equatable {
             guard let page = PuffyStickerPage(rawValue: key), let sheet = page.sheet,
                   schema != 1 || ["forest","princess","salon"].contains(key),
                   schema == 3 || !sheet.upgrade.isEmpty,
-                  pieces.count <= sheet.keys.count,
-                  Set(pieces.map(\.id)).count == pieces.count else { throw corrupt() }
-            restored[key] = try pieces.map { p in
-                guard p.valid, schema != 1 || p.id < 8 else { throw corrupt() }
+                  pieces.count <= sheet.keys.count else { throw corrupt() }
+            var ids = Set<Int>()
+            var placements: [PuffyStickerPlacement] = []
+            for p in pieces {
+                guard ids.insert(p.id).inserted, p.valid, schema != 1 || p.id < 8 else { throw corrupt() }
                 if schema == 3 {
                     guard sheet.keys.indices.contains(p.id) else { throw corrupt() }
-                    return p
+                    placements.append(p)
+                } else {
+                    guard let id = sheet.upgrade[p.id] else { throw corrupt() }
+                    let migrated = PuffyStickerPlacement(stickerID: id, x: p.x, y: p.y,
+                                                        scale: p.scale, rotation: p.rotation)
+                    placements.append(migrated)
                 }
-                guard let id = sheet.upgrade[p.id] else { throw corrupt() }
-                return PuffyStickerPlacement(stickerID: id, x: p.x, y: p.y, scale: p.scale, rotation: p.rotation)
             }
+            restored[key] = placements
         }
         pages = restored
         version = 3

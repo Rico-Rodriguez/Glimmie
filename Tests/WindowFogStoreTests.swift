@@ -3,6 +3,16 @@ import XCTest
 @testable import Glimmie
 
 final class WindowFogStoreTests: XCTestCase {
+    func testAssistPicksAnUnclearedCellIncludingTheLastCorner() {
+        let first = 3 * WindowFogMask.columns + 3
+        XCTAssertEqual(WindowFogMask.nextPatch(excluding: []), first)
+        XCTAssertEqual(WindowFogMask.nextPatch(excluding: [first]), first + 5)
+        var full = Set(0..<WindowFogMask.count)
+        XCTAssertNil(WindowFogMask.nextPatch(excluding: full))
+        full.remove(0)
+        XCTAssertEqual(WindowFogMask.nextPatch(excluding: full), 0)
+    }
+
     func testConnectedWipeNeverBridgesSeparateTaps() {
         let a = WindowFogPoint(x: 0.04, y: 0.5)
         let b = WindowFogPoint(x: 0.9, y: 0.5)

@@ -3,7 +3,7 @@ import Foundation
 /// Contact feedback is driven by revealed-area changes, not gesture samples,
 /// animation frames or replay. The owner calls this on the UI thread.
 final class WaterPaintFeedback {
-    enum Cue: Equatable { case wetContact, waterSwish, revealComplete }
+    enum Cue: Equatable { case wetContact, dab, waterSwish, revealComplete }
     static let swishInterval: TimeInterval = 0.55
 
     private var active: UUID?
@@ -28,12 +28,18 @@ final class WaterPaintFeedback {
 
     func contact(id: UUID) {
         guard active == id, !completed else { return }
-        if !hasContact {
+        let first = !hasContact
+        if first {
             hasContact = true
             play(.wetContact)
         }
         let time = now()
-        guard lastSwish.map({ time - $0 >= Self.swishInterval }) ?? true else { return }
+        // Keep the longer swish throttled, but let a separate quick tap
+        // make one quieter droplet sound, including on devices without haptics.
+        if let lastSwish, time - lastSwish < Self.swishInterval {
+            if first { play(.dab) }
+            return
+        }
         lastSwish = time
         play(.waterSwish)
     }
@@ -54,6 +60,7 @@ final class WaterPaintFeedback {
     private static func playCue(_ cue: Cue) {
         switch cue {
         case .wetContact: Sound.shared.tap()
+        case .dab: AquaSound.shared.play(.splish, volume: 0.11)
         case .waterSwish: AquaSound.shared.play(.swish, volume: 0.17)
         case .revealComplete: Sound.shared.play(.sparkle, volume: 0.24)
         }

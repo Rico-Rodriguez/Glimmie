@@ -127,10 +127,11 @@ private struct PuffyWorkspace: View {
     private var chrome: some View {
         ZStack(alignment: .topLeading) {
             VStack(spacing: 5) {
-                tool("house.fill", "Home", action: exit)
+                tool("house.fill", "Home") { exit(); PlayControlFeedback.turn() }
                 Button {
                     cancelDrag()
                     clearEffects()
+                    PlayControlFeedback.turn()
                     atlas = true
                 } label: {
                     ZStack {
@@ -149,6 +150,7 @@ private struct PuffyWorkspace: View {
                 tool("chevron.right", "Next scene") {
                     let pages = PuffyStickerPage.allCases
                     let index = pages.firstIndex(of: page) ?? 0
+                    PlayControlFeedback.turn()
                     page = pages[(index + 1) % pages.count]
                 }
                 Spacer(minLength: 0)
@@ -163,6 +165,8 @@ private struct PuffyWorkspace: View {
             .frame(height: book.size.height)
             Button {
                 guard drag == nil else { return }
+                clearEffects()
+                PlayControlFeedback.turn()
                 bank = (bank + 1) % bankCount
             } label: {
                 VStack(spacing: 4) {
@@ -195,6 +199,7 @@ private struct PuffyWorkspace: View {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: 10), count: columns), spacing: 10) {
                 ForEach(pages) { value in
                     Button {
+                        PlayControlFeedback.turn()
                         page = value
                         atlas = false
                     } label: {
@@ -218,7 +223,7 @@ private struct PuffyWorkspace: View {
             }
             .frame(width: book.size.width, height: book.size.height - book.button - 12)
             .offset(y: book.button + 8)
-            tool("xmark", "Close scenes") { atlas = false }.padding(6)
+            tool("xmark", "Close scenes") { atlas = false; PlayControlFeedback.turn() }.padding(6)
         }
     }
 
