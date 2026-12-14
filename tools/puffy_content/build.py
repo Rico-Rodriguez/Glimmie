@@ -7,6 +7,7 @@ import json
 
 from PIL import Image, ImageFilter
 import pymupdf
+import moonlit_library
 
 from art import GAMES
 from boards import BOARDS
@@ -57,6 +58,8 @@ def build():
         catalog.append(dict(id=name, title=title, sheetColor=tint, columns=2,
                             scene=f"{name}/scene.png", stickers=sheet))
     add_variants(OUT, catalog, render)
+    moonlit_library.build(OUT / moonlit_library.ID, render)
+    catalog.append(moonlit_library.catalog_entry())
     catalog.extend(compile_boards(OUT, render))
     (OUT / "catalog.json").write_text(json.dumps(dict(version=1, boards=catalog), indent=2)
                                       + "\n", encoding="utf8")

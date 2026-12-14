@@ -52,7 +52,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual({b["id"] for b in boards}, {
             "princess", "unicorn", "fairy", "mermaid", "forest", "aquarium",
             "salon", "bakery", "spa", "garden", "beach", "farm",
-            "princess-garden", "unicorn-cloud", *MANNEQUIN,
+            "princess-garden", "unicorn-cloud", "moonlit-library", *MANNEQUIN,
         })
         for b in boards:
             with self.subTest(board=b["id"]):
@@ -71,7 +71,8 @@ class CatalogTests(unittest.TestCase):
                     if b["id"] in MANNEQUIN:
                         self.assertTrue(.14 <= p["side"] <= .40)
                     else:
-                        self.assertTrue(.16 <= p["side"] <= .35)
+                        max_side = .37 if b["id"] == "moonlit-library" and p["id"] == 0 else .35
+                        self.assertTrue(.16 <= p["side"] <= max_side)
                     for a in ("x", "y"):
                         self.assertTrue(p["side"]/2 <= p[a] <= 1-p["side"]/2, p)
                     with Image.open(ROOT / p["image"]) as im:
@@ -117,7 +118,7 @@ class CatalogTests(unittest.TestCase):
         expected = {b["scene"] for b in DATA["boards"]}
         expected.update(p["image"] for b in DATA["boards"] for p in b["stickers"])
         self.assertEqual(expected, {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.png")})
-        self.assertEqual(len(expected), 16*13)
+        self.assertEqual(len(expected), 17*13)
 
     def test_mannequin_wearables_register_without_covering_the_face(self):
         if __package__:

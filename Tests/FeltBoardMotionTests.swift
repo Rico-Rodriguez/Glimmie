@@ -3,6 +3,13 @@ import XCTest
 @testable import Glimmie
 
 final class FeltBoardMotionTests: XCTestCase {
+    func testNapFollowsRubDirectionAndKeepsSmallPressNeutral() {
+        let start = CGPoint(x: 24, y: 24)
+        XCTAssertEqual(FeltBoardMotion.napAngle(from: start, to: CGPoint(x: 25, y: 27)), 0)
+        XCTAssertEqual(FeltBoardMotion.napAngle(from: start, to: CGPoint(x: 40, y: 40)), .pi / 4, accuracy: 0.0001)
+        XCTAssertEqual(FeltBoardMotion.napAngle(from: start, to: CGPoint(x: 24, y: 14)), -.pi / 2, accuracy: 0.0001)
+        XCTAssertEqual(FeltBoardMotion.napAngle(from: start, to: CGPoint(x: CGFloat.infinity, y: 24)), 0)
+    }
     func testNapFeedbackFollowsOffCenterGripAndStaysOnThePiece() throws {
         let center = CGPoint(x: 212, y: 118)
         let point = try XCTUnwrap(FeltBoardMotion.napPoint(finger: CGPoint(x: 224, y: 110), center: center, side: 80))

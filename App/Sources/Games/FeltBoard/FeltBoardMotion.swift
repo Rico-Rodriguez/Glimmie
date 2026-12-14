@@ -27,6 +27,14 @@ struct FeltBoardMotion {
         return CGPoint(x: 0.5 + x, y: 0.5 + y)
     }
 
+    /// Nap follows the finger's short rub direction. A press stays neutral.
+    static func napAngle(from start: CGPoint, to finger: CGPoint) -> Double {
+        guard finite(start), finite(finger) else { return 0 }
+        let dx = finger.x - start.x, dy = finger.y - start.y
+        guard dx.isFinite, dy.isFinite, hypot(dx, dy) >= 7 else { return 0 }
+        return atan2(Double(dy), Double(dx))
+    }
+
     /// Exact latest grip point. Only the board boundary constrains the center.
     mutating func follow(_ point: CGPoint, in box: CGRect, radius: CGFloat) -> CGPoint? {
         guard Self.finite(point), box.width > 0, box.height > 0,

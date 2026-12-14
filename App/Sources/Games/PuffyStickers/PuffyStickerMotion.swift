@@ -91,7 +91,12 @@ struct PuffyLanding {
 
     init(automatic: Bool, distance: CGFloat, side: CGFloat, reduced: Bool) {
         peelDuration = automatic && !reduced ? 0.135 : 0
-        travelDuration = !reduced && (automatic || distance > side * 0.85) ? 0.21 : 0
+        if reduced { travelDuration = 0 }
+        else if automatic { travelDuration = 0.21 }
+        else if distance.isFinite && distance > 2 {
+            let span = side.isFinite ? max(3, side * 0.85) : 3
+            travelDuration = 0.08 + 0.13 * Double(min(1, distance / span))
+        } else { travelDuration = 0 }
     }
 }
 

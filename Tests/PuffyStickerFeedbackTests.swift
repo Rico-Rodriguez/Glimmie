@@ -2,6 +2,25 @@ import XCTest
 @testable import Glimmie
 
 final class PuffyStickerFeedbackTests: XCTestCase {
+    func testSeparatedVisibleReleaseMayHaveOneLightImpactWithoutRepeating() {
+        var releaseImpacts = 0
+        let feedback = PuffyStickerFeedback(stickyImpact: { releaseImpacts += 1 }, play: { _ in })
+        let direct = UUID()
+        feedback.begin(id: direct)
+        XCTAssertTrue(feedback.emit(.lift, for: direct))
+        XCTAssertTrue(feedback.emit(.stickyRelease, for: direct))
+        XCTAssertTrue(feedback.emit(.press, for: direct))
+        XCTAssertEqual(releaseImpacts, 0)
+
+        let visiblySeparated = UUID()
+        feedback.begin(id: visiblySeparated)
+        XCTAssertTrue(feedback.emit(.lift, for: visiblySeparated))
+        XCTAssertTrue(feedback.emit(.stickyRelease, for: visiblySeparated, separateImpact: true))
+        XCTAssertFalse(feedback.emit(.stickyRelease, for: visiblySeparated, separateImpact: true))
+        XCTAssertTrue(feedback.emit(.press, for: visiblySeparated))
+        XCTAssertEqual(releaseImpacts, 1)
+    }
+
     func testOnlySeatingProducesAHapticInAThreeCueGesture() {
         XCTAssertEqual(PuffyStickerFeedback.Phase.allCases.filter { $0.hasImpact }, [.press])
     }

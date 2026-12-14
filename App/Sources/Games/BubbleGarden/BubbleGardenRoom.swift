@@ -56,6 +56,26 @@ enum BubbleGardenLayout {
         return best
     }
 
+    /// A sweep off the wand aims into the garden; tap still takes the stable
+    /// sequence. Cover the footprint, not merely the bubble's center.
+    static func aimedSpawn(_ gesture: CGSize, occupied: [CGPoint], in size: CGSize) -> CGPoint? {
+        guard gesture.width.isFinite, gesture.height.isFinite,
+              hypot(gesture.width, gesture.height) >= 14 else { return nil }
+        let r = radius(size)
+        let p = CGPoint(x: size.width * 0.76 + gesture.width * 1.35,
+                        y: size.height * 0.30 + gesture.height * 0.92)
+        guard let target = BubbleGardenMotion.center(p, in: CGRect(origin: .zero, size: size), radius: r),
+              occupied.allSatisfy({ hypot($0.x - target.x, $0.y - target.y) >= 2 * r + 6 }) else { return nil }
+        return target
+    }
+
+    static func isOverPond(_ p: CGPoint, in size: CGSize) -> Bool {
+        guard size.width > 0, size.height > 0 else { return false }
+        let dx = (p.x / size.width * 1000 - 820) / 270
+        let dy = (p.y / size.height * 600 - 526.5) / 132.5
+        return dx * dx + dy * dy <= 1
+    }
+
     static func revealCenter(_ p: CGPoint, in size: CGSize) -> CGPoint {
         let side = radius(size) * 1.75
         let x = min(size.width - side / 2, max(side / 2, p.x))
@@ -92,6 +112,7 @@ private struct BubbleGardenRoom: View {
         let point: CGPoint
         let when = Date()
         let revealed: BubbleGardenKind?
+        let pond: Bool
     }
 
     private let kinds: [BubbleGardenKind] = [.daisy, .butterfly, .tulip, .ladybug, .sunflower, .bunny]
@@ -139,7 +160,7 @@ private struct BubbleGardenRoom: View {
             if !choosing {
                 gardenHistory
                 if bubbles.count < BubbleGardenLayout.origins.count {
-                    action("wind", label: "Blow a bubble", emphasized: bubbles.isEmpty) { blow(in: size) }
+                    wand(size: size)
                 } else {
                     ChromeIcon(name: "hand.tap.fill", size: 24)
                         .foregroundStyle(Theme.ink)
@@ -152,6 +173,23 @@ private struct BubbleGardenRoom: View {
         .frame(height: BubbleGardenLayout.rail)
         .background(Theme.cream)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink).frame(height: 2).allowsHitTesting(false) }
+    }
+
+    private func wand(size: CGSize) -> some View {
+        Canvas { ctx, iconSize in BubbleGardenVignette.wand(ctx, size: iconSize) }
+            .frame(width: 42, height: 42)
+            .frame(width: 47, height: 47)
+            .background(Circle().fill(bubbles.isEmpty ? Theme.eucalyptusWash : Theme.cream))
+            .overlay(Circle().strokeBorder(Theme.ink, lineWidth: bubbles.isEmpty ? 3 : 2))
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onEnded { sample in
+                blow(in: size, aim: sample.translation)
+            })
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Blow a bubble")
+            .accessibilityHint("Tap to blow, or sweep to aim into the garden")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { blow(in: size) }
     }
 
     private var gardenHistory: some View {
@@ -211,6 +249,7 @@ private struct BubbleGardenRoom: View {
     private func backdrop(_ scene: BubbleGardenScene) -> some View {
         Canvas { ctx, size in
             BubbleGardenArt.drawScene(scene.rawValue, in: CGRect(origin: .zero, size: size), ctx: ctx)
+            BubbleGardenVignette.draw(ctx, size: size, scene: scene)
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
@@ -292,10 +331,12 @@ private struct BubbleGardenRoom: View {
     }
 
 
-    private func blow(in size: CGSize) {
-        guard bubbles.count < BubbleGardenLayout.origins.count, phase == .active else { return }
+    private func blow(in size: CGSize, aim: CGSize? = nil) {
+        guard bubbles.count < BubbleGardenLayout.origins.count, phase == .active, !choosing, target == nil else { return }
         let index = sequence % kinds.count
-        let point = BubbleGardenLayout.spawn(sequence: sequence, occupied: bubbles.map(\.point), in: size)
+        let occupied = bubbles.map(\.point)
+        let point = aim.flatMap { BubbleGardenLayout.aimedSpawn($0, occupied: occupied, in: size) }
+            ?? BubbleGardenLayout.spawn(sequence: sequence, occupied: occupied, in: size)
         let new = Bubble(kind: kinds[index], point: clamped(point, size: size))
         sequence += 1
         bubbles.append(new)
@@ -317,7 +358,8 @@ private struct BubbleGardenRoom: View {
         bubbles.removeAll { $0.id == id }
         feedback.pop(id: id)
         if !reduced {
-            let mark = PopMark(point: bubble.point, revealed: hasRoom ? bubble.kind : nil)
+            let mark = PopMark(point: bubble.point, revealed: hasRoom ? bubble.kind : nil,
+                               pond: BubbleGardenLayout.isOverPond(bubble.point, in: size))
             popMark = mark
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
                 if popMark?.id == mark.id { popMark = nil }
@@ -375,6 +417,13 @@ private struct BubbleGardenRoom: View {
             Canvas { ctx, size in
                 let t = min(1, max(0, timeline.date.timeIntervalSince(mark.when) / 0.42))
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                if mark.pond && t < 1 {
+                    let spread = 18 + 23 * t
+                    let ripple = CGRect(x: center.x - spread, y: center.y + 12 - spread * 0.30,
+                                        width: spread * 2, height: spread * 0.60)
+                    ctx.stroke(Path(ellipseIn: ripple), with: .color(Color(hex: 0xD8F6E8)),
+                               lineWidth: 2.2 * (1 - t))
+                }
                 let radius = 17 + 24 * t
                 let rim = CGRect(x: center.x - radius, y: center.y - radius,
                                  width: radius * 2, height: radius * 2)

@@ -69,7 +69,7 @@ final class PuffyRasterArtTests: XCTestCase {
 
     func testCatalogAssetsDecodeAndRecentStickerIsReused() throws {
         let catalog = try PuffyContentCatalog.load()
-        XCTAssertEqual(catalog.boards.count, 16)
+        XCTAssertEqual(catalog.boards.count, 17)
         var filenames = Set<String>()
         for board in catalog.boards {
             let art = try XCTUnwrap(PuffyRasterArt.boardImage(board.scene)?.cgImage, board.id)
@@ -87,7 +87,7 @@ final class PuffyRasterArtTests: XCTestCase {
                 XCTAssertTrue(image === PuffyRasterArt.stickerImage(sticker.image))
             }
         }
-        XCTAssertEqual(filenames.count, 208)
+        XCTAssertEqual(filenames.count, 221)
         XCTAssertNil(PuffyRasterArt.stickerImage("missing-file.png"))
     }
 }

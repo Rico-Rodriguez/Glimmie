@@ -298,6 +298,7 @@ private struct PuffyWorkspace: View {
         case .unicornCloud: return "Unicorn clouds"
         case .sunCourt: return "Sun Court Princess"
         case .moonCourt: return "Moon Court Princess"
+        case .moonlitLibrary: return "Moonlit Library"
         default: return AccessColor.words(page.rawValue)
         }
     }
@@ -426,9 +427,6 @@ private struct PuffyWorkspace: View {
                          scale: CGFloat(original.map { book.visualScale($0.scale, page: page, id: id) } ?? 1),
                          rotation: original?.rotation ?? 0, axis: session.edgeAngle)
             : nil
-        if wasLifted && !session.detached && destination != .cancel && !(placed && destination == .tap) {
-            feedback.emit(.stickyRelease, for: token)
-        }
         switch destination {
         case .tap:
             if placed { select(id) }
@@ -438,7 +436,7 @@ private struct PuffyWorkspace: View {
         case .page(let p):
             let target = session.detached ? book.mannequinAnchor(id: id, page: page, at: session.point) : nil
             let factor = session.scale / book.scaleBasis(page: page, id: id)
-            let range = PuffyStickerPlacement.scaleRange
+            let range = PuffyStickerPlacement.scaleRange(on: page)
             if store.place(page: page, stickerID: id, x: target?.x ?? Double(p.x), y: target?.y ?? Double(p.y),
                            scale: target == nil ? min(range.upperBound, max(range.lowerBound, factor)) : 1,
                            rotation: target == nil ? session.rotation : 0) {
@@ -529,7 +527,7 @@ private struct PuffyWorkspace: View {
             guard landingKey == key else { return }
             if tapLift?.id == id {
                 tapLift = nil
-                feedback.emit(.stickyRelease, for: key)
+                feedback.emit(.stickyRelease, for: key, separateImpact: timing.travelDuration >= 0.075)
                 feedback.end(id: key)
             }
             let easing: Animation = travel ? .easeOut(duration: timing.travelDuration) : .spring(response: 0.21, dampingFraction: 0.82)

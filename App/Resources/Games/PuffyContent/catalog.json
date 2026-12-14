@@ -1472,6 +1472,111 @@
       ]
     },
     {
+      "id": "moonlit-library",
+      "title": "Moonlit Library",
+      "sheetColor": "E9D8D3",
+      "columns": 2,
+      "scene": "moonlit-library/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Moon princess reading",
+          "image": "moonlit-library/moon-reader.png",
+          "x": 0.46,
+          "y": 0.64,
+          "side": 0.37
+        },
+        {
+          "id": 1,
+          "label": "Bunny with a storybook",
+          "image": "moonlit-library/story-bunny.png",
+          "x": 0.7,
+          "y": 0.69,
+          "side": 0.29
+        },
+        {
+          "id": 2,
+          "label": "Library owl",
+          "image": "moonlit-library/library-owl.png",
+          "x": 0.81,
+          "y": 0.33,
+          "side": 0.23
+        },
+        {
+          "id": 3,
+          "label": "Curled kitten",
+          "image": "moonlit-library/sleeping-cat.png",
+          "x": 0.23,
+          "y": 0.88,
+          "side": 0.24
+        },
+        {
+          "id": 4,
+          "label": "Moon lantern",
+          "image": "moonlit-library/moon-lantern.png",
+          "x": 0.19,
+          "y": 0.6,
+          "side": 0.22
+        },
+        {
+          "id": 5,
+          "label": "Open star atlas",
+          "image": "moonlit-library/open-atlas.png",
+          "x": 0.48,
+          "y": 0.88,
+          "side": 0.23
+        },
+        {
+          "id": 6,
+          "label": "Stack of storybooks",
+          "image": "moonlit-library/book-stack.png",
+          "x": 0.88,
+          "y": 0.81,
+          "side": 0.24
+        },
+        {
+          "id": 7,
+          "label": "Star pillow",
+          "image": "moonlit-library/velvet-pillow.png",
+          "x": 0.88,
+          "y": 0.64,
+          "side": 0.21
+        },
+        {
+          "id": 8,
+          "label": "Plum teapot",
+          "image": "moonlit-library/plum-teapot.png",
+          "x": 0.12,
+          "y": 0.77,
+          "side": 0.22
+        },
+        {
+          "id": 9,
+          "label": "Honey mug",
+          "image": "moonlit-library/honey-mug.png",
+          "x": 0.48,
+          "y": 0.36,
+          "side": 0.19
+        },
+        {
+          "id": 10,
+          "label": "Star clock",
+          "image": "moonlit-library/star-clock.png",
+          "x": 0.29,
+          "y": 0.35,
+          "side": 0.2
+        },
+        {
+          "id": 11,
+          "label": "Reading glasses",
+          "image": "moonlit-library/reading-glasses.png",
+          "x": 0.88,
+          "y": 0.52,
+          "side": 0.19
+        }
+      ]
+    },
+    {
       "id": "sun-court",
       "title": "Sun Court Dressing Room",
       "sheetColor": "F0D5CA",

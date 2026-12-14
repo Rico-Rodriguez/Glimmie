@@ -57,6 +57,17 @@ final class PuffyContactTests: XCTestCase {
         XCTAssertGreaterThan(drag.scale, 1)
     }
 
+    func testPartiallyPeeledCornerCannotCommitOrReturn() {
+        let book = PuffyBookLayout(size: CGSize(width: 1024, height: 768))
+        var contact = PuffyContact(id: 0, page: .moonlitLibrary, origin: book.spread.origin,
+                                   scale: 1.8, rotation: 0)
+        contact.follow(CGSize(width: 18, height: 0))
+        XCTAssertTrue(contact.lifted)
+        XCTAssertFalse(contact.detached)
+        XCTAssertEqual(contact.destination(placed: true, in: book), .cancel)
+        XCTAssertEqual(contact.destination(placed: false, in: book), .cancel)
+    }
+
     func testFingerInsideSheetCanReturnBigStickerWithoutSwallowingPageEdge() {
         var drag = contact(at: book.point(x: 0.5, y: 0.5))
         drag.grip = CGSize(width: 54, height: 0)
