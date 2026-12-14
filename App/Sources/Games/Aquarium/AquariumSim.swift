@@ -2985,6 +2985,10 @@ final class AquariumSim {
     // MARK: - Particles
 
     private func stepParticles(_ dt: CGFloat) {
+        let sandDrag = exp(-dt * 3)
+        let poofDrag = exp(-dt * 2)
+        let sandEase = min(1, dt * 2.5)
+        let mossEase = min(1, dt * 2)
         var write = 0
         for read in 0..<particles.count {
             var q = particles[read]
@@ -3000,13 +3004,13 @@ final class AquariumSim {
                     continue
                 }
             case .sand:
-                q.v.dx *= exp(-dt * 3)
-                q.v.dy += (22 - q.v.dy) * min(1, dt * 2.5)
+                q.v.dx *= sandDrag
+                q.v.dy += (22 - q.v.dy) * sandEase
                 q.p.x += q.v.dx * dt
                 q.p.y += q.v.dy * dt
                 if q.p.y > AGeo.sand(q.p.x) { continue }
             case .poof:
-                q.v.dx *= exp(-dt * 2)
+                q.v.dx *= poofDrag
                 q.p.x += q.v.dx * dt
                 q.p.y += q.v.dy * dt
                 q.size += dt * 22
@@ -3017,7 +3021,7 @@ final class AquariumSim {
                 q.p.x += q.v.dx * dt + sin(q.age * 3.2) * 8 * dt
                 q.p.y += q.v.dy * dt
             case .moss:
-                q.v.dy += (18 - q.v.dy) * min(1, dt * 2)
+                q.v.dy += (18 - q.v.dy) * mossEase
                 q.p.x += sin(q.age * 3 + q.size) * 10 * dt
                 q.p.y += q.v.dy * dt
                 if q.p.y > AGeo.sand(q.p.x) { continue }
