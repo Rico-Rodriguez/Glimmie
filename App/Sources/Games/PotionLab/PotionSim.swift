@@ -396,10 +396,20 @@ final class PotionSim: ObservableObject {
         return snapshot
     }
 
-    func save() {
-        // Persist the changed wish / consumed bottle and its receipt together.
-        // A failed write never mints a coin. The next checkpoint retries it.
-        guard demo || GameStorage.save(makeSave(), game: PotionSim.gameID, file: "potionlab.json") else { return }
+    private var lastWrittenSnapshot: PotionSave?
+
+    func save(write: (PotionSave) -> Bool = {
+        GameStorage.save($0, game: PotionSim.gameID, file: "potionlab.json")
+    }) {
+        if !demo {
+            let snapshot = makeSave()
+            if snapshot != lastWrittenSnapshot {
+                // Only successful writes can be deduplicated. The comparison
+                // includes creation, wish, find and payment state.
+                guard write(snapshot) else { return }
+                lastWrittenSnapshot = snapshot
+            }
+        }
         reconcilePayouts()
     }
 

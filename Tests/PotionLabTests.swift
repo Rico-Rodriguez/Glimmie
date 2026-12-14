@@ -22,6 +22,23 @@ final class PotionLabTests: XCTestCase {
         }
     }
 
+    func testUnchangedCheckpointSkipsWriteButFailedWritesRetry() {
+        let sim = PotionSim(save: nil)
+        sim.trackRewards = false
+        var writes = 0
+        sim.save { _ in writes += 1; return false }
+        sim.save { _ in writes += 1; return true }
+        sim.save { _ in writes += 1; return true }
+        XCTAssertEqual(writes, 2)
+        sim.burner = .boil
+        sim.save { snapshot in
+            writes += 1
+            XCTAssertEqual(snapshot.heat, BurnerLevel.boil.rawValue)
+            return true
+        }
+        XCTAssertEqual(writes, 3)
+    }
+
     func testCauldronLevelFollowsVolumeAndShape() {
         XCTAssertEqual(PotionGeometry.level(for: 0), PotionGeometry.bottomY, accuracy: 0.5)
         XCTAssertEqual(PotionGeometry.level(for: PotionGeometry.capacity), PotionGeometry.rimY, accuracy: 0.5)

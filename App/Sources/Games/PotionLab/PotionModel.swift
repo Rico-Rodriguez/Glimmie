@@ -692,13 +692,13 @@ struct PotionBottle: Codable, Equatable, Identifiable {
 
 /// A recipe or wish may reach disk one transaction before the shared purse.
 /// Restrict the amount to the same two awards the room already grants.
-struct PotionPayout: Codable {
+struct PotionPayout: Codable, Equatable {
     enum Reason: Int, Codable { case wish = 3, discovery = 4 }
     let receipt: UUID
     let reason: Reason
 }
 
-struct PotionSave: Codable {
+struct PotionSave: Codable, Equatable {
     var pendingPayouts: [PotionPayout] = []
     // Avoid adding keys to a legacy brew when no discovery is pending.
     var pendingFinds: [String]? = nil
