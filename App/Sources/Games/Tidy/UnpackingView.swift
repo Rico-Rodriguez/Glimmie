@@ -1,5 +1,39 @@
 import SwiftUI
 
+/// Unpacking alone fills the landscape viewport. The room and its input use
+/// the same affine map, so furniture and touch anchors never diverge.
+struct UnpackingViewportMap {
+    let sx: CGFloat
+    let sy: CGFloat
+
+    init(size: CGSize) {
+        sx = max(0.01, size.width / GameChromeLayout.width)
+        sy = max(0.01, size.height / GameChromeLayout.height)
+    }
+
+    var controlScale: CGFloat { min(sx, sy) }
+
+    func screen(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * sx, y: p.y * sy) }
+    func room(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x / sx, y: p.y / sy) }
+}
+
+private struct UnpackingViewport<Content: View>: View {
+    @ViewBuilder var content: (UnpackingViewportMap) -> Content
+
+    var body: some View {
+        GeometryReader { geometry in
+            let map = UnpackingViewportMap(size: geometry.size)
+            content(map)
+                .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
+                .environment(\.playCanvasScale, map.controlScale)
+                .scaleEffect(x: map.sx, y: map.sy, anchor: .topLeading)
+                .position(x: GameChromeLayout.width / 2, y: GameChromeLayout.height / 2)
+        }
+        .coordinateSpace(name: "unpacking-viewport")
+        .defersSystemGestures(on: .bottom)
+    }
+}
+
 // MARK: - Full-bleed Unpacking room backdrop
 
 struct UnpackingRoomBackdrop: View {
@@ -157,9 +191,7 @@ struct UnpackingPlayView: View {
 
     var body: some View {
         ZStack {
-            GameStage(background: {
-                UnpackingRoomBackdrop(roomID: roomID)
-            }) {
+            UnpackingViewport { viewport in
                 ZStack {
                     TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
                         Canvas { ctx, _ in
@@ -174,19 +206,20 @@ struct UnpackingPlayView: View {
                     .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
                     .contentShape(Rectangle())
                     .gesture(
-                        DragGesture(minimumDistance: 0)
+                        DragGesture(minimumDistance: 0, coordinateSpace: .named("unpacking-viewport"))
                             .onChanged { v in
+                                let point = viewport.room(v.location)
                                 if !touching {
                                     touching = true
                                     showDone = false
-                                    world.touchDown(v.location)
+                                    world.touchDown(point)
                                 } else {
-                                    world.touchMoved(v.location)
+                                    world.touchMoved(point)
                                 }
                             }
                             .onEnded { v in
                                 touching = false
-                                world.touchUp(v.location)
+                                world.touchUp(viewport.room(v.location))
                             }
                     )
 
