@@ -8,7 +8,7 @@ Base: `50ac45b146e135d95b24ade1917f8cfcdfe657c0` (verified remote main). Scope: 
 | Window Fog | New layered lantern cottage and lighthouse/shore illustrations; more depth and details in the garden. Shapes resolve at view scale rather than upscaling raster pages. | Existing scene IDs and masks unchanged. Fog geometry changes only the display; cancellation, relaunch, and restore remain governed by the existing store. |
 | Both | Native quadratic perimeter softens convex reveal corners within their own saved cells, preserving concave and outer edges. Renderer caches/display-reuses the path rather than creating a second mask history. | No reveal beyond touched cells, and the contour is never persisted. No microphone or hardware dependency. |
 
-Evidence: [source-rendered phone/iPad projections and detail crops](../proof/native-aaa-overhaul-water-fog-hd/water-fog-hd-host.jpg). The [renderer](../proof/native-aaa-overhaul-water-fog-hd/render_water_fog_hd_host.py) reads the production art/geometry. These are host reconstructions, not iOS screenshots.
+Evidence: [source-rendered phone/iPad projections](../proof/native-aaa-overhaul-water-fog-hd/water-fog-hd-host.jpg) and [lossless 3× edge detail](../proof/native-aaa-overhaul-water-fog-hd/water-fog-hd-edge-detail.png). The [renderer](../proof/native-aaa-overhaul-water-fog-hd/render_water_fog_hd_host.py) reads the production art and calls the Swift mask and contour arithmetic. These are host reconstructions, not iOS screenshots. The illustration vectors are crisp; the reveal remains sampled from saved cells. Convex trim removes sharp outer corners, not all staircase texture. The 3× magnification still shows concave and orthogonal steps.
 
 Reproduce on WSL/Linux with the cached Swift 6 Docker image:
 
