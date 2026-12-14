@@ -168,8 +168,26 @@ final class IceHand {
     var tubTapped: Int?
     var leverTapped: Int?
     var toppingDragging = false
-    /// The lifted thing's offset from her finger, eased so it glides up instead of jumping.
+    /// Lift by distance from pickup, never by the number of touch events.
     var offset = CGSize.zero
+    private(set) var excursion: CGFloat = 0
+
+    func begin(at p: CGPoint) {
+        start = p
+        excursion = 0
+    }
+
+    func track(_ p: CGPoint) {
+        excursion = max(excursion, hypot(p.x - start.x, p.y - start.y))
+    }
+
+    func carried(_ p: CGPoint, toward target: CGPoint) -> CGPoint {
+        let t = min(1, excursion / 48)
+        let k = t * t * (3 - 2 * t)
+        let x = p.x + offset.width
+        let y = p.y + offset.height
+        return CGPoint(x: x + k * (target.x - x), y: y + k * (target.y - y))
+    }
 }
 
 struct ICDockPlate: View, Equatable {
@@ -704,15 +722,16 @@ struct IceCreamView: View {
                     hand.beganAt = Date()
                     began(p)
                 } else {
+                    hand.track(p)
                     moved(p)
                 }
             }
             .onEnded { v in
                 guard hand.active else { return }
                 let p = map.design(v.location)
-                let dist = hypot(v.location.x - v.startLocation.x, v.location.y - v.startLocation.y) / map.s
+                hand.track(p)
                 let elapsed = Date().timeIntervalSince(hand.beganAt)
-                ended(p, dist: dist, elapsed: elapsed)
+                ended(p, dist: hand.excursion, elapsed: elapsed)
                 hand.active = false
                 hand.tubTapped = nil
                 hand.leverTapped = nil
@@ -724,7 +743,7 @@ struct IceCreamView: View {
             hand.active = false
             return
         }
-        hand.start = p
+        hand.begin(at: p)
         hand.tubTapped = nil
         hand.leverTapped = nil
         hand.wasBlendToggle = false
@@ -826,8 +845,7 @@ struct IceCreamView: View {
             } else {
                 target = IceCreamView.lifted(p, h)
             }
-            hand.offset = FingerLift.ease(hand.offset, toward: CGSize(width: target.x - p.x, height: target.y - p.y))
-            sim.carry(to: CGPoint(x: p.x + hand.offset.width, y: p.y + hand.offset.height), finger: p)
+            sim.carry(to: hand.carried(p, toward: target), finger: p)
         case .bin(let i):
             if hypot(p.x - hand.start.x, p.y - hand.start.y) > 26 {
                 grab(.fruit(ICFruit.allCases[i]), at: p, from: ICGeo.bins[i])
@@ -934,7 +952,7 @@ struct IceCreamView: View {
             if phase == .arriving || phase == .waiting || phase == .happy {
                 orderShelf
                     .position(x: 870, y: 179)
-                    .transition(.opacity)
+                    .transition(.scale)
             }
             ForEach(0..<floating, id: \.self) { i in
                 ICFloatingHeart(index: i).position(x: 879, y: 300)
@@ -1092,8 +1110,17 @@ struct IceCreamView: View {
                 let wanted = phase == .waiting && (order.topping == t || sim.wanted(bingsu: t))
                 ICDockPlate(topping: t, wanted: wanted)
                     .equatable()
-                    .opacity(carrying == t && hand.toppingDragging ? 0.35 : 1)
+                    .scaleEffect(carrying == t && hand.toppingDragging ? 0.92 : 1)
                     .gesture(toppingGesture(t, spot: spot, map: map))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Add \(t.rawValue)")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction {
+                        guard !hand.active, carrying == nil, sim.held == nil, phase == .waiting else { return }
+                        sim.dockHome[t] = spot
+                        Sound.shared.tap()
+                        sim.autoTopping(t)
+                    }
                     .position(spot)
             }
         }
@@ -1108,32 +1135,34 @@ struct IceCreamView: View {
                 if carrying == nil {
                     guard !hand.active, sim.held == nil else { return }
                     carrying = t
+                    hand.begin(at: map.design(v.startLocation))
                     hand.toppingDragging = false
                     sim.dockHome[t] = spot
                 }
                 guard carrying == t else { return }
+                hand.track(p)
                 // Wait until she drags past the tap threshold before picking up so touch-down never leaks sprinkles in the dock.
                 if !hand.toppingDragging && movedDist >= 14 {
                     hand.toppingDragging = true
-                    hand.offset = CGSize(width: spot.x - p.x, height: spot.y - p.y)
+                    hand.offset = CGSize(width: spot.x - hand.start.x, height: spot.y - hand.start.y)
                     Sound.shared.tap()
                     sim.pickUp(.topping(t), at: p)
                 }
                 guard hand.toppingDragging, let h = sim.held else { return }
                 let target = IceCreamView.lifted(p, h)
-                hand.offset = FingerLift.ease(hand.offset, toward: CGSize(width: target.x - p.x, height: target.y - p.y))
-                sim.carry(to: CGPoint(x: p.x + hand.offset.width, y: p.y + hand.offset.height), finger: p)
+                sim.carry(to: hand.carried(p, toward: target), finger: p)
             }
             .onEnded { v in
                 guard carrying == t else { return }
-                let moved = hypot(v.location.x - v.startLocation.x, v.location.y - v.startLocation.y) / map.s
-                if !hand.toppingDragging || moved < 14 {
-                    if hand.toppingDragging { sim.held = nil }
+                if !hand.toppingDragging {
                     Sound.shared.tap()
                     sim.autoTopping(t)
                 } else {
                     let p = map.design(v.location)
-                    if let h = sim.held { sim.carry(to: IceCreamView.lifted(p, h), finger: p) }
+                    hand.track(p)
+                    if let h = sim.held {
+                        sim.carry(to: hand.carried(p, toward: IceCreamView.lifted(p, h)), finger: p)
+                    }
                     sim.release()
                 }
                 hand.toppingDragging = false
@@ -1172,7 +1201,7 @@ struct IceCreamView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
             guard roomVisible else { return }
             withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { phase = .waiting }
-            if !showStickers { Sound.shared.play(.bubble, volume: 0.6) }
+            if scenePhase == .active && !showStickers { Sound.shared.play(.bubble, volume: 0.6) }
         }
     }
 
@@ -1210,18 +1239,20 @@ struct IceCreamView: View {
         mouth = "open"
         for k in 1...3 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45 + Double(k) * 0.6) {
-                guard roomVisible else { return }
-                if !showStickers {
+                guard roomVisible, phase == .eating else { return }
+                if scenePhase == .active && !showStickers {
                     IceSound.shared.play(b.kind == .smoothie ? .slurp : .nom)
                     Sound.shared.tap()
                 }
                 mouth = "chew"
                 sim.bites = k
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { mouth = "open" }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    if roomVisible && phase == .eating { mouth = "open" }
+                }
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
-            guard roomVisible else { return }
+            guard roomVisible, phase == .eating else { return }
             sim.served = nil
             withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
                 stars = s
@@ -1229,9 +1260,9 @@ struct IceCreamView: View {
             }
             eyes = s == 3 ? "star" : "happy"
             mouth = "open"
-            if !showStickers {
+            if scenePhase == .active && !showStickers {
                 IceSound.shared.play(.yay)
-                Sound.shared.play(s == 3 ? .fanfare : .cheer, volume: 0.7)
+                Sound.shared.tap()
             }
             floating = 2 + s * 2
             withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { jarBounce = true }
@@ -1563,7 +1594,7 @@ private struct ICFloatingHeart: View {
         ChromeIcon(name: "heart.fill", size: CGFloat(30 + (index % 3) * 8))
             .foregroundStyle(index % 2 == 0 ? Theme.pink : Color(hex: 0xFF6FA8))
             .offset(x: go ? dx * 1.4 : dx * 0.3, y: go ? -220 : 0)
-            .opacity(go ? 0 : 1)
+            .scaleEffect(go ? 0 : 1)
             .allowsHitTesting(false)
             .onAppear {
                 withAnimation(.easeOut(duration: 1.6).delay(Double(index) * 0.12)) { go = true }
