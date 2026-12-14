@@ -124,8 +124,25 @@ class CatalogTests(unittest.TestCase):
     def test_inventory(self):
         expected = {b["scene"] for b in DATA["boards"]}
         expected.update(p["image"] for b in DATA["boards"] for p in b["stickers"])
-        self.assertEqual(expected, {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.png")})
         self.assertEqual(len(expected), 279)
+        studio = {f"stages/{court}/{asset}.png" for court in MANNEQUIN
+                  for asset in ("base", "dressing", "stage")}
+        self.assertEqual(expected | studio, {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.png")})
+
+    def test_studio_base_is_transparent_and_dressing_is_separate(self):
+        for court in MANNEQUIN:
+            path = ROOT / "stages" / court
+            with Image.open(path / "base.png") as base:
+                self.assertEqual(base.size, (1800, 1350))
+                self.assertEqual(base.mode, "RGBA")
+                alpha = base.getchannel("A")
+                self.assertEqual(alpha.getextrema(), (0, 255))
+                self.assertEqual(alpha.getpixel((0, 0)), 0)
+                self.assertLess(sum(alpha.histogram()[1:]), base.width * base.height // 2)
+            for name in ("dressing", "stage"):
+                with Image.open(path / f"{name}.png") as scene:
+                    self.assertEqual(scene.size, (1800, 1350))
+                    self.assertEqual(scene.mode, "RGB")
 
     def test_mannequin_wearables_register_without_covering_the_face(self):
         if __package__:

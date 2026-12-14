@@ -25,6 +25,7 @@ private struct PuffyWorkspace: View {
     }
     @State private var art: PuffyRasterArt.Page?
     @State private var atlas = false
+    @State private var studioPage: PuffyStickerPage?
     @State private var wholeStock = false
     @AccessibilityFocusState private var sheetFocus: Bool
     @State private var stockFolded = true
@@ -64,11 +65,19 @@ private struct PuffyWorkspace: View {
                 }
             }
             .frame(width: book.size.width, height: book.size.height)
-            .allowsHitTesting(!wholeStock)
+            .allowsHitTesting(!wholeStock && studioPage == nil)
         }
-        .accessibilityHidden(atlas || wholeStock)
+        .accessibilityHidden(atlas || wholeStock || studioPage != nil)
         .overlay { if atlas { chooser } }
         .overlay { if wholeStock { wholeSheet } }
+        .overlay {
+            if let studioPage {
+                PuffyPrincessStudio(page: studioPage) {
+                    self.studioPage = nil
+                    atlas = true
+                }
+            }
+        }
         .onChange(of: book) { _ in cancelDrag(); clearEffects() }
         .task(id: page) {
             let requested = page
@@ -392,7 +401,24 @@ private struct PuffyWorkspace: View {
             .frame(width: book.size.width, height: book.size.height - book.button - 12)
             .offset(y: book.button + 8)
             tool("xmark", "Close scenes") { atlas = false; Sound.shared.play(.flip, volume: 0.18) }.padding(6)
+            HStack(spacing: 8) {
+                studioDoor(.sunCourt, icon: "crown.fill", label: "Sun princess studio")
+                studioDoor(.moonCourt, icon: "moon.stars.fill", label: "Moon princess studio")
+            }
+            .padding(6)
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
+    }
+
+    private func studioDoor(_ value: PuffyStickerPage, icon: String, label: String) -> some View {
+        tool(icon, label) {
+            cancelDrag()
+            clearEffects()
+            atlas = false
+            studioPage = value
+            Sound.shared.play(.flip, volume: 0.18)
+        }
+        .accessibilityHint("Dress a princess, then take her onto a scene as one sticker")
     }
 
     private func sceneName(_ page: PuffyStickerPage) -> String {

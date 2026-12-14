@@ -106,10 +106,10 @@ def unicorn(moon):
     d += star(68,63,8.5,"E4B971",4,.38)+dot(68,63,1.5,"F7D6AA")
     return d
 
-def mannequin(moon):
+def mannequin(moon, shadow=True):
     skin,tone = ("B97F67","A66A5A") if moon else ("F2CAB3","D1988B")
     tunic,seam = ("9CA9C9","7C86AB") if moon else ("B5BDA2","8E9B84")
-    d = oval(579,732,111,17,"B393A9" if moon else "C9988B")
+    d = oval(579,732,111,17,"B393A9" if moon else "C9988B") if shadow else ""
     d += line("M539 599 L538 688 M620 599 L621 688",skin,34)
     d += oval(533,697,29,13,skin)+oval(626,697,29,13,skin)
     d += line("M514 416 Q484 453 455 475 M645 416 Q688 467 724 477",skin,26)

@@ -37,6 +37,8 @@ parts = [
     source("Store").replace("Bundle.main", 'Bundle(path: FileManager.default.currentDirectoryPath + "/App/Resources")!').replace("import Combine", "").replace(": ObservableObject", "").replace("@Published ", ""),
     source("Contact"),
     (game / "PuffyMannequinSnap.swift").read_text(encoding="utf-8"),
+    (game / "PuffyPrincessPlayGeometry.swift").read_text(encoding="utf-8"),
+    (game / "PuffyPrincessStore.swift").read_text(encoding="utf-8").replace("import Combine", "").replace(": ObservableObject", "").replace("@Published ", ""),
     before(source("Motion"), "/// One resolved face"),
     before(source("Feedback"), "    // Sound owns").replace("PuffyStickerFeedback.playContact", "{ _ in }") + "}",
     before(source("Sound"), "// Playback"),
