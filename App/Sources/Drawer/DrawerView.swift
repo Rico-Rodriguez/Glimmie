@@ -14,6 +14,7 @@ struct DrawerView: View {
     @ObservedObject private var sound = Sound.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bookOpen = false
+    @State private var launchGate = DrawerLayout.LaunchGate()
     @AppStorage("drawer.recentInScopeChapter") private var recentChapter = ""
     @State private var shop = DrawerView.launchShop
 
@@ -138,12 +139,21 @@ struct DrawerView: View {
     }
 
     private func playTile(_ id: String) {
-        Sound.shared.play(.pop)
-        Sound.shared.tap()
-        launch(id)
+        requestLaunch(id, tileFeedback: true)
     }
 
     private func launch(_ id: String) {
+        requestLaunch(id, tileFeedback: false)
+    }
+
+    private func requestLaunch(_ id: String, tileFeedback: Bool) {
+        // The old drawer can still deliver a neighboring button's release
+        // during removal. Only the first valid route owns this appearance.
+        guard launchGate.claim(id, valid: GameRegistry.drawerEntries.contains(where: { $0.id == id })) else { return }
+        if tileFeedback {
+            Sound.shared.play(.pop)
+            Sound.shared.tap()
+        }
         if id != "coloring" { recentChapter = id }
         open(id)
     }
@@ -157,6 +167,16 @@ struct DrawerView: View {
 /// show them all without scrolling. Only when there are so many games that the tiles would get too
 /// small to tap does the grid scroll up and down.
 struct DrawerLayout: Equatable {
+    struct LaunchGate {
+        private(set) var destination: String?
+
+        mutating func claim(_ id: String, valid: Bool) -> Bool {
+            guard valid, destination == nil else { return false }
+            destination = id
+            return true
+        }
+    }
+
     static func stationReturnTarget(_ chapter: String?) -> String? {
         guard let chapter else { return nil }
         return GameRegistry.drawerEntries.first { $0.id == chapter }?.id

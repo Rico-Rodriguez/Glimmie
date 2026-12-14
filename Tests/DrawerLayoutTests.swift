@@ -2,6 +2,20 @@ import XCTest
 @testable import Glimmie
 
 final class DrawerLayoutTests: XCTestCase {
+    func testDrawerFirstValidReleaseOwnsTheRoomAndItsFeedback() {
+        var route = DrawerLayout.LaunchGate()
+        XCTAssertFalse(route.claim("retired-room", valid: false))
+        XCTAssertNil(route.destination)
+        XCTAssertTrue(route.claim("pizza", valid: true))
+        XCTAssertFalse(route.claim("pizza", valid: true))
+        XCTAssertFalse(route.claim("aquarium", valid: true))
+        XCTAssertEqual(route.destination, "pizza")
+
+        // Returning home creates a fresh drawer appearance.
+        var returned = DrawerLayout.LaunchGate()
+        XCTAssertTrue(returned.claim("aquarium", valid: true))
+    }
+
     func testCompactReturnCoversDirectStationRoutes() {
         for id in ["tidy", "puffy-stickers", "water-paint", "window-fog", "bubble-garden", "felt-board"] {
             XCTAssertEqual(GameRegistry.drawerEntries.filter { $0.id == id }.count, 1)
