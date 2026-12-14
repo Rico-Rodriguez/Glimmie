@@ -27,6 +27,7 @@ struct WaterPaintRoom: View {
     @State private var stroke: WaterPaintStroke?
     @State private var splash: Splash?
     @State private var wetEdge: WetEdge?
+    @State private var dampTrail = WaterPaintDampTrail()
     @State private var saveNotice = false
     @State private var celebrated: Set<WaterPaintScene> = []
     @State private var feedback = WaterPaintFeedback()
@@ -48,7 +49,7 @@ struct WaterPaintRoom: View {
         GeometryReader { geometry in
             let size = WaterPaintLayout.surface(in: geometry.size)
             HStack(spacing: 0) {
-                chrome.frame(width: WaterPaintLayout.rail)
+                chrome(size: size).frame(width: WaterPaintLayout.rail)
                 if choosing {
                     picker(size: size)
                 } else {
@@ -63,7 +64,12 @@ struct WaterPaintRoom: View {
                 if stroke?.token == token && !contactActive { finishStroke() }
             }
         }
-        .onChange(of: phase) { next in if next != .active { finishStroke() } }
+        .onChange(of: phase) { next in
+            if next != .active {
+                finishStroke()
+                dampTrail = WaterPaintDampTrail()
+            }
+        }
         .onDisappear { finishStroke() }
         .alert("Check saved pictures", isPresented: $saveNotice) {
             Button("OK", role: .cancel) {}
@@ -72,7 +78,7 @@ struct WaterPaintRoom: View {
         }
     }
 
-    private var chrome: some View {
+    private func chrome(size: CGSize) -> some View {
         VStack(spacing: 7) {
             round("house.fill", name: "Home") {
                 finishStroke()
@@ -96,7 +102,7 @@ struct WaterPaintRoom: View {
                 if store.board.canvas(for: page).canRedo {
                     round("arrow.uturn.forward", name: "Redo brush stroke") { changeHistory(redo: true) }
                 }
-                round("drop.fill", name: "Reveal a patch of this picture") { paintNextPatch() }
+                round("drop.fill", name: "Reveal a patch of this picture") { paintNextPatch(size: size) }
             }
         }
         .padding(.vertical, 6)
@@ -122,6 +128,7 @@ struct WaterPaintRoom: View {
                 Button {
                     PlayControlFeedback.turn()
                     page = scene
+                    dampTrail = WaterPaintDampTrail()
                     splash = nil
                     wetEdge = nil
                     choosing = false
@@ -153,6 +160,13 @@ struct WaterPaintRoom: View {
                     WaterPaintArt.draw(page.rawValue, in: rect, ctx: colored, wet: true)
                 }
             }
+            if !dampTrail.deposits.isEmpty, !reduceMotion {
+                WaterPaintDampOverlay(trail: dampTrail, footprint: CGSize(
+                    width: size.width * 8 / CGFloat(WaterPaintMask.columns),
+                    height: size.height * 8 / CGFloat(WaterPaintMask.rows)
+                ))
+                .task { await dryPaper() }
+            }
             if let wetEdge {
                 WaterPaintWetEdge(
                     footprint: CGSize(width: size.width * 8 / CGFloat(WaterPaintMask.columns),
@@ -180,6 +194,19 @@ struct WaterPaintRoom: View {
                     finishStroke(released: true)
                 }
         )
+    }
+
+    @MainActor
+    private func dryPaper() async {
+        while !Task.isCancelled, let newest = dampTrail.deposits.last {
+            let remaining = newest.time + WaterPaintDampTrail.lifetime - ProcessInfo.processInfo.systemUptime
+            if remaining <= 0 {
+                dampTrail = WaterPaintDampTrail()
+                return
+            }
+            do { try await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000)) }
+            catch { return }
+        }
     }
 
     private func revealPath(_ cells: Set<Int>, in rect: CGRect) -> Path {
@@ -219,6 +246,7 @@ struct WaterPaintRoom: View {
         let prior = current.last
         let first = current.last == nil
         if current.sample(point) {
+            if !reduceMotion { dampTrail.add(position, at: ProcessInfo.processInfo.systemUptime) }
             if first { splash = Splash(point: position) }
             let direction = prior.map { atan2(point.y - $0.y, point.x - $0.x) } ?? (-Double.pi / 4)
             wetEdge = WetEdge(point: position, direction: direction)
@@ -236,17 +264,19 @@ struct WaterPaintRoom: View {
         defer { feedback.end(id: current.token) }
         // A cancelled or interrupted contact is a preview, not a saved edit.
         guard released, phase == .active, !choosing, current.page == page else {
+            dampTrail = WaterPaintDampTrail()
             splash = nil
             return
         }
         if store.reveal(scene: current.page, cells: current.preview) {
             completionCue(scene: current.page, before: current.baseline.count, token: current.token)
         } else if store.status == .writeFailed || store.status == .protected {
+            dampTrail = WaterPaintDampTrail()
             saveNotice = true
         }
     }
 
-    private func paintNextPatch() {
+    private func paintNextPatch(size: CGSize) {
         guard stroke == nil else { return }
         let columns = WaterPaintMask.columns
         let rows = WaterPaintMask.rows
@@ -254,20 +284,25 @@ struct WaterPaintRoom: View {
         // Follow an ordered field of large paint patches, one deliberate action at a time.
         for y in stride(from: 3, to: rows, by: 5) {
             for x in stride(from: 3, to: columns, by: 5) where !shown.contains(y * columns + x) {
-                paintPatch(x: x, y: y)
+            paintPatch(x: x, y: y, size: size)
                 return
             }
         }
         if let cell = (0..<(columns * rows)).first(where: { !shown.contains($0) }) {
-            paintPatch(x: cell % columns, y: cell / columns)
+            paintPatch(x: cell % columns, y: cell / columns, size: size)
         }
     }
 
-    private func paintPatch(x: Int, y: Int) {
+    private func paintPatch(x: Int, y: Int, size: CGSize) {
         let before = store.board.canvas(for: page).revealed.count
         let point = WaterPaintPoint(x: (Double(x) + 0.5) / Double(WaterPaintMask.columns),
                                     y: (Double(y) + 0.5) / Double(WaterPaintMask.rows))
         if store.reveal(scene: page, points: [point]) {
+            if !reduceMotion {
+                let center = CGPoint(x: CGFloat(point.x) * size.width, y: CGFloat(point.y) * size.height)
+                dampTrail.add(center, at: ProcessInfo.processInfo.systemUptime)
+                splash = Splash(point: center)
+            }
             let token = UUID()
             feedback.begin(id: token)
             feedback.contact(id: token)
@@ -280,6 +315,7 @@ struct WaterPaintRoom: View {
 
     private func changeHistory(redo: Bool) {
         guard stroke == nil else { return }
+        dampTrail = WaterPaintDampTrail()
         let saved = redo ? store.redo(scene: page) : store.undo(scene: page)
         PlayControlFeedback.history(saved: saved)
         if !saved && (store.status == .writeFailed || store.status == .protected) { saveNotice = true }
