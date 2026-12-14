@@ -47,12 +47,13 @@ struct PuffyFace: View, Equatable {
 
 struct PuffyScenery: View, Equatable {
     let page: PuffyStickerPage
+    var thumbnail = false
 
     var body: some View {
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
             if let file = page.sheet?.board.scene,
-               PuffyRasterArt.drawScene(file, in: rect, ctx: ctx) { return }
+               PuffyRasterArt.drawScene(file, in: rect, ctx: ctx, thumbnail: thumbnail) { return }
             ctx.fill(Path(rect), with: .color(Theme.cream))
         }
     }

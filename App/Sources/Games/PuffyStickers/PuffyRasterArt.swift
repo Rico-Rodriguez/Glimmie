@@ -5,6 +5,7 @@ import UIKit
 /// about 9.3 MiB at 1800x1350; stickers cost about 0.56 MiB at 384px.
 enum PuffyRasterArt {
     private static let boards = ArtworkImageCache(countLimit: 2, byteLimit: 24 * 1024 * 1024)
+    private static let atlas = ArtworkImageCache(countLimit: 12, byteLimit: 12 * 1024 * 1024)
     private static let stickers = ArtworkImageCache(countLimit: 24, byteLimit: 16 * 1024 * 1024)
 
     /// Aspect-preserving plate projection, cropping equally around the center.
@@ -17,8 +18,11 @@ enum PuffyRasterArt {
         return CGRect(x: rect.midX - w / 2, y: rect.midY - h / 2, width: w, height: h)
     }
 
-    static func boardImage(_ path: String) -> UIImage? {
-        boards.image(path) { PuffyContentCatalog.resourceURL(path) }
+    static func boardImage(_ path: String, thumbnail: Bool = false) -> UIImage? {
+        if thumbnail {
+            return atlas.image(path, maxPixelSize: 512) { PuffyContentCatalog.resourceURL(path) }
+        }
+        return boards.image(path) { PuffyContentCatalog.resourceURL(path) }
     }
 
     static func stickerImage(_ path: String) -> UIImage? {
@@ -26,8 +30,8 @@ enum PuffyRasterArt {
     }
 
     @discardableResult
-    static func drawScene(_ path: String, in rect: CGRect, ctx: GraphicsContext) -> Bool {
-        guard let art = boardImage(path) else { return false }
+    static func drawScene(_ path: String, in rect: CGRect, ctx: GraphicsContext, thumbnail: Bool = false) -> Bool {
+        guard let art = boardImage(path, thumbnail: thumbnail) else { return false }
         let frame = aspectFill(art.size, in: rect)
         guard !frame.isNull else { return false }
         var g = ctx

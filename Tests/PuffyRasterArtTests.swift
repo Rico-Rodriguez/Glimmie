@@ -3,6 +3,15 @@ import XCTest
 @testable import Glimmie
 
 final class PuffyRasterArtTests: XCTestCase {
+    func testAtlasUsesSeparateBoundedThumbnailVariant() throws {
+        let catalog = try PuffyContentCatalog.load()
+        let scene = try XCTUnwrap(catalog.boards.first?.scene)
+        let thumbnail = try XCTUnwrap(PuffyRasterArt.boardImage(scene, thumbnail: true)?.cgImage)
+        let full = try XCTUnwrap(PuffyRasterArt.boardImage(scene)?.cgImage)
+        XCTAssertEqual(max(thumbnail.width, thumbnail.height), 512)
+        XCTAssertEqual(full.width, 1800)
+        XCTAssertEqual(full.height, 1350)
+    }
     func testPlateAspectFillPreservesAspectAndBalancesCrop() {
         let native = CGSize(width: 1800, height: 1350)
         let wide = CGRect(x: 12, y: 2, width: 800, height: 300)

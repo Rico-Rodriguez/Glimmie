@@ -198,7 +198,7 @@ private struct PuffyWorkspace: View {
                         page = value
                         atlas = false
                     } label: {
-                        PuffyScenery(page: value).equatable()
+                        PuffyScenery(page: value, thumbnail: true).equatable()
                             .frame(width: width, height: width * 0.76)
                             .overlay(alignment: .bottomTrailing) {
                                 if let id = value.order.first, value.keys.indices.contains(id) {
