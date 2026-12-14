@@ -3,6 +3,28 @@ import XCTest
 @testable import Glimmie
 
 final class UnpackingDurabilityTests: XCTestCase {
+    func testCoalescedFinalContactMovesPlacedItemInsteadOfTriggeringTap() throws {
+        let store = UnpackingStore(loadFromDisk: false)
+        let world = UnpackingWorld(roomID: .koreanKitchen, store: store)
+        let box = try XCTUnwrap(world.boxes.first)
+        world.tapBox(box.id)
+        let item = try XCTUnwrap(world.tapBox(box.id))
+        world.simulate(seconds: 0.5)
+        let counter = try XCTUnwrap(world.room.surface(id: "kit-counter"))
+        let first = CGPoint(x: counter.rect.midX - 85, y: counter.rect.midY)
+        XCTAssertTrue(world.dropItem(item.id, at: first))
+        let start = item.pos
+        world.touchDown(start)
+        world.touchUp(CGPoint(x: start.x + 140, y: start.y))
+        XCTAssertEqual(item.interactTimer, 0, "A move must not also play the item's tap interaction")
+        XCTAssertEqual(item.phase, .settling)
+        let saved = try XCTUnwrap(store.roomSave(for: .koreanKitchen)?.placed.first)
+        XCTAssertEqual(saved.surfaceID, counter.id)
+        XCTAssertEqual(saved.x, start.x + 140, accuracy: 1)
+        world.simulate(seconds: 0.6)
+        XCTAssertEqual(item.phase, .placed)
+        XCTAssertEqual(item.pos.x, saved.x, accuracy: 1)
+    }
     func testCoalescedFirstContactStillGrabsTheOriginalPiece() throws {
         let world = UnpackingWorld(roomID: .bedroom, store: UnpackingStore(loadFromDisk: false))
         let box = try XCTUnwrap(world.boxes.first)
