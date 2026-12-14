@@ -710,13 +710,21 @@ struct SpaView: View {
 
     // MARK: - Gestures (Both Drag AND 1-Tap on Every Item!)
 
+    enum DockRelease: Equatable { case tap, drop, ignore }
+
+    static func dockRelease(item: String, carrying: String?, travel: CGFloat, sceneContact: Bool) -> DockRelease {
+        if let carrying { return carrying == item ? .drop : .ignore }
+        return !sceneContact && travel.isFinite && travel < 12 ? .tap : .ignore
+    }
+
     private func dockItemGesture(_ item: SpaDockItem) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named("spa"))
             .onChanged { v in
                 let p = v.location
                 let moved = hypot(v.translation.width, v.translation.height)
+                guard carryingID == item.id || (carryingID == nil && !hand.active) else { return }
                 if carryingID == nil {
-                    guard moved >= 12 else { return }
+                    guard moved.isFinite, moved >= 12 else { return }
                     carryingID = item.id
                     Sound.shared.tap()
                     if let thing = item.thing {
@@ -735,10 +743,14 @@ struct SpaView: View {
             }
             .onEnded { v in
                 let p = v.location
-                if carryingID == nil {
+                switch Self.dockRelease(item: item.id, carrying: carryingID,
+                                        travel: hypot(v.translation.width, v.translation.height), sceneContact: hand.active) {
+                case .ignore: return
+                case .tap:
                     performOneTap(item)
                     Sound.shared.tap()
                     return
+                case .drop: break
                 }
                 if let tool = item.tool {
                     sim.carry(finger: p, lifted: Self.lifted(p, tool))
@@ -784,6 +796,7 @@ struct SpaView: View {
                 let p = v.location
                 let now = Date()
                 if !hand.active {
+                    guard carryingID == nil else { return }
                     hand.active = true
                     hand.strayed = false
                     hand.startAt = now
@@ -801,6 +814,7 @@ struct SpaView: View {
             .onEnded { v in
                 let p = v.location
                 let moved = hypot(v.translation.width, v.translation.height)
+                guard hand.active else { return }
                 let tap = !hand.strayed && moved < 14 && Date().timeIntervalSince(hand.startAt) < 0.45
                 sim.handEnded(p, tap: tap)
                 hand.active = false
