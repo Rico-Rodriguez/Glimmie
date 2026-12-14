@@ -72,6 +72,7 @@ struct PFlyer {
     var standIndex: Int?
     var spin: CGFloat
     var pouringOnCreature: Bool = false
+    var returnsToStand = false
 }
 
 struct CreatureState {
@@ -266,8 +267,8 @@ final class PotionSim: ObservableObject {
     var hiddenStandIndices: Set<Int> {
         var s = Set<Int>()
         if let drag = draggedStandBottle { s.insert(drag.index) }
-        for f in flyers where !f.pouringOnCreature {
-            if let i = f.standIndex { s.insert(i) }
+        for f in flyers {
+            if let i = stand.firstIndex(where: { $0.id == f.bottle.id }) { s.insert(i) }
         }
         return s
     }
@@ -778,7 +779,13 @@ final class PotionSim: ObservableObject {
 
     @discardableResult
     func serveBottle(at index: Int, from origin: CGPoint? = nil) -> TransformationEffect? {
-        guard let bottle = stand[safe: index] else { return nil }
+        guard let bottle = stand[safe: index],
+              !flyers.contains(where: { $0.bottle.id == bottle.id && ($0.pouringOnCreature || $0.returnsToStand) })
+        else { return nil }
+        let reusable = bottle.potion != creatureWish
+        // Scene/demo callers can taste a bottle immediately after it was made.
+        // Remove its incoming flight so there still is only one visible copy.
+        flyers.removeAll { $0.bottle.id == bottle.id }
         let start = origin ?? PotionGeometry.standSlots[min(index, PotionGeometry.standSlots.count - 1)]
         let overCreature = CGPoint(x: PotionGeometry.creatureFeet.x + 28, y: PotionGeometry.creatureFeet.y - 210 + creatureState.floatY)
         flyers.append(PFlyer(
@@ -787,7 +794,8 @@ final class PotionSim: ObservableObject {
             bottle: bottle,
             standIndex: nil,
             spin: -1.4,
-            pouringOnCreature: true
+            pouringOnCreature: true,
+            returnsToStand: reusable
         ))
         if let kind = bottle.potion, kind == (pinnedBenchRecipe ?? creatureWish) {
             benchDelight = kind
@@ -866,7 +874,7 @@ final class PotionSim: ObservableObject {
     /// Tapping the creature serves the newest ready Tasting Stand bottle, or cauldron brew, or gives a giggle-hop!
     func tapCreature() {
         if let lastIndex = stand.indices.last {
-            serveBottle(at: lastIndex)
+            _ = tasteFromStand(slot: lastIndex, expectedID: stand[lastIndex].id)
             return
         }
         if canBottle {
@@ -1683,6 +1691,17 @@ final class PotionSim: ObservableObject {
         for f0 in flyers {
             var f = f0
             f.t += d / 0.5
+            if f.returnsToStand, let index = stand.firstIndex(where: { $0.id == f.bottle.id }) {
+                if f.pouringOnCreature, f.t >= 1 {
+                    keep.append(PFlyer(from: f.to, to: PotionGeometry.standSlots[index],
+                                       bottle: f.bottle, standIndex: index,
+                                       spin: f.spin, returnsToStand: true))
+                    continue
+                }
+                if !f.pouringOnCreature { f.to = PotionGeometry.standSlots[index] }
+            } else if f.returnsToStand && !f.pouringOnCreature {
+                continue
+            }
             if f.t >= 1 {
                 if !f.pouringOnCreature { cue(.clink, gap: 0.1) }
                 continue
