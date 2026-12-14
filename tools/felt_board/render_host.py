@@ -84,15 +84,18 @@ def stage(w,h,ox,oy,state,theme,pieces):
         x,y = ((i*71)%127)/127*bw,((i*43)%131)/131*bh
         bits += f'<path d="M{x} {y}l2 1" stroke="#FDF8EE" stroke-opacity=".32" stroke-width="1"/>'
     places = ((.29,.42),(.69,.42),(.29,.72))
+    # Center grip; (-18.4,+13.8) is a 23-point excursion:
+    # half the live flex range from the 12-point drag threshold to 34-point detachment.
+    crown = bw*.69-18.4,bh*.42+13.8
     for index in range(len(places)):
         if state == "held" and index == 1:
             continue
         u,v = places[index]
         if state == "resat" and index == 1:
-            u,v = .58,.59
+            u,v = crown[0]/bw,crown[1]/bh
         bits += use(pieces[index],bw*u-d/2,bh*v-d/2,d/100)
     if state == "held":
-        cx,cy = bw*.58,bh*.59
+        cx,cy = crown
         bits += f'<g transform="translate({cx} {cy}) rotate(-5) translate(0 {d/2}) scale(1.026 .86) translate(0 {-d/2})">'
         bits += f'<g opacity=".23" transform="translate(1 4)">{use("ink-"+pieces[1],-d/2,-d/2,d/100)}</g>'
         bits += use(pieces[1],-d/2,-d/2,d/100) + "</g>"
@@ -145,7 +148,7 @@ def main():
     svg += "</defs>"
     svg += label(28,139,"1 · Placed board · iPad landscape 1024 × 768 pt",25)
     svg += stage(1024,768,28,153,"placed","princess",pieces)
-    svg += label(1089,139,"2 · Held piece · iPhone SE 667 × 375 pt",25)
+    svg += label(1089,139,"2 · Half peel at 23 pt · iPhone SE 667 × 375 pt",25)
     svg += stage(667,375,1089,153,"held","princess",pieces)
     svg += label(1089,564,"3 · Seated again · same phone viewport",25)
     svg += stage(667,375,1089,578,"resat","princess",pieces)
