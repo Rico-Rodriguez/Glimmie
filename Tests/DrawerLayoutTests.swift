@@ -2,6 +2,23 @@ import XCTest
 @testable import Glimmie
 
 final class DrawerLayoutTests: XCTestCase {
+    func testTopBarReservesRealTouchAreaInShortLandscapes() {
+        for window in [CGSize(width: 568, height: 320), CGSize(width: 667, height: 375),
+                       CGSize(width: 724, height: 354), CGSize(width: 1194, height: 790)] {
+            let s = GameStageMap(size: window).scale
+            let home = GameChromeLayout.controlSide(64, scale: s, minimum: 48)
+            let side = GameChromeLayout.controlSide(64, scale: s)
+            let gap = GameChromeLayout.controlGap(scale: s)
+            XCTAssertGreaterThanOrEqual(home * s, 48)
+            XCTAssertGreaterThanOrEqual(side * s, 44)
+            XCTAssertGreaterThanOrEqual(gap * s, 7)
+            XCTAssertLessThan((home + 4 * side + 4 * gap + 44) * s, window.width)
+        }
+        XCTAssertEqual(GameChromeLayout.controlSide(76, scale: 1), 76)
+        XCTAssertEqual(GameChromeLayout.spokenAction("xmark"), "Close")
+        XCTAssertEqual(GameChromeLayout.spokenAction("arrow.uturn.backward"), "Undo")
+    }
+
     func testDrawerSpeaksEarnedStateWithoutReadingAnIcon() {
         XCTAssertEqual(DrawerLayout.purseLabel(1, affordable: false), "1 coin")
         XCTAssertEqual(DrawerLayout.purseLabel(8, affordable: true), "8 coins, treasure available")
