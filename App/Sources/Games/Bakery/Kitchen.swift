@@ -931,6 +931,7 @@ struct FrostStepView: View {
     private static let brush = TreatPainter.spreadBrush
     private static let pipeTime = 0.8
     private static let maxSwooshNumbers = 2400
+    @State private var swooshNumberCount = 0
 
     private var usesSpatula: Bool { treat.kind == .cake || treat.kind == .bungeoppang }
 
@@ -954,6 +955,7 @@ struct FrostStepView: View {
             }
             if usesSpatula {
                 strokes = treat.swooshPoints
+                swooshNumberCount = treat.swoosh?.reduce(0) { $0 + $1.count } ?? 0
                 let marks = strokes.flatMap { $0 }
                 covered = Set(samples.indices.filter { i in
                     marks.contains { hypot(samples[i].x - $0.x, samples[i].y - $0.y) < Self.brush }
@@ -1112,11 +1114,11 @@ struct FrostStepView: View {
 
     /// Keeps the spatula marks in the treat, so they stay on the treat after this step.
     private func record(_ p: CGPoint, newStroke: Bool) {
+        guard swooshNumberCount < FrostStepView.maxSwooshNumbers else { return }
         var sw = treat.swoosh ?? []
-        let used = sw.reduce(0) { $0 + $1.count }
-        guard used < FrostStepView.maxSwooshNumbers else { return }
         if newStroke || sw.isEmpty { sw.append([]) }
         sw[sw.count - 1] += [Int(p.x.rounded()), Int(p.y.rounded())]
+        swooshNumberCount += 2
         treat.swoosh = sw
     }
 
