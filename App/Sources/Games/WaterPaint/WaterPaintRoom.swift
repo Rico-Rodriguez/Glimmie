@@ -31,6 +31,7 @@ struct WaterPaintRoom: View {
     @State private var saveNotice = false
     @State private var celebrated: Set<WaterPaintScene> = []
     @State private var feedback = WaterPaintFeedback()
+    @State private var contour = RevealContourPath()
     @GestureState private var contactActive = false
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -121,10 +122,13 @@ struct WaterPaintRoom: View {
     }
 
     private func picker(size: CGSize) -> some View {
+        let newScenes: [WaterPaintScene] = [.castleGarden, .reefParade]
+        let scenes = newScenes + WaterPaintScene.allCases.filter { !newScenes.contains($0) }
+        let rows = CGFloat((scenes.count + 3) / 4)
         let width = max(64, min(210, (size.width - 44) / 4))
-        let height = min(width * 0.75, (size.height - 30) / 2)
+        let height = min(width * 0.75, max(44, (size.height - 76 - 10 * (rows - 1)) / rows))
         return LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: 10), count: 4), spacing: 10) {
-            ForEach(WaterPaintScene.allCases, id: \.self) { scene in
+            ForEach(scenes, id: \.self) { scene in
                 Button {
                     PlayControlFeedback.turn()
                     page = scene
@@ -211,22 +215,7 @@ struct WaterPaintRoom: View {
     }
 
     private func revealPath(_ cells: Set<Int>, in rect: CGRect) -> Path {
-        let dx = rect.width / CGFloat(WaterPaintMask.columns)
-        let dy = rect.height / CGFloat(WaterPaintMask.rows)
-        var path = Path()
-        for row in 0..<WaterPaintMask.rows {
-            var start: Int?
-            for column in 0...WaterPaintMask.columns {
-                if column < WaterPaintMask.columns && cells.contains(row * WaterPaintMask.columns + column) {
-                    if start == nil { start = column }
-                } else if let run = start {
-                    path.addRect(CGRect(x: CGFloat(run) * dx, y: CGFloat(row) * dy,
-                                        width: CGFloat(column - run) * dx, height: dy))
-                    start = nil
-                }
-            }
-        }
-        return path
+        contour.path(cells, columns: WaterPaintMask.columns, rows: WaterPaintMask.rows, in: rect)
     }
 
     private func addSample(at position: CGPoint, size: CGSize) {

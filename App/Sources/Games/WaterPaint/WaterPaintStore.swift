@@ -3,6 +3,8 @@ import Foundation
 
 enum WaterPaintScene: String, Codable, CaseIterable, Identifiable {
     case princess, unicorn, fairy, mermaid, forest, bakery, aquarium, kingfisher
+    case castleGarden = "castle-garden"
+    case reefParade = "reef-parade"
     var id: String { rawValue }
 }
 

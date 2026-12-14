@@ -32,6 +32,7 @@ private struct WindowFogRoom: View {
     @State private var remistAtRest = false
     @State private var notice = false
     @State private var feedback = WindowFogFeedback()
+    @State private var contour = RevealContourPath()
     @GestureState private var contactActive = false
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -249,14 +250,16 @@ private struct WindowFogRoom: View {
     private func drawGlass(_ ctx: GraphicsContext, rect: CGRect, cleared: Set<Int>, cloud: CGRect = .null) {
         WindowFogArt.draw(page.rawValue, in: rect, ctx: ctx)
         drawReflection(ctx, rect: rect)
-        let fog = fogPath(in: rect, cleared: cleared)
+        let reveal = wipePath(in: rect, cleared: cleared)
+        var fog = Path(rect)
+        fog.addPath(reveal)
         let inverse = FillStyle(eoFill: true)
         drawCondensation(ctx, fog: fog, rect: rect, style: inverse)
         if !cloud.isNull {
             let inner = Path(ellipseIn: cloud)
             let outer = Path(ellipseIn: cloud.insetBy(dx: -cloud.width * 0.04, dy: -cloud.height * 0.04))
             var bloom = ctx
-            bloom.clip(to: wipePath(in: rect, cleared: cleared))
+            bloom.clip(to: reveal)
             var rim = outer
             rim.addPath(inner)
             bloom.fill(rim, with: .color(Color(hex: 0xDAE9EB).opacity(0.29)), style: inverse)
@@ -291,28 +294,8 @@ private struct WindowFogRoom: View {
         }
     }
 
-    private func fogPath(in rect: CGRect, cleared: Set<Int>) -> Path {
-        var fog = Path(rect)
-        fog.addPath(wipePath(in: rect, cleared: cleared))
-        return fog
-    }
-
     private func wipePath(in rect: CGRect, cleared: Set<Int>) -> Path {
-        var fog = Path()
-        let dx = rect.width / CGFloat(WindowFogMask.columns)
-        let dy = rect.height / CGFloat(WindowFogMask.rows)
-        for row in 0..<WindowFogMask.rows {
-            var start: Int?
-            for x in 0...WindowFogMask.columns {
-                if x < WindowFogMask.columns, cleared.contains(row * WindowFogMask.columns + x) {
-                    if start == nil { start = x }
-                } else if let run = start {
-                    fog.addRect(CGRect(x: CGFloat(run) * dx, y: CGFloat(row) * dy, width: CGFloat(x - run) * dx, height: dy))
-                    start = nil
-                }
-            }
-        }
-        return fog
+        contour.path(cleared, columns: WindowFogMask.columns, rows: WindowFogMask.rows, in: rect)
     }
 
     private func drawBeads(_ wet: GraphicsContext, rect: CGRect) {

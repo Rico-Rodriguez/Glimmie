@@ -3,6 +3,20 @@ import XCTest
 @testable import Glimmie
 
 final class WaterPaintStoreTests: XCTestCase {
+    func testNewIllustrationsKeepIndependentMasksAndLeaveExistingArtSaveUnchanged() throws {
+        let store = WaterPaintStore(read: .missing, write: { _ in true })
+        XCTAssertTrue(store.reveal(scene: .princess, cells: [80, 81]))
+        XCTAssertTrue(store.reveal(scene: .castleGarden, cells: [100, 101]))
+        XCTAssertTrue(store.reveal(scene: .reefParade, cells: [200, 201]))
+        let old = store.board.canvas(for: .princess)
+        let saved = try JSONDecoder().decode(WaterPaintBoard.self, from: JSONEncoder().encode(store.board))
+        let reopened = WaterPaintStore(read: .saved(saved), write: { _ in true })
+        XCTAssertTrue(reopened.undo(scene: .castleGarden))
+        XCTAssertTrue(reopened.board.canvas(for: .castleGarden).revealed.isEmpty)
+        XCTAssertEqual(reopened.board.canvas(for: .reefParade).revealed, [200, 201])
+        XCTAssertEqual(reopened.board.canvas(for: .princess), old)
+    }
+
     func testLeavingThePictureBreaksInterpolationButKeepsOneUndo() {
         var stroke = WaterPaintStroke(page: .forest, baseline: [])
         XCTAssertTrue(stroke.sample(.init(x: 0.1, y: 0.5)))
