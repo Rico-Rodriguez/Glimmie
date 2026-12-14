@@ -3,6 +3,25 @@ import XCTest
 @testable import Glimmie
 
 final class PuffyStickerMotionTests: XCTestCase {
+    func testCurlStripEdgesSeparateCreaseCrestAndAdhesiveLip() throws {
+        let p: CGFloat = 0.57
+        let motion = PuffyStickerMotion(progress: p)
+        let edges = motion.stripEdges()
+        let front = 0.48 - 0.68 * p * p * (3 - 2 * p)
+        let angle = sin(.pi * p) * 2.36
+        let crest = front + 0.21 * (.pi / 2) / angle
+        XCTAssertEqual(edges.first ?? 0, -0.72, accuracy: 0.0001)
+        XCTAssertEqual(edges.last ?? 0, 0.72, accuracy: 0.0001)
+        XCTAssertTrue(zip(edges, edges.dropFirst()).allSatisfy { $0.0 < $0.1 })
+        for feature in [front, crest, front + 0.21] {
+            XCTAssertTrue(edges.contains { abs($0 - feature) < 0.0001 })
+        }
+        let vertex = try XCTUnwrap(edges.firstIndex { abs($0 - crest) < 0.0001 })
+        XCTAssertGreaterThan(motion.projected(edges[vertex]), motion.projected(edges[vertex - 1]))
+        XCTAssertGreaterThan(motion.projected(edges[vertex]), motion.projected(edges[vertex + 1]))
+        XCTAssertEqual(PuffyStickerMotion(progress: p, reduceMotion: true).stripEdges().count, 23)
+    }
+
     func testReleaseBoundariesAreFiniteAndDoNotExposeAHalfCurl() {
         XCTAssertEqual(PuffyStickerMotion(progress: -.infinity).phase, .seated)
         XCTAssertEqual(PuffyStickerMotion(progress: .nan).progress, 0)

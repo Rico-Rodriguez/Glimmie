@@ -17,6 +17,16 @@ struct FeltBoardMotion {
 
     var didDrag: Bool { excursion >= Self.threshold }
 
+    /// Map a live press to the local material, without drifting it to the
+    /// center or letting a stroke paint across onto the board.
+    static func napPoint(finger: CGPoint, center: CGPoint, side: CGFloat) -> CGPoint? {
+        guard finite(finger), finite(center), side.isFinite, side > 0 else { return nil }
+        let x = (finger.x - center.x) / side
+        let y = (finger.y - center.y) / side
+        guard hypot(x, y) <= 0.46 else { return nil }
+        return CGPoint(x: 0.5 + x, y: 0.5 + y)
+    }
+
     /// Exact latest grip point. Only the board boundary constrains the center.
     mutating func follow(_ point: CGPoint, in box: CGRect, radius: CGFloat) -> CGPoint? {
         guard Self.finite(point), box.width > 0, box.height > 0,

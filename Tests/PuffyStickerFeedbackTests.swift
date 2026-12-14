@@ -2,9 +2,8 @@ import XCTest
 @testable import Glimmie
 
 final class PuffyStickerFeedbackTests: XCTestCase {
-    func testOnlyPhysicalPeelReleaseAndStickHaveImpacts() {
-        XCTAssertEqual(PuffyStickerFeedback.Phase.allCases.filter { $0.hasImpact },
-                       [.lift, .stickyRelease, .press])
+    func testOnlySeatingProducesAHapticInAThreeCueGesture() {
+        XCTAssertEqual(PuffyStickerFeedback.Phase.allCases.filter { $0.hasImpact }, [.press])
     }
 
     func testContactPhasesAreOrderedAndNeverReplayPerGesture() {

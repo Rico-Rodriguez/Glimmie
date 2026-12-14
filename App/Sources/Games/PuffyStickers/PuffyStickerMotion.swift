@@ -25,6 +25,22 @@ struct PuffyStickerMotion {
     private var front: CGFloat { 0.48 - 0.68 * reveal }
     private var angle: CGFloat { height * 2.36 }
     private let roll: CGFloat = 0.21
+    private static let regularStripEdges: [CGFloat] = (0...22).map { -0.72 + CGFloat($0) * 1.44 / 22 }
+
+    /// No one strip should cross a crease or the reversal of the rolled lip.
+    /// Its slope picks the visible face, so the turning point must be a vertex
+    /// (a fixed-width strip could straddle it and hide the adhesive side).
+    func stripEdges() -> [CGFloat] {
+        guard angle > 0.001 else { return Self.regularStripEdges }
+        var edges = Self.regularStripEdges
+        var features = [front, front + roll]
+        if angle > .pi / 2 { features.append(front + roll * (.pi / 2) / angle) }
+        for edge in features where (-0.72...0.72).contains(edge) {
+            edges.removeAll { abs($0 - edge) < 0.0001 && abs($0) < 0.7199 }
+            edges.append(edge)
+        }
+        return edges.sorted()
+    }
 
     /// The back edge stays attached while the lip rolls toward the finger.
     /// Let go progressively so that the last strip stretches, then snaps free.
@@ -98,15 +114,18 @@ struct PuffyRoll: View, Animatable {
 
     var body: some View {
         Canvas { context, size in
-            guard let face = context.resolveSymbol(id: 0), let back = context.resolveSymbol(id: 1) else { return }
+            guard side.isFinite, side > 0,
+                  let face = context.resolveSymbol(id: 0), let back = context.resolveSymbol(id: 1) else { return }
             let motion = PuffyStickerMotion(progress: progress)
-            let width = side * 1.44 / 22
+            let edges = motion.stripEdges()
             context.translateBy(x: size.width / 2, y: size.height / 2)
             context.rotate(by: .radians(axis))
-            for i in 0..<22 {
-                let u = CGFloat(i - 11) * width
-                let start = motion.surface(u / side, grip: grip, pull: pull)
-                let end = motion.surface((u + width) / side, grip: grip, pull: pull)
+            for (left, right) in zip(edges, edges.dropFirst()) {
+                let u = left * side
+                let width = (right - left) * side
+                guard width > 0.0001 else { continue }
+                let start = motion.surface(left, grip: grip, pull: pull)
+                let end = motion.surface(right, grip: grip, pull: pull)
                 let a = start.x * side, b = end.x * side
                 let slope = (b - a) / width
                 guard abs(slope) > 0.002 else { continue }

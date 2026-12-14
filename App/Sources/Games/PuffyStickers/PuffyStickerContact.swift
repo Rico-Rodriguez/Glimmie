@@ -90,6 +90,13 @@ struct PuffyContact {
     private(set) var peel: CGFloat = 0
     var lifted: Bool { peel > 0 }
     var detached: Bool { peel >= 1 }
+
+    /// If the final platform sample is the first to cross lift, show a brief
+    /// anchored peel after a valid durable release rather than skipping it.
+    func needsReleaseReplay(wasLifted: Bool, reduceMotion: Bool) -> Bool {
+        lifted && !wasLifted && !reduceMotion
+    }
+
     var finger: CGPoint {
         CGPoint(x: origin.x + translation.width + grip.width, y: origin.y + translation.height + grip.height)
     }

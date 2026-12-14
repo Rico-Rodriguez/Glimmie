@@ -29,7 +29,7 @@ private struct PuffyWorkspace: View {
     @State private var landingKey = UUID()
     @State private var feedback = PuffyStickerFeedback()
     @State private var sparkle: Int?
-    @State private var tapLift: Int?
+    @State private var tapLift: LiftReplay?
     @State private var travelling: Int?
     @State private var arrival = CGSize.zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -83,11 +83,13 @@ private struct PuffyWorkspace: View {
         PuffyTouchSurface(begin: begin, update: update, cancel: cancelDrag)
             .frame(width: book.size.width, height: book.size.height)
             .accessibilityHidden(true)
-        if let id = tapLift, images.id == page, page.keys.indices.contains(id) {
-            let key = page.keys[id]
-            PuffyTapLift(key: key, art: images.faces[key], side: book.stickerSide)
+        if let lift = tapLift, images.id == page, page.keys.indices.contains(lift.id) {
+            let key = page.keys[lift.id]
+            PuffyTapLift(key: key, art: images.faces[key], side: book.stickerSide * lift.scale,
+                         axis: lift.axis - lift.rotation * .pi / 180)
+                .rotationEffect(.degrees(lift.rotation))
                 .id(landingKey)
-                .position(slot(id))
+                .position(lift.point)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
                 .zIndex(4)
@@ -309,10 +311,10 @@ private struct PuffyWorkspace: View {
                 }
             }
             .rotationEffect(.degrees(rotation))
-            .scaleEffect(tapLift == id ? 1 : CGFloat(scale))
+            .scaleEffect(CGFloat(scale))
             .modifier(PuffyPress(progress: landing, touching: pressed == id, reduced: reduceMotion))
             .offset(travelling == id ? arrival : .zero)
-            .opacity(active || tapLift == id ? 0 : 1)
+            .opacity(active || tapLift?.id == id ? 0 : 1)
             .overlay {
                 if placed && sparkle == id && !reduceMotion {
                     PuffyGlints(side: book.stickerSide * CGFloat(scale)).id(landingKey)
@@ -380,8 +382,8 @@ private struct PuffyWorkspace: View {
         if let previous, let current, previous != current {
             session.transform(from: previous, to: current)
         }
-        // A coalesced end sample can cross both thresholds without ever
-        // presenting a lifted face. In that case play only the real landing.
+        // A coalesced end sample can cross lift without presenting it.
+        // Replay the visible peel only if a real placement/return succeeds.
         if session.lifted && !wasLifted && !ended {
             feedback.emit(.lift, for: session.token)
             pressed = nil
@@ -396,8 +398,13 @@ private struct PuffyWorkspace: View {
         }
         defer { cancelDrag() }
         let id = session.id
-        let placed = store.placement(page: page, stickerID: id) != nil
+        let original = store.placement(page: page, stickerID: id)
+        let placed = original != nil
         let destination = session.destination(placed: placed, in: book)
+        let replay = session.needsReleaseReplay(wasLifted: wasLifted, reduceMotion: reduceMotion)
+            ? LiftReplay(id: id, point: session.origin, scale: CGFloat(original?.scale ?? 1),
+                         rotation: original?.rotation ?? 0, axis: session.edgeAngle)
+            : nil
         if wasLifted && !session.detached && destination != .cancel && !(placed && destination == .tap) {
             feedback.emit(.stickyRelease, for: token)
         }
@@ -406,11 +413,11 @@ private struct PuffyWorkspace: View {
             if placed { select(id) }
             else { placeFromSheet(id, token: session.token, lifted: wasLifted) }
         case .sheet:
-            returnPiece(id, token: session.token, from: session.point)
+            returnPiece(id, token: session.token, from: replay?.point ?? session.point, replay: replay)
         case .page(let p):
             if store.place(page: page, stickerID: id, x: Double(p.x), y: Double(p.y),
                            scale: session.scale, rotation: session.rotation) {
-                seat(id, from: session.point, token: session.token)
+                seat(id, from: replay?.point ?? session.point, token: session.token, replay: replay)
             }
         case .cancel:
             break
@@ -425,11 +432,13 @@ private struct PuffyWorkspace: View {
         let scale = book.suggestedScale(page: page, id: id)
         let home = book.normalized(p, scale: scale)
         if store.place(page: page, stickerID: id, x: Double(home.x), y: Double(home.y), scale: scale) {
-            seat(id, from: slot(id), token: token, automatic: !lifted)
+            let start = slot(id)
+            let replay = lifted ? nil : LiftReplay(id: id, point: start, scale: 1, rotation: 0, axis: .pi)
+            seat(id, from: start, token: token, replay: replay)
         }
     }
 
-    private func returnPiece(_ id: Int, token: UUID? = nil, from: CGPoint? = nil) {
+    private func returnPiece(_ id: Int, token: UUID? = nil, from: CGPoint? = nil, replay: LiftReplay? = nil) {
         guard token != nil || drag == nil else { return }
         guard let piece = store.placement(page: page, stickerID: id),
               store.returnToSheet(page: page, stickerID: id) else { return }
@@ -437,15 +446,15 @@ private struct PuffyWorkspace: View {
         bank = (order.firstIndex(of: id) ?? 0) / 4
         let destination = slot(id)
         let origin = from ?? book.center(piece)
-        settle(id, offset: CGSize(width: origin.x - destination.x, height: origin.y - destination.y), phase: .return, token: token)
+        settle(id, offset: CGSize(width: origin.x - destination.x, height: origin.y - destination.y), phase: .return, token: token, replay: replay)
     }
 
-    private func seat(_ id: Int, from start: CGPoint, token: UUID?, automatic: Bool = false) {
+    private func seat(_ id: Int, from start: CGPoint, token: UUID?, replay: LiftReplay? = nil) {
         selected = id
         guard let p = store.placement(page: page, stickerID: id) else { return }
         let center = book.center(p)
         settle(id, offset: CGSize(width: start.x - center.x, height: start.y - center.y),
-               phase: .press, token: token, automatic: automatic)
+               phase: .press, token: token, replay: replay)
     }
 
     private func clearEffects() {
@@ -461,15 +470,15 @@ private struct PuffyWorkspace: View {
     }
 
     private func settle(_ id: Int, offset: CGSize, phase: PuffyStickerFeedback.Phase,
-                        token: UUID?, automatic: Bool = false) {
+                        token: UUID?, replay: LiftReplay? = nil) {
         clearEffects()
         guard !reduceMotion else { signal(phase, token: token); return }
         let key = landingKey
-        let timing = PuffyLanding(automatic: automatic, distance: hypot(offset.width, offset.height),
+        let timing = PuffyLanding(automatic: replay != nil, distance: hypot(offset.width, offset.height),
                                   side: book.stickerSide, reduced: reduceMotion)
         let travel = timing.travelDuration > 0
         if timing.peelDuration > 0 {
-            tapLift = id
+            tapLift = replay
             feedback.begin(id: key)
             feedback.emit(.lift, for: key)
         }
@@ -483,7 +492,7 @@ private struct PuffyWorkspace: View {
         // touch invalidates both the delayed sound and the remaining animation.
         DispatchQueue.main.asyncAfter(deadline: .now() + timing.departure) {
             guard landingKey == key else { return }
-            if tapLift == id {
+            if tapLift?.id == id {
                 tapLift = nil
                 feedback.emit(.stickyRelease, for: key)
                 feedback.end(id: key)
@@ -540,15 +549,24 @@ private struct PuffyWorkspace: View {
     }
 }
 
+private struct LiftReplay {
+    let id: Int
+    let point: CGPoint
+    let scale: CGFloat
+    let rotation: Double
+    let axis: Double
+}
+
 private struct PuffyTapLift: View {
     let key: String
     let art: UIImage?
     let side: CGFloat
+    let axis: Double
     @State private var progress: CGFloat = 0
 
     var body: some View {
         let timing = PuffyLanding(automatic: true, distance: 0, side: side, reduced: false)
-        PuffyRoll(key: key, art: art, progress: progress, axis: .pi, side: side, pull: .zero, grip: 0.31)
+        PuffyRoll(key: key, art: art, progress: progress, axis: axis, side: side, pull: .zero, grip: 0.31)
             .shadow(color: Theme.ink.opacity(0.30), radius: 2 + 4 * progress, y: 3 + 8 * progress)
             .onAppear { withAnimation(.linear(duration: timing.peelDuration)) { progress = 1 } }
     }
