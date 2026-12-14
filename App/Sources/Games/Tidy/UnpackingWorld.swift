@@ -333,7 +333,6 @@ final class UnpackingWorld: ObservableObject {
         restore(from: snapshot)
         refreshNextAction()
         TidySound.shared.play(.whoosh, volume: 0.45)
-        TidySound.shared.haptic(.soft)
     }
 
     private var hasLayout: Bool { !items.isEmpty || boxes.contains(where: \.isOpened) }
@@ -376,7 +375,6 @@ final class UnpackingWorld: ObservableObject {
             box.isOpened = true
             box.kick = 1
             TidySound.shared.play(.pop, volume: 0.72, rate: 1.12)
-            TidySound.shared.haptic(.light)
             spawnPuffs(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY), count: 5)
             spawnSparkles(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY - 6), count: 6, color: TRGB(0xFFE38A))
             persistProgress()
@@ -421,7 +419,6 @@ final class UnpackingWorld: ObservableObject {
 
         items.append(item)
         box.kick = 1
-        TidySound.shared.haptic(.light)
         spawnPuffs(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY), count: 4)
         spawnSparkles(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY - 12), count: 5, color: TidyPalette.c(item.color).light)
 
@@ -708,7 +705,6 @@ final class UnpackingWorld: ObservableObject {
         grabOffset = CGPoint(x: item.pos.x - carried.x, y: item.pos.y - carried.y)
         heldVel = .zero
         TidySound.shared.play(.pickup, volume: 0.68, rate: Float(1.16 - min(0.28, item.size.height / 500)))
-        TidySound.shared.haptic(.light)
     }
 
     /// Use real room hit testing and landing rules, including box footprints.
@@ -781,7 +777,6 @@ final class UnpackingWorld: ObservableObject {
         hintSurfaceID = preferredHintSurface(for: item.kind)
         hintAt = time
         Sound.shared.play(.boing, volume: 0.46)
-        TidySound.shared.haptic(.soft)
     }
 
     // MARK: - Interactive Placed Items
@@ -790,11 +785,6 @@ final class UnpackingWorld: ObservableObject {
         item.squashVel += 5.0
         item.interactTimer = 1.0
 
-        switch item.kind {
-        case .alarmClock: TidySound.shared.haptic(.rigid)
-        case .plushBunny, .plushCat, .teddy: TidySound.shared.haptic(.soft)
-        default: TidySound.shared.haptic(.light)
-        }
         switch item.kind {
         case .deskLamp:
             item.isLit.toggle()

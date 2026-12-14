@@ -367,7 +367,7 @@ struct UnpackingPlayView: View {
             }
             CoinCounter(game: TidyGame.id, height: side * 0.80)
             RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: side) {
-                PlayControlFeedback.turn()
+                Sound.shared.play(.tap, volume: 0.26)
                 levels()
             }
             .accessibilityLabel("Choose a room")
@@ -472,7 +472,7 @@ struct UnpackingPlayView: View {
     private func doneActions(side: CGFloat) -> some View {
         HStack(spacing: 12) {
             RoomPictureShelf(label: "Stay in this room", width: side, height: side, action: {
-                PlayControlFeedback.turn()
+                Sound.shared.play(.tap, volume: 0.26)
                 stayed = true
                 showDone = false
             }) {
@@ -480,7 +480,7 @@ struct UnpackingPlayView: View {
             }
             RoomPictureShelf(label: "Next room: " + roomID.next.rawValue, width: side * 1.5, height: side,
                              isNext: true, action: {
-                Sound.shared.tap()
+                Sound.shared.play(.tap, volume: 0.26)
                 nextRoom()
             }) {
                 Canvas { ctx, size in
