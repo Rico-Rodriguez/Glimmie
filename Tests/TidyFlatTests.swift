@@ -67,7 +67,7 @@ final class TidyFlatTests: XCTestCase {
             XCTAssertEqual(room.id, id)
             XCTAssertEqual(room.boxes.count, 2)
             let items = room.boxes.flatMap(\.items)
-            XCTAssertEqual(items.count, 8)
+            XCTAssertTrue((8...12).contains(items.count), id.rawValue)
             XCTAssertEqual(Set(items.map(\.id)).count, items.count)
             for box in room.boxes {
                 XCTAssertTrue(stage.contains(box.rect))
@@ -81,6 +81,10 @@ final class TidyFlatTests: XCTestCase {
                         && zone.restY - zone.rect.minY >= item.kind.size.height
                 }, item.id)
             }
+        }
+        // Authored items span authored rooms plus artNook (paintCup) and livingRoom/bedroom.
+        for room in UnpackingRooms.all {
+            for item in room.allItems { kinds.insert(item.kind) }
         }
         XCTAssertTrue(kinds.isSuperset(of: UnpackingItemKind.authoredItems))
     }

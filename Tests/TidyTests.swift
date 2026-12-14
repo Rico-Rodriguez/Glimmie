@@ -593,10 +593,10 @@ final class TidyTests: XCTestCase {
     // MARK: - Unpacking Mode Tests
 
     func testUnpackingRoomsAndItemQueuesAreValid() {
-        XCTAssertEqual(UnpackingRoomID.allCases.count, 8)
-        XCTAssertEqual(UnpackingRooms.all.count, 8)
+        XCTAssertEqual(UnpackingRoomID.allCases.count, 10)
+        XCTAssertEqual(UnpackingRooms.all.count, 10)
         XCTAssertEqual(Set(UnpackingRooms.all.map(\.id)), Set(UnpackingRoomID.allCases))
-        XCTAssertEqual(UnpackingItemKind.newUnpackingItems.count, 24)
+        XCTAssertEqual(UnpackingItemKind.newUnpackingItems.count, 34)
 
         for kind in UnpackingItemKind.allCases {
             XCTAssertGreaterThan(kind.size.width, 14, kind.rawValue)
@@ -612,7 +612,7 @@ final class TidyTests: XCTestCase {
 
             let items = room.allItems
             if UnpackingRoomID.authoredRooms.contains(room.id) {
-                XCTAssertEqual(items.count, 8, room.id.rawValue)
+                XCTAssertTrue((8...12).contains(items.count), room.id.rawValue)
             } else {
                 XCTAssertGreaterThanOrEqual(items.count, 10, room.id.rawValue)
                 XCTAssertLessThanOrEqual(items.count, 15, room.id.rawValue)

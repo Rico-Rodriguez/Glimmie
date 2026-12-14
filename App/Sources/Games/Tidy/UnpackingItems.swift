@@ -131,66 +131,261 @@ enum UnpackingItemArt {
             drawPlushCat(ctx, r, c, interactPhase: interactPhase, time: time)
         case .musicBox:
             drawMusicBox(ctx, r, c, interactPhase: interactPhase, time: time)
-        case .foldedTowel, .soapPump, .bathSponge, .wateringCan, .seedPacket, .handTrowel:
-            drawAuthoredItem(kind, in: ctx, rect: r)
+        case .foldedTowel, .soapPump, .bathSponge, .wateringCan, .seedPacket, .handTrowel,
+             .dressHanger, .coatHanger, .foldedSweater, .sunHat, .rainBoots,
+             .storyGlobe, .nightLight, .teaCaddy, .wallClock, .paintCup:
+            if isLit { drawLitGlow(kind, in: ctx, time: time) }
+            drawAuthoredItem(kind, color: c, in: ctx, rect: r, isLit: isLit, interactPhase: interactPhase, time: time)
         default:
             break
         }
     }
 
-    private static func drawAuthoredItem(_ kind: UnpackingItemKind, in ctx: GraphicsContext, rect: CGRect) {
+    private static func drawAuthoredItem(
+        _ kind: UnpackingItemKind,
+        color c: TRGB,
+        in ctx: GraphicsContext,
+        rect: CGRect,
+        isLit: Bool,
+        interactPhase: Double,
+        time: Double
+    ) {
         var g = ctx
+        if interactPhase > 0.01 && (kind == .wallClock || kind == .wateringCan) {
+            let tilt = sin(interactPhase * .pi * 3) * (kind == .wateringCan ? 0.22 : 0.14) * interactPhase
+            g.rotate(by: .radians(tilt))
+        }
         g.translateBy(x: rect.minX, y: rect.minY)
         g.scaleBy(x: rect.width / 100, y: rect.height / 100)
+        let outline = Color(hex: 0x7A5944)
         func panel(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ radius: CGFloat, _ ink: UInt32) {
             let p = Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: radius)
             g.fill(p, with: .color(Color(hex: ink)))
-            g.stroke(p, with: .color(Color(hex: 0x805A59)), lineWidth: 2.5)
+            g.stroke(p, with: .color(outline), lineWidth: 2.5)
+        }
+        func panelColor(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ radius: CGFloat, _ col: Color) {
+            let p = Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: radius)
+            g.fill(p, with: .color(col))
+            g.stroke(p, with: .color(outline), lineWidth: 2.5)
         }
         func dot(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat, _ color: UInt32) {
             TPaint.dot(g, x, y, radius, Color(hex: color))
         }
         switch kind {
         case .foldedTowel:
-            panel(4, 10, 92, 42, 13, 0xEAA0AA)
-            panel(2, 46, 96, 53, 14, 0xF6BBC1)
-            panel(13, 63, 60, 8, 3, 0xFFF1E3)
-            panel(13, 78, 60, 8, 3, 0xFFF1E3)
+            panel(4, 10, 92, 42, 13, 0xE2857E)
+            panel(2, 46, 96, 53, 14, 0xF3B397)
+            panel(13, 63, 60, 8, 3, 0xFDF8EE)
+            panel(13, 78, 60, 8, 3, 0xFDF8EE)
         case .soapPump:
-            panel(35, 4, 42, 11, 4, 0xC78E77)
-            panel(40, 14, 22, 22, 3, 0xF0CDAB)
-            panel(12, 33, 76, 66, 17, 0x95C9BF)
-            panel(25, 51, 50, 28, 6, 0xFFF0CB)
-            dot(49, 65, 7, 0x83AD9D)
+            panel(35, 4, 42, 11, 4, 0xC9A47A)
+            panel(40, 14, 22, 22, 3, 0xF4EBD9)
+            panel(12, 33, 76, 66, 17, 0x8EC7BA)
+            panel(25, 51, 50, 28, 6, 0xFDF8EE)
+            dot(49, 65, 7, 0x66A395)
         case .bathSponge:
-            panel(3, 13, 94, 86, 25, 0xF4CB7A)
+            panel(3, 13, 94, 86, 25, 0xF4CF65)
             for (x, y) in [(22, 36), (48, 57), (72, 34), (29, 78), (70, 78)] {
-                dot(CGFloat(x), CGFloat(y), 4.5, 0xC79559)
+                dot(CGFloat(x), CGFloat(y), 4.5, 0xD6833A)
             }
         case .wateringCan:
-            panel(6, 8, 40, 58, 19, 0x79B2A0)
-            panel(14, 16, 25, 44, 11, 0xFFF1D8)
+            panel(6, 8, 40, 58, 19, 0x66A395)
+            panel(14, 16, 25, 44, 11, 0xFDF8EE)
             let spout = TPaint.poly([CGPoint(x: 65, y: 80), CGPoint(x: 92, y: 28),
                                     CGPoint(x: 98, y: 41), CGPoint(x: 82, y: 86)])
-            g.fill(spout, with: .color(Color(hex: 0x6BAE9C)))
-            g.stroke(spout, with: .color(Color(hex: 0x805A59)), lineWidth: 2.5)
-            panel(21, 37, 60, 62, 17, 0x96C9AF)
-            panel(30, 31, 43, 12, 5, 0xC4E3C7)
-            dot(48, 69, 9, 0xEDF4D0)
+            g.fill(spout, with: .color(Color(hex: 0x66A395)))
+            g.stroke(spout, with: .color(outline), lineWidth: 2.5)
+            panel(21, 37, 60, 62, 17, 0x8EC7BA)
+            panel(30, 31, 43, 12, 5, 0xDCF2EC)
+            dot(48, 69, 9, 0xFDF2CC)
         case .seedPacket:
-            panel(4, 4, 92, 95, 9, 0xF2CC8F)
-            panel(13, 24, 74, 58, 6, 0xFFF1D6)
+            panel(4, 4, 92, 95, 9, 0xF4CF65)
+            panel(13, 24, 74, 58, 6, 0xFDF8EE)
             let stem = TPaint.poly([CGPoint(x: 47, y: 72), CGPoint(x: 47, y: 51), CGPoint(x: 55, y: 51), CGPoint(x: 55, y: 72)])
-            g.fill(stem, with: .color(Color(hex: 0x65967A)))
-            for x in [38, 62] as [CGFloat] { dot(x, 48, 11, 0x93B982) }
+            g.fill(stem, with: .color(Color(hex: 0x67946A)))
+            for x in [38, 62] as [CGFloat] { dot(x, 48, 11, 0x8CB88E) }
         case .handTrowel:
-            panel(28, 4, 44, 41, 16, 0xD99474)
-            dot(50, 16, 6, 0xF8D9B2)
-            panel(41, 43, 18, 21, 4, 0x879FAB)
+            panel(28, 4, 44, 41, 16, 0xD78F71)
+            dot(50, 16, 6, 0xFDF8EE)
+            panel(41, 43, 18, 21, 4, 0x8E9ED6)
             let blade = TPaint.poly([CGPoint(x: 11, y: 61), CGPoint(x: 89, y: 61), CGPoint(x: 71, y: 85),
                                     CGPoint(x: 50, y: 99), CGPoint(x: 29, y: 85)])
-            g.fill(blade, with: .color(Color(hex: 0xAEC8CA)))
-            g.stroke(blade, with: .color(Color(hex: 0x805A59)), lineWidth: 2.5)
+            g.fill(blade, with: .color(Color(hex: 0xDCEEFB)))
+            g.stroke(blade, with: .color(outline), lineWidth: 2.5)
+
+        // MARK: 10 New Sunlit Storybook Treasures
+
+        case .dressHanger:
+            // Brass hanger hook & honey-oak shoulders
+            var hook = Path()
+            hook.move(to: CGPoint(x: 50, y: 18))
+            hook.addLine(to: CGPoint(x: 50, y: 10))
+            hook.addCurve(to: CGPoint(x: 41, y: 4), control1: CGPoint(x: 50, y: 4), control2: CGPoint(x: 43, y: 2))
+            g.stroke(hook, with: .color(Color(hex: 0xD9AE3B)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+            let shoulders = TPaint.poly([CGPoint(x: 50, y: 17), CGPoint(x: 84, y: 30), CGPoint(x: 16, y: 30)])
+            g.stroke(shoulders, with: .color(Color(hex: 0xC9A47A)), style: StrokeStyle(lineWidth: 5, lineJoin: .round))
+            // Puffy sleeves & flared storybook pinafore dress
+            panelColor(10, 29, 24, 22, 10, c.light.color)
+            panelColor(66, 29, 24, 22, 10, c.light.color)
+            let dress = TPaint.poly([
+                CGPoint(x: 28, y: 27), CGPoint(x: 72, y: 27),
+                CGPoint(x: 88, y: 96), CGPoint(x: 12, y: 96),
+            ])
+            g.fill(dress, with: .color(c.color))
+            g.stroke(dress, with: .color(outline), style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))
+            // Crisp cream Peter Pan collar & waist sash
+            panel(36, 26, 28, 10, 5, 0xFDF8EE)
+            panel(23, 52, 54, 10, 4, 0xFDF2CC)
+            dot(50, 57, 4.5, 0xF4CF65)
+            // Cute polka hem dots
+            for dx in [26, 42, 58, 74] as [CGFloat] { dot(dx, 84, 3.8, 0xFDF8EE) }
+
+        case .coatHanger:
+            // Brass hanger hook & timber bar
+            var hook = Path()
+            hook.move(to: CGPoint(x: 50, y: 17))
+            hook.addLine(to: CGPoint(x: 50, y: 9))
+            hook.addCurve(to: CGPoint(x: 41, y: 4), control1: CGPoint(x: 50, y: 4), control2: CGPoint(x: 43, y: 2))
+            g.stroke(hook, with: .color(Color(hex: 0xD9AE3B)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+            // Cozy buttercup raincoat with sleeves, hood collar & wooden toggle buttons!
+            let coatCol = Color(hex: 0xF4CF65)
+            let coatShade = Color(hex: 0xD9AE3B)
+            let lSleeve = TPaint.poly([CGPoint(x: 24, y: 28), CGPoint(x: 8, y: 68), CGPoint(x: 22, y: 72), CGPoint(x: 34, y: 42)])
+            let rSleeve = TPaint.poly([CGPoint(x: 76, y: 28), CGPoint(x: 92, y: 68), CGPoint(x: 78, y: 72), CGPoint(x: 66, y: 42)])
+            for sl in [lSleeve, rSleeve] {
+                g.fill(sl, with: .color(coatShade))
+                g.stroke(sl, with: .color(outline), style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
+            }
+            let body = TPaint.poly([CGPoint(x: 24, y: 25), CGPoint(x: 76, y: 25), CGPoint(x: 82, y: 95), CGPoint(x: 18, y: 95)])
+            g.fill(body, with: .color(coatCol))
+            g.stroke(body, with: .color(outline), style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))
+            panel(32, 22, 36, 13, 6, 0xFDF2CC)
+            // Center placket + wooden buttons + patch pockets
+            g.stroke(Path { p in p.move(to: CGPoint(x: 50, y: 35)); p.addLine(to: CGPoint(x: 50, y: 95)) }, with: .color(outline), lineWidth: 2.0)
+            for by in [45, 62, 79] as [CGFloat] { dot(50, by, 3.6, 0x7A5944) }
+            panel(25, 68, 18, 17, 5, 0xFDF2CC)
+            panel(57, 68, 18, 17, 5, 0xFDF2CC)
+
+        case .foldedSweater:
+            // Stacked cozy knitted sweater with cable stripe & collar fold
+            panelColor(6, 48, 88, 48, 14, c.shade.color)
+            panelColor(4, 12, 92, 46, 14, c.color)
+            // Cream knitted chest band + tiny stitched diamond dots
+            panel(12, 27, 76, 15, 5, 0xFDF8EE)
+            for sx in [24, 38, 52, 66, 78] as [CGFloat] { dot(sx, 34.5, 3.2, 0xE2857E) }
+            panel(34, 8, 32, 11, 5, 0xF4EBD9)
+
+        case .sunHat:
+            // Wide woven straw brim + buttercup crown + berry ribbon bow
+            let brim = Path(ellipseIn: CGRect(x: 3, y: 54, width: 94, height: 38))
+            g.fill(brim, with: .color(Color(hex: 0xF4CF65)))
+            g.stroke(brim, with: .color(outline), lineWidth: 2.6)
+            g.stroke(Path(ellipseIn: CGRect(x: 11, y: 60, width: 78, height: 26)),
+                     with: .color(Color(hex: 0xD9AE3B)), style: StrokeStyle(lineWidth: 2.0, dash: [6, 5]))
+            panel(22, 14, 56, 52, 24, 0xF7DA84)
+            // Terracotta ribbon band & bow
+            panel(21, 50, 58, 13, 5, 0xE2857E)
+            dot(74, 57, 7.5, 0xE2857E)
+            dot(74, 57, 3.2, 0xFDF8EE)
+
+        case .rainBoots:
+            // Pair of adorable buttercup puddle boots with white soles!
+            for dx in [0, 44] as [CGFloat] {
+                panel(dx + 12, 10, 30, 68, 9, 0xF4CF65)
+                panel(dx + 10, 62, 42, 28, 12, 0xF4CF65)
+                panel(dx + 8, 84, 46, 12, 5, 0xFDF8EE)
+                // Little cream cuff & shiny splash dot
+                panel(dx + 10, 10, 34, 11, 4, 0xFDF2CC)
+                dot(dx + 22, 36, 4.0, 0xFFFFFF)
+            }
+
+        case .storyGlobe:
+            // Wooden storybook base + glass snow/star globe with cozy cottage & swirling snow!
+            panel(18, 72, 64, 24, 9, 0xC9A47A)
+            panel(26, 78, 48, 10, 4, 0xF4CF65)
+            let glass = Path(ellipseIn: CGRect(x: 10, y: 4, width: 80, height: 74))
+            g.fill(glass, with: .color(Color(hex: 0xDCEEFB)))
+            // Tiny sage hill & storybook house inside globe
+            var clip = g
+            clip.clip(to: glass)
+            clip.fill(Path(ellipseIn: CGRect(x: 12, y: 50, width: 76, height: 34)), with: .color(Color(hex: 0x8CB88E)))
+            clip.fill(Path(roundedRect: CGRect(x: 38, y: 36, width: 24, height: 22), cornerRadius: 3), with: .color(Color(hex: 0xFDF8EE)))
+            let roof = TPaint.poly([CGPoint(x: 33, y: 38), CGPoint(x: 50, y: 22), CGPoint(x: 67, y: 38)])
+            clip.fill(roof, with: .color(Color(hex: 0xE2857E)))
+            // Snowflakes (swirl gently when tapped!)
+            let swirl = CGFloat(interactPhase > 0.01 ? sin(time * 9) * 8 * interactPhase : 0)
+            for (sx, sy) in [(28, 24), (66, 20), (48, 15), (72, 40), (26, 44)] as [(CGFloat, CGFloat)] {
+                TPaint.dot(clip, sx + swirl, sy - abs(swirl) * 0.4, 3.0, .white)
+            }
+            g.stroke(glass, with: .color(outline), lineWidth: 2.6)
+            // Crisp glass crescent sheen
+            g.stroke(Path { p in p.addArc(center: CGPoint(x: 50, y: 41), radius: 31, startAngle: .degrees(205), endAngle: .degrees(255), clockwise: false) },
+                     with: .color(.white.opacity(0.8)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+
+        case .nightLight:
+            // Adorable smiling buttercup crescent moon lamp on cream cloud base!
+            panel(14, 72, 72, 24, 12, 0xFDF8EE)
+            let moonColor = isLit ? Color(hex: 0xFFF2AE) : Color(hex: 0xF4CF65)
+            var moon = Path()
+            moon.addArc(center: CGPoint(x: 50, y: 42), radius: 34, startAngle: .degrees(25), endAngle: .degrees(305), clockwise: false)
+            moon.addArc(center: CGPoint(x: 62, y: 38), radius: 26, startAngle: .degrees(290), endAngle: .degrees(45), clockwise: true)
+            moon.closeSubpath()
+            g.fill(moon, with: .color(moonColor))
+            g.stroke(moon, with: .color(outline), style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))
+            // Sleepy cute Bluey face on moon!
+            dot(31, 42, 3.0, 0x2E4057)
+            dot(25, 48, 3.8, 0xF3B397)
+            var smile = Path()
+            smile.move(to: CGPoint(x: 34, y: 48))
+            smile.addQuadCurve(to: CGPoint(x: 42, y: 48), control: CGPoint(x: 38, y: 52))
+            g.stroke(smile, with: .color(Color(hex: 0x2E4057)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+
+        case .teaCaddy:
+            // Cozy veranda-mint ceramic tea tin with honey-oak knob lid & botanical leaf label
+            panel(14, 24, 72, 72, 12, 0x8EC7BA)
+            panel(10, 14, 80, 14, 6, 0xFDF8EE)
+            panel(40, 4, 20, 12, 6, 0xC9A47A)
+            panel(26, 44, 48, 34, 7, 0xFDF8EE)
+            // Little eucalyptus sprig emblem
+            let leaf1 = Path(ellipseIn: CGRect(x: 36, y: 54, width: 15, height: 9))
+            let leaf2 = Path(ellipseIn: CGRect(x: 49, y: 54, width: 15, height: 9))
+            g.fill(leaf1, with: .color(Color(hex: 0x8CB88E)))
+            g.fill(leaf2, with: .color(Color(hex: 0x67946A)))
+
+        case .wallClock:
+            // Charming round honey-oak & cream wall clock with friendly dial
+            let outer = Path(ellipseIn: CGRect(x: 6, y: 6, width: 88, height: 88))
+            g.fill(outer, with: .color(Color(hex: 0xF4CF65)))
+            g.stroke(outer, with: .color(outline), lineWidth: 2.8)
+            let dial = Path(ellipseIn: CGRect(x: 16, y: 16, width: 68, height: 68))
+            g.fill(dial, with: .color(Color(hex: 0xFDF8EE)))
+            g.stroke(dial, with: .color(Color(hex: 0xD8C5A3)), lineWidth: 2.0)
+            for k in 0..<4 {
+                let a = Double(k) * .pi / 2
+                dot(50 + CGFloat(cos(a)) * 25, 50 + CGFloat(sin(a)) * 25, 3.2, 0x2E4057)
+            }
+            g.stroke(Path { p in p.move(to: CGPoint(x: 50, y: 50)); p.addLine(to: CGPoint(x: 50, y: 31)) },
+                     with: .color(Color(hex: 0x2E4057)), style: StrokeStyle(lineWidth: 4.0, lineCap: .round))
+            g.stroke(Path { p in p.move(to: CGPoint(x: 50, y: 50)); p.addLine(to: CGPoint(x: 67, y: 45)) },
+                     with: .color(Color(hex: 0xE2857E)), style: StrokeStyle(lineWidth: 3.4, lineCap: .round))
+            dot(50, 50, 4.5, 0xC9A47A)
+
+        case .paintCup:
+            // Colorful storybook paintbrushes tucked into a cream ceramic studio crock
+            let brushes: [(CGFloat, CGFloat, UInt32, UInt32)] = [
+                (28, 10, 0xE2857E, 0xC9A47A),
+                (50, 4, 0x74B3E0, 0xDFBA8E),
+                (70, 12, 0xF4CF65, 0xA8825A),
+            ]
+            for (bx, topY, tipHex, handleHex) in brushes {
+                panel(bx - 5, topY + 14, 10, 46, 4, handleHex)
+                let tip = Path(ellipseIn: CGRect(x: bx - 7, y: topY, width: 14, height: 18))
+                g.fill(tip, with: .color(Color(hex: tipHex)))
+                g.stroke(tip, with: .color(outline), lineWidth: 2.2)
+            }
+            panel(14, 48, 72, 50, 12, 0xFDF8EE)
+            panel(18, 66, 64, 14, 4, 0x8EC7BA)
+            dot(50, 73, 4.0, 0xFDF8EE)
         default: break
         }
     }
