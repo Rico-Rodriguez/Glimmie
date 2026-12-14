@@ -2,6 +2,30 @@ import XCTest
 @testable import Glimmie
 
 final class PizzaTests: XCTestCase {
+    func testAccessibleToppingAddsExactlyOneAndHonorsStage() {
+        let sim = freshSim()
+        sim.addAccessibleTopping(.olive)
+        XCTAssertTrue(sim.toppings.isEmpty)
+        sim.demoDisc(216)
+        sim.go(.prep)
+        sim.addAccessibleTopping(.olive)
+        XCTAssertEqual(sim.toppings.map { $0.kind }, [.olive])
+        sim.addAccessibleTopping(.olive)
+        XCTAssertTrue(sim.orderHas(.olive))
+        XCTAssertEqual(sim.toppings.count, 2)
+    }
+
+    func testPizzaReceiptRoundTripIncludesUnlocksAndReadsLegacy() throws {
+        let payout = PizzaPayout(receipt: UUID(), stars: 3, pulledCheese: true)
+        let data = try JSONEncoder().encode(payout)
+        let restored = try JSONDecoder().decode(PizzaPayout.self, from: data)
+        XCTAssertEqual(restored.receipt, payout.receipt)
+        XCTAssertTrue(restored.finds(pizzas: 3, varieties: 1).contains(PizzaFind.cheesePull.rawValue))
+        let old = Data("{\"receipt\":\"\(payout.receipt)\",\"stars\":1}".utf8)
+        let legacy = try JSONDecoder().decode(PizzaPayout.self, from: old)
+        XCTAssertEqual(legacy.finds(pizzas: 1, varieties: 1), [PizzaFind.firstPizza.rawValue])
+    }
+
     func testPinnedGuideReachesBellWithNoDraggingAndRejectsStalePicture() {
         let sim = freshSim()
         sim.manualNextCustomer = true

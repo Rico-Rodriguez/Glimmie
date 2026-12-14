@@ -346,6 +346,15 @@ struct PizzaDraft: Codable {
 struct PizzaPayout: Codable {
     let receipt: UUID
     let stars: Int
+    var pulledCheese: Bool? = nil
+
+    func finds(pizzas: Int, varieties: Int) -> [String] {
+        var ids = [PizzaFind.firstPizza.rawValue]
+        if stars == 3 { ids.append(PizzaFind.threeStarPizzaiolo.rawValue) }
+        if pizzas >= 3 || varieties >= 3 { ids.append(PizzaFind.masterChef.rawValue) }
+        if pulledCheese == true { ids.append(PizzaFind.cheesePull.rawValue) }
+        return ids
+    }
 }
 
 struct PizzaSave: Codable {
@@ -550,6 +559,9 @@ final class PizzaSim {
 
     func reconcilePayout() {
         guard !demo, let payout = save.pendingPayout else { return }
+        // A kill between the order checkpoint and either ledger can replay both.
+        let ids = payout.finds(pizzas: save.pizzas, varieties: Set(toppings.map { $0.kind }).count)
+        guard StickerBook.shared.checkpoint(game: Self.gameID, ids: ids) else { return }
         guard Coins.shared.earnOnce(Coins.reward(stars: payout.stars), receipt: payout.receipt, game: Self.gameID,
                                     from: CGPoint(x: PGeo.customer.x, y: PGeo.customer.y + 40)) else { return }
         save.pendingPayout = nil
@@ -1180,6 +1192,13 @@ final class PizzaSim {
         prepTab = .toppings
         if ball { flatten(initialProgress: 1.0) }
         notifyStateChange()
+    }
+
+    func addAccessibleTopping(_ kind: ToppingKind) {
+        guard stage == .prep, tool == nil else { return }
+        selectTopping(kind)
+        place(kind, at: randomSpot(0.66), from: nil)
+        persist()
     }
 
     func randomSpot(_ frac: CGFloat) -> CGPoint {
@@ -2043,7 +2062,9 @@ final class PizzaSim {
             stars = st
             save.hearts += st
             save.pizzas += 1
-            if !demo { save.pendingPayout = PizzaPayout(receipt: UUID(), stars: st) }
+            if !demo {
+                save.pendingPayout = PizzaPayout(receipt: UUID(), stars: st, pulledCheese: !strings.isEmpty)
+            }
             guard persist() else {
                 stars = nil
                 save = beforeServe
@@ -2056,15 +2077,6 @@ final class PizzaSim {
                                   from: CGPoint(x: PGeo.customer.x, y: PGeo.customer.y + 40))
             } else {
                 reconcilePayout()
-            }
-            if !demo {
-                StickerBook.shared.find(game: PizzaSim.gameID, id: PizzaFind.firstPizza.rawValue)
-                if st == 3 {
-                    StickerBook.shared.find(game: PizzaSim.gameID, id: PizzaFind.threeStarPizzaiolo.rawValue)
-                }
-                if save.pizzas >= 3 || Set(toppings.map { $0.kind }).count >= 3 {
-                    StickerBook.shared.find(game: PizzaSim.gameID, id: PizzaFind.masterChef.rawValue)
-                }
             }
         }
         if !demo && !strings.isEmpty {
