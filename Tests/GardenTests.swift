@@ -20,6 +20,67 @@ final class GardenTests: XCTestCase {
         for _ in 0..<Int(seconds * 60) { sim.step(dt: 1.0 / 60) }
     }
 
+    func testSemanticBedActionsRespectEmptyPlotsAndPreserveAirborneSeed() throws {
+        let sim = freshSim()
+        for i in sim.plots.indices { sim.plots[i].plant = nil }
+        let plot = try XCTUnwrap(sim.tossSeed(.carrot, from: CGPoint(x: GGeo.plotX[0], y: GGeo.trayY)))
+        let save = try JSONDecoder().decode(GardenSave.self, from: JSONEncoder().encode(sim.makeSave()))
+        let resumed = GardenSim(save: save)
+        resumed.demo = true
+        XCTAssertEqual(resumed.plots[plot].plant?.kind, .carrot)
+        resumed.tendPlot(-1)
+        resumed.tendPlot(plot)
+        XCTAssertEqual(resumed.plots.filter { $0.plant != nil }.count, 1)
+        resumed.plots[plot].stage = .ripe(RipePlant(kind: .carrot, variant: 0, yieldLeft: 1))
+        resumed.tendPlot(plot)
+        resumed.tendPlot(plot)
+        XCTAssertEqual(resumed.inventory.last?.spokenName, "carrot")
+        XCTAssertTrue(resumed.plots[plot].isEmpty)
+        XCTAssertFalse(resumed.canCross(from: plot, to: plot))
+    }
+
+    func testDecorationCapacityMovementAndLanternStateSurviveReopening() throws {
+        let sim = freshSim()
+        sim.decor.removeAll()
+        let i = sim.placeDecorOnFreeSpot(.lantern)
+        let id = sim.decor[i].id
+        sim.pokeDecor(i)
+        sim.moveDecoration(id: id, by: 70)
+        let x = sim.decor[i].x
+        for _ in 1..<14 { _ = sim.placeDecorOnFreeSpot(.pinwheel) }
+        XCTAssertTrue(sim.currentUIState().decorFull)
+        XCTAssertEqual(sim.placeDecorOnFreeSpot(.mushroom), -1)
+        XCTAssertEqual(sim.decor.first?.id, id)
+        let saved = try JSONDecoder().decode(GardenSave.self, from: JSONEncoder().encode(sim.makeSave()))
+        let resumed = GardenSim(save: saved)
+        resumed.demo = true
+        XCTAssertEqual(resumed.decor.count, 14)
+        XCTAssertEqual(resumed.decor.first?.x, x)
+        XCTAssertEqual(resumed.decor.first?.lit, false)
+    }
+
+    func testColdRecoveryUsesPersistedIncidentalReceiptAndStickerExactlyOnce() throws {
+        let sim = GardenSim(save: nil)
+        sim.earnCoins(3, from: .zero)
+        sim.discover(.bunny, at: .zero)
+        sim.flushPendingEffects(commit: { _ in false })
+        XCTAssertEqual(Coins.shared.balance, 0)
+        let snapshot = sim.makeSave()
+        sim.demo = true
+        let bytes = try JSONEncoder().encode(snapshot)
+        let journal = try JSONDecoder().decode(GardenSave.self, from: bytes)
+        XCTAssertEqual(journal.pendingFarmstandAwards, snapshot.pendingFarmstandAwards)
+        XCTAssertEqual(journal.pendingStickerIDs, [GardenFind.bunny.rawValue])
+        for _ in 0..<2 {
+            let resumed = GardenSim(save: journal)
+            resumed.reconcileFarmstandPayouts { _ in true }
+            XCTAssertNil(resumed.makeSave().pendingFarmstandAwards)
+            XCTAssertNil(resumed.makeSave().pendingStickerIDs)
+        }
+        XCTAssertEqual(Coins.shared.balance, 3)
+        XCTAssertTrue(StickerBook.shared.has(game: GardenSim.gameID, id: GardenFind.bunny.rawValue))
+    }
+
     func testSeedUsesLastDragPositionEvenBeforeNextDisplayFrame() {
         let sim = freshSim()
         for i in sim.plots.indices { sim.plots[i].plant = nil }
@@ -773,6 +834,7 @@ final class GardenTests: XCTestCase {
         XCTAssertNil(journal.savedDraft)
         XCTAssertFalse(journal.resolvedInventory(maxCount: GardenSim.maxInventory).contains { $0.id == flower.id })
         let data = try JSONEncoder().encode(journal)
+        XCTAssertEqual(try JSONDecoder().decode(GardenSave.self, from: data).pendingFarmstandAwards, journal.pendingFarmstandAwards)
         for _ in 0..<2 {
             let resumed = GardenSim(save: try JSONDecoder().decode(GardenSave.self, from: data))
             resumed.reconcileFarmstandPayouts { _ in true }
@@ -1024,9 +1086,11 @@ final class GardenTests: XCTestCase {
     }
 
     func testBasketClearOfTrayBar() {
-        let trayBottom = GGeo.trayY + 46
+        let trayBottom = GGeo.trayY + 68
         let basketTop = GGeo.basket.y - 49
         XCTAssertGreaterThan(basketTop, trayBottom + 16)
+        XCTAssertLessThan(trayBottom, GGeo.dockY - 68)
+        XCTAssertGreaterThanOrEqual(115.0 * 320.0 / 834.0, 44)
     }
 
     func testSpecialPlantsLookDifferent() {

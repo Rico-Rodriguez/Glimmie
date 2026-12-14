@@ -664,10 +664,22 @@ struct WeedSave: Codable, Equatable {
     var seed: Int
 }
 
+extension HarvestItem {
+    var spokenName: String {
+        let name: String
+        switch source {
+        case .plant(let kind, _, _): name = kind.rawValue
+        case .hybrid(let kind, _): name = kind.rawValue
+        }
+        return (isGiant ? "Giant " : "") + name
+    }
+}
+
 struct DecorSave: Codable, Equatable {
     var kind: DecorKind
     var x: Double
     var water: Double = 0
+    var lit: Bool? = nil
 }
 
 struct GardenSave: Codable, Equatable {
@@ -689,6 +701,7 @@ struct GardenSave: Codable, Equatable {
     var savedDraft: FarmstandDraft? = nil
     var savedStation: GardenStation? = nil
     var pendingFarmstandAwards: [UUID: Int]? = nil
+    var pendingStickerIDs: [String]? = nil
     var crownColors: [GRGB]? = nil
     var sharedProduce: Set<UUID>? = nil
     var activeOrder: FarmstandOrder? = nil
@@ -733,6 +746,7 @@ struct GardenSave: Codable, Equatable {
         case plots, soil, wet, weeds, decor, basket, weather, bouquet
         case discoveredHybrids, treehouseStage, picnicFeedCount, season, caughtFireflies
         case harvestInventory, farmstandServedCount, activeOrder, savedDraft, savedStation, crownColors, sharedProduce
+        case pendingFarmstandAwards, pendingStickerIDs
     }
 
     init(from decoder: Decoder) throws {
@@ -753,6 +767,8 @@ struct GardenSave: Codable, Equatable {
         harvestInventory = try c.decodeIfPresent([HarvestItem].self, forKey: .harvestInventory)
         farmstandServedCount = try c.decodeIfPresent(Int.self, forKey: .farmstandServedCount)
         savedDraft = try c.decodeIfPresent(FarmstandDraft.self, forKey: .savedDraft)
+        pendingFarmstandAwards = try c.decodeIfPresent([UUID: Int].self, forKey: .pendingFarmstandAwards)
+        pendingStickerIDs = try c.decodeIfPresent([String].self, forKey: .pendingStickerIDs)
         savedStation = try? c.decodeIfPresent(GardenStation.self, forKey: .savedStation)
         crownColors = try c.decodeIfPresent([GRGB].self, forKey: .crownColors)
         sharedProduce = try c.decodeIfPresent(Set<UUID>.self, forKey: .sharedProduce)
@@ -897,7 +913,7 @@ enum GGeo {
     static let picnicSize = CGSize(width: 158, height: 74)
     static let returnBadge = CGPoint(x: 932, y: 740)
     static let dockY: CGFloat = GameChromeLayout.dockY
-    static let trayY: CGFloat = 636
+    static let trayY: CGFloat = 582
 
     enum Farmstand {
         static let counterTopY: CGFloat = 486
