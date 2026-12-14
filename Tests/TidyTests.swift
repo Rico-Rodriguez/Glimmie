@@ -594,7 +594,7 @@ final class TidyTests: XCTestCase {
 
     func testUnpackingRoomsAndItemQueuesAreValid() {
         XCTAssertEqual(UnpackingRoomID.allCases.count, 8)
-        XCTAssertEqual(UnpackingRooms.all.count, 6)
+        XCTAssertEqual(UnpackingRooms.all.count, 8)
         XCTAssertEqual(Set(UnpackingRooms.all.map(\.id)), Set(UnpackingRoomID.allCases))
         XCTAssertEqual(UnpackingItemKind.newUnpackingItems.count, 24)
 
