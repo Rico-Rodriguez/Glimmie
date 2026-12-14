@@ -122,6 +122,24 @@ final class PuffyStickerStoreTests: XCTestCase {
         XCTAssertEqual(PuffyStickerPage.princess.sheet?.upgrade[10].map { PuffyStickerPage.princess.keys[$0] }, "sunPrincess")
     }
 
+    func testMigrationDoesNotSubstituteUnrelatedCatalogArt() throws {
+        let unmatched: [(PuffyStickerPage, Int, String)] = [
+            (.unicorn, 8, "pinkUnicorn"), (.aquarium, 8, "pinkFish"),
+            (.aquarium, 7, "blueFish"), (.mermaid, 14, "blueFish"), (.mermaid, 18, "whale"),
+            (.garden, 9, "hedgehog"), (.spa, 5, "perfume"), (.princess, 9, "unicorn")
+        ]
+        for (page, oldID, key) in unmatched {
+            let sheet = try XCTUnwrap(page.sheet)
+            let currentID = try XCTUnwrap(sheet.upgrade[oldID])
+            XCTAssertEqual(sheet.keys[currentID], key)
+            let bank = try XCTUnwrap(sheet.order.firstIndex(of: currentID)) / 4
+            XCTAssertLessThan(bank, sheet.bankCount)
+        }
+        XCTAssertEqual(PuffyStickerPage.unicorn.sheet?.upgrade[0], 2)
+        XCTAssertEqual(PuffyStickerPage.spa.sheet?.upgrade[1], 0)
+        XCTAssertEqual(PuffyStickerPage.garden.sheet?.upgrade[2], 1)
+    }
+
     func testUnknownVersionAndInvalidGeometryAreRejected() {
         let invalid = [
             #"{"version":4,"pages":{}}"#,

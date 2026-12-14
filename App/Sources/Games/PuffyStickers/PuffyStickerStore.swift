@@ -73,16 +73,16 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
     /// A nil indicates a new piece, never a license to reuse a different saved ID.
     var priorSlots: [Int?] {
         switch self {
-        case .princess: return [0,1,2,3,4,5,6,7,8,9,nil,nil]
+        case .princess: return [0,1,2,3,4,5,6,7,8,nil,nil,nil]
         case .forest:   return [0,1,2,3,4,5,6,7,10,12,9,11]
         case .salon:    return [0,1,2,3,4,5,6,7,nil,nil,17,nil]
-        case .unicorn:  return [0,2,8,3,14,13,7,nil,nil,11,6,nil]
+        case .unicorn:  return [nil,2,0,3,14,13,7,nil,nil,11,6,nil]
         case .fairy:    return [0,2,1,nil,nil,nil,nil,nil,nil,16,nil,nil]
-        case .mermaid:  return [0,1,nil,3,11,5,8,13,nil,7,nil,14]
-        case .aquarium: return [6,2,nil,nil,3,nil,8,nil,nil,nil,13,7]
-        case .bakery:   return [4,5,0,1,10,2,11,nil,15,nil,nil,7]
-        case .garden:   return [12,1,nil,9,13,6,8,nil,0,nil,nil,17]
-        case .spa:      return [1,nil,nil,nil,8,nil,nil,5,nil,nil,3,2]
+        case .mermaid:  return [0,1,nil,3,11,5,8,nil,6,7,nil,nil]
+        case .aquarium: return [6,2,nil,nil,3,nil,nil,nil,nil,nil,13,nil]
+        case .bakery:   return [6,5,0,1,10,2,11,nil,15,nil,nil,7]
+        case .garden:   return [12,2,nil,1,13,6,8,nil,nil,nil,nil,17]
+        case .spa:      return [1,nil,nil,nil,8,nil,nil,nil,nil,nil,3,2]
         case .beach, .farm: return Array(repeating: nil, count: 12)
         }
     }
@@ -94,6 +94,10 @@ struct PuffySheet {
     let keys: [String]
     let order: [Int]
     let upgrade: [Int: Int]
+
+    /// The catalog is a prefix. Every unmatched legacy piece follows it,
+    /// including the last partial bank; the room must not truncate this order.
+    var bankCount: Int { (order.count + 3) / 4 }
 
     static let library: [PuffyStickerPage: Self] = {
         guard let catalog = try? PuffyContentCatalog.load(in: Bundle.main),
