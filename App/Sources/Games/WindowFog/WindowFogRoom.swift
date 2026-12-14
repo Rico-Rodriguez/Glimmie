@@ -28,6 +28,7 @@ private struct WindowFogRoom: View {
     @State private var wipe: Wipe?
     @State private var mark: Mark?
     @State private var remistSince: Date?
+    @State private var remistAtRest = false
     @State private var notice = false
     @State private var feedback = WindowFogFeedback()
     @GestureState private var contactActive = false
@@ -64,7 +65,7 @@ private struct WindowFogRoom: View {
             }
         }
         .onChange(of: phase) { next in
-            if next != .active { finish(); mark = nil; remistSince = nil }
+            if next != .active { finish(); mark = nil; clearRemist() }
         }
         .onDisappear { finish() }
         .alert("Check saved window", isPresented: $notice) {
@@ -80,7 +81,7 @@ private struct WindowFogRoom: View {
             tool("square.grid.2x2.fill", title: choosing ? "Back to the window" : "Choose a window") {
                 finish()
                 mark = nil
-                remistSince = nil
+                clearRemist()
                 choosing.toggle()
             }
             Spacer(minLength: 0)
@@ -157,7 +158,10 @@ private struct WindowFogRoom: View {
             Canvas { ctx, dimensions in
                 drawGlass(ctx, rect: CGRect(origin: .zero, size: dimensions), cleared: cleared)
             }
-            if let remistSince, !reduceMotion { remist(date: remistSince, cleared: cleared) }
+            if !reduceMotion {
+                if let remistSince { remist(date: remistSince, cleared: cleared) }
+                else if remistAtRest { remistLayer(opacity: 0.15, cleared: cleared) }
+            }
             if let mark, !reduceMotion { wetDetails(mark: mark) }
         }
         .frame(width: size.width, height: size.height)
@@ -189,6 +193,12 @@ private struct WindowFogRoom: View {
 
     private func fogPath(in rect: CGRect, cleared: Set<Int>) -> Path {
         var fog = Path(rect)
+        fog.addPath(wipePath(in: rect, cleared: cleared))
+        return fog
+    }
+
+    private func wipePath(in rect: CGRect, cleared: Set<Int>) -> Path {
+        var fog = Path()
         let dx = rect.width / CGFloat(WindowFogMask.columns)
         let dy = rect.height / CGFloat(WindowFogMask.rows)
         for row in 0..<WindowFogMask.rows {
@@ -217,19 +227,28 @@ private struct WindowFogRoom: View {
     }
 
     private func remist(date: Date, cleared: Set<Int>) -> some View {
-        // A low-frequency glass sheen only on still-fogged pixels, not
-        // another reveal mask or an edit to a child's saved pattern.
+        // A light sheen drifts back over the wiped glass. The saved
+        // pattern stays whole; the next contact clears the sheen.
         TimelineView(.periodic(from: date, by: 0.8)) { timeline in
             let opacity = WindowFogDetails.remist(elapsed: timeline.date.timeIntervalSince(date), reduceMotion: reduceMotion)
-            if opacity > 0 {
-                Canvas { ctx, size in
-                    let path = fogPath(in: CGRect(origin: .zero, size: size), cleared: cleared)
-                    ctx.fill(path, with: .color(.white.opacity(opacity)), style: FillStyle(eoFill: true))
-                }
-            }
+            if opacity > 0 { remistLayer(opacity: opacity, cleared: cleared) }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func remistLayer(opacity: Double, cleared: Set<Int>) -> some View {
+        Canvas { ctx, size in
+            let path = wipePath(in: CGRect(origin: .zero, size: size), cleared: cleared)
+            ctx.fill(path, with: .color(.white.opacity(opacity)))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func clearRemist() {
+        remistSince = nil
+        remistAtRest = false
     }
 
     private func wetDetails(mark: Mark) -> some View {
@@ -250,6 +269,7 @@ private struct WindowFogRoom: View {
         let normalized = CGPoint(x: point.x / size.width, y: point.y / size.height)
         let cellPoint = WindowFogPoint(x: Double(normalized.x), y: Double(normalized.y))
         if wipe == nil {
+            clearRemist()
             let fresh = Wipe(page: page, original: Set(store.board.canvas(for: page).revealed))
             wipe = fresh
             feedback.begin(id: fresh.token)
@@ -284,7 +304,10 @@ private struct WindowFogRoom: View {
                 let stamp = Date()
                 remistSince = stamp
                 DispatchQueue.main.asyncAfter(deadline: .now() + 42) {
-                    if remistSince == stamp { remistSince = nil }
+                    if remistSince == stamp {
+                        remistSince = nil
+                        remistAtRest = true
+                    }
                 }
             }
         }
@@ -296,6 +319,7 @@ private struct WindowFogRoom: View {
     }
 
     private func assist() {
+        clearRemist()
         guard wipe == nil else { return }
         let columns = WindowFogMask.columns
         let rows = WindowFogMask.rows
