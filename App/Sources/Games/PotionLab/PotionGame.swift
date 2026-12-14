@@ -237,6 +237,7 @@ struct PotionLabView: View {
     @State private var started = false
     @State private var showStickerBook = false
     @State private var showSpellbook = false
+    @State private var replacement: PotionBottle?
     @State private var draggedDockKind: PIngredient? = nil
 
     var body: some View {
@@ -256,7 +257,7 @@ struct PotionLabView: View {
                     }
             } content: {
                 ZStack {
-                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active || showStickerBook || showSpellbook)) { tl in
+                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active || showStickerBook || showSpellbook || replacement != nil)) { tl in
                         Canvas { ctx, _ in
                             sim.step(tl.date)
                             playSounds()
@@ -345,6 +346,10 @@ struct PotionLabView: View {
 
             creatureRail
 
+            if let bottle = replacement {
+                replacementPrompt(bottle).zIndex(12)
+            }
+
             if showSpellbook {
                 PotionSpellbookView(pin: { kind in
                     sim.chooseBenchRecipe(kind)
@@ -372,6 +377,7 @@ struct PotionLabView: View {
         }
         .onChange(of: scenePhase) { phase in
             if phase != .active {
+                replacement = nil
                 cancelInput()
                 sim.save()
                 PotionSound.shared.stopLoops()
@@ -400,6 +406,44 @@ struct PotionLabView: View {
         _ = PotionSound.shared
         applyLaunchArguments()
         if !sim.demo { sim.reconcilePayouts() }
+    }
+
+    private func requestBottle() {
+        guard sim.canBottle else { return }
+        if sim.stand.count >= PotionGeometry.standCapacity {
+            cancelInput()
+            PotionSound.shared.stopLoops()
+            replacement = sim.stand.first
+        } else {
+            sim.bottleCurrentBrew()
+        }
+    }
+
+    private func replacementPrompt(_ bottle: PotionBottle) -> some View {
+        ZStack {
+            Color.black.opacity(0.32).ignoresSafeArea().onTapGesture { replacement = nil }
+            HStack(spacing: 22) {
+                RoundButton(symbol: "xmark", tint: Theme.eucalyptus, size: 76) {
+                    replacement = nil
+                }
+                .accessibilityLabel("Keep the bottle and the brew")
+                Canvas { g, size in
+                    PotionBottlePainter.draw(g, bottle: bottle,
+                        center: CGPoint(x: size.width / 2, y: size.height / 2),
+                        angle: 0, scale: 0.65, time: 0)
+                }.frame(width: 98, height: 126)
+                RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Theme.pink, size: 76) {
+                    guard replacement?.id == bottle.id else { return }
+                    replacement = nil
+                    sim.bottleCurrentBrew(replacingOldest: bottle.id)
+                }
+                .accessibilityLabel("Replace the oldest bottle with the new brew")
+            }
+            .padding(22)
+            .background(Theme.cream, in: RoundedRectangle(cornerRadius: 28))
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+        }
     }
 
     private func playSounds() {
@@ -434,7 +478,11 @@ struct PotionLabView: View {
             } else {
                 RoomPictureShelf(label: label, width: 108, height: 94, isNext: true, action: {
                     Sound.shared.tap()
-                    sim.performBenchStep(step)
+                    if step == .bottle && sim.benchStep == step {
+                        requestBottle()
+                    } else {
+                        sim.performBenchStep(step)
+                    }
                 }) {
                     if case .add(let ingredient) = step {
                         IngredientIconView(kind: ingredient).frame(width: 64, height: 61)
@@ -530,7 +578,7 @@ struct PotionLabView: View {
         if sim.canBottle {
             Button {
                 Sound.shared.tap()
-                sim.bottleCurrentBrew()
+                requestBottle()
             } label: {
                 ZStack {
                     Circle().fill(Theme.cream)

@@ -107,6 +107,8 @@ final class PotionSim: ObservableObject {
     func chooseBenchRecipe(_ kind: PotionKind?) {
         pinnedBenchRecipe = kind
         benchDelight = nil
+        if canBottle { evaluateRecipe() }
+        save()
     }
 
     enum BenchStep: Equatable {
@@ -314,6 +316,7 @@ final class PotionSim: ObservableObject {
             }
             ingredients = restored
             creatureWish = sv.creatureWish ?? .love
+            pinnedBenchRecipe = sv.pinnedRecipe
             mixProgress = restored.isEmpty ? 1 : min(1, max(0, sv.mixProgress ?? 0.35))
 
             let savedVol = CGFloat(sv.volume)
@@ -337,7 +340,7 @@ final class PotionSim: ObservableObject {
                 }
             }
 
-            if mixProgress >= 1, let matched = PotionKind.match(ingredients: ingredients, heat: burner, moonlit: moonlit) {
+            if mixProgress >= 1, let matched = PotionKind.match(ingredients: ingredients, heat: burner, moonlit: moonlit, pinned: pinnedBenchRecipe) {
                 rare = matched
                 discoveredInBrew.insert(matched)
                 turn = 1
@@ -381,6 +384,7 @@ final class PotionSim: ObservableObject {
         )
         snapshot.pendingPayouts = pendingPayouts
         snapshot.creatureWish = creatureWish
+        snapshot.pinnedRecipe = pinnedBenchRecipe
         snapshot.mixProgress = mixProgress
         return snapshot
     }
@@ -619,7 +623,7 @@ final class PotionSim: ObservableObject {
 
     @discardableResult
     func evaluateRecipe() -> PotionKind? {
-        let matched = PotionKind.match(ingredients: ingredients, heat: burner, moonlit: moonlit)
+        let matched = PotionKind.match(ingredients: ingredients, heat: burner, moonlit: moonlit, pinned: pinnedBenchRecipe)
         if matched != rare {
             rare = matched
             turn = 0
@@ -653,8 +657,13 @@ final class PotionSim: ObservableObject {
     }
 
     @discardableResult
-    func bottleCurrentBrew() -> PotionBottle? {
+    func bottleCurrentBrew(replacingOldest expectedID: Int? = nil) -> PotionBottle? {
         guard canBottle else { return nil }
+        if stand.count >= PotionGeometry.standCapacity {
+            guard let expectedID, stand.first?.id == expectedID else { return nil }
+        } else if expectedID != nil {
+            return nil
+        }
         let kind = rare
 
         let bottle = makeBottleFromCurrentBrew(forcedKind: kind)

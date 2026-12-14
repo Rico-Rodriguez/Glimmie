@@ -404,9 +404,18 @@ enum PotionKind: String, CaseIterable, Codable, Identifiable {
     static func match(
         ingredients: [PIngredient: Int],
         heat: BurnerLevel,
-        moonlit: Bool
+        moonlit: Bool,
+        pinned: PotionKind? = nil
     ) -> PotionKind? {
         let present = Set(ingredients.compactMap { $0.value > 0 ? $0.key : nil })
+        if let pinned {
+            let recipe = pinned.recipe
+            let enough = recipe.distinctMinimum.map { present.count >= $0 }
+                ?? present.isSuperset(of: recipe.ingredients)
+            if enough && (!recipe.requiresBoil || heat == .boil) && (!recipe.requiresMoonlit || moonlit) {
+                return pinned
+            }
+        }
         if present.isSuperset(of: [.rainbowMane, .fairyRose, .mermaidWave]) { return .rainbow }
         if present.isSuperset(of: [.starGlitter, .fairyRose, .dragonChili]) { return .golden }
         if present.isSuperset(of: [.starGlitter, .sleepyLavender, .mermaidWave]) { return .galaxy }
@@ -706,6 +715,7 @@ struct PotionSave: Codable {
     var ingredients: [String: Int] = [:]
     var creature: String = LabCreature.unicorn.rawValue
     var creatureWish: PotionKind? = nil
+    var pinnedRecipe: PotionKind? = nil
     var mixProgress: CGFloat? = nil
     var moonlit: Bool? = nil
 
@@ -743,7 +753,7 @@ struct PotionSave: Codable {
 
     enum CodingKeys: String, CodingKey {
         case bottles, nextID, volume, pr, pg, pb, pa, doses, lightsOn, heat, made
-        case ingredients, creature, moonlit, creatureWish, mixProgress, pendingPayouts
+        case ingredients, creature, moonlit, creatureWish, mixProgress, pendingPayouts, pinnedRecipe
     }
 
     /// Decodes both redesigned saves and legacy `potionlab.json` saves cleanly.
@@ -762,6 +772,7 @@ struct PotionSave: Codable {
         heat = (try? c.decodeIfPresent(Int.self, forKey: .heat)) ?? 0
         made = (try? c.decodeIfPresent(Int.self, forKey: .made)) ?? 0
         creatureWish = try c.decodeIfPresent(PotionKind.self, forKey: .creatureWish)
+        pinnedRecipe = try c.decodeIfPresent(PotionKind.self, forKey: .pinnedRecipe)
         mixProgress = try c.decodeIfPresent(CGFloat.self, forKey: .mixProgress)
         ingredients = (try? c.decodeIfPresent([String: Int].self, forKey: .ingredients)) ?? [:]
         creature = (try? c.decodeIfPresent(String.self, forKey: .creature)) ?? LabCreature.unicorn.rawValue
