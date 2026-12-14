@@ -45,7 +45,7 @@ private struct WindowFogRoom: View {
     }
 
     private struct Mark {
-        let point: CGPoint
+        var points: [CGPoint]
         let time: Date
     }
 
@@ -127,12 +127,15 @@ private struct WindowFogRoom: View {
                     history(store.restore(scene: page))
                 }
             } else if saved.canRefog {
-                tool("wind", title: "Breathe on the glass and keep this pattern") {
+                tool("wind", title: "Breathe on the glass and keep this pattern",
+                     hint: "Fogs the window again. Your current pattern can be restored.") {
                     guard wipe == nil else { return }
                     breatheOnGlass()
                 }
             }
-            tool("hand.draw.fill", title: "Wipe one more patch") { assist() }
+            tool("hand.draw.fill", title: "Wipe one more patch",
+                 hint: "Clears a small area. You can also drag a finger across the glass.",
+                 prominent: true) { assist() }
         }
     }
 
@@ -152,16 +155,18 @@ private struct WindowFogRoom: View {
         }
     }
 
-    private func tool(_ symbol: String, title: String, action: @escaping () -> Void) -> some View {
+    private func tool(_ symbol: String, title: String, hint: String = "", prominent: Bool = false,
+                      action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ChromeIcon(name: symbol, size: 23)
                 .foregroundStyle(Theme.ink)
                 .frame(width: 47, height: 47)
-                .background(Color(hex: 0xD7E5E3), in: RoundedRectangle(cornerRadius: 15))
+                .background(Color(hex: prominent ? 0xF3D18F : 0xD7E5E3), in: RoundedRectangle(cornerRadius: 15))
                 .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(Theme.ink, lineWidth: 2))
         }
         .buttonStyle(Squish())
         .accessibilityLabel(title)
+        .accessibilityHint(hint)
     }
 
     private func picker(size: CGSize) -> some View {
@@ -192,12 +197,7 @@ private struct WindowFogRoom: View {
         let pane = WindowFogDetails.pane(in: size)
         return ZStack(alignment: .topLeading) {
             Canvas { ctx, dimensions in
-                let frame = CGRect(origin: .zero, size: dimensions)
-                ctx.fill(Path(frame), with: .color(Color(hex: 0xBD8D68)))
-                let sill = CGRect(x: 0, y: pane.maxY, width: dimensions.width, height: dimensions.height - pane.maxY)
-                ctx.fill(Path(sill), with: .color(Color(hex: 0xD9AD84)))
-                ctx.fill(Path(CGRect(x: 0, y: pane.maxY, width: dimensions.width, height: 3)),
-                         with: .color(Color(hex: 0x8F6453)))
+                WindowFogDetails.drawCasing(ctx, bounds: CGRect(origin: .zero, size: dimensions), pane: pane)
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -263,7 +263,7 @@ private struct WindowFogRoom: View {
             bloom.clip(to: inner)
             drawCondensation(bloom, fog: Path(rect), rect: rect, style: FillStyle())
         }
-        ctx.stroke(Path(rect.insetBy(dx: 1, dy: 1)), with: .color(Color(hex: 0x8F6453)), lineWidth: 2)
+        ctx.stroke(Path(rect.insetBy(dx: 1, dy: 1)), with: .color(Color(hex: 0x5D5665)), lineWidth: 2)
     }
 
     private func drawCondensation(_ ctx: GraphicsContext, fog: Path, rect: CGRect, style: FillStyle) {
@@ -360,7 +360,7 @@ private struct WindowFogRoom: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
             Canvas { ctx, size in
                 let board = CGRect(origin: .zero, size: size)
-                WindowFogDetails.draw(in: ctx, board: board, points: [mark.point],
+                WindowFogDetails.draw(in: ctx, board: board, points: mark.points,
                                       elapsed: timeline.date.timeIntervalSince(mark.time), reduceMotion: reduceMotion)
             }
         }
@@ -388,17 +388,29 @@ private struct WindowFogRoom: View {
         let cells = WindowFogMask.cells(for: pair)
         if cells.contains(where: { !active.original.contains($0) && !active.cells.contains($0) }) {
             feedback.contact(id: active.token)
-            if active.last == nil, !reduceMotion {
-                let stamp = Mark(point: normalized, time: .now)
-                mark = stamp
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
-                    if mark?.time == stamp.time { mark = nil }
-                }
-            }
+            if !reduceMotion { leaveWetTrace(at: normalized, in: size) }
         }
         active.cells.formUnion(cells)
         active.last = cellPoint
         wipe = active
+    }
+
+    /// Beads are cosmetic, sampled only where this stroke actually clears glass.
+    /// Let the visible trace follow a long wipe instead of drying at its first dot.
+    private func leaveWetTrace(at point: CGPoint, in size: CGSize) {
+        let now = Date()
+        if var trace = mark, now.timeIntervalSince(trace.time) < 0.55 {
+            if let last = trace.points.last,
+               hypot((last.x - point.x) * size.width, (last.y - point.y) * size.height) < 13 { return }
+            if trace.points.count >= WindowFogDetails.maxMarks { trace.points.removeFirst() }
+            trace.points.append(point)
+            mark = trace
+            return
+        }
+        mark = Mark(points: [point], time: now)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.7) {
+            if mark?.time == now { mark = nil }
+        }
     }
 
     private func finish(released: Bool = false) {

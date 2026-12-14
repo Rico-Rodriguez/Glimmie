@@ -22,12 +22,16 @@ final class WindowFogDetailsTests: XCTestCase {
     }
 
     func testFrameKeepsMostOfThePhoneAndTabletSurfaceTouchWipeable() {
-        let phone = WindowFogDetails.pane(in: CGSize(width: 724, height: 295))
-        XCTAssertEqual(phone.minX, 10.136, accuracy: 0.001)
-        XCTAssertEqual(phone.minY, 7)
-        XCTAssertEqual(phone.height, 271)
-        let pad = WindowFogDetails.pane(in: CGSize(width: 1024, height: 689))
-        XCTAssertEqual(pad, CGRect(x: 12, y: 7, width: 1000, height: 665))
+        for size in [CGSize(width: 667, height: 316), CGSize(width: 724, height: 295),
+                     CGSize(width: 1024, height: 689)] {
+            let pane = WindowFogDetails.pane(in: size)
+            let bounds = CGRect(origin: .zero, size: size)
+            XCTAssertTrue(bounds.contains(pane))
+            XCTAssertEqual(pane.midX, bounds.midX, accuracy: 0.001)
+            XCTAssertGreaterThan(pane.width * pane.height / (size.width * size.height), 0.83)
+            XCTAssertGreaterThanOrEqual(bounds.maxY - pane.maxY, 26)
+            XCTAssertFalse(pane.contains(CGPoint(x: bounds.midX, y: pane.maxY + 5)))
+        }
         XCTAssertEqual(WindowFogDetails.pane(in: .zero), .zero)
     }
 

@@ -2,7 +2,7 @@ import Combine
 import Foundation
 
 enum WaterPaintScene: String, Codable, CaseIterable, Identifiable {
-    case princess, unicorn, fairy, mermaid, forest, bakery, aquarium
+    case princess, unicorn, fairy, mermaid, forest, bakery, aquarium, kingfisher
     var id: String { rawValue }
 }
 

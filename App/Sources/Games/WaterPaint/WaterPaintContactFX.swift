@@ -34,6 +34,7 @@ struct WaterPaintWetEdge: View {
     let footprint: CGSize
     let direction: Double
     let reduced: Bool
+    var pigment: UInt32 = 0x7DCBE2
 
     var body: some View {
         Canvas { ctx, size in
@@ -44,7 +45,7 @@ struct WaterPaintWetEdge: View {
                 let lip = Path(ellipseIn: CGRect(x: -0.5, y: -0.5, width: 1, height: 1))
                 ink.fill(lip, with: .radialGradient(
                     Gradient(stops: [.init(color: .clear, location: 0.59),
-                                     .init(color: Color(hex: 0x7DCBE2).opacity(0.32), location: 0.80),
+                                     .init(color: Color(hex: pigment).opacity(0.32), location: 0.80),
                                      .init(color: .clear, location: 1)]),
                     center: .zero, startRadius: 0, endRadius: 0.5
                 ))
