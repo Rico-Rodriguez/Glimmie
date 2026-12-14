@@ -590,6 +590,7 @@ struct StoryStage: View {
     @State private var movingActor: (id: UUID, x: Double, y: Double)?
     @State private var movingTreat: (id: UUID, x: Double, y: Double)?
     @State private var overBin = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var flash = false
     @State private var snapBurst = 0
     @State private var photoNeedsRetry = false
@@ -633,7 +634,7 @@ struct StoryStage: View {
                 .id(playhouse.bg)
                 .transition(.opacity)
             if !PlayhouseBackdrop.isCustom(playhouse.bg) {
-                SceneLife(bg: playhouse.bg)
+                SceneLife(bg: playhouse.bg, paused: reduceMotion)
                     .ignoresSafeArea()
                     .id("life." + playhouse.bg)
             }
@@ -654,12 +655,13 @@ struct StoryStage: View {
                 .overlay(alignment: .top) { topBar }
                 .coinPurse(game: LookStore.game)
             }
-            if flash {
+            if flash && !reduceMotion {
                 Color.white.ignoresSafeArea().transition(.opacity)
             }
         }
         .defersSystemGestures(on: .bottom)
-        .animation(.easeInOut(duration: 0.35), value: playhouse.bg)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: playhouse.bg)
+        .transaction { if reduceMotion { $0.animation = nil } }
     }
 
     // MARK: Top bar & toy dock
@@ -781,7 +783,7 @@ struct StoryStage: View {
                     if let b = playhouse.balloon {
                         PlayhouseBalloonPainter.draw(balloon: b, scale: 1, in: ctx)
                     }
-                    PlayhouseParticlePainter.draw(playhouse.particles, in: ctx, size: canvasSize)
+                    if !reduceMotion { PlayhouseParticlePainter.draw(playhouse.particles, in: ctx, size: canvasSize) }
                 }
                 .onChange(of: tl.date) { now in
                     advancePhysics(to: now, size: size)
@@ -816,7 +818,7 @@ struct StoryStage: View {
             magicXylophone(in: size)
                 .position(x: 162, y: size.height - 52)
 
-            if snapBurst > 0 {
+            if snapBurst > 0 && !reduceMotion {
                 TwinkleBurst(colors: [.white, Theme.lemon, Theme.pink, Theme.mint], count: 16, radius: 220)
                     .id(snapBurst)
                     .position(x: size.width / 2, y: size.height * 0.45)
@@ -1247,8 +1249,10 @@ struct StoryStage: View {
             }
             Sound.shared.play(.fanfare, volume: 0.8)
             Sound.shared.tap()
-            snapBurst += 1
-            playhouse.emitConfetti(in: currentStageSize)
+            if !reduceMotion {
+                snapBurst += 1
+                playhouse.emitConfetti(in: currentStageSize)
+            }
             lastTickDate = Date()
             DressUpFind.storyDirector.unlock()
             withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) {
@@ -1262,6 +1266,7 @@ struct StoryStage: View {
             return
         }
 
+        guard !reduceMotion else { return }
         withAnimation(.easeOut(duration: 0.08)) { flash = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             withAnimation(.easeIn(duration: 0.35)) { flash = false }

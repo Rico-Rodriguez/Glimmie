@@ -75,6 +75,7 @@ struct PetCornerView: View {
     let restyle: (PetLook) -> Void
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var store = PetStore()
     @State private var life = PetLife()
     @State private var tab: PetTab = .care
@@ -105,9 +106,11 @@ struct PetCornerView: View {
                             .gesture(stageGesture)
                         topBar
                             .frame(width: leftW)
-                        SparkleBurst(colors: [Color(hex: 0xF45C9A), .white, Theme.lemon], count: 18, radius: 240)
-                            .id(bigBurst)
-                            .position(x: leftW / 2, y: 380)
+                        if !reduceMotion {
+                            SparkleBurst(colors: [Color(hex: 0xF45C9A), .white, Theme.lemon], count: 18, radius: 240)
+                                .id(bigBurst)
+                                .position(x: leftW / 2, y: 380)
+                        }
                         tray
                             .frame(width: PetLife.trayW, height: geo.size.height - 36)
                             .offset(x: geo.size.width - PetLife.trayW - 18, y: 18)
