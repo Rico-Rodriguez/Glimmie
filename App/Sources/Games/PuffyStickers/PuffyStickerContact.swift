@@ -67,6 +67,7 @@ struct PuffyContact {
     var scale: Double
     var rotation: Double
     var grip = CGSize.zero
+    var pickupScale: Double?
     private(set) var edgeAngle: Double = .pi
     private(set) var translation: CGSize = .zero
     private(set) var peel: CGFloat = 0
@@ -82,7 +83,9 @@ struct PuffyContact {
         }
         translation = delta
         // Never reattach on the way back through the starting point.
+        let expanding = !detached
         peel = max(peel, min(1, (hypot(delta.width, delta.height) - 7) / 27))
+        if expanding, let pickupScale { scale = 1 + (pickupScale - 1) * Double(peel) }
     }
 
     func localPull(side: CGFloat) -> CGSize {
@@ -142,21 +145,24 @@ extension PuffyBookLayout {
         }
         for (index, id) in visible.enumerated() where !pieces.contains(where: { $0.id == id }) {
             consider(id, center: slot(index), scale: 1, rotation: 0)
+            if nearest?.id == id { nearest?.pickupScale = suggestedScale(page: page, id: id) }
         }
         return nearest
     }
 
-    // Intentional, page-specific homes for taps and near misses. No required
-    // answers. Beyond the small capture radius every free placement wins.
+    func suggestedScale(page: PuffyStickerPage, id: Int) -> Double {
+        guard let item = page.sheet?.sticker(id) else { return 1 }
+        let ratio = item.side * Double(min(spread.width, spread.height) / stickerSide)
+        let limits = PuffyStickerPlacement.scaleRange
+        return min(limits.upperBound, max(limits.lowerBound, ratio))
+    }
+
     func suggestion(page: PuffyStickerPage, id: Int) -> CGPoint {
-        // Twenty loose tap targets. Distribute the first quartet across
-        // the middle of the illustration before filling the outer rows.
-        let cells = [11, 13, 7, 5, 2, 9, 16, 18, 0, 4, 8, 12, 10, 14, 6, 17, 3, 1, 15, 19]
-        let cell = cells[page.order.firstIndex(of: id) ?? 0]
-        let column = cell % 5
-        let row = cell / 5
-        let spot = (0.12 + Double(column) * 0.19, 0.16 + Double(row) * 0.225)
-        return point(x: spot.0, y: spot.1)
+        if let item = page.sheet?.sticker(id) {
+            return point(x: item.x, y: item.y)
+        }
+        let cell = id - 12
+        return point(x: 0.12 + Double(cell % 5) * 0.19, y: 0.16 + Double(cell / 5) * 0.225)
     }
 
     func assisted(_ point: CGPoint, page: PuffyStickerPage, id: Int, scale: Double) -> CGPoint {

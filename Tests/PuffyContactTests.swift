@@ -102,9 +102,9 @@ final class PuffyContactTests: XCTestCase {
     func testEveryTapHasDistinctHomeAndSnapLeavesFreePlayAlone() {
         for page in PuffyStickerPage.allCases {
             var homes: [CGPoint] = []
-            for id in PuffyStickerPage.stickerIDs {
+            for id in page.stickerIDs {
                 let home = book.suggestion(page: page, id: id)
-                XCTAssertTrue(book.spread.insetBy(dx: 67, dy: 67).contains(home))
+                XCTAssertTrue(book.spread.contains(home))
                 XCTAssertFalse(homes.contains(home))
                 homes.append(home)
                 let near = CGPoint(x: home.x - 9, y: home.y)

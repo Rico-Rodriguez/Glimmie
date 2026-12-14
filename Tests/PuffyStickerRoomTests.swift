@@ -57,4 +57,19 @@ final class PuffyStickerRoomTests: XCTestCase {
             }
         }
     }
+
+    func testCatalogPickupExpandsToSuggestedSizeAndRestoresTheNamedSlot() throws {
+        let page = PuffyStickerPage.princess
+        let layout = PuffyBookLayout(size: CGSize(width: 750, height: 369))
+        let visible = Array(page.order.prefix(4))
+        let item = try XCTUnwrap(page.sheet?.sticker(7))
+        var drag = try XCTUnwrap(layout.contact(at: layout.slot(0), page: page, board: .init(), visible: visible))
+        XCTAssertEqual(drag.id, 7)
+        XCTAssertEqual(drag.scale, 1)
+        let target = layout.point(x: item.x, y: item.y)
+        drag.follow(CGSize(width: target.x - drag.origin.x, height: target.y - drag.origin.y))
+        XCTAssertGreaterThan(drag.scale, 1)
+        XCTAssertEqual(drag.scale, layout.suggestedScale(page: page, id: 7), accuracy: 0.001)
+        XCTAssertEqual(drag.destination(placed: false, in: layout), .page(layout.normalized(target, scale: drag.scale)))
+    }
 }
