@@ -95,6 +95,7 @@ def contrast(theme):
             return x/12.92 if x <= .04045 else ((x+.055)/1.055)**2.4
         return sum(linear(v)*k for v,k in zip(bytes.fromhex(tokens[token]),(.2126,.7152,.0722)))
     for first, second in [('ink','cream'),('ink','oat'),('cocoa','cream'),('ink','lemon'),
+                          ('ink','lilac'),('ink','mint'),
                           ('cream','lilac'),('cream','mint'),('blush','cream'),('ledge','oat')]:
         dark, light=sorted(map(luminance,(first,second)))
         print('solid-pair',first,second,'%.2f:1'%((light+.05)/(dark+.05)))
