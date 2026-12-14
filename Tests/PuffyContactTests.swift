@@ -52,4 +52,66 @@ final class PuffyContactTests: XCTestCase {
         let board = try JSONDecoder().decode(PuffyStickerBoard.self, from: bytes)
         XCTAssertEqual(board.placements(on: .forest).map(\.id), [7])
     }
+
+    func testPinchLimitsAndTwistCrossesSeam() {
+        var drag = contact()
+        drag.rotation = 170
+        drag.transform(from: CGSize(width: 50, height: 0), to: CGSize(width: 0, height: 100))
+        XCTAssertEqual(drag.rotation, -100, accuracy: 0.001)
+        XCTAssertEqual(drag.scale, 1.65)
+        XCTAssertTrue(drag.detached)
+        drag.transform(from: CGSize(width: 0, height: 100), to: CGSize(width: 0, height: 20))
+        XCTAssertEqual(drag.scale, 0.65)
+        drag.transform(from: .zero, to: CGSize(width: 20, height: 0))
+        XCTAssertEqual(drag.scale, 0.65)
+        XCTAssertEqual(drag.rotation, -100, accuracy: 0.001)
+        drag.follow(CGSize(width: -100, height: -200))
+        XCTAssertEqual(drag.point.x, drag.origin.x - 100)
+    }
+
+    func testExpandedAndTurnedStickerAlwaysFitsPage() {
+        let page = PuffyBookLayout.spread
+        let radius = PuffyBookLayout.stickerSide * 1.65 / sqrt(CGFloat(2))
+        for x in [page.minX, page.maxX] {
+            for y in [page.minY, page.maxY] {
+                let p = PuffyBookLayout.normalized(CGPoint(x: x, y: y), scale: 1.65)
+                let center = PuffyBookLayout.point(x: Double(p.x), y: Double(p.y))
+                XCTAssertTrue(page.insetBy(dx: radius, dy: radius).contains(center))
+            }
+        }
+    }
+
+    func testNearestCenterWinsAndExactOverlapUsesPaintOrder() {
+        let store = PuffyStickerStore(read: .missing, write: { _ in true })
+        let center = PuffyBookLayout.point(x: 0.5, y: 0.5)
+        func hit(_ p: CGPoint) -> Int? {
+            PuffyBookLayout.contact(at: p, page: .forest, board: store.board)?.id
+        }
+        XCTAssertNil(hit(center))
+        XCTAssertEqual(hit(PuffyBookLayout.slot(0)), 0)
+        XCTAssertTrue(store.place(page: .forest, stickerID: 0, x: 0.5, y: 0.5))
+        XCTAssertNil(hit(PuffyBookLayout.slot(0)))
+        XCTAssertTrue(store.place(page: .forest, stickerID: 1, x: 0.51, y: 0.5))
+        XCTAssertEqual(hit(center), 0)
+        XCTAssertTrue(store.place(page: .forest, stickerID: 1, x: 0.5, y: 0.5))
+        XCTAssertEqual(hit(center), 1)
+    }
+
+    func testEveryTapHasDistinctHomeAndSnapLeavesFreePlayAlone() {
+        for page in PuffyStickerPage.allCases {
+            var homes: [CGPoint] = []
+            for id in PuffyStickerPage.stickerIDs {
+                let home = PuffyBookLayout.suggestion(page: page, id: id)
+                XCTAssertTrue(PuffyBookLayout.spread.insetBy(dx: 67, dy: 67).contains(home))
+                XCTAssertFalse(homes.contains(home))
+                homes.append(home)
+                let near = CGPoint(x: home.x - 9, y: home.y)
+                let far = CGPoint(x: home.x + 35, y: home.y)
+                XCTAssertEqual(PuffyBookLayout.assisted(near, page: page, id: id, scale: 1),
+                               PuffyBookLayout.normalized(home, scale: 1))
+                XCTAssertEqual(PuffyBookLayout.assisted(far, page: page, id: id, scale: 1),
+                               PuffyBookLayout.normalized(far, scale: 1))
+            }
+        }
+    }
 }

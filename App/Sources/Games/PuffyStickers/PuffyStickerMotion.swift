@@ -73,6 +73,22 @@ private struct PuffyPeelWindow: Shape {
     }
 }
 
+/// Foreshorten only the surface normal to the crease. Every point along the
+/// shared diagonal stays fixed so the curl never breaks off into a second piece.
+private struct PuffyFold: GeometryEffect {
+    let motion: PuffyStickerMotion
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let sign: CGFloat = motion.corner == .bottomTrailing ? 1 : -1
+        let seam = 2 * (1 - motion.reveal) - (sign < 0 ? 1 : 0)
+        let k = motion.height * 0.35 - motion.tension * 0.055
+        let offset = size.width * seam * k
+        return ProjectionTransform(CGAffineTransform(a: 1 - k, b: -sign * k,
+                                                     c: -sign * k, d: 1 - k,
+                                                     tx: sign * offset, ty: offset))
+    }
+}
+
 /// Use the true sticker silhouette as the content. No backing shape is
 /// introduced. Only the transient lifted face needs a second art pass.
 struct PuffyStickerPeel<Content: View>: View {
@@ -91,14 +107,11 @@ struct PuffyStickerPeel<Content: View>: View {
                     .overlay {
                         LinearGradient(colors: [.white, Color(red: 0.96, green: 0.85, blue: 0.72), .white],
                                        startPoint: .top, endPoint: .bottom)
+                            .opacity(0.88 * Double(motion.height))
                             .mask { content() }
                     }
                     .clipShape(lifted)
-                    .scaleEffect(x: 1 + 0.035 * motion.tension,
-                                 y: 1 - 0.45 * motion.height + 0.07 * motion.tension,
-                                 anchor: motion.hinge)
-                    .rotationEffect(.degrees(Double(motion.direction * 12 * motion.height)), anchor: motion.hinge)
-                    .offset(motion.lift)
+                    .modifier(PuffyFold(motion: motion))
                     .shadow(color: .black.opacity(0.18), radius: 2 + 7 * motion.height,
                             x: -motion.direction * 3, y: 3 + 8 * motion.height)
             }
