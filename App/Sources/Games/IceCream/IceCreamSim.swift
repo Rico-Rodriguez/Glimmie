@@ -142,7 +142,45 @@ struct ICWork: Codable, Equatable {
         var rotation: CGFloat
         var seed: Int
         var inside: Bool
+        var velocity: CGPoint?
+        var spin: CGFloat?
     }
+
+    // Only airborne food survives a station switch, not decorative FX.
+    struct Falling: Codable, Equatable {
+        let position: CGPoint
+        let velocity: CGPoint
+        let remaining: CGFloat
+        let size: CGFloat
+        let index: Int
+        let rotation: CGFloat
+        let spin: CGFloat
+        let bounces: Int
+        let sauce: ICTopping?
+
+        init?(_ part: ICPart) {
+            guard part.kind == .sprinkle || (part.kind == .sauce && part.topping != nil) else { return nil }
+            position = part.p
+            velocity = CGPoint(x: part.v.dx, y: part.v.dy)
+            remaining = max(0, part.life - part.age)
+            size = part.size
+            index = part.colorIndex
+            rotation = part.rot
+            spin = part.spin
+            bounces = part.bounces
+            sauce = part.topping
+        }
+
+        var particle: ICPart? {
+            guard ICPalette.candy.indices.contains(index) else { return nil }
+            return ICPart(kind: sauce == nil ? .sprinkle : .sauce, p: position,
+                          v: CGVector(dx: velocity.x, dy: velocity.y), life: remaining, size: size,
+                          color: sauce?.sauceColor ?? ICPalette.candy[index], colorIndex: index,
+                          rot: rotation, spin: spin, bounces: bounces, topping: sauce)
+        }
+    }
+
+    let falling: [Falling]?
 
     let order: ICOrder
     let build: ICBuild
@@ -160,8 +198,11 @@ struct ICWork: Codable, Equatable {
         turn = sim.prevTurn
         radius = sim.rho
         full = sim.softFull
+        let food = sim.parts.compactMap(Falling.init)
+        falling = food.isEmpty ? nil : food
         fruit = sim.chunks.map {
-            Fruit(kind: $0.fruit, position: $0.p, radius: $0.r, rotation: $0.rot, seed: $0.seed, inside: $0.inside)
+            Fruit(kind: $0.fruit, position: $0.p, radius: $0.r, rotation: $0.rot, seed: $0.seed, inside: $0.inside,
+                  velocity: CGPoint(x: $0.v.dx, y: $0.v.dy), spin: $0.spin)
         }
         volume = sim.jarVolume
         paint = sim.jarPaint
@@ -353,13 +394,15 @@ final class IceSim {
             rho = draft.radius
             softFull = draft.full
             nextScoopID = (build.scoops.map(\.id).max() ?? 0) + 1
+            parts = draft.falling?.compactMap(\.particle) ?? []
             chunks = draft.fruit.map {
-                ICChunk(fruit: $0.kind, p: $0.position, v: .zero, r: $0.radius,
-                        rot: $0.rotation, spin: 0, seed: $0.seed, inside: $0.inside)
+                ICChunk(fruit: $0.kind, p: $0.position,
+                        v: CGVector(dx: $0.velocity?.x ?? 0, dy: $0.velocity?.y ?? 0), r: $0.radius,
+                        rot: $0.rotation, spin: $0.spin ?? 0, seed: $0.seed, inside: $0.inside)
             }
             jarVolume = draft.volume
             jarPaint = draft.paint
-            jarFruit = draft.amounts
+            jarFruit = ICFruit.allCases.indices.map { draft.amounts.indices.contains($0) ? draft.amounts[$0] : 0 }
         }
         if build.base == nil {
             if destination == .smoothie { placeBase(.glass) }

@@ -279,6 +279,8 @@ struct ICBaseInlineButton: View {
             }
             .buttonStyle(Squish())
             .accessibilityLabel(label)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityValue(wanted ? "Customer's wish" : "")
         }
     }
 
@@ -489,7 +491,6 @@ struct ICServeBellButton: View {
                 .shadow(color: Theme.ink.opacity(canServe ? 0.25 : 0.1), radius: IceCreamFlat.isAvailable ? 0 : 6, y: 4)
             }
             .buttonStyle(Squish())
-            .opacity(canServe ? 1 : 0.45)
             .disabled(!canServe)
             .accessibilityLabel("Serve Treat")
         }
@@ -580,9 +581,14 @@ struct IceCreamView: View {
                 }
                 .contentShape(Rectangle())
                 .gesture(handGesture(map))
+                .accessibilityChildren { stationActions(map) }
+                .accessibilityHidden(showStickers)
+                .allowsHitTesting(phase == .waiting || phase == .happy)
                 controls(map)
                     .frame(width: 1024, height: 834)
                     .coinPurse(game: IceSim.gameID)
+                    .environment(\.playCanvasScale, map.s)
+                    .accessibilityHidden(showStickers)
                     .scaleEffect(map.s)
                     .position(x: geo.size.width / 2, y: geo.size.height / 2)
 
@@ -593,12 +599,12 @@ struct IceCreamView: View {
                 ) { next in
                     switchStation(to: next)
                 }
-
+                .accessibilityHidden(showStickers)
                 if showStickers {
                     StickerBookView(game: IceSim.gameID) {
                         withAnimation(.spring(response: 0.35)) { showStickers = false }
                     }
-                    .transition(.opacity)
+                    .transition(.identity)
                     .zIndex(5)
                 }
             }
@@ -612,6 +618,7 @@ struct IceCreamView: View {
         }
         .onChange(of: scenePhase) { p in
             if p != .active {
+                stopInteraction()
                 IceSound.shared.stopLoops()
                 saveWork()
                 store.save()
@@ -681,6 +688,64 @@ struct IceCreamView: View {
         _ = store.saveWork(shelf)
     }
 
+    private func stopInteraction() {
+        sim.cancelInteraction()
+        hand.active = false
+        hand.mode = .none
+        hand.toppingDragging = false
+        carrying = nil
+    }
+
+    // Distinct, spatially anchored Switch Control / VoiceOver actions.
+    // The order shelf remains a shortcut, not the only accessible recipe.
+    private func stationActions(_ map: ICMap) -> some View {
+        ZStack {
+            if phase == .waiting {
+                switch station {
+                case .scoop:
+                    ForEach(ICFlavor.allCases, id: \.rawValue) { flavor in
+                        stationAction("Scoop \(flavor)", ICGeo.tubs[flavor.rawValue], map) {
+                            sim.tapTub(flavor.rawValue)
+                        }
+                    }
+                case .soft:
+                    ForEach(ICSoft.allCases, id: \.rawValue) { flavor in
+                        stationAction("Dispense \(flavor) soft serve", ICGeo.softButtons[flavor.rawValue], map) {
+                            sim.triggerSoftBurst(flavor.rawValue)
+                        }
+                    }
+                case .smoothie:
+                    ForEach(ICFruit.allCases, id: \.rawValue) { fruit in
+                        stationAction("Add \(fruit)", ICGeo.bins[fruit.rawValue], map) {
+                            sim.tossFruit(fruit)
+                        }
+                    }
+                    stationAction("Add milk", ICGeo.milkHome, map) { sim.autoPourMilk() }
+                    stationAction("Blend and pour", ICGeo.blendButton, map) {
+                        if sim.blending { sim.cancelInteraction() }
+                        else { sim.tapBlend() }
+                    }
+                    stationAction("Pour jar into glass", CGPoint(x: ICGeo.jarHome.x, y: 420), map) { sim.autoPourJar() }
+                case .bingsu:
+                    stationAction("Shave ice", ICGeo.snowButton, map) { sim.tapShaver() }
+                }
+                stationAction("Tickle the customer", ICGeo.customer, map) { tickle() }
+            }
+        }
+        .frame(width: map.size.width, height: map.size.height)
+    }
+
+    private func stationAction(_ label: String, _ point: CGPoint, _ map: ICMap,
+                               action: @escaping () -> Void) -> some View {
+        Button(label) {
+            guard phase == .waiting, !showStickers, !hand.active, sim.held == nil, sim.autoPour == nil else { return }
+            action()
+            saveWork()
+        }
+        .frame(width: max(44, 86 * map.s), height: max(44, 86 * map.s))
+        .position(x: map.ox + point.x * map.s, y: map.oy + point.y * map.s)
+    }
+
     private func switchStation(to next: ICStation) {
         guard next != station, phase != .eating else { return }
         Sound.shared.tap()
@@ -739,6 +804,10 @@ struct IceCreamView: View {
     }
 
     private func began(_ p: CGPoint) {
+        guard phase == .waiting || (phase == .happy && ICGeo.window.contains(p)) else {
+            hand.active = false
+            return
+        }
         guard carrying == nil, sim.held == nil else {
             hand.active = false
             return
@@ -924,6 +993,7 @@ struct IceCreamView: View {
         ZStack {
             HStack(spacing: 14) {
                 HomeButton(size: GameChromeLayout.buttonSize) {
+                    saveWork()
                     roomVisible = false
                     IceSound.shared.stopLoops()
                     store.save()
@@ -931,12 +1001,15 @@ struct IceCreamView: View {
                 }
                 .environment(\.playCanvasScale, map.s)
                 StickerBookButton(game: IceSim.gameID, size: GameChromeLayout.buttonSize) {
+                    stopInteraction()
+                    saveWork()
                     IceSound.shared.stopLoops()
                     withAnimation(.spring(response: 0.35)) { showStickers = true }
                 }
                 Spacer(minLength: 12)
                 ProtectedResetButton(tint: Theme.mintShade, size: 58, accessibilityLabel: "Start over") {
                     Sound.shared.play(.whoosh, volume: 0.6)
+                    stopInteraction()
                     sim.clearStand()
                     saveWork()
                     carrying = nil
@@ -963,6 +1036,9 @@ struct IceCreamView: View {
             .position(ICGeo.serveBell)
 
             dock(map)
+                .disabled(phase != .waiting)
+                .allowsHitTesting(phase == .waiting)
+                .accessibilityHidden(phase != .waiting)
             StickerToast(game: IceSim.gameID, target: GameChromeLayout.stickerTarget)
         }
     }
@@ -990,9 +1066,10 @@ struct IceCreamView: View {
             Sprite("heartjar", box: Box.thing).frame(width: 72, height: 72)
             Text("\(store.hearts)")
                 .font(.system(size: 22, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 9).padding(.vertical, 2)
-                .background(Capsule().fill(Theme.pink))
+                .background(Capsule().fill(Theme.cream))
+                .accessibilityLabel("Hearts: \(store.hearts)")
                 .offset(x: 6, y: 4)
         }
         .scaleEffect(jarBounce ? 1.3 : 1)
@@ -1039,6 +1116,9 @@ struct IceCreamView: View {
         .buttonStyle(Squish())
         .accessibilityIdentifier("icecream.orderShelf")
         .accessibilityLabel(delighted ? "Next ice cream customer" : "Help make the pictured ice cream")
+        .accessibilityValue(Text(delighted ? "\(stars ?? 0) stars" : order.spokenWish))
+        .accessibilityHint(delighted ? "Welcomes a new customer." : "Completes the next part of the order.")
+        .disabled(phase == .arriving)
     }
 
     private func helpWithOrder() {
@@ -1096,6 +1176,7 @@ struct IceCreamView: View {
                     ICBaseInlineButton(base: b, sim: sim, order: order, waiting: phase == .waiting) {
                         Sound.shared.tap()
                         sim.placeBase(b)
+                        saveWork()
                     }
                     .position(layout.baseSpots[i])
                 }
@@ -1113,13 +1194,15 @@ struct IceCreamView: View {
                     .scaleEffect(carrying == t && hand.toppingDragging ? 0.92 : 1)
                     .gesture(toppingGesture(t, spot: spot, map: map))
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Add \(t.rawValue)")
+                    .accessibilityLabel(Text("Add " + t.spokenName))
+                    .accessibilityValue(wanted ? "Customer's wish" : "")
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction {
                         guard !hand.active, carrying == nil, sim.held == nil, phase == .waiting else { return }
                         sim.dockHome[t] = spot
                         Sound.shared.tap()
                         sim.autoTopping(t)
+                        saveWork()
                     }
                     .position(spot)
             }
@@ -1191,7 +1274,7 @@ struct IceCreamView: View {
     }
 
     private func arrive() {
-        custX = 420
+        custX = reduceMotion ? 0 : 420
         eyes = "open"
         mouth = "smile"
         stars = nil
@@ -1264,8 +1347,8 @@ struct IceCreamView: View {
                 IceSound.shared.play(.yay)
                 Sound.shared.tap()
             }
-            floating = 2 + s * 2
-            withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { jarBounce = true }
+            floating = reduceMotion ? 0 : 2 + s * 2
+            if !reduceMotion { withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { jarBounce = true } }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { jarBounce = false }
             }
@@ -1278,7 +1361,7 @@ struct IceCreamView: View {
         withAnimation(.easeOut(duration: 0.25)) { phase = .leaving }
         floating = 0
         Sound.shared.play(.whoosh, volume: 0.5)
-        withAnimation(.easeIn(duration: 0.6)) { custX = -440 }
+        if !reduceMotion { withAnimation(.easeIn(duration: 0.6)) { custX = -440 } }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) {
             guard roomVisible else { return }
             var next = Int.random(in: 0..<BakeryPalette.customers.count)
