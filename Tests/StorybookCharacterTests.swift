@@ -41,6 +41,9 @@ final class StorybookCharacterTests: XCTestCase {
         let second = try XCTUnwrap(StorybookPathParser.path(d))
         XCTAssertEqual(second.boundingRect, original)
         XCTAssertNil(StorybookPathParser.path("M1,2L4,3e+"))
+        XCTAssertNil(StorybookPathParser.path("M1,2L3e+,4"))
+        XCTAssertNil(StorybookPathParser.path("M1,2L1e999,4"))
+        XCTAssertNil(StorybookPathParser.path("M1,2?"))
     }
 
     // MARK: Manifest

@@ -140,6 +140,8 @@ enum StorybookPathParser {
     // immutable authored path, never the per-frame blink, placement or tint.
     private static let traces: NSCache<NSString, Geometry> = {
         let cache = NSCache<NSString, Geometry>()
+        // Eviction hints for temporary vector geometry, not a measured RSS cap.
+        // Do not change sprite/texture budgets without device profiling.
         cache.countLimit = 2_048
         cache.totalCostLimit = 8 * 1_024 * 1_024
         return cache
@@ -204,7 +206,7 @@ enum StorybookPathParser {
                 }
             }
         }
-        guard sawMove else { return nil }
+        guard sawMove, !scanner.invalidToken else { return nil }
         traces.setObject(Geometry(path), forKey: key, cost: 128 + d.utf8.count * 4)
         return path
     }
@@ -245,6 +247,7 @@ enum StorybookPathParser {
         // The manifest grammar is ASCII. Avoid allocating a grapheme array
         // per path and repeatedly growing strings one digit at a time.
         private let bytes: [UInt8]
+        private(set) var invalidToken = false
         private var index = 0
 
         init(_ d: String) { bytes = Array(d.utf8) }
@@ -257,7 +260,11 @@ enum StorybookPathParser {
                 index += 1
                 return .command(Character(UnicodeScalar(c)))
             }
-            return number().map(Token.number)
+            guard let value = number() else {
+                invalidToken = true
+                return nil
+            }
+            return .number(value)
         }
 
         mutating func number() -> Double? {
@@ -281,7 +288,9 @@ enum StorybookPathParser {
                 }
             }
             guard sawDigit else { return nil }
-            return Double(String(decoding: bytes[start..<index], as: UTF8.self))
+            guard let value = Double(String(decoding: bytes[start..<index], as: UTF8.self)),
+                  value.isFinite else { return nil }
+            return value
         }
 
         private mutating func skipSign() {
