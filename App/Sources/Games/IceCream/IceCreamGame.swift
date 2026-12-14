@@ -1162,6 +1162,13 @@ struct IceCreamView: View {
             if sim.snowBurstTime > 0 { return }
             if sim.build.snowLevel < 0.5 { sim.tapShaver(); return }
         }
+        if let decoration = order.guidedDecoration(at: station, build: sim.build) {
+            // Let the last guided shower of sprinkles or sauce land before another.
+            guard !sim.parts.contains(where: { !$0.resting && ($0.kind == .sprinkle || $0.kind == .sauce) }) else { return }
+            sim.autoTopping(decoration)
+            saveWork()
+            return
+        }
         serve()
     }
 

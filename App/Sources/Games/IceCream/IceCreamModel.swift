@@ -366,6 +366,14 @@ struct ICOrder: Equatable, Codable {
         }
     }
 
+    /// Decoration help must apply the picture before it can advance to serving.
+    func guidedDecoration(at station: ICStation, build: ICBuild) -> ICTopping? {
+        if kind == .bingsu && station == .bingsu && build.snowLevel >= 0.5 && !matches(.flavor, build) {
+            return (ICBingsuHero(rawValue: flavors.first ?? 0) ?? .redBean).topping
+        }
+        return matches(.flavor, build) && !matches(.topping, build) ? topping : nil
+    }
+
     func stars(for b: ICBuild) -> Int {
         let n = Part.allCases.filter { matches($0, b) }.count
         return n == 3 ? 3 : n == 2 ? 2 : 1
