@@ -43,7 +43,11 @@ struct PuffyStickerRoom: View {
             .frame(width: 1024, height: 834)
         }
         .background(Color(hex: 0xF5DEB8).ignoresSafeArea())
-        .onDisappear { cancelDrag() }
+        .onAppear { PuffyStickerPlayer.shared.prepare() }
+        .onDisappear {
+            cancelDrag()
+            PuffyStickerPlayer.shared.stop()
+        }
         .onChange(of: page) { _ in selected = nil; settling = nil; sparkle = nil; cancelDrag() }
         .onChange(of: scenePhase) { phase in if phase != .active { cancelDrag() } }
     }

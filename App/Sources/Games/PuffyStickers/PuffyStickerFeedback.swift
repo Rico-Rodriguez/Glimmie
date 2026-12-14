@@ -3,7 +3,7 @@ import Foundation
 /// One feedback instance per board. The gesture owner dispatches only physical
 /// contact transitions, never draw updates. All calls occur on the UI thread.
 final class PuffyStickerFeedback {
-    enum Phase: Equatable {
+    enum Phase: CaseIterable, Hashable {
         case lift, stickyRelease, press, `return`
     }
 
@@ -41,15 +41,10 @@ final class PuffyStickerFeedback {
         last = nil
     }
 
-    // A quiet mix of existing warm sounds. Sound owns both mute and haptic
-    // preferences. Feedback is independent of whether animation is reduced.
+    // Sound owns haptic throttling, foreground policy and interruptions.
     private static func playContact(_ phase: Phase) {
-        let sound = Sound.shared
-        switch phase {
-        case .lift: sound.play(.tap, volume: 0.14); sound.tap()
-        case .stickyRelease: sound.play(.pop, volume: 0.18); sound.pop()
-        case .press: sound.play(.tap, volume: 0.23); sound.tap()
-        case .return: sound.play(.whoosh, volume: 0.11); sound.tap()
-        }
+        PuffyStickerPlayer.shared.play(phase)
+        if phase == .stickyRelease { Sound.shared.pop() }
+        else { Sound.shared.tap() }
     }
 }
