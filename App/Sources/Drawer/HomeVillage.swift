@@ -10,6 +10,7 @@ struct HomeVillage: View {
     let open: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var page = 0
+    @State private var departing = false
 
     private var ordered: [GameEntry] {
         let index = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
@@ -57,6 +58,8 @@ struct HomeVillage: View {
         let pane = layout.doorWidth * 0.46
         let rewards = rewardState(entry)
         return Button {
+            guard !departing else { return }
+            departing = true
             open(entry.id)
         } label: {
             ZStack {
@@ -101,6 +104,7 @@ struct HomeVillage: View {
 
     private func pageArrow(next: Bool, layout: HomeVillageLayout) -> some View {
         Button {
+            guard !departing else { return }
             page = (page + (next ? 1 : pageCount - 1)) % pageCount
             Sound.shared.play(.flip, volume: 0.24)
             Sound.shared.tap()
