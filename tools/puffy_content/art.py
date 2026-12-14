@@ -134,9 +134,11 @@ def girl(kind, sister=False):
     return d
 
 
-def pony(flying=False):
+def pony(flying=False, royal=False):
     coat, shadow = ("F8DADE", "E7ACB9") if flying else ("FFFBEE", "E9D7C2")
     mane, curl = (iris, plum) if flying else (rose, red)
+    if royal:
+        coat, shadow, mane, curl = "E6F3FF", "ABCBE4", honey, ochre
     d = shape("M69 56 C83 37 99 56 96 74 Q87 70 78 84 Q68 86 70 80 Q82 68 69 63", curl)
     d += line("M74 58 Q90 46 92 67", gold, 5) + line("M75 60 Q86 55 86 67 L80 75", mint, 5)
     for x in (42, 69, 33, 58):
@@ -150,7 +152,7 @@ def pony(flying=False):
     d += oval(17, 52, 12, 9, pink, -15) + dot(11, 50, 1.7, brown)
     d += line("M16 57 q4 1 6 -3", brown, 1.7) + oval(32, 41, 3.5, 4.5, ink) + dot(31, 40, 1.2, paper)
     d += oval(36, 48, 5, 2.5, rose) + shape("M44 24 Q29 13 16 29 Q12 35 9 30 Q10 44 29 34 Q39 27 44 24", mane)
-    d += flower(46, 30, 6, gold, paper)
+    d += at(crown(), 47, 17, .63, 17) if royal else flower(46, 30, 6, gold, paper)
     if flying:
         d += shape("M52 56 Q62 29 84 26 Q82 35 77 39 Q88 36 85 41 Q80 57 52 56", paper)
         d += line("M59 52 L74 42", sky, 3)

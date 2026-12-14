@@ -1,4 +1,5 @@
 """Host catalog checks. preview() composes actual resources, without simulating the app."""
+import hashlib
 import json
 from pathlib import Path
 import unittest
@@ -76,7 +77,6 @@ class CatalogTests(unittest.TestCase):
                         self.assertGreater(min(x, y, 384-r, 384-s), 0)
                         self.assertGreater(im.getchannel("A").histogram()[255], 24000)
 
-
     def test_original_slots(self):
         # The v1 store persists integer positions, so these meanings are fixed.
         first_eight = {
@@ -110,6 +110,20 @@ class CatalogTests(unittest.TestCase):
         expected.update(p["image"] for b in DATA["boards"] for p in b["stickers"])
         self.assertEqual(expected, {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.png")})
         self.assertEqual(len(expected), 12*13)
+
+    def test_unique_continuous_cutouts(self):
+        seen = set()
+        for board in DATA["boards"]:
+            for piece in board["stickers"]:
+                with self.subTest(piece=piece["image"]), Image.open(ROOT / piece["image"]) as im:
+                    digest = hashlib.sha256(im.tobytes()).digest()
+                    self.assertNotIn(digest, seen)
+                    seen.add(digest)
+                    # Small sheet size. A die-cut should lift as one connected piece.
+                    mask = im.getchannel("A").resize((64, 64)).point(lambda a: 255 if a > 128 else 0)
+                    start = mask.tobytes().index(255)
+                    ImageDraw.floodfill(mask, (start % 64, start // 64), 0)
+                    self.assertIsNone(mask.getbbox())
 
 
 if __name__ == "__main__":

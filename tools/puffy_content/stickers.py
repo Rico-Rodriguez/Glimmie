@@ -26,6 +26,14 @@ def sticker(key):
         return source(key)
     if key.startswith(("princess", "mermaid")):
         return girl(key.split("-")[0], "-" in key)
+    if key == "palace/pegasus":
+        return at(pony(flying=True, royal=True), 100, 0, flip=True)
+    if key == "smiling/starfish":
+        d = ""
+        for a in range(0, 360, 72):
+            d += at(oval(0, -18, 13, 29, honey) + dot(0, -36, 4, gold)
+                    + dot(0, -26, 2.5, paper), 50, 52, 1, a)
+        return d + dot(50, 52, 24, honey) + face(50, 51, 1.05, True)
     if key in ("pony", "pegasus"):
         return pony(key == "pegasus")
     if key == "castle":
