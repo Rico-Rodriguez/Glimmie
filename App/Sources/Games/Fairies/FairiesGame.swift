@@ -902,19 +902,13 @@ struct FairiesView: View {
                     }
                 }
                 .buttonStyle(Squish())
-                .overlay {
-                    if !canTapServe {
-                        RoundedRectangle(cornerRadius: 22)
-                            .strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
-                }
                 .accessibilityLabel(isTransformed ? "Next tea guest" : "Serve Tea")
-                .accessibilityValue(canTapServe ? "Ready" : "Tea not ready")
+                .accessibilityValue("Ready")
                 }
 
                 starPinButton(current, size: 58)
+                    .accessibilityHint(busy ? "Wait for the tea" : canTapServe ? "Tea is ready to serve" :
+                        (!current.tea.cupFilled ? "Pour tea first" : current.tea.sugarCount == 0 ? "Add a sugar star" : "Add a treat"))
             }
         }
     }
