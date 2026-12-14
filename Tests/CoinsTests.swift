@@ -119,6 +119,28 @@ final class CoinsTests: XCTestCase {
         XCTAssertEqual(c.balance, 6)
     }
 
+    func testCollectionAcknowledgmentKeepsBadgeUntilACombinedSaveSucceeds() {
+        let purse = Coins.shared
+        purse.resetForTests(balance: 20)
+        XCTAssertTrue(purse.buy("dressup/sample", price: 3))
+        XCTAssertTrue(purse.buy("fairies/sample", price: 4))
+
+        purse.markTreasuresSeen(game: "dressup", persist: { candidate in
+            XCTAssertEqual(candidate.balance, 13)
+            XCTAssertEqual(Set(candidate.owned), Set(["dressup/sample", "fairies/sample"]))
+            XCTAssertEqual(candidate.unseenTreasures, ["fairies/sample"])
+            return false
+        })
+        XCTAssertTrue(purse.hasUnseenTreasure(game: "dressup"))
+        XCTAssertTrue(purse.hasUnseenTreasure(game: "fairies"))
+
+        purse.markTreasuresSeen(game: "dressup", persist: { _ in true })
+        XCTAssertFalse(purse.hasUnseenTreasure(game: "dressup"))
+        XCTAssertTrue(purse.hasUnseenTreasure(game: "fairies"))
+        XCTAssertEqual(purse.balance, 13)
+        XCTAssertTrue(purse.owns("dressup/sample"))
+    }
+
     func testReceiptPaysOnlyOnce() {
         let c = Coins.shared
         let receipt = UUID()

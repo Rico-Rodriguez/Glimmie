@@ -225,10 +225,15 @@ final class Coins: ObservableObject {
         unseenTreasures.contains(id)
     }
 
-    func markTreasuresSeen(game: String) {
-        let before = unseenTreasures.count
-        unseenTreasures = unseenTreasures.filter { !$0.hasPrefix(game + "/") }
-        if unseenTreasures.count != before { save() }
+    func markTreasuresSeen(game: String, persist: ((Save) -> Bool)? = nil) {
+        let remaining = unseenTreasures.filter { !$0.hasPrefix(game + "/") }
+        guard remaining != unseenTreasures else { return }
+        var updated = snapshot()
+        updated.unseenTreasures = remaining.sorted()
+        // A failed acknowledgment must not hide a discovery badge just for
+        // this session and make it unexpectedly return after launch.
+        guard (persist ?? commit)(updated) else { return }
+        unseenTreasures = remaining
     }
 
     func hasAffordableUnbought(for game: String? = nil) -> Bool {
@@ -343,7 +348,9 @@ struct CoinCounter: View {
     }
 
     var body: some View {
-        let animating = !reduceMotion && coins.isAnimating(game: game)
+        // Home and the collection do not show an arriving room's coin flight.
+        // Keep the visible balance in sync with the spoken/spendable balance.
+        let animating = game.map { !reduceMotion && coins.isAnimating(game: $0) } ?? false
         let pill = TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animating)) { tl in
             let shown = max(0, coins.balance - (animating ? coins.flying(game: game, at: tl.date) : 0))
             let bump = animating ? landBump(tl.date) : 0
