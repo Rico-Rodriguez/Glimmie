@@ -343,7 +343,7 @@ private struct BubbleGardenRoom: View {
         }
         guard var next = motion, let center = next.follow(point, in: CGRect(origin: .zero, size: size),
                                                          radius: BubbleGardenLayout.radius(size)) else { return }
-        if next.didDrag && motion?.didDrag != true { feedback.move(contact: UUID()) }
+        if next.didMove && motion?.didMove != true { feedback.move(contact: UUID()) }
         motion = next
         if next.didDrag { move(bubble.id, to: center, size: size) }
     }

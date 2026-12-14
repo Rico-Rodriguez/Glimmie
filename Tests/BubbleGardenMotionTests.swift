@@ -3,6 +3,19 @@ import XCTest
 @testable import Glimmie
 
 final class BubbleGardenMotionTests: XCTestCase {
+    func testEdgeDragDoesNotSignalMovementUntilBubbleActuallyMoves() {
+        let bounds = CGRect(x: 0, y: 0, width: 200, height: 100)
+        let start = CGPoint(x: 20, y: 50)
+        var motion = BubbleGardenMotion(start: start, grabbedCenter: start)
+        XCTAssertEqual(motion.follow(CGPoint(x: -15, y: 50), in: bounds, radius: 20), start)
+        XCTAssertTrue(motion.didDrag)
+        XCTAssertFalse(motion.didMove)
+        _ = motion.follow(CGPoint(x: 50, y: 50), in: bounds, radius: 20)
+        XCTAssertTrue(motion.didMove)
+        _ = motion.follow(start, in: bounds, radius: 20)
+        XCTAssertTrue(motion.didMove)
+    }
+
     func testSmallTapAndReturningDragStayDistinct() {
         let bounds = CGRect(x: 0, y: 0, width: 200, height: 120)
         let start = CGPoint(x: 80, y: 63)

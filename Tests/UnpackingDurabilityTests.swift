@@ -1,0 +1,55 @@
+import Foundation
+import XCTest
+@testable import Glimmie
+
+final class UnpackingDurabilityTests: XCTestCase {
+    func testInterruptedPopAndRejectedDropRetainExactlyOneStagedPiece() throws {
+        let store = UnpackingStore(loadFromDisk: false)
+        let world = UnpackingWorld(roomID: .koreanKitchen, store: store)
+        let box = try XCTUnwrap(world.boxes.first)
+        world.tapBox(box.id)
+        let item = try XCTUnwrap(world.tapBox(box.id))
+        XCTAssertEqual(store.roomSave(for: .koreanKitchen)?.staged?.map(\.itemID), [item.id])
+        world.simulate(seconds: 0.5)
+        let wall = try XCTUnwrap(world.room.surface(id: "kit-wall"))
+        XCTAssertFalse(world.dropItem(item.id, at: CGPoint(x: wall.rect.midX, y: wall.rect.midY)))
+        XCTAssertEqual(world.makeRoomSave().staged?.map(\.itemID), [item.id])
+
+        let resumedStore = UnpackingStore(loadFromDisk: false)
+        resumedStore.data = try JSONDecoder().decode(UnpackingSave.self, from: JSONEncoder().encode(store.data))
+        let resumed = UnpackingWorld(roomID: .koreanKitchen, store: resumedStore)
+        let allocated = try XCTUnwrap(resumed.items.first)
+        XCTAssertEqual(allocated.id, item.id)
+        XCTAssertEqual(allocated.phase, .staged)
+        XCTAssertEqual(allocated.pos, item.homeStagedPos)
+        XCTAssertFalse(resumed.boxes.flatMap(\.remaining).contains { $0.id == item.id })
+    }
+
+    func testColdUndoExchangesStagedPiecesBetweenLayouts() throws {
+        let store = UnpackingStore(loadFromDisk: false)
+        let world = UnpackingWorld(roomID: .bedroom, store: store)
+        let first = try XCTUnwrap(world.boxes.first)
+        world.tapBox(first.id)
+        let a = try XCTUnwrap(world.tapBox(first.id))
+        world.resetRoom()
+        let last = try XCTUnwrap(world.boxes.last)
+        world.tapBox(last.id)
+        let b = try XCTUnwrap(world.tapBox(last.id))
+        XCTAssertNotEqual(a.id, b.id)
+        let reopened = UnpackingStore(loadFromDisk: false)
+        reopened.data = try JSONDecoder().decode(UnpackingSave.self, from: JSONEncoder().encode(store.data))
+        let resumed = UnpackingWorld(roomID: .bedroom, store: reopened)
+        XCTAssertEqual(resumed.items.map(\.id), [b.id])
+        resumed.undoReset()
+        XCTAssertEqual(resumed.items.map(\.id), [a.id])
+        resumed.undoReset()
+        XCTAssertEqual(resumed.items.map(\.id), [b.id])
+    }
+
+    func testOldSaveWithoutStagedFieldAndDuplicateValidation() throws {
+        let legacy = Data(#"{"rooms":{"bedroom":{"completed":false,"placed":[],"openedBoxes":[]}}}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(UnpackingSave.self, from: legacy).rooms["bedroom"]?.staged)
+        let invalid = Data(#"{"rooms":{"bedroom":{"completed":false,"placed":[],"openedBoxes":[],"staged":[{"itemID":"a","x":10,"y":10,"z":1},{"itemID":"a","x":10,"y":10,"z":2}]}}}"#.utf8)
+        XCTAssertThrowsError(try JSONDecoder().decode(UnpackingSave.self, from: invalid))
+    }
+}

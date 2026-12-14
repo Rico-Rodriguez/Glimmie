@@ -215,8 +215,12 @@ final class UnpackingWorld: ObservableObject {
             placedItems.append(saved)
         }
         placedItems.sort { $0.z < $1.z }
+        let seated = Set(placedItems.map(\.itemID))
+        let staged = items.filter { !seated.contains($0.id) }.sorted { $0.z < $1.z }
+            .map { SavedUnpackingStagedItem(itemID: $0.id, x: $0.homeStagedPos.x, y: $0.homeStagedPos.y, z: $0.z) }
         let opened = boxes.filter { $0.isOpened }.map(\.id)
-        return SavedUnpackingRoom(completed: isDone, placed: placedItems, openedBoxes: opened)
+        return SavedUnpackingRoom(completed: isDone, placed: placedItems, openedBoxes: opened,
+                                 staged: staged.isEmpty ? nil : staged)
     }
 
     private func persistProgress() {
@@ -225,6 +229,7 @@ final class UnpackingWorld: ObservableObject {
 
     private func restore(from saved: SavedUnpackingRoom) {
         let placedByID = Dictionary(saved.placed.map { ($0.itemID, $0) }, uniquingKeysWith: { first, _ in first })
+        let stagedByID = Dictionary((saved.staged ?? []).map { ($0.itemID, $0) }, uniquingKeysWith: { first, _ in first })
         let openedSet = Set(saved.openedBoxes)
 
         items.removeAll()
@@ -243,6 +248,17 @@ final class UnpackingWorld: ObservableObject {
                     state.z = savedItem.z
                     state.isLit = savedItem.isLit
                     maxZ = max(maxZ, savedItem.z)
+                    items.append(state)
+                } else if let stagedItem = stagedByID[spec.id] {
+                    let state = UnpackingItemState(spec: spec)
+                    state.phase = .staged
+                    let inset = state.size.width / 2 + 14
+                    state.pos = CGPoint(x: min(Self.stageSize.width - inset, max(inset, stagedItem.x)),
+                                        y: min(room.floorY - 36, max(180, stagedItem.y)))
+                    state.homeStagedPos = state.pos
+                    state.targetPos = state.pos
+                    state.z = stagedItem.z
+                    maxZ = max(maxZ, stagedItem.z)
                     items.append(state)
                 } else {
                     stillInside.append(spec)
@@ -317,7 +333,6 @@ final class UnpackingWorld: ObservableObject {
         restore(from: snapshot)
         refreshNextAction()
         TidySound.shared.play(.whoosh, volume: 0.45)
-        TidySound.shared.haptic(.soft)
     }
 
     private var hasLayout: Bool { !items.isEmpty || boxes.contains(where: \.isOpened) }
@@ -360,7 +375,6 @@ final class UnpackingWorld: ObservableObject {
             box.isOpened = true
             box.kick = 1
             TidySound.shared.play(.pop, volume: 0.72, rate: 1.12)
-            TidySound.shared.haptic(.light)
             spawnPuffs(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY), count: 5)
             spawnSparkles(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY - 6), count: 6, color: TRGB(0xFFE38A))
             persistProgress()
@@ -405,13 +419,14 @@ final class UnpackingWorld: ObservableObject {
 
         items.append(item)
         box.kick = 1
-        TidySound.shared.haptic(.light)
         spawnPuffs(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY), count: 4)
         spawnSparkles(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY - 12), count: 5, color: TidyPalette.c(item.color).light)
 
         if box.remaining.isEmpty {
             startBoxCollapse(box)
         }
+        // Ownership changed now, not at the end of the emergence animation.
+        persistProgress()
         return item
     }
 
@@ -690,7 +705,6 @@ final class UnpackingWorld: ObservableObject {
         grabOffset = CGPoint(x: item.pos.x - carried.x, y: item.pos.y - carried.y)
         heldVel = .zero
         TidySound.shared.play(.pickup, volume: 0.68, rate: Float(1.16 - min(0.28, item.size.height / 500)))
-        TidySound.shared.haptic(.light)
     }
 
     /// Use real room hit testing and landing rules, including box footprints.
@@ -763,7 +777,6 @@ final class UnpackingWorld: ObservableObject {
         hintSurfaceID = preferredHintSurface(for: item.kind)
         hintAt = time
         Sound.shared.play(.boing, volume: 0.46)
-        TidySound.shared.haptic(.soft)
     }
 
     // MARK: - Interactive Placed Items
@@ -772,11 +785,6 @@ final class UnpackingWorld: ObservableObject {
         item.squashVel += 5.0
         item.interactTimer = 1.0
 
-        switch item.kind {
-        case .alarmClock: TidySound.shared.haptic(.rigid)
-        case .plushBunny, .plushCat, .teddy: TidySound.shared.haptic(.soft)
-        default: TidySound.shared.haptic(.light)
-        }
         switch item.kind {
         case .deskLamp:
             item.isLit.toggle()
@@ -832,25 +840,31 @@ final class UnpackingWorld: ObservableObject {
         item.pos = item.targetPos
         item.lift = 0
         item.tilt = 0
-        item.squashVel -= 5.6
-
         if item.kind.isLighting && !item.isLit {
             item.isLit = true
         }
 
         combo = (time - lastPlace < 5) ? (combo + 1) : 0
         lastPlace = time
-        let pitchStep = Float(min(combo, 9))
-        let rate: Float = 0.92 + 0.045 * pitchStep
-        TidySound.shared.place(item.kind.material, rate: rate)
-        TidySound.shared.haptic(item.kind.material == .plush ? .soft : .rigid)
+        let material = item.kind.material
+        let surface: UnpackingSeatFeedback.Surface
+        switch material {
+        case .plush: surface = .cloth
+        case .paper: surface = .paper
+        case .wood: surface = .wood
+        default: surface = .hard
+        }
+        let cue = UnpackingSeatFeedback.contact(surface, combo: combo)
+        item.squashVel = cue.impulse
+        TidySound.shared.place(material, volume: cue.volume, rate: cue.rate)
+        TidySound.shared.haptic(cue.soft ? .soft : .light)
 
-        let c = TidyPalette.c(item.color)
-        rings.append(TidyRing(pos: TVec(item.pos), born: time, color: c.light, size: max(item.size.width, item.size.height)))
-        spawnSparkles(at: item.pos, count: 9, color: c.light)
-
+        let tint = TidyPalette.c(item.color).light
+        let side = max(item.size.width, item.size.height)
+        rings.append(TidyRing(pos: TVec(item.pos), born: time, color: tint, size: side * 0.75))
+        spawnSparkles(at: item.pos, count: cue.glints, color: tint)
         if TidyWorld.hasStarBroom {
-            rings.append(TidyRing(pos: TVec(item.pos), born: time, color: TRGB(0xFFD559), size: max(item.size.width, item.size.height) * 1.25))
+            rings.append(TidyRing(pos: TVec(item.pos), born: time, color: TRGB(0xFFD559), size: side * 0.95))
             spawnSparkles(at: item.pos, count: 10, color: TRGB(0xFFCF4A))
         }
 
@@ -893,16 +907,15 @@ final class UnpackingWorld: ObservableObject {
 
         persistProgress()
 
-        TidySound.shared.play(.chime, volume: 0.9)
-        TidySound.shared.success()
+        TidySound.shared.play(.chime, volume: 0.42)
 
-        // Joyful celebration bounce & sparkle wave across her decorated room!
-        for item in items where item.phase == .placed {
-            item.squashVel += 5.5
-            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - item.size.height * 0.4), count: 3, color: TRGB(0xFFE38A))
+        // A light room-wide finish, not a second contact or a particle burst per prop.
+        for item in items.lazy.filter({ $0.phase == .placed }).prefix(6) {
+            item.squashVel += 2.2
+            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - item.size.height * 0.4), count: 1, color: TRGB(0xFFE38A))
         }
         let colors = TidyPalette.colors
-        for k in 0..<96 {
+        for k in 0..<18 {
             let x = CGFloat.random(in: 24...(Self.stageSize.width - 24))
             particles.append(UnpackingEffectParticle(
                 kind: .confetti,

@@ -5,10 +5,13 @@ struct BubbleGardenMotion {
     static let dragThreshold: CGFloat = 14
     private(set) var origin: CGPoint?
     private(set) var didDrag = false
+    private(set) var didMove = false
     private let grabOffset: CGSize
+    private let startingCenter: CGPoint?
 
     init(start: CGPoint, grabbedCenter: CGPoint? = nil) {
         origin = Self.finite(start) ? start : nil
+        startingCenter = grabbedCenter.flatMap { Self.finite($0) ? $0 : nil } ?? origin
         if let grabbedCenter, Self.finite(grabbedCenter), Self.finite(start) {
             grabOffset = CGSize(width: grabbedCenter.x - start.x, height: grabbedCenter.y - start.y)
         } else { grabOffset = .zero }
@@ -21,8 +24,13 @@ struct BubbleGardenMotion {
         if let origin {
             didDrag = didDrag || hypot(point.x - origin.x, point.y - origin.y) >= Self.dragThreshold
         } else { origin = point }
-        return Self.center(CGPoint(x: point.x + grabOffset.width, y: point.y + grabOffset.height),
-                           in: bounds, radius: radius)
+        let center = Self.center(CGPoint(x: point.x + grabOffset.width, y: point.y + grabOffset.height),
+                                 in: bounds, radius: radius)
+        if didDrag, let center, let startingCenter,
+           center != Self.center(startingCenter, in: bounds, radius: radius) {
+            didMove = true
+        }
+        return center
     }
 
     static func center(_ point: CGPoint, in bounds: CGRect, radius: CGFloat) -> CGPoint? {

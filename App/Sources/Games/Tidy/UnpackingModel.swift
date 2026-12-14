@@ -295,10 +295,19 @@ struct SavedUnpackingItem: Codable, Equatable {
     var isLit: Bool
 }
 
+struct SavedUnpackingStagedItem: Codable, Equatable {
+    var itemID: String
+    var x: CGFloat
+    var y: CGFloat
+    var z: Int
+}
+
 struct SavedUnpackingRoom: Codable, Equatable {
     var completed: Bool
     var placed: [SavedUnpackingItem]
     var openedBoxes: [String]
+    // Absent on older saves. These pieces have left the box but have no home yet.
+    var staged: [SavedUnpackingStagedItem]? = nil
 }
 
 struct UnpackingSave: Codable, Equatable {
@@ -322,6 +331,13 @@ extension UnpackingSave {
                       (0...Int(Int32.max)).contains(item.z), item.x.isFinite, item.y.isFinite else {
                     throw DecodingError.dataCorruptedError(forKey: key, in: fields,
                                                            debugDescription: "Invalid unpacking placement")
+                }
+            }
+            for item in room.staged ?? [] {
+                guard !item.itemID.isEmpty, ids.insert(item.itemID).inserted,
+                      (0...Int(Int32.max)).contains(item.z), item.x.isFinite, item.y.isFinite else {
+                    throw DecodingError.dataCorruptedError(forKey: key, in: fields,
+                                                           debugDescription: "Invalid staged unpacking item")
                 }
             }
         }
