@@ -612,10 +612,10 @@ final class TidyTests: XCTestCase {
 
             let items = room.allItems
             if UnpackingRoomID.authoredRooms.contains(room.id) {
-                XCTAssertTrue((8...12).contains(items.count), room.id.rawValue)
+                XCTAssertTrue((14...18).contains(items.count), room.id.rawValue)
             } else {
-                XCTAssertGreaterThanOrEqual(items.count, 10, room.id.rawValue)
-                XCTAssertLessThanOrEqual(items.count, 15, room.id.rawValue)
+                XCTAssertGreaterThanOrEqual(items.count, 14, room.id.rawValue)
+                XCTAssertLessThanOrEqual(items.count, 18, room.id.rawValue)
             }
             XCTAssertEqual(Set(items.map(\.id)).count, items.count, "duplicate item IDs in \(room.id.rawValue)")
 

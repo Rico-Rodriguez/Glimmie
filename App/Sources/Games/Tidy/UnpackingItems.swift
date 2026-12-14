@@ -1,9 +1,42 @@
 import SwiftUI
+import UIKit
 
-// MARK: - Unpacking Item Vector Art
+// MARK: - Crisp 4x Retina Unpacking Item Sprite Cache
+
+final class UnpackingItemSpriteCache {
+    static let shared = UnpackingItemSpriteCache()
+    private var images: [String: UIImage] = [:]
+    private var missing: Set<String> = []
+
+    func sprite(for kind: UnpackingItemKind, colorIndex ci: Int) -> UIImage? {
+        let paletteCount = max(1, TidyPalette.families.count)
+        let normColor = ((ci % paletteCount) + paletteCount) % paletteCount
+        let variantKey = "\(kind.rawValue)-c\(normColor)"
+        if let img = load(name: variantKey) { return img }
+        return load(name: kind.rawValue)
+    }
+
+    private func load(name: String) -> UIImage? {
+        if let cached = images[name] { return cached }
+        if missing.contains(name) { return nil }
+        let sub = "Games/Tidy/unpacking-items"
+        let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: sub)
+            ?? Bundle(for: UnpackingItemSpriteCache.self).url(forResource: name, withExtension: "png", subdirectory: sub)
+        guard let url, let img = UIImage(contentsOfFile: url.path) else {
+            missing.insert(name)
+            return nil
+        }
+        images[name] = img
+        return img
+    }
+}
+
+// MARK: - Unpacking Item Art
 
 enum UnpackingItemArt {
     /// Draws any Unpacking item centered on `(0, 0)` at its `kind.size`.
+    /// Prefers crisp 4x Retina flat Bluey picture-book PNG cutouts, falling back
+    /// cleanly to `TidyFlat` vector art and legacy SwiftUI paths.
     static func draw(
         _ kind: UnpackingItemKind,
         color ci: Int,
@@ -12,6 +45,23 @@ enum UnpackingItemArt {
         interactPhase: Double = 0,
         time: Double = 0
     ) {
+        if let sprite = UnpackingItemSpriteCache.shared.sprite(for: kind, colorIndex: ci) {
+            if isLit { drawLitGlow(kind, in: ctx, time: time) }
+            var g = ctx
+            if interactPhase > 0.01 && (kind == .wallClock || kind == .wateringCan || kind == .alarmClock || kind == .musicBox) {
+                let amp: Double = kind == .wateringCan ? 0.22 : 0.14
+                let tilt = sin(interactPhase * .pi * 3) * amp * interactPhase
+                g.rotate(by: .radians(tilt))
+            }
+            let s = kind.size
+            let target = CGRect(x: -s.width * 0.5, y: -s.height * 0.5, width: s.width, height: s.height)
+            g.draw(Image(uiImage: sprite), in: target)
+            if interactPhase > 0.01 {
+                drawInteractSparkle(kind, in: ctx, phase: interactPhase)
+            }
+            return
+        }
+
         // Sunlit flat art at the exact Unpacking rect, with the lit glow and
         // interact sparkle the old vector art drew baked into its shapes.
         if let art = TidyFlatArt.shared, art.manifest.items[kind.rawValue] != nil {

@@ -25,6 +25,9 @@ final class UnpackingOverhaulTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(zone.rect.minY, 116, "\(room.id.rawValue)/\(zone.id) clears top rail")
                 XCTAssertLessThanOrEqual(zone.restY, 760, "\(room.id.rawValue)/\(zone.id)")
             }
+            XCTAssertGreaterThanOrEqual(room.allItems.count, 14, "\(room.id.rawValue) should be richly packed with props")
+            XCTAssertLessThanOrEqual(room.allItems.count, 18, room.id.rawValue)
+            XCTAssertEqual(Set(room.allItems.map(\.id)).count, room.allItems.count, "duplicate item IDs in \(room.id.rawValue)")
             for item in room.allItems {
                 seenItems.insert(item.kind)
                 XCTAssertTrue(room.surfaces.contains { zone in

@@ -21,7 +21,7 @@ enum UnpackingRooms {
         all.first { $0.id == id } ?? bedroom
     }
 
-    // MARK: 1. Storybook Bedroom (3 containers, 12 items)
+    // MARK: 1. Storybook Bedroom (3 containers, 18 items)
 
     static let bedroom: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .bedroom,
@@ -44,6 +44,8 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "bed-1", kind: .diaryBook, color: 6),
                     UnpackingItemSpec(id: "bed-2", kind: .alarmClock, color: 10),
                     UnpackingItemSpec(id: "bed-3", kind: .slippers, color: 7),
+                    UnpackingItemSpec(id: "bed-12", kind: .plushCat, color: 1),
+                    UnpackingItemSpec(id: "bed-13", kind: .musicBox, color: 7),
                 ],
                 container: .vintageSuitcase,
                 tintHex: 0xE2857E
@@ -56,6 +58,8 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "bed-5", kind: .hanbokDoll, color: 7),
                     UnpackingItemSpec(id: "bed-6", kind: .jewelCompact, color: 7),
                     UnpackingItemSpec(id: "bed-7", kind: .nightLight, color: 2),
+                    UnpackingItemSpec(id: "bed-14", kind: .storyGlobe, color: 5),
+                    UnpackingItemSpec(id: "bed-15", kind: .mug, color: 0),
                 ],
                 container: .cardboardBox,
                 tintHex: 0xD4AB7B
@@ -68,6 +72,8 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "bed-9", kind: .familyPhoto, color: 1),
                     UnpackingItemSpec(id: "bed-10", kind: .succulentPot, color: 1),
                     UnpackingItemSpec(id: "bed-11", kind: .book, color: 7),
+                    UnpackingItemSpec(id: "bed-16", kind: .artPoster, color: 1),
+                    UnpackingItemSpec(id: "bed-17", kind: .flowerVase, color: 7),
                 ],
                 container: .cardboardBox,
                 tintHex: 0xCE9F6E
@@ -75,7 +81,7 @@ enum UnpackingRooms {
         ]
     )
 
-    // MARK: 2. Cozy Wardrobe (2 containers, 10 items)
+    // MARK: 2. Cozy Wardrobe (2 containers, 16 items)
 
     static let cozyWardrobe: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .cozyWardrobe,
@@ -98,6 +104,9 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "ward-2", kind: .foldedSweater, color: 5),
                     UnpackingItemSpec(id: "ward-3", kind: .sunHat, color: 2),
                     UnpackingItemSpec(id: "ward-4", kind: .rainBoots, color: 2),
+                    UnpackingItemSpec(id: "ward-10", kind: .dressHanger, color: 10),
+                    UnpackingItemSpec(id: "ward-11", kind: .hat, color: 7),
+                    UnpackingItemSpec(id: "ward-12", kind: .shoe, color: 0),
                 ],
                 container: .vintageSuitcase,
                 tintHex: 0xF4CF65
@@ -111,6 +120,9 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "ward-7", kind: .jewelCompact, color: 7),
                     UnpackingItemSpec(id: "ward-8", kind: .slippers, color: 0),
                     UnpackingItemSpec(id: "ward-9", kind: .wallClock, color: 4),
+                    UnpackingItemSpec(id: "ward-13", kind: .coatHanger, color: 5),
+                    UnpackingItemSpec(id: "ward-14", kind: .flowerVase, color: 7),
+                    UnpackingItemSpec(id: "ward-15", kind: .plushBunny, color: 6),
                 ],
                 container: .wovenBasket,
                 tintHex: 0xD4A874
@@ -118,7 +130,7 @@ enum UnpackingRooms {
         ]
     )
 
-    // MARK: 3. Sunlit Bathroom (2 containers, 8 items)
+    // MARK: 3. Sunlit Bathroom (2 containers, 14 items)
 
     static let bathroom: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .bathroom,
@@ -138,6 +150,9 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "bath-1", kind: .soapPump, color: 7),
                     UnpackingItemSpec(id: "bath-2", kind: .bathSponge, color: 2),
                     UnpackingItemSpec(id: "bath-3", kind: .duck, color: 3),
+                    UnpackingItemSpec(id: "bath-8", kind: .soapPump, color: 10),
+                    UnpackingItemSpec(id: "bath-9", kind: .mug, color: 5),
+                    UnpackingItemSpec(id: "bath-10", kind: .succulentPot, color: 3),
                 ],
                 container: .wovenBasket,
                 tintHex: 0x8EC7BA
@@ -150,6 +165,9 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "bath-5", kind: .jar, color: 7),
                     UnpackingItemSpec(id: "bath-6", kind: .slippers, color: 2),
                     UnpackingItemSpec(id: "bath-7", kind: .foldedTowel, color: 3),
+                    UnpackingItemSpec(id: "bath-11", kind: .bathSponge, color: 7),
+                    UnpackingItemSpec(id: "bath-12", kind: .flowerVase, color: 10),
+                    UnpackingItemSpec(id: "bath-13", kind: .jar, color: 2),
                 ],
                 container: .cardboardBox,
                 tintHex: 0xD4AB7B
@@ -157,7 +175,7 @@ enum UnpackingRooms {
         ]
     )
 
-    // MARK: 4. Warm Korean Kitchen (3 containers, 13 items)
+    // MARK: 4. Warm Korean Kitchen (3 containers, 18 items)
 
     static let koreanKitchen: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .koreanKitchen,
@@ -180,6 +198,7 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "kit-2", kind: .teapot, color: 7),
                     UnpackingItemSpec(id: "kit-3", kind: .teaCaddy, color: 4),
                     UnpackingItemSpec(id: "kit-4", kind: .familyPhoto, color: 2),
+                    UnpackingItemSpec(id: "kit-13", kind: .wallClock, color: 1),
                 ],
                 container: .cardboardBox,
                 tintHex: 0xD4AB7B
@@ -192,6 +211,8 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "kit-6", kind: .plate, color: 7),
                     UnpackingItemSpec(id: "kit-7", kind: .bowl, color: 10),
                     UnpackingItemSpec(id: "kit-8", kind: .mug, color: 7),
+                    UnpackingItemSpec(id: "kit-14", kind: .bowl, color: 2),
+                    UnpackingItemSpec(id: "kit-15", kind: .mug, color: 10),
                 ],
                 container: .cardboardBox,
                 tintHex: 0xCCA170
@@ -204,6 +225,8 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "kit-10", kind: .jam, color: 0),
                     UnpackingItemSpec(id: "kit-11", kind: .lunchbox, color: 4),
                     UnpackingItemSpec(id: "kit-12", kind: .flowerVase, color: 2),
+                    UnpackingItemSpec(id: "kit-16", kind: .succulentPot, color: 3),
+                    UnpackingItemSpec(id: "kit-17", kind: .plushCat, color: 2),
                 ],
                 container: .wovenBasket,
                 tintHex: 0xD8B07E
@@ -211,7 +234,7 @@ enum UnpackingRooms {
         ]
     )
 
-    // MARK: 5. Cozy Pastel Living Room (2 containers, 12 items)
+    // MARK: 5. Cozy Pastel Living Room (2 containers, 18 items)
 
     static let livingRoom: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .livingRoom,
@@ -236,6 +259,9 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "liv-3", kind: .teapot, color: 4),
                     UnpackingItemSpec(id: "liv-4", kind: .mug, color: 7),
                     UnpackingItemSpec(id: "liv-5", kind: .slippers, color: 4),
+                    UnpackingItemSpec(id: "liv-12", kind: .artPoster, color: 0),
+                    UnpackingItemSpec(id: "liv-13", kind: .plushBunny, color: 7),
+                    UnpackingItemSpec(id: "liv-14", kind: .book, color: 0),
                 ],
                 container: .cardboardBox,
                 tintHex: 0xD4AB7B
@@ -250,6 +276,9 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "liv-9", kind: .book, color: 4),
                     UnpackingItemSpec(id: "liv-10", kind: .storyGlobe, color: 5),
                     UnpackingItemSpec(id: "liv-11", kind: .piggyBank, color: 7),
+                    UnpackingItemSpec(id: "liv-15", kind: .musicBox, color: 2),
+                    UnpackingItemSpec(id: "liv-16", kind: .diaryBook, color: 3),
+                    UnpackingItemSpec(id: "liv-17", kind: .teaCaddy, color: 10),
                 ],
                 container: .wovenBasket,
                 tintHex: 0xCCA170
@@ -257,7 +286,7 @@ enum UnpackingRooms {
         ]
     )
 
-    // MARK: 6. Sunny Art Nook (3 containers, 12 items)
+    // MARK: 6. Sunny Art Nook (3 containers, 18 items)
 
     static let artNook: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .artNook,
@@ -280,6 +309,8 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "art-1", kind: .paintCup, color: 5),
                     UnpackingItemSpec(id: "art-2", kind: .crayon, color: 0),
                     UnpackingItemSpec(id: "art-3", kind: .deskLamp, color: 4),
+                    UnpackingItemSpec(id: "art-12", kind: .crayon, color: 5),
+                    UnpackingItemSpec(id: "art-13", kind: .frame, color: 7),
                 ],
                 container: .vintageSuitcase,
                 tintHex: 0x74B3E0
@@ -292,6 +323,8 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "art-5", kind: .flowerVase, color: 10),
                     UnpackingItemSpec(id: "art-6", kind: .mug, color: 2),
                     UnpackingItemSpec(id: "art-7", kind: .book, color: 6),
+                    UnpackingItemSpec(id: "art-14", kind: .diaryBook, color: 1),
+                    UnpackingItemSpec(id: "art-15", kind: .wallClock, color: 7),
                 ],
                 container: .cardboardBox,
                 tintHex: 0xD4AB7B
@@ -304,6 +337,8 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "art-9", kind: .piggyBank, color: 7),
                     UnpackingItemSpec(id: "art-10", kind: .musicBox, color: 6),
                     UnpackingItemSpec(id: "art-11", kind: .plant, color: 3),
+                    UnpackingItemSpec(id: "art-16", kind: .succulentPot, color: 2),
+                    UnpackingItemSpec(id: "art-17", kind: .teddy, color: 0),
                 ],
                 container: .cardboardBox,
                 tintHex: 0xCCA170
@@ -311,7 +346,7 @@ enum UnpackingRooms {
         ]
     )
 
-    // MARK: 7. Whimsical Fairy Playroom (3 containers, 14 items)
+    // MARK: 7. Whimsical Fairy Playroom (3 containers, 18 items)
 
     static let fairyPlayroom: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .fairyPlayroom,
@@ -336,6 +371,7 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "play-2", kind: .teddy, color: 7),
                     UnpackingItemSpec(id: "play-3", kind: .ball, color: 5),
                     UnpackingItemSpec(id: "play-4", kind: .slippers, color: 6),
+                    UnpackingItemSpec(id: "play-14", kind: .storyGlobe, color: 6),
                 ],
                 container: .vintageSuitcase,
                 tintHex: 0xD4829C
@@ -349,6 +385,7 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "play-7", kind: .star, color: 2),
                     UnpackingItemSpec(id: "play-8", kind: .block, color: 0),
                     UnpackingItemSpec(id: "play-9", kind: .block, color: 4),
+                    UnpackingItemSpec(id: "play-15", kind: .nightLight, color: 2),
                 ],
                 container: .cardboardBox,
                 tintHex: 0xD4AB7B
@@ -361,6 +398,8 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "play-11", kind: .plushCat, color: 4),
                     UnpackingItemSpec(id: "play-12", kind: .car, color: 0),
                     UnpackingItemSpec(id: "play-13", kind: .hat, color: 2),
+                    UnpackingItemSpec(id: "play-16", kind: .book, color: 6),
+                    UnpackingItemSpec(id: "play-17", kind: .duck, color: 2),
                 ],
                 container: .wovenBasket,
                 tintHex: 0xC9A47A
@@ -368,7 +407,7 @@ enum UnpackingRooms {
         ]
     )
 
-    // MARK: 8. Dreamy Starlight Balcony (2 containers, 11 items)
+    // MARK: 8. Dreamy Starlight Balcony (2 containers, 16 items)
 
     static let starlightBalcony: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .starlightBalcony,
@@ -392,6 +431,8 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "bal-3", kind: .plushBunny, color: 5),
                     UnpackingItemSpec(id: "bal-4", kind: .diaryBook, color: 7),
                     UnpackingItemSpec(id: "bal-5", kind: .slippers, color: 10),
+                    UnpackingItemSpec(id: "bal-11", kind: .plushCat, color: 6),
+                    UnpackingItemSpec(id: "bal-12", kind: .book, color: 5),
                 ],
                 container: .vintageSuitcase,
                 tintHex: 0x8E9ED6
@@ -405,6 +446,9 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "bal-8", kind: .mug, color: 2),
                     UnpackingItemSpec(id: "bal-9", kind: .nightLight, color: 2),
                     UnpackingItemSpec(id: "bal-10", kind: .star, color: 2),
+                    UnpackingItemSpec(id: "bal-13", kind: .teaCaddy, color: 6),
+                    UnpackingItemSpec(id: "bal-14", kind: .storyGlobe, color: 5),
+                    UnpackingItemSpec(id: "bal-15", kind: .musicBox, color: 6),
                 ],
                 container: .wovenBasket,
                 tintHex: 0xCCA170
@@ -412,7 +456,7 @@ enum UnpackingRooms {
         ]
     )
 
-    // MARK: 9. Cozy Garden Shed (2 containers, 8 items)
+    // MARK: 9. Cozy Garden Shed (2 containers, 14 items)
 
     static let gardenShed: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .gardenShed,
@@ -432,6 +476,9 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "shed-1", kind: .seedPacket, color: 7),
                     UnpackingItemSpec(id: "shed-2", kind: .handTrowel, color: 2),
                     UnpackingItemSpec(id: "shed-3", kind: .plant, color: 3),
+                    UnpackingItemSpec(id: "shed-8", kind: .flowerVase, color: 2),
+                    UnpackingItemSpec(id: "shed-9", kind: .jar, color: 3),
+                    UnpackingItemSpec(id: "shed-10", kind: .mug, color: 1),
                 ],
                 container: .wovenBasket,
                 tintHex: 0x8CB88E
@@ -444,6 +491,9 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "shed-5", kind: .succulentPot, color: 7),
                     UnpackingItemSpec(id: "shed-6", kind: .sunHat, color: 2),
                     UnpackingItemSpec(id: "shed-7", kind: .seedPacket, color: 3),
+                    UnpackingItemSpec(id: "shed-11", kind: .jam, color: 0),
+                    UnpackingItemSpec(id: "shed-12", kind: .teaCaddy, color: 3),
+                    UnpackingItemSpec(id: "shed-13", kind: .plant, color: 1),
                 ],
                 container: .cardboardBox,
                 tintHex: 0xC9A47A
@@ -451,7 +501,7 @@ enum UnpackingRooms {
         ]
     )
 
-    // MARK: 10. Sunlit Reading Loft (2 containers, 10 items)
+    // MARK: 10. Sunlit Reading Loft (2 containers, 16 items)
 
     static let readingLoft: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .readingLoft,
@@ -475,6 +525,9 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "loft-2", kind: .book, color: 3),
                     UnpackingItemSpec(id: "loft-3", kind: .book, color: 6),
                     UnpackingItemSpec(id: "loft-4", kind: .nightLight, color: 2),
+                    UnpackingItemSpec(id: "loft-10", kind: .book, color: 1),
+                    UnpackingItemSpec(id: "loft-11", kind: .alarmClock, color: 10),
+                    UnpackingItemSpec(id: "loft-12", kind: .artPoster, color: 2),
                 ],
                 container: .vintageSuitcase,
                 tintHex: 0xF2A45A
@@ -488,6 +541,9 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "loft-7", kind: .plushCat, color: 1),
                     UnpackingItemSpec(id: "loft-8", kind: .fairyLights, color: 2),
                     UnpackingItemSpec(id: "loft-9", kind: .slippers, color: 7),
+                    UnpackingItemSpec(id: "loft-13", kind: .teapot, color: 2),
+                    UnpackingItemSpec(id: "loft-14", kind: .succulentPot, color: 3),
+                    UnpackingItemSpec(id: "loft-15", kind: .plushBunny, color: 7),
                 ],
                 container: .wovenBasket,
                 tintHex: 0xD4AB7B
@@ -504,8 +560,10 @@ final class UnpackingPlateCache {
 
     func plate(for room: UnpackingRoomID) -> UIImage? {
         if let cached = images[room] { return cached }
-        guard let url = GameFiles.url("unpacking-room-\(room.rawValue)", "png", game: "Tidy"),
-              let img = UIImage(contentsOfFile: url.path) else { return nil }
+        let name = "unpacking-room-\(room.rawValue)"
+        let url = GameFiles.url(name, "png", game: "Tidy")
+            ?? Bundle(for: UnpackingPlateCache.self).url(forResource: name, withExtension: "png", subdirectory: "Games/Tidy")
+        guard let url, let img = UIImage(contentsOfFile: url.path) else { return nil }
         images[room] = img
         return img
     }
