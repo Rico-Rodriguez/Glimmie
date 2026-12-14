@@ -70,7 +70,7 @@ struct WaterPaintRoom: View {
         .alert("Check saved pictures", isPresented: $saveNotice) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("This stroke could not be saved. Your earlier picture was not removed. Ask a grown-up to check device space.")
+            Text("This change could not be saved. Your earlier picture was not removed. Ask a grown-up to check device space.")
         }
     }
 
@@ -83,10 +83,10 @@ struct WaterPaintRoom: View {
             Spacer()
             if !choosing {
                 if store.board.canvas(for: page).canUndo {
-                    round("arrow.uturn.backward", name: "Undo brush stroke") { if stroke == nil { _ = store.undo(scene: page) } }
+                    round("arrow.uturn.backward", name: "Undo brush stroke") { changeHistory(redo: false) }
                 }
                 if store.board.canvas(for: page).canRedo {
-                    round("arrow.uturn.forward", name: "Redo brush stroke") { if stroke == nil { _ = store.redo(scene: page) } }
+                    round("arrow.uturn.forward", name: "Redo brush stroke") { changeHistory(redo: true) }
                 }
                 round("drop.fill", name: "Reveal a patch of this picture") { paintNextPatch() }
             }
@@ -209,12 +209,7 @@ struct WaterPaintRoom: View {
         stroke = nil
         defer { feedback.end(id: current.token) }
         if store.reveal(scene: current.page, cells: current.preview) {
-            let total = WaterPaintMask.columns * WaterPaintMask.rows
-            let count = store.board.canvas(for: current.page).revealed.count
-            if current.baseline.count * 10 < total * 9, count * 10 >= total * 9,
-               celebrated.insert(current.page).inserted {
-                feedback.complete(id: current.token)
-            }
+            completionCue(scene: current.page, before: current.baseline.count, token: current.token)
         } else if store.status == .writeFailed || store.status == .protected {
             saveNotice = true
         }
@@ -238,15 +233,31 @@ struct WaterPaintRoom: View {
     }
 
     private func paintPatch(x: Int, y: Int) {
+        let before = store.board.canvas(for: page).revealed.count
         let point = WaterPaintPoint(x: (Double(x) + 0.5) / Double(WaterPaintMask.columns),
                                     y: (Double(y) + 0.5) / Double(WaterPaintMask.rows))
         if store.reveal(scene: page, points: [point]) {
             let token = UUID()
             feedback.begin(id: token)
             feedback.contact(id: token)
+            completionCue(scene: page, before: before, token: token)
             feedback.end(id: token)
         } else if store.status == .writeFailed || store.status == .protected {
             saveNotice = true
+        }
+    }
+
+    private func changeHistory(redo: Bool) {
+        guard stroke == nil else { return }
+        let saved = redo ? store.redo(scene: page) : store.undo(scene: page)
+        if !saved && (store.status == .writeFailed || store.status == .protected) { saveNotice = true }
+    }
+
+    private func completionCue(scene: WaterPaintScene, before: Int, token: UUID) {
+        let total = WaterPaintMask.columns * WaterPaintMask.rows
+        let count = store.board.canvas(for: scene).revealed.count
+        if before * 10 < total * 9, count * 10 >= total * 9, celebrated.insert(scene).inserted {
+            feedback.complete(id: token)
         }
     }
 }
