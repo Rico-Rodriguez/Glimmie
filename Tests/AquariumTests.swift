@@ -380,6 +380,25 @@ final class AquariumTests: XCTestCase {
         XCTAssertTrue(sim.fish.isEmpty)
     }
 
+    func testInterruptedDirectDecorDragRestoresHomeWithoutReturningIt() {
+        let sim = freshSim()
+        let i = sim.addDecor(.castle, x: 340)
+        let original = sim.decor[i]
+        let start = CGPoint(x: original.x, y: original.y - 60)
+        sim.handBegan(start)
+        sim.handMoved(CGPoint(x: start.x + 25, y: start.y), dt: 1.0 / 60)
+        sim.handMoved(AGeo.returnBadgeCenter, dt: 1.0 / 60)
+        sim.step(dt: 1.0 / 60)
+        XCTAssertTrue(sim.isHoveringReturnZone)
+        sim.cancelDirectHand()
+        XCTAssertEqual(sim.decor.map(\.id), [original.id])
+        XCTAssertEqual(sim.decor[0].x, original.x)
+        XCTAssertEqual(sim.decor[0].y, original.y)
+        XCTAssertFalse(sim.decor[0].held)
+        XCTAssertFalse(sim.isHoveringReturnZone)
+        XCTAssertNil(sim.hand)
+    }
+
     func testQuickDecorReleaseUsesFinalContactWithoutFrameTick() {
         let sim = freshSim()
         let i = sim.addDecor(.castle, x: 340)

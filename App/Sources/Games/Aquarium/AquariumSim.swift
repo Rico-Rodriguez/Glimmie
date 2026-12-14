@@ -3274,6 +3274,28 @@ final class AquariumSim {
         }
     }
 
+    /// A system interruption is not a drop. Clear the grab without triggering
+    /// taps or returns and put existing decor back before checkpointing.
+    func cancelDirectHand() {
+        if let home = heldDecorHome, let i = decorIndex(home.id) {
+            decor[i].x = home.x
+            decor[i].y = home.y
+            decor[i].held = false
+            decor[i].falling = false
+            decor[i].vx = 0
+            decor[i].vy = 0
+            decor[i].wet = home.y - decor[i].kind.size.height * 0.5 > surfaceY(home.x)
+            heldDecorHome = nil
+            resolveSandLayout()
+        }
+        heldDecorHome = nil
+        hand = nil
+        grab = .none
+        handV = .zero
+        handStill = 0
+        syncUIStateIfNeeded()
+    }
+
     func handEnded(_ p: CGPoint, tap: Bool) {
         defer {
             hand = nil
