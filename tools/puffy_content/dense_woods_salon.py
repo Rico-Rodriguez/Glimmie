@@ -5,7 +5,7 @@ import random
 
 def forest():
     r=random.Random(71)
-    d=box(0,0,1200,900,"E5C995")
+    d=box(0,0,1200,900,"F2CA79")
     d+=dot(696,185,121,"F6D79A")+shape("M0 499 Q138 287 311 431 Q581 195 785 413 Q1076 222 1200 374 V900 H0 Z","A8B182")
     d+=shape("M0 518 Q144 391 305 481 Q563 323 720 463 Q968 339 1200 457 V900 H0 Z","89A67B")
     def tree(x,y,w,h,branch,pigment,canopy,shine):
@@ -19,7 +19,7 @@ def forest():
         y=r.randint(102,270)
         d+=tree(x,y,44+r.randint(0,24),484-y,r.choice((-28,28)),"7B8070","A2AD81","B5B68A")
     d+=shape("M0 563 Q179 501 329 535 Q445 487 586 516 Q865 428 1200 518 V900 H0Z","83A07B")
-    d+=shape("M0 624 Q142 567 303 604 Q466 545 608 574 Q803 471 1200 568 V900 H0Z","A9AE79")
+    d+=shape("M0 624 Q142 567 303 604 Q466 545 608 574 Q803 471 1200 568 V900 H0Z","98AE60")
     # The brook curves away from the play apron; stepping stones bridge a clearly seated path.
     d+=shape("M823 475 Q888 509 809 546 C664 632 878 670 1003 691 Q1110 722 920 900 H1200 V726 Q1200 638 1030 620 C852 600 841 570 905 539 Q958 502 891 465Z","638E86")
     d+=shape("M847 475 Q911 502 830 551 C704 624 875 649 1011 674 Q1152 725 957 900 H1200 V751 Q1205 658 1022 638 C848 606 809 571 887 530 Q939 500 873 470 Z","8BB3AD")
@@ -37,13 +37,40 @@ def forest():
             s=r.randrange(2,10)
             d+=oval(x,y,s*1.9,s*.39,r.choice(("87A175","9CB17D","BBC184","C5BC87")))
             if i%8==0: d+=flower(x,y-7,s+5,r.choice(("E4A2A0","E9C88B","B4A0BB")),"F3D797")
+    # Moss cradles, sword ferns and alder roots ring the central landing space.
+    for x,y,w,h in [(18,766,151,57),(176,803,90,35),(75,637,104,42),
+                    (1114,676,103,37),(1170,743,113,62),(1064,846,115,54)]:
+        d+=oval(x,y,w,h,"658E60")+oval(x-9,y-9,w*.91,h*.75,"7EA461")
+        for j in range(8):
+            tx=x+r.randrange(-int(w*.84),int(w*.84)); ty=y+r.randrange(-int(h*.55),int(h*.28))
+            d+=oval(tx,ty,r.randrange(8,21),r.randrange(2,5),"A8B969")
+    def fern(x,y,s,flip=False):
+        a=line("M0 0 Q11 -37 42 -76","60855B",4)
+        for i in range(7):
+            xx=3+4.5*i;yy=-12-8*i
+            a+=oval(xx-10,yy-8,11-i*.7,3.2,"81AA60",25)+oval(xx+11,yy+1,12-i*.72,3.7,"94B669",-31)
+        return at(a,x,y,s,flip=flip)
+    for x,y,s in [(23,731,1.5),(157,737,1.1),(74,823,1.4),(227,858,1.4),(1054,746,1.14),(1116,817,1.7),(1192,883,1.58),(1154,617,1.19)]:
+        d+=fern(x,y,s,x>1000)+fern(x+19,y+4,s*.8,x<=1000)
+    for x,y,flip in [(55,525,False),(1071,543,True)]:
+        bark=shape("M-21 -178 Q12 -159 23 -128 Q10 -82 39 -60 Q21 -50 22 -14 Q53 5 87 39 Q54 36 10 23 Q-14 33 -50 43 L-36 17 Q-22 -35 -32 -72 Z","A27455")
+        bark+=line("M-14 -159 Q7 -117 -6 -97 Q-21 -74 -8 -49 Q3 -14 -21 14 M17 -100 Q14 -68 28 -58 M15 -13 Q37 3 56 21","BB895B",5)
+        bark+=oval(-3,-69,11,18,"795B4D",-12)+oval(-5,-72,6,11,"B27C52",-12)
+        d+=at(bark,x,y,1.23,flip=flip)
+        d+=line(f"M{x-19} {y-201} Q{x+20} {y-152} {x-9} {y-110} Q{x-34} {y-84} {x-4} {y-45}","668451",6)
+        for jj in range(8):
+            d+=oval(x-14+15*sin(jj*.8),y-186+jj*17,14,6,"7D9D58",(-1)**jj*34)
+    for x,y,w in [(619,239,28),(710,342,17),(545,430,13)]:
+        d+=line(f"M{x-w} {y} Q{x-w/2} {y-w*.43} {x} {y} Q{x+w/2} {y-w*.43} {x+w} {y}","827F68",3)
+    for x,y,w in [(432,710,28),(459,744,22),(408,782,32),(482,834,24)]:
+        d+=oval(x,y,w,8,"D0AD75")+oval(x-2,y-3,w*.87,5,"E8C981")
     for x,y,s in [(47,714,1.15),(245,736,.8),(1141,661,1.2),(104,809,.95),(1097,832,.87)]:
         d+=at(box(-6,-3,12,35,"D6BD94",5)+shape("M-35 1 Q-33 -29 0 -33 Q26 -33 35 1 Q3 13 -35 1Z","BC827E")+dot(-12,-12,5,"EBCDB8")+dot(14,-15,4,"EBCDB8"),x,y,s)
     return d
 
 def salon():
-    d=box(0,0,1200,900,"F5D5C1")
-    d+=box(0,547,1200,353,"D6AA9D")
+    d=box(0,0,1200,900,"F4C8B4")
+    d+=box(0,547,1200,353,"D4968F")
     for x in range(0,1400,145):
         d+=shape(f"M{x*.55+205} 547 h8 L{x-80} 900 h-9 Z","CB9A90")
     for y in (600,682,788):
@@ -74,8 +101,27 @@ def salon():
             d+=box(1011+i*30,y-35+i%2*8,20,35-i%2*8,c,5)
     d+=oval(562,759,376,94,"C29297")+oval(562,747,374,92,"D995A6")+oval(562,743,353,75,"E8B2B8")
     d+=line("M256 742 Q319 817 803 790 Q847 778 849 742","F0C1C1",7)
+    # Seated glass jars, cotton towels and trailing plants frame the rug.
+    for xx in (137,361,663,896):
+        d+=oval(xx,414,35,5,"BB8D91")
+        d+=box(xx-26,391,53,24,"CF8E9E",6)+box(xx-25,380,46,15,"E4A0AC",5)
+        d+=line(f"M{xx-17} 386 h30 M{xx-19} 402 h34","F7BEBD",3)
+    for x,y,c in ((93,365,"8DB6AD"),(408,377,"BD88AD"),(635,363,"D9909F"),(881,362,"A08FBF")):
+        d+=box(x-12,y,24,50,c,7)+box(x-8,y-8,16,14,"E7B08E",4)+box(x-8,y+17,16,14,"F6C8AC",3)
+        d+=line(f"M{x-7} {y+10} v14","F3CBBD",3)
+    for x in (34,1167):
+        d+=oval(x,813,75,20,"B68482")
+        d+=shape(f"M{x-54} 721 H{x+54} L{x+39} 806 Q{x} 821 {x-39} 806Z","B88189")
+        d+=oval(x,721,53,14,"DDA1A2")+oval(x,717,40,10,"A47874")
+        for j in range(6):
+            x2=x+(j-2.5)*22
+            d+=line(f"M{x} 721 Q{x2} 681 {x2} {654-j%3*24}","78997D",6)
+            d+=oval(x2,665-j%3*24,13,25,"91AC87",(-1)**j*29)
     for x in (99,419,748,1095):
-        d+=line(f"M{x} 0 V58","A68083",5)+shape(f"M{x-29} 60 H{x+29} L{x+47} 107 H{x-47}Z","DEAC9E")+oval(x,108,46,11,"F0CFA2")
+        d+=oval(x,117,69,43,"E9AD9E")
+        d+=line(f"M{x} 0 V58","A68083",5)+shape(f"M{x-29} 60 H{x+29} L{x+47} 107 H{x-47}Z","D18FA0")+oval(x,108,46,11,"F7D29F")
+    for x,y in ((47,209),(392,236),(691,207),(983,241),(1159,201)):
+        d+=star(x,y,13,"E9AB9F",4,.38)+dot(x+13,y+17,3,"E7A49D")
     return d
 
 FOREST = ["Bramble fox","Cloud bunny","Honey bear","Fern fawn","Hazel mouse","Acorn owl","Brook otter","Dapple badger","Mint frog","Lantern moth","Rose snail","Golden beetle","Fly agaric","Pine sprig","Wild strawberry","Moss stone","Acorn","Pear basket","Fern frond","Camp lantern"]
@@ -160,7 +206,7 @@ def salon_item(i):
     return box(26,51,48,39,ink,9)+line("M47 59 L39 18 M55 57 L65 23",dark,6)+flower(38,22,19,"D596AB","F7D392")+flower(67,25,15,"DC9D95","F6CF88")
 
 def build_dense(out, render):
-    from PIL import Image, ImageFilter
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
     entries=[]
     for key,title,tint,plate,labels,sprite in (("fern-brook","Fern Brook Forest","DED8B8",forest,FOREST,forest_item),("bonbon-salon","Bonbon Salon","F1D3C8",salon,SALON,salon_item)):
         folder=out/key
@@ -174,10 +220,21 @@ def build_dense(out, render):
             a.thumbnail((347,347),Image.Resampling.LANCZOS)
             center=Image.new("RGBA",(384,384))
             center.alpha_composite(a,((384-a.width)//2,(384-a.height)//2))
-            m=center.getchannel("A").filter(ImageFilter.GaussianBlur(5))
-            m=m.point(lambda x:255 if x>24 else 0).filter(ImageFilter.GaussianBlur(.8))
-            cut=Image.new("RGBA",(384,384),"#FFFCF5")
+            ink_alpha=center.getchannel("A")
+            m=ink_alpha.filter(ImageFilter.GaussianBlur(6))
+            m=m.point(lambda x:255 if x>17 else 0).filter(ImageFilter.GaussianBlur(.75))
+            cut=Image.new("RGBA",(384,384),"#FFFDF8")
             cut.putalpha(m);cut.alpha_composite(center)
+            # A broad soft reflected pool follows each silhouette's upper side.
+            # Clip to its ink, so die-cut holes and clear edges remain intact.
+            x0,y0,x1,y1=ink_alpha.getbbox()
+            light=Image.new("L",(384,384))
+            width,height=x1-x0,y1-y0
+            ImageDraw.Draw(light).ellipse((x0+width*.12,y0+height*.10,
+                                           x0+width*.65,y0+height*.29), fill=53)
+            light=ImageChops.multiply(light.filter(ImageFilter.GaussianBlur(12)),ink_alpha)
+            white=Image.new("RGBA",(384,384),"#FFF4DC")
+            white.putalpha(light);cut.alpha_composite(white)
             cut.save(folder/name)
             stock.append(dict(id=i,label=label,image=f"{key}/{name}",x=round(.11+(i%5)*.195,3),y=round(.16+(i//5)*.225,3),side=.16))
         entries.append(dict(id=key,title=title,sheetColor=tint,columns=4,scene=f"{key}/scene.png",stickers=stock))

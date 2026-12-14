@@ -10,6 +10,7 @@ struct PuffyBookLayout: Equatable {
     let bottom: CGFloat
     var mannequin = false
     var denseCount = 0
+    var stockFolded = false
 
     init(size: CGSize, left: CGFloat = 0, right: CGFloat = 0, top: CGFloat = 0, bottom: CGFloat = 0) {
         self.size = size
@@ -30,7 +31,7 @@ struct PuffyBookLayout: Equatable {
     // Reserve space for all editing tools even before a selection appears.
     // Compact windows retain the scene grid instead of a duplicate next button.
     var showsNext: Bool { size.height >= 320 }
-    var toolCount: CGFloat { showsNext ? 7 : 6 }
+    var toolCount: CGFloat { showsNext || dense ? 7 : 6 }
     var button: CGFloat { min(72, max(44, floor((size.height - 36) / toolCount))) }
     var gap: CGFloat { min(5, max(0, (size.height - 6 - button * toolCount) / (toolCount - 1))) }
     var dense: Bool { denseCount >= 15 }
@@ -45,9 +46,13 @@ struct PuffyBookLayout: Equatable {
     var row: CGFloat { (size.height - button - 12) / 4 }
     var targetSide: CGFloat { dense ? densePitch : max(44, min(row, dockWidth - 4)) }
     var stickerSide: CGFloat { targetSide * (dense ? 0.98 : 0.97) }
-    var sheet: CGRect { CGRect(x: size.width - dockWidth, y: 0, width: dockWidth, height: size.height) }
+    var sheet: CGRect {
+        let width = stockFolded && dense ? 0 : dockWidth
+        return CGRect(x: size.width - width, y: 0, width: width, height: size.height)
+    }
     var scenery: CGRect {
-        CGRect(x: -left, y: -top, width: sheet.minX + left, height: size.height + top + bottom)
+        CGRect(x: -left, y: -top, width: sheet.minX + left + (stockFolded && dense ? right : 0),
+               height: size.height + top + bottom)
     }
     var spread: CGRect {
         let rail = button + 14
@@ -199,6 +204,7 @@ struct PuffyContact {
     }
 
     func overSheet(in book: PuffyBookLayout) -> Bool {
+        guard !(book.dense && book.stockFolded) else { return false }
         // A child holding the rightmost edge can reach the sheet with a
         // fingertip while the center is still a full radius away.
         let inner = book.sheet.insetBy(dx: 8, dy: 0)
@@ -237,7 +243,8 @@ extension PuffyBookLayout {
         for p in pieces.reversed() {
             consider(p.id, center: self.center(p, page: page), scale: visualScale(p.scale, page: page, id: p.id), rotation: p.rotation)
         }
-        for (index, id) in visible.enumerated() where !pieces.contains(where: { $0.id == id }) {
+        let stock = dense && stockFolded ? [] : visible
+        for (index, id) in stock.enumerated() where !pieces.contains(where: { $0.id == id }) {
             // The diecut centers used by pickup must be the same physical
             // catalog slots used by the unpeeled sheet and the return flight.
             let slotIndex = dense ? (page.order.firstIndex(of: id) ?? index) : index

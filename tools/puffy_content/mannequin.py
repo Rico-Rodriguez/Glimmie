@@ -127,8 +127,71 @@ def mannequin(moon):
     d += oval(580,319,5,4,tone)
     return d
 
+def court_interior(moon):
+    # More saturated palace rooms; the registered doll plane does not move.
+    wall, panel, wallshade, trim, drape, fold, light, sky, lawn, floor, rug, ruglight = (
+        ("57496D","745D8C","403853","D9A966","683E83","472D64","9363A5","50759D",
+         "548F89","AF826E","683E78","9B5E94") if moon else
+        ("C87875","D89281","9A4D5C","E9A75B","97445D","743650","BE6473","70B9C9",
+         "609F87","BF765C","AA4E62","C96F77"))
+    d = box(0,0,1200,900,wall)
+    for x in range(32,1200,128):
+        d += box(x,40,106,490,wallshade,18)+box(x+6,47,94,477,panel,14)
+        for y in (82,197,312,427):
+            d += star(x+53,y,17,wall,4,.34)
+    d += box(0,0,1200,28,wallshade)+box(0,26,1200,11,trim)
+    # Recessed stone casement and distant garden, no foreground layer over the doll.
+    d += shape("M241 556 V317 C241 194 376 104 600 49 C824 104 960 194 960 317 V556Z",wallshade)
+    d += shape("M252 551 V314 C252 203 398 113 600 60 C802 113 948 203 948 314 V551Z",trim)
+    d += shape("M273 545 V319 C273 218 412 135 600 81 C789 135 928 218 928 319 V545Z",sky)
+    d += dot(798,229,53,"F2D38B")
+    if moon:
+        d += dot(816,211,50,sky)
+    for x,y,r in [(346,279,10),(462,205,11),(560,141,8),(685,170,11),(857,284,8)]:
+        d += star(x,y,r,"F5E5B5",4,.38)
+    d += shape("M273 401 Q410 328 577 398 Q751 323 928 379 V545 H273Z",lawn)
+    d += shape("M273 448 Q443 391 632 453 Q773 393 928 422 V545 H273Z","4D796D" if moon else "4C876B")
+    for x,y in [(298,447),(361,432),(417,461),(789,440),(858,426),(912,454)]:
+        d += oval(x-26,y-18,52,31,lawn)+flower(x,y,12,ruglight,"F3D386")
+    d += line("M277 356 H925 M434 160 V543 M770 160 V543",trim,7)
+    d += box(231,538,739,27,wallshade,9)+box(238,538,723,14,trim,5)
+    # Swag, heavy silk side curtains, and tie-back folds make a tall stage.
+    d += shape("M178 21 H1022 L975 109 Q897 69 821 105 Q732 153 603 125 Q467 153 373 105 Q286 69 224 112Z",fold)
+    d += shape("M190 22 H1009 L975 86 Q870 60 805 97 Q726 125 601 106 Q478 126 393 96 Q322 65 225 89Z",drape)
+    d += line("M220 81 Q309 61 394 91 Q478 119 602 102 Q734 122 810 91 Q905 58 981 81",trim,7)
+    for x,k in [(208,1),(991,-1)]:
+        d += at(f'<g transform="scale({k},1)">'+
+            shape("M-122 44 Q-58 52 36 38 Q6 201 15 291 Q25 378 74 470 Q-14 508 -123 469 Z",fold)+
+            shape("M-105 48 Q-47 62 26 44 Q-3 201 7 291 Q13 384 55 466 Q-22 485 -108 459 Z",drape)+
+            shape("M-84 67 L-52 61 Q-63 203 -45 292 Q-40 372 -9 462 L-42 465 Q-70 370 -77 283 Q-93 210 -84 67Z",light)+
+            line("M-113 300 Q-42 324 8 300",trim,11)+
+            line("M-9 309 Q-3 342 21 355",trim,8)+dot(22,357,9,trim)+"</g>",x,0)
+    # Herringbone runner and a low vanity/stool in the two side wings.
+    d += box(0,558,1200,342,floor)
+    for y in range(589,901,58):
+        d += line(f"M0 {y} H1200",wallshade,3)
+        for x in range(58 if (y//58)%2 else 4,1200,112):
+            d += line(f"M{x} {y} l-17 58",wallshade,3)
+    d += shape("M417 578 H784 L995 900 H225Z",wallshade)+shape("M429 584 H772 L971 900 H249Z",rug)
+    d += line("M448 587 L284 896 M752 587 L937 896",trim,7)
+    d += oval(593,717,294,59,ruglight)
+    for x in (359,435,753,828):
+        for y in (706,808,866):
+            d += star(x,y,13,trim,4,.46)
+    for x in (113,1090):
+        d += oval(x,724,80,17,wallshade)
+        d += box(x-51,583,16,137,wallshade,5)+box(x+34,583,16,137,wallshade,5)
+        d += box(x-63,586,126,21,trim,9)+box(x-57,606,114,42,fold,10)
+        d += line(f"M{x-45} 618 h90",light,4)+dot(x,629,7,trim)
+        d += box(x-23,553,46,35,lawn,14)+flower(x-14,552,16,ruglight,trim)
+        d += flower(x+1,527,20,drape,trim)+flower(x+22,546,16,light,trim)
+    # Scattered carved rosettes connect the runner to the flower urns.
+    for x,y in ((48,808),(146,842),(215,771),(1000,831),(1091,786),(1164,856)):
+        d += oval(x-23,y+8,46,9,wallshade)+flower(x,y,15,ruglight,trim)+dot(x,y,4,trim)
+    return d
+
 def scene(moon):
-    return backdrop(moon)+at(unicorn(moon),795,464,3.06,-2 if moon else 0)+mannequin(moon)
+    return court_interior(moon)+at(unicorn(moon),795,464,3.06,-2 if moon else 0)+mannequin(moon)
 
 def dress(which, moon):
     colors = (("745889","9C6BA4","D5A1C1","E8BCD4") if which == 0 else ("546D91","7598BB","ABC3DB","C7D7E8")) if moon else (("A15F7C","D58CA7","E9AFB7","F6CDD0") if which == 0 else ("5E7F86","7DAEA6","ACCFBA","D1E3C9"))
@@ -245,7 +308,7 @@ def decoration(index, moon):
     return box(17,69,66,12,ink,5)+box(22,46,56,27,pink,9)+box(30,30,40,24,blue,9)+line("M25 56 Q33 66 41 56 Q49 66 57 56 Q64 65 74 56",ivory,5)+line("M33 39 Q42 47 49 39 Q57 46 67 39",ivory,4)+dot(50,23,7,gold)
 
 def compile_boards(out, render):
-    from PIL import Image, ImageFilter
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
     boards = []
     for moon,(board,title,tint) in enumerate(BOARDS):
         folder = out/board
@@ -260,12 +323,32 @@ def compile_boards(out, render):
                 ink = at(at(ink,-x,-y),x,y,.94)  # keep the die-cut rim inside the crown footprint
             body = at(ink,width/2-x,width/2-y)
             rgba = render(body,width,width,4).resize((384,384),Image.Resampling.LANCZOS)
-            mask = rgba.getchannel("A").filter(ImageFilter.GaussianBlur(4))
-            mask = mask.point(lambda p: 255 if p>34 else 0).filter(ImageFilter.GaussianBlur(.72))
-            plate = Image.new("RGBA",(384,384),"#FFFCF3")
+            alpha = rgba.getchannel("A")
+            mask = alpha.filter(ImageFilter.GaussianBlur(4)).point(lambda p: 255 if p>34 else 0).filter(ImageFilter.GaussianBlur(.72))
+            # A warm adhesive edge touches the white die-cut; clean pin highlights
+            # stay within the actual raised face and never wash the card backing.
+            depth = Image.new("RGBA",(384,384),"#D99B88")
+            depthAlpha = Image.new("L",(384,384))
+            # Keep the registration and face intact; reduce only the thickness
+            # offset if the wide crown needs the last pixel of safe border.
+            _, _, rim_right, rim_bottom = mask.getbbox()
+            depthAlpha.paste(mask,(min(2, max(0, 379-rim_right)),
+                                   min(4, max(0, 379-rim_bottom))))
+            depth.putalpha(depthAlpha)
+            plate = Image.new("RGBA",(384,384),"#FFFEF8")
             plate.putalpha(mask)
-            plate.alpha_composite(rgba)
-            plate.save(folder/(key+".png"))
+            depth.alpha_composite(plate)
+            depth.alpha_composite(rgba)
+            gleam = Image.new("L",(384,384))
+            pen = ImageDraw.Draw(gleam)
+            x0,y0,x1,y1 = alpha.getbbox()
+            w,h = x1-x0,y1-y0
+            pen.arc((x0+w*.10,y0+h*.13,x0+w*.92,y0+h*.77),196,281,fill=138,width=5)
+            pen.arc((x0+w*.10,y0+h*.16,x0+w*.83,y0+h*.76),202,231,fill=198,width=3)
+            shine = Image.new("RGBA",(384,384),"#FFF1DD")
+            shine.putalpha(ImageChops.multiply(gleam.filter(ImageFilter.GaussianBlur(.55)),alpha.filter(ImageFilter.MinFilter(7))))
+            depth.alpha_composite(shine)
+            depth.save(folder/(key+".png"))
             piece = dict(id=i,label=label,image=f"{board}/{key}.png")
             piece.update(x=x/1200,y=y/900,side=side)
             pieces.append(piece)

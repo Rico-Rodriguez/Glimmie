@@ -188,6 +188,27 @@ final class PuffyContactTests: XCTestCase {
         }
     }
 
+    func testFoldedLayoutKeepsNormalizedPlacementAndHidesStockContacts() throws {
+        let page = try XCTUnwrap(PuffyStickerPage(rawValue: "sun-court"))
+        let target = try XCTUnwrap(PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue))
+        let piece = PuffyStickerPlacement(stickerID: 0, x: target.x, y: target.y, scale: 1, rotation: 0)
+        var open = PuffyBookLayout(size: CGSize(width: 1024, height: 768))
+        open.denseCount = 20
+        open.mannequin = true
+        var focused = open
+        focused.stockFolded = true
+        XCTAssertEqual(focused.sheet.width, 0)
+        XCTAssertGreaterThan(focused.spread.width, open.spread.width)
+        XCTAssertGreaterThan(focused.spread.height, 0.90 * focused.size.height)
+        for layout in [open, focused] {
+            let point = layout.center(piece, page: page)
+            XCTAssertEqual((point.x - layout.spread.minX) / layout.spread.width, piece.x, accuracy: 0.001)
+            XCTAssertEqual((point.y - layout.spread.minY) / layout.spread.height, piece.y, accuracy: 0.001)
+        }
+        XCTAssertNil(focused.contact(at: open.slot(0), page: page, board: PuffyStickerBoard(), visible: page.order))
+        XCTAssertEqual(open.contact(at: open.slot(0), page: page, board: PuffyStickerBoard(), visible: page.order)?.id, page.order.first)
+    }
+
     func testEveryTapHasDistinctHomeAndSnapLeavesFreePlayAlone() {
         for page in PuffyStickerPage.allCases where PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue) == nil {
             var homes: [CGPoint] = []

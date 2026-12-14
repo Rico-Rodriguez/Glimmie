@@ -20,10 +20,12 @@ private struct PuffyWorkspace: View {
         var layout = baseBook
         layout.mannequin = PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue) != nil
         if (page.sheet?.board.stickers.count ?? 0) >= 15 { layout.denseCount = page.order.count }
+        layout.stockFolded = layout.dense && stockFolded
         return layout
     }
     @State private var art: PuffyRasterArt.Page?
     @State private var atlas = false
+    @State private var stockFolded = true
     @State private var bank = 0
     @StateObject private var store = PuffyStickerStore()
     @AppStorage("puffy-stickers.v2.lastPage") private var page: PuffyStickerPage = .princess
@@ -50,7 +52,7 @@ private struct PuffyWorkspace: View {
                 } else if page.sheet != nil {
                     ProgressView().position(x: book.spread.midX, y: book.spread.midY)
                 }
-                chrome.disabled(drag != nil).zIndex(6)
+                chrome.disabled(drag != nil && !book.dense).zIndex(6)
                 if page.sheet == nil {
                     Label("Sticker art isn’t available", systemImage: "photo.badge.exclamationmark")
                         .font(.headline)
@@ -76,13 +78,13 @@ private struct PuffyWorkspace: View {
             cancelDrag()
             PuffyStickerPlayer.shared.stop()
         }
-        .onChange(of: page) { _ in selected = nil; bank = 0; clearEffects(); cancelDrag() }
+        .onChange(of: page) { _ in selected = nil; bank = 0; stockFolded = true; clearEffects(); cancelDrag() }
         .onChange(of: scenePhase) { phase in if phase != .active { clearEffects(); cancelDrag() } }
     }
 
     @ViewBuilder private func playable(_ images: PuffyRasterArt.Page) -> some View {
         spread
-        sheet
+        if !book.stockFolded { sheet }
         ForEach(store.board.placements(on: page)) { p in
             piece(p.stickerID, point: book.center(p, page: page),
                   scale: book.visualScale(p.scale, page: page, id: p.id), rotation: p.rotation, placed: true)
@@ -137,7 +139,8 @@ private struct PuffyWorkspace: View {
     }
 
     private var visible: [Int] {
-        book.dense ? order : Array(order.dropFirst(shownBank * 4).prefix(4))
+        if book.stockFolded { return [] }
+        return book.dense ? order : Array(order.dropFirst(shownBank * 4).prefix(4))
     }
 
     private func slot(_ id: Int) -> CGPoint { book.slot(order.firstIndex(of: id) ?? 0) }
@@ -203,6 +206,7 @@ private struct PuffyWorkspace: View {
                     exit()
                     Sound.shared.play(.flip, volume: 0.18)
                 }
+                .disabled(drag != nil)
                 Button {
                     cancelDrag()
                     clearEffects()
@@ -222,7 +226,18 @@ private struct PuffyWorkspace: View {
                 }
                 .buttonStyle(Squish())
                 .accessibilityLabel("Choose a scene")
-                if book.showsNext {
+                .disabled(drag != nil)
+                if book.dense {
+                    tool(stockFolded ? "square.grid.3x3.fill" : "arrow.right.to.line",
+                         stockFolded ? "Open sticker sheet" : "Fold sticker sheet") {
+                        cancelDrag()
+                        clearEffects()
+                        stockFolded.toggle()
+                        Sound.shared.play(.flip, volume: 0.18)
+                    }
+                    .accessibilityValue(stockFolded ? "Board focused" : "Sheet open")
+                    .accessibilityIdentifier("puffy.foldSheet")
+                } else if book.showsNext {
                     tool("chevron.right", "Next scene") {
                         let pages = PuffyStickerPage.allCases
                         let index = pages.firstIndex(of: page) ?? 0
@@ -239,11 +254,15 @@ private struct PuffyWorkspace: View {
                         clearEffects()
                         selected = nil
                     }
+                    .disabled(drag != nil)
                 }
                 if let selected, store.placement(page: page, stickerID: selected) != nil {
                     tool("arrow.clockwise", "Turn sticker") { edit(selected, turn: 30) }
+                        .disabled(drag != nil)
                     tool("arrow.up.left.and.arrow.down.right", "Change size") { edit(selected, resize: true) }
+                        .disabled(drag != nil)
                     tool("tray.and.arrow.down.fill", "Return to sheet") { returnPiece(selected) }
+                        .disabled(drag != nil)
                 }
             }
             .padding(.vertical, 3)
@@ -495,6 +514,15 @@ private struct PuffyWorkspace: View {
               store.returnToSheet(page: page, stickerID: id) else { return }
         selected = nil
         bank = (order.firstIndex(of: id) ?? 0) / 4
+        if book.stockFolded {
+            // The persisted return is already complete. Reveal its physical
+            // slot without attempting a flight between two layout planes.
+            cancelDrag()
+            clearEffects()
+            stockFolded = false
+            signal(.return)
+            return
+        }
         let destination = slot(id)
         let origin = from ?? book.center(piece, page: page)
         settle(id, offset: CGSize(width: origin.x - destination.x, height: origin.y - destination.y), phase: .return, token: token, replay: replay)
