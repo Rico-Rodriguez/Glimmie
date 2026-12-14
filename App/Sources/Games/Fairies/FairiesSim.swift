@@ -2833,11 +2833,15 @@ final class FairiesSim {
         }
 
         if isCarouselDrop(liftedPoint) {
+            let rider = compactActor(for: fairy)
+            let priorSeat = rider?.ridingCarousel == true ? rider?.carouselSeatIndex : nil
             _ = inviteFairyToCompact(fairy, at: FGeo.carouselCenter, commitArrival: false)
             if let idx = compactActors.firstIndex(where: { $0.kind == fairy }) {
                 let takenSeats = Set(compactActors.filter { $0.ridingCarousel && $0.kind != fairy }.map(\.carouselSeatIndex))
                 let chosenSeat: Int
-                if let openSeat = (0..<4).first(where: { !takenSeats.contains($0) }) {
+                if let priorSeat, (0..<4).contains(priorSeat), !takenSeats.contains(priorSeat) {
+                    chosenSeat = priorSeat
+                } else if let openSeat = (0..<4).first(where: { !takenSeats.contains($0) }) {
                     chosenSeat = openSeat
                 } else {
                     chosenSeat = 0

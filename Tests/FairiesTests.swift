@@ -711,5 +711,14 @@ final class FairiesTests: XCTestCase {
         if let evicted = originalSeatZero {
             XCTAssertFalse(sim.compactActor(for: evicted)?.ridingCarousel ?? true)
         }
+        // A missed pickup put straight back shouldn't move to a newly vacant seat.
+        sim.removeFairyFromCompact(.ribbon)
+        if let rider = updatedRiders.first(where: { $0.carouselSeatIndex == 3 }) {
+            sim.beginCompactDrag(fairy: rider.kind, fromSpot: nil, at: FGeo.carouselCenter, fromRoom: true)
+            sim.endCompactDrag(at: FGeo.carouselCenter)
+            XCTAssertEqual(sim.compactActor(for: rider.kind)?.carouselSeatIndex, 3)
+        } else {
+            XCTFail("Missing occupied seat 3")
+        }
     }
 }
