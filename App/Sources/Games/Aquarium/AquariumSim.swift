@@ -152,6 +152,29 @@ final class AquariumSim {
     static let coinCooldown: Double = 2.5
 
     var fish: [AquaFish] = []
+    // Depth drifts slowly. Reuse indices and move only crossings; ties retain
+    // source order. A removal changes count, not the identity of the cache.
+    private var depthOrder: [Int] = []
+    func visibleFishInDepthOrder() -> [Int] {
+        if depthOrder.count != fish.count {
+            depthOrder.removeAll(keepingCapacity: true)
+            depthOrder.append(contentsOf: fish.indices)
+        }
+        for i in depthOrder.indices {
+            let id = depthOrder[i]
+            var j = i
+            while j > 0 {
+                let previous = depthOrder[j - 1]
+                if fish[previous].z < fish[id].z ||
+                    (fish[previous].z == fish[id].z && previous < id) { break }
+                depthOrder[j] = previous
+                j -= 1
+            }
+            if j != i { depthOrder[j] = id }
+        }
+        if !fish.contains(where: { $0.caught }) { return depthOrder }
+        return depthOrder.filter { !fish[$0].caught }
+    }
     var food: [AquaFood] = []
     var bubbles: [AquaBubble] = []
     var hoops: [BubbleHoop] = []
@@ -538,7 +561,7 @@ final class AquariumSim {
 
     var dirtiness: CGFloat {
         guard !moss.isEmpty else { return 0 }
-        return moss.map(\.opacity).reduce(0, +) / CGFloat(moss.count)
+        return moss.reduce(CGFloat.zero) { $0 + $1.opacity } / CGFloat(moss.count)
     }
 
     var anyHungry: Bool {
@@ -715,6 +738,8 @@ final class AquariumSim {
     }
 
     private func assignNightSleepSpots() {
+        // Skip the bed occupancy set after the last swimmer settles.
+        guard fish.contains(where: { !$0.caught && !isFishSleeping($0) }) else { return }
         var awakeIndices: [Int] = []
         var takenIDs: Set<Int> = []
         for i in fish.indices {
@@ -807,7 +832,7 @@ final class AquariumSim {
             assignNightSleepSpots()
         }
         let sleepy = 1 - 0.45 * night
-        var shownHungryCount = fish.filter { $0.hungryCue > 0.2 && !$0.caught }.count
+        var shownHungryCount = fish.reduce(0) { $0 + ($1.hungryCue > 0.2 && !$1.caught ? 1 : 0) }
 
         for i in fish.indices {
             if fish[i].caught {
@@ -1078,17 +1103,18 @@ final class AquariumSim {
             var cx: CGFloat = 0, cy: CGFloat = 0, ax: CGFloat = 0, ay: CGFloat = 0, n: CGFloat = 0
             if !isSleepingSettled && !isHidingPeeking {
                 for j in fish.indices where j != i && !fish[j].caught {
-                    let o = fish[j]
-                    let ox = f.p.x - o.p.x, oy = f.p.y - o.p.y
-                    let d = hypot(ox, oy)
-                    let room = (k.length + o.kind.length) * 0.42 * s
-                    if d < room, d > 0.01 {
+                    let ox = f.p.x - fish[j].p.x, oy = f.p.y - fish[j].p.y
+                    let squared = ox * ox + oy * oy
+                    let room = (k.length + fish[j].kind.length) * 0.42 * s
+                    if squared < room * room, squared > 0.0001 {
+                        let d = squared.squareRoot()
                         let push = (1 - d / room) * speed * 1.1
                         dx += ox / d * push
                         dy += oy / d * push * 0.7
                     }
-                    if k.schools && o.kind == k && d < 220 {
-                        cx += o.p.x; cy += o.p.y; ax += o.v.dx; ay += o.v.dy; n += 1
+                    if k.schools && fish[j].kind == k && squared < 220 * 220 {
+                        cx += fish[j].p.x; cy += fish[j].p.y
+                        ax += fish[j].v.dx; ay += fish[j].v.dy; n += 1
                     }
                 }
             }
@@ -1235,7 +1261,12 @@ final class AquariumSim {
         guard fish[i].appetite >= 1 else { return }
         let m = mouth(fish[i])
         let reach = max(14 + 10 * fish[i].scale, fish[i].kind.height * 0.45 * fish[i].scale + 8)
-        guard let j = food.indices.first(where: { food[$0].state != .air && hypot(food[$0].p.x - m.x, food[$0].p.y - m.y) < reach }) else { return }
+        let radiusSquared = reach * reach
+        guard let j = food.indices.first(where: { index in
+            guard food[index].state != .air else { return false }
+            let dx = food[index].p.x - m.x, dy = food[index].p.y - m.y
+            return dx * dx + dy * dy < radiusSquared
+        }) else { return }
         let eaten = food[j]
         let fp = eaten.p
         let wasHungry = fish[i].hungryCue > 0.15
@@ -3503,6 +3534,9 @@ final class AquariumSim {
 
     func release(home: CGPoint) {
         guard let t = tool else { return }
+        // Leaving Return on the last touch sample must keep the fish even
+        // when there was no intermediate simulation frame.
+        toolP = finger
         let over = AGeo.overTank(toolP) && finger.y < AGeo.bottomY + 40
         switch t {
         case .fish(let k) where over:
@@ -3547,7 +3581,7 @@ final class AquariumSim {
         guard let t = tool else { return }
         let prev = toolP
         let wasWet = AGeo.inWater(prev)
-        let follow: CGFloat = t == .net || t == .food ? 1 : min(1, dt * 30)
+        let follow: CGFloat = t == .net || t == .food ? 1 : min(1, dt * 42)
         toolP.x += (finger.x - toolP.x) * follow
         toolP.y += (finger.y - toolP.y) * follow
         let vx = (toolP.x - prev.x) / dt
