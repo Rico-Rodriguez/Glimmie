@@ -14,7 +14,10 @@ private struct BubbleGardenTile: View {
             Circle().fill(Color(hex: 0xA7D6DA)).frame(width: 218, height: 218)
             Circle().strokeBorder(Color(hex: 0x69949B), lineWidth: 6).frame(width: 218, height: 218)
             Canvas { context, size in
-                BubbleGardenArt.drawReveal("sunflower", in: CGRect(origin: .zero, size: size), ctx: context)
+                let rect = CGRect(origin: .zero, size: size)
+                if !BubbleGardenRasterArt.drawReveal("sunflower", variant: 0, in: rect, ctx: context) {
+                    BubbleGardenArt.drawReveal("sunflower", in: rect, ctx: context)
+                }
             }
             .frame(width: 158, height: 158)
             Capsule().fill(Theme.cream).frame(width: 35, height: 12).rotationEffect(.degrees(-45)).offset(x: -62, y: -64)
@@ -176,8 +179,17 @@ private struct BubbleGardenRoom: View {
     }
 
     private func wand(size: CGSize) -> some View {
-        Canvas { ctx, iconSize in BubbleGardenVignette.wand(ctx, size: iconSize) }
-            .frame(width: 42, height: 42)
+        Group {
+            if let wandImg = BubbleGardenRasterArt.wandImage() {
+                Image(uiImage: wandImg)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 38, height: 38)
+            } else {
+                Canvas { ctx, iconSize in BubbleGardenVignette.wand(ctx, size: iconSize) }
+                    .frame(width: 42, height: 42)
+            }
+        }
             .frame(width: 47, height: 47)
             .background(Circle().fill(bubbles.isEmpty ? Theme.eucalyptusWash : Theme.cream))
             .overlay(Circle().strokeBorder(Theme.ink, lineWidth: bubbles.isEmpty ? 3 : 2))
@@ -248,8 +260,11 @@ private struct BubbleGardenRoom: View {
 
     private func backdrop(_ scene: BubbleGardenScene) -> some View {
         Canvas { ctx, size in
-            BubbleGardenArt.drawScene(scene.rawValue, in: CGRect(origin: .zero, size: size), ctx: ctx)
-            BubbleGardenVignette.draw(ctx, size: size, scene: scene)
+            let rect = CGRect(origin: .zero, size: size)
+            if !BubbleGardenRasterArt.drawScene(scene.rawValue, in: rect, ctx: ctx) {
+                BubbleGardenArt.drawScene(scene.rawValue, in: rect, ctx: ctx)
+                BubbleGardenVignette.draw(ctx, size: size, scene: scene)
+            }
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
@@ -283,8 +298,10 @@ private struct BubbleGardenRoom: View {
                 let r = CGRect(x: center.x - side / 2, y: center.y - side * 0.80, width: side, height: side)
                 let shadow = Path(ellipseIn: CGRect(x: center.x - side * 0.29, y: r.maxY - side * 0.14,
                                                      width: side * 0.58, height: side * 0.16))
-                ctx.fill(shadow, with: .color(Color(hex: 0x47634A).opacity(0.20)))
-                BubbleGardenArt.drawReveal(item.artID, in: r, ctx: ctx)
+                ctx.fill(shadow, with: .color(Color(hex: 0x47634A).opacity(0.22)))
+                if !BubbleGardenRasterArt.drawReveal(item.kind.rawValue, variant: item.variant, in: r, ctx: ctx) {
+                    BubbleGardenArt.drawReveal(item.artID, in: r, ctx: ctx)
+                }
             }
         }
         .allowsHitTesting(false)
@@ -350,7 +367,9 @@ private struct BubbleGardenRoom: View {
         let hasRoom = store.board.plot(for: scene).hasRoom
         if hasRoom {
             let anchor = BubbleGardenLayout.revealCenter(bubble.point, in: size)
-            let saved = store.discover(scene: scene, kind: bubble.kind, x: Double(anchor.x / size.width),
+            let variant = store.board.creations(for: scene).count % 3
+            let saved = store.discover(scene: scene, kind: bubble.kind, variant: variant,
+                                       x: Double(anchor.x / size.width),
                                        y: Double(anchor.y / size.height), id: id)
             guard saved else { report(false); return }
         }
@@ -458,14 +477,43 @@ private struct BubbleGlass: View {
             let elapsed = time.date.timeIntervalSince(born)
             let pose = BubbleGardenMotion.pose(elapsed: elapsed, reduceMotion: !active || settled)
             let inflation = BubbleGardenMotion.inflation(elapsed: elapsed, reduceMotion: !active || settled)
+            let iridescence = AngularGradient(
+                gradient: Gradient(colors: [
+                    Color(hex: 0x7EC8D6, alpha: 0.88),
+                    Color(hex: 0xF5BDD0, alpha: 0.85),
+                    Color(hex: 0xFAE29A, alpha: 0.84),
+                    Color(hex: 0xB8C4EE, alpha: 0.86),
+                    Color(hex: 0x7EC8D6, alpha: 0.88),
+                ]),
+                center: .center,
+                angle: .degrees(elapsed * 22)
+            )
             ZStack {
-                Circle().fill(Color(hex: 0xD4F0F0).opacity(0.49))
-                Circle().strokeBorder(Color(hex: 0x6FAEB9), lineWidth: 2.6)
-                Circle().strokeBorder(Theme.cream.opacity(0.92), lineWidth: 1.5).padding(4)
-                Capsule().fill(.white).frame(width: radius * 0.61, height: radius * 0.15)
-                    .rotationEffect(.degrees(-44)).offset(x: -radius * 0.36, y: -radius * 0.49)
-                Circle().fill(Color(hex: 0xFFF2BE)).frame(width: radius * 0.19, height: radius * 0.19)
-                    .offset(x: radius * 0.51, y: radius * 0.42)
+                Circle().fill(
+                    RadialGradient(
+                        gradient: Gradient(colors: [
+                            Color.white.opacity(0.14),
+                            Color(hex: 0xD4F2F6, alpha: 0.34),
+                            Color(hex: 0xF8D9E6, alpha: 0.42),
+                        ]),
+                        center: UnitPoint(x: 0.34, y: 0.30),
+                        startRadius: radius * 0.08,
+                        endRadius: radius
+                    )
+                )
+                Circle().strokeBorder(iridescence, lineWidth: 3.2)
+                Circle().strokeBorder(Color(hex: 0x62A2B0, alpha: 0.65), lineWidth: 1.2)
+                Circle().strokeBorder(Theme.cream.opacity(0.88), lineWidth: 1.4).padding(3.5)
+                Capsule().fill(.white.opacity(0.95))
+                    .frame(width: radius * 0.62, height: radius * 0.17)
+                    .rotationEffect(.degrees(-42))
+                    .offset(x: -radius * 0.35, y: -radius * 0.47)
+                Circle().fill(.white.opacity(0.88))
+                    .frame(width: radius * 0.14, height: radius * 0.14)
+                    .offset(x: -radius * 0.56, y: -radius * 0.16)
+                Circle().fill(Color(hex: 0xFFF2BE, alpha: 0.82))
+                    .frame(width: radius * 0.22, height: radius * 0.22)
+                    .offset(x: radius * 0.46, y: radius * 0.40)
             }
             .frame(width: radius * 2, height: radius * 2)
             .scaleEffect(x: inflation * CGFloat(1 + pose.angleDegrees / 155),

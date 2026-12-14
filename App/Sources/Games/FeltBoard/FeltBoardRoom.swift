@@ -258,18 +258,29 @@ private struct FeltBoardRoom: View {
 
     private func palette(_ layout: FeltBoardLayout) -> some View {
         ZStack {
-            Rectangle().fill(Color(hex: 0xD7B7A2))
+            if let trayImg = FeltBoardRasterArt.trayImage() {
+                Image(uiImage: trayImg)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: layout.trayWidth, height: layout.size.height)
+                    .clipped()
+            } else {
+                Rectangle().fill(Color(hex: 0xD7B7A2))
+            }
             Rectangle().fill(Theme.ink).frame(width: 2).frame(maxWidth: .infinity, alignment: .leading)
             ForEach(0..<4, id: \.self) { index in
                 Button { cancel(); material = index } label: {
                     pieceArt(index, side: layout.pieceSide)
                         .background(
                             RoundedRectangle(cornerRadius: 13)
-                                .fill(index == material ? Theme.cream : Color(hex: 0xE5C8B2))
+                                .fill(index == material ? Theme.cream : Color(hex: 0xE5C8B2).opacity(0.88))
                         )
                         .overlay {
                             if index == material {
                                 RoundedRectangle(cornerRadius: 13).strokeBorder(Theme.ink, lineWidth: 3)
+                            } else {
+                                RoundedRectangle(cornerRadius: 13)
+                                    .strokeBorder(Theme.cream.opacity(0.65), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                             }
                         }
                 }
@@ -290,7 +301,10 @@ private struct FeltBoardRoom: View {
     private func pieceArt(_ material: Int, side: CGFloat) -> some View {
         let key = scene.pieceKeys[material]
         return Canvas { ctx, size in
-            FeltBoardArt.drawPiece(key, in: CGRect(origin: .zero, size: size), ctx: ctx)
+            let rect = CGRect(origin: .zero, size: size)
+            if !FeltBoardRasterArt.drawPiece(key, in: rect, ctx: ctx) {
+                FeltBoardArt.drawPiece(key, in: rect, ctx: ctx)
+            }
         }
         .frame(width: side, height: side)
     }
@@ -424,7 +438,11 @@ private struct FeltBackdrop: View {
     let scene: FeltBoardScene
     var body: some View {
         Canvas { ctx, size in
-            FeltBoardArt.drawScene(scene.rawValue, in: CGRect(origin: .zero, size: size), ctx: ctx)
+            let rect = CGRect(origin: .zero, size: size)
+            if FeltBoardRasterArt.drawBoard(scene.rawValue, in: rect, ctx: ctx) {
+                return
+            }
+            FeltBoardArt.drawScene(scene.rawValue, in: rect, ctx: ctx)
             for i in 0..<120 {
                 let x = CGFloat((i * 71) % 127) / 127 * size.width
                 let y = CGFloat((i * 43) % 131) / 131 * size.height
