@@ -2,10 +2,21 @@ import XCTest
 @testable import Glimmie
 
 final class FairiesTests: XCTestCase {
+    func testReducedMotionSuppressesBurstsButKeepsFinds() {
+        let sim = FairiesSim(persist: false, userDefaults: defaults)
+        sim.reduceMotion = true
+        sim.discover(.firstFairy, at: .zero)
+        XCTAssertTrue(sim.particles.isEmpty)
+        XCTAssertTrue(sim.unlockedFinds.contains(.firstFairy))
+        sim.flushPendingEffects()
+        XCTAssertTrue(StickerBook.shared.has(game: FairiesSim.gameID, id: FairiesFind.firstFairy.rawValue))
+    }
+
     func testRecoveredTeaReceiptIsNotPaidTwice() throws {
         let game = "fairy-recovery-\(UUID().uuidString)"
         var room = FairiesSave.starter
         room.pendingWingCoins = [UUID(): 5]
+        room.pendingFairyFinds = [FairiesFind.silkFairy.rawValue]
         room.teasServed = 1
         defer { try? FileManager.default.removeItem(at: GameStorage.folder(game)) }
         XCTAssertTrue(GameStorage.save(room, game: game, file: FairiesSim.saveFile))
@@ -15,6 +26,8 @@ final class FairiesTests: XCTestCase {
             sim.recoverWingCoins()
             XCTAssertEqual(sim.currentSave().teasServed, 1)
             XCTAssertTrue(sim.currentSave().pendingWingCoins.isEmpty)
+            XCTAssertTrue(sim.currentSave().pendingFairyFinds.isEmpty)
+            XCTAssertTrue(StickerBook.shared.has(game: FairiesSim.gameID, id: FairiesFind.silkFairy.rawValue))
         }
         XCTAssertEqual(Coins.shared.balance, before + 5)
     }

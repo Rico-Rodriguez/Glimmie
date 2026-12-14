@@ -154,6 +154,9 @@ final class FairiesSim {
     private var nextEntityID = 1
 
     var particles: [FairyParticle] = []
+    var reduceMotion = false {
+        didSet { if reduceMotion { particles.removeAll(keepingCapacity: true) } }
+    }
     var compactActors: [CompactFairyActor] = []
     var compactBubbles: [CompactBubble] = []
     var compactTableTreats: [CompactTableTreat] = []
@@ -176,6 +179,7 @@ final class FairiesSim {
     private(set) var visitorGoal: FairyVisitorGoal?
     private var visitorTurn = 0
     private var pendingWingCoins: [UUID: Int] = [:]
+    private var pendingFairyFinds = Set<String>()
     // 840 is divisible by the seven wishes and every possible party size (1...8).
     private var nextVisitorTurn: Int { (visitorTurn + 1) % 840 }
     private var lastWipeSound = -Double.infinity
@@ -251,6 +255,7 @@ final class FairiesSim {
         self.teasServed = loaded.teasServed
         self.visitorTurn = loaded.visitorTurn
         self.pendingWingCoins = loaded.pendingWingCoins
+        self.pendingFairyFinds = Set(loaded.pendingFairyFinds.filter { FairiesFind(rawValue: $0) != nil })
         self.wingDesigns = loaded.wingDesigns
         self.wands = loaded.wands
 
@@ -396,6 +401,8 @@ final class FairiesSim {
         switch effect {
         case .coins(let amount, _):
             if amount > 0 && (!demo || Coins.shared.demo) { pendingWingCoins[UUID()] = amount }
+        case .sticker(let find):
+            if !demo || StickerBook.shared.demo { pendingFairyFinds.insert(find.rawValue) }
         case .save:
             outbox.removeAll { $0 == .save }
         case .uiState:
@@ -451,10 +458,8 @@ final class FairiesSim {
                 }
             case .coins(_, let point):
                 settleWingCoins(at: point)
-            case .sticker(let find):
-                if !demo || StickerBook.shared.demo {
-                    _ = StickerBook.shared.find(game: Self.gameID, id: find.rawValue)
-                }
+            case .sticker:
+                settleWingCoins(at: FGeo.teaCupCenter)
             case .syncPinned(let fairyID, let look):
                 PinnedFairyCodec.write(fairyID: fairyID, look: look, to: userDefaults)
             case .save:
@@ -506,12 +511,13 @@ final class FairiesSim {
         // Leaving during the celebration must not replay a completed request.
         room.visitorTurn = visitorGoal?.complete == true ? nextVisitorTurn : visitorTurn
         room.pendingWingCoins = pendingWingCoins
+        room.pendingFairyFinds = pendingFairyFinds.sorted()
         return room
     }
 
     func save() {
         guard persist, !demo else { return }
-        if pendingWingCoins.isEmpty {
+        if pendingWingCoins.isEmpty && pendingFairyFinds.isEmpty {
             GameStorage.save(currentSave(), game: storageGameID, file: Self.saveFile)
         } else {
             settleWingCoins(at: FGeo.teaCupCenter)
@@ -519,16 +525,21 @@ final class FairiesSim {
     }
 
     func recoverWingCoins() {
-        if !pendingWingCoins.isEmpty { save() }
+        if !pendingWingCoins.isEmpty || !pendingFairyFinds.isEmpty { save() }
     }
 
     private func settleWingCoins(at point: CGPoint) {
-        guard !pendingWingCoins.isEmpty, !demo || Coins.shared.demo else { return }
+        guard !pendingWingCoins.isEmpty || !pendingFairyFinds.isEmpty else { return }
         // The completion and its pending payments travel in one room document.
         // A kill before the next save replays these same wallet receipts.
         if persist && !demo {
             guard GameStorage.save(currentSave(), game: storageGameID, file: Self.saveFile) else { return }
         }
+        if (!demo || StickerBook.shared.demo),
+           StickerBook.shared.checkpoint(game: Self.gameID, ids: pendingFairyFinds.sorted()) {
+            pendingFairyFinds.removeAll()
+        }
+        guard !demo || Coins.shared.demo else { return }
         for (id, amount) in Array(pendingWingCoins) where (1...7).contains(amount) {
             if Coins.shared.earnOnce(amount, receipt: id, game: Self.gameID, from: point) {
                 pendingWingCoins[id] = nil
@@ -3047,6 +3058,7 @@ final class FairiesSim {
         size: CGFloat,
         colorHex: UInt32
     ) {
+        guard !reduceMotion else { return }
         particles.append(FairyParticle(
             kind: kind,
             pos: pos,

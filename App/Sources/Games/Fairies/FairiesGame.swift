@@ -90,6 +90,7 @@ struct FairiesView: View {
     let exit: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var holder = FairiesSimHolder()
     @State private var uiState: FairiesUIState?
     @State private var showBook = false
@@ -136,7 +137,10 @@ struct FairiesView: View {
         }
         .ignoresSafeArea(.container, edges: .vertical)
         .defersSystemGestures(on: .bottom)
+        .transaction { if reduceMotion { $0.animation = nil; $0.disablesAnimations = true } }
+        .onChange(of: reduceMotion) { sim.reduceMotion = $0 }
         .onAppear {
+            sim.reduceMotion = reduceMotion
             sim.recoverWingCoins()
             sim.onUIStateChange = { next in
                 uiState = next
@@ -202,7 +206,7 @@ struct FairiesView: View {
                 ReturnDropBadge(hovered: current.compactReturnHovered)
                     .position(FGeo.returnBadgeCenter.applying(FairyRoomFraming.stage))
                     .allowsHitTesting(false)
-                    .transition(.scale.combined(with: .opacity))
+                    .transition(.identity)
             }
 
             if current.station != .stage {
