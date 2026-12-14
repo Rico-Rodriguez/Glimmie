@@ -111,7 +111,7 @@ def girl(kind, sister=False):
     if mer:
         d += shape("M38 65 C32 100 74 104 79 78 Q71 86 62 69Z", shade)
         d += shape("M39 66 C39 88 63 98 78 77 Q66 81 60 66Z", main)
-        d += shape("M76 80 Q61 66 75 59 Q79 66 78 74 Q85 61 96 65 Q96 80 76 80", main)
+        d += shape("M76 80 Q64 72 72 63 Q77 68 78 74 Q85 59 99 65 Q96 83 76 80", main)
         d += line("M44 74 q3 4 6 0 q3 4 6 0 M52 82 q3 4 6 0 q3 4 6 0", trim, 2)
     else:
         d += oval(50, 88, 32, 6, shade)
@@ -120,7 +120,7 @@ def girl(kind, sister=False):
         d += line("M21 80 Q29 90 39 81 Q50 92 61 81 Q71 90 79 80", gold, 2)
         for x in (22, 39, 61, 78):
             d += dot(x, 80, 2, paper)
-    d += line("M39 55 Q25 66 16 53 M61 55 Q73 62 85 46", skin, 7)
+    d += line("M39 55 Q25 66 16 53 M61 55 Q73 60 85 43", skin, 7)
     for x in (37, 63):
         d += dot(x, 56, 7, trim)
     d += box(38, 48, 24, 21, main, 7) + box(38, 64, 24, 4, gold, 2) + heart(50, 64, .52, shade)

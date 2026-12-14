@@ -210,6 +210,426 @@
           "side": 0.18
         }
       ]
+    },
+    {
+      "id": "fairy",
+      "title": "Fairy Forest",
+      "sheetColor": "E7E3F6",
+      "columns": 2,
+      "scene": "fairy/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Berry fairy",
+          "image": "fairy/fairy-berry.png",
+          "x": 0.27,
+          "y": 0.34,
+          "side": 0.28
+        },
+        {
+          "id": 1,
+          "label": "Moon fairy",
+          "image": "fairy/fairy-moon.png",
+          "x": 0.73,
+          "y": 0.23,
+          "side": 0.27
+        },
+        {
+          "id": 2,
+          "label": "Honey fairy",
+          "image": "fairy/fairy-honey.png",
+          "x": 0.57,
+          "y": 0.72,
+          "side": 0.28
+        },
+        {
+          "id": 3,
+          "label": "Ribbon fairy",
+          "image": "fairy/fairy-ribbon.png",
+          "x": 0.84,
+          "y": 0.54,
+          "side": 0.26
+        },
+        {
+          "id": 4,
+          "label": "Moonberry teapot",
+          "image": "fairy/teapot-moonberry.png",
+          "x": 0.26,
+          "y": 0.73,
+          "side": 0.2
+        },
+        {
+          "id": 5,
+          "label": "Pink teacup",
+          "image": "fairy/tea-cupPlate.png",
+          "x": 0.39,
+          "y": 0.84,
+          "side": 0.17
+        },
+        {
+          "id": 6,
+          "label": "Butterfly wand",
+          "image": "fairy/topper-butterflyCrystal.png",
+          "x": 0.46,
+          "y": 0.2,
+          "side": 0.18
+        },
+        {
+          "id": 7,
+          "label": "Moon pillow",
+          "image": "fairy/station-cloudBed.png",
+          "x": 0.49,
+          "y": 0.37,
+          "side": 0.18
+        },
+        {
+          "id": 8,
+          "label": "Lavender sprig",
+          "image": "fairy/sleepyLavender.png",
+          "x": 0.12,
+          "y": 0.88,
+          "side": 0.2
+        },
+        {
+          "id": 9,
+          "label": "Firefly lantern",
+          "image": "fairy/decor_lantern.png",
+          "x": 0.13,
+          "y": 0.55,
+          "side": 0.19
+        },
+        {
+          "id": 10,
+          "label": "Little dragon",
+          "image": "fairy/dragon.png",
+          "x": 0.79,
+          "y": 0.81,
+          "side": 0.23
+        },
+        {
+          "id": 11,
+          "label": "Magic music",
+          "image": "fairy/emblem-melody.png",
+          "x": 0.9,
+          "y": 0.33,
+          "side": 0.16
+        }
+      ]
+    },
+    {
+      "id": "mermaid",
+      "title": "Mermaid Aquarium",
+      "sheetColor": "D9F2EC",
+      "columns": 2,
+      "scene": "mermaid/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Pearl the mermaid",
+          "image": "mermaid/mermaid.png",
+          "x": 0.5,
+          "y": 0.49,
+          "side": 0.33
+        },
+        {
+          "id": 1,
+          "label": "Cove the mermaid",
+          "image": "mermaid/mermaid-cove.png",
+          "x": 0.21,
+          "y": 0.38,
+          "side": 0.3
+        },
+        {
+          "id": 2,
+          "label": "Narwhal",
+          "image": "mermaid/narwhal.png",
+          "x": 0.72,
+          "y": 0.14,
+          "side": 0.25
+        },
+        {
+          "id": 3,
+          "label": "Golden seahorse",
+          "image": "mermaid/seahorse.png",
+          "x": 0.8,
+          "y": 0.41,
+          "side": 0.22
+        },
+        {
+          "id": 4,
+          "label": "Treasure chest",
+          "image": "mermaid/chest.png",
+          "x": 0.3,
+          "y": 0.74,
+          "side": 0.23
+        },
+        {
+          "id": 5,
+          "label": "Spiral shell",
+          "image": "mermaid/shell.png",
+          "x": 0.52,
+          "y": 0.84,
+          "side": 0.19
+        },
+        {
+          "id": 6,
+          "label": "Jellyfish",
+          "image": "mermaid/jellyfish.png",
+          "x": 0.89,
+          "y": 0.65,
+          "side": 0.2
+        },
+        {
+          "id": 7,
+          "label": "Rainbow betta",
+          "image": "mermaid/betta.png",
+          "x": 0.39,
+          "y": 0.18,
+          "side": 0.22
+        },
+        {
+          "id": 8,
+          "label": "Star necklace",
+          "image": "mermaid/pearls.png",
+          "x": 0.72,
+          "y": 0.81,
+          "side": 0.18
+        },
+        {
+          "id": 9,
+          "label": "Starfish",
+          "image": "mermaid/starfish.png",
+          "x": 0.11,
+          "y": 0.88,
+          "side": 0.16
+        },
+        {
+          "id": 10,
+          "label": "Sea crystal",
+          "image": "mermaid/crystal.png",
+          "x": 0.12,
+          "y": 0.59,
+          "side": 0.17
+        },
+        {
+          "id": 11,
+          "label": "Baby fish",
+          "image": "mermaid/babyFish.png",
+          "x": 0.15,
+          "y": 0.14,
+          "side": 0.17
+        }
+      ]
+    },
+    {
+      "id": "forest",
+      "title": "Forest Friends",
+      "sheetColor": "E1EDD6",
+      "columns": 2,
+      "scene": "forest/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Bunny",
+          "image": "forest/bunny.png",
+          "x": 0.29,
+          "y": 0.46,
+          "side": 0.23
+        },
+        {
+          "id": 1,
+          "label": "Fox",
+          "image": "forest/fox.png",
+          "x": 0.67,
+          "y": 0.41,
+          "side": 0.26
+        },
+        {
+          "id": 2,
+          "label": "Toadstool",
+          "image": "forest/decor_mushroom.png",
+          "x": 0.11,
+          "y": 0.7,
+          "side": 0.18
+        },
+        {
+          "id": 3,
+          "label": "Acorn",
+          "image": "forest/acorn.png",
+          "x": 0.41,
+          "y": 0.87,
+          "side": 0.17
+        },
+        {
+          "id": 4,
+          "label": "Butterfly",
+          "image": "forest/top_butterfly.png",
+          "x": 0.43,
+          "y": 0.22,
+          "side": 0.18
+        },
+        {
+          "id": 5,
+          "label": "Golden leaf",
+          "image": "forest/leafGold.png",
+          "x": 0.88,
+          "y": 0.23,
+          "side": 0.19
+        },
+        {
+          "id": 6,
+          "label": "Owl",
+          "image": "forest/visitor_owl.png",
+          "x": 0.11,
+          "y": 0.32,
+          "side": 0.18
+        },
+        {
+          "id": 7,
+          "label": "Wild berries",
+          "image": "forest/bubbleBerry.png",
+          "x": 0.85,
+          "y": 0.86,
+          "side": 0.17
+        },
+        {
+          "id": 8,
+          "label": "Hedgehog",
+          "image": "forest/visitor_hedgehog.png",
+          "x": 0.23,
+          "y": 0.83,
+          "side": 0.18
+        },
+        {
+          "id": 9,
+          "label": "Fawn",
+          "image": "forest/fawn.png",
+          "x": 0.6,
+          "y": 0.73,
+          "side": 0.28
+        },
+        {
+          "id": 10,
+          "label": "Snail",
+          "image": "forest/visitor_snail.png",
+          "x": 0.84,
+          "y": 0.62,
+          "side": 0.19
+        },
+        {
+          "id": 11,
+          "label": "Hummingbird",
+          "image": "forest/visitor_hummingbird.png",
+          "x": 0.64,
+          "y": 0.15,
+          "side": 0.18
+        }
+      ]
+    },
+    {
+      "id": "aquarium",
+      "title": "Coral Aquarium",
+      "sheetColor": "DCEEFB",
+      "columns": 2,
+      "scene": "aquarium/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Clownfish",
+          "image": "aquarium/clownfish.png",
+          "x": 0.32,
+          "y": 0.38,
+          "side": 0.21
+        },
+        {
+          "id": 1,
+          "label": "Octopus",
+          "image": "aquarium/octopus.png",
+          "x": 0.27,
+          "y": 0.68,
+          "side": 0.27
+        },
+        {
+          "id": 2,
+          "label": "Axolotl",
+          "image": "aquarium/axolotl.png",
+          "x": 0.53,
+          "y": 0.21,
+          "side": 0.26
+        },
+        {
+          "id": 3,
+          "label": "Puffer fish",
+          "image": "aquarium/puffer.png",
+          "x": 0.14,
+          "y": 0.19,
+          "side": 0.21
+        },
+        {
+          "id": 4,
+          "label": "Sea turtle",
+          "image": "aquarium/turtle.png",
+          "x": 0.77,
+          "y": 0.28,
+          "side": 0.26
+        },
+        {
+          "id": 5,
+          "label": "Sea bunny",
+          "image": "aquarium/seaBunny.png",
+          "x": 0.51,
+          "y": 0.81,
+          "side": 0.2
+        },
+        {
+          "id": 6,
+          "label": "Goldfish",
+          "image": "aquarium/goldfish.png",
+          "x": 0.51,
+          "y": 0.51,
+          "side": 0.19
+        },
+        {
+          "id": 7,
+          "label": "Diver",
+          "image": "aquarium/diver.png",
+          "x": 0.74,
+          "y": 0.55,
+          "side": 0.23
+        },
+        {
+          "id": 8,
+          "label": "Sunken ship",
+          "image": "aquarium/ship.png",
+          "x": 0.74,
+          "y": 0.82,
+          "side": 0.24
+        },
+        {
+          "id": 9,
+          "label": "Crab",
+          "image": "aquarium/crab.png",
+          "x": 0.12,
+          "y": 0.88,
+          "side": 0.17
+        },
+        {
+          "id": 10,
+          "label": "Rainbow coral",
+          "image": "aquarium/rainbowCoral.png",
+          "x": 0.9,
+          "y": 0.69,
+          "side": 0.18
+        },
+        {
+          "id": 11,
+          "label": "Angelfish",
+          "image": "aquarium/angelfish.png",
+          "x": 0.11,
+          "y": 0.45,
+          "side": 0.18
+        }
+      ]
     }
   ]
 }

@@ -1,4 +1,6 @@
 """Full-bleed scenery. Keep landmarks inside the center crop of a 1200 by 900 plate."""
+from math import sin, tau
+
 from art import (
     at, box, cloud, dot, flower, heart, line, oval, shape, star,
     berry, blue, brown, gold, grass, honey, iris, leaf, mint, oat, ochre, paper,
@@ -101,5 +103,137 @@ def royal(unicorn=False):
     return d + border()
 
 
+
+def garland(x, y, w, sag, bulbs=True):
+    d = line(f"M{x} {y} q{w/2} {sag*2} {w} 0", brown, 4)
+    for i in range(1, 12):
+        t = i/12
+        u, v = x+t*w, y+sag*4*t*(1-t)
+        if bulbs:
+            d += line(f"M{u} {v} v19", brown, 3) + dot(u, v+22, 13, gold) + dot(u, v+20, 8, "FFFACB")
+        else:
+            d += at(shape("M-19 0 H19 L0 44Z", [gold, rose, mint, iris][i%4]),
+                    u, v, 1, 38*(1-2*t))
+    return d
+
+
+def cottage(x, y, s):
+    d = oval(0, 127, 152, 22, teal)
+    d += box(-96, -45, 192, 174, "FCDCAD", 40)
+    d += box(-40, 15, 80, 116, toast, 40) + box(-40, 70, 80, 60, toast)
+    d += box(-30, 26, 60, 100, teal, 29) + box(-30, 72, 60, 58, teal)
+    d += heart(0, 57, 1.5, gold) + dot(17, 91, 6, ochre)
+    for a in (-66, 66):
+        d += dot(a, 49, 21, wood) + dot(a, 49, 16, gold)
+        d += line(f"M{a} 32 v33 M{a-17} 49 h34", paper, 3)
+    d += oval(0, -16, 141, 31, red)
+    d += shape("M-140 -13 C-166 -41 -56 -165 0 -160 Q72 -158 140 -32 Q163 4 0 -5 Q-128 2 -140 -13", rose)
+    d += oval(-8, -67, 18, 16, paper) + oval(-62, -90, 20, 14, paper, -42)
+    d += dot(27, -122, 12, paper) + oval(84, -53, 18, 24, paper, -37) + dot(-105, -36, 10, paper)
+    return at(d, x, y, s)
+
+
+def woods(magic):
+    d = box(0, 0, 1200, 900, "ADBEE7" if magic else "FFEDBB")
+    d += dot(755, 179, 76, "FFF7D9")
+    if magic:
+        d += dot(789, 151, 64, "ADBEE7")
+    for row, color in enumerate((("92B1C8", "679FA3") if magic else ("CCD894", "98C897"))):
+        for i in range(8):
+            x = i*183 - row*103
+            d += box(x, -18, 46+row*35, 630, color, 22)
+            d += line(f"M{x+22} 409 q9 -180 -102 -222", color, 25)
+            d += dot(x, 440+row*50, 110, color)
+    d += shape("M0 531 Q470 407 1200 508 V900 H0", mint if magic else "C4DB99")
+    d += shape("M300 900 Q230 772 573 643 Q743 581 565 505 Q831 536 737 649 Q633 792 891 900",
+               "C7E7CD" if magic else "F7DBA5")
+    for x, flip in [(114, False), (1086, True)]:
+        bark = "525573" if magic else toast
+        b = shape("M-160 -10 H132 Q71 269 111 468 Q121 566 234 657 Q172 677 83 643 L26 702 L-150 698", bark)
+        b += shape("M70 336 Q86 163 302 136 Q325 147 290 159 Q126 193 93 424", bark)
+        b += line("M48 303 Q12 518 70 579 M-31 426 Q-23 578 -55 600", plum if magic else wood, 12)
+        b += oval(60, 401, 34, 64, "39476B" if magic else brown)
+        b += oval(68, 457, 57, 10, wood)
+        for j in range(6):
+            b += dot(99*j-112, 15-j*15, 137-j*5, "466980" if magic else leaf)
+            b += dot(94*j-139, -10-j*21, 133-j*4, teal if magic else grass)
+        d += at(b, x, 0, 1, 0, flip)
+    if magic:
+        d += garland(224, 95, 725, 166)
+        d += cottage(603, 444, 1.23)
+        for i in range(28):
+            x, y = 224+(i*163)%757, 184+(i*191)%568
+            if abs(x-610)>195 or y>610:
+                d += star(x, y, 7+i%8, "FFF3A6", 4, .32)
+    else:
+        d += garland(329, 153, 547, 95, False)
+        d += line("M308 172 V520 M474 223 V520", brown, 7)
+        d += box(278, 501, 228, 31, toast, 13) + box(275, 494, 232, 18, wood, 9)
+        d += oval(783, 589, 131, 25, leaf)
+        d += box(682, 462, 200, 121, toast, 18)
+        d += line("M719 491 v67 M822 524 v46", brown, 9)
+        d += oval(782, 468, 101, 34, "F2C387") + oval(782, 468, 75, 22, wood)
+        d += oval(782, 468, 62, 16, "F2C387") + oval(782, 468, 31, 9, wood)
+    for x, y in [(280, 646), (317, 669), (929, 592), (890, 628), (171, 700)]:
+        d += box(x-8, y-32, 16, 42, paper, 8)
+        d += oval(x, y-32, 25, 21, rose) + dot(x+8, y-40, 6, paper)
+    return d + border()
+
+
+def coral(x, y, s, color, flip=False):
+    d = line("M0 0 Q-20 -65 -2 -139 M-7 -51 Q-69 -57 -66 -133 M-7 -80 Q40 -82 47 -153 "
+             "M-60 -92 Q-95 -95 -98 -118 M38 -118 Q76 -116 76 -158 M-6 -103 L-31 -134", color, 21)
+    d += line("M-17 -8 L-45 -24 M13 -8 Q46 -30 58 -70", color, 20)
+    return at(d, x, y, s, 0, flip)
+
+
+def reef(royal):
+    water = ("63B7C7", "78C7CA", "95D7D8") if royal else ("5595BE", "71B5D9", "90D0E5")
+    d = box(0, 0, 1200, 900, water[0])
+    d += shape("M0 0 H1200 V446 Q880 362 582 467 T0 505Z", water[1])
+    d += shape("M0 0 H1200 V146 Q859 237 598 178 T0 217Z", water[2])
+    for x in (210, 539, 913):
+        d += f'<g opacity=".14">{shape(f"M{x} 0 h95 l-210 655 h-235Z", paper)}</g>'
+    for i in range(16):
+        d += oval(i*85, -26, 89, 78+i%3*9, "BDE9E3")
+        d += oval(i*85, -38, 96, 70+i%3*9, "E1F5E9")
+        d += oval(i*88, 692, 107, 97+i%4*26, teal if royal else blue)
+    d += shape("M0 657 Q268 558 540 649 T1200 607 V900 H0", "FFE3AB")
+    d += shape("M0 718 Q390 760 676 710 T1200 696 V900 H0", "F9D39A")
+    for i in range(55):
+        d += oval((i*193)%1183, 712+(79*i)%170, 3+i%11, 4, [peach, oat, wood][i%3])
+    if royal:
+        d += oval(600, 658, 230, 38, "EAB183")
+        for a in [-60,-40,-20,0,20,40,60]:
+            d += at(oval(0, -134, 71, 148, red) + oval(0, -133, 66, 141, pink)
+                    + oval(0, -169, 26, 83, "FFE5CC"), 600, 580, 1-.002*abs(a), a)
+        d += oval(600, 604, 209, 68, rose) + oval(600, 580, 211, 59, pink)
+        d += oval(600, 577, 175, 42, berry)
+        for i in range(13):
+            d += dot(408+i*32, 603+35*sin(tau*i/24), 13, paper)
+        d += star(600, 324, 41, gold) + dot(600, 325, 14, paper)
+    else:
+        d += oval(605, 672, 259, 42, "E4B183")
+        d += at(palace(), 162, 279, .73)
+        d += at(coral(0, 0, 1, iris), 431, 686, .67)
+        d += coral(771, 686, .74, rose)
+    for i in range(2):
+        x = 173+850*i
+        for j in range(5):
+            d += at(oval(0, -135, 33, 171, (teal, mint, leaf)[j%3]), x, 768, 1+j%2*.4, j*23-45)
+        d += coral(x, 738, 1.4, rose if royal else honey, bool(i))
+        d += oval(x, 789, 143, 66, plum) + oval(x-15, 765, 105, 47, iris)
+        d += coral(x+115-230*i, 881, .91, honey if royal else rose)
+        for j in range(10):
+            u, v = x+53+(j*55)%176-140*i, 113+49*j
+            r = 10+(13*j)%22
+            d += dot(u, v, r, "BDEBEA") + dot(u, v, r-3, water[1]) + dot(u-r*.36, v-r*.48, r*.18, paper)
+    return d
+
+
 def scene(name):
+    if name in ("forest", "fairy"):
+        return woods(name == "fairy")
+    if name in ("mermaid", "aquarium"):
+        return reef(name == "mermaid")
     return royal(name == "unicorn")
