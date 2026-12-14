@@ -280,10 +280,13 @@ final class SalonWorld {
     /// Where the carried clip is (design space), while she drags it from the tray or hair.
     var carryPoint: CGPoint?
     var carryOffset: CGSize = .zero
+    private var carryStart = CGPoint.zero
+    private var carryGrip = CGSize.zero
     private(set) var carryFromHair = false
     /// A clip she picked off the hair to move, lifted smoothly from its hair position.
     var moving: HairClip?
     var movingOffset: CGSize = .zero
+    private var movingGrip = CGSize.zero
     var movingTie: Int?
     /// A scrunchie she touched: a tap switches its style, a drag picks it up.
     private var tappedTie: Int?
@@ -648,7 +651,8 @@ final class SalonWorld {
         finger = p
         if moving != nil && movedSinceDown > 4 {
             let target = FingerLift.offset(p, lift: FingerLift.item, bottom: DesignCanvas<EmptyView>.designHeight)
-            movingOffset = FingerLift.ease(movingOffset, toward: target, by: 0.25)
+            movingOffset = Self.accessoryLift(from: movingGrip, toward: target,
+                                              distance: hypot(p.x - pressOrigin.x, p.y - pressOrigin.y))
         }
         if let i = tappedTie, movedSinceDown > 18 {
             tappedTie = nil
@@ -670,12 +674,23 @@ final class SalonWorld {
         carryPoint = designPoint
         carryFromHair = fromHair
         carryOffset = initialOffset
+        carryGrip = initialOffset
+        carryStart = designPoint
+    }
+
+    static func accessoryLift(from grip: CGSize, toward lift: CGSize, distance: CGFloat) -> CGSize {
+        // Lift by travel, not by how many touch samples this device delivers.
+        let t = distance.isFinite ? min(1, max(0, (distance - 4) / 36)) : 0
+        let k = t * t * (3 - 2 * t)
+        return CGSize(width: grip.width + (lift.width - grip.width) * k,
+                      height: grip.height + (lift.height - grip.height) * k)
     }
 
     func moveCarry(to designPoint: CGPoint) {
         carryPoint = designPoint
         let target = FingerLift.offset(designPoint, lift: FingerLift.item, bottom: DesignCanvas<EmptyView>.designHeight)
-        carryOffset = FingerLift.ease(carryOffset, toward: target, by: 0.28)
+        carryOffset = Self.accessoryLift(from: carryGrip, toward: target,
+                                        distance: hypot(designPoint.x - carryStart.x, designPoint.y - carryStart.y))
     }
 
     func cancelCarry() {
@@ -808,6 +823,7 @@ final class SalonWorld {
             moving = sim.clips.remove(at: b.0)
             let clipDesign = toDesign(b.2)
             movingOffset = CGSize(width: clipDesign.x - fingerDesign.x, height: clipDesign.y - fingerDesign.y)
+            movingGrip = movingOffset
             SalonSound.shared.play(.clip, volume: 0.5)
             return
         }

@@ -2,6 +2,16 @@ import XCTest
 @testable import Glimmie
 
 final class SalonTests: XCTestCase {
+    func testAccessoryLiftPreservesTheGrabAndDependsOnTravelOnly() {
+        let grip = CGSize(width: 20, height: 4)
+        let lift = CGSize(width: -12, height: -72)
+        XCTAssertEqual(SalonWorld.accessoryLift(from: grip, toward: lift, distance: 0), grip)
+        XCTAssertEqual(SalonWorld.accessoryLift(from: grip, toward: lift, distance: 22),
+                       CGSize(width: 4, height: -34))
+        XCTAssertEqual(SalonWorld.accessoryLift(from: grip, toward: lift, distance: 40), lift)
+        XCTAssertEqual(SalonWorld.accessoryLift(from: grip, toward: lift, distance: .nan), grip)
+    }
+
     func testAccessibleContactsAndWallCapacityProtectLastPortrait() {
         XCTAssertEqual(SalonContact.allCases.count, 3)
         XCTAssertLessThan(SalonContact.left.point.x, SalonContact.crown.point.x)
