@@ -18,7 +18,6 @@ from PIL import Image
 ROOT=Path(__file__).resolve().parents[4]
 sys.path.insert(0,str(ROOT/"tools"))
 from render_station_host_samples import group, rect, text
-from render_water_paint_host import rgb as paint_rgb
 
 GAMES=ROOT/"App/Sources/Games"
 OUT=Path(__file__).resolve().parent
@@ -96,7 +95,12 @@ def plate(room,w,h,wet):
     s=h/300
     bits=[]
     for kind,ink,coords in rows(room):
-        c=paint_rgb(ink,wet) if room=="WaterPaint" else "#"+ink
+        c="#"+ink
+        if room=="WaterPaint" and not wet:
+            assert "shadow ? 0.57 : 0.24" in source(room,room+"Art.swift")
+            channels=tuple(bytes.fromhex(ink))
+            strength=.57 if sum(a*b for a,b in zip(channels,(.2126,.7152,.0722)))<130 else .24
+            c="rgb("+",".join(f"{100*(a*(1-strength)+b*strength)/255:.5f}%" for a,b in zip((250,241,218),channels))+")"
         if kind=="P":
             assert re.fullmatch(r"[MLCQHVZ0-9 .+-]+",coords),coords
             lo,hi=path_bounds_x(coords)
@@ -127,17 +131,21 @@ def fixture(room,w,h):
     # 400x300 art coordinates through actual centered full-height subject fit.
     art_strokes={
         "WaterPaint":(
-            ((138,102),(179,95),(240,106),(269,118),(249,130),(201,132),(145,128),(139,150),
-             (185,156),(235,150),(264,163),(245,178),(185,176),(143,173)),
-            ((299,149),(322,141),(347,155),(350,174),(321,170),(295,175),(282,191),
-             (308,199),(333,195),(352,205),(348,225),(318,220),(296,224),(280,244),
-             (306,252),(333,247),(351,255),(343,270),(310,274),(286,266))),
+            ((158,48),(181,40),(217,46),(242,61),(227,73),(175,69),(150,90),
+             (163,108),(218,97),(256,113),(250,134),(215,125),(161,132),(155,152),
+             (181,156),(213,146),(246,151),(263,174),(233,175),(198,177),(151,185),
+             (135,208),(168,215),(229,203),(271,202),(289,222),(256,224),(210,231),
+             (149,230),(123,253),(145,273),(199,270),(251,259),(294,254)),
+            ((285,102),(315,92),(343,103),(353,124),(328,133),(287,131),
+             (289,152),(310,153),(337,168),(352,190))),
         "WindowFog":(
-            ((99,176),(129,150),(174,146),(201,154),(199,169),(160,172),(119,174),
-             (100,195),(139,198),(166,187),(198,197),(206,213),(165,217),(117,214),
-             (99,238),(133,239),(167,236),(204,229),(222,245),(194,258),(139,260),(109,253)),
-            ((235,150),(272,136),(299,150),(303,171),(280,163),(249,165),(228,185),
-             (254,190),(279,193),(307,198),(304,213),(278,209),(246,212),(243,230),(277,232),(304,228))),
+            ((85,139),(117,137),(159,140),(176,155),(149,158),(97,160),(70,171),
+             (83,187),(111,178),(152,177),(179,185),(165,202),(126,195),(77,202),
+             (70,224),(101,223),(143,215),(172,230),(213,216),(229,234),(203,245),
+             (160,250),(119,243),(67,246),(80,267),(132,267),(168,273),(214,263)),
+            ((228,155),(259,142),(289,139),(323,156),(316,172),(285,161),(246,166),
+             (230,182),(265,184),(317,189),(324,213),(287,210),(247,207),(233,224),
+             (260,240),(303,227),(332,247))),
     }[room]
     scale=h/300
     return [[((w-400*scale)/2/w+x*scale/w,y/300) for x,y in s] for s in art_strokes]
@@ -166,7 +174,7 @@ def native_geometry():
             names.append(key)
     main=r"""
 func describe(_ cells: Set<Int>) -> [String: Any] {
-    ["cells": cells.sorted(), "loops": RevealContour.trace(cells, columns:96, rows:72).map { loop in
+    ["cells": cells.sorted(), "loops": RevealContour.smooth(cells, columns:96, rows:72).map { loop in
         loop.map { c in [c.enter.x,c.enter.y,c.vertex.x,c.vertex.y,c.exit.x,c.exit.y].map { Double($0) } }
     }]
 }
@@ -180,11 +188,12 @@ var out: [String: Any] = [:]
         raise RuntimeError(raw.stderr)
     shapes=json.loads(raw.stdout)
     assert set(shapes)==set(names)
+    adapter=source("WaterPaint","RevealContourPath.swift")
+    assert "RevealContour.smooth" in adapter and "path.addQuadCurve" in adapter, "Native path adapter changed"
     for key,s in shapes.items():
         rounded=sum(z[:2]!=z[2:4] for loop in s["loops"] for z in loop)
         assert rounded>0 and 300<len(s["cells"])<4200
-        assert any(z[:2]==z[2:4] for loop in s["loops"] for z in loop)
-        print(key,len(s["cells"]),"exact native cells;",rounded,"rounded convex vertices; .46-cell inset")
+        print(key,len(s["cells"]),"exact native cells;",rounded,"curved joins")
     return shapes
 
 
@@ -266,25 +275,27 @@ def overview(shapes):
 
 
 def detail(shapes):
-    w,h=1426,836
+    w,h=1426,1176
     d=rect(0,0,w,h,"#FFF4E1")
     d+=text(24,43,"Boundary zoom • identical saved cells before and after",33)
-    d+=text(24,75,"HOST SOURCE REPLAY • lossless PNG • cropped vector render at 3× point scale • not iOS",19)
+    d+=text(24,75,"HOST SOURCE REPLAY • lossless PNG • 1× nominal and 3× direct vector render • not iOS",19)
     for i,room in enumerate(MODES):
-        y=142+337*i
+        y=142+500*i
         d+=text(24,y-15,("Water Paint · Castle Garden","Window Fog · Moon Cottage")[i],25)
         vw,vh,_=VIEWPORTS[1]
         x0,y0,pw,ph,_=pane(room,vw,vh)
-        crop=(.47,.53) if i==0 else (.29,.63)
+        crop=(.37,.61) if i==0 else (.29,.59)
         for j,older in enumerate((True,False)):
             x=24+j*700
-            cw,ch=670,263
-            d+=text(x,y+13,"Old: square grid outline" if older else "New: actual native inward-rounded contour",19)
+            cw=670
+            d+=text(x,y+13,"Old: square grid outline" if older else "New: actual native smooth contour",19)
             center=(x0+pw*crop[0],y0+ph*crop[1])
-            to=(cw/2-3*center[0],ch/2-3*center[1])
-            view=stage(room,f"detail-{i}-{j}",vw,vh,shapes[f"{room}-1"],old=older)
-            d+=f'<svg x="{x}" y="{y+27}" width="{cw}" height="{ch}" overflow="hidden">'+group(view,f"translate({to[0]} {to[1]}) scale(3)")+"</svg>"
-    d+=text(24,808,"Native corner trim stays inside the same grid mask; concave steps stay square. No blend, resampling filter, or expanded reveal.",18)
+            for idx,(zoom,dy,ch) in enumerate(((1,42,129),(3,204,253))):
+                d+=text(x, y+dy-5, f"{zoom}× direct vector", 16)
+                to=(cw/2-zoom*center[0],ch/2-zoom*center[1])
+                view=stage(room,f"detail-{i}-{j}-{idx}",vw,vh,shapes[f"{room}-1"],old=older)
+                d+=f'<svg x="{x}" y="{y+dy}" width="{cw}" height="{ch}" overflow="hidden">'+group(view,f"translate({to[0]} {to[1]}) scale({zoom})")+"</svg>"
+    d+=text(24,1140,"Identical art and 96×72 saved cells. The newer path smooths the boundary without blurring the art or changing save bits.",18)
     return d,w,h
 
 

@@ -34,11 +34,14 @@ enum WaterPaintArt {
         }
     }
 
-    private static func colors(_ hex: UInt32) -> (Color, Color) {
+    private static func colors(_ hex: UInt32, definedDryPaper: Bool) -> (Color, Color) {
         let r = Double((hex >> 16) & 255)
         let g = Double((hex >> 8) & 255)
         let b = Double(hex & 255)
-        let strength = 0.2126 * r + 0.7152 * g + 0.0722 * b < 130 ? 0.32 : 0.22
+        let shadow = 0.2126 * r + 0.7152 * g + 0.0722 * b < 130
+        // Keep the rose-garden picture readable on dry paper without using
+        // separate line art or revealing the finished color before touch.
+        let strength = definedDryPaper ? (shadow ? 0.57 : 0.24) : (shadow ? 0.32 : 0.22)
         let wet = Color(red: r / 255, green: g / 255, blue: b / 255)
         let dry = Color(red: (250 * (1 - strength) + r * strength) / 255,
                         green: (241 * (1 - strength) + g * strength) / 255,
@@ -46,7 +49,7 @@ enum WaterPaintArt {
         return (wet, dry)
     }
 
-    private static func parse(_ row: Substring) -> Piece? {
+    private static func parse(_ row: Substring, definedDryPaper: Bool) -> Piece? {
         let columns = row.split(separator: " ", maxSplits: 2)
         guard columns.count == 3, let hex = UInt32(columns[1], radix: 16) else { return nil }
         let path: Path
@@ -61,13 +64,16 @@ enum WaterPaintArt {
             path = columns[0] == "R" ? Path(box) : Path(ellipseIn: box)
         default: return nil
         }
-        let (wet, dry) = colors(hex)
+        let (wet, dry) = colors(hex, definedDryPaper: definedDryPaper)
         let bounds = path.boundingRect
         let spansPlate = bounds.minX <= 0 && bounds.maxX >= size.width
         return Piece(path: path, spansPlate: spansPlate, wet: wet, dry: dry)
     }
 
-    private static let plates = source.mapValues { $0.split(separator: "\n").compactMap(parse) }
+    private static let plates = Dictionary(uniqueKeysWithValues: source.map { id, text in
+        let strongerPencil = id == "castle-garden"
+        return (id, text.split(separator: "\n").compactMap { parse($0, definedDryPaper: strongerPencil) })
+    })
 
     /// Test seam: ensure no malformed command disappears from production art.
     static func hasCompleteArtwork(_ id: String) -> Bool {
@@ -77,24 +83,24 @@ enum WaterPaintArt {
 
     private static let source: [String: String] = [
         "castle-garden": """
-        R B9DCD6 0 0 400 300
+        R 77BEBF 0 0 400 300
         E F3CC81 276 18 82 82
         E F8DFA1 286 28 62 62
         E FFF2D8 24 31 77 23
         E FFF2D8 38 18 47 39
         E F7EAD0 179 53 61 19
-        P 92B093 M0 126 Q88 92 153 136 Q248 69 400 124 L400 300 L0 300 Z
-        P 7C9E84 M0 158 Q78 133 148 159 Q278 113 400 149 L400 300 L0 300 Z
-        P B4C38C M0 182 Q117 161 176 188 Q266 172 400 174 L400 300 L0 300 Z
+        P 669F82 M0 126 Q88 92 153 136 Q248 69 400 124 L400 300 L0 300 Z
+        P 57977D M0 158 Q78 133 148 159 Q278 113 400 149 L400 300 L0 300 Z
+        P 99B872 M0 182 Q117 161 176 188 Q266 172 400 174 L400 300 L0 300 Z
         P EAC99A M0 277 Q90 249 182 204 Q247 205 239 226 Q230 243 256 253 Q301 280 400 284 L400 300 L0 300 Z
         P D9AB7C M115 300 Q138 257 205 242 Q226 235 225 219 L238 222 Q226 244 242 251 Q292 284 330 300 Z
-        R AD7882 104 88 151 100
-        R D9A2A0 113 94 135 91
-        R E8B6AE 120 106 113 75
-        P 986583 M94 96 L128 58 L165 96 Z
-        P B5799C M101 94 L128 63 L156 94 Z
-        P 986583 M205 97 L230 54 L265 97 Z
-        P B5799C M213 95 L231 60 L256 95 Z
+        R A8657B 104 88 151 100
+        R CB8691 113 94 135 91
+        R EBABAA 120 106 113 75
+        P 8A567C M94 96 L128 58 L165 96 Z
+        P B7628C M101 94 L128 63 L156 94 Z
+        P 8A567C M205 97 L230 54 L265 97 Z
+        P B7628C M213 95 L231 60 L256 95 Z
         R B98793 108 96 39 88
         R DAA6A5 113 101 30 80
         R B98793 217 96 38 88
@@ -118,28 +124,84 @@ enum WaterPaintArt {
         E 93AD83 35 222 96 29
         E 96B488 274 237 88 29
         E BA9087 280 268 65 12
-        P 855661 M292 230 C281 199 287 166 311 158 C343 148 356 177 352 206 L341 228 Z
-        E EBB693 291 169 57 52
-        P 8B5761 M290 190 Q281 169 306 156 Q334 146 351 174 L351 185 Q329 184 314 170 Q309 186 290 190 Z
-        P B27192 M297 214 L339 212 L349 233 L363 264 Q331 278 276 264 L289 236 Z
-        P E69DB0 M305 216 L329 216 L337 238 L350 263 Q322 270 288 262 L299 236 Z
-        P F8CCA7 M297 218 L277 236 L283 246 L307 227 Z
-        P F8CCA7 M336 214 L352 220 L363 205 L370 213 L355 237 L333 228 Z
-        P E9B660 M293 170 L290 148 L304 154 L318 136 L331 154 L344 149 L342 169 Z
-        E F5D075 313 151 10 10
-        E 634D5C 302 193 6 8
-        E 634D5C 330 193 6 8
-        E CB798B 310 205 13 5
-        E EC9A9A 294 201 7 4
-        E EC9A9A 337 201 7 4
-        E C57F85 32 246 18 19
-        E E19F9F 47 235 18 20
-        E D58B91 67 245 18 20
-        E E7BF74 53 247 9 9
-        E D58B91 89 251 20 18
-        E EBC379 94 255 8 8
-        E F0D59A 123 265 14 8
-        E F1D59A 144 260 11 7
+        P 478A71 M0 154 Q77 131 117 169 L151 250 L0 278 Z
+        P 4B8E74 M400 147 Q346 129 304 174 L276 261 L400 289 Z
+        P 62A079 M0 188 Q47 145 106 194 L128 236 L0 264 Z
+        P 63A686 M400 194 Q369 147 315 196 L285 245 L400 272 Z
+        P F3BE76 M0 270 Q139 214 185 224 Q289 242 400 269 L400 300 L0 300 Z
+        P B87462 M85 300 Q119 260 171 250 Q242 238 309 272 L332 300 Z
+        P D59170 M99 300 Q133 262 180 255 Q247 245 294 270 L319 300 Z
+        E 9C625E 109 265 191 21
+        P 855661 M139.8 200.1 C117.3 143.7 129.6 83.6 178.8 69 C244.4 50.8 271 103.6 262.8 156.4 L240.3 196.4 Z
+        E EBB693 137.8 89.1 116.9 94.6
+        P 8B5761 M135.7 127.3 Q117.3 89.1 168.5 65.4 Q225.9 47.2 260.8 98.2 L260.8 118.2 Q215.7 116.4 184.9 90.9 Q174.6 120 135.7 127.3 Z
+        P 9D4E7E M150.1 171 L236.2 167.3 L256.7 205.5 L285.4 262 Q219.8 287.4 107 262 L133.7 211 Z
+        P E77B9E M166.5 174.6 L215.7 174.6 L232.1 214.6 L258.7 260.1 Q201.3 272.9 131.6 258.3 L154.2 211 Z
+        P F8CCA7 M150.1 178.2 L109.1 211 L121.4 229.2 L170.6 194.6 Z
+        P F8CCA7 M230 171 L262.8 181.9 L285.4 154.6 L299.7 169.1 L269 212.8 L223.9 196.4 Z
+        P E9B660 M141.9 90.9 L135.7 50.8 L164.4 61.8 L193.1 29 L219.8 61.8 L246.4 52.7 L242.3 89.1 Z
+        E F5D075 182.9 56.3 20.5 18.2
+        E 634D5C 160.3 132.7 12.3 14.6
+        E 634D5C 217.7 132.7 12.3 14.6
+        E CB798B 176.7 154.6 26.7 9.1
+        E EC9A9A 143.9 147.3 14.4 7.3
+        E EC9A9A 232.1 147.3 14.4 7.3
+        P 286E57 M13 242 Q-11 238 -6 222 Q4 225 13 242 Z
+        P 3C8364 M33 244 Q48 223 54 226 Q50 242 33 244 Z
+        E CA5874 8 217 19 19
+        E CA5874 20 209 21 22
+        E CA5874 28 220 18 19
+        E F6A185 17 219 18 16
+        E F6CB7C 22 224 9 8
+        P 286E57 M58 215 Q34 211 39 195 Q49 198 58 215 Z
+        P 3C8364 M78 217 Q93 196 99 199 Q95 215 78 217 Z
+        E E47D83 53 190 19 19
+        E E47D83 65 182 21 22
+        E E47D83 73 193 18 19
+        E F6A185 62 192 18 16
+        E F6CB7C 67 197 9 8
+        P 286E57 M67 269 Q43 265 48 249 Q58 252 67 269 Z
+        P 3C8364 M87 271 Q102 250 108 253 Q104 269 87 271 Z
+        E DD656F 62 244 19 19
+        E DD656F 74 236 21 22
+        E DD656F 82 247 18 19
+        E F6A185 71 246 18 16
+        E F6CB7C 76 251 9 8
+        P 286E57 M34 293 Q10 289 15 273 Q25 276 34 293 Z
+        P 3C8364 M54 295 Q69 274 75 277 Q71 293 54 295 Z
+        E D55678 29 268 19 19
+        E D55678 41 260 21 22
+        E D55678 49 271 18 19
+        E F6A185 38 270 18 16
+        E F6CB7C 43 275 9 8
+        P 286E57 M316 246 Q292 242 297 226 Q307 229 316 246 Z
+        P 3C8364 M336 248 Q351 227 357 230 Q353 246 336 248 Z
+        E CF526F 311 221 19 19
+        E CF526F 323 213 21 22
+        E CF526F 331 224 18 19
+        E F6A185 320 223 18 16
+        E F6CB7C 325 228 9 8
+        P 286E57 M347 213 Q323 209 328 193 Q338 196 347 213 Z
+        P 3C8364 M367 215 Q382 194 388 197 Q384 213 367 215 Z
+        E DE7481 342 188 19 19
+        E DE7481 354 180 21 22
+        E DE7481 362 191 18 19
+        E F6A185 351 190 18 16
+        E F6CB7C 356 195 9 8
+        P 286E57 M383 240 Q359 236 364 220 Q374 223 383 240 Z
+        P 3C8364 M403 242 Q418 221 424 224 Q420 240 403 242 Z
+        E D25873 378 215 19 19
+        E D25873 390 207 21 22
+        E D25873 398 218 18 19
+        E F6A185 387 217 18 16
+        E F6CB7C 392 222 9 8
+        P 286E57 M359 294 Q335 290 340 274 Q350 277 359 294 Z
+        P 3C8364 M379 296 Q394 275 400 278 Q396 294 379 296 Z
+        E C74E73 354 269 19 19
+        E C74E73 366 261 21 22
+        E C74E73 374 272 18 19
+        E F6A185 363 271 18 16
+        E F6CB7C 368 276 9 8
         """,
         "reef-parade": """
         R BFE0DB 0 0 400 300

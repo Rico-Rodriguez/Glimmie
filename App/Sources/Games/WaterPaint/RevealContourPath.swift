@@ -12,7 +12,7 @@ final class RevealContourPath {
         if mask.count == columns * rows { return Path(rect) }
         lock.lock()
         if previous != mask {
-            cached = RevealContour.trace(mask, columns: columns, rows: rows)
+            cached = RevealContour.smooth(mask, columns: columns, rows: rows)
             previous = mask
         }
         let loops = cached

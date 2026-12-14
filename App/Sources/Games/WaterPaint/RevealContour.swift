@@ -27,6 +27,40 @@ enum RevealContour {
         let exit: CGPoint
     }
 
+    /// Turn the half-cell isocontour into a continuous stroke. Collinear
+    /// points disappear, then each remaining bend gets a short tangent arc.
+    static func smooth(_ cells: Set<Int>, columns: Int, rows: Int) -> [[Corner]] {
+        trace(cells, columns: columns, rows: rows).map { loop in
+            var points: [CGPoint] = []
+            for segment in loop {
+                if points.last != segment.enter { points.append(segment.enter) }
+                if points.last != segment.exit { points.append(segment.exit) }
+            }
+            if points.count > 1, points.first == points.last { points.removeLast() }
+            guard points.count >= 3 else { return [] }
+            let anchors = points.indices.compactMap { i -> CGPoint? in
+                let p = points[i], a = points[(i + points.count - 1) % points.count]
+                let b = points[(i + 1) % points.count]
+                let cross = (p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x)
+                return abs(cross) > 0.000_01 ? p : nil
+            }
+            guard anchors.count >= 3 else { return [] }
+            return anchors.indices.map { i in
+                let p = anchors[i], a = anchors[(i + anchors.count - 1) % anchors.count]
+                let b = anchors[(i + 1) % anchors.count]
+                let edge = p.x <= 0 || p.y <= 0 || p.x >= CGFloat(columns) || p.y >= CGFloat(rows)
+                guard !edge else { return Corner(enter: p, vertex: p, exit: p) }
+                func toward(_ q: CGPoint) -> CGPoint {
+                    let d = hypot(q.x - p.x, q.y - p.y)
+                    let fraction = min(0.45, 0.32 / max(d, 0.000_01))
+                    return CGPoint(x: p.x + (q.x - p.x) * fraction,
+                                   y: p.y + (q.y - p.y) * fraction)
+                }
+                return Corner(enter: toward(a), vertex: p, exit: toward(b))
+            }
+        }
+    }
+
     static func trace(_ cells: Set<Int>, columns: Int, rows: Int) -> [[Corner]] {
         guard columns > 0, rows > 0, !cells.isEmpty else { return [] }
         var starts: [Edge] = []
@@ -67,10 +101,11 @@ enum RevealContour {
                 guard incoming.heading != outgoing.heading else { continue }
                 let v = outgoing.at
                 let middle = CGPoint(x: v.x, y: v.y)
-                let convex = (outgoing.heading + 4 - incoming.heading) % 4 == 1
-                // Cut inward only. Never round a concave join or the viewport
-                // perimeter; either could reveal an unmarked cell or soft border.
-                let margin: CGFloat = convex && v.x > 0 && v.y > 0 && v.x < columns && v.y < rows ? 0.46 : 0
+                // Half-cell chords at both turns connect consecutive one-cell
+                // steps into straight diagonals. An outward turn only changes
+                // a corner triangle, not a neighboring cell center or save bit.
+                // Keep every vertex on the viewport perimeter exact.
+                let margin: CGFloat = v.x > 0 && v.y > 0 && v.x < columns && v.y < rows ? 0.5 : 0
                 let before = CGPoint(x: incoming.at.x, y: incoming.at.y)
                 let after = CGPoint(x: outgoing.end.x, y: outgoing.end.y)
                 corners.append(Corner(
