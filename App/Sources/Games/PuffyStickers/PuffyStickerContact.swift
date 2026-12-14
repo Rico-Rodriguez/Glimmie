@@ -17,6 +17,14 @@ struct PuffyBookLayout: Equatable {
         self.bottom = bottom
     }
 
+    func chooserCardWidth(count: Int, columns: Int) -> CGFloat {
+        let rows = CGFloat((count + columns - 1) / columns)
+        let available = size.height - button - 12 - 10 * (rows - 1)
+        let byHeight = available / (rows * 0.76)
+        let byWidth = (size.width - 48) / CGFloat(columns) - 10
+        return max(1, min(byHeight, byWidth).rounded(.down))
+    }
+
     var button: CGFloat { min(72, max(44, floor((size.height - 40) / 6))) }
     var dockWidth: CGFloat { max(64, min(168, size.width * 0.17, size.height * 0.236)) }
     var row: CGFloat { (size.height - button - 12) / 4 }

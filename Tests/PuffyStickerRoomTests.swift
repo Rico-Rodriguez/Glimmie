@@ -30,6 +30,19 @@ final class PuffyStickerRoomTests: XCTestCase {
         }
     }
 
+    func testAllSceneCardsFitBelowCloseButtonOnWidePhones() {
+        for size in [CGSize(width: 724, height: 354), CGSize(width: 812, height: 354),
+                     CGSize(width: 1024, height: 748)] {
+            let book = PuffyBookLayout(size: size)
+            let count = PuffyStickerPage.allCases.count
+            let rows = CGFloat((count + 4) / 5)
+            let width = book.chooserCardWidth(count: count, columns: 5)
+            XCTAssertGreaterThanOrEqual(width * 0.76, 44)
+            let grid = rows * width * 0.76 + (rows - 1) * 10
+            XCTAssertLessThanOrEqual(grid + book.button + 12, size.height)
+        }
+    }
+
     func testOnlyTheVisibleDockPageCanBePickedUp() {
         let book = PuffyBookLayout(size: CGSize(width: 812, height: 375))
         let slot = book.slot(1)

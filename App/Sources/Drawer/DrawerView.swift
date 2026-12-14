@@ -37,7 +37,7 @@ struct DrawerView: View {
                 GeometryReader { geo in
                     let layout = DrawerLayout.best(count: GameRegistry.drawerEntries.count, in: geo.size)
                     let gameRows = DrawerLayout.split(GameRegistry.drawerEntries, columns: layout.columns)
-                    let grid = VStack(spacing: layout.rowGap) {
+                    let grid = VStack(spacing: layout.rowGap + DrawerLayout.labelHeight) {
                         ForEach(Array(gameRows.enumerated()), id: \.offset) { _, row in
                             HStack(spacing: layout.columnGap) {
                                 ForEach(row) { game in
@@ -56,7 +56,8 @@ struct DrawerView: View {
                             }
                         }
                     }
-                    .padding(.vertical, DrawerLayout.verticalPadding)
+                    .padding(.vertical, layout.verticalInset)
+                    .padding(.bottom, DrawerLayout.labelHeight)
                     .frame(width: geo.size.width)
                     .frame(minHeight: geo.size.height)
                     if layout.needsScroll {
@@ -158,12 +159,7 @@ struct DrawerView: View {
 struct DrawerLayout: Equatable {
     static func stationReturnTarget(_ chapter: String?) -> String? {
         guard let chapter else { return nil }
-        switch chapter {
-        case "petvet", "bakery", "tidy", "garden", "aquarium", "icecream", "pizza", "potionlab":
-            return chapter
-        default:
-            return nil
-        }
+        return GameRegistry.drawerEntries.first { $0.id == chapter }?.id
     }
 
     let columns: Int
@@ -172,7 +168,8 @@ struct DrawerLayout: Equatable {
     var compact = false
     var needsScroll = false
     var columnGap: CGFloat { compact ? 10 : Self.columnSpacing }
-    var rowGap: CGFloat { compact ? 10 : Self.rowSpacing }
+    var rowGap: CGFloat { compact ? 5 : Self.rowSpacing }
+    var verticalInset: CGFloat { compact ? 6 : Self.verticalPadding }
     var gutter: CGFloat { compact ? 12 : Self.sidePadding }
 
     static let columnSpacing: CGFloat = 24
@@ -209,15 +206,15 @@ struct DrawerLayout: Equatable {
         // Keep generous tablet spacing. For today's catalog, try a denser
         // picture grid before considering overflow on a short phone.
         for compact in [false, true] {
-            if compact && n > 13 { break }
             let metrics = DrawerLayout(columns: 1, tile: 0, compact: compact)
             var bestFit: DrawerLayout?
             for cols in 1...n {
                 let rows = (n + cols - 1) / cols
-                let byHeight = (size.height - verticalPadding * 2 - metrics.rowGap * CGFloat(rows - 1)) / CGFloat(rows) - labelHeight
+                let available = size.height - metrics.verticalInset * 2 - metrics.rowGap * CGFloat(rows - 1)
+                let byHeight = available / CGFloat(rows) - labelHeight
                 let byWidth = (size.width - metrics.gutter * 2 - metrics.columnGap * CGFloat(cols - 1)) / CGFloat(cols)
                 let tile = min(byWidth, byHeight, maxTile).rounded(.down)
-                if tile >= (compact ? 44 : minFitTile), tile > (bestFit?.tile ?? 0) {
+                if tile >= (compact ? 64 : minFitTile), tile > (bestFit?.tile ?? 0) {
                     bestFit = DrawerLayout(columns: cols, tile: tile, compact: compact)
                 }
             }

@@ -16,6 +16,16 @@ enum WindowFogMask {
     static let count = columns * rows
     static let maxSamples = 2048
 
+    static func nextPatch(excluding cleared: Set<Int>) -> Int? {
+        for y in stride(from: 3, to: rows, by: 5) {
+            for x in stride(from: 3, to: columns, by: 5) {
+                let index = y * columns + x
+                if !cleared.contains(index) { return index }
+            }
+        }
+        return (0..<count).first { !cleared.contains($0) }
+    }
+
     // Rasterize a normalized gesture as connected circles. Each new gesture
     // begins with a fresh point; no line crosses an earlier finger-up.
     static func cells(for points: [WindowFogPoint]) -> Set<Int> {
@@ -67,8 +77,10 @@ struct WindowFogCanvas: Codable, Equatable {
                 && indices.allSatisfy { (0..<WindowFogMask.count).contains($0) }
                 && zip(indices, indices.dropFirst()).allSatisfy { $0.0 < $0.1 }
         }
-        return isMask(revealed) && (parked.map { !$0.isEmpty && isMask($0) } ?? true)
-            && (lastStroke.map { !$0.isEmpty && isMask($0) && Set(revealed).isSuperset(of: $0) } ?? true)
+        guard isMask(revealed) else { return false }
+        if let parked, parked.isEmpty || !isMask(parked) { return false }
+        guard let lastStroke else { return true }
+        return !lastStroke.isEmpty && isMask(lastStroke) && Set(revealed).isSuperset(of: lastStroke)
     }
 }
 

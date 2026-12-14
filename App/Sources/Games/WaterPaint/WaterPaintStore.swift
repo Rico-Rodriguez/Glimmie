@@ -51,6 +51,32 @@ enum WaterPaintMask {
     }
 }
 
+enum WaterPaintLayout {
+    static let rail: CGFloat = 60
+    static func surface(in viewport: CGSize) -> CGSize {
+        CGSize(width: max(1, viewport.width - rail), height: viewport.height)
+    }
+}
+
+struct WaterPaintStroke {
+    let token = UUID()
+    let page: WaterPaintScene
+    var last: WaterPaintPoint?
+    let baseline: Set<Int>
+    var preview: Set<Int> = []
+
+    mutating func leaveCanvas() { last = nil }
+
+    mutating func sample(_ point: WaterPaintPoint) -> Bool {
+        let segment = last.map { [$0, point] } ?? [point]
+        let marks = WaterPaintMask.cells(for: segment)
+        let changed = marks.contains { !baseline.contains($0) && !preview.contains($0) }
+        preview.formUnion(marks)
+        last = point
+        return changed
+    }
+}
+
 struct WaterPaintCanvas: Codable, Equatable {
     static let historyLimit = 24
     private(set) var revealed: [Int] = []

@@ -19,7 +19,9 @@ final class PuffyStickerSoundTests: XCTestCase {
         func energy(_ phase: PuffyStickerFeedback.Phase, _ start: Int, _ end: Int) -> Double {
             let pcm = PuffyStickerSound.samples(phase)
             let chunk = pcm[(start * PuffyStickerSound.rate / 1000)..<(end * PuffyStickerSound.rate / 1000)]
-            return sqrt(chunk.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(chunk.count))
+            var squares: Double = 0
+            for sample in chunk { squares += Double(sample) * Double(sample) }
+            return sqrt(squares / Double(chunk.count))
         }
         XCTAssertGreaterThan(energy(.lift, 90, 155), 250)
         XCTAssertGreaterThan(energy(.press, 0, 25), 3 * energy(.press, 90, 155))

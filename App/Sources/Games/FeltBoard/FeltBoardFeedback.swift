@@ -1,7 +1,14 @@
 import Foundation
 
 final class FeltBoardFeedback {
-    enum Phase: CaseIterable, Hashable { case peel, rub, press }
+    enum Phase: CaseIterable, Hashable {
+        case peel, rub, press
+
+        // A new contact can replace the tail of the previous one. A sustained
+        // rub must never cut short the initial peel or the final press.
+        var interruptsPlayback: Bool { self != .rub }
+        var hasImpact: Bool { self != .rub }
+    }
 
     private var active: UUID?
     private var peeled = false
@@ -51,6 +58,6 @@ final class FeltBoardFeedback {
     // Native cue bridge.
     private static func playCue(_ phase: Phase) {
         FeltBoardAudio.shared.play(phase)
-        if phase == .press { Sound.shared.tap() }
+        if phase.hasImpact { Sound.shared.tap() }
     }
 }

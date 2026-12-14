@@ -3,6 +3,37 @@ import XCTest
 @testable import Glimmie
 
 final class PuffyRasterArtTests: XCTestCase {
+    @MainActor
+    func testSheetAndFaceShareTheSameCutoutForLegacyAndPNGArt() throws {
+        let side = 96
+        @MainActor func mask(_ key: String, silhouette: Bool) throws -> Set<Int> {
+            let view = PuffyFace(key: key, silhouette: silhouette)
+                .frame(width: CGFloat(side), height: CGFloat(side))
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 1
+            let image = try XCTUnwrap(renderer.cgImage)
+            let bitmap = try XCTUnwrap(CGContext(data: nil, width: side, height: side,
+                                                 bitsPerComponent: 8, bytesPerRow: side * 4,
+                                                 space: CGColorSpaceCreateDeviceRGB(),
+                                                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            bitmap.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(side), height: CGFloat(side)))
+            let bytes = try XCTUnwrap(bitmap.data).assumingMemoryBound(to: UInt8.self)
+            defer { withExtendedLifetime(bitmap) {} }
+            var pixels = Set<Int>()
+            for i in 0..<(side * side) where bytes[i * 4 + 3] >= 128 { pixels.insert(i) }
+            return pixels
+        }
+
+        let png = try XCTUnwrap(PuffyStickerPage.princess.sheet?.sticker(7)?.image)
+        for key in [png, "unicorn", "tea", "sunflower"] {
+            let face = try mask(key, silhouette: false)
+            let slot = try mask(key, silhouette: true)
+            XCTAssertGreaterThan(face.count, 100, key)
+            // Allow minor antialiasing differences after compositing.
+            XCTAssertLessThanOrEqual(face.symmetricDifference(slot).count, face.count / 100, key)
+        }
+    }
+
     func testAtlasUsesSeparateBoundedThumbnailVariant() throws {
         let catalog = try PuffyContentCatalog.load()
         let scene = try XCTUnwrap(catalog.boards.first?.scene)

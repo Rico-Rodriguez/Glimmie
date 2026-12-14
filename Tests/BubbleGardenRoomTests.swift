@@ -2,6 +2,18 @@ import XCTest
 @testable import Glimmie
 
 final class BubbleGardenRoomTests: XCTestCase {
+    func testRefillingAFreeSlotDoesNotHideTheUnpoppedBubble() {
+        for size in [CGSize(width: 568, height: 261), CGSize(width: 1024, height: 709)] {
+            let points = BubbleGardenLayout.origins.map { BubbleGardenLayout.point($0, in: size) }
+            for vacant in points.indices {
+                var occupied = points
+                let free = occupied.remove(at: vacant)
+                let spawned = BubbleGardenLayout.spawn(sequence: points.count, occupied: occupied, in: size)
+                XCTAssertEqual(spawned, free)
+            }
+        }
+    }
+
     func testSeparateDrawerRouteAndPictorialSpawnLayout() {
         let id = BubbleGardenGame.entry.id
         XCTAssertEqual(GameRegistry.drawerEntries.filter { $0.id == id }.count, 1)

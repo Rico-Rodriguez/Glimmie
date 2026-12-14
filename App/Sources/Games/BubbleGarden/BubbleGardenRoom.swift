@@ -13,7 +13,10 @@ private struct BubbleGardenTile: View {
         ZStack {
             Circle().fill(Color(hex: 0xA7D6DA)).frame(width: 218, height: 218)
             Circle().strokeBorder(Color(hex: 0x69949B), lineWidth: 6).frame(width: 218, height: 218)
-            ChromeIcon(name: "sunflower.fill", size: 117).foregroundStyle(Color(hex: 0xD78594))
+            Canvas { context, size in
+                BubbleGardenArt.drawReveal("sunflower", in: CGRect(origin: .zero, size: size), ctx: context)
+            }
+            .frame(width: 158, height: 158)
             Capsule().fill(Theme.cream).frame(width: 35, height: 12).rotationEffect(.degrees(-45)).offset(x: -62, y: -64)
         }
         .accessibilityHidden(true)
@@ -33,6 +36,26 @@ enum BubbleGardenLayout {
     static func point(_ uv: CGPoint, in size: CGSize) -> CGPoint {
         CGPoint(x: uv.x * size.width, y: uv.y * size.height)
     }
+    /// Cycling through seven positions can put a new bubble directly over
+    /// one that hasn't popped. Prefer a free spot, even after a manual move.
+    static func spawn(sequence: Int, occupied: [CGPoint], in size: CGSize) -> CGPoint {
+        let clearance = 2 * radius(size) + 6
+        var best = CGPoint.zero
+        var largest: CGFloat = -1
+        for offset in origins.indices {
+            let index = (sequence + offset) % origins.count
+            let candidate = point(origins[index], in: size)
+            var gap = CGFloat.infinity
+            for center in occupied {
+                let distance = hypot(center.x - candidate.x, center.y - candidate.y)
+                gap = min(gap, distance)
+            }
+            if gap >= clearance { return candidate }
+            if gap > largest { best = candidate; largest = gap }
+        }
+        return best
+    }
+
     static func revealCenter(_ p: CGPoint, in size: CGSize) -> CGPoint {
         let side = radius(size) * 1.75
         let x = min(size.width - side / 2, max(side / 2, p.x))
@@ -105,10 +128,11 @@ private struct BubbleGardenRoom: View {
 
     private func rail(size: CGSize) -> some View {
         HStack(spacing: 9) {
-            action("house.fill", label: "Home", perform: exit)
+            action("house.fill", label: "Home") { exit(); PlayControlFeedback.turn() }
             action("square.grid.2x2.fill", label: choosing ? "Back to this garden" : "Choose a garden") {
                 clearContact()
                 choosing.toggle()
+                PlayControlFeedback.turn()
             }
             Spacer(minLength: 0)
             if !choosing {
@@ -167,6 +191,7 @@ private struct BubbleGardenRoom: View {
         return HStack(spacing: 10) {
             ForEach(BubbleGardenScene.allCases, id: \.self) { pick in
                 Button {
+                    PlayControlFeedback.turn()
                     scene = pick
                     choosing = false
                 } label: {
@@ -265,8 +290,8 @@ private struct BubbleGardenRoom: View {
     private func blow(in size: CGSize) {
         guard bubbles.count < BubbleGardenLayout.origins.count, phase == .active else { return }
         let index = sequence % kinds.count
-        let uv = BubbleGardenLayout.origins[sequence % BubbleGardenLayout.origins.count]
-        let new = Bubble(kind: kinds[index], point: clamped(BubbleGardenLayout.point(uv, in: size), size: size))
+        let point = BubbleGardenLayout.spawn(sequence: sequence, occupied: bubbles.map(\.point), in: size)
+        let new = Bubble(kind: kinds[index], point: clamped(point, size: size))
         sequence += 1
         bubbles.append(new)
         feedback.blow(id: new.id)
@@ -300,7 +325,10 @@ private struct BubbleGardenRoom: View {
 
     private func nudge(_ id: UUID, dx: CGFloat, dy: CGFloat, size: CGSize) {
         guard target == nil, let p = bubbles.first(where: { $0.id == id })?.point else { return }
-        move(id, to: CGPoint(x: p.x + dx * size.width, y: p.y + dy * size.height), size: size)
+        let next = clamped(CGPoint(x: p.x + dx * size.width, y: p.y + dy * size.height), size: size)
+        guard next != p else { return }
+        move(id, to: next, size: size)
+        feedback.move(contact: UUID())
     }
 
     private func clamped(_ point: CGPoint, size: CGSize) -> CGPoint {
@@ -315,6 +343,7 @@ private struct BubbleGardenRoom: View {
         }
         guard var next = motion, let center = next.follow(point, in: CGRect(origin: .zero, size: size),
                                                          radius: BubbleGardenLayout.radius(size)) else { return }
+        if next.didDrag && motion?.didDrag != true { feedback.move(contact: UUID()) }
         motion = next
         if next.didDrag { move(bubble.id, to: center, size: size) }
     }
@@ -330,6 +359,7 @@ private struct BubbleGardenRoom: View {
     }
 
     private func report(_ saved: Bool) {
+        PlayControlFeedback.history(saved: saved)
         if !saved && (store.status == .writeFailed || store.status == .protected) { saveNotice = true }
     }
 

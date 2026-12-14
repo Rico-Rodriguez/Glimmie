@@ -2,6 +2,19 @@ import XCTest
 @testable import Glimmie
 
 final class BubbleGardenFeedbackTests: XCTestCase {
+    func testMovingUsesOneCuePerDragAndNeverConsumesThePop() {
+        var cues: [BubbleGardenFeedback.Kind] = []
+        var time: TimeInterval = 0
+        let feedback = BubbleGardenFeedback(now: { time }, play: { cues.append($0) })
+        let contact = UUID()
+        feedback.move(contact: contact)
+        time = 1
+        feedback.move(contact: contact)
+        feedback.move(contact: UUID())
+        feedback.pop(id: contact)
+        XCTAssertEqual(cues, [.move, .move, .pop])
+    }
+
     func testRealIDsDoNotReplayAndSeparateEventKindsStayDistinct() {
         var cues: [BubbleGardenFeedback.Kind] = []
         var time: TimeInterval = 0

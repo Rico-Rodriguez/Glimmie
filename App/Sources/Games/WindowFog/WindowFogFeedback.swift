@@ -3,7 +3,7 @@ import Foundation
 /// Call on the UI thread. Only actual clearing or a real bead release can
 /// generate feedback; simply touching, hovering or redrawing stays quiet.
 final class WindowFogFeedback {
-    enum Cue: Equatable { case firstClear, wipe, drip }
+    enum Cue: Equatable { case firstClear, dab, wipe, drip }
     static let wipeInterval: TimeInterval = 0.55
     static let dripInterval: TimeInterval = 0.65
 
@@ -30,12 +30,21 @@ final class WindowFogFeedback {
 
     func contact(id: UUID) {
         guard active == id, !dropped else { return }
-        if !cleared {
+        let first = !cleared
+        if first {
             cleared = true
             play(.firstClear)
         }
         let time = now()
-        guard lastWipe.map({ time - $0 >= Self.wipeInterval }) ?? true else { return }
+        // Keep the longer swish throttled, but let a separate quick tap
+        // make one quieter droplet sound, including on devices without haptics.
+        if let lastWipe, time - lastWipe < Self.wipeInterval {
+            if first {
+                lastDrip = time
+                play(.dab)
+            }
+            return
+        }
         lastWipe = time
         play(.wipe)
     }
@@ -59,6 +68,7 @@ final class WindowFogFeedback {
     private static func playCue(_ cue: Cue) {
         switch cue {
         case .firstClear: Sound.shared.tap()
+        case .dab: AquaSound.shared.play(.blub, volume: 0.11)
         case .wipe: AquaSound.shared.play(.swish, volume: 0.15)
         case .drip: AquaSound.shared.play(.splish, volume: 0.12)
         }

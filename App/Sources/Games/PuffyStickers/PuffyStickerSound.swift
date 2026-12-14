@@ -71,7 +71,8 @@ enum PuffyStickerSound {
                 sample = paper + 0.42 * resonance(0.026, 285, 205, 36) + 0.18 * resonance(0.067, 427, 18, 31)
             }
             let fade = min(1, t * 550) * min(1, (1 - u) * 8)
-            result.append(Int16(max(-1, min(1, sample * fade)) * 7800))
+            let bounded: Double = max(-1, min(1, sample * fade))
+            result.append(Int16(bounded * 7800))
         }
         return result
     }

@@ -260,6 +260,16 @@ enum PuffyStickerArt {
     static func sticker(_ id: String, in rect: CGRect, ctx: GraphicsContext, silhouette: Bool = false) {
         let side = min(rect.width, rect.height)
         guard side > 0 else { return }
+        if silhouette {
+            // Include the offset backing and non-body details. Both the empty
+            // slot and curled underside need the exact alpha of the face.
+            ctx.drawLayer { layer in
+                sticker(id, in: rect, ctx: layer)
+                layer.blendMode = .sourceIn
+                layer.fill(Path(rect), with: .color(c(0xFFEAC9)))
+            }
+            return
+        }
         var g = ctx
         g.translateBy(x: rect.midX - side / 2, y: rect.midY - side / 2)
         g.scaleBy(x: side / 100, y: side / 100)
@@ -441,14 +451,6 @@ enum PuffyStickerArt {
         default: pieces = collection(id)
         }
         let edge = StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round)
-        if silhouette {
-            let slotColor = c(0xFFEAC9)
-            for (path, _, body) in pieces where body {
-                g.fill(path, with: .color(slotColor))
-                g.stroke(path, with: .color(slotColor), style: edge)
-            }
-            return
-        }
         let seam = StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
         var backing = g
         backing.translateBy(x: 0, y: 3)

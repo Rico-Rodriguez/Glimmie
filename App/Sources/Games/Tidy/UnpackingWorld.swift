@@ -188,33 +188,33 @@ final class UnpackingWorld: ObservableObject {
     // MARK: - Save & Restore
 
     func makeRoomSave() -> SavedUnpackingRoom {
-        let placedItems = items
-            .filter {
-                $0.phase == .placed || ($0.phase == .settling && $0.surfaceID != nil)
-                    || ($0.phase == .held && wasPlacedBeforeGrab && $0.id == heldID)
-                    || ($0.phase == .bouncingBack && $0.bounceReturnsToPlaced)
+        var placedItems: [SavedUnpackingItem] = []
+        for item in items {
+            guard let surface = item.surfaceID else { continue }
+            let point: CGPoint
+            let order: Int
+            switch item.phase {
+            case .placed:
+                point = item.pos
+                order = item.z
+            case .settling:
+                point = item.targetPos
+                order = item.z
+            case .held where wasPlacedBeforeGrab && item.id == heldID:
+                // A temporary lift must never change the saved stacking order.
+                point = previousPlacedPos
+                order = previousGrabZ
+            case .bouncingBack where item.bounceReturnsToPlaced:
+                point = item.bounceTarget
+                order = item.z
+            default: continue
             }
-            .sorted { $0.z < $1.z }
-            .compactMap { item -> SavedUnpackingItem? in
-                guard let sid = item.surfaceID else { return nil }
-                let pos: CGPoint
-                switch item.phase {
-                case .held: pos = previousPlacedPos
-                case .bouncingBack: pos = item.bounceTarget
-                case .settling: pos = item.targetPos
-                default: pos = item.pos
-                }
-                return SavedUnpackingItem(
-                    itemID: item.id,
-                    kind: item.kind,
-                    color: item.color,
-                    surfaceID: sid,
-                    x: pos.x,
-                    y: pos.y,
-                    z: item.z,
-                    isLit: item.isLit
-                )
-            }
+            let saved = SavedUnpackingItem(itemID: item.id, kind: item.kind, color: item.color,
+                                           surfaceID: surface, x: point.x, y: point.y,
+                                           z: order, isLit: item.isLit)
+            placedItems.append(saved)
+        }
+        placedItems.sort { $0.z < $1.z }
         let opened = boxes.filter { $0.isOpened }.map(\.id)
         return SavedUnpackingRoom(completed: isDone, placed: placedItems, openedBoxes: opened)
     }
@@ -316,6 +316,8 @@ final class UnpackingWorld: ObservableObject {
         hoverPreviewPos = nil
         restore(from: snapshot)
         refreshNextAction()
+        TidySound.shared.play(.whoosh, volume: 0.45)
+        TidySound.shared.haptic(.soft)
     }
 
     private var hasLayout: Bool { !items.isEmpty || boxes.contains(where: \.isOpened) }
@@ -733,6 +735,7 @@ final class UnpackingWorld: ObservableObject {
         wasPlacedBeforeGrab = (item.phase == .placed)
         previousPlacedPos = item.pos
         previousSurfaceID = item.surfaceID
+        previousGrabZ = item.z
         item.pos = point
 
         if let zone = bestSurface(for: item, at: point) {
@@ -751,6 +754,7 @@ final class UnpackingWorld: ObservableObject {
         item.phase = .bouncingBack
         item.bounceStart = item.pos
         item.bounceReturnsToPlaced = wasPlacedBeforeGrab && previousSurfaceID != nil
+        if item.bounceReturnsToPlaced { item.z = previousGrabZ }
         item.bounceTarget = item.bounceReturnsToPlaced ? previousPlacedPos : item.homeStagedPos
         item.surfaceID = item.bounceReturnsToPlaced ? previousSurfaceID : nil
         item.bounceElapsed = 0
@@ -769,10 +773,14 @@ final class UnpackingWorld: ObservableObject {
         item.interactTimer = 1.0
 
         switch item.kind {
+        case .alarmClock: TidySound.shared.haptic(.rigid)
+        case .plushBunny, .plushCat, .teddy: TidySound.shared.haptic(.soft)
+        default: TidySound.shared.haptic(.light)
+        }
+        switch item.kind {
         case .deskLamp:
             item.isLit.toggle()
             TidySound.shared.play(.click, volume: 0.72, rate: item.isLit ? 1.2 : 0.9)
-            TidySound.shared.haptic(.light)
             if item.isLit {
                 spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 16), count: 8, color: TRGB(0xFFE38A))
             }
@@ -780,7 +788,6 @@ final class UnpackingWorld: ObservableObject {
         case .fairyLights:
             item.isLit.toggle()
             Sound.shared.play(.sparkle, volume: 0.55)
-            TidySound.shared.haptic(.light)
             if item.isLit {
                 spawnSparkles(at: item.pos, count: 10, color: TRGB(0xFFE38A))
             }
@@ -792,11 +799,9 @@ final class UnpackingWorld: ObservableObject {
             spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 24), count: 7, color: TRGB(0xFF9AC2))
         case .alarmClock:
             Sound.shared.play(.ding, volume: 0.62)
-            TidySound.shared.haptic(.rigid)
             spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 26), count: 6, color: TRGB(0xFFE38A))
         case .plushBunny, .plushCat, .teddy:
             TidySound.shared.play(.boop, volume: 0.58, rate: 1.28)
-            TidySound.shared.haptic(.soft)
             spawnHearts(at: CGPoint(x: item.pos.x, y: item.pos.y - item.size.height * 0.45), count: 3)
         case .riceCooker:
             Sound.shared.play(.ding, volume: 0.55)
@@ -835,7 +840,8 @@ final class UnpackingWorld: ObservableObject {
 
         combo = (time - lastPlace < 5) ? (combo + 1) : 0
         lastPlace = time
-        let rate = Float(0.92 + 0.045 * Double(min(combo, 9)))
+        let pitchStep = Float(min(combo, 9))
+        let rate: Float = 0.92 + 0.045 * pitchStep
         TidySound.shared.place(item.kind.material, rate: rate)
         TidySound.shared.haptic(item.kind.material == .plush ? .soft : .rigid)
 

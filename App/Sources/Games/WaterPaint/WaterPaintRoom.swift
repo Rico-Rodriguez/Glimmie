@@ -24,7 +24,7 @@ struct WaterPaintRoom: View {
     @StateObject private var store = WaterPaintStore()
     @State private var page: WaterPaintScene = .princess
     @State private var choosing = true
-    @State private var stroke: Stroke?
+    @State private var stroke: WaterPaintStroke?
     @State private var splash: Splash?
     @State private var saveNotice = false
     @State private var celebrated: Set<WaterPaintScene> = []
@@ -33,14 +33,6 @@ struct WaterPaintRoom: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private struct Stroke {
-        let token = UUID()
-        let page: WaterPaintScene
-        var last: WaterPaintPoint?
-        var baseline: Set<Int>
-        var preview: Set<Int> = []
-    }
-
     private struct Splash: Identifiable {
         let id = UUID()
         let point: CGPoint
@@ -48,16 +40,16 @@ struct WaterPaintRoom: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let size = geometry.size
-            ZStack(alignment: .top) {
-                Color(hex: 0xF5E3C1).ignoresSafeArea()
+            let size = WaterPaintLayout.surface(in: geometry.size)
+            HStack(spacing: 0) {
+                chrome.frame(width: WaterPaintLayout.rail)
                 if choosing {
                     picker(size: size)
                 } else {
                     canvas(size: size).accessibilityHidden(true)
                 }
-                chrome
             }
+            .background(Theme.cream.ignoresSafeArea())
         }
         .onChange(of: contactActive) { active in
             guard !active, let token = stroke?.token else { return }
@@ -75,12 +67,22 @@ struct WaterPaintRoom: View {
     }
 
     private var chrome: some View {
-        HStack(spacing: 9) {
-            round("house.fill", name: "Home") { finishStroke(); exit() }
-            if !choosing {
-                round("square.grid.2x2.fill", name: "Choose picture") { finishStroke(); choosing = true }
+        VStack(spacing: 7) {
+            round("house.fill", name: "Home") {
+                finishStroke()
+                guard !saveNotice else { return }
+                exit()
+                PlayControlFeedback.turn()
             }
-            Spacer()
+            if !choosing {
+                round("square.grid.2x2.fill", name: "Choose picture") {
+                    finishStroke()
+                    guard !saveNotice else { return }
+                    choosing = true
+                    PlayControlFeedback.turn()
+                }
+            }
+            Spacer(minLength: 0)
             if !choosing {
                 if store.board.canvas(for: page).canUndo {
                     round("arrow.uturn.backward", name: "Undo brush stroke") { changeHistory(redo: false) }
@@ -91,8 +93,7 @@ struct WaterPaintRoom: View {
                 round("drop.fill", name: "Reveal a patch of this picture") { paintNextPatch() }
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.top, 8)
+        .padding(.vertical, 6)
     }
 
     private func round(_ symbol: String, name: String, action: @escaping () -> Void) -> some View {
@@ -109,10 +110,11 @@ struct WaterPaintRoom: View {
 
     private func picker(size: CGSize) -> some View {
         let width = max(64, min(210, (size.width - 44) / 4))
-        let height = max(67, min(160, (size.height - 89) / 2))
+        let height = min(width * 0.75, (size.height - 30) / 2)
         return LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: 10), count: 4), spacing: 10) {
             ForEach(WaterPaintScene.allCases, id: \.self) { scene in
                 Button {
+                    PlayControlFeedback.turn()
                     page = scene
                     splash = nil
                     choosing = false
@@ -128,7 +130,7 @@ struct WaterPaintRoom: View {
                 .accessibilityLabel(AccessColor.words(scene.rawValue))
             }
         }
-        .padding(.top, 66)
+        .frame(width: size.width, height: size.height)
         .accessibilityElement(children: .contain)
     }
 
@@ -185,22 +187,23 @@ struct WaterPaintRoom: View {
 
     private func addSample(at position: CGPoint, size: CGSize) {
         guard !choosing, phase == .active, size.width > 0, size.height > 0,
-              CGRect(origin: .zero, size: size).contains(position) else { return }
+              position.x.isFinite, position.y.isFinite else { return }
+        guard CGRect(origin: .zero, size: size).contains(position) else {
+            stroke?.leaveCanvas()
+            return
+        }
         let point = WaterPaintPoint(x: Double(position.x / size.width), y: Double(position.y / size.height))
         if stroke == nil {
-            let fresh = Stroke(page: page, baseline: Set(store.board.canvas(for: page).revealed))
+            let fresh = WaterPaintStroke(page: page, baseline: Set(store.board.canvas(for: page).revealed))
             stroke = fresh
             feedback.begin(id: fresh.token)
         }
         guard var current = stroke, current.page == page else { return }
-        let pair = current.last.map { [$0, point] } ?? [point]
-        let marks = WaterPaintMask.cells(for: pair)
-        if marks.contains(where: { !current.baseline.contains($0) && !current.preview.contains($0) }) {
-            if current.last == nil { splash = Splash(point: position) }
+        let first = current.last == nil
+        if current.sample(point) {
+            if first { splash = Splash(point: position) }
             feedback.contact(id: current.token)
         }
-        current.preview.formUnion(marks)
-        current.last = point
         stroke = current
     }
 
@@ -250,6 +253,7 @@ struct WaterPaintRoom: View {
     private func changeHistory(redo: Bool) {
         guard stroke == nil else { return }
         let saved = redo ? store.redo(scene: page) : store.undo(scene: page)
+        PlayControlFeedback.history(saved: saved)
         if !saved && (store.status == .writeFailed || store.status == .protected) { saveNotice = true }
     }
 

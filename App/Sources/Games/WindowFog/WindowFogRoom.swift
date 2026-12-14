@@ -77,12 +77,19 @@ private struct WindowFogRoom: View {
 
     private var controls: some View {
         HStack(spacing: 8) {
-            tool("house.fill", title: "Home") { finish(); exit() }
+            tool("house.fill", title: "Home") {
+                finish()
+                guard !notice else { return }
+                exit()
+                PlayControlFeedback.turn()
+            }
             tool("square.grid.2x2.fill", title: choosing ? "Back to the window" : "Choose a window") {
                 finish()
+                guard !notice else { return }
                 mark = nil
                 clearRemist()
                 choosing.toggle()
+                PlayControlFeedback.turn()
             }
             Spacer(minLength: 0)
             if !choosing { editControls }
@@ -92,24 +99,30 @@ private struct WindowFogRoom: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink).frame(height: 2).allowsHitTesting(false) }
     }
 
+    private func history(_ saved: Bool) {
+        if saved { mark = nil; clearRemist() }
+        PlayControlFeedback.history(saved: saved)
+        report(saved)
+    }
+
     private var editControls: some View {
         let saved = store.board.canvas(for: page)
         return HStack(spacing: 8) {
             if saved.canUndo {
                 tool("arrow.uturn.left", title: "Undo the last wipe") {
                     guard wipe == nil else { return }
-                    report(store.undo(scene: page))
+                    history(store.undo(scene: page))
                 }
             }
             if saved.canRestore {
-                tool("arrow.uturn.backward", title: "Restore the other saved wipe pattern") {
+                tool("rectangle.2.swap", title: "Restore the other saved wipe pattern") {
                     guard wipe == nil else { return }
-                    report(store.restore(scene: page))
+                    history(store.restore(scene: page))
                 }
             } else if saved.canRefog {
                 tool("cloud.fill", title: "Fog a new pane and keep this pattern") {
                     guard wipe == nil else { return }
-                    report(store.refog(scene: page))
+                    history(store.refog(scene: page))
                 }
             }
             tool("hand.draw.fill", title: "Wipe one more patch") { assist() }
@@ -134,6 +147,7 @@ private struct WindowFogRoom: View {
         return HStack(spacing: 10) {
             ForEach(WindowFogScene.allCases, id: \.self) { scene in
                 Button {
+                    PlayControlFeedback.turn()
                     page = scene
                     choosing = false
                 } label: {
@@ -328,11 +342,7 @@ private struct WindowFogRoom: View {
         let columns = WindowFogMask.columns
         let rows = WindowFogMask.rows
         let cells = Set(store.board.canvas(for: page).revealed)
-        let favorites = stride(from: 3, to: rows, by: 5).flatMap { y in
-            stride(from: 3, to: columns, by: 5).map { y * columns + $0 }
-        }
-        guard let index = favorites.first(where: { !cells.contains($0) })
-                ?? (0..<(columns * rows)).first(where: { !cells.contains($0) }) else { return }
+        guard let index = WindowFogMask.nextPatch(excluding: cells) else { return }
         let p = WindowFogPoint(x: (Double(index % columns) + 0.5) / Double(columns),
                                y: (Double(index / columns) + 0.5) / Double(rows))
         let saved = store.wipe(scene: page, cells: WindowFogMask.cells(for: [p]))

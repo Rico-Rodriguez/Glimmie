@@ -3,6 +3,10 @@ import XCTest
 
 final class DrawerLayoutTests: XCTestCase {
     func testCompactReturnCoversDirectStationRoutes() {
+        for id in ["tidy", "puffy-stickers", "water-paint", "window-fog", "bubble-garden", "felt-board"] {
+            XCTAssertEqual(GameRegistry.drawerEntries.filter { $0.id == id }.count, 1)
+            XCTAssertEqual(DrawerLayout.stationReturnTarget(id), id)
+        }
         for id in ["petvet", "bakery", "tidy", "garden", "aquarium", "icecream", "pizza", "potionlab"] {
             XCTAssertTrue(GameRegistry.all.contains { $0.id == id })
             XCTAssertEqual(DrawerLayout.stationReturnTarget(id), id)
@@ -48,7 +52,7 @@ final class DrawerLayoutTests: XCTestCase {
     /// Every game in the drawer today is on one screen, with no scrolling, even on the smallest iPad.
     func testAllGamesFitOnOneScreen() {
         for size in [ipad11, mini] {
-            let n = GameRegistry.all.count
+            let n = GameRegistry.drawerEntries.count
             let layout = DrawerLayout.best(count: n, in: size)
             XCTAssertGreaterThanOrEqual(layout.tile, DrawerLayout.minFitTile, "\(size)")
             let rows = (n + layout.columns - 1) / layout.columns
@@ -71,7 +75,7 @@ final class DrawerLayoutTests: XCTestCase {
         for size in [CGSize(width: 568, height: 230), CGSize(width: 667, height: 285),
                      CGSize(width: 724, height: 272), CGSize(width: 746, height: 287),
                      CGSize(width: 960, height: 625)] {
-            for count in [4, 9, 12, 13] {
+            for count in [4, 9, 12, 13, GameRegistry.drawerEntries.count] {
                 let grid = DrawerLayout.best(count: count, in: size)
                 let rows = DrawerLayout.rows(count: count, columns: grid.columns)
                 XCTAssertFalse(grid.needsScroll)
@@ -79,7 +83,7 @@ final class DrawerLayoutTests: XCTestCase {
                 let width = CGFloat(grid.columns) * (grid.tile + grid.columnGap) - grid.columnGap
                 let height = CGFloat(rows.count) * (grid.tile + grid.rowGap + DrawerLayout.labelHeight) - grid.rowGap
                 XCTAssertLessThanOrEqual(width + 2 * grid.gutter, size.width)
-                XCTAssertLessThanOrEqual(height + 2 * DrawerLayout.verticalPadding, size.height)
+                XCTAssertLessThanOrEqual(height + 2 * grid.verticalInset, size.height)
             }
         }
     }
