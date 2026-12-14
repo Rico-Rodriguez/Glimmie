@@ -878,8 +878,9 @@ final class PizzaSim {
                 PizzaSound.shared.play(.sprinkle, volume: 0.65, gap: 0.25)
             case .toppings:
                 let clamped = clampedInsideDough(p, inset: PGeo.rim + 12)
-                place(selectedTopping, at: clamped, from: nil)
-                draggingToppingIndex = toppings.count - 1
+                if place(selectedTopping, at: clamped, from: nil) {
+                    draggingToppingIndex = toppings.count - 1
+                }
             }
 
         case .bake:
@@ -1195,7 +1196,7 @@ final class PizzaSim {
     }
 
     func addAccessibleTopping(_ kind: ToppingKind) {
-        guard stage == .prep, tool == nil else { return }
+        guard stage == .prep, tool == nil, toppings.count < Self.toppingCapacity else { return }
         selectTopping(kind)
         place(kind, at: randomSpot(0.66), from: nil)
         persist()
@@ -1208,10 +1209,13 @@ final class PizzaSim {
         return CGPoint(x: PGeo.center.x + CGFloat(cos(a)) * d, y: PGeo.center.y + CGFloat(sin(a)) * d)
     }
 
-    func place(_ k: ToppingKind, at p: CGPoint, from: CGPoint?) {
+    static let toppingCapacity = 90
+
+    @discardableResult
+    func place(_ k: ToppingKind, at p: CGPoint, from: CGPoint?) -> Bool {
+        guard toppings.count < Self.toppingCapacity else { return false }
         let requested = order.wants.contains(k)
         let alreadyMet = requested && orderHas(k)
-        if toppings.count >= 90 { toppings.removeFirst() }
         let seed = rng.int(10_000)
         let rot = rng.unit() * 360
         toppings.append(PizzaTopping(kind: k, x: p.x, y: p.y, rot: rot, scale: 0.92 + CGFloat(rng.unit()) * 0.16,
@@ -1223,6 +1227,7 @@ final class PizzaSim {
         }
         if requested && !alreadyMet && orderHas(k) { happyUntil = time + 1.2 }
         notifyStateChange()
+        return true
     }
 
     private func stepTool(_ dt: CGFloat) {
@@ -2281,6 +2286,7 @@ final class PizzaSim {
             if tossStart != nil { return .delivering }
             return ready(.dough) ? .prep : .roll
         case .prep:
+            if toppings.count >= Self.toppingCapacity { return .oven }
             if sauceCoverage <= 0.3 && cheeseCoverage <= 0.3 && toppings.isEmpty { return .sauce }
             if let missing = order.wants.first(where: { !orderHas($0) }) { return .topping(missing) }
             if order.wants.isEmpty && toppings.count < 3 { return .topping(.basil) }
