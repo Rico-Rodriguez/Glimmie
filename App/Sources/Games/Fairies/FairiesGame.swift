@@ -504,7 +504,14 @@ struct FairiesView: View {
                 .allowsHitTesting(false)
             }
         }
-        .opacity(isDraggingThis ? 0.35 : 1)
+        .overlay {
+            if isDraggingThis {
+                RoundedRectangle(cornerRadius: 20)
+                    .strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             if isPinned {
                 pinCornerBadge
@@ -895,8 +902,16 @@ struct FairiesView: View {
                     }
                 }
                 .buttonStyle(Squish())
-                .opacity(canTapServe ? 1 : 0.48)
+                .overlay {
+                    if !canTapServe {
+                        RoundedRectangle(cornerRadius: 22)
+                            .strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .accessibilityLabel(isTransformed ? "Next tea guest" : "Serve Tea")
+                .accessibilityValue(canTapServe ? "Ready" : "Tea not ready")
                 }
 
                 starPinButton(current, size: 58)
