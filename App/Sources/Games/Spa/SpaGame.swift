@@ -411,7 +411,7 @@ struct SpaView: View {
                         showBook = false
                     }
                 }
-                .transition(.identity)
+                .transition(.opacity)
                 .zIndex(5)
             }
         }

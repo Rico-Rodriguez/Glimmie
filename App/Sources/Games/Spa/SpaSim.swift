@@ -2529,7 +2529,6 @@ final class SpaSim {
         } else if tool == .sheepTowel {
             if SGeo.reachesHead(finger: toolFinger, tip: toolP, bob: bob) { putSheepTowelOn() }
         }
-        }
         tool = nil
     }
 
