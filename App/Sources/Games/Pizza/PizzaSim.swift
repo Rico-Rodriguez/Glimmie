@@ -2155,8 +2155,7 @@ final class PizzaSim {
                 ))
             }
             if allEaten {
-                PizzaSound.shared.play(.yay)
-                Sound.shared.play(.fanfare, volume: 0.5)
+                PizzaSound.shared.play(.yay, volume: 0.72)
                 if demo && !paidThisPizza {
                     paidThisPizza = true
                     Coins.shared.earn(Coins.reward(stars: stars ?? 1), game: PizzaSim.gameID,

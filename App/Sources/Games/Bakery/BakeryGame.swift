@@ -180,6 +180,7 @@ struct ShopView: View {
     @State private var showStickers = false
     @State private var burst = 0
     @State private var nextCustomerWork: DispatchWorkItem?
+    @State private var servingID: UUID?
 
     var body: some View {
         ZStack {
@@ -381,6 +382,7 @@ struct ShopView: View {
     private func cancelScheduledTransitions() {
         nextCustomerWork?.cancel()
         nextCustomerWork = nil
+        servingID = nil
     }
 
     private func startMaking(_ kind: TreatKind) {
@@ -426,22 +428,29 @@ struct ShopView: View {
         ready = nil
         fromShowcase = false
         phase = .eating
+        let serving = UUID()
+        servingID = serving
         Sound.shared.play(.whoosh, volume: 0.6)
         withAnimation(.easeInOut(duration: 0.4)) { treatLift = true }
         eyes = "happy"; mouth = "open"
         for k in 1...3 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(k) * 0.55) {
-                guard phase == .eating, isActive else { return }
+                guard servingID == serving, phase == .eating, isActive else { return }
                 if scenePhase == .active && !showStickers && !showCase {
                     BakerySound.shared.play(.nom)
                     Sound.shared.tap()
                 }
                 mouth = "chew"
                 withAnimation(.easeOut(duration: 0.12)) { bites = k }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { mouth = "open" }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    guard servingID == serving, phase == .eating else { return }
+                    mouth = "open"
+                }
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+            guard servingID == serving, phase == .eating, isActive else { return }
+            servingID = nil
             let matched = stars == 3
             withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
                 rated = (t, stars)
@@ -451,12 +460,14 @@ struct ShopView: View {
             mouth = "open"
             withAnimation(.easeOut(duration: 0.25)) { inFlight = nil }
             if scenePhase == .active && !showStickers && !showCase && isActive {
-                BakerySound.shared.play(.yay)
+                BakerySound.shared.play(.yay, volume: 0.72)
             }
             hearts = reduceMotion ? 0 : 2 + stars * 2
-            withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { jarBounce = true }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { jarBounce = false }
+            if !reduceMotion {
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.72)) { jarBounce = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.72)) { jarBounce = false }
+                }
             }
         }
         // The celebration stays visible until the child calls the next customer.
