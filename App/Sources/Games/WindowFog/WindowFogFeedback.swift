@@ -65,12 +65,6 @@ final class WindowFogFeedback {
     }
 
     // Native cue bridge; AquaSound and Sound enforce app audio/lifecycle rules.
-    /// One cue for a saved breath; no loop or microphone input.
-    static func refog() {
-        Sound.shared.tap()
-        AquaSound.shared.play(.puff, volume: 0.14, gap: 0.42)
-    }
-
     private static func playCue(_ cue: Cue) {
         switch cue {
         case .firstClear: Sound.shared.tap()
@@ -78,5 +72,13 @@ final class WindowFogFeedback {
         case .wipe: AquaSound.shared.play(.squeak, volume: 0.14)
         case .drip: AquaSound.shared.play(.splish, volume: 0.12)
         }
+    }
+}
+
+extension WindowFogFeedback {
+    /// One cue for a saved breath; no loop or microphone input.
+    static func refog() {
+        Sound.shared.tap()
+        AquaSound.shared.play(.puff, volume: 0.14, gap: 0.42)
     }
 }
