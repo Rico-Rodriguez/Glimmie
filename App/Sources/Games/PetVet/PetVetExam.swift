@@ -813,7 +813,10 @@ struct VetExamView: View {
             lastTip = nil
             consumed = false
             effects.endDrag()
-            if usedThisDrag && !visit.healed { clinic.store() }
+            if usedThisDrag && !visit.healed {
+                clinic.update(visit)
+                clinic.store()
+            }
         }
         guard !consumed, tool == t else { return }
         sampleStroke(p)
@@ -929,8 +932,12 @@ struct VetExamView: View {
         } else {
             usedThisDrag = true
             for e in events { handle(e, tool: t, tip: tip, now: now) }
-            clinic.update(visit)
-            if events.count > 1 && !visit.healed { clinic.store() }
+            // Continuous progress lives in this exam; avoid publishing the whole
+            // clinic to its parent every tick. Completed steps still checkpoint.
+            if events.count > 1 && !visit.healed {
+                clinic.update(visit)
+                clinic.store()
+            }
         }
     }
 
