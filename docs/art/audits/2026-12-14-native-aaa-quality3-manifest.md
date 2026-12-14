@@ -13,6 +13,12 @@
 - WSL: `python3 -B tools/render_quality3_paint_host.py --check` confirms the two geometry fixtures and the 323 committed + 264 provisional cell example. Without `--check`, recreate the JPEG using ffmpeg with librsvg.
 - `docs/art/proof/native-aaa-quality3/paint-interrupt-host.jpg` (1787 × 1044, 139,443 bytes, SHA-256 `7411d20c521dc874ceb5dfb7aac45e6ff99b48f5a6ef130f418da40ac061e04b`). Native Unicorn vector layers and normalized cell masks, drawn at equal landscape point scale 1024 × 768 and 667 × 375 with the 60-point left tool rail reserved. Panels distinguish saved, preview and interrupted states. This static host replay is **not** iOS, Apple gesture execution, disk verification, measured safe areas, actual chrome, haptics, audibility or frame timing.
 
+## Aquarium Apple CI follow-up
+
+- Apple run 49332352132 reported one failure in 803 tests: the quick-release fixture supplied raw finger x = 560 while asking for carried art x = 560. The production FingerLift mapping intentionally places the art 42 points left (100 × 0.42) and 100 points up at this interior contact; the observed x = 518 matches that mapping.
+- Corrected the fixture input to (602, 600), retained its expected x = 560 and added y = 500. It still releases away from the prior Return hover without sending a move or a frame tick, and asserts the decor stays in the tank and is released. Production behavior is unchanged.
+- Executed the original Swift FingerLift point and inverse functions in a Linux Swift 6 container with the production bounds (top 122, bottom 834, width 1024). They confirm both the observed old (518, 500) and corrected (560, 500) art anchors. This is a geometry check, not a rerun of Apple XCTest.
+
 ## Exact changed paths
 
 ```text

@@ -373,9 +373,12 @@ final class AquariumTests: XCTestCase {
         sim.handMoved(CGPoint(x: start.x + 24, y: start.y), dt: 1.0 / 60)
         XCTAssertTrue(sim.decor[i].held)
         sim.handMoved(AGeo.returnBadgeCenter, dt: 1.0 / 60)
-        sim.handEnded(CGPoint(x: 560, y: 600), tap: false)
+        // At this interior point the carried art sits 42 left and 100 up
+        // from the finger. No last move/tick delivers this new contact.
+        sim.handEnded(CGPoint(x: 602, y: 600), tap: false)
         XCTAssertEqual(sim.decor.count, 1)
         XCTAssertEqual(sim.decor[0].x, 560, accuracy: 0.001)
+        XCTAssertEqual(sim.decor[0].y, 500, accuracy: 0.001)
         XCTAssertFalse(sim.decor[0].held)
     }
 
