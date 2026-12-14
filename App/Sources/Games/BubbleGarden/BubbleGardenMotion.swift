@@ -6,6 +6,7 @@ struct BubbleGardenMotion {
     private(set) var origin: CGPoint?
     private(set) var didDrag = false
     private(set) var didMove = false
+    private(set) var pull = CGSize.zero
     private let grabOffset: CGSize
     private let startingCenter: CGPoint?
 
@@ -22,7 +23,8 @@ struct BubbleGardenMotion {
     mutating func follow(_ point: CGPoint, in bounds: CGRect, radius: CGFloat) -> CGPoint? {
         guard Self.finite(point) else { return nil }
         if let origin {
-            didDrag = didDrag || hypot(point.x - origin.x, point.y - origin.y) >= Self.dragThreshold
+            pull = CGSize(width: point.x - origin.x, height: point.y - origin.y)
+            didDrag = didDrag || hypot(pull.width, pull.height) >= Self.dragThreshold
         } else { origin = point }
         let center = Self.center(CGPoint(x: point.x + grabOffset.width, y: point.y + grabOffset.height),
                                  in: bounds, radius: radius)
@@ -48,6 +50,23 @@ struct BubbleGardenMotion {
         guard elapsed.isFinite, !reduceMotion else { return 1 }
         let t = min(1, max(0, elapsed / 0.22))
         return CGFloat(0.62 + 0.38 * t * (2 - t))
+    }
+
+    struct Membrane {
+        let axial: CGFloat
+        let across: CGFloat
+        let angle: Double
+        static let neutral = Membrane(axial: 1, across: 1, angle: 0)
+    }
+
+    /// Pressure shapes the shell only. Its center, hit target and saved
+    /// reveal location never change with this presentational transform.
+    func membrane(reduceMotion: Bool) -> Membrane {
+        guard !reduceMotion, pull.width.isFinite, pull.height.isFinite else { return .neutral }
+        if !didDrag { return Membrane(axial: 0.94, across: 1.045, angle: .pi / 2) }
+        let strength = min(1, hypot(pull.width, pull.height) / 64)
+        return Membrane(axial: 1 + 0.17 * strength, across: 1 - 0.10 * strength,
+                        angle: Double(atan2(pull.height, pull.width)))
     }
 
     struct Pose {

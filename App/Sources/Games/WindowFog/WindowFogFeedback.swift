@@ -74,3 +74,11 @@ final class WindowFogFeedback {
         }
     }
 }
+
+extension WindowFogFeedback {
+    /// One cue for a saved breath; no loop or microphone input.
+    static func refog() {
+        Sound.shared.tap()
+        AquaSound.shared.play(.puff, volume: 0.14, gap: 0.42)
+    }
+}

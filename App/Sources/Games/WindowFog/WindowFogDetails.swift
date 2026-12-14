@@ -3,6 +3,16 @@ import SwiftUI
 /// Cosmetic foreground marks only: no elapsed time or water detail is persisted.
 enum WindowFogDetails {
     static let maxMarks = 16
+    static let breathDuration = 0.64
+
+    static func breathCloud(in pane: CGRect, elapsed: Double) -> CGRect {
+        guard elapsed.isFinite, elapsed > 0.08, pane.width > 0, pane.height > 0 else { return .null }
+        let t = min(1, (elapsed - 0.08) / (breathDuration - 0.08))
+        let grow = CGFloat(t * t * (3 - 2 * t))
+        let rx = 0.85 * pane.width * grow, ry = 1.07 * pane.height * grow
+        return CGRect(x: pane.midX - rx, y: pane.minY + pane.height * 0.72 - ry,
+                      width: 2 * rx, height: 2 * ry)
+    }
 
     /// The touch canvas uses this same opening, so wiping the wood cannot
     /// modify a saved pane. Keep the sill distinct without losing play space.

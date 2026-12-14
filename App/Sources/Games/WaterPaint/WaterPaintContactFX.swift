@@ -1,5 +1,34 @@
 import SwiftUI
 
+/// Only moisture animates during drying, not the art or reveal mask.
+struct WaterPaintDampOverlay: View {
+    let trail: WaterPaintDampTrail
+    let footprint: CGSize
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { _ in
+            Canvas { ctx, _ in
+                let now = ProcessInfo.processInfo.systemUptime
+                for deposit in trail.deposits {
+                    guard let pose = WaterPaintDampTrail.pose(age: now - deposit.time) else { continue }
+                    var paper = ctx
+                    paper.translateBy(x: deposit.point.x, y: deposit.point.y)
+                    paper.scaleBy(x: footprint.width * pose.spread, y: footprint.height * pose.spread)
+                    let edge = Path(ellipseIn: CGRect(x: -0.5, y: -0.5, width: 1, height: 1))
+                    paper.fill(edge, with: .radialGradient(
+                        Gradient(stops: [.init(color: .clear, location: 0.36),
+                                         .init(color: Color(hex: 0x559EBD).opacity(pose.moisture), location: 0.74),
+                                         .init(color: Color(hex: 0xB0E2EC).opacity(pose.moisture * 0.6), location: 0.9),
+                                         .init(color: .clear, location: 1)]),
+                        center: .zero, startRadius: 0, endRadius: 0.5))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Gloss only at the live brush tip. The dry reveal remains exactly the mask.
 struct WaterPaintWetEdge: View {
     let footprint: CGSize

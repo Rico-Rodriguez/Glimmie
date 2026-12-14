@@ -254,8 +254,12 @@ private struct BubbleGardenRoom: View {
 
     private func bubbleControl(_ bubble: Bubble, size: CGSize) -> some View {
         let radius = BubbleGardenLayout.radius(size)
-        let shell = BubbleGlass(radius: radius, born: bubble.born, active: phase == .active && !reduced)
+        let held = target == bubble.id ? motion : nil
+        let membrane = held?.membrane(reduceMotion: reduced) ?? .neutral
+        let shell = BubbleGlass(radius: radius, born: bubble.born, active: phase == .active && !reduced && held == nil)
         let contact = shell
+            .scaleEffect(x: membrane.axial, y: membrane.across)
+            .rotationEffect(.radians(membrane.angle))
             .frame(width: radius * 2 + 6, height: radius * 2 + 6)
             .contentShape(Rectangle())
             .gesture(bubbleContact(bubble, size: size))
