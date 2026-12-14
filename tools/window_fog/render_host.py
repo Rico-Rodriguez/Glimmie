@@ -105,12 +105,15 @@ def marks(w,h,points,age):
 def pane(w,h,mask,cols,rows,state,rail):
     q=h-rail
     fog_id="fog"+state
+    clear_id="clear"+state
     glass_id="glass"+state
     gradient_id="grad"+state
     result=rect(0,0,w,rail,"#FDF8EE")+rect(0,rail-2,w,2,"#2E4057")
     out=(f'<defs><clipPath id="{glass_id}"><path d="M0 0H{w}V{q}H0Z"/></clipPath>'
          +f'<mask id="{fog_id}" maskUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{q}">'
          +rect(0,0,w,q,"white")+runs(mask,w,q,cols,rows,"black")+"</mask>"
+         +f'<mask id="{clear_id}" maskUnits="userSpaceOnUse" x="0" y="0" width="{w}" height="{q}">'
+         +rect(0,0,w,q,"black")+runs(mask,w,q,cols,rows,"white")+"</mask>"
          +f'<linearGradient id="{gradient_id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="{w/2}" y2="{q}">'
          +'<stop stop-color="#DDECEB" stop-opacity=".83"/><stop offset="1" stop-color="#AFCED5" stop-opacity=".94"/>'
          +'</linearGradient></defs>')
@@ -129,7 +132,7 @@ def pane(w,h,mask,cols,rows,state,rail):
     elif state=="later":
         t=(32-12)/28
         incoming=.15*t*t*(3-2*t)
-        out+=rect(0,0,w,q,"white",f'opacity="{incoming:.6f}" mask="url(#{fog_id})"')
+        out+=rect(0,0,w,q,"white",f'opacity="{incoming:.6f}" mask="url(#{clear_id})"')
     out+="</g>"
     return result+f'<g transform="translate(0 {rail})">{out}</g>'
 
@@ -168,7 +171,7 @@ def main():
         result+=text(x,y-14,title,24)
         result+=f'<g transform="translate({x} {y})">'+pane(ww,hh,mask if sel!="fogged" else set(),cols,rows,sel,rail)+"</g>"
     result+=text(27,994,"True relative viewport proportions; zero-inset fixtures include the 59-point top rail. Native control icons omitted.",20)
-    result+=text(27,1026,"Cosmetic sheen lightens only still-fogged glass in state 3; the saved clear cells do not change. No device timing.",20)
+    result+=text(27,1026,"Cosmetic sheen softens the wiped glass in state 3; the same 938 clear cells remain saved. No device timing.",20)
     result+="</svg>"
     OUT.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
