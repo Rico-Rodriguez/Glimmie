@@ -62,6 +62,12 @@ final class TidyStore: ObservableObject {
 
 enum TidySFX: String, CaseIterable {
     case pickup, boop, pop, whoosh, chime, clink, tink, tok, thud, click, pat, plunk
+    case tapePeel = "tape_peel"
+    case boxFlap = "box_flap"
+    case tissueRustle = "tissue_rustle"
+    case suitcaseLatch = "suitcase_latch"
+    case boxFold = "box_fold"
+    case bounceGentle = "bounce_gentle"
 }
 
 /// Tidy Up's own effects and music, from App/Resources/Games/Tidy. Effects can be pitched (`rate`)
@@ -513,9 +519,9 @@ struct TidyLevelPicker: View {
 
     private var unpackingGrid: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 160)
+            Spacer(minLength: 164)
             LazyVGrid(
-                columns: Array(repeating: GridItem(.fixed(218), spacing: 18), count: 4),
+                columns: Array(repeating: GridItem(.fixed(180), spacing: 16), count: 5),
                 spacing: 22
             ) {
                 ForEach(UnpackingRoomID.allCases) { roomID in
@@ -524,17 +530,17 @@ struct TidyLevelPicker: View {
                         saved: unpackingStore.roomSave(for: roomID),
                         done: unpackingStore.isCompleted(roomID),
                         glow: roomID == nextUpUnpacking,
-                        cardWidth: 218,
-                        cardHeight: 188
+                        cardWidth: 180,
+                        cardHeight: 168
                     ) {
                         Sound.shared.tap()
                         openUnpacking(roomID)
                     }
                 }
             }
-            Spacer(minLength: 46)
+            Spacer(minLength: 48)
         }
-        .padding(.horizontal, 28)
+        .padding(.horizontal, 24)
     }
 
     private var classicGrid: some View {
@@ -1093,13 +1099,15 @@ struct TidyRoomReaction {
     static func unpacking(_ room: UnpackingRoomID) -> Self {
         switch room {
         case .bedroom: return Self(prop: "plushBunny", symbol: "moon.zzz.fill")
-        case .artNook: return Self(prop: "crayon", symbol: "scribble.variable")
+        case .cozyWardrobe: return Self(prop: "dressHanger", symbol: "sparkles")
+        case .bathroom: return Self(prop: "duck", symbol: "bathtub.fill")
         case .koreanKitchen: return Self(prop: "kettle", symbol: "cloud.fill")
-        case .fairyPlayroom: return Self(prop: "fairyLights", symbol: "sparkles")
         case .livingRoom: return Self(prop: "plushCat", symbol: "heart.fill")
-        case .starlightBalcony: return Self(prop: "plant", symbol: "moon.stars.fill")
-        case .bathroom: return Self(prop: "mug", symbol: "bathtub.fill")
-        case .gardenShed: return Self(prop: "plant", symbol: "leaf.fill")
+        case .artNook: return Self(prop: "paintCup", symbol: "scribble.variable")
+        case .fairyPlayroom: return Self(prop: "fairyLights", symbol: "sparkles")
+        case .starlightBalcony: return Self(prop: "nightLight", symbol: "moon.stars.fill")
+        case .gardenShed: return Self(prop: "wateringCan", symbol: "leaf.fill")
+        case .readingLoft: return Self(prop: "storyGlobe", symbol: "book.fill")
         }
     }
 

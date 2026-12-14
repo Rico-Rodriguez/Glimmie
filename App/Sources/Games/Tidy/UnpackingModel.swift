@@ -5,41 +5,50 @@ import SwiftUI
 
 enum UnpackingRoomID: String, CaseIterable, Identifiable, Codable {
     case bedroom
-    case artNook
-    case koreanKitchen
-    case fairyPlayroom
-    case livingRoom
-    case starlightBalcony
+    case cozyWardrobe
     case bathroom
+    case koreanKitchen
+    case livingRoom
+    case artNook
+    case fairyPlayroom
+    case starlightBalcony
     case gardenShed
+    case readingLoft
 
-    static let authoredRooms: Set<Self> = [.bathroom, .gardenShed]
+    /// Rooms whose plates are authored directly inside `App/Resources/Games/Tidy/`
+    /// rather than listed in the legacy `storybook-tidy.json` 6-room manifest.
+    static let authoredRooms: Set<Self> = [.bathroom, .gardenShed, .cozyWardrobe, .readingLoft]
 
     var id: String { rawValue }
 
+    /// Sunlit Storybook chapter accents (warm sun-baked pastels, zero neon).
     var accentHex: UInt32 {
         switch self {
-        case .bedroom: return 0xFF9AC2
-        case .artNook: return 0xFFBE6B
-        case .koreanKitchen: return 0x8EDBC6
-        case .fairyPlayroom: return 0xC6A8FF
-        case .livingRoom: return 0x9AD1A8
-        case .starlightBalcony: return 0x8DB8FF
-        case .bathroom: return 0x83C5C3
-        case .gardenShed: return 0xE8AB69
+        case .bedroom: return 0xE2857E
+        case .cozyWardrobe: return 0xF3B397
+        case .bathroom: return 0x8EC7BA
+        case .koreanKitchen: return 0xF2A45A
+        case .livingRoom: return 0x8CB88E
+        case .artNook: return 0xF4CF65
+        case .fairyPlayroom: return 0x8E9ED6
+        case .starlightBalcony: return 0x6B7BB5
+        case .gardenShed: return 0xC9A47A
+        case .readingLoft: return 0xD4829C
         }
     }
 
     var badgeSymbol: String {
         switch self {
         case .bedroom: return "bed.double.fill"
-        case .artNook: return "paintpalette.fill"
-        case .koreanKitchen: return "cup.and.saucer.fill"
-        case .fairyPlayroom: return "sparkles"
-        case .livingRoom: return "sofa.fill"
-        case .starlightBalcony: return "moon.stars.fill"
+        case .cozyWardrobe: return "hanger"
         case .bathroom: return "bathtub.fill"
+        case .koreanKitchen: return "cup.and.saucer.fill"
+        case .livingRoom: return "sofa.fill"
+        case .artNook: return "paintpalette.fill"
+        case .fairyPlayroom: return "sparkles"
+        case .starlightBalcony: return "moon.stars.fill"
         case .gardenShed: return "leaf.fill"
+        case .readingLoft: return "book.fill"
         }
     }
 
@@ -56,18 +65,62 @@ enum SurfaceKind: String, CaseIterable, Codable {
     case bed
     case floor
     case wall
+    case wardrobe
 }
 
 struct SurfaceZone: Identifiable, Equatable {
     let id: String
     let kind: SurfaceKind
     let rect: CGRect
-    /// Baseline Y where standing items ground their bottom edge (ignored for free-2D `.wall` surfaces).
+    /// Baseline Y where standing items ground their bottom edge (for `.wardrobe`, the hanging rod line sits near `rect.minY + 30`; ignored for free-2D `.wall` surfaces).
     let restY: CGFloat
 }
 
+enum UnpackingContainerKind: String, CaseIterable, Codable {
+    case cardboardBox
+    case vintageSuitcase
+    case wovenBasket
+}
+
+enum UnpackingWeightClass: Int, Codable {
+    case feather   // paper, socks, seed packets, fairy lights
+    case light     // plush, towels, hats, hangers, sponges
+    case medium    // books, lamps, mugs, clocks, toys, boots
+    case heavy     // rice cooker, kettle, teapot, watering can, piggy bank
+
+    /// Subtle carry-tilt responsiveness: heavier treasures feel grounded and calm.
+    var tiltScale: CGFloat {
+        switch self {
+        case .feather: return 1.18
+        case .light: return 1.05
+        case .medium: return 0.88
+        case .heavy: return 0.62
+        }
+    }
+
+    /// Extra shadow depth & contact weight when lifted and seated.
+    var shadowStrength: Double {
+        switch self {
+        case .feather: return 0.16
+        case .light: return 0.21
+        case .medium: return 0.26
+        case .heavy: return 0.32
+        }
+    }
+
+    /// Lift height multiplier: heavy appliances stay slightly closer to the tabletop.
+    var liftScale: CGFloat {
+        switch self {
+        case .feather: return 1.12
+        case .light: return 1.04
+        case .medium: return 0.96
+        case .heavy: return 0.84
+        }
+    }
+}
+
 enum UnpackingItemKind: String, CaseIterable, Codable {
-    // 18 brand-new personal Unpacking treasures
+    // 24 established personal Unpacking treasures
     case deskLamp
     case hanbokDoll
     case jewelCompact
@@ -92,6 +145,18 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
     case wateringCan
     case seedPacket
     case handTrowel
+
+    // 10 brand-new Sunlit Storybook Unpacking treasures (wardrobe, reading loft & cozy rooms)
+    case dressHanger
+    case coatHanger
+    case foldedSweater
+    case sunHat
+    case rainBoots
+    case storyGlobe
+    case nightLight
+    case teaCaddy
+    case wallClock
+    case paintCup
 
     // 18 classic Tidy items adapted to cozy room scale
     case book
@@ -163,6 +228,17 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
         case .wateringCan: return CGSize(width: 88, height: 65)
         case .seedPacket: return CGSize(width: 55, height: 69)
         case .handTrowel: return CGSize(width: 39, height: 86)
+        // 10 new cozy storybook treasures
+        case .dressHanger: return CGSize(width: 74, height: 112)
+        case .coatHanger: return CGSize(width: 78, height: 114)
+        case .foldedSweater: return CGSize(width: 82, height: 44)
+        case .sunHat: return CGSize(width: 84, height: 48)
+        case .rainBoots: return CGSize(width: 74, height: 64)
+        case .storyGlobe: return CGSize(width: 64, height: 78)
+        case .nightLight: return CGSize(width: 62, height: 68)
+        case .teaCaddy: return CGSize(width: 52, height: 66)
+        case .wallClock: return CGSize(width: 72, height: 72)
+        case .paintCup: return CGSize(width: 54, height: 76)
         // Reused classic items scaled naturally for full rooms
         case .book: return CGSize(width: 24, height: 84)
         case .teddy: return CGSize(width: 68, height: 76)
@@ -188,35 +264,60 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
     var material: TidyMaterial {
         if let tk = tidyKind { return tk.material }
         switch self {
-        case .deskLamp, .alarmClock, .kettle: return .metal
-        case .hanbokDoll, .plushBunny, .plushCat, .slippers: return .plush
-        case .jewelCompact, .riceCooker: return .plastic
-        case .familyPhoto, .artPoster, .diaryBook: return .paper
-        case .piggyBank, .succulentPot, .teapot: return .ceramic
-        case .flowerVase, .fairyLights: return .glass
-        case .musicBox: return .wood
-        case .foldedTowel, .bathSponge: return .plush
-        case .soapPump, .wateringCan: return .plastic
-        case .seedPacket: return .paper
+        case .deskLamp, .alarmClock, .kettle, .teaCaddy: return .metal
+        case .hanbokDoll, .plushBunny, .plushCat, .slippers,
+             .foldedTowel, .bathSponge, .dressHanger, .coatHanger, .foldedSweater, .sunHat: return .plush
+        case .jewelCompact, .riceCooker, .soapPump, .wateringCan, .rainBoots, .nightLight: return .plastic
+        case .familyPhoto, .artPoster, .diaryBook, .seedPacket: return .paper
+        case .piggyBank, .succulentPot, .teapot, .paintCup: return .ceramic
+        case .flowerVase, .fairyLights, .storyGlobe: return .glass
+        case .musicBox, .wallClock: return .wood
         case .handTrowel: return .metal
         default: return .plastic
         }
     }
 
+    var weightClass: UnpackingWeightClass {
+        switch self {
+        case .artPoster, .seedPacket, .fairyLights, .crayon, .bathSponge:
+            return .feather
+        case .plushBunny, .plushCat, .teddy, .hanbokDoll, .slippers, .foldedTowel,
+             .foldedSweater, .dressHanger, .coatHanger, .sunHat, .hat, .duck, .star, .ball:
+            return .light
+        case .riceCooker, .kettle, .teapot, .piggyBank, .wateringCan, .storyGlobe:
+            return .heavy
+        default:
+            return .medium
+        }
+    }
+
+    /// Hanging wardrobe garments hook onto the brass wardrobe rod by their top hanger.
+    var hangsOnRail: Bool {
+        self == .dressHanger || self == .coatHanger
+    }
+
     /// Forgiving natural surface compatibility: never traps the player in a 1-slot riddle.
     var allowedSurfaces: Set<SurfaceKind> {
         switch self {
+        case .dressHanger, .coatHanger:
+            return [.wardrobe, .bed]
         case .artPoster, .familyPhoto, .frame:
             return [.wall, .shelf, .desk]
+        case .wallClock:
+            return [.wall, .shelf]
         case .fairyLights:
             return [.wall, .shelf]
         case .slippers, .shoe:
             return [.floor]
+        case .rainBoots:
+            return [.floor, .shelf]
         case .riceCooker:
             return [.desk, .shelf, .floor]
         case .jewelCompact, .alarmClock, .flowerVase, .teapot, .kettle, .plate, .bowl,
-             .mug, .jar, .jam, .musicBox:
+             .mug, .jar, .jam, .musicBox, .storyGlobe, .nightLight, .teaCaddy, .paintCup:
             return [.shelf, .desk]
+        case .foldedSweater, .sunHat:
+            return [.shelf, .bed, .desk]
         default:
             return [.shelf, .desk, .bed, .floor]
         }
@@ -224,7 +325,7 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
 
     var prefersWall: Bool {
         switch self {
-        case .artPoster, .familyPhoto, .frame, .fairyLights:
+        case .artPoster, .familyPhoto, .frame, .fairyLights, .wallClock:
             return true
         default:
             return false
@@ -232,23 +333,30 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
     }
 
     var isLighting: Bool {
-        self == .deskLamp || self == .fairyLights
+        self == .deskLamp || self == .fairyLights || self == .nightLight
     }
 
     var isInteractive: Bool {
         switch self {
-        case .deskLamp, .fairyLights, .musicBox, .alarmClock, .plushBunny, .plushCat,
-             .riceCooker, .hanbokDoll, .jewelCompact, .piggyBank, .kettle, .teapot, .teddy:
+        case .deskLamp, .fairyLights, .nightLight, .musicBox, .alarmClock, .wallClock,
+             .plushBunny, .plushCat, .riceCooker, .hanbokDoll, .jewelCompact, .piggyBank,
+             .kettle, .teapot, .teddy, .storyGlobe, .soapPump, .wateringCan, .duck:
             return true
         default:
             return false
         }
     }
 
-    static let authoredItems: Set<Self> = [.foldedTowel, .soapPump, .bathSponge, .wateringCan, .seedPacket, .handTrowel]
+    static let authoredItems: Set<Self> = [
+        .foldedTowel, .soapPump, .bathSponge, .wateringCan, .seedPacket, .handTrowel,
+        .dressHanger, .coatHanger, .foldedSweater, .sunHat, .rainBoots,
+        .storyGlobe, .nightLight, .teaCaddy, .wallClock, .paintCup
+    ]
 
     static let newUnpackingItems: [UnpackingItemKind] = [
         .foldedTowel, .soapPump, .bathSponge, .wateringCan, .seedPacket, .handTrowel,
+        .dressHanger, .coatHanger, .foldedSweater, .sunHat, .rainBoots,
+        .storyGlobe, .nightLight, .teaCaddy, .wallClock, .paintCup,
         .deskLamp, .hanbokDoll, .jewelCompact, .familyPhoto, .piggyBank, .succulentPot,
         .alarmClock, .diaryBook, .plushBunny, .fairyLights, .riceCooker, .kettle,
         .teapot, .slippers, .artPoster, .flowerVase, .plushCat, .musicBox
@@ -265,6 +373,22 @@ struct UnpackingBoxSpec: Equatable, Identifiable {
     let id: String
     let rect: CGRect
     let items: [UnpackingItemSpec]
+    let container: UnpackingContainerKind
+    let tintHex: UInt32
+
+    init(
+        id: String,
+        rect: CGRect,
+        items: [UnpackingItemSpec],
+        container: UnpackingContainerKind = .cardboardBox,
+        tintHex: UInt32 = 0xD4AB7B
+    ) {
+        self.id = id
+        self.rect = rect
+        self.items = items
+        self.container = container
+        self.tintHex = tintHex
+    }
 }
 
 struct UnpackingRoomSpec: Identifiable {

@@ -7,10 +7,14 @@ final class UnpackingBoxState: Identifiable {
     let spec: UnpackingBoxSpec
     var id: String { spec.id }
     var isOpened: Bool = false
-    /// 0 = taped shut, 1 = flaps wide open.
+    /// 0 = taped/latched shut, 1 = flaps/lid wide open.
     var openProgress: CGFloat = 0
-    /// 0 = tape intact, 1 = tape peeled away.
+    /// 0 = tape/latches intact, 1 = tape peeled / latches popped open.
     var tapePeel: CGFloat = 0
+    /// Decaying tissue-paper rustle kick inside the open container.
+    var tissueRustle: CGFloat = 0
+    /// Ensures the second-beat cardboard flap audio plays once per opening.
+    var didPlayFlapSound: Bool = false
     var remaining: [UnpackingItemSpec]
     var kick: CGFloat = 0
     var isCollapsing: Bool = false
@@ -74,7 +78,7 @@ final class UnpackingItemState: Identifiable {
 }
 
 struct UnpackingEffectParticle {
-    enum Kind { case sparkle, puff, confetti, heart, steam }
+    enum Kind { case sparkle, puff, confetti, heart, steam, tissue, droplet, sunMote }
     var kind: Kind
     var pos: TVec
     var vel: TVec
@@ -220,7 +224,7 @@ final class UnpackingWorld: ObservableObject {
             .map { SavedUnpackingStagedItem(itemID: $0.id, x: $0.homeStagedPos.x, y: $0.homeStagedPos.y, z: $0.z) }
         let opened = boxes.filter { $0.isOpened }.map(\.id)
         return SavedUnpackingRoom(completed: isDone, placed: placedItems, openedBoxes: opened,
-                                 staged: staged.isEmpty ? nil : staged)
+                                  staged: staged.isEmpty ? nil : staged)
     }
 
     private func persistProgress() {
@@ -269,6 +273,7 @@ final class UnpackingWorld: ObservableObject {
                 box.isOpened = true
                 box.tapePeel = 1
                 box.openProgress = 0
+                box.didPlayFlapSound = true
                 box.isCollapsing = true
                 box.collapseProgress = 1
                 box.isGone = true
@@ -276,6 +281,7 @@ final class UnpackingWorld: ObservableObject {
                 box.isOpened = true
                 box.tapePeel = 1
                 box.openProgress = 1
+                box.didPlayFlapSound = true
             }
         }
 
@@ -305,10 +311,7 @@ final class UnpackingWorld: ObservableObject {
             didReward = true
             shouldShowDoneButtons = false
             roomGlow = 1
-            // Preserve lamp switches as saved. Completion lit them once already.
         } else {
-            // A process stop after the last placement but before the delayed
-            // celebration must resume the same receipt, not strand a full room.
             checkCompletion()
         }
     }
@@ -364,19 +367,35 @@ final class UnpackingWorld: ObservableObject {
         TidySound.shared.play(.whoosh, volume: 0.5)
     }
 
-    // MARK: - Box Interaction
+    // MARK: - Box & Suitcase Opening Interaction
 
-    /// Tapping a closed box opens its flaps (`returns nil`); tapping an open box pops out one surprise item.
+    /// Tapping a closed container peels tape / unlatches clasps and opens its flaps or lid (`returns nil`);
+    /// tapping an open container pulls one surprise treasure out through rustling tissue paper.
     @discardableResult
     func tapBox(_ boxID: String) -> UnpackingItemState? {
         guard let box = boxes.first(where: { $0.id == boxID && !$0.isGone && !$0.isCollapsing }) else { return nil }
 
         if !box.isOpened {
             box.isOpened = true
-            box.kick = 1
-            TidySound.shared.play(.pop, volume: 0.72, rate: 1.12)
-            spawnPuffs(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY), count: 5)
-            spawnSparkles(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY - 6), count: 6, color: TRGB(0xFFE38A))
+            box.kick = 1.0
+            box.tissueRustle = 0.85
+            let mouth = CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY + 10)
+            switch box.spec.container {
+            case .cardboardBox:
+                TidySound.shared.play(.tapePeel, volume: 0.62, rate: Float.random(in: 0.97...1.05))
+                spawnPuffs(at: mouth, count: 5)
+                spawnTissueFlakes(at: mouth, count: 3)
+            case .vintageSuitcase:
+                box.didPlayFlapSound = true
+                TidySound.shared.play(.suitcaseLatch, volume: 0.66, rate: Float.random(in: 0.98...1.06))
+                spawnSparkles(at: mouth, count: 6, color: TRGB(0xF4CF65))
+                spawnTissueFlakes(at: mouth, count: 3)
+            case .wovenBasket:
+                box.didPlayFlapSound = true
+                TidySound.shared.play(.boxFlap, volume: 0.58, rate: Float.random(in: 0.85...0.93))
+                spawnPuffs(at: mouth, count: 4)
+                spawnTissueFlakes(at: mouth, count: 3)
+            }
             persistProgress()
             return nil
         }
@@ -398,11 +417,11 @@ final class UnpackingWorld: ObservableObject {
         item.emergeStart = originPt
         item.homeStagedPos = stagedPos
         item.pos = originPt
-        item.squashVel = 4.5
+        item.squashVel = 4.6
 
         if immediatelyHeld, let fp = fingerPoint {
             item.phase = .held
-            item.lift = 0.4
+            item.lift = 0.42
             heldID = item.id
             wasPlacedBeforeGrab = false
             previousSurfaceID = nil
@@ -410,17 +429,21 @@ final class UnpackingWorld: ObservableObject {
             grabOffset = CGPoint(x: originPt.x - carriedPoint(for: item, finger: fp).x,
                                  y: originPt.y - carriedPoint(for: item, finger: fp).y)
             heldVel = .zero
-            TidySound.shared.play(.pickup, volume: 0.72, rate: 1.1)
+            TidySound.shared.play(.tissueRustle, volume: 0.54, rate: Float.random(in: 0.96...1.12))
+            TidySound.shared.play(.pickup, volume: 0.58, rate: 1.08)
         } else {
             item.phase = .emerging
             item.emergeElapsed = 0
-            TidySound.shared.play(.pop, volume: 0.65, rate: Float.random(in: 1.02...1.22))
+            TidySound.shared.play(.tissueRustle, volume: 0.56, rate: Float.random(in: 0.94...1.14))
+            TidySound.shared.play(.pop, volume: 0.48, rate: Float.random(in: 1.04...1.18))
         }
 
         items.append(item)
-        box.kick = 1
-        spawnPuffs(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY), count: 4)
-        spawnSparkles(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY - 12), count: 5, color: TidyPalette.c(item.color).light)
+        box.kick = 1.0
+        box.tissueRustle = 1.0
+        spawnTissueFlakes(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY + 4), count: 4)
+        spawnPuffs(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY), count: 3)
+        spawnSparkles(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY - 12), count: 4, color: TidyPalette.c(item.color).light)
 
         if box.remaining.isEmpty {
             startBoxCollapse(box)
@@ -434,9 +457,9 @@ final class UnpackingWorld: ObservableObject {
         guard !box.isCollapsing else { return }
         box.isCollapsing = true
         box.kick = 0.85
-        TidySound.shared.play(.pop, volume: 0.6, rate: 1.35)
-        spawnSparkles(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.midY), count: 10, color: TRGB(0xFFE38A))
-        spawnPuffs(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.midY), count: 6)
+        TidySound.shared.play(.boxFold, volume: 0.62, rate: Float.random(in: 0.96...1.06))
+        spawnSparkles(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.midY), count: 8, color: TRGB(0xF4CF65))
+        spawnPuffs(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.midY), count: 5)
     }
 
     private func stagedPoint(for box: UnpackingBoxState, size: CGSize, slotIndex: Int) -> CGPoint {
@@ -458,8 +481,15 @@ final class UnpackingWorld: ObservableObject {
     func bestSurface(for kind: UnpackingItemKind, at point: CGPoint) -> SurfaceZone? {
         let allowed = kind.allowedSurfaces
         let halfH = kind.size.height * 0.5
-        // Standing items naturally aim with their lower body / base; wall items aim with their center.
-        let probe = kind.prefersWall ? point : CGPoint(x: point.x, y: point.y + halfH * 0.35)
+        // Hanging wardrobe garments aim near their top hook; standing items aim with their base; wall items aim with center.
+        let probe: CGPoint
+        if kind.hangsOnRail {
+            probe = CGPoint(x: point.x, y: point.y - halfH * 0.35)
+        } else if kind.prefersWall {
+            probe = point
+        } else {
+            probe = CGPoint(x: point.x, y: point.y + halfH * 0.35)
+        }
 
         var best: (zone: SurfaceZone, score: CGFloat)?
         for zone in room.surfaces where allowed.contains(zone.kind) {
@@ -474,9 +504,9 @@ final class UnpackingWorld: ObservableObject {
                 resolved = resolvedPoint(for: kind, on: zone, near: point)
             }
             var dist = hypot(resolved.x - point.x, resolved.y - point.y)
-            // Gently prefer wall surfaces for wall-art items when cleanly inside the wall rect,
-            // and prefer furniture ledges/desks/beds/floors for standing items.
-            if kind.prefersWall && zone.kind == .wall && zone.rect.contains(point) {
+            if kind.hangsOnRail && zone.kind == .wardrobe {
+                dist *= 0.55
+            } else if kind.prefersWall && zone.kind == .wall && zone.rect.contains(point) {
                 dist *= 0.65
             } else if !kind.prefersWall && zone.kind != .wall {
                 dist *= 0.85
@@ -571,6 +601,10 @@ final class UnpackingWorld: ObservableObject {
             let maxY = zone.rect.maxY - halfH
             let clampedY = minY <= maxY ? min(max(point.y, minY), maxY) : zone.rect.midY
             return CGPoint(x: clampedX, y: clampedY)
+        } else if zone.kind == .wardrobe && kind.hangsOnRail {
+            // Hook the top brass hanger onto the wardrobe rail (`zone.rect.minY + 30`).
+            let rodY = zone.rect.minY + 30
+            return CGPoint(x: clampedX, y: rodY + halfH - 10)
         } else {
             let groundedY = min(zone.restY, 760) - halfH
             return CGPoint(x: clampedX, y: groundedY)
@@ -578,10 +612,25 @@ final class UnpackingWorld: ObservableObject {
     }
 
     private func preferredHintSurface(for kind: UnpackingItemKind) -> String? {
+        if kind.hangsOnRail, let rail = room.surfaces.first(where: { $0.kind == .wardrobe }) {
+            return rail.id
+        }
         if kind.prefersWall, let w = room.surfaces.first(where: { $0.kind == .wall }) {
             return w.id
         }
         return room.surfaces.first(where: { kind.allowedSurfaces.contains($0.kind) })?.id
+    }
+
+    /// Computes the vertical surface Y directly beneath an item (used for dynamic lift shadows!).
+    func shadowGroundY(below item: UnpackingItemState) -> CGFloat {
+        let footY = item.pos.y + item.size.height * 0.5
+        var bestY = room.floorY
+        for zone in room.surfaces where zone.kind != .wall && zone.kind != .wardrobe {
+            if item.pos.x >= zone.rect.minX - 18 && item.pos.x <= zone.rect.maxX + 18 && zone.restY >= footY - 12 {
+                bestY = min(bestY, zone.restY)
+            }
+        }
+        return min(bestY, 760)
     }
 
     // MARK: - FingerLift Geometry
@@ -624,7 +673,7 @@ final class UnpackingWorld: ObservableObject {
             return
         }
 
-        // 2. Check moving boxes (tapped to open or pull an item).
+        // 2. Check moving containers (tapped to peel tape / unlatch or pull an item).
         if let box = boxes.first(where: { !$0.isGone && !$0.isCollapsing && $0.spec.rect.insetBy(dx: -12, dy: -12).contains(p) }) {
             if !box.isOpened {
                 tapBox(box.id)
@@ -646,7 +695,7 @@ final class UnpackingWorld: ObservableObject {
             beginHolding(item, at: touchDownPos)
         }
 
-        // Seamless pull-drag right out of an open box if she drags without releasing first!
+        // Seamless pull-drag right out of an open container if she drags without releasing first!
         if heldID == nil, let boxID = draggedFromBoxID {
             let movedDist = hypot(p.x - touchDownPos.x, p.y - touchDownPos.y)
             if movedDist > 12, let box = boxes.first(where: { $0.id == boxID && $0.isOpened && !$0.remaining.isEmpty }) {
@@ -705,7 +754,7 @@ final class UnpackingWorld: ObservableObject {
             return
         }
 
-        // Quick tap on an open box pops out one surprise item onto the preview spot!
+        // Quick tap on an open container pops out one surprise item onto the preview mat!
         if let boxID = draggedFromBoxID {
             draggedFromBoxID = nil
             tapBox(boxID)
@@ -728,7 +777,7 @@ final class UnpackingWorld: ObservableObject {
             item.targetPos = dest
             item.phase = .settling
             persistProgress()
-            TidySound.shared.play(.whoosh, volume: 0.25, rate: 1.25)
+            TidySound.shared.play(.whoosh, volume: 0.24, rate: 1.24)
         } else {
             bounceBack(item)
         }
@@ -743,14 +792,14 @@ final class UnpackingWorld: ObservableObject {
         heldID = item.id
         zCounter += 1
         item.z = zCounter
-        item.squashVel += 3.2
+        item.squashVel += 3.2 * item.kind.weightClass.liftScale
         let carried = carriedPoint(for: item, finger: p)
         grabOffset = CGPoint(x: item.pos.x - carried.x, y: item.pos.y - carried.y)
         heldVel = .zero
-        TidySound.shared.play(.pickup, volume: 0.68, rate: Float(1.16 - min(0.28, item.size.height / 500)))
+        TidySound.shared.play(.pickup, volume: 0.64, rate: Float(1.16 - min(0.28, item.size.height / 500)))
     }
 
-    /// Use real room hit testing and landing rules, including box footprints.
+    /// Use real room hit testing and landing rules, including container footprints.
     @discardableResult
     func assistPlacement(itemID: String? = nil) -> Bool {
         guard heldID == nil else { return false }
@@ -768,6 +817,7 @@ final class UnpackingWorld: ObservableObject {
         _ = tapBox(box.id)
         return true
     }
+
     /// A named action for Switch Control and VoiceOver, using the same seat
     /// constraints as a drag. A blocked direction leaves the layout unchanged.
     @discardableResult
@@ -815,64 +865,76 @@ final class UnpackingWorld: ObservableObject {
         item.bounceTarget = item.bounceReturnsToPlaced ? previousPlacedPos : item.homeStagedPos
         item.surfaceID = item.bounceReturnsToPlaced ? previousSurfaceID : nil
         item.bounceElapsed = 0
-        item.squashVel += 3.0
+        item.squashVel += 2.8
         lastBounceAt = time
         hintSurfaceID = preferredHintSurface(for: item.kind)
         hintAt = time
-        Sound.shared.play(.boing, volume: 0.46)
+        TidySound.shared.play(.bounceGentle, volume: 0.48, rate: Float.random(in: 0.96...1.06))
     }
 
     // MARK: - Interactive Placed Items
 
     func triggerInteraction(for item: UnpackingItemState) {
-        item.squashVel += 5.0
+        item.squashVel += 4.8
         item.interactTimer = 1.0
 
         switch item.kind {
-        case .deskLamp:
+        case .deskLamp, .nightLight:
             item.isLit.toggle()
-            TidySound.shared.play(.click, volume: 0.72, rate: item.isLit ? 1.2 : 0.9)
+            TidySound.shared.play(.click, volume: 0.68, rate: item.isLit ? 1.2 : 0.9)
             if item.isLit {
-                spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 16), count: 8, color: TRGB(0xFFE38A))
+                spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 16), count: 7, color: TRGB(0xF4CF65))
             }
             persistProgress()
         case .fairyLights:
             item.isLit.toggle()
-            Sound.shared.play(.sparkle, volume: 0.55)
+            Sound.shared.play(.sparkle, volume: 0.52)
             if item.isLit {
-                spawnSparkles(at: item.pos, count: 10, color: TRGB(0xFFE38A))
+                spawnSparkles(at: item.pos, count: 9, color: TRGB(0xF4CF65))
             }
             persistProgress()
         case .musicBox:
             let notes: [SFX] = [.note1, .note2, .note3, .note4]
-            Sound.shared.play(notes[musicNoteIndex % notes.count], volume: 0.75)
+            Sound.shared.play(notes[musicNoteIndex % notes.count], volume: 0.72)
             musicNoteIndex += 1
-            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 24), count: 7, color: TRGB(0xFF9AC2))
-        case .alarmClock:
-            Sound.shared.play(.ding, volume: 0.62)
-            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 26), count: 6, color: TRGB(0xFFE38A))
+            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 24), count: 6, color: TRGB(0xE2857E))
+        case .alarmClock, .wallClock:
+            Sound.shared.play(.ding, volume: 0.58)
+            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 26), count: 5, color: TRGB(0xF4CF65))
         case .plushBunny, .plushCat, .teddy:
-            TidySound.shared.play(.boop, volume: 0.58, rate: 1.28)
+            TidySound.shared.play(.boop, volume: 0.54, rate: 1.26)
             spawnHearts(at: CGPoint(x: item.pos.x, y: item.pos.y - item.size.height * 0.45), count: 3)
         case .riceCooker:
-            Sound.shared.play(.ding, volume: 0.55)
-            TidySound.shared.play(.pop, volume: 0.42, rate: 1.2)
+            Sound.shared.play(.ding, volume: 0.52)
+            TidySound.shared.play(.pop, volume: 0.40, rate: 1.2)
             spawnSteam(at: CGPoint(x: item.pos.x, y: item.pos.y - item.size.height * 0.45), count: 6)
         case .hanbokDoll:
-            Sound.shared.play(.sparkle, volume: 0.6)
-            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 14), count: 8, color: TRGB(0xFF9AC2))
+            Sound.shared.play(.sparkle, volume: 0.58)
+            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 14), count: 7, color: TRGB(0xD4829C))
             spawnHearts(at: CGPoint(x: item.pos.x, y: item.pos.y - 36), count: 2)
         case .jewelCompact:
-            Sound.shared.play(.sparkle, volume: 0.62)
-            spawnSparkles(at: item.pos, count: 9, color: TRGB(0x9CE8FF))
+            Sound.shared.play(.sparkle, volume: 0.58)
+            spawnSparkles(at: item.pos, count: 8, color: TRGB(0x74B3E0))
+        case .storyGlobe:
+            TidySound.shared.play(.clink, volume: 0.48, rate: 1.32)
+            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 12), count: 7, color: TRGB(0xDCEEFB))
+        case .soapPump:
+            TidySound.shared.play(.pop, volume: 0.48, rate: 1.35)
+            spawnPuffs(at: CGPoint(x: item.pos.x + 8, y: item.pos.y - item.size.height * 0.48), count: 5)
+        case .wateringCan:
+            TidySound.shared.play(.plunk, volume: 0.50, rate: 1.22)
+            spawnDroplets(at: CGPoint(x: item.pos.x + 30, y: item.pos.y - 10), count: 6)
+        case .duck:
+            TidySound.shared.play(.boop, volume: 0.54, rate: 1.44)
+            spawnPuffs(at: CGPoint(x: item.pos.x, y: item.pos.y - 18), count: 4)
         case .piggyBank:
-            Sound.shared.play(.coin, volume: 0.62)
-            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 18), count: 6, color: TRGB(0xFFE38A))
+            Sound.shared.play(.coin, volume: 0.58)
+            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 18), count: 6, color: TRGB(0xF4CF65))
         case .kettle, .teapot:
-            TidySound.shared.play(.clink, volume: 0.55, rate: 1.15)
+            TidySound.shared.play(.clink, volume: 0.52, rate: 1.15)
             spawnSteam(at: CGPoint(x: item.pos.x + 14, y: item.pos.y - 20), count: 4)
         default:
-            TidySound.shared.place(item.kind.material, volume: 0.55, rate: 1.05)
+            TidySound.shared.place(item.kind.material, volume: 0.50, rate: 1.05)
         }
     }
 
@@ -904,11 +966,15 @@ final class UnpackingWorld: ObservableObject {
 
         let tint = TidyPalette.c(item.color).light
         let side = max(item.size.width, item.size.height)
-        rings.append(TidyRing(pos: TVec(item.pos), born: time, color: tint, size: side * 0.75))
+        rings.append(TidyRing(pos: TVec(item.pos), born: time, color: tint, size: side * 0.72))
         spawnSparkles(at: item.pos, count: cue.glints, color: tint)
+        // Subtle grounded base puff where standing items touch their surface!
+        if zone.kind != .wall && zone.kind != .wardrobe {
+            spawnPuffs(at: CGPoint(x: item.pos.x, y: item.pos.y + item.size.height * 0.46), count: 2)
+        }
         if TidyWorld.hasStarBroom {
-            rings.append(TidyRing(pos: TVec(item.pos), born: time, color: TRGB(0xFFD559), size: side * 0.95))
-            spawnSparkles(at: item.pos, count: 10, color: TRGB(0xFFCF4A))
+            rings.append(TidyRing(pos: TVec(item.pos), born: time, color: TRGB(0xF4CF65), size: side * 0.92))
+            spawnSparkles(at: item.pos, count: 10, color: TRGB(0xF4CF65))
         }
 
         placedCount = items.filter { $0.phase == .placed }.count
@@ -952,10 +1018,23 @@ final class UnpackingWorld: ObservableObject {
 
         TidySound.shared.play(.chime, volume: 0.42)
 
-        // A light room-wide finish, not a second contact or a particle burst per prop.
+        // Gentle picture-book room-wide celebration: warm golden sun motes, soft prop wave, serene pastel confetti.
         for item in items.lazy.filter({ $0.phase == .placed }).prefix(6) {
             item.squashVel += 2.2
-            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - item.size.height * 0.4), count: 1, color: TRGB(0xFFE38A))
+            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - item.size.height * 0.4), count: 1, color: TRGB(0xF4CF65))
+        }
+        for _ in 0..<12 {
+            particles.append(UnpackingEffectParticle(
+                kind: .sunMote,
+                pos: TVec(CGFloat.random(in: 80...(Self.stageSize.width - 80)), CGFloat.random(in: 140...620)),
+                vel: TVec(CGFloat.random(in: -18...18), CGFloat.random(in: -38 ... -14)),
+                born: time,
+                life: Double.random(in: 2.2...3.4),
+                size: CGFloat.random(in: 6...11),
+                color: TRGB(0xFDF2CC),
+                rot: 0,
+                spin: 0
+            ))
         }
         let colors = TidyPalette.colors
         for k in 0..<18 {
@@ -963,13 +1042,13 @@ final class UnpackingWorld: ObservableObject {
             particles.append(UnpackingEffectParticle(
                 kind: .confetti,
                 pos: TVec(x, CGFloat.random(in: -110 ... -10)),
-                vel: TVec(CGFloat.random(in: -110...110), CGFloat.random(in: 50...240)),
+                vel: TVec(CGFloat.random(in: -95...95), CGFloat.random(in: 48...210)),
                 born: time,
                 life: Double.random(in: 2.3...3.5),
                 size: CGFloat.random(in: 8...14),
                 color: colors[k % 8],
                 rot: CGFloat.random(in: 0...6),
-                spin: CGFloat.random(in: -8...8)
+                spin: CGFloat.random(in: -7...7)
             ))
         }
     }
@@ -978,8 +1057,8 @@ final class UnpackingWorld: ObservableObject {
         var finds: [TidyFind] = [.firstRoom]
         switch room.id {
         case .koreanKitchen: finds.append(.kitchenWhiz)
-        case .bedroom, .livingRoom: finds.append(.cozyCloset)
-        case .fairyPlayroom, .artNook, .starlightBalcony: finds.append(.toyMaster)
+        case .bedroom, .livingRoom, .cozyWardrobe: finds.append(.cozyCloset)
+        case .fairyPlayroom, .artNook, .starlightBalcony, .readingLoft: finds.append(.toyMaster)
         case .bathroom, .gardenShed: break
         }
         if let store, store.completedCount + (store.isCompleted(room.id) ? 0 : 1) >= 6 {
@@ -1024,9 +1103,10 @@ final class UnpackingWorld: ObservableObject {
         let targetGlow: Double = isDone ? 1.0 : (hasLitLight ? 0.55 : 0.0)
         roomGlow += (targetGlow - roomGlow) * min(1, dt * 3.5)
 
-        // Boxes: tape peel, flap opening, kick recovery, and empty-box collapse
+        // Containers: 2-beat tape peel -> cardboard flap spring (or suitcase latch -> lid), tissue rustle, collapse
         for box in boxes {
             box.kick = max(0, box.kick - fdt * 4.5)
+            box.tissueRustle = max(0, box.tissueRustle - fdt * 2.6)
             if box.isCollapsing {
                 box.openProgress = max(0, box.openProgress - fdt * 5.2)
                 if box.openProgress < 0.25 {
@@ -1036,12 +1116,18 @@ final class UnpackingWorld: ObservableObject {
                     }
                 }
             } else if box.isOpened {
-                box.tapePeel = min(1, box.tapePeel + fdt * 5.5)
-                box.openProgress = min(1, box.openProgress + fdt * 5.0)
+                box.tapePeel = min(1, box.tapePeel + fdt * 6.8)
+                if box.tapePeel >= 0.32 {
+                    if !box.didPlayFlapSound && box.spec.container == .cardboardBox {
+                        box.didPlayFlapSound = true
+                        TidySound.shared.play(.boxFlap, volume: 0.64, rate: Float.random(in: 0.98...1.08))
+                    }
+                    box.openProgress = min(1, box.openProgress + fdt * 6.0)
+                }
             }
         }
 
-        // Items: emerge arc, held carry, settling spring, bounce-back, squash & interact timers
+        // Items: emerge arc, weighty carry, settling spring, bounce-back, squash & interact timers
         for item in items {
             item.squashVel += (-item.squash * 850 - item.squashVel * 16) * fdt
             item.squash += item.squashVel * fdt
@@ -1055,7 +1141,7 @@ final class UnpackingWorld: ObservableObject {
                 let dur = 0.32
                 let u = min(1, item.emergeElapsed / dur)
                 let ease = 1 - pow(1 - u, 3)
-                let arc = sin(u * .pi) * 62
+                let arc = sin(u * .pi) * 64
                 item.pos = CGPoint(
                     x: item.emergeStart.x + (item.homeStagedPos.x - item.emergeStart.x) * CGFloat(ease),
                     y: item.emergeStart.y + (item.homeStagedPos.y - item.emergeStart.y) * CGFloat(ease) - CGFloat(arc)
@@ -1074,7 +1160,8 @@ final class UnpackingWorld: ObservableObject {
 
             case .held:
                 heldVel = heldVel * 0.84
-                let targetTilt = max(-0.32, min(0.32, heldVel.x * 0.00038))
+                let weightTilt = item.kind.weightClass.tiltScale
+                let targetTilt = max(-0.30, min(0.30, heldVel.x * 0.00038 * weightTilt))
                 item.tilt += (targetTilt - item.tilt) * min(1, fdt * 14)
                 item.lift = min(1, item.lift + fdt * 9)
 
@@ -1112,12 +1199,12 @@ final class UnpackingWorld: ObservableObject {
                     y: item.bounceStart.y + (item.bounceTarget.y - item.bounceStart.y) * CGFloat(ease) - CGFloat(arc)
                 )
                 item.lift = CGFloat(sin(u * .pi)) * 0.35
-                item.tilt = CGFloat(sin(u * .pi * 2)) * 0.16
+                item.tilt = CGFloat(sin(u * .pi * 2)) * 0.14
                 if u >= 1 {
                     item.pos = item.bounceTarget
                     item.lift = 0
                     item.tilt = 0
-                    item.squashVel -= 4.2
+                    item.squashVel -= 4.0
                     item.phase = item.bounceReturnsToPlaced ? .placed : .staged
                 }
 
@@ -1132,20 +1219,28 @@ final class UnpackingWorld: ObservableObject {
             var p = particles[i]
             switch p.kind {
             case .sparkle:
-                p.vel.y += 320 * fdt
+                p.vel.y += 300 * fdt
                 p.vel = p.vel * (1 - 2.2 * fdt)
             case .puff:
                 p.vel = p.vel * (1 - 3.2 * fdt)
             case .confetti:
-                p.vel.y += 460 * fdt
+                p.vel.y += 420 * fdt
                 p.vel = p.vel * (1 - 1.5 * fdt)
-                p.vel.x += CGFloat(sin((time - p.born) * 8 + Double(p.size))) * 220 * fdt
+                p.vel.x += CGFloat(sin((time - p.born) * 7 + Double(p.size))) * 190 * fdt
             case .heart:
                 p.vel.y -= 90 * fdt
                 p.vel.x += CGFloat(sin((time - p.born) * 6)) * 45 * fdt
             case .steam:
                 p.vel.y -= 75 * fdt
                 p.vel.x += CGFloat(sin((time - p.born) * 5 + Double(p.size))) * 35 * fdt
+            case .tissue:
+                p.vel.y += 140 * fdt
+                p.vel = p.vel * (1 - 2.6 * fdt)
+                p.vel.x += CGFloat(sin((time - p.born) * 9 + Double(p.size))) * 95 * fdt
+            case .droplet:
+                p.vel.y += 480 * fdt
+            case .sunMote:
+                p.vel.x += CGFloat(sin((time - p.born) * 2.5 + Double(p.size))) * 22 * fdt
             }
             p.pos += p.vel * fdt
             p.rot += p.spin * fdt
@@ -1162,20 +1257,20 @@ final class UnpackingWorld: ObservableObject {
     // MARK: - Particle Spawners
 
     private func spawnSparkles(at pt: CGPoint, count: Int, color: TRGB) {
-        let palette: [TRGB] = [TRGB(0xFFE38A), .white, color]
+        let palette: [TRGB] = [TRGB(0xF4CF65), .white, color]
         for k in 0..<count {
             let a = Double(k) / Double(max(1, count)) * 2 * .pi + Double.random(in: -0.2...0.2)
-            let sp = CGFloat.random(in: 120...260)
+            let sp = CGFloat.random(in: 110...230)
             particles.append(UnpackingEffectParticle(
                 kind: .sparkle,
                 pos: TVec(pt),
-                vel: TVec(CGFloat(cos(a)) * sp, CGFloat(sin(a)) * sp - 70),
+                vel: TVec(CGFloat(cos(a)) * sp, CGFloat(sin(a)) * sp - 64),
                 born: time,
-                life: Double.random(in: 0.45...0.8),
-                size: CGFloat.random(in: 10...18),
+                life: Double.random(in: 0.45...0.78),
+                size: CGFloat.random(in: 10...17),
                 color: palette[k % palette.count],
                 rot: CGFloat.random(in: 0...(.pi)),
-                spin: CGFloat.random(in: -6...6)
+                spin: CGFloat.random(in: -5...5)
             ))
         }
     }
@@ -1184,12 +1279,45 @@ final class UnpackingWorld: ObservableObject {
         for _ in 0..<count {
             particles.append(UnpackingEffectParticle(
                 kind: .puff,
-                pos: TVec(pt.x + CGFloat.random(in: -22...22), pt.y),
-                vel: TVec(CGFloat.random(in: -90...90), CGFloat.random(in: -85 ... -20)),
+                pos: TVec(pt.x + CGFloat.random(in: -20...20), pt.y),
+                vel: TVec(CGFloat.random(in: -75...75), CGFloat.random(in: -72 ... -18)),
                 born: time,
-                life: Double.random(in: 0.35...0.65),
-                size: CGFloat.random(in: 10...18),
-                color: .white,
+                life: Double.random(in: 0.34...0.60),
+                size: CGFloat.random(in: 9...16),
+                color: TRGB(0xFDF8EE),
+                rot: 0,
+                spin: 0
+            ))
+        }
+    }
+
+    private func spawnTissueFlakes(at pt: CGPoint, count: Int) {
+        let shades: [TRGB] = [TRGB(0xFDF8EE), TRGB(0xFDF2CC), TRGB(0xF4EBD9)]
+        for k in 0..<count {
+            particles.append(UnpackingEffectParticle(
+                kind: .tissue,
+                pos: TVec(pt.x + CGFloat.random(in: -26...26), pt.y),
+                vel: TVec(CGFloat.random(in: -95...95), CGFloat.random(in: -145 ... -75)),
+                born: time,
+                life: Double.random(in: 0.55...0.95),
+                size: CGFloat.random(in: 11...18),
+                color: shades[k % shades.count],
+                rot: CGFloat.random(in: 0...(.pi)),
+                spin: CGFloat.random(in: -6...6)
+            ))
+        }
+    }
+
+    private func spawnDroplets(at pt: CGPoint, count: Int) {
+        for _ in 0..<count {
+            particles.append(UnpackingEffectParticle(
+                kind: .droplet,
+                pos: TVec(pt.x + CGFloat.random(in: -6...10), pt.y),
+                vel: TVec(CGFloat.random(in: 24...85), CGFloat.random(in: -70 ... -10)),
+                born: time,
+                life: Double.random(in: 0.40...0.68),
+                size: CGFloat.random(in: 5...8),
+                color: TRGB(0x74B3E0),
                 rot: 0,
                 spin: 0
             ))
@@ -1205,7 +1333,7 @@ final class UnpackingWorld: ObservableObject {
                 born: time,
                 life: Double.random(in: 0.75...1.1),
                 size: CGFloat.random(in: 13...18),
-                color: TRGB(0xFF77AB),
+                color: TRGB(0xE2857E),
                 rot: 0,
                 spin: 0
             ))

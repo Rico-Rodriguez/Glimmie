@@ -84,9 +84,12 @@ struct UnpackingRoomBackdrop: View {
             var g = ctx
             g.scaleBy(x: map.scale, y: map.scale)
             let logical = CGSize(width: size.width / map.scale, height: size.height / map.scale)
-            let floorLineY = (map.origin.y / map.scale) + 556
-            if let art = TidyFlatArt.shared, let entry = art.manifest.rooms[roomID.rawValue],
-               let image = art.plateImage(entry.file) {
+            let floorLineY = (map.origin.y / map.scale) + 626
+            let plate: UIImage? = UnpackingPlateCache.shared.plate(for: roomID)
+                ?? TidyFlatArt.shared.flatMap { art in
+                    art.manifest.rooms[roomID.rawValue].flatMap { art.plateImage($0.file) }
+                }
+            if let image = plate {
                 // Continue the narrow edge of the room into the side margins.
                 // Never move furniture or alter room-space drop coordinates.
                 let origin = map.origin.x / map.scale
@@ -276,11 +279,14 @@ struct UnpackingPlayView: View {
                     .scaleEffect(x: 1, y: viewport.fieldScale, anchor: .bottom)
 
                     // Keep controls round and in physical points even when
-                    // the room fills a very wide phone.
+                    // the room fills a very wide phone, clearly separated from scenery.
                     controls(side: viewport.controlSide)
                         .environment(\.playCanvasScale, 1)
                         .frame(width: GameChromeLayout.width * viewport.sx, height: viewport.railHeight)
                         .background(Theme.cream)
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(Theme.ledge).frame(height: 2.5)
+                        }
                         .scaleEffect(x: 1 / viewport.sx, y: 1 / viewport.sy)
                         .position(x: GameChromeLayout.width / 2, y: viewport.railHeight / (2 * viewport.sy))
 
@@ -532,25 +538,36 @@ enum UnpackingRenderer {
             drawSurfaceGlow(ctx, zone: zone, active: true, pulse: pulse)
         }
 
-        // 3. Placed items sorted by z (wall items behind floor/furniture, grounding shadows under standing items)
+        // 3. Placed items sorted by z (wall & wardrobe behind standing decor, grounded contact shadows under standing items)
         let placed = w.items
             .filter { $0.phase == .placed }
             .sorted { lhs, rhs in
-                let lw = w.room.surface(id: lhs.surfaceID ?? "")?.kind == .wall ? 0 : 1
-                let rw = w.room.surface(id: rhs.surfaceID ?? "")?.kind == .wall ? 0 : 1
+                let lk = w.room.surface(id: lhs.surfaceID ?? "")?.kind
+                let rk = w.room.surface(id: rhs.surfaceID ?? "")?.kind
+                let lw = (lk == .wall || lk == .wardrobe) ? 0 : 1
+                let rw = (rk == .wall || rk == .wardrobe) ? 0 : 1
                 if lw != rw { return lw < rw }
                 return lhs.z < rhs.z
             }
 
         for item in placed {
-            let isWall = w.room.surface(id: item.surfaceID ?? "")?.kind == .wall
-            if !isWall {
-                TidyRenderer.softShadow(
+            let surfKind = w.room.surface(id: item.surfaceID ?? "")?.kind
+            if surfKind == .wall {
+                // Crisp subtle storybook wall cast shadow behind framed art / clocks
+                let shadowRect = CGRect(
+                    x: item.pos.x - item.size.width * propAspect.width * 0.46 + 4,
+                    y: item.pos.y - item.size.height * propAspect.height * 0.46 + 5,
+                    width: item.size.width * propAspect.width * 0.92,
+                    height: item.size.height * propAspect.height * 0.92
+                )
+                ctx.fill(Path(roundedRect: shadowRect, cornerRadius: 10), with: .color(Color(hex: 0x5B534C, alpha: 0.13)))
+            } else if surfKind != .wardrobe {
+                drawContactShadow(
                     ctx,
-                    CGPoint(x: item.pos.x, y: item.pos.y + item.size.height * 0.5),
-                    width: item.size.width * 1.02,
-                    height: 10,
-                    alpha: 0.22
+                    at: CGPoint(x: item.pos.x, y: item.pos.y + item.size.height * 0.5),
+                    width: item.size.width * propAspect.width * 1.04,
+                    height: 11,
+                    alpha: item.kind.weightClass.shadowStrength
                 )
             }
             drawItem(ctx, item, time: w.time, floatingGlow: false, reduceMotion: reduceMotion, propAspect: propAspect)
@@ -567,41 +584,50 @@ enum UnpackingRenderer {
             } else {
                 cheer = 0
             }
-            TidyRenderer.softShadow(ctx, CGPoint(x: bearPos.x, y: bearPos.y + 1), width: 72, height: 14, alpha: 0.24)
+            drawContactShadow(ctx, at: CGPoint(x: bearPos.x, y: bearPos.y + 1), width: 72, height: 14, alpha: 0.24)
             TidySceneArt.hanbokPlushBear(ctx, at: bearPos, time: w.time, cheer: cheer)
         }
 
-        // 5. Moving boxes on the floor (taped, opening, or collapsing)
+        // 5. Tactile containers on the floor (cardboard boxes, vintage suitcases, woven baskets)
+        let firstActionableBoxID: String? = (heldItem == nil && !w.items.contains(where: { $0.phase == .staged || $0.phase == .emerging }))
+            ? w.boxes.first(where: { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty })?.id
+            : nil
         for box in w.boxes where !box.isGone {
             let r = box.spec.rect
             let shadowScale = max(0, 1 - box.collapseProgress)
             if shadowScale > 0.05 {
-                TidyRenderer.softShadow(
+                drawContactShadow(
                     ctx,
-                    CGPoint(x: r.midX, y: r.maxY + 2),
+                    at: CGPoint(x: r.midX, y: r.maxY + 2),
                     width: r.width * 1.12 * shadowScale,
                     height: 16 * shadowScale,
-                    alpha: 0.26 * Double(shadowScale)
+                    alpha: 0.24 * Double(shadowScale)
                 )
             }
-            UnpackingRoomArt.drawMovingBox(
+            let pulse: Double = (!reduceMotion && box.id == firstActionableBoxID)
+                ? (0.35 + 0.45 * (0.5 + 0.5 * sin(w.time * 3.8)))
+                : 0
+            UnpackingRoomArt.drawContainer(
                 ctx,
+                kind: box.spec.container,
+                tintHex: box.spec.tintHex,
                 rect: r,
                 open: box.openProgress,
                 tapePeel: box.tapePeel,
+                tissueRustle: box.tissueRustle,
                 remainingCount: box.remaining.count,
                 kick: box.kick,
                 collapse: box.collapseProgress,
-                highlightPulse: 0
+                highlightPulse: pulse
             )
         }
 
         // 6. Placement rings
         for r in w.rings {
             let t = CGFloat((w.time - r.born) / 0.6)
-            let rad = r.size * 0.42 + 64 * t
+            let rad = r.size * 0.42 + 56 * t
             let p = Path(ellipseIn: CGRect(x: r.pos.x - rad, y: r.pos.y - rad, width: rad * 2, height: rad * 2))
-            ctx.stroke(p, with: .color(r.color.color(Double(1 - t) * 0.9)), lineWidth: 5.5 * (1 - t) + 1)
+            ctx.stroke(p, with: .color(r.color.color(Double(1 - t) * 0.85)), lineWidth: 5.0 * (1 - t) + 1)
         }
 
         // 7. Hover landing shadow indicator on active compatible surface (zero rigid silhouette!)
@@ -614,13 +640,18 @@ enum UnpackingRenderer {
                     width: held.size.width * 1.04,
                     height: held.size.height * 1.04
                 )
-                ctx.fill(Path(roundedRect: pRect, cornerRadius: 12), with: .color(Color(hex: 0xFFF3B8, alpha: 0.32)))
-                ctx.stroke(Path(roundedRect: pRect, cornerRadius: 12), with: .color(.white.opacity(0.85)), style: StrokeStyle(lineWidth: 2.5, dash: [6, 5]))
+                ctx.fill(Path(roundedRect: pRect, cornerRadius: 12), with: .color(Color(hex: 0xFDF2CC, alpha: 0.36)))
+                ctx.stroke(Path(roundedRect: pRect, cornerRadius: 12), with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: 2.5, dash: [6, 5]))
+            } else if zone.kind == .wardrobe {
+                let rodY = zone.rect.minY + 30
+                let hookDot = Path(ellipseIn: CGRect(x: preview.x - 10, y: rodY - 10, width: 20, height: 20))
+                ctx.fill(hookDot, with: .color(Color(hex: 0xF4CF65, alpha: 0.82)))
+                ctx.stroke(hookDot, with: .color(.white), lineWidth: 2.4)
             } else {
                 let padY = preview.y + held.size.height * 0.5
                 let padRect = CGRect(x: preview.x - held.size.width * 0.52, y: padY - 7, width: held.size.width * 1.04, height: 14)
-                ctx.fill(Path(ellipseIn: padRect), with: .color(Color(hex: 0xFFE38A, alpha: 0.65)))
-                ctx.stroke(Path(ellipseIn: padRect), with: .color(.white.opacity(0.9)), lineWidth: 2)
+                ctx.fill(Path(ellipseIn: padRect), with: .color(Color(hex: 0xF4CF65, alpha: 0.68)))
+                ctx.stroke(Path(ellipseIn: padRect), with: .color(.white.opacity(0.92)), lineWidth: 2)
             }
         }
 
@@ -632,12 +663,20 @@ enum UnpackingRenderer {
             drawItem(ctx, item, time: w.time, floatingGlow: item.phase == .staged, reduceMotion: reduceMotion, propAspect: propAspect)
         }
 
-        // 9. Held item on very top with lifted shadow
+        // 9. Held item on very top with dynamic grounded surface/floor drop shadow!
         if let held = heldItem {
+            let groundY = w.shadowGroundY(below: held)
+            let footY = held.pos.y + held.size.height * 0.5
+            let clearance = max(0, groundY - footY)
+            let spread = min(1, clearance / 260)
+            let shadowW = held.size.width * propAspect.width * (0.96 + 0.34 * spread)
+            let shadowH = 11 + 8 * spread
+            let shadowAlpha = held.kind.weightClass.shadowStrength * Double(1 - 0.52 * spread)
+            drawContactShadow(ctx, at: CGPoint(x: held.pos.x, y: groundY), width: shadowW, height: shadowH, alpha: shadowAlpha)
             drawItem(ctx, held, time: w.time, floatingGlow: false, reduceMotion: reduceMotion, propAspect: propAspect)
         }
 
-        // 10. Sparkles, puffs, confetti, hearts, steam
+        // 10. Sparkles, puffs, tissue flakes, droplets, sun motes, confetti, hearts, steam
         if !reduceMotion { drawParticles(w, ctx) }
         if let finishedAt = w.finishedAt, w.isDone {
             let reaction = TidyRoomReaction.unpacking(w.room.id)
@@ -645,6 +684,14 @@ enum UnpackingRenderer {
                 reaction.draw(ctx, at: prop.pos, elapsed: w.time - finishedAt, reduceMotion: reduceMotion)
             }
         }
+    }
+
+    /// Flat storybook warm-cocoa grounded contact shadow (two nested ellipses for crisp softness without blur fog).
+    private static func drawContactShadow(_ ctx: GraphicsContext, at point: CGPoint, width: CGFloat, height: CGFloat, alpha: Double) {
+        let outer = CGRect(x: point.x - width * 0.52, y: point.y - height * 0.5, width: width * 1.04, height: height)
+        let inner = CGRect(x: point.x - width * 0.36, y: point.y - height * 0.34, width: width * 0.72, height: height * 0.68)
+        ctx.fill(Path(ellipseIn: outer), with: .color(Color(hex: 0x5B534C, alpha: alpha * 0.52)))
+        ctx.fill(Path(ellipseIn: inner), with: .color(Color(hex: 0x5B534C, alpha: alpha * 0.75)))
     }
 
     private static func drawCompatibleSurfaceHighlights(_ w: UnpackingWorld, held: UnpackingItemState, ctx: GraphicsContext) {
@@ -658,14 +705,21 @@ enum UnpackingRenderer {
     private static func drawSurfaceGlow(_ ctx: GraphicsContext, zone: SurfaceZone, active: Bool, pulse: Double) {
         if zone.kind == .wall {
             let p = Path(roundedRect: zone.rect, cornerRadius: 16)
-            ctx.fill(p, with: .color(Color(hex: 0xFFF4B8, alpha: (active ? 0.24 : 0.11) * pulse)))
+            ctx.fill(p, with: .color(Color(hex: 0xFDF2CC, alpha: (active ? 0.26 : 0.12) * pulse)))
             ctx.stroke(
                 p,
-                with: .color(Color(hex: 0xFFE074, alpha: (active ? 0.92 : 0.45) * pulse)),
+                with: .color(Color(hex: 0xF4CF65, alpha: (active ? 0.94 : 0.48) * pulse)),
                 style: StrokeStyle(lineWidth: active ? 4 : 2.5, dash: [10, 8])
             )
+        } else if zone.kind == .wardrobe {
+            let rodY = zone.rect.minY + 30
+            let stripRect = CGRect(x: zone.rect.minX + 6, y: rodY - 9, width: max(12, zone.rect.width - 12), height: 18)
+            let p = Path(roundedRect: stripRect, cornerRadius: 9)
+            ctx.fill(p, with: .color(Color(hex: 0xFDF2CC, alpha: (active ? 0.68 : 0.32) * pulse)))
+            if active {
+                ctx.stroke(p, with: .color(.white.opacity(0.92 * pulse)), lineWidth: 2.5)
+            }
         } else {
-            // Soft warm horizontal ribbon resting right along the surface ledge/top!
             let stripH: CGFloat = active ? 22 : 14
             let stripRect = CGRect(
                 x: zone.rect.minX + 4,
@@ -678,15 +732,15 @@ enum UnpackingRenderer {
                 p,
                 with: .linearGradient(
                     Gradient(colors: [
-                        Color(hex: 0xFFF6C2, alpha: (active ? 0.65 : 0.28) * pulse),
-                        Color(hex: 0xFFE07D, alpha: (active ? 0.35 : 0.12) * pulse),
+                        Color(hex: 0xFDF2CC, alpha: (active ? 0.70 : 0.30) * pulse),
+                        Color(hex: 0xF4CF65, alpha: (active ? 0.38 : 0.14) * pulse),
                     ]),
                     startPoint: CGPoint(x: stripRect.midX, y: stripRect.minY),
                     endPoint: CGPoint(x: stripRect.midX, y: stripRect.maxY)
                 )
             )
             if active {
-                ctx.stroke(p, with: .color(.white.opacity(0.88 * pulse)), lineWidth: 2.5)
+                ctx.stroke(p, with: .color(.white.opacity(0.90 * pulse)), lineWidth: 2.5)
             }
         }
     }
@@ -694,22 +748,22 @@ enum UnpackingRenderer {
     private static func drawItem(_ ctx: GraphicsContext, _ item: UnpackingItemState, time: Double,
                                  floatingGlow: Bool, reduceMotion: Bool, propAspect: CGSize) {
         if floatingGlow {
-            // Seat the waiting object on a small packing-felt mat rather
-            // than letting the whole thing hover in a glow.
-            let width = item.size.width * propAspect.width * 1.10
+            // Seat the waiting object on a cozy stitched packing-paper mat with grounded shadow!
+            let width = item.size.width * propAspect.width * 1.18
             let foot = item.pos.y + item.size.height * 0.5
-            let pad = Path(ellipseIn: CGRect(x: item.pos.x - width / 2, y: foot - 5, width: width, height: 12))
-            ctx.fill(pad, with: .color(Color(hex: 0xF8DEAB)))
-            ctx.stroke(pad, with: .color(Color(hex: 0x90634D)), lineWidth: 2)
+            drawContactShadow(ctx, at: CGPoint(x: item.pos.x, y: foot + 3), width: width * 1.06, height: 12, alpha: 0.18)
+            let pad = Path(ellipseIn: CGRect(x: item.pos.x - width / 2, y: foot - 6, width: width, height: 14))
+            ctx.fill(pad, with: .color(Color(hex: 0xFDF2CC)))
+            ctx.stroke(pad, with: .color(Color(hex: 0xA8825A)), lineWidth: 2.0)
         }
 
         var c = ctx
         if item.lift > 0.02 {
             c.addFilter(.shadow(
-                color: Color(hex: 0x5B534C, alpha: 0.28 * Double(item.lift)),
-                radius: 3 + 9 * item.lift,
-                x: 6 * item.lift,
-                y: 10 + 18 * item.lift
+                color: Color(hex: 0x5B534C, alpha: 0.24 * Double(item.lift)),
+                radius: 3 + 7 * item.lift,
+                x: 4 * item.lift,
+                y: 8 + 14 * item.lift
             ))
         }
 
@@ -749,7 +803,29 @@ enum UnpackingRenderer {
                 let r = p.size * (0.6 + t)
                 ctx.fill(
                     Path(ellipseIn: CGRect(x: p.pos.x - r, y: p.pos.y - r, width: r * 2, height: r * 2)),
-                    with: .color(.white.opacity(Double(max(0, 0.55 * (1 - t)))))
+                    with: .color(p.color.color(Double(max(0, 0.55 * (1 - t)))))
+                )
+            case .tissue:
+                var c = ctx
+                c.translateBy(x: p.pos.x, y: p.pos.y)
+                c.rotate(by: .radians(Double(p.rot)))
+                c.scaleBy(x: max(0.35, abs(cos(p.rot * 1.4))), y: 1)
+                c.opacity = Double(max(0, 1 - t))
+                let tr = CGRect(x: -p.size * 0.5, y: -p.size * 0.34, width: p.size, height: p.size * 0.68)
+                c.fill(Path(roundedRect: tr, cornerRadius: 3), with: .color(p.color.color))
+                c.stroke(Path(roundedRect: tr, cornerRadius: 3), with: .color(Color(hex: 0xC6A984, alpha: 0.7)), lineWidth: 1.2)
+            case .droplet:
+                let r = p.size * (1 - t * 0.35)
+                ctx.fill(
+                    Path(ellipseIn: CGRect(x: p.pos.x - r * 0.7, y: p.pos.y - r, width: r * 1.4, height: r * 2)),
+                    with: .color(p.color.color(Double(max(0, 0.85 * (1 - t)))))
+                )
+            case .sunMote:
+                let alpha = Double(sin(Double(t) * .pi)) * 0.72
+                let r = p.size * (0.7 + 0.3 * sin(t * .pi))
+                ctx.fill(
+                    Path(ellipseIn: CGRect(x: p.pos.x - r, y: p.pos.y - r, width: r * 2, height: r * 2)),
+                    with: .color(p.color.color(max(0, alpha)))
                 )
             case .confetti:
                 var c = ctx
@@ -773,7 +849,7 @@ enum UnpackingRenderer {
     }
 
     /// Miniature preview for the room picker: displays HER exact saved room layout if she decorated it,
-    /// or the cozy room with taped cardboard moving boxes waiting to be opened!
+    /// or the cozy room with taped cardboard boxes, pastel suitcases & woven baskets waiting to be opened!
     static func thumbnail(roomID: UnpackingRoomID, saved: SavedUnpackingRoom?, in ctx: GraphicsContext) {
         let spec = UnpackingRooms.spec(for: roomID)
         let lit = saved?.completed == true
@@ -782,6 +858,11 @@ enum UnpackingRenderer {
         if let saved {
             let placedIDs = Set(saved.placed.map(\.itemID))
             for item in saved.placed.sorted(by: { $0.z < $1.z }) {
+                let surfKind = spec.surface(id: item.surfaceID)?.kind
+                if surfKind != .wall && surfKind != .wardrobe {
+                    drawContactShadow(ctx, at: CGPoint(x: item.x, y: item.y + item.kind.size.height * 0.5),
+                                      width: item.kind.size.width * 1.02, height: 10, alpha: 0.20)
+                }
                 var c = ctx
                 c.translateBy(x: item.x, y: item.y)
                 UnpackingItemArt.draw(item.kind, color: item.color, in: c, isLit: item.isLit, time: 0.4)
@@ -790,11 +871,14 @@ enum UnpackingRenderer {
                 let left = box.items.filter { !placedIDs.contains($0.id) }.count
                 if left > 0 {
                     let opened = saved.openedBoxes.contains(box.id)
-                    UnpackingRoomArt.drawMovingBox(
+                    UnpackingRoomArt.drawContainer(
                         ctx,
+                        kind: box.container,
+                        tintHex: box.tintHex,
                         rect: box.rect,
                         open: opened ? 1 : 0,
                         tapePeel: opened ? 1 : 0,
+                        tissueRustle: 0,
                         remainingCount: left,
                         kick: 0,
                         collapse: 0,
@@ -804,11 +888,16 @@ enum UnpackingRenderer {
             }
         } else {
             for box in spec.boxes {
-                UnpackingRoomArt.drawMovingBox(
+                drawContactShadow(ctx, at: CGPoint(x: box.rect.midX, y: box.rect.maxY + 2),
+                                  width: box.rect.width * 1.1, height: 14, alpha: 0.22)
+                UnpackingRoomArt.drawContainer(
                     ctx,
+                    kind: box.container,
+                    tintHex: box.tintHex,
                     rect: box.rect,
                     open: 0,
                     tapePeel: 0,
+                    tissueRustle: 0,
                     remainingCount: box.items.count,
                     kick: 0,
                     collapse: 0,
