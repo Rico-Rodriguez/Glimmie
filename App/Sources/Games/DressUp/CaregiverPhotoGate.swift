@@ -40,49 +40,89 @@ struct CaregiverPhotoGate: View {
     @State private var tried = false
     @State private var approved = false
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @AccessibilityFocusState private var focusAnswer: Bool
+
     var body: some View {
-        VStack(spacing: 12) {
-            Label("Grown-ups only", systemImage: "lock.fill").font(.headline)
-            Text("This saves a copy outside Glimmie. The picture stays in the game either way.")
-                .multilineTextAlignment(.center)
-            TextField("What is \(challenge.left) × \(challenge.right)?", text: $answer)
-                .textFieldStyle(.roundedBorder)
-                .keyboardType(.numberPad)
-                .accessibilityIdentifier("photoGate.answer")
-            if tried { Text("That answer didn’t match. You can try again or go back.").font(.footnote) }
-            HStack {
-                Button("Back") { dismiss() }
-                    .buttonStyle(.bordered)
-                Button("Save copy") {
-                    guard !approved else { return }
-                    guard let authorization = challenge.authorize(answer) else {
-                        tried = true
-                        answer = ""
-                        challenge = .random()
-                        return
-                    }
-                    approved = true
-                    dismiss()
-                    request.approved(authorization)
+        ScrollView {
+            VStack(spacing: 16) {
+                Label("Grown-ups only", systemImage: "lock.fill")
+                    .font(.headline).accessibilityAddTraits(.isHeader)
+                Text("A copy will go to Photos. Choose Back to keep it only in Glimmie.")
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                if tried {
+                    Text("That answer didn’t match. Try the new question or go back.")
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(answer.isEmpty || approved)
-                .accessibilityIdentifier("photoGate.approve")
+                Text("What is \(challenge.left) × \(challenge.right)?").font(.title3)
+                    .accessibilityHidden(true)
+                TextField("Answer", text: $answer)
+                    .textFieldStyle(.roundedBorder)
+                    .keyboardType(.numberPad)
+                    .accessibilityLabel("What is \(challenge.left) times \(challenge.right)?")
+                    .accessibilityHint(tried ? "The previous answer did not match. Enter the new answer." : "Enter your answer to allow one copy.")
+                    .accessibilityFocused($focusAnswer)
+                    .accessibilityIdentifier("photoGate.answer")
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 14))
+                layout {
+                    Button("Back") { dismiss() }
+                        .buttonStyle(.bordered)
+                    Button("Save copy") {
+                        guard !approved else { return }
+                        guard let authorization = challenge.authorize(answer) else {
+                            tried = true
+                            answer = ""
+                            challenge = .random()
+                            focusAnswer = true
+                            return
+                        }
+                        approved = true
+                        request.approved(authorization)
+                        dismiss()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(answer.isEmpty || approved)
+                    .accessibilityIdentifier("photoGate.approve")
+                }
+                .controlSize(.large)
             }
+            .frame(maxWidth: 420)
+            .padding(20)
+            .frame(maxWidth: .infinity)
         }
-        .padding(24)
-        .frame(maxWidth: 420)
+        .scrollDismissesKeyboard(.interactively)
+    }
+}
+
+// Present the permission prompt (and any failure alert) only after the
+// caregiver sheet has finished dismissing. A swipe or Back approves nothing.
+private struct PhotoExportSheet: ViewModifier {
+    @Binding var request: CaregiverPhotoGate.Request?
+    @Binding var result: PhotoExportResult?
+    @State private var pending: (@MainActor () -> Void)?
+
+    func body(content: Content) -> some View {
+        content.sheet(item: $request, onDismiss: {
+            let action = pending
+            pending = nil
+            Task { @MainActor in action?() }
+        }) { job in
+            CaregiverPhotoGate(request: .init { token in
+                pending = { job.approved(token) }
+            })
+        }
+        .alert(result?.title ?? "Photos", isPresented: Binding(
+            get: { result != nil }, set: { if !$0 { result = nil } }
+        )) {
+            Button(result == .saved ? "OK" : "Keep in Glimmie", role: .cancel) { result = nil }
+        } message: {
+            Text(result?.message ?? "")
+        }
     }
 }
 
 extension View {
-    func photoExportFeedback(_ result: Binding<Bool?>) -> some View {
-        alert(result.wrappedValue == true ? "Saved to Photos" : "Couldn’t save to Photos",
-              isPresented: Binding(get: { result.wrappedValue != nil }, set: { if !$0 { result.wrappedValue = nil } })) {
-            Button("OK", role: .cancel) { result.wrappedValue = nil }
-        } message: {
-            Text(result.wrappedValue == true ? "Your copy is in the device’s Photos app." :
-                 "The picture is still in Glimmie. A grown-up can check Photos permissions and try again.")
-        }
+    func photoExportSheet(_ request: Binding<CaregiverPhotoGate.Request?>, result: Binding<PhotoExportResult?>) -> some View {
+        modifier(PhotoExportSheet(request: request, result: result))
     }
 }

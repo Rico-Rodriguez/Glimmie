@@ -1274,7 +1274,7 @@ private struct SalonPhotoWall: View {
     let onDelete: (UUID) -> Void
     let onClose: () -> Void
     @State private var exportRequest: CaregiverPhotoGate.Request?
-    @State private var exportResult: Bool?
+    @State private var exportResult: PhotoExportResult?
     @State private var exporting: Set<UUID> = []
     @State private var savedToPhotos: Set<UUID> = []
 
@@ -1296,12 +1296,12 @@ private struct SalonPhotoWall: View {
             }
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
-        guard let img = renderer.uiImage else { exportResult = false; return }
+        guard let img = renderer.uiImage else { exportResult = .failed; return }
         exporting.insert(visit.id)
         PhotoSaver.save(image: img, authorization: authorization) { ok in
             exporting.remove(visit.id)
             exportResult = ok
-            if ok {
+            if ok == .saved {
                 savedToPhotos.insert(visit.id)
                 Sound.shared.play(.cheer, volume: 0.7)
             }
@@ -1312,7 +1312,7 @@ private struct SalonPhotoWall: View {
         ZStack {
             Theme.ink.opacity(0.35).ignoresSafeArea()
                 .onTapGesture(perform: onClose)
-            DesignCanvas {
+            Group {
                 VStack(spacing: 16) {
                     HStack {
                         Spacer()
@@ -1336,7 +1336,7 @@ private struct SalonPhotoWall: View {
                         Spacer()
                     } else {
                         ScrollView(.vertical, showsIndicators: false) {
-                            LazyVGrid(columns: Array(repeating: GridItem(.fixed(150), spacing: 18), count: 5), spacing: 20) {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 180), spacing: 18)], spacing: 20) {
                                 ForEach(store.photos) { v in
                                     ZStack(alignment: .topTrailing) {
                                         Button {
@@ -1351,6 +1351,8 @@ private struct SalonPhotoWall: View {
                                                 .shadow(color: Theme.ink.opacity(0.2), radius: SalonFlat.isAvailable ? 0 : 6, y: 4)
                                         }
                                         .buttonStyle(Squish())
+                                        .accessibilityLabel("Bring this hairstyle back to the chair")
+                                        .accessibilityValue(v.saved.formatted(date: .abbreviated, time: .shortened))
 
                                         Button {
                                             Sound.shared.tap()
@@ -1365,7 +1367,9 @@ private struct SalonPhotoWall: View {
                                         }
                                         .buttonStyle(Squish())
                                         .offset(x: -70, y: -8)
-                                        .accessibilityLabel("Grown-ups: save a copy to Photos")
+                                        .accessibilityLabel(savedToPhotos.contains(v.id) ? "Copy already saved to Photos" :
+                                                            (exporting.contains(v.id) ? "Saving a copy" : "Grown-ups: save a copy to Photos"))
+                                        .disabled(exporting.contains(v.id) || savedToPhotos.contains(v.id))
 
                                         ProtectedResetButton(
                                             symbol: "trash.fill",
@@ -1386,12 +1390,11 @@ private struct SalonPhotoWall: View {
                     }
                 }
                 .padding(26)
-                .frame(width: 900, height: 700)
+                .frame(maxWidth: 900, maxHeight: 700)
                 .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream))
                 .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(.white, lineWidth: 8))
             }
         }
-        .sheet(item: $exportRequest) { CaregiverPhotoGate(request: $0) }
-        .photoExportFeedback($exportResult)
+        .photoExportSheet($exportRequest, result: $exportResult)
     }
 }
