@@ -133,11 +133,15 @@ struct HomeButton: View {
 
 /// Buttons shrink a little while pressed.
 struct Squish: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.93 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
             .offset(y: configuration.isPressed ? 2 : 0)
-            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+            // Press at contact, not one spring later. Only spring on release.
+            .animation(configuration.isPressed || reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.78),
+                       value: configuration.isPressed)
     }
 }
 
@@ -158,6 +162,7 @@ struct Twinkle: Shape {
 
 /// A one-shot burst of sparkles. Give it a new `.id` to play it again.
 struct SparkleBurst: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var colors: [Color] = [Theme.cream, Theme.lemon, Theme.peach]
     var count = 12
     var radius: CGFloat = 170
@@ -171,13 +176,21 @@ struct SparkleBurst: View {
                 Twinkle()
                     .fill(colors[i % colors.count])
                     .frame(width: CGFloat(18 + (i % 3) * 8), height: CGFloat(18 + (i % 3) * 8))
-                    .offset(x: go ? cos(a) * r : 0, y: go ? sin(a) * r : 0)
-                    .scaleEffect(go ? 0.3 : 1.1)
-                    .opacity(go ? 0 : 1)
+                    .scaleEffect(go ? 0 : 1.1)
+                    .offset(x: go || reduceMotion ? cos(a) * r : 0, y: go || reduceMotion ? sin(a) * r : 0)
             }
         }
         .allowsHitTesting(false)
-        .onAppear { withAnimation(.easeOut(duration: 0.8)) { go = true } }
+        .accessibilityHidden(true)
+        .task {
+            if reduceMotion {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                guard !Task.isCancelled else { return }
+                go = true
+            } else {
+                withAnimation(.easeOut(duration: 0.65)) { go = true }
+            }
+        }
     }
 }
 

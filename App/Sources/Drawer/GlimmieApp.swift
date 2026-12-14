@@ -14,23 +14,36 @@ struct GlimmieApp: App {
 
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var saveNeedsAttention = false
     @State private var playing: String? = RootView.launchGame
 
+    // Remove the previous room immediately. An opaque new sheet settles over
+    // the paper, not over a second live simulation with old touch targets.
+    private var reveal: AnyTransition {
+        reduceMotion ? .identity : .asymmetric(insertion: .scale(scale: 0.986), removal: .identity)
+    }
+
+    private func switchRoom(_ id: String?) {
+        guard playing != id else { return }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.19)) { playing = id }
+    }
+
     var body: some View {
         ZStack {
+            Theme.cream.ignoresSafeArea()
             if let id = playing, let game = GameRegistry.all.first(where: { $0.id == id }) {
                 game.play {
-                    withAnimation(.easeInOut(duration: 0.35)) { playing = nil }
+                    switchRoom(nil)
                 }
                     .overlay(alignment: .top) {
                         NewTreasurePreview(game: id).id(id)
                     }
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .transition(reveal)
                     .zIndex(1)
             } else {
-                DrawerView { id in withAnimation(.easeInOut(duration: 0.35)) { playing = id } }
-                    .transition(.opacity)
+                DrawerView { id in switchRoom(id) }
+                    .transition(reveal)
             }
         }
         .overlay(alignment: .bottom) {
