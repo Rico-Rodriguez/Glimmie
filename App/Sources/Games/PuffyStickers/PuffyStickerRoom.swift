@@ -263,7 +263,11 @@ private struct PuffyWorkspace: View {
             .accessibilityLabel((page.sheet?.sticker(id)?.label ?? AccessColor.words(key)) + " sticker")
             .accessibilityValue(placed ? "On the page" : "On the sheet")
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction { if placed { select(id) } else { placeFromSheet(id) } }
+            .accessibilityAction {
+                guard drag == nil else { return }
+                if placed { select(id); signal(.press) }
+                else { placeFromSheet(id) }
+            }
         return stickerActions(control, id: id, placed: placed).position(point)
     }
 

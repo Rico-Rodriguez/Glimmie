@@ -18,6 +18,7 @@ final class PuffyRasterArtTests: XCTestCase {
                                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
             bitmap.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(side), height: CGFloat(side)))
             let bytes = try XCTUnwrap(bitmap.data).assumingMemoryBound(to: UInt8.self)
+            defer { withExtendedLifetime(bitmap) {} }
             var pixels = Set<Int>()
             for i in 0..<(side * side) where bytes[i * 4 + 3] >= 128 { pixels.insert(i) }
             return pixels
