@@ -295,7 +295,7 @@ struct StickerBookButton: View {
                 ZStack {
                     Circle().fill(Theme.lilac)
                     ChromeIcon(name: "book.closed.fill", size: size * 0.42)
-                        .foregroundStyle(Theme.cream)
+                        .foregroundStyle(Theme.ink)
                     if fresh {
                         ChromeIcon(name: "sparkle", size: size * 0.3)
                             .foregroundStyle(Theme.lemon)
@@ -516,7 +516,7 @@ private struct NewStickerBadge: View {
                     .fill(Theme.lemon)
                     .overlay(Circle().stroke(Theme.cream, lineWidth: 2.5))
                 ChromeIcon(name: "star.fill", size: 13)
-                    .foregroundStyle(Theme.cream)
+                    .foregroundStyle(Theme.ink)
             }
             .frame(width: 28, height: 28)
             .scaleEffect(pulse ? 1.14 : 0.94)
@@ -602,7 +602,7 @@ struct StickerBookView: View {
                 .overlay(alignment: .topTrailing) {
                     Button(action: shut) {
                         ChromeIcon(name: "xmark", size: 28)
-                            .foregroundStyle(Theme.cream)
+                            .foregroundStyle(Theme.ink)
                             .frame(width: compact ? 100 : 66, height: compact ? 100 : 66)
                             .background(Circle().fill(Theme.pink))
                             .overlay(Circle().stroke(Theme.cream, lineWidth: 4.5))

@@ -136,7 +136,7 @@ struct TreasureShopView: View {
                 .overlay(alignment: .topTrailing) {
                     Button(action: shut) {
                         ChromeIcon(name: "xmark", size: 28)
-                            .foregroundStyle(Theme.cream)
+                            .foregroundStyle(Theme.ink)
                             .frame(width: max(66, filterSide), height: max(66, filterSide))
                             .background(Circle().fill(Theme.pink))
                             .overlay(Circle().stroke(Theme.cream, lineWidth: 4.5))
@@ -172,7 +172,7 @@ struct TreasureShopView: View {
                     }
                 } label: {
                     ChromeIcon(name: "chevron.left", size: 16)
-                        .foregroundStyle(Theme.skyShade)
+                        .foregroundStyle(Theme.ink)
                         .frame(width: filterSide, height: filterSide)
                         .background(Capsule().fill(Theme.cream))
                         .overlay(Capsule().stroke(Theme.blush, lineWidth: 2))
@@ -202,7 +202,7 @@ struct TreasureShopView: View {
                     }
                 } label: {
                     ChromeIcon(name: "chevron.right", size: 16)
-                        .foregroundStyle(Theme.skyShade)
+                        .foregroundStyle(Theme.ink)
                         .frame(width: filterSide, height: filterSide)
                         .background(Capsule().fill(Theme.cream))
                         .overlay(Capsule().stroke(Theme.blush, lineWidth: 2))
@@ -223,7 +223,7 @@ struct TreasureShopView: View {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(Theme.apricot)
                 ChromeIcon(name: "sparkles", size: 30)
-                    .foregroundStyle(Theme.cream)
+                    .foregroundStyle(Theme.ink)
             }
             .frame(width: filterSide, height: filterSide)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -446,7 +446,7 @@ struct TreasureShopView: View {
                                     ZStack {
                                         Circle().fill(Theme.pink)
                                         ChromeIcon(name: "play.fill", size: 16)
-                                            .foregroundStyle(Theme.cream)
+                                            .foregroundStyle(Theme.ink)
                                     }
                                     .frame(width: 34, height: 34)
                                     .overlay(Circle().stroke(Theme.cream, lineWidth: 2.5))
