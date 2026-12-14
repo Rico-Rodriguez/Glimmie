@@ -34,47 +34,13 @@ struct DrawerView: View {
                     Rectangle().fill(Theme.blush).frame(height: 2).allowsHitTesting(false)
                 }
 
-                GeometryReader { geo in
-                    let layout = DrawerLayout.best(count: GameRegistry.drawerEntries.count, in: geo.size)
-                    let gameRows = DrawerLayout.split(GameRegistry.drawerEntries, columns: layout.columns)
-                    let grid = VStack(spacing: layout.rowGap + DrawerLayout.labelHeight) {
-                        ForEach(Array(gameRows.enumerated()), id: \.offset) { _, row in
-                            HStack(spacing: layout.columnGap) {
-                                ForEach(row) { game in
-                                    GameTile(
-                                        game: game,
-                                        size: layout.tile,
-                                        hasNewSticker: book.hasUnseen(game: game.id),
-                                        hasNewTreasure: coins.hasUnseenTreasure(game: game.id),
-                                        isStickerComplete: !game.stickers.isEmpty && book.isPageComplete(game: game.id, stickers: game.stickers)
-                                    ) {
-                                        playTile(game.id)
-                                    }
-                                    .id(game.id)
-                                    .accessibilityFocused($selection, equals: .chapter(game.id))
-                                }
-                            }
-                        }
-                    }
-                    .padding(.vertical, layout.verticalInset)
-                    .padding(.bottom, DrawerLayout.labelHeight)
-                    .frame(width: geo.size.width)
-                    .frame(minHeight: geo.size.height)
-                    if layout.needsScroll {
-                        ScrollViewReader { proxy in
-                            ScrollView(.vertical) { grid }
-                                .task(id: returningTo) {
-                                    guard let chapter = DrawerLayout.stationReturnTarget(returningTo) else { return }
-                                    await Task.yield()
-                                    guard !Task.isCancelled, !shop, !bookOpen else { return }
-                                    proxy.scrollTo(chapter, anchor: .center)
-                                    selection = .chapter(chapter)
-                                }
-                        }
-                    } else {
-                        grid
-                    }
-                }
+                HomeVillage(entries: GameRegistry.drawerEntries, returningTo: returningTo, focus: $selection,
+                            rewardState: { game in
+                                DrawerLayout.chapterValue(
+                                    newSticker: book.hasUnseen(game: game.id),
+                                    newTreasure: coins.hasUnseenTreasure(game: game.id),
+                                    complete: !game.stickers.isEmpty && book.isPageComplete(game: game.id, stickers: game.stickers))
+                            }, open: playTile)
             }
             .accessibilityHidden(bookOpen || shop)
             .allowsHitTesting(!bookOpen && !shop)
@@ -94,12 +60,6 @@ struct DrawerView: View {
         }
         .onChange(of: shop) { visible in
             if !visible { restoreControl(.shop) }
-        }
-        .task {
-            guard let returningTo, GameRegistry.drawerEntries.contains(where: { $0.id == returningTo }) else { return }
-            await Task.yield()
-            guard !Task.isCancelled, !shop, !bookOpen else { return }
-            selection = .chapter(returningTo)
         }
     }
 
