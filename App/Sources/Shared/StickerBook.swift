@@ -198,7 +198,7 @@ final class StickerBook: ObservableObject {
     }
 
     /// Which games have stickers, in drawer order.
-    static var pages: [GameEntry] { GameRegistry.all.filter { !$0.stickers.isEmpty } }
+    static let pages: [GameEntry] = GameRegistry.all.filter { !$0.stickers.isEmpty }
 
     static func sticker(game: String, id: String) -> Sticker? {
         GameRegistry.all.first { $0.id == game }?.stickers.first { $0.id == id }

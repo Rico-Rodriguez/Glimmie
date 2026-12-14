@@ -21,8 +21,7 @@ struct TreasureShopView: View {
     @AccessibilityFocusState private var cancelFocused: Bool
     @State private var shown = false
     // Rank on entry only. Re-sorting mid-purchase puts another price under the same finger.
-    @State private var openingOwned = Coins.shared.owned
-    @State private var openingBalance = Coins.shared.balance
+    @State private var openingShelf: [Treasure] = []
     @State private var filter: ShopFilter = .all
     @State private var poke: [String: Date] = [:]
     @State private var bought: [String: Date] = [:]
@@ -39,20 +38,17 @@ struct TreasureShopView: View {
     private let cellHeight: CGFloat = 216
     private static let gamesByID = Dictionary(uniqueKeysWithValues: GameRegistry.all.map { ($0.id, $0) })
 
+    private static let shelvesByGame = Dictionary(grouping: Treasures.all, by: \.game)
+
     private var displayedTreasures: [Treasure] {
         switch filter {
-        case .all:
-            let affordable = Treasures.all.filter { !openingOwned.contains($0.id) && openingBalance >= $0.price }
-            let locked = Treasures.all.filter { !openingOwned.contains($0.id) && openingBalance < $0.price }
-            let owned = Treasures.all.filter { openingOwned.contains($0.id) }
-            return affordable + locked + owned
-        case .game(let id):
-            return Treasures.items(for: id)
+        case .all: return openingShelf
+        case .game(let id): return Self.shelvesByGame[id] ?? []
         }
     }
 
     private func hasUnbought(for gameID: String) -> Bool {
-        Treasures.items(for: gameID).contains { !ownedIDs.contains($0.id) }
+        Self.shelvesByGame[gameID]?.contains { !ownedIDs.contains($0.id) } ?? false
     }
 
     var body: some View {
@@ -158,6 +154,16 @@ struct TreasureShopView: View {
         .onAppear {
             ownedIDs = Coins.shared.owned
             balance = Coins.shared.balance
+            let catalog = Treasures.all
+            var affordable: [Treasure] = []
+            var locked: [Treasure] = []
+            var owned: [Treasure] = []
+            for item in catalog {
+                if ownedIDs.contains(item.id) { owned.append(item) }
+                else if balance >= item.price { affordable.append(item) }
+                else { locked.append(item) }
+            }
+            openingShelf = affordable + locked + owned
             withAnimation(.easeOut(duration: 0.18)) { shown = true }
         }
     }
