@@ -211,7 +211,18 @@ final class BeautyWorld {
         finger = p
         guard let tip = tipOnStage.map(toArt) else { return }
         let d = lastTip.map { hypot(tip.x - $0.x, tip.y - $0.y) } ?? 0
-        work(at: tip, moved: d)
+        // Fill sparse touch samples on a quick nail swipe, without replaying
+        // a whole stroke or adding extra undo entries.
+        if let start = lastTip, (tool == .polish || tool == .remover), d > 9 {
+            let steps = min(8, Int(ceil(d / 9)))
+            for i in 1...steps {
+                let t = CGFloat(i) / CGFloat(steps)
+                work(at: CGPoint(x: start.x + (tip.x - start.x) * t,
+                                 y: start.y + (tip.y - start.y) * t), moved: d / CGFloat(steps))
+            }
+        } else {
+            work(at: tip, moved: d)
+        }
         lastTip = tip
     }
 
@@ -246,7 +257,12 @@ final class BeautyWorld {
             guard dx * dx + dy * dy <= 1 else { return }
         }
         let savedY = tip.y + (tool == .lip ? BeautyPainter.lipOffset : 0)
-        if let last = look.makeup[s].points.last, hypot(tip.x - last.x, savedY - last.y) < 3 { return }
+        // The saved stroke is interleaved floats. Avoid materialising every
+        // CGPoint in the line for each finger sample.
+        let count = look.makeup[s].pts.count
+        if count >= 2,
+           hypot(tip.x - CGFloat(look.makeup[s].pts[count - 2]),
+                 savedY - CGFloat(look.makeup[s].pts[count - 1])) < 3 { return }
         look.makeup[s].pts += [Float(tip.x), Float(savedY)]
         trimMakeup()
         switch tool {
@@ -277,6 +293,15 @@ final class BeautyWorld {
         var out: [BeautyStroke] = []
         var changed = false
         for st in look.makeup {
+            let savedY = tip.y + (st.tool == "lip" ? BeautyPainter.lipOffset : 0)
+            // Most marks are outside this dab. Keep them intact, including
+            // untouched glitter, rather than splitting and rebuilding all.
+            let hit = stride(from: 0, to: st.pts.count - 1, by: 2).contains { i in
+                let dx = CGFloat(st.pts[i]) - tip.x
+                let dy = CGFloat(st.pts[i + 1]) - savedY
+                return dx * dx + dy * dy <= r * r
+            }
+            guard hit else { out.append(st); continue }
             let pts = st.points
             if st.tool == "glitter" {
                 let keep = pts.filter { hypot($0.x - tip.x, $0.y - tip.y) > r }
@@ -284,7 +309,6 @@ final class BeautyWorld {
                 if !keep.isEmpty { out.append(BeautyStroke(tool: st.tool, color: st.color, pts: keep.flatMap { [Float($0.x), Float($0.y)] })) }
                 continue
             }
-            let savedY = tip.y + (st.tool == "lip" ? BeautyPainter.lipOffset : 0)
             var run: [CGPoint] = []
             for p in pts {
                 if hypot(p.x - tip.x, p.y - savedY) <= r {
@@ -353,7 +377,9 @@ final class BeautyWorld {
                         coated.insert(i)
                         coats[i] = min(3, coats[i] + 1)
                     }
-                    let dep = load * 0.11 * w * step
+                    // A single press should leave a real saved dab, not a
+                    // transient trace below syncNails' 0.3 mask threshold.
+                    let dep = max(load * 0.11 * w * step, lastTip == nil ? 0.55 * w : 0)
                     let before = cells[i][k]
                     if before < 0.05 || wet[i] < 0.05 {
                         tints[i][k] = before < 0.05 ? brushColor : tints[i][k].mix(brushColor, min(1, 0.6 + w * 0.4))
@@ -366,7 +392,7 @@ final class BeautyWorld {
                 if coats[i] == 0 { coats[i] = 1 }
                 wet[i] = 1
                 load = max(0.35, load - max(0.002, used / 120))
-                if d > 0.5 { BeautySound.shared.play(.polish, volume: 0.55, gap: 0.22) }
+                if lastTip == nil || d > 0.5 { BeautySound.shared.play(.polish, volume: 0.55, gap: 0.22) }
             }
             smear = nil
         }
@@ -1094,7 +1120,8 @@ struct BeautyStudio: View {
                 .onChanged { v in
                     if world.finger == nil { world.press(v.location) } else { world.move(v.location) }
                 }
-                .onEnded { _ in
+                .onEnded { v in
+                    if let finger = world.finger, finger != v.location { world.move(v.location) }
                     world.release()
                     if world.mode == .nails && world.hasNailArt {
                         DressUpFind.nailArtist.unlock()

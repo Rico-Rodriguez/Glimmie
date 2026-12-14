@@ -131,7 +131,25 @@ extension Color {
 /// Parses vtracer path data (M/C/Z with relative c, plus L/H/V) into a
 /// SwiftUI Path in viewBox coordinates. Returns nil on anything else.
 enum StorybookPathParser {
+    private final class Geometry {
+        let value: Path
+        init(_ value: Path) { self.value = value }
+    }
+
+    // Validation and room construction traverse the same traces. Cache only the
+    // immutable authored path, never the per-frame blink, placement or tint.
+    private static let traces: NSCache<NSString, Geometry> = {
+        let cache = NSCache<NSString, Geometry>()
+        // Eviction hints for temporary vector geometry, not a measured RSS cap.
+        // Do not change sprite/texture budgets without device profiling.
+        cache.countLimit = 2_048
+        cache.totalCostLimit = 8 * 1_024 * 1_024
+        return cache
+    }()
+
     static func path(_ d: String) -> Path? {
+        let key = d as NSString
+        if let hit = traces.object(forKey: key) { return hit.value }
         var scanner = Scanner(d)
         var path = Path()
         var command: Character?
@@ -188,7 +206,9 @@ enum StorybookPathParser {
                 }
             }
         }
-        return sawMove ? path : nil
+        guard sawMove, !scanner.invalidToken else { return nil }
+        traces.setObject(Geometry(path), forKey: key, cost: 128 + d.utf8.count * 4)
+        return path
     }
 
     /// A part's path with its manifest correction transform, blink scaleY
@@ -224,53 +244,65 @@ enum StorybookPathParser {
     }
 
     private struct Scanner {
-        private let chars: [Character]
+        // The manifest grammar is ASCII. Avoid allocating a grapheme array
+        // per path and repeatedly growing strings one digit at a time.
+        private let bytes: [UInt8]
+        private(set) var invalidToken = false
         private var index = 0
 
-        init(_ d: String) { chars = Array(d) }
+        init(_ d: String) { bytes = Array(d.utf8) }
 
         mutating func next() -> Token? {
             skipSeparators()
-            guard index < chars.count else { return nil }
-            let c = chars[index]
-            if c.isLetter {
+            guard index < bytes.count else { return nil }
+            let c = bytes[index]
+            if (65...90).contains(c) || (97...122).contains(c) {
                 index += 1
-                return .command(c)
+                return .command(Character(UnicodeScalar(c)))
             }
-            return number().map(Token.number)
+            guard let value = number() else {
+                invalidToken = true
+                return nil
+            }
+            return .number(value)
         }
 
         mutating func number() -> Double? {
             skipSeparators()
-            var text = ""
-            if index < chars.count, chars[index] == "-" || chars[index] == "+" {
-                text.append(chars[index]); index += 1
-            }
-            var sawDigit = false
-            var sawDot = false
-            while index < chars.count {
-                let c = chars[index]
-                if c.isNumber {
-                    sawDigit = true; text.append(c); index += 1
-                } else if c == "." && !sawDot {
-                    sawDot = true; text.append(c); index += 1
-                } else if (c == "e" || c == "E") && sawDigit {
-                    text.append(c); index += 1
-                    if index < chars.count, chars[index] == "-" || chars[index] == "+" {
-                        text.append(chars[index]); index += 1
-                    }
+            let start = index
+            skipSign()
+            var sawDigit = false, sawDot = false
+            while index < bytes.count {
+                let c = bytes[index]
+                if (48...57).contains(c) {
+                    sawDigit = true
+                    index += 1
+                } else if c == 46 && !sawDot {
+                    sawDot = true
+                    index += 1
+                } else if (c == 101 || c == 69) && sawDigit {
+                    index += 1
+                    skipSign()
                 } else {
                     break
                 }
             }
             guard sawDigit else { return nil }
-            return Double(text)
+            guard let value = Double(String(decoding: bytes[start..<index], as: UTF8.self)),
+                  value.isFinite else { return nil }
+            return value
+        }
+
+        private mutating func skipSign() {
+            if index < bytes.count, bytes[index] == 45 || bytes[index] == 43 { index += 1 }
         }
 
         private mutating func skipSeparators() {
-            while index < chars.count, chars[index] == " " || chars[index] == ","
-                    || chars[index] == "\n" || chars[index] == "\t" {
-                index += 1
+            while index < bytes.count {
+                switch bytes[index] {
+                case 32, 44, 10, 9, 13: index += 1
+                default: return
+                }
             }
         }
     }

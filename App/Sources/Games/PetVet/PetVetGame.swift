@@ -25,15 +25,41 @@ enum PetVetGame {
 
 private struct PetVetTileIcon: View {
     var body: some View {
-        ZStack {
-            VetPatientPicture(animal: "puppy", face: .wow,
-                              stickers: [VetSticker(prop: "bandage", x: 410, y: 205, scale: 0.9, rotation: 10),
-                                         VetSticker(prop: "bow0", x: 300, y: 150, scale: 0.9)])
+        if let art = PetVetFlatArt.picker, let puppy = VetArt.shared.animals["puppy"] {
+            ZStack {
+                Canvas { ctx, size in
+                    var g = ctx
+                    VetDraw.fit(&g, box: CGRect(origin: .zero, size: VetArt.shared.patientSize), into: size)
+                    PetVetFlat.drawPatient(puppy, face: .wow, in: g, overlay: { layer in
+                        var patch = layer
+                        patch.translateBy(x: 410, y: 205)
+                        patch.rotate(by: .degrees(10))
+                        patch.scaleBy(x: 0.9, y: 0.9)
+                        PetVetFlat.drawProp("bandage", in: patch, art: art)
+                        var bow = layer
+                        bow.translateBy(x: 300, y: 150)
+                        bow.scaleBy(x: 0.9, y: 0.9)
+                        PetVetFlat.drawProp("bow0", in: bow, art: art)
+                    }, art: art)
+                }
                 .padding(-8)
-            VetToolPicture(tool: .stethoscope)
+                Canvas { ctx, size in
+                    var g = ctx
+                    VetDraw.fit(&g, box: CGRect(x: 0, y: 0, width: 140, height: 140), into: size)
+                    PetVetFlat.drawTool(.stethoscope, in: g, art: art)
+                }
                 .frame(width: 110, height: 110)
                 .rotationEffect(.degrees(-14))
                 .offset(x: 92, y: 84)
+            }
+        } else {
+            ZStack {
+                VetPatientPicture(animal: "puppy", face: .wow).padding(-8)
+                VetToolPicture(tool: .stethoscope)
+                    .frame(width: 110, height: 110)
+                    .rotationEffect(.degrees(-14))
+                    .offset(x: 92, y: 84)
+            }
         }
     }
 }

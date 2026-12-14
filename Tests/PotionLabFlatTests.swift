@@ -179,7 +179,7 @@ final class PotionLabFlatTests: XCTestCase {
         let data = try JSONEncoder().encode(sim.makeSave())
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let keys = ["bottles", "nextID", "volume", "pr", "pg", "pb", "pa", "doses", "lightsOn", "heat",
-                    "made", "ingredients", "creature", "moonlit", "creatureWish", "mixProgress"]
+                    "made", "ingredients", "creature", "moonlit", "creatureWish", "mixProgress", "pendingPayouts"]
         XCTAssertEqual(Set(object.keys), Set(keys))
         let restored = try JSONDecoder().decode(PotionSave.self, from: data)
         XCTAssertEqual(restored.bottles, sim.stand)

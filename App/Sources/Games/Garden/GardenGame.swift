@@ -325,7 +325,9 @@ struct GardenView: View {
                 }
 
                 if ui.station == .bed {
-                    if let hint = ui.suggestedHint, let slot = DockSlot.allCases.first(where: { $0.hint == hint }), carrying == nil {
+                    if carrying == nil && ui.stockFull {
+                        marketCue.position(x: 112, y: 155)
+                    } else if let hint = ui.suggestedHint, let slot = DockSlot.allCases.first(where: { $0.hint == hint }), carrying == nil {
                         gardenTaskShelf(slot).position(x: 106, y: 158)
                     } else if carrying == nil, let pair = sim.assistedParents() {
                         RoomPictureShelf(label: "Help the bee cross-pollinate", width: 148, height: 82, isNext: true, action: {
@@ -338,6 +340,10 @@ struct GardenView: View {
                             }
                         }
                         .position(x: 112, y: 155)
+                    } else if carrying == nil, ui.orderReadyInInventory {
+                        marketCue.position(x: 112, y: 155)
+                    } else if carrying == nil, let i = ui.ripePlot {
+                        harvestCue(i).position(x: 112, y: 155)
                     }
                     if case .tray(let activeTray) = dockMode {
                         trayBar(activeTray)
@@ -594,6 +600,39 @@ struct GardenView: View {
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Farmstand Order")
+    }
+
+    private var marketCue: some View {
+        RoomPictureShelf(label: ui.stockFull ? "Basket full. Visit the farmstand" : "Take the order to the farmstand",
+                         width: 148, height: 82, isNext: true, action: {
+            cancelAutoTool()
+            dockMode = .hand
+            sim.setStation(.farmstand)
+        }) {
+            HStack(spacing: 4) {
+                StationIconView(station: .farmstand, active: false).frame(width: 48, height: 48)
+                Image(systemName: "arrow.right")
+                Image(systemName: "storefront.fill").font(.system(size: 32))
+            }.foregroundStyle(Theme.ink)
+        }
+    }
+
+    private func harvestCue(_ i: Int) -> some View {
+        RoomPictureShelf(label: "Pick the ripe crop", width: 148, height: 82, isNext: true, action: {
+            cancelAutoTool()
+            dockMode = .hand
+            _ = sim.harvest(i)
+        }) {
+            HStack(spacing: 4) {
+                TimelineView(.animation(minimumInterval: 1.0 / 15, paused: reduceMotion)) { tick in
+                    let t = tick.date.timeIntervalSinceReferenceDate
+                    cropPrompt(sim.plots[i].plant?.kind)
+                        .offset(y: reduceMotion ? 0 : -5 * CGFloat(sin(t * 3)))
+                }.frame(width: 48, height: 54)
+                Image(systemName: "arrow.right").foregroundStyle(Theme.ink)
+                StationIconView(station: .farmstand, active: false).frame(width: 48, height: 48)
+            }
+        }
     }
 
     private func cropPrompt(_ kind: PlantKind?) -> some View {
@@ -922,8 +961,11 @@ struct GardenView: View {
                     }
                     sim.handleDockToolDragChanged(tool, finger: p)
                 }
-                .onEnded { _ in
+                .onEnded { v in
                     guard carrying == key else { return }
+                    if let tool = sim.tool {
+                        sim.handleDockToolDragChanged(tool, finger: v.location)
+                    }
                     sim.handleDockToolDragEnded(home: t == .seeds ? DockSlot.seeds.homePoint : DockSlot.decor.homePoint)
                     carrying = nil
                     hidden = nil

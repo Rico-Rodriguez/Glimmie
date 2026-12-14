@@ -6,6 +6,7 @@ struct DrawerView: View {
     @ObservedObject private var coins = Coins.shared
     @ObservedObject private var book = StickerBook.shared
     @ObservedObject private var sound = Sound.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bookOpen = false
     @AppStorage("drawer.recentInScopeChapter") private var recentChapter = ""
     @State private var shop = DrawerView.launchShop
@@ -22,23 +23,27 @@ struct DrawerView: View {
                     Title()
                     if let recent = GameRegistry.all.first(where: { $0.id == recentChapter }) {
                         GameTile(game: recent, size: 60, hasNewSticker: false, hasNewTreasure: false,
-                                 isStickerComplete: false) { launch(recent.id) }
+                                 isStickerComplete: false) { playTile(recent.id) }
                             .accessibilityLabel("Play " + recent.title + " again")
                             .accessibilityIdentifier("drawer.recentChapter")
                     }
                     Spacer()
                     HStack(spacing: 16) {
                         TreasureShopButton(hasAffordable: coins.hasAffordableUnbought()) {
-                            withAnimation(.easeOut(duration: 0.2)) { shop = true }
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shop = true }
                         }
                         if !StickerBook.pages.isEmpty {
-                            StickerBookButton(size: 64) { withAnimation(.easeOut(duration: 0.2)) { bookOpen = true } }
+                            StickerBookButton(size: 64) { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { bookOpen = true } }
                         }
                     }
                 }
                 .padding(.horizontal, DrawerLayout.sidePadding)
                 .padding(.top, 12)
                 .padding(.bottom, 6)
+                .background(Theme.cream)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Theme.blush).frame(height: 2).allowsHitTesting(false)
+                }
 
                 GeometryReader { geo in
                     let layout = DrawerLayout.best(count: GameRegistry.all.count, in: geo.size)
@@ -54,9 +59,7 @@ struct DrawerView: View {
                                         hasNewTreasure: coins.hasUnseenTreasure(game: game.id),
                                         isStickerComplete: !game.stickers.isEmpty && book.isPageComplete(game: game.id, stickers: game.stickers)
                                     ) {
-                                        Sound.shared.play(.pop)
-                                        Sound.shared.tap()
-                                        launch(game.id)
+                                        playTile(game.id)
                                     }
                                 }
                             }
@@ -73,16 +76,22 @@ struct DrawerView: View {
                 }
             }
             if bookOpen {
-                StickerBookView(onOpenGame: launch) { withAnimation(.easeOut(duration: 0.2)) { bookOpen = false } }
-                    .transition(.opacity)
+                StickerBookView(onOpenGame: launch) { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { bookOpen = false } }
+                    .transition(reduceMotion ? .identity : .scale(scale: 0.97))
                     .zIndex(2)
             }
             if shop {
-                TreasureShopView(onOpenGame: launch) { withAnimation(.easeOut(duration: 0.2)) { shop = false } }
-                    .transition(.opacity)
+                TreasureShopView(onOpenGame: launch) { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shop = false } }
+                    .transition(reduceMotion ? .identity : .scale(scale: 0.97))
                     .zIndex(3)
             }
         }
+    }
+
+    private func playTile(_ id: String) {
+        Sound.shared.play(.pop)
+        Sound.shared.tap()
+        launch(id)
     }
 
     private func launch(_ id: String) {

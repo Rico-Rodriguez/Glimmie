@@ -58,6 +58,7 @@ final class Coins: ObservableObject {
 
     private var receipts: Set<UUID> = []
     private var settleWorkItem: DispatchWorkItem?
+    private var rewardCue: DispatchWorkItem?
 
     private init() {
         let s = GameStorage.load(Save.self, game: Coins.folder, file: "purse.json")
@@ -127,14 +128,15 @@ final class Coins: ObservableObject {
 
     private func animatePayment(_ n: Int, game: String, from: CGPoint) {
         let now = Date()
-        activePayments.removeAll {
+        var live = activePayments.filter {
             let age = now.timeIntervalSince($0.at)
-            return age < 0 || age >= Coins.counterDuration(amount: $0.amount)
+            return age >= 0 && age < Coins.counterDuration(amount: $0.amount)
         }
         let payment = Payment(game: game, amount: n, from: from, at: now)
-        activePayments.append(payment)
+        live.append(payment)
+        activePayments = live
         lastPay = payment
-        isAnimatingPayment = true
+        if !isAnimatingPayment { isAnimatingPayment = true }
 
         let maxRemaining = activePayments
             .map { max(0, Coins.counterDuration(amount: $0.amount) - now.timeIntervalSince($0.at)) }
@@ -154,13 +156,19 @@ final class Coins: ObservableObject {
         settleWorkItem = work
         DispatchQueue.main.asyncAfter(deadline: .now() + maxRemaining, execute: work)
 
-        Sound.shared.play(.till, volume: 0.55)
-        for i in 0..<n {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Coins.land(i)) {
-                Sound.shared.play(.coin, volume: 0.6)
-                if i == n - 1 { Sound.shared.tap() }
-            }
+        // The customer gets the first beat. One soft landing finishes the
+        // latest reward, never one main-queue callback per coin.
+        rewardCue?.cancel()
+        let token = Sound.shared.feedbackEpoch
+        let cue = DispatchWorkItem { [weak self] in
+            guard self?.lastPay?.id == payment.id,
+                  Sound.shared.feedbackEpoch == token,
+                  Date().timeIntervalSince(payment.at) < Coins.counterDuration(amount: n) else { return }
+            Sound.shared.play(.coin, volume: 0.42)
+            Sound.shared.tap()
         }
+        rewardCue = cue
+        DispatchQueue.main.asyncAfter(deadline: .now() + Coins.land(n - 1), execute: cue)
     }
 
     /// Defers `earn(_:game:from:)` to the next main run-loop turn for callers running inside SwiftUI render passes.
@@ -177,7 +185,10 @@ final class Coins: ObservableObject {
         for p in activePayments where game == nil || p.game == game {
             let a = now.timeIntervalSince(p.at)
             guard a >= 0 && a < Coins.counterDuration(amount: p.amount) else { continue }
-            total += (0..<p.amount).filter { a < Coins.land($0) }.count
+            for i in 0..<p.amount where a < Coins.land(i) {
+                total += p.amount - i
+                break
+            }
         }
         return total
     }
@@ -276,6 +287,8 @@ final class Coins: ObservableObject {
     func resetForTests(balance: Int = 0) {
         settleWorkItem?.cancel()
         settleWorkItem = nil
+        rewardCue?.cancel()
+        rewardCue = nil
         isAnimatingPayment = false
         demo = true
         self.balance = balance
@@ -321,6 +334,7 @@ struct CoinCounter: View {
     /// Tap to open the treasure shop (home screen); nil in games.
     var action: (() -> Void)?
     @ObservedObject private var coins = Coins.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(game: String? = nil, height: CGFloat = 72, action: (() -> Void)? = nil) {
         self.game = game
@@ -329,9 +343,9 @@ struct CoinCounter: View {
     }
 
     var body: some View {
-        let animating = coins.isAnimating(game: game)
+        let animating = !reduceMotion && coins.isAnimating(game: game)
         let pill = TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animating)) { tl in
-            let shown = coins.balance - (animating ? coins.flying(game: game, at: tl.date) : 0)
+            let shown = max(0, coins.balance - (animating ? coins.flying(game: game, at: tl.date) : 0))
             let bump = animating ? landBump(tl.date) : 0
             HStack(spacing: height * 0.12) {
                 CoinIcon()
@@ -421,6 +435,7 @@ struct CoinShower: View {
     let game: String
     let target: CGPoint
     @ObservedObject private var coins = Coins.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(game: String, target: CGPoint) {
         self.game = game
@@ -428,11 +443,12 @@ struct CoinShower: View {
     }
 
     var body: some View {
-        let animating = coins.isShowerAnimating(game: game)
+        let animating = !reduceMotion && coins.isShowerAnimating(game: game)
+        let flights = animating ? coins.activePayments.filter { $0.game == game } : []
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !animating)) { tl in
             ZStack {
                 if animating {
-                    ForEach(coins.activePayments.filter { $0.game == game }) { p in
+                    ForEach(flights) { p in
                         let a = tl.date.timeIntervalSince(p.at)
                         if a >= 0 && a < Coins.showerDuration(amount: p.amount) {
                             ForEach(0..<p.amount, id: \.self) { i in

@@ -282,6 +282,29 @@ final class PizzaTests: XCTestCase {
         XCTAssertGreaterThan(burstSim.cheeseCoverage, 0.55)
     }
 
+    func testDockDropUsesFingerNearRimAndCancellationNeverStamps() {
+        let sim = freshSim()
+        sim.demoDisc(216)
+        sim.go(.prep)
+        let nearRim = CGPoint(x: PGeo.center.x, y: PGeo.center.y - sim.edge(-Double.pi / 2) - 8)
+        sim.pickUp(.topping(.olive), finger: nearRim)
+        sim.liftK = 1
+        sim.carry(nearRim)
+        sim.release()
+        XCTAssertEqual(sim.toppings.count, 1)
+        if let olive = sim.toppings.first {
+            XCTAssertTrue(sim.onDough(CGPoint(x: olive.x, y: olive.y), inset: PGeo.rim))
+        }
+        sim.pickUp(.topping(.basil), finger: PGeo.center)
+        sim.cancelGesture()
+        sim.release()
+        XCTAssertEqual(sim.toppings.count, 1)
+        XCTAssertNil(sim.tool)
+        sim.pickUp(.topping(.ham), finger: .zero)
+        sim.release()
+        XCTAssertEqual(sim.toppings.count, 1)
+    }
+
     func testOneTapToppingStampingNeverDropsSelection() {
         let sim = freshSim()
         sim.demoDisc(216)
@@ -327,6 +350,7 @@ final class PizzaTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(early.bake, 0.45)
         XCTAssertLessThan(early.bake, 0.95)
         XCTAssertTrue(early.canPullFromOven)
+        XCTAssertTrue(early.ready(.bake), "Browning past the pull cue is optional")
         early.handBegan(PGeo.ovenCenter)
         XCTAssertEqual(early.stage, .bake, "tapping oven directly below 95% stokes instead of pulling prematurely")
         early.pullFromOven()

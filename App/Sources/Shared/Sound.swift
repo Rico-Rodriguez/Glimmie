@@ -19,6 +19,17 @@ struct SoundPlaybackPolicy {
     var allowsSound: Bool { !muted && foreground && !interrupted }
 }
 
+/// One shared success cue per gesture. Musical notes and taps never share this gate.
+struct SuccessCueGate {
+    private var last: TimeInterval?
+    mutating func admit(_ sound: SFX, at now: TimeInterval) -> Bool {
+        guard sound == .cheer || sound == .fanfare else { return true }
+        if let last, now >= last, now - last < 0.4 { return false }
+        last = now
+        return true
+    }
+}
+
 final class Sound: ObservableObject {
     static let shared = Sound()
     static let pauseLoopsNotification = Notification.Name("glimmie.pauseLoops")
@@ -30,6 +41,30 @@ final class Sound: ObservableObject {
     @Published private(set) var muted: Bool
     private let policyLock = NSLock()
     private var policy: SoundPlaybackPolicy
+    private var epoch: UInt64 = 0
+    private var successGate = SuccessCueGate()
+    private var lastImpact: TimeInterval?
+    private var lastSuccess: TimeInterval?
+    var feedbackEpoch: UInt64 {
+        policyLock.lock()
+        defer { policyLock.unlock() }
+        return epoch
+    }
+
+    /// Invalidate queued feedback without touching game state or durable receipts.
+    func endRoomFeedback() {
+        policyLock.lock()
+        epoch &+= 1
+        policyLock.unlock()
+        queue.async { self.successGate = SuccessCueGate() }
+    }
+
+    private var mayVibrate: Bool {
+        policyLock.lock()
+        defer { policyLock.unlock() }
+        return policy.foreground && !policy.interrupted
+    }
+
     private var allowsSound: Bool {
         policyLock.lock()
         defer { policyLock.unlock() }
@@ -110,6 +145,7 @@ final class Sound: ObservableObject {
     }
 
     private func silence() {
+        endRoomFeedback()
         NotificationCenter.default.post(name: Self.pauseLoopsNotification, object: nil)
         queue.async {
             for pool in self.players.values {
@@ -132,11 +168,37 @@ final class Sound: ObservableObject {
         }
     }
 
-    func play(_ s: SFX, volume: Float = 1) {
-        guard allowsSound else { return }
+    /// Prepare just the common initial contacts. Submit one item at a time
+    /// so an actual tap does not wait behind a queue of speculative decodes.
+    func prepareForPlay() {
+        onMain {
+            guard self.mayVibrate else { return }
+            if self.haptics == nil { self.haptics = UIImpactFeedbackGenerator(style: .soft) }
+            self.haptics?.prepare()
+        }
+        warm([.pop, .tap, .whoosh, .coin])
+    }
+
+    private func warm(_ remaining: [SFX]) {
+        guard let sound = remaining.first else { return }
         queue.async {
             guard self.allowsSound else { return }
-            guard let p = self.player(for: s) else { return }
+            if self.players[sound] == nil, let player = self.makePlayer(for: sound) {
+                self.players[sound] = [player]
+            }
+            self.warm(Array(remaining.dropFirst()))
+        }
+    }
+
+    func play(_ s: SFX, volume: Float = 1) {
+        guard allowsSound else { return }
+        let requested = ProcessInfo.processInfo.systemUptime
+        let token = feedbackEpoch
+        queue.async {
+            guard self.allowsSound, self.feedbackEpoch == token,
+                  self.successGate.admit(s, at: requested),
+                  let p = self.player(for: s),
+                  self.allowsSound, self.feedbackEpoch == token else { return }
             p.volume = volume
             p.currentTime = 0
             p.play()
@@ -178,6 +240,11 @@ final class Sound: ObservableObject {
 
     func celebrate() {
         onMain {
+            let now = ProcessInfo.processInfo.systemUptime
+            guard self.mayVibrate,
+                  self.lastSuccess.map({ now - $0 >= 0.4 }) ?? true else { return }
+            self.lastSuccess = now
+            self.lastImpact = now
             let gen = self.notifyHaptics ?? UINotificationFeedbackGenerator()
             if self.notifyHaptics == nil { self.notifyHaptics = gen }
             gen.notificationOccurred(.success)
@@ -194,6 +261,10 @@ final class Sound: ObservableObject {
     }
 
     private func triggerImpact(_ style: UIImpactFeedbackGenerator.FeedbackStyle) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard self.mayVibrate,
+              lastImpact.map({ now - $0 >= 0.045 }) ?? true else { return }
+        lastImpact = now
         let gen: UIImpactFeedbackGenerator
         switch style {
         case .light:

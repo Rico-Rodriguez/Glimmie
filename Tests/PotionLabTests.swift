@@ -238,6 +238,13 @@ final class PotionLabTests: XCTestCase {
         XCTAssertEqual(wildSim.rare, .wild)
     }
 
+    func testSatisfiedPinWinsWithoutChangingFreePlaySpecificity() {
+        let scoops: [PIngredient: Int] = [.fairyRose: 1, .starGlitter: 1, .dragonChili: 1]
+        XCTAssertEqual(PotionKind.match(ingredients: scoops, heat: .off, moonlit: false), .golden)
+        XCTAssertEqual(PotionKind.match(ingredients: scoops, heat: .off, moonlit: false, pinned: .love), .love)
+        XCTAssertEqual(PotionKind.match(ingredients: scoops, heat: .off, moonlit: false, pinned: .dragon), .golden)
+    }
+
     func testCustomBrewBottlingAndFiveSlotTastingStandCap() {
         let sim = freshSim()
         sim.addIngredient(.fairyRose)
@@ -253,8 +260,17 @@ final class PotionLabTests: XCTestCase {
                 XCTAssertNil(sim.bottleCurrentBrew())
                 sim.stir()
             }
-            let bottled = sim.bottleCurrentBrew()
-            XCTAssertNotNil(bottled)
+            if index >= PotionGeometry.standCapacity {
+                let before = sim.stand
+                XCTAssertNil(sim.bottleCurrentBrew())
+                XCTAssertNil(sim.bottleCurrentBrew(replacingOldest: before[1].id))
+                XCTAssertEqual(sim.stand, before)
+                XCTAssertTrue(sim.canBottle)
+                XCTAssertNotNil(sim.bottleCurrentBrew(replacingOldest: before[0].id))
+                XCTAssertEqual(Array(sim.stand.dropLast()), Array(before.dropFirst()))
+            } else {
+                XCTAssertNotNil(sim.bottleCurrentBrew())
+            }
         }
         XCTAssertEqual(sim.stand.count, PotionGeometry.standCapacity)
         XCTAssertEqual(sim.stand.count, 5)
@@ -342,6 +358,26 @@ final class PotionLabTests: XCTestCase {
         XCTAssertEqual(unicornRainbowSim.creatureState.activeEffect, .rainbow)
         XCTAssertTrue(unicornRainbowSim.unlockedStickersInSession.contains("rainbowUnicorn"))
         XCTAssertTrue(StickerBook.shared.has(game: PotionSim.gameID, id: "rainbowUnicorn"))
+    }
+
+    func testInterruptedPayoutReplaysOnceAcrossRepeatedRecovery() throws {
+        let snapshot = PotionSave()
+        var interrupted = snapshot
+        interrupted.pendingPayouts = [
+            PotionPayout(receipt: UUID(), reason: .wish),
+            PotionPayout(receipt: UUID(), reason: .discovery)
+        ]
+        let bytes = try JSONEncoder().encode(interrupted)
+        for _ in 0..<2 {
+            let saved = try JSONDecoder().decode(PotionSave.self, from: bytes)
+            let sim = PotionSim(save: saved)
+            sim.demo = true
+            sim.reconcilePayouts()
+            XCTAssertEqual(Coins.shared.balance, 7)
+            XCTAssertTrue(sim.makeSave().pendingPayouts.isEmpty)
+        }
+        let legacy = try JSONDecoder().decode(PotionSave.self, from: Data("{}".utf8))
+        XCTAssertTrue(legacy.pendingPayouts.isEmpty)
     }
 
     func testSaveLoadRoundTripAndLegacySaveCompatibility() throws {

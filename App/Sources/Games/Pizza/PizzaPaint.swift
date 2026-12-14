@@ -1313,8 +1313,8 @@ enum PizzaPainter {
         }
         let wants = sim.order.wants
         for (j, k) in wants.enumerated() {
-            for i in 0..<3 {
-                let a = Double(i) * 2 * .pi / 3 + Double(j) * .pi / 3 + 0.3
+            for i in 0..<PizzaOrder.enough {
+                let a = Double(i) * .pi + Double(j) * .pi / Double(max(1, wants.count)) + 0.3
                 let d: CGFloat = wants.count == 1 ? 20 : (j == 0 ? 23 : 16)
                 var tg = pg
                 tg.translateBy(x: CGFloat(cos(a)) * d, y: CGFloat(sin(a)) * d)
@@ -1329,7 +1329,14 @@ enum PizzaPainter {
             ig.translateBy(x: x - 10, y: 61)
             ig.scaleBy(x: 0.66, y: 0.66)
             topping(ig, k, seed: 3, bake: 0)
-            if sim.orderHas(k) {
+            if !sim.orderHas(k) {
+                let placed = sim.toppings.filter { $0.kind == k }.count
+                for i in 0..<PizzaOrder.enough {
+                    let dot = Path(ellipseIn: CGRect(x: x + 9 + CGFloat(i) * 11, y: 56, width: 9, height: 9))
+                    g.fill(dot, with: .color(i < placed ? Theme.eucalyptusShade : Theme.cream))
+                    g.stroke(dot, with: .color(Theme.cocoa), lineWidth: 1.5)
+                }
+            } else {
                 let tick = CGPoint(x: x + 15, y: 60)
                 g.fill(Path(ellipseIn: CGRect(x: tick.x - 11, y: tick.y - 11, width: 22, height: 22)), with: .color(Color(hex: flat ? 0x67946A : 0x4CC36A)))
                 var tk = Path()

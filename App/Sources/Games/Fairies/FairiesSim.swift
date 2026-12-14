@@ -174,8 +174,10 @@ final class FairiesSim {
     var teaPourTimer: Double = 0
     var nextWishTimer: Double = 7.5
     private(set) var visitorGoal: FairyVisitorGoal?
-    private var visitorIndex = 0
-    private var wishIndex = 0
+    private var visitorTurn = 0
+    // 840 is divisible by the seven wishes and every possible party size (1...8).
+    private var nextVisitorTurn: Int { (visitorTurn + 1) % 840 }
+    private var lastWipeSound = -Double.infinity
 
     var fallingGlitter: [FallingGlitterGrain] = []
     var salonToolPos: CGPoint?
@@ -246,6 +248,7 @@ final class FairiesSim {
         self.pinnedFairy = loaded.pinnedFairy
         self.totalCatches = loaded.totalCatches
         self.teasServed = loaded.teasServed
+        self.visitorTurn = loaded.visitorTurn
         self.wingDesigns = loaded.wingDesigns
         self.wands = loaded.wands
 
@@ -486,7 +489,7 @@ final class FairiesSim {
                 return FairyTeaProgress(fairy: teaSession.fairy, wish: teaSession.wish, draft: cup)
             }
         }
-        return FairiesSave(
+        var room = FairiesSave(
             befriended: FairyKind.allCases,
             spotOccupants: spotOccupants,
             accessories: accessories,
@@ -498,6 +501,9 @@ final class FairiesSim {
             teasServed: teasServed,
             teaProgress: unfinished
         )
+        // Leaving during the celebration must not replay a completed request.
+        room.visitorTurn = visitorGoal?.complete == true ? nextVisitorTurn : visitorTurn
+        return room
     }
 
     func save() {
@@ -1182,6 +1188,7 @@ final class FairiesSim {
             guard moved >= 12 else { return }
             salonDragActivated = true
         }
+        let previous = salonFingerPos ?? start
         salonFingerPos = current
         switch salonTool {
         case .brush(let color):
@@ -1207,14 +1214,17 @@ final class FairiesSim {
         case .glitter(let hex):
             let shaker = lift(current, by: FingerLift.pour)
             salonToolPos = shaker
-            glitterShakeAccumulator += 1
-            if glitterShakeAccumulator >= 3 {
-                glitterShakeAccumulator = 0
+            // Emit by travel rather than event count. A short, deliberate
+            // flick gets glitter too, without doubling output at 120 Hz.
+            glitterShakeAccumulator += Double(hypot(current.x - previous.x, current.y - previous.y))
+            if glitterShakeAccumulator >= 12 {
+                let shakes = min(3, Int(glitterShakeAccumulator / 12))
+                glitterShakeAccumulator.formTruncatingRemainder(dividingBy: 12)
                 if !salonGestureUndoPushed {
                     pendingGlitterUndo = true
                     salonGestureUndoPushed = true
                 }
-                shakeGlitter(at: shaker, colorHex: hex, count: 2)
+                shakeGlitter(at: shaker, colorHex: hex, count: 2 * shakes)
             }
 
         case .stamp:
@@ -1223,7 +1233,8 @@ final class FairiesSim {
         case .wipe:
             let sponge = lift(current, by: FingerLift.grip)
             salonToolPos = sponge
-            if eraseWingArt(at: sponge) {
+            if eraseWingArt(at: sponge), time - lastWipeSound >= 0.14 {
+                lastWipeSound = time
                 play(.bubble, volume: 0.45)
             }
 
@@ -1242,6 +1253,9 @@ final class FairiesSim {
     }
 
     private func handleSalonDragEnded(at current: CGPoint, isTap: Bool) {
+        if let previous = salonFingerPos, previous != current, salonDragActivated {
+            handleSalonDragChanged(start: previous, current: current)
+        }
         let wasDrag = salonDragActivated
         let hadStroke = salonStrokeActive
         let hadUndo = salonGestureUndoPushed
@@ -2067,9 +2081,9 @@ final class FairiesSim {
         if compactActors.isEmpty { _ = inviteFairyToCompact(selectedFairy) }
         let guests = compactActors.map(\.kind)
         guard !guests.isEmpty else { return }
-        let guest = guests[visitorIndex % guests.count]
+        let guest = guests[visitorTurn % guests.count]
         let wishes: [FairyWish] = [.snack, .swing, .wingSalon, .pixieTea, .bubbles, .sleep, .dance]
-        let wish = wishes[wishIndex % wishes.count]
+        let wish = wishes[visitorTurn % wishes.count]
         for i in compactActors.indices { compactActors[i].wish = nil; compactActors[i].wishTimer = 0 }
         visitorGoal = FairyVisitorGoal(guest: guest, wish: wish)
         _ = spawnCompactWish(for: guest, wish: wish)
@@ -2080,8 +2094,7 @@ final class FairiesSim {
         guard let goal = visitorGoal else { prepareVisitorGoal(); return }
         if goal.complete {
             pendingPlacementFairy = nil
-            visitorIndex += 1
-            wishIndex += 1
+            visitorTurn = nextVisitorTurn
             selectStation(.stage)
             prepareVisitorGoal(force: true)
             return
@@ -2135,7 +2148,10 @@ final class FairiesSim {
         let pos = compactActors[idx].position
         compactActors[idx].wish = nil
         compactActors[idx].wishTimer = 0
-        if visitorGoal?.guest == kind { visitorGoal?.complete = true }
+        if visitorGoal?.guest == kind, visitorGoal?.complete == false {
+            visitorGoal?.complete = true
+            enqueue(.save)
+        }
         compactActors[idx].mood = .celebrate
         compactActors[idx].reactionUntil = time + 2.4
         nextWishTimer = Double.random(in: 8.0...12.0)

@@ -14,23 +14,37 @@ struct GlimmieApp: App {
 
 struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var saveNeedsAttention = false
     @State private var playing: String? = RootView.launchGame
 
+    // Remove the previous room immediately. An opaque new sheet settles over
+    // the paper, not over a second live simulation with old touch targets.
+    private var reveal: AnyTransition {
+        reduceMotion ? .identity : .asymmetric(insertion: .scale(scale: 0.986), removal: .identity)
+    }
+
+    private func switchRoom(_ id: String?) {
+        guard playing != id else { return }
+        if playing != nil { Sound.shared.endRoomFeedback() }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.19)) { playing = id }
+    }
+
     var body: some View {
         ZStack {
+            Theme.cream.ignoresSafeArea()
             if let id = playing, let game = GameRegistry.all.first(where: { $0.id == id }) {
                 game.play {
-                    withAnimation(.easeInOut(duration: 0.35)) { playing = nil }
+                    switchRoom(nil)
                 }
                     .overlay(alignment: .top) {
                         NewTreasurePreview(game: id).id(id)
                     }
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .transition(reveal)
                     .zIndex(1)
             } else {
-                DrawerView { id in withAnimation(.easeInOut(duration: 0.35)) { playing = id } }
-                    .transition(.opacity)
+                DrawerView { id in switchRoom(id) }
+                    .transition(reveal)
             }
         }
         .overlay(alignment: .bottom) {
@@ -50,10 +64,12 @@ struct RootView: View {
         .onAppear {
             saveNeedsAttention = GameStorage.recoveryNeedsAttention
             GameStorage.removeRetiredGameSaves()
-            _ = Sound.shared
+            Sound.shared.prepareForPlay()
         }
         .onChange(of: scenePhase) { phase in
-            if phase != .active {
+            if phase == .active {
+                Sound.shared.prepareForPlay()
+            } else {
                 NotificationCenter.default.post(name: Sound.pauseLoopsNotification, object: nil)
                 GameStorage.flushAsyncSaves()
             }
@@ -96,8 +112,9 @@ private struct NewTreasurePreview: View {
             treasures = Treasures.items(for: game).filter { Coins.shared.isUnseenTreasure($0.id) }
             guard !treasures.isEmpty else { return }
             do { try await Task.sleep(nanoseconds: 3_500_000_000) } catch { return }
-            Coins.shared.markTreasuresSeen(game: game)
-            withAnimation { treasures = [] }
+            // The Shop acknowledges an intentional shelf visit. Merely leaving a
+            // room open should never discard a reminder before the child sees it.
+            treasures = []
         }
     }
 }

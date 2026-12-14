@@ -11,6 +11,16 @@ final class PetVetFlatTests: XCTestCase {
         return try XCTUnwrap(PetVetFlatArt.shared, "bundled flat art must load, not fall back")
     }
 
+    func testPickerSharesValidatedVectorsWithoutClinicPlateImages() throws {
+        let picker = try XCTUnwrap(PetVetFlatArt.picker)
+        for id in ["patient:puppy", "prop:bandage", "prop:bow0", "tool:stethoscope"] {
+            XCTAssertFalse(picker.paths(item: id).isEmpty, id)
+        }
+        for plate in picker.manifest.plates.values {
+            XCTAssertNil(picker.plateImage(plate.file))
+        }
+    }
+
     func testCoverageMatchesGameAndExpressionIDs() throws {
         let url = try XCTUnwrap(GameFiles.url("storybook-petvet", "json", game: "Storybook"))
         let m = try JSONDecoder().decode(PetVetFlatManifest.self, from: Data(contentsOf: url))

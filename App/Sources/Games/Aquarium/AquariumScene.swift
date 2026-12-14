@@ -362,7 +362,7 @@ enum AquaPainter {
             AquaDecorPainter.hoopBack(hc, radius: h.radius, shimmer: h.shimmer, time: t)
         }
 
-        let order = sim.fish.indices.filter { !sim.fish[$0].caught }.sorted { sim.fish[$0].z < sim.fish[$1].z }
+        let order = sim.visibleFishInDepthOrder()
         for i in order {
             let f = sim.fish[i]
             AquaFishPainter.draw(w, f, time: t, pitch: sim.fishPitch(f))
@@ -445,7 +445,7 @@ enum AquaPainter {
         for c in sim.clams {
             var cg = g
             cg.translateBy(x: c.x, y: c.y)
-            if AquariumFlat.isAvailable, let gap = sim.hiddenSpots.map({ abs($0.p.x - c.x) }).min() {
+            if AquariumFlat.isAvailable, let gap = sim.hiddenSpots.lazy.map({ abs($0.p.x - c.x) }).min() {
                 let s = AquariumFlat.clamScale(gap: gap)
                 // Keep the hinge planted at sand despite the smaller footprint.
                 cg.translateBy(x: 0, y: 8)
@@ -462,7 +462,7 @@ enum AquaPainter {
             sg.translateBy(x: spot.p.x, y: spot.p.y)
             AquaDecorPainter.hiddenSandClue(sg, kind: spot.kind, pop: spot.pop, seed: spot.id, time: t, night: sim.night)
             if spot.pop > 0.02 {
-                let gap = sim.clams.map { abs($0.x - spot.p.x) }.min() ?? 64
+                let gap = sim.clams.lazy.map { abs($0.x - spot.p.x) }.min() ?? 64
                 AquaDecorPainter.hiddenSurprise(
                     sg,
                     kind: spot.kind,

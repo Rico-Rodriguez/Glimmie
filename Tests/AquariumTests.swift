@@ -212,6 +212,42 @@ final class AquariumTests: XCTestCase {
         XCTAssertGreaterThan(liftedFood.y, AGeo.waterY + 150, "food shaker follows FingerLift.pour smoothly instead of snapping to waterY - 16")
     }
 
+    func testFastNetReleaseOffReturnKeepsFishWithoutAnotherFrame() {
+        let sim = freshSim()
+        let spot = CGPoint(x: 420, y: 380)
+        sim.spawn(.goldfish, variant: 0, at: spot)
+        let id = sim.fish[0].id
+        sim.pickUp(.net, at: spot)
+        XCTAssertEqual(sim.caught, id)
+        sim.carry(to: AGeo.returnBadgeCenter, hand: AGeo.returnBadgeCenter)
+        sim.step(dt: 1.0 / 60)
+        sim.carry(to: spot, hand: spot)
+        sim.release(home: CGPoint(x: 608, y: AGeo.dockY))
+        XCTAssertEqual(sim.fish.map(\.id), [id])
+        XCTAssertFalse(sim.fish.first?.caught ?? true)
+    }
+
+    func testReefDepthOrderSurvivesCrossingsCatchAndRemoval() {
+        let sim = freshSim()
+        for i in 0..<AquariumSim.maxFish {
+            let j = sim.spawn(.goldfish, variant: 0, at: CGPoint(x: 440, y: 350))
+            sim.fish[j].z = CGFloat(i % 4) / 4
+        }
+        func check() {
+            let expected = sim.fish.indices.filter { !sim.fish[$0].caught }
+                .sorted { sim.fish[$0].z < sim.fish[$1].z }
+            XCTAssertEqual(sim.visibleFishInDepthOrder(), expected)
+        }
+        check()
+        sim.fish[3].z = 0
+        sim.fish[5].caught = true
+        check()
+        sim.fish.remove(at: 2)
+        check()
+        sim.fish.removeAll()
+        check()
+    }
+
     func testNetScoopAndExplicitReturnZonePreventSilentDeletion() {
         let sim = freshSim()
         let p = CGPoint(x: 420, y: 400)

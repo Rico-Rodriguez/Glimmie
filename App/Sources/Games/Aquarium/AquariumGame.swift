@@ -689,6 +689,7 @@ struct AquariumView: View {
                     }
                 case .food, .wiper, .hoop, .net:
                     if carrying != nil {
+                        useTool(slot, v.location)
                         endTool(slot)
                     } else if ToolTap.isTap(v.translation) {
                         Sound.shared.tap()
@@ -911,8 +912,11 @@ struct AquariumView: View {
                         guard carrying == dragKey, let tl = sim.tool else { return }
                         sim.carry(to: AquariumView.lifted(v.location, tl), hand: v.location)
                     }
-                    .onEnded { _ in
+                    .onEnded { v in
                         guard carrying == dragKey else { return }
+                        if let tool = sim.tool {
+                            sim.carry(to: AquariumView.lifted(v.location, tool), hand: v.location)
+                        }
                         sim.release(home: AquaSlot.drawer.spot)
                         carrying = nil
                         hidden = nil
@@ -973,8 +977,11 @@ struct AquariumView: View {
                         guard carrying == dragKey, let tl = sim.tool else { return }
                         sim.carry(to: AquariumView.lifted(v.location, tl), hand: v.location)
                     }
-                    .onEnded { _ in
+                    .onEnded { v in
                         guard carrying == dragKey else { return }
+                        if let tool = sim.tool {
+                            sim.carry(to: AquariumView.lifted(v.location, tool), hand: v.location)
+                        }
                         sim.release(home: AquaSlot.drawer.spot)
                         carrying = nil
                         hidden = nil
@@ -1026,8 +1033,11 @@ struct AquariumView: View {
                         guard carrying == dragKey, let tl = sim.tool else { return }
                         sim.carry(to: AquariumView.lifted(v.location, tl), hand: v.location)
                     }
-                    .onEnded { _ in
+                    .onEnded { v in
                         guard carrying == dragKey else { return }
+                        if let tool = sim.tool {
+                            sim.carry(to: AquariumView.lifted(v.location, tool), hand: v.location)
+                        }
                         sim.release(home: AquaSlot.drawer.spot)
                         carrying = nil
                         hidden = nil

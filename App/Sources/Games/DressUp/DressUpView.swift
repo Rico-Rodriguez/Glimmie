@@ -92,6 +92,7 @@ struct DressUpView: View {
     /// The makeup or nail studio, when open.
     @State private var beauty: BeautyWorld.Mode?
     @State private var danceID = 0
+    @State private var musicTask: Task<Void, Never>?
     @State private var showRunway = false
     @State private var showBook = false
     /// Her skirt and hair swing (a class: it changes every frame).
@@ -252,8 +253,9 @@ struct DressUpView: View {
             // Screenshot-only tab overrides must not replace the child's shelf.
             if !ProcessInfo.processInfo.arguments.contains("-tab") { lastWardrobeShelf = shelf }
         }
-        .onChange(of: scenePhase) { if $0 != .active { store.flush() } }
-        .onDisappear { store.flush() }
+        .onChange(of: isStageCovered) { if $0 { stopDance() } }
+        .onChange(of: scenePhase) { if $0 != .active { stopDance(); store.flush() } }
+        .onDisappear { stopDance(); store.flush() }
     }
 
     private func stage(doorSize: CGFloat) -> some View {
@@ -518,9 +520,11 @@ struct DressUpView: View {
 
     private func celebrate() {
         burst += 1
+        let event = burst
         motion.hop()
         withAnimation(.spring(response: 0.22, dampingFraction: 0.5)) { hop = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+            guard burst == event else { return }
             withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) { hop = false }
         }
     }
@@ -530,8 +534,9 @@ struct DressUpView: View {
         Sound.shared.tap()
         expression = .happy
         celebrate()
+        let event = burst
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-            if expression == .happy { expression = .normal }
+            if burst == event && expression == .happy { expression = .normal }
         }
     }
 
@@ -546,6 +551,8 @@ struct DressUpView: View {
 
     /// A little dance with music; her pet dances along.
     private func dance() {
+        guard !isStageCovered, scenePhase == .active else { return }
+        musicTask?.cancel()
         Sound.shared.tap()
         motion.startDance(at: Date().timeIntervalSinceReferenceDate)
         danceID += 1
@@ -553,17 +560,33 @@ struct DressUpView: View {
         let tune: [SFX] = [.note1, .note3, .note2, .note4, .note1, .note3, .note4, .note2,
                            .note3, .note1, .note2, .note4, .note3, .note2, .note1, .ding]
         let step = DollMotion.danceLength / Double(tune.count)
-        for (i, n) in tune.enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * step) {
-                guard danceID == id else { return }
+        musicTask = Task { @MainActor in
+            let start = ProcessInfo.processInfo.systemUptime
+            for (i, n) in tune.enumerated() {
+                let due = start + Double(i) * step
+                let wait = due - ProcessInfo.processInfo.systemUptime
+                if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
+                guard !Task.isCancelled, danceID == id else { return }
+                // Don't fire an audible backlog when the UI resumes after a stall.
+                if ProcessInfo.processInfo.systemUptime - due >= step { continue }
                 Sound.shared.play(n, volume: 0.7)
                 if i % 4 == 2 { expression = .happy }
                 if i % 4 == 3, expression == .happy { expression = .normal }
             }
+            let rest = start + DollMotion.danceLength - ProcessInfo.processInfo.systemUptime
+            if rest > 0 { try? await Task.sleep(nanoseconds: UInt64(rest * 1_000_000_000)) }
+            guard !Task.isCancelled, danceID == id else { return }
+            expression = .normal
+            musicTask = nil
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + DollMotion.danceLength) {
-            if danceID == id { expression = .normal }
-        }
+    }
+
+    private func stopDance() {
+        musicTask?.cancel()
+        musicTask = nil
+        motion.stopDance()
+        danceID = 0
+        expression = .normal
     }
 
     private func surprise() {
@@ -1239,6 +1262,7 @@ private struct WardrobeRunway: View {
     @State private var walked = false
     @State private var pose = false
     @State private var finishTask: Task<Void, Never>?
+    @State private var replayPending = false
     @State private var burst = 0
 
     private var dresses: [String] {
@@ -1306,11 +1330,25 @@ private struct WardrobeRunway: View {
                         HStack(spacing: 18) {
                             if pose {
                                 RoundButton(symbol: "arrow.counterclockwise", tint: Theme.berry, size: button) {
+                                    // Replay preserves her chosen look. Only the shirt changes it.
+                                    pose = false
+                                    walked = false
+                                    replayPending = true
+                                    finishTask = Task { @MainActor in
+                                        if !reduceMotion { try? await Task.sleep(nanoseconds: 100_000_000) }
+                                        guard !Task.isCancelled else { return }
+                                        replayPending = false
+                                        walk()
+                                    }
+                                }
+                                .accessibilityLabel("Walk again")
+                                RoundButton(symbol: "tshirt.fill", tint: Theme.skyShade, size: button) {
                                     tryNextDress()
                                     walked = false
                                     pose = false
+                                    Sound.shared.play(.pop, volume: 0.55)
                                 }
-                                .accessibilityLabel("Walk again")
+                                .accessibilityLabel("Try another outfit")
                                 RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: button, action: close)
                                     .accessibilityLabel("Back to dressing room")
                             } else {
@@ -1319,10 +1357,10 @@ private struct WardrobeRunway: View {
                                     Sound.shared.play(.pop, volume: 0.55)
                                 }
                                 .accessibilityLabel("Try another outfit")
-                                .disabled(walked)
+                                .disabled(walked || replayPending)
                                 RoundButton(symbol: "figure.walk", tint: Theme.eucalyptusShade, size: button, action: walk)
                                     .accessibilityLabel("Walk down the runway")
-                                    .disabled(walked)
+                                    .disabled(walked || replayPending)
                             }
                         }
                     }

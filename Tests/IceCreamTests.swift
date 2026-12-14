@@ -2,6 +2,27 @@ import XCTest
 @testable import Glimmie
 
 final class IceCreamTests: XCTestCase {
+    func testLiftUsesTravelNotFrameCountAndReturnIsNotATap() {
+        let hand = IceHand()
+        hand.begin(at: .zero)
+        hand.offset = CGSize(width: 8, height: -4)
+        let p = CGPoint(x: 24, y: 0)
+        let target = CGPoint(x: 24, y: -64)
+        hand.track(p)
+        let first = hand.carried(p, toward: target)
+        XCTAssertEqual(first, CGPoint(x: 28, y: -34))
+        for _ in 0..<120 {
+            hand.track(p)
+            XCTAssertEqual(hand.carried(p, toward: target), first)
+        }
+        hand.track(CGPoint(x: 72, y: 0))
+        hand.track(.zero)
+        XCTAssertEqual(hand.excursion, 72)
+        XCTAssertEqual(hand.carried(p, toward: target), target)
+        hand.begin(at: p)
+        XCTAssertEqual(hand.excursion, 0)
+    }
+
     func testStationAndPendingPayoutRoundTripTogether() throws {
         let sim = freshSim()
         let order = ICOrder.random(customer: 1, seed: 17, kind: .scoops)
