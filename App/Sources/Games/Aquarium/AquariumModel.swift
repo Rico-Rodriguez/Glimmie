@@ -471,8 +471,12 @@ struct AquaSave: Codable {
     var pump: Bool
     var eggs: [AquaEggSave]
 
+    var pendingAwards: [UUID: Int] = [:]
+    var returnedFish: AquaFishSave?
+    var returnedDecor: AquaDecorSave?
+
     private enum CodingKeys: String, CodingKey {
-        case fish, decor, moss, algae, night, pump, eggs
+        case fish, decor, moss, algae, night, pump, eggs, pendingAwards, returnedFish, returnedDecor
     }
 
     private struct RawDecorSave: Decodable {
@@ -514,6 +518,9 @@ struct AquaSave: Codable {
         night = try c.decodeIfPresent(Bool.self, forKey: .night) ?? false
         pump = try c.decodeIfPresent(Bool.self, forKey: .pump) ?? true
         eggs = try c.decodeIfPresent([AquaEggSave].self, forKey: .eggs) ?? []
+        pendingAwards = try c.decodeIfPresent([UUID: Int].self, forKey: .pendingAwards) ?? [:]
+        returnedFish = try c.decodeIfPresent(AquaFishSave.self, forKey: .returnedFish)
+        returnedDecor = try c.decodeIfPresent(AquaDecorSave.self, forKey: .returnedDecor)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -524,6 +531,9 @@ struct AquaSave: Codable {
         try c.encode(night, forKey: .night)
         try c.encode(pump, forKey: .pump)
         try c.encode(eggs, forKey: .eggs)
+        if !pendingAwards.isEmpty { try c.encode(pendingAwards, forKey: .pendingAwards) }
+        try c.encodeIfPresent(returnedFish, forKey: .returnedFish)
+        try c.encodeIfPresent(returnedDecor, forKey: .returnedDecor)
     }
 }
 
@@ -535,8 +545,9 @@ enum AquaStorage {
         GameStorage.load(AquaSave.self, game: AquariumSim.gameID, file: file)
     }
 
-    static func save(_ s: AquaSave) {
-        GameStorage.save(s, game: AquariumSim.gameID, file: file)
+    @discardableResult
+    static func save(_ s: AquaSave) -> Bool {
+        saveQueue.sync { GameStorage.save(s, game: AquariumSim.gameID, file: file) }
     }
 
     static func saveAsync(_ s: AquaSave) {
