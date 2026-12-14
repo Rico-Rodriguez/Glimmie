@@ -3,6 +3,17 @@ import XCTest
 @testable import Glimmie
 
 final class PuffyStickerSoundTests: XCTestCase {
+    func testPlaybackGainReservesTheStrongestCueForSeating() {
+        let phases = PuffyStickerFeedback.Phase.allCases
+        for phase in phases {
+            XCTAssertGreaterThan(PuffyStickerSound.gain(phase), 0)
+            XCTAssertLessThanOrEqual(PuffyStickerSound.gain(phase), PuffyStickerSound.volume)
+        }
+        XCTAssertGreaterThan(PuffyStickerSound.gain(.press), PuffyStickerSound.gain(.lift))
+        XCTAssertGreaterThan(PuffyStickerSound.gain(.lift), PuffyStickerSound.gain(.stickyRelease))
+        XCTAssertGreaterThan(PuffyStickerSound.gain(.stickyRelease), PuffyStickerSound.gain(.return))
+    }
+
     func testInterleavedContactsVaryWithEnoughHeadroomEvenIfAllVoicesOverlap() {
         let phases = PuffyStickerFeedback.Phase.allCases
         var sequence = PuffyStickerSound.Sequence()

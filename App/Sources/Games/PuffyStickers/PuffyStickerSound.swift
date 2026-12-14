@@ -7,7 +7,18 @@ import Foundation
 enum PuffyStickerSound {
     static let rate = 44_100
     static let variants = 3
-    static let volume: Float = 0.48
+    /// Peak bus gain for the combined-headroom test; quieter cue gains
+    /// keep the seated thock distinct from the airy peel and release.
+    static let volume: Float = 0.44
+
+    static func gain(_ phase: PuffyStickerFeedback.Phase) -> Float {
+        switch phase {
+        case .lift: return 0.38
+        case .stickyRelease: return 0.34
+        case .press: return volume
+        case .return: return 0.28
+        }
+    }
 
     struct Sequence {
         private var last: [PuffyStickerFeedback.Phase: Int] = [:]
@@ -181,7 +192,7 @@ final class PuffyStickerPlayer {
                   !Sound.isMuted, epoch == Sound.shared.feedbackEpoch,
                   ProcessInfo.processInfo.systemUptime - requested < 0.10 else { return }
             self.fade(phase)
-            player.volume = PuffyStickerSound.volume
+            player.volume = PuffyStickerSound.gain(phase)
             player.currentTime = 0
             if player.play() { self.sequence = next }
         }
