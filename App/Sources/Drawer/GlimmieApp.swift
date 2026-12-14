@@ -16,6 +16,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var saveNeedsAttention = false
+    @State private var returningTo: String?
     @State private var playing: String? = RootView.launchGame
 
     // Remove the previous room immediately. An opaque new sheet settles over
@@ -26,7 +27,7 @@ struct RootView: View {
 
     private func switchRoom(_ id: String?) {
         guard playing != id else { return }
-        if playing != nil { Sound.shared.endRoomFeedback() }
+        if let playing { returningTo = playing; Sound.shared.endRoomFeedback() }
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.19)) { playing = id }
     }
 
@@ -43,7 +44,7 @@ struct RootView: View {
                     .transition(reveal)
                     .zIndex(1)
             } else {
-                DrawerView { id in switchRoom(id) }
+                DrawerView(returningTo: returningTo) { id in switchRoom(id) }
                     .transition(reveal)
             }
         }
@@ -108,6 +109,7 @@ private struct NewTreasurePreview: View {
         }
         .padding(.top, 88)
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
         .task {
             treasures = Treasures.items(for: game).filter { Coins.shared.isUnseenTreasure($0.id) }
             guard !treasures.isEmpty else { return }

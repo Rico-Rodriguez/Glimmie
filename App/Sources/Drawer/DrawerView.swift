@@ -2,7 +2,9 @@ import SwiftUI
 
 /// The home screen: a toy drawer with one big tile per game, laid out in rows and columns.
 struct DrawerView: View {
+    var returningTo: String? = nil
     let open: (String) -> Void
+    @AccessibilityFocusState private var selectedChapter: String?
     @ObservedObject private var coins = Coins.shared
     @ObservedObject private var book = StickerBook.shared
     @ObservedObject private var sound = Sound.shared
@@ -13,31 +15,14 @@ struct DrawerView: View {
 
     var body: some View {
         ZStack {
-            DrawerBackground()
+            DrawerBackground().accessibilityHidden(true)
             VStack(spacing: 0) {
-                HStack(spacing: 16) {
-                    SoundMuteButton(muted: sound.muted) {
-                        sound.toggleMuted()
-                    }
-                    Spacer()
-                    Title()
-                    if let recent = GameRegistry.all.first(where: { $0.id == recentChapter }) {
-                        GameTile(game: recent, size: 60, hasNewSticker: false, hasNewTreasure: false,
-                                 isStickerComplete: false) { playTile(recent.id) }
-                            .accessibilityLabel("Play " + recent.title + " again")
-                            .accessibilityIdentifier("drawer.recentChapter")
-                    }
-                    Spacer()
-                    HStack(spacing: 16) {
-                        TreasureShopButton(hasAffordable: coins.hasAffordableUnbought()) {
-                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shop = true }
-                        }
-                        if !StickerBook.pages.isEmpty {
-                            StickerBookButton(size: 64) { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { bookOpen = true } }
-                        }
-                    }
+                ViewThatFits(in: .horizontal) {
+                    header(compact: false).fixedSize(horizontal: true, vertical: false)
+                    header(compact: true)
                 }
-                .padding(.horizontal, DrawerLayout.sidePadding)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 12)
                 .padding(.top, 12)
                 .padding(.bottom, 6)
                 .background(Theme.cream)
@@ -61,6 +46,7 @@ struct DrawerView: View {
                                     ) {
                                         playTile(game.id)
                                     }
+                                    .accessibilityFocused($selectedChapter, equals: game.id)
                                 }
                             }
                         }
@@ -75,6 +61,8 @@ struct DrawerView: View {
                     }
                 }
             }
+            .accessibilityHidden(bookOpen || shop)
+            .allowsHitTesting(!bookOpen && !shop)
             if bookOpen {
                 StickerBookView(onOpenGame: launch) { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { bookOpen = false } }
                     .transition(reduceMotion ? .identity : .scale(scale: 0.97))
@@ -84,6 +72,36 @@ struct DrawerView: View {
                 TreasureShopView(onOpenGame: launch) { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shop = false } }
                     .transition(reduceMotion ? .identity : .scale(scale: 0.97))
                     .zIndex(3)
+            }
+        }
+        .task {
+            guard let returningTo, GameRegistry.all.contains(where: { $0.id == returningTo }) else { return }
+            await Task.yield()
+            guard !Task.isCancelled, !shop, !bookOpen else { return }
+            selectedChapter = returningTo
+        }
+    }
+
+    private func header(compact: Bool) -> some View {
+        HStack(spacing: compact ? 10 : 22) {
+            SoundMuteButton(muted: sound.muted) { sound.toggleMuted() }
+            if !compact {
+                Title().accessibilityAddTraits(.isHeader)
+            }
+            if let recent = GameRegistry.all.first(where: { $0.id == recentChapter }) {
+                GameTile(game: recent, size: compact ? 48 : 60, hasNewSticker: false, hasNewTreasure: false,
+                         isStickerComplete: false) { playTile(recent.id) }
+                    .accessibilityLabel("Play " + recent.title + " again")
+                    .accessibilityIdentifier("drawer.recentChapter")
+            }
+            TreasureShopButton(hasAffordable: coins.hasAffordableUnbought(), compact: compact) {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shop = true }
+            }
+            .accessibilityValue(DrawerLayout.purseLabel(coins.balance, affordable: coins.hasAffordableUnbought()))
+            if !StickerBook.pages.isEmpty {
+                StickerBookButton(size: compact ? 52 : 64) {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { bookOpen = true }
+                }
             }
         }
     }
@@ -128,6 +146,19 @@ struct DrawerLayout: Equatable {
     static let minFitTile: CGFloat = 140
     /// Tile size to aim for once the grid has to scroll.
     static let scrollTile: CGFloat = 160
+
+    static func purseLabel(_ balance: Int, affordable: Bool) -> String {
+        let amount = balance == 1 ? "1 coin" : "\(balance) coins"
+        return affordable ? amount + ", treasure available" : amount
+    }
+
+    static func chapterValue(newSticker: Bool, newTreasure: Bool, complete: Bool) -> String {
+        var traits: [String] = []
+        if newSticker { traits.append("New sticker") }
+        if newTreasure { traits.append("New treasure") }
+        if complete { traits.append("Sticker page complete") }
+        return traits.joined(separator: ", ")
+    }
 
     static func tileWidth(columns: Int, width: CGFloat) -> CGFloat {
         (width - sidePadding * 2 - columnSpacing * CGFloat(columns - 1)) / CGFloat(columns)
@@ -191,7 +222,7 @@ private struct SoundMuteButton: View {
             ZStack {
                 Circle().fill(Theme.cream)
                 ChromeIcon(name: muted ? "speaker.slash.fill" : "speaker.wave.2.fill", size: 30)
-                    .foregroundStyle(muted ? Theme.cocoa.opacity(0.45) : Theme.skyShade)
+                    .foregroundStyle(muted ? Theme.cocoa : Theme.ink)
             }
             .frame(width: 64, height: 64)
             .overlay(Circle().stroke(Theme.blush, lineWidth: 3))
@@ -199,11 +230,14 @@ private struct SoundMuteButton: View {
         }
         .buttonStyle(Squish())
         .accessibilityLabel(muted ? "Unmute Sound" : "Mute Sound")
+        .accessibilityValue(muted ? "Off" : "On")
+        .accessibilityIdentifier("drawer.sound")
     }
 }
 
 private struct TreasureShopButton: View {
     var hasAffordable: Bool = false
+    var compact = false
     let action: () -> Void
 
     var body: some View {
@@ -213,7 +247,7 @@ private struct TreasureShopButton: View {
             action()
         } label: {
             HStack(spacing: -14) {
-                CoinCounter(height: 64)
+                if !compact { CoinCounter(height: 64) }
                 ZStack {
                     Circle()
                         .fill(Theme.pink)
@@ -239,7 +273,9 @@ private struct TreasureShopButton: View {
             }
         }
         .buttonStyle(Squish())
+        .accessibilityElement(children: .combine)
         .accessibilityLabel("Treasure Shop")
+        .accessibilityIdentifier("drawer.shop")
     }
 }
 
@@ -290,6 +326,7 @@ private struct GameTile: View {
     var hasNewSticker: Bool = false
     var hasNewTreasure: Bool = false
     var isStickerComplete: Bool = false
+    @Environment(\.colorSchemeContrast) private var contrast
     let tap: () -> Void
 
     /// Game icons are drawn for a 300 pt tile, so the picture is built at that size and scaled.
@@ -315,7 +352,7 @@ private struct GameTile: View {
                 .scaleEffect(size / Self.designSize)
                 .frame(width: size, height: size)
                 .overlay(RoundedRectangle(cornerRadius: 56 * size / Self.designSize, style: .continuous)
-                    .stroke(Theme.blush, lineWidth: 3))
+                    .stroke(contrast == .increased ? Theme.ink : Theme.blush, lineWidth: contrast == .increased ? 4 : 3))
                 .paperLedge()
                 .overlay(alignment: .topTrailing) {
                     if hasNewSticker {
@@ -360,7 +397,9 @@ private struct GameTile: View {
             }
         }
         .buttonStyle(Squish())
+        .accessibilityElement(children: .combine)
         .accessibilityLabel(game.title)
+        .accessibilityValue(DrawerLayout.chapterValue(newSticker: hasNewSticker, newTreasure: hasNewTreasure, complete: isStickerComplete))
         .accessibilityIdentifier("chapter." + game.id)
     }
 }

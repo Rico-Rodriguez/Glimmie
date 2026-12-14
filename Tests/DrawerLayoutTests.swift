@@ -2,6 +2,14 @@ import XCTest
 @testable import Glimmie
 
 final class DrawerLayoutTests: XCTestCase {
+    func testDrawerSpeaksEarnedStateWithoutReadingAnIcon() {
+        XCTAssertEqual(DrawerLayout.purseLabel(1, affordable: false), "1 coin")
+        XCTAssertEqual(DrawerLayout.purseLabel(8, affordable: true), "8 coins, treasure available")
+        XCTAssertEqual(DrawerLayout.chapterValue(newSticker: true, newTreasure: true, complete: true),
+                       "New sticker, New treasure, Sticker page complete")
+        XCTAssertEqual(DrawerLayout.chapterValue(newSticker: false, newTreasure: false, complete: false), "")
+    }
+
     /// Grid area on an 11-inch iPad in landscape, under the title.
     private let ipad11 = CGSize(width: 1194, height: 760)
     /// Grid area on an iPad mini in landscape, under the title.
