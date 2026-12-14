@@ -1446,10 +1446,11 @@ final class HairSim {
     }
 
     /// Puts a clip on the hair at q. Returns false if there is no hair there.
-    func attach(_ kind: HairClip.Kind, color: Int, at q: HairV) -> Bool {
+    func attach(_ kind: HairClip.Kind, color: Int, at q: HairV, beforeEdit: () -> Void = {}) -> Bool {
         guard let hit = nearestNode(q, radius: 46) else { return false }
         let at = strands[hit.strand].p[hit.node]
         // Forgiving reach should not place a clip 46 art points off its lock.
+        beforeEdit()
         let fraction = min(1, 5 / max(hit.d, 1))
         var c = HairClip(kind: kind, color: color, strand: hit.strand, node: hit.node,
                          dx: (q.x - at.x) * fraction, dy: (q.y - at.y) * fraction,
@@ -1469,7 +1470,7 @@ final class HairSim {
 
     /// Ties a scrunchie at q: every lock on this side of her head that passes close by, or is rooted near
     /// enough and long enough to reach, is gathered into it. Returns false if too little hair is there.
-    func tie(at q: HairV, color: Int, style: HairTie.Style = .pony) -> Bool {
+    func tie(at q: HairV, color: Int, style: HairTie.Style = .pony, beforeEdit: () -> Void = {}) -> Bool {
         var members: [HairTie.Member] = []
         var depth: CGFloat = 0
         let sideTie = abs(q.x - SalonBody.center.x) > 60
@@ -1498,6 +1499,7 @@ final class HairSim {
             }
         }
         guard members.count >= 3 else { return false }
+        beforeEdit()
         let z = depth / CGFloat(members.count) + 10
         ties.append(HairTie(at: q, z: z, local: SalonBody.toLocal(H3(q, z), yaw), color: color, members: members, style: style))
         return true

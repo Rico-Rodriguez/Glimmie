@@ -624,7 +624,7 @@ final class SalonWorld {
     func tip(_ finger: CGPoint) -> HairV { toArt(tipDesign(finger)) }
 
     func press(_ p: CGPoint) {
-        pushUndo()
+        if carry == nil { pushUndo() }
         finger = p
         path = [p]
         lastTip = tip(p)
@@ -767,7 +767,7 @@ final class SalonWorld {
         let q = toArt(targetDesign)
         switch c {
         case .clip(let kind, let color):
-            if sim.attach(kind, color: color, at: q) {
+            if sim.attach(kind, color: color, at: q, beforeEdit: pushUndo) {
                 noteVisitorAction(.clip)
                 SalonSound.shared.play(.clip)
                 sparkle(at: q, count: 6)
@@ -779,17 +779,16 @@ final class SalonWorld {
         case .scrunchie(let color):
             if tryTie(at: q, color: color) {
                 break
-            } else if sim.attach(.ribbon, color: color, at: q) {
+            } else if sim.attach(.ribbon, color: color, at: q, beforeEdit: pushUndo) {
                 SalonSound.shared.play(.clip)
                 markStyled()
             }
         }
-        changed = true
     }
 
     /// Ties a scrunchie at q (art space) if there is enough hair there.
     func tryTie(at q: HairV, color: Int) -> Bool {
-        guard sim.tie(at: q, color: color) else { return false }
+        guard sim.tie(at: q, color: color, beforeEdit: pushUndo) else { return false }
         SalonSound.shared.play(.clip)
         SalonSound.shared.play(.boing, volume: 0.4, gap: 0.2)
         sparkle(at: q, count: 8)

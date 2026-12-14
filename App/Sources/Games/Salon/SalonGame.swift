@@ -1074,7 +1074,6 @@ struct SalonView: View {
                     carryingFromTray = false
                     suppressClipTapUntil = Date().addingTimeInterval(0.18)
                     if v.location.x < layout.trayLeft {
-                        world.pushUndo()
                         world.dropCarry(at: v.location)
                         syncUI()
                     } else {
@@ -1089,17 +1088,19 @@ struct SalonView: View {
         switch c {
         case .clip:
             guard let point = world.sim.suggestedClipPoint() else { return }
-            world.pushUndo()
             world.carry = c
             world.carryPoint = nil
             world.dropCarry(at: SalonWorld.carrying(to: world.toDesign(point)))
         case .scrunchie(let color):
-            world.pushUndo()
-            sideTie += 1
-            let left = sideTie % 2 == 1
+            let left = (sideTie + 1) % 2 == 1
             let ys: [CGFloat] = [400, 440, 360, 480, 520]
-            for y in ys where world.tryTie(at: HairV(left ? 168 : 432, y), color: color) { return }
-            for y in ys where world.tryTie(at: HairV(left ? 432 : 168, y), color: color) { return }
+            let sides: [CGFloat] = left ? [168, 432] : [432, 168]
+            for x in sides {
+                for y in ys where world.tryTie(at: HairV(x, y), color: color) {
+                    sideTie += 1
+                    return
+                }
+            }
         }
     }
 
