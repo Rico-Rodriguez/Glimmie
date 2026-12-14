@@ -344,6 +344,26 @@ final class PotionLabTests: XCTestCase {
         XCTAssertTrue(StickerBook.shared.has(game: PotionSim.gameID, id: "rainbowUnicorn"))
     }
 
+    func testInterruptedPayoutReplaysOnceAcrossRepeatedRecovery() throws {
+        let snapshot = PotionSave()
+        var interrupted = snapshot
+        interrupted.pendingPayouts = [
+            PotionPayout(receipt: UUID(), reason: .wish),
+            PotionPayout(receipt: UUID(), reason: .discovery)
+        ]
+        let bytes = try JSONEncoder().encode(interrupted)
+        for _ in 0..<2 {
+            let saved = try JSONDecoder().decode(PotionSave.self, from: bytes)
+            let sim = PotionSim(save: saved)
+            sim.demo = true
+            sim.reconcilePayouts()
+            XCTAssertEqual(Coins.shared.balance, 7)
+            XCTAssertTrue(sim.makeSave().pendingPayouts.isEmpty)
+        }
+        let legacy = try JSONDecoder().decode(PotionSave.self, from: Data("{}".utf8))
+        XCTAssertTrue(legacy.pendingPayouts.isEmpty)
+    }
+
     func testSaveLoadRoundTripAndLegacySaveCompatibility() throws {
         let sim = freshSim()
         sim.selectCreature(.kitty)

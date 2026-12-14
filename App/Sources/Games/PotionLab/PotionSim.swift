@@ -232,6 +232,7 @@ final class PotionSim: ObservableObject {
     }
     var discoveredInBrew: Set<PotionKind> = []
     private(set) var rewardedRecipesInSession: Set<PotionKind> = []
+    private var pendingPayouts: [PotionPayout] = []
     private(set) var unlockedStickersInSession: Set<String> = []
     var turn: CGFloat = 0
     var flash: CGFloat = 0
@@ -287,6 +288,7 @@ final class PotionSim: ObservableObject {
         level = PotionGeometry.level(for: volume)
 
         if let sv = save {
+            pendingPayouts = sv.pendingPayouts
             stand = Array(sv.bottles.suffix(PotionGeometry.standCapacity))
             nextID = max(1, sv.nextID)
             made = max(0, sv.made)
@@ -377,14 +379,29 @@ final class PotionSim: ObservableObject {
             creature: creature.rawValue,
             moonlit: moonlit
         )
+        snapshot.pendingPayouts = pendingPayouts
         snapshot.creatureWish = creatureWish
         snapshot.mixProgress = mixProgress
         return snapshot
     }
 
     func save() {
-        guard !demo else { return }
-        GameStorage.save(makeSave(), game: PotionSim.gameID, file: "potionlab.json")
+        // Persist the changed wish / consumed bottle and its receipt together.
+        // A failed write never mints a coin. The next checkpoint retries it.
+        guard demo || GameStorage.save(makeSave(), game: PotionSim.gameID, file: "potionlab.json") else { return }
+        reconcilePayouts()
+    }
+
+    /// Called only for a loaded or successfully saved checkpoint. The next
+    /// ordinary save compacts paid receipts, avoiding a second room write here.
+    func reconcilePayouts() {
+        guard trackRewards, !pendingPayouts.isEmpty else { return }
+        pendingPayouts.removeAll { payout in
+            let from = payout.reason == .wish
+                ? CGPoint(x: PotionGeometry.creatureFeet.x + 28, y: PotionGeometry.creatureFeet.y - 210)
+                : PotionGeometry.cauldronCenter
+            return Coins.shared.earnOnce(payout.reason.rawValue, receipt: payout.receipt, game: Self.gameID, from: from)
+        }
     }
 
     // MARK: - Player Actions
@@ -628,7 +645,7 @@ final class PotionSim: ObservableObject {
             unlockedStickersInSession.insert(kind.rawValue)
             StickerBook.shared.find(game: PotionSim.gameID, id: kind.rawValue)
             if rewardedRecipesInSession.insert(kind).inserted {
-                Coins.shared.earn(4, game: PotionSim.gameID, from: PotionGeometry.cauldronCenter)
+                pendingPayouts.append(PotionPayout(receipt: UUID(), reason: .discovery))
             }
         }
         save()
@@ -749,7 +766,7 @@ final class PotionSim: ObservableObject {
             let recipes = PotionKind.allCases
             let current = recipes.firstIndex(of: creatureWish) ?? 0
             creatureWish = recipes[(current + 1) % recipes.count]
-            if trackRewards { Coins.shared.earn(3, game: PotionSim.gameID, from: overCreature) }
+            if trackRewards { pendingPayouts.append(PotionPayout(receipt: UUID(), reason: .wish)) }
             save()
         }
         return applyToCreature(bottle)

@@ -288,6 +288,7 @@ struct PotionLabView: View {
                     }
                     .position(x: 185, y: 270)
                     Button {
+                        cancelInput()
                         showSpellbook = true
                         PotionSound.shared.stopLoops()
                     } label: {
@@ -319,6 +320,7 @@ struct PotionLabView: View {
                             exit()
                         },
                         onStickerBook: {
+                            cancelInput()
                             PotionSound.shared.stopLoops()
                             withAnimation(.easeOut(duration: 0.2)) { showStickerBook = true }
                         },
@@ -351,7 +353,7 @@ struct PotionLabView: View {
                     Sound.shared.play(.flip, volume: 0.6)
                     withAnimation(.easeOut(duration: 0.2)) { showSpellbook = false }
                 }
-                .transition(.opacity)
+                .transition(.identity)
                 .zIndex(8)
             }
 
@@ -359,7 +361,7 @@ struct PotionLabView: View {
                 StickerBookView(game: PotionSim.gameID) {
                     withAnimation(.easeOut(duration: 0.2)) { showStickerBook = false }
                 }
-                .transition(.opacity)
+                .transition(.identity)
                 .zIndex(10)
             }
         }
@@ -370,14 +372,26 @@ struct PotionLabView: View {
         }
         .onChange(of: scenePhase) { phase in
             if phase != .active {
+                cancelInput()
                 sim.save()
                 PotionSound.shared.stopLoops()
             }
         }
         .onDisappear {
+            cancelInput()
             sim.save()
             PotionSound.shared.stopLoops()
         }
+    }
+
+    private func cancelInput() {
+        hand.active = false
+        hand.grab = .none
+        hand.ingredientFinger = nil
+        draggedDockKind = nil
+        sim.draggedIngredient = nil
+        sim.draggedStandBottle = nil
+        sim.endStir()
     }
 
     private func start() {
@@ -385,6 +399,7 @@ struct PotionLabView: View {
         started = true
         _ = PotionSound.shared
         applyLaunchArguments()
+        if !sim.demo { sim.reconcilePayouts() }
     }
 
     private func playSounds() {
@@ -552,7 +567,7 @@ struct PotionLabView: View {
             .buttonStyle(Squish())
             .accessibilityLabel("Bottle Potion")
             .position(PotionGeometry.bottleFillCenter)
-            .transition(.scale.combined(with: .opacity))
+            .transition(.identity)
         } else if !sim.ingredients.isEmpty && !sim.draining {
             RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Theme.lilac, size: 66) {
                 sim.stir(by: 1)
@@ -593,12 +608,13 @@ struct PotionLabView: View {
                             }
                         }
                     }
-                    .opacity(isDragging ? 0.45 : 1)
+                    .scaleEffect(isDragging ? 0.96 : 1)
+                    .contentShape(Rectangle())
                     .gesture(
                         DragGesture(minimumDistance: 0, coordinateSpace: .named("potionStage"))
                             .onChanged { value in
                                 let moved = hypot(value.translation.width, value.translation.height)
-                                if moved > 14 && value.location.y < PotionGeometry.dockY - 52 {
+                                if moved > 10 && (value.location.y < PotionGeometry.dockY - 12 || draggedDockKind == kind) {
                                     draggedDockKind = kind
                                     let lifted = FingerLift.point(value.location, lift: 74, bottom: PotionGeometry.stageHeight, width: PotionGeometry.stageWidth)
                                     hand.ingredientFinger = value.location
@@ -607,19 +623,26 @@ struct PotionLabView: View {
                             }
                             .onEnded { value in
                                 let moved = hypot(value.translation.width, value.translation.height)
-                                let origin = sim.draggedIngredient?.pos ?? PotionGeometry.dockSlotCenter(kind.dockIndex)
+                                let lifted = FingerLift.point(value.location, lift: 74, bottom: PotionGeometry.stageHeight, width: PotionGeometry.stageWidth)
+                                let origin = draggedDockKind == kind ? lifted : PotionGeometry.dockSlotCenter(kind.dockIndex)
                                 draggedDockKind = nil
                                 hand.ingredientFinger = nil
                                 sim.draggedIngredient = nil
 
-                                // Tap OR drag upward toward the cauldron adds a guaranteed integer scoop!
-                                if moved <= 18 || value.location.y < PotionGeometry.dockY - 56 {
+                                // A short, hesitant tap and a deliberate lift each give one scoop.
+                                // A lateral swipe along the tray remains a harmless cancellation.
+                                if moved <= 24 || value.location.y < PotionGeometry.dockY - 34 {
                                     Sound.shared.tap()
                                     sim.addIngredient(kind, from: origin)
                                 }
                             }
                     )
                     .accessibilityLabel(kind.accessibilityName)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction {
+                        Sound.shared.tap()
+                        sim.addIngredient(kind)
+                    }
                 }
             }
         }
@@ -663,25 +686,28 @@ struct PotionLabView: View {
                 }
             }
             .onEnded { value in
+                guard hand.active else { return }
                 let p = value.location
                 let moved = hypot(p.x - hand.start.x, p.y - hand.start.y)
                 switch hand.grab {
                 case .stir:
                     sim.endStir()
+                    if !sim.ingredients.isEmpty { sim.save() }
                 case .dial:
-                    sim.cycleBurner()
+                    if moved <= 32 || PotionGeometry.dialHit(p) { sim.cycleBurner() }
                 case .valve:
-                    sim.toggleDrain()
+                    // Sliding off the valve must not discard a brew.
+                    if moved <= 24 || PotionGeometry.valveHit(p) { sim.toggleDrain() }
                 case .creature:
                     if moved < 24 {
                         sim.tapCreature()
                     }
                 case .standBottle(let idx):
-                    let dropPos = sim.draggedStandBottle?.pos ?? p
+                    let dropPos = FingerLift.point(p, lift: 68, bottom: PotionGeometry.stageHeight, width: PotionGeometry.stageWidth)
                     sim.draggedStandBottle = nil
-                    if moved <= 16 {
+                    if moved <= 24 {
                         sim.serveBottle(at: idx)
-                    } else if p.x < 420 || PotionGeometry.creatureDropZone.contains(dropPos) {
+                    } else if PotionGeometry.creatureDropZone.insetBy(dx: -48, dy: -38).contains(dropPos) || PotionGeometry.creatureDropZone.contains(p) {
                         sim.serveBottle(at: idx, from: dropPos)
                     } else if let b = sim.stand[safe: idx] {
                         let home = PotionGeometry.standSlots[min(idx, PotionGeometry.standSlots.count - 1)]
@@ -698,7 +724,7 @@ struct PotionLabView: View {
     private func hitTestStage(_ p: CGPoint) -> StageTouch {
         if PotionGeometry.dialHit(p) { return .dial }
         if PotionGeometry.valveHit(p) { return .valve }
-        if let idx = PotionGeometry.standSlotHit(p), sim.stand.indices.contains(idx) {
+        if let idx = PotionGeometry.standSlotHit(p), sim.stand.indices.contains(idx), !sim.hiddenStandIndices.contains(idx) {
             return .standBottle(idx)
         }
         if PotionGeometry.insideCauldronTouch(p) { return .stir }

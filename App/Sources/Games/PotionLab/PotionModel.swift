@@ -682,7 +682,16 @@ struct PotionBottle: Codable, Equatable, Identifiable {
     }
 }
 
+/// A recipe or wish may reach disk one transaction before the shared purse.
+/// Restrict the amount to the same two awards the room already grants.
+struct PotionPayout: Codable {
+    enum Reason: Int, Codable { case wish = 3, discovery = 4 }
+    let receipt: UUID
+    let reason: Reason
+}
+
 struct PotionSave: Codable {
+    var pendingPayouts: [PotionPayout] = []
     var bottles: [PotionBottle] = []
     var nextID: Int = 1
     var volume: Double = 0
@@ -734,12 +743,13 @@ struct PotionSave: Codable {
 
     enum CodingKeys: String, CodingKey {
         case bottles, nextID, volume, pr, pg, pb, pa, doses, lightsOn, heat, made
-        case ingredients, creature, moonlit, creatureWish, mixProgress
+        case ingredients, creature, moonlit, creatureWish, mixProgress, pendingPayouts
     }
 
     /// Decodes both redesigned saves and legacy `potionlab.json` saves cleanly.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        pendingPayouts = try c.decodeIfPresent([PotionPayout].self, forKey: .pendingPayouts) ?? []
         bottles = (try? c.decodeIfPresent([PotionBottle].self, forKey: .bottles)) ?? []
         nextID = (try? c.decodeIfPresent(Int.self, forKey: .nextID)) ?? 1
         volume = (try? c.decodeIfPresent(Double.self, forKey: .volume)) ?? 0
