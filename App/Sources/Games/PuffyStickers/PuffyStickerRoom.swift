@@ -406,9 +406,6 @@ private struct PuffyWorkspace: View {
             ? LiftReplay(id: id, point: session.origin, scale: CGFloat(original?.scale ?? 1),
                          rotation: original?.rotation ?? 0, axis: session.edgeAngle)
             : nil
-        if wasLifted && !session.detached && destination != .cancel && !(placed && destination == .tap) {
-            feedback.emit(.stickyRelease, for: token)
-        }
         switch destination {
         case .tap:
             if placed { select(id) }
@@ -495,7 +492,7 @@ private struct PuffyWorkspace: View {
             guard landingKey == key else { return }
             if tapLift?.id == id {
                 tapLift = nil
-                feedback.emit(.stickyRelease, for: key)
+                feedback.emit(.stickyRelease, for: key, separateImpact: timing.travelDuration >= 0.075)
                 feedback.end(id: key)
             }
             let easing: Animation = travel ? .easeOut(duration: timing.travelDuration) : .spring(response: 0.21, dampingFraction: 0.82)

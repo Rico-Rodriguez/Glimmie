@@ -14,9 +14,11 @@ final class PuffyStickerFeedback {
     private var active: UUID?
     private var last: Phase?
     private let play: (Phase) -> Void
+    private let stickyImpact: () -> Void
 
-    init(play: @escaping (Phase) -> Void = PuffyStickerFeedback.playContact) {
+    init(stickyImpact: @escaping () -> Void = {}, play: @escaping (Phase) -> Void) {
         self.play = play
+        self.stickyImpact = stickyImpact
     }
 
     func begin(id: UUID) {
@@ -26,13 +28,15 @@ final class PuffyStickerFeedback {
     }
 
     @discardableResult
-    func emit(_ phase: Phase, for id: UUID) -> Bool {
+    func emit(_ phase: Phase, for id: UUID, separateImpact: Bool = false) -> Bool {
         guard active == id else { return false }
         switch (last, phase) {
         case (nil, .lift), (nil, .press), (nil, .return), (.lift?, .stickyRelease),
              (.lift?, .return), (.stickyRelease?, .press), (.stickyRelease?, .return):
             last = phase
             play(phase)
+            // Only opt in when arrival is visibly distinct from detachment.
+            if phase == .stickyRelease && separateImpact { stickyImpact() }
             return true
         default:
             return false
@@ -46,6 +50,9 @@ final class PuffyStickerFeedback {
     }
 
     // Sound owns haptic throttling, foreground policy and interruptions.
+    convenience init() {
+        self.init(stickyImpact: { Sound.shared.pop() }, play: PuffyStickerFeedback.playContact)
+    }
     private static func playContact(_ phase: Phase) {
         PuffyStickerPlayer.shared.play(phase)
         if phase.hasImpact { Sound.shared.tap() }
