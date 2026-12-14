@@ -32,6 +32,17 @@ final class StorybookCharacterTests: XCTestCase {
         XCTAssertNil(StorybookPathParser.path(""))
     }
 
+    func testCachedTraceIsIndependentOfDrawingMutations() throws {
+        let d = "M+1.5e1,-.5\r\nl5,1.0E+1H15Z"
+        var first = try XCTUnwrap(StorybookPathParser.path(d))
+        let original = first.boundingRect
+        XCTAssertEqual(original, CGRect(x: 15, y: -0.5, width: 5, height: 10))
+        first.addRect(CGRect(x: 0, y: 0, width: 500, height: 500))
+        let second = try XCTUnwrap(StorybookPathParser.path(d))
+        XCTAssertEqual(second.boundingRect, original)
+        XCTAssertNil(StorybookPathParser.path("M1,2L4,3e+"))
+    }
+
     // MARK: Manifest
 
     func testBundledGirlManifestLoadsValidatesAndCounts() throws {
