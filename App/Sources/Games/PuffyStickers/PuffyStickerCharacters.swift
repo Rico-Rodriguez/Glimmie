@@ -62,10 +62,10 @@ extension PuffyStickerArt {
             let skin: Pigment = warm ? 0xA95B39 : night ? 0xD68B5D : 0xFFD2A3
             let hair: Pigment = warm ? 0x533543 : night ? 0x413664 : fins ? 0xE35B52 : 0x934938
             if wings {
-                for x: CGFloat in [8, 64] {
-                    o(x,28,28,38,0xBCEAF4)
-                    o(x+3,54,24,22,0xDCA4ED)
-                    o(x+7,35,9,15,white,false)
+                for x: CGFloat in [7, 65] {
+                    o(x,12,28,47,0x9FE9F2)
+                    o(x+1,49,26,28,0xDCA4ED)
+                    o(x+8,20,10,21,white,false)
                 }
             }
             o(22,15,56,55,hair)
@@ -74,9 +74,15 @@ extension PuffyStickerArt {
                 o(59,13,25,25,hair)
             }
             if fins {
-                shape([32,61,60,61,57,74,70,73,83,59,90,58,86,72,92,81,77,82,63,90,43,88,32,78], dress)
-                shape([63,75,75,81,69,87,55,89], sea, false)
-                for x: CGFloat in [38,47,56] { o(x,74,6,4,milk,false) }
+                add(Path { p in
+                    p.move(to: .init(x: 31,y: 59))
+                    p.addLine(to: .init(x: 64,y: 59))
+                    p.addQuadCurve(to: .init(x: 77,y: 72),control: .init(x: 51,y: 92))
+                    p.addQuadCurve(to: .init(x: 31,y: 59),control: .init(x: 35,y: 110))
+                    p.closeSubpath()
+                },dress)
+                shape([74,75,69,63,88,53,84,69,93,76,81,81],aqua)
+                for x: CGFloat in [37,46,55] { o(x,67,7,5,sea,false); o(x,65,7,5,milk,false) }
             } else {
                 o(32,80,13,10,cocoa)
                 o(55,80,13,10,cocoa)
@@ -90,7 +96,7 @@ extension PuffyStickerArt {
                 shape([45,57,55,57,67,82,34,82], milk, false)
                 o(44,71,12,7,dress,false)
             }
-            r(34,47,32,19,9,dress)
+            r(34,47,32,19,9,fins ? pink : dress)
             o(20,48,14,15,skin)
             o(66,46,14,15,skin)
             o(26,48,14,12,dress)
@@ -121,15 +127,16 @@ extension PuffyStickerArt {
             o(42,21,20,37,mane)
             o(43,29,18,17,honey)
             o(45,39,17,17,aqua)
-            shape([19,29,19,10,34,21,47,13,49,34], coat)
-            shape([25,25,33,6,39,26], honey)
+            shape([30,26,46,11,48,33], coat)
+            shape([20,30,13,7,35,24], honey)
+            shape([19,17,23,15,26,18,20,21], peach, false)
             o(12,22,40,36,coat)
             o(9,39,27,19,blush)
             o(15,44,4,4,ink,false)
             o(33,33,7,9,ink,false)
             o(35,34,2,3,white,false)
             o(38,44,10,5,pink,false)
-            o(23,20,25,11,mane)
+            o(27,19,22,11,mane)
             if id == "pegasus" || id == "rainbowUnicorn" {
                 shape([46,58,52,40,72,27,85,23,78,38,88,36,79,49,85,49,69,60,53,63], milk)
                 shape([51,55,75,36,59,55,75,47,65,56], aqua, false)
@@ -186,6 +193,15 @@ extension PuffyStickerArt {
             shape([31,37,50,17,69,37,50,84],sky)
         case "swan", "bathDuck", "bird":
             let body = id == "swan" ? white : id == "bird" ? sky : honey
+            if id == "swan" {
+                o(14,55,70,26,white)
+                r(25,17,14,52,7,white)
+                o(15,10,26,21,white)
+                shape([20,18,6,22,20,26],peach)
+                o(24,16,5,6,ink,false)
+                shape([40,67,54,44,83,31,73,53,88,48,72,68],milk)
+                break
+            }
             shape([20,56,89,43,78,72,63,80,35,80],body)
             o(19,43,60,37,body)
             o(18,16,40,40,body)
@@ -195,14 +211,14 @@ extension PuffyStickerArt {
         case "clownfish", "pinkFish", "blueFish", "dolphin", "whale":
             let color = id == "pinkFish" ? pink : id == "clownfish" ? peach : id == "whale" ? sea : sky
             shape([57,50,87,29,83,51,89,68],color)
-            shape([31,37,54,14,60,36],color)
+            if id != "whale" { shape([31,37,54,14,60,36],color) }
             o(10,27,65,49,color)
             if id == "clownfish" {
                 r(40,28,10,47,5,white)
                 r(58,36,9,31,4,white)
             } else { o(34,47,24,16,aqua) }
-            if id == "dolphin" { o(7,49,21,9,sky) }
-            if id == "whale" { o(36,10,10,15,aqua); o(23,14,10,9,aqua) }
+            if id == "dolphin" { o(7,49,21,9,sky); o(15,58,48,15,milk,false) }
+            if id == "whale" { o(36,10,10,15,aqua); o(23,14,10,9,aqua); o(19,59,43,13,milk,false) }
             o(23,43,8,10,ink,false); o(25,44,3,3,white,false)
             o(21,54,12,6,blush,false)
         case "octopus", "jellyfish":

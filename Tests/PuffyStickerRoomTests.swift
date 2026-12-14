@@ -38,4 +38,23 @@ final class PuffyStickerRoomTests: XCTestCase {
             XCTAssertEqual(hit?.id, bank[1])
         }
     }
+
+    func testEveryReorderedSlotRemainsPickableAfterReturn() {
+        let book = PuffyBookLayout(size: CGSize(width: 750, height: 369), left: 47, right: 47, bottom: 21)
+        for page in PuffyStickerPage.allCases {
+            let store = PuffyStickerStore(read: .missing, write: { _ in true })
+            for (index, id) in page.order.enumerated() {
+                let bank = Array(page.order.dropFirst(index / 4 * 4).prefix(4))
+                let point = book.slot(index)
+                func hit() -> Int? {
+                    book.contact(at: point, page: page, board: store.board, visible: bank)?.id
+                }
+                XCTAssertEqual(hit(), id)
+                XCTAssertTrue(store.place(page: page, stickerID: id, x: 0.5, y: 0.5))
+                XCTAssertNil(hit())
+                XCTAssertTrue(store.returnToSheet(page: page, stickerID: id))
+                XCTAssertEqual(hit(), id)
+            }
+        }
+    }
 }

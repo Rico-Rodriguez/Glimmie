@@ -1,8 +1,7 @@
 """Run the platform-independent puffy sticker XCTests with Swift 6 on Linux.
 
 This parses the native files first. The interpreter then sees only the core,
-with SwiftUI's UnitPoint replaced by a pair of scalars, publication attributes
-stripped, and audio playback injected by tests. No checkout files are written.
+with publication attributes stripped and audio playback injected by tests. No checkout files are written.
 """
 import re
 import subprocess
@@ -31,7 +30,7 @@ def before(text, marker):
 
 storage = (root / "App/Sources/Shared/GameStorage.swift").read_text(encoding="utf-8")
 parts = [
-    "import Foundation\nimport XCTest\nstruct UnitPoint { let x: CGFloat; let y: CGFloat }",
+    "import Foundation\nimport XCTest",
     before(storage, "/// Files bundled"),
     source("Store").replace("import Combine", "").replace(": ObservableObject", "").replace("@Published ", ""),
     source("Contact"),

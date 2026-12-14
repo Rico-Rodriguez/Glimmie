@@ -85,6 +85,15 @@ struct PuffyContact {
         peel = max(peel, min(1, (hypot(delta.width, delta.height) - 7) / 27))
     }
 
+    func localPull(side: CGFloat) -> CGSize {
+        guard !detached else { return .zero }
+        let length = hypot(translation.width, translation.height)
+        let gain = min(1 / CGFloat(scale), side * 0.23 / max(1, length))
+        let x = translation.width * gain, y = translation.height * gain
+        let cosine = CGFloat(cos(edgeAngle)), sine = CGFloat(sin(edgeAngle))
+        return CGSize(width: x * cosine + y * sine, height: y * cosine - x * sine)
+    }
+
     mutating func holdEdge() {
         guard !lifted else { return }
         if grip != .zero { edgeAngle = Double(atan2(grip.height, grip.width)) }

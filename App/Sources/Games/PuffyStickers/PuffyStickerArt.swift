@@ -147,8 +147,19 @@ enum PuffyStickerArt {
                 cloud(x + 7, 82)
                 fill(oval(x, 122, 72, 42), 0x74B79B)
                 fill(slab(x, 143, 72, 27), 0x92CA92)
-                fill(slab(x + 34, 36, 4, 134), 0xFFEEBC)
-                fill(slab(x, 102, 72, 4), 0xFFEEBC)
+                if x == 164 {
+                    fill(slab(x+12,112,47,42),0xF3B799)
+                    for d: CGFloat in [6, 27, 48] {
+                        let y: CGFloat = d == 27 ? 82 : 96
+                        fill(slab(x+d,y+13,17,154-y-13),0xFFEABD)
+                        fill(poly(.init(x:x+d-3,y:y+19),.init(x:x+d+8,y:y),.init(x:x+d+20,y:y+19)),0xC75986)
+                        fill(arch(x+d+5,y+24,7,11),0x8282BF)
+                    }
+                    fill(arch(x+30,135,11,19),0xB6557B)
+                } else {
+                    fill(slab(x + 34, 36, 4, 134), 0xFFEEBC)
+                }
+                if x != 164 { fill(slab(x, 102, 72, 4), 0xFFEEBC) }
                 fill(slab(x - 10, 168, 92, 11, 5), 0xC97873)
                 fill(slab(x - 10, 166, 92, 6, 3), 0xFFF2CD)
             }

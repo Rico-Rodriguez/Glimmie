@@ -18,7 +18,7 @@ private struct PuffyWorkspace: View {
     @State private var atlas = false
     @State private var bank = 0
     @StateObject private var store = PuffyStickerStore()
-    @AppStorage("puffy-stickers.lastPage") private var page: PuffyStickerPage = .princess
+    @AppStorage("puffy-stickers.v2.lastPage") private var page: PuffyStickerPage = .princess
     @State private var selected: Int?
     @State private var drag: PuffyContact?
     // Only the floating face observes per-frame changes after detachment.
@@ -50,10 +50,11 @@ private struct PuffyWorkspace: View {
                     .accessibilityHidden(true)
                     .zIndex(5)
                 chrome.zIndex(6)
-                if atlas { chooser.zIndex(7) }
             }
             .frame(width: book.size.width, height: book.size.height)
         }
+        .accessibilityHidden(atlas)
+        .overlay { if atlas { chooser } }
         .onChange(of: book) { _ in cancelDrag(); clearEffects() }
         .onAppear { PuffyStickerPlayer.shared.prepare() }
         .onDisappear {
@@ -118,11 +119,20 @@ private struct PuffyWorkspace: View {
         ZStack(alignment: .topLeading) {
             VStack(spacing: 5) {
                 tool("house.fill", "Home", action: exit)
-                tool("books.vertical.fill", "Choose a scene") {
+                Button {
                     cancelDrag()
                     clearEffects()
                     atlas = true
+                } label: {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 11).fill(Theme.ink).rotationEffect(.degrees(-8))
+                        RoundedRectangle(cornerRadius: 11).fill(Theme.cream).padding(2)
+                        PuffyFace(key: page.keys[page.order[0]]).equatable().padding(3)
+                    }
+                    .frame(width: book.button, height: book.button)
                 }
+                .buttonStyle(Squish())
+                .accessibilityLabel("Choose a scene")
                 tool("chevron.right", "Next scene") {
                     let pages = PuffyStickerPage.allCases
                     let index = pages.firstIndex(of: page) ?? 0
@@ -356,7 +366,7 @@ private struct PuffyWorkspace: View {
         clearEffects()
         guard !reduceMotion else { signal(phase, token: token); return }
         let key = landingKey
-        let travel = hypot(offset.width, offset.height) > 90
+        let travel = hypot(offset.width, offset.height) > book.stickerSide * 0.85
         arrival = offset
         travelling = id
         if !travel {

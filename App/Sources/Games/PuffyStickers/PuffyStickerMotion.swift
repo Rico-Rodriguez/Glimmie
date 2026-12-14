@@ -2,23 +2,19 @@ import SwiftUI
 
 /// Presentation math only. The scene owns persistent position and gesture state.
 struct PuffyStickerMotion {
-    enum Corner { case bottomLeading, bottomTrailing }
     enum Phase: Equatable { case seated, peeling, released }
 
     let progress: CGFloat
-    let corner: Corner
     let reduceMotion: Bool
 
-    init(progress: CGFloat, corner: Corner = .bottomTrailing, reduceMotion: Bool = false) {
+    init(progress: CGFloat, reduceMotion: Bool = false) {
         self.progress = Self.unit(progress)
-        self.corner = corner
         self.reduceMotion = reduceMotion
     }
 
     var phase: Phase { progress <= 0 ? .seated : progress >= 1 ? .released : .peeling }
 
-    /// A diagonal peel front crosses the whole tile. The previously uncovered
-    /// material curls toward the hinge and stretches slightly near release.
+    /// Travel of the crease from the grabbed edge across the die cut.
     var reveal: CGFloat { progress * progress * (3 - 2 * progress) }
     var height: CGFloat { reduceMotion || phase != .peeling ? 0 : sin(.pi * progress) }
     var tension: CGFloat {
@@ -26,10 +22,12 @@ struct PuffyStickerMotion {
         let t = Self.unit((progress - 0.55) / 0.45)
         return 4 * t * (1 - t)
     }
-    var direction: CGFloat { corner == .bottomLeading ? 1 : -1 }
-    var lift: CGSize { CGSize(width: direction * 12 * height, height: -20 * height) }
-    var hinge: UnitPoint {
-        UnitPoint(x: corner == .bottomLeading ? reveal : 1 - reveal, y: 1 - reveal * 0.65)
+    /// The back edge stays attached while the lip rolls toward the finger.
+    /// Let go progressively so that the last strip stretches, then snaps free.
+    func attachment(_ x: CGFloat) -> CGFloat {
+        guard !reduceMotion, phase == .peeling else { return 0 }
+        let behind = Self.unit((0.52 - 0.80 * reveal - x) / 0.36)
+        return behind * (1 - Self.unit((progress - 0.55) / 0.40))
     }
 
     /// Coordinates along the outward normal to the edge under the finger.
@@ -62,6 +60,7 @@ struct PuffyRoll: View {
     let progress: CGFloat
     let axis: Double
     let side: CGFloat
+    let pull: CGSize
 
     var body: some View {
         Canvas { context, size in
@@ -72,18 +71,21 @@ struct PuffyRoll: View {
             context.rotate(by: .radians(axis))
             for i in 0..<22 {
                 let u = CGFloat(i - 11) * width
-                let a = motion.projected(u / side) * side
-                let b = motion.projected((u + width) / side) * side
+                let attached = motion.attachment(u / side)
+                let next = motion.attachment((u + width) / side)
+                let a = motion.projected(u / side) * side - attached * pull.width
+                let b = motion.projected((u + width) / side) * side - next * pull.width
                 let slope = (b - a) / width
                 guard abs(slope) > 0.002 else { continue }
                 var strip = context
                 let rect = CGRect(x: min(a, b) - 0.35, y: -side, width: abs(b - a) + 0.7, height: 2 * side)
                 strip.clip(to: Path(rect))
-                strip.translateBy(x: a - slope * u, y: 0)
-                strip.scaleBy(x: slope, y: 1)
+                let shear = (attached - next) * pull.height / width
+                strip.translateBy(x: a - slope * u, y: -attached * pull.height - shear * u)
+                strip.concatenate(CGAffineTransform(a: slope, b: shear, c: 0, d: 1, tx: 0, ty: 0))
                 strip.rotate(by: .radians(-axis))
                 let light = slope < 0 ? -0.28 * (1 - abs(slope)) : 0.34 * (1 - slope)
-                strip.addFilter(.brightness(Double(light)))
+                if abs(light) > 0.01 { strip.addFilter(.brightness(Double(light))) }
                 strip.draw(slope < 0 ? back : face, at: .zero)
             }
         } symbols: {
@@ -128,7 +130,7 @@ struct PuffyLift: View {
                 if reduced || p >= 1 {
                     PuffyFace(key: key).equatable().frame(width: side, height: side)
                 } else {
-                    PuffyRoll(key: key, progress: p, axis: normal, side: side)
+                    PuffyRoll(key: key, progress: p, axis: normal, side: side, pull: drag.localPull(side: side))
                 }
             }
             .rotationEffect(.degrees(drag.rotation))

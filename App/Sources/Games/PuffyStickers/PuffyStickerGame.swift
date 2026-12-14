@@ -15,8 +15,8 @@ private struct PuffyBookIcon: View {
             RoundedRectangle(cornerRadius: 26).fill(Theme.cream).frame(width: 225, height: 176)
             RoundedRectangle(cornerRadius: 20).fill(Color(hex: 0x65B5AB)).frame(width: 211, height: 162)
             Capsule().fill(Theme.cream).frame(width: 6, height: 156)
-            PuffyFace(key: "bunny").frame(width: 159, height: 159).rotationEffect(.degrees(-14)).offset(x: -51, y: -8)
-            PuffyFace(key: "butterfly").frame(width: 92, height: 92).rotationEffect(.degrees(16)).offset(x: 59, y: -47)
+            PuffyFace(key: "unicorn").frame(width: 159, height: 159).rotationEffect(.degrees(-14)).offset(x: -51, y: -8)
+            PuffyFace(key: "princess").frame(width: 92, height: 92).rotationEffect(.degrees(16)).offset(x: 59, y: -47)
             PuffyFace(key: "heart").frame(width: 70, height: 70).rotationEffect(.degrees(12)).offset(x: 55, y: 39)
         }
         .rotationEffect(.degrees(-6))
