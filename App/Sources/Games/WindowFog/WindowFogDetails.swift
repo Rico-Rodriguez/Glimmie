@@ -18,9 +18,9 @@ enum WindowFogDetails {
     /// modify a saved pane. Keep the sill distinct without losing play space.
     static func pane(in size: CGSize) -> CGRect {
         guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return .zero }
-        let side = min(12, max(6, size.width * 0.014), size.width / 4)
-        let top = min(7, size.height / 4)
-        let sill = min(17, size.height / 4)
+        let side = min(24, max(12, size.width * 0.023), size.width / 4)
+        let top = min(14, max(8, size.height * 0.023), size.height / 4)
+        let sill = min(46, max(26, size.height * 0.072), size.height / 4)
         return CGRect(x: side, y: top, width: size.width - 2 * side, height: size.height - top - sill)
     }
 
@@ -68,5 +68,24 @@ enum WindowFogDetails {
                        with: .color(.white))
             }
         }
+    }
+
+    /// Opaque casing behind the pane. The central brass latch stays entirely
+    /// below the gesture surface and is decoration, not a second control.
+    static func drawCasing(_ ctx: GraphicsContext, bounds: CGRect, pane: CGRect) {
+        func rounded(_ box: CGRect, _ radius: CGFloat, _ pigment: UInt32) {
+            guard box.width > 0, box.height > 0 else { return }
+            ctx.fill(Path(roundedRect: box, cornerRadius: radius), with: .color(Color(hex: pigment)))
+        }
+        rounded(bounds, 0, 0x98716A)
+        rounded(bounds.insetBy(dx: 3, dy: 3), 5, 0xC6A284)
+        rounded(pane.insetBy(dx: 5, dy: 5), 4, 0x826768)
+        rounded(pane.insetBy(dx: 2, dy: 2), 1, 0x5D5665)
+        let bottom = bounds.maxY - pane.maxY
+        let ledge = CGRect(x: 0, y: pane.maxY + 2, width: bounds.width, height: bottom * 0.57)
+        rounded(ledge, 0, 0xE9BD91)
+        rounded(CGRect(x: 0, y: ledge.maxY, width: bounds.width, height: bottom * 0.28), 0, 0xA97D6D)
+        rounded(CGRect(x: bounds.midX - 31, y: pane.maxY + 5, width: 62, height: min(12, bottom * 0.39)), 4, 0x997362)
+        rounded(CGRect(x: bounds.midX - 16, y: pane.maxY + 3, width: 32, height: min(9, bottom * 0.30)), 4, 0xF6D395)
     }
 }

@@ -44,6 +44,20 @@ final class WaterPaintStoreTests: XCTestCase {
         XCTAssertTrue(WaterPaintMask.cells(for: Array(repeating: left, count: WaterPaintMask.maxSamples + 1)).isEmpty)
     }
 
+    func testKingfisherRevealUndoAndReloadDoNotAlterPriorScene() throws {
+        let store = WaterPaintStore(read: .missing, write: { _ in true })
+        XCTAssertTrue(store.reveal(scene: .forest, points: [left]))
+        let oldForest = store.board.canvas(for: .forest)
+        let branch = WaterPaintPoint(x: 0.68, y: 0.37)
+        XCTAssertTrue(store.reveal(scene: .kingfisher, points: [branch]))
+        let saved = try JSONDecoder().decode(WaterPaintBoard.self, from: JSONEncoder().encode(store.board))
+        let resumed = WaterPaintStore(read: .saved(saved), write: { _ in true })
+        XCTAssertTrue(resumed.board.canvas(for: .kingfisher).isComplete(revealing: WaterPaintMask.cells(for: [branch])))
+        XCTAssertTrue(resumed.undo(scene: .kingfisher))
+        XCTAssertTrue(resumed.board.canvas(for: .kingfisher).revealed.isEmpty)
+        XCTAssertEqual(resumed.board.canvas(for: .forest), oldForest)
+    }
+
     func testCommitOnlySettledStrokeAndRetainOtherSceneAcrossRecovery() throws {
         var saved = WaterPaintBoard()
         var allowWrite = true

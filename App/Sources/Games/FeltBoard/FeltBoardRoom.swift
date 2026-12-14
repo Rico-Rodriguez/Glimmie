@@ -200,7 +200,8 @@ private struct FeltBoardRoom: View {
                     .overlay {
                         if let active, !active.movesPiece,
                            let uv = FeltBoardMotion.napPoint(finger: active.finger, center: point, side: layout.pieceSide) {
-                            napMark(at: uv, active.rubbed)
+                            napMark(at: uv, rubbed: active.rubbed, angle: FeltBoardMotion.napAngle(
+                                from: active.start, to: active.finger))
                                 .mask { pieceArt(piece.materialID, side: layout.pieceSide) }
                                 .allowsHitTesting(false)
                                 .accessibilityHidden(true)
@@ -294,25 +295,34 @@ private struct FeltBoardRoom: View {
         .frame(width: side, height: side)
     }
 
-    private func napMark(at uv: CGPoint, _ rubbed: Bool) -> some View {
+    private func napMark(at uv: CGPoint, rubbed: Bool, angle: Double) -> some View {
         Canvas { ctx, size in
             let unit = min(size.width, size.height)
             let center = CGPoint(x: uv.x * size.width, y: uv.y * size.height)
-            let radius = unit * (rubbed ? 0.23 : 0.16)
-            let tuft = Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius * 0.72,
-                                             width: radius * 2, height: radius * 1.44))
-            ctx.fill(tuft, with: .color(Color(hex: 0x453B39).opacity(0.19)))
-            // Uneven, blunt little strands, not a glossy highlight or sparkle.
-            for row in -2...2 {
-                let y = center.y + CGFloat(row) * radius * 0.22
-                let length = radius * (row.isMultiple(of: 2) ? 0.95 : 1.30)
+            var cloth = ctx
+            cloth.translateBy(x: center.x, y: center.y)
+            cloth.rotate(by: .radians(rubbed ? angle : 0))
+            let radius = unit * (rubbed ? 0.27 : 0.16)
+            let halfHeight = radius * (rubbed ? 0.49 : 0.72)
+            let tuft = Path(ellipseIn: CGRect(x: -radius, y: -halfHeight,
+                                             width: radius * 2, height: halfHeight * 2))
+            cloth.fill(tuft, with: .color(Color(hex: 0x533C47).opacity(0.25)))
+            // Combed rows run along the rub, with offset thread knots and a
+            // short dark stitch under each. Alpha masking belongs to the piece.
+            for row in -3...3 {
+                let y = CGFloat(row) * halfHeight * 0.22
+                let length = radius * (row.isMultiple(of: 2) ? 1.34 : 1.14)
                 var threads = Path()
-                threads.move(to: CGPoint(x: center.x - length / 2, y: y))
-                threads.addQuadCurve(to: CGPoint(x: center.x + length / 2, y: y - unit * 0.028),
-                                     control: CGPoint(x: center.x, y: y + unit * 0.014))
-                ctx.stroke(threads, with: .color(Theme.cream.opacity(0.78)),
-                           style: StrokeStyle(lineWidth: max(1, unit * 0.018), lineCap: .round,
-                                              dash: [unit * 0.046, unit * 0.023]))
+                threads.move(to: CGPoint(x: -length / 2, y: y))
+                threads.addQuadCurve(to: CGPoint(x: length / 2, y: y - unit * 0.018),
+                                     control: CGPoint(x: 0, y: y + unit * 0.009))
+                var shadow = cloth
+                shadow.translateBy(x: 0, y: unit * 0.019)
+                let stitch = StrokeStyle(lineWidth: max(1, unit * 0.016), lineCap: .round,
+                                         dash: [unit * 0.037, unit * 0.024],
+                                         dashPhase: CGFloat(abs(row) % 3) * unit * 0.014)
+                shadow.stroke(threads, with: .color(Color(hex: 0x533C47).opacity(0.42)), style: stitch)
+                cloth.stroke(threads, with: .color(Theme.cream.opacity(0.82)), style: stitch)
             }
         }
     }

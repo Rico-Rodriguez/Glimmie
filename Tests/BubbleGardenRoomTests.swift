@@ -2,6 +2,18 @@ import XCTest
 @testable import Glimmie
 
 final class BubbleGardenRoomTests: XCTestCase {
+    func testWandSweepAimsWithoutStackingAndPondAreaScales() throws {
+        let size = CGSize(width: 640, height: 360)
+        XCTAssertNil(BubbleGardenLayout.aimedSpawn(.zero, occupied: [], in: size))
+        let swing = CGSize(width: -90, height: 95)
+        let p = try XCTUnwrap(BubbleGardenLayout.aimedSpawn(swing, occupied: [], in: size))
+        XCTAssertLessThan(p.x, size.width * 0.76)
+        XCTAssertGreaterThan(p.y, size.height * 0.30)
+        XCTAssertNil(BubbleGardenLayout.aimedSpawn(swing, occupied: [p], in: size))
+        XCTAssertTrue(BubbleGardenLayout.isOverPond(CGPoint(x: 0.82 * size.width, y: 0.87 * size.height), in: size))
+        XCTAssertFalse(BubbleGardenLayout.isOverPond(CGPoint(x: 0.2 * size.width, y: 0.87 * size.height), in: size))
+    }
+
     func testRefillingAFreeSlotDoesNotHideTheUnpoppedBubble() {
         for size in [CGSize(width: 568, height: 261), CGSize(width: 1024, height: 709)] {
             let points = BubbleGardenLayout.origins.map { BubbleGardenLayout.point($0, in: size) }

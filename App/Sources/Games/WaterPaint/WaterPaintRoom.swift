@@ -141,7 +141,7 @@ struct WaterPaintRoom: View {
                     .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(Theme.ink, lineWidth: 2))
                 }
                 .buttonStyle(Squish())
-                .accessibilityLabel(AccessColor.words(scene.rawValue))
+                .accessibilityLabel(scene == .kingfisher ? "Kingfisher at Willow Bridge" : AccessColor.words(scene.rawValue))
             }
         }
         .frame(width: size.width, height: size.height)
@@ -171,7 +171,8 @@ struct WaterPaintRoom: View {
                 WaterPaintWetEdge(
                     footprint: CGSize(width: size.width * 8 / CGFloat(WaterPaintMask.columns),
                                       height: size.height * 8 / CGFloat(WaterPaintMask.rows)),
-                    direction: wetEdge.direction, reduced: reduceMotion
+                    direction: wetEdge.direction, reduced: reduceMotion,
+                    pigment: page == .kingfisher ? 0x64B6AE : 0x7DCBE2
                 )
                 .position(wetEdge.point)
             }
