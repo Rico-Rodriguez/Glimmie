@@ -314,9 +314,13 @@ private struct WindowFogRoom: View {
         guard let active = wipe else { return }
         wipe = nil
         defer { feedback.end(id: active.token) }
+        guard released, phase == .active, !choosing, active.page == page else {
+            mark = nil
+            return
+        }
         guard !active.cells.isSubset(of: active.original) else { return }
         let saved = store.wipe(scene: active.page, cells: active.cells)
-        if saved && released {
+        if saved {
             feedback.drip(id: active.token)
             if !reduceMotion {
                 let stamp = Date()

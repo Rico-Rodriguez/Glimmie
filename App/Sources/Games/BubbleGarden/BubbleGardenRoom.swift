@@ -298,7 +298,8 @@ private struct BubbleGardenRoom: View {
     }
 
     private func pop(_ id: UUID, in size: CGSize) {
-        guard target == nil, let bubble = bubbles.first(where: { $0.id == id }), size.width > 0, size.height > 0 else { return }
+        guard phase == .active, !choosing, target == nil,
+              let bubble = bubbles.first(where: { $0.id == id }), size.width > 0, size.height > 0 else { return }
         guard store.status != .protected else { report(false); return }
         if store.board.plot(for: scene).hasRoom {
             let anchor = BubbleGardenLayout.revealCenter(bubble.point, in: size)
