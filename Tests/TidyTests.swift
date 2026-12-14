@@ -596,7 +596,7 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(UnpackingRoomID.allCases.count, 8)
         XCTAssertEqual(UnpackingRooms.all.count, 6)
         XCTAssertEqual(Set(UnpackingRooms.all.map(\.id)), Set(UnpackingRoomID.allCases))
-        XCTAssertEqual(UnpackingItemKind.newUnpackingItems.count, 18)
+        XCTAssertEqual(UnpackingItemKind.newUnpackingItems.count, 24)
 
         for kind in UnpackingItemKind.allCases {
             XCTAssertGreaterThan(kind.size.width, 14, kind.rawValue)
@@ -709,7 +709,15 @@ final class TidyTests: XCTestCase {
         let quickX = counter.rect.maxX - 110
         let quickAim = CGPoint(x: quickX, y: counter.rect.midY)
         world.touchDown(riceCooker.pos)
+        world.touchMoved(CGPoint(x: riceCooker.pos.x + 18, y: riceCooker.pos.y))
         let destinationFinger = world.finger(toHold: riceCooker, at: quickAim)
+        world.touchMoved(destinationFinger)
+        XCTAssertEqual(riceCooker.pos.x, quickAim.x, accuracy: 1.0, "no animation tick required")
+        world.cancelTouch()
+        XCTAssertEqual(riceCooker.phase, .placed)
+        XCTAssertEqual(riceCooker.pos.x, customLeftX, accuracy: 1.0)
+        world.touchDown(riceCooker.pos)
+        world.touchMoved(CGPoint(x: riceCooker.pos.x + 18, y: riceCooker.pos.y))
         world.touchMoved(destinationFinger)
         world.touchUp(destinationFinger)
         let parked = try? XCTUnwrap(store.roomSave(for: .koreanKitchen)?.placed.first { $0.itemID == riceCooker.id })

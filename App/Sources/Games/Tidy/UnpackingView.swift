@@ -169,6 +169,7 @@ struct UnpackingPlayView: View {
 
     @StateObject private var world: UnpackingWorld
     @State private var touching = false
+    @GestureState private var contactActive = false
     @State private var showDone = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -210,6 +211,7 @@ struct UnpackingPlayView: View {
                     .contentShape(Rectangle())
                     .gesture(
                         DragGesture(minimumDistance: 0, coordinateSpace: .named("unpacking-viewport"))
+                            .updating($contactActive) { _, active, _ in active = true }
                             .onChanged { v in
                                 let point = viewport.room(v.location)
                                 if !touching {
@@ -306,7 +308,23 @@ struct UnpackingPlayView: View {
             }
         }
         .onDisappear {
+            world.cancelTouch()
             unpackingStore.saveSync()
+        }
+        .onChange(of: scenePhase) { phase in
+            guard phase != .active else { return }
+            touching = false
+            world.cancelTouch()
+            unpackingStore.saveSync()
+        }
+        .onChange(of: contactActive) { active in
+            if !active && touching {
+                DispatchQueue.main.async {
+                    guard !contactActive, touching else { return }
+                    touching = false
+                    world.cancelTouch()
+                }
+            }
         }
     }
 
