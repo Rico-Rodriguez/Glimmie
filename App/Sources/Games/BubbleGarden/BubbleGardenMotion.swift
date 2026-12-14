@@ -42,6 +42,14 @@ struct BubbleGardenMotion {
                        y: min(bounds.maxY - rim, max(bounds.minY + rim, point.y)))
     }
 
+    /// Show air filling the membrane at its final touch target. It never moves
+    /// the contact, and no audio input or simulated delay is needed.
+    static func inflation(elapsed: Double, reduceMotion: Bool) -> CGFloat {
+        guard elapsed.isFinite, !reduceMotion else { return 1 }
+        let t = min(1, max(0, elapsed / 0.22))
+        return CGFloat(0.62 + 0.38 * t * (2 - t))
+    }
+
     struct Pose {
         let angleDegrees: Double
         let glossOffset: CGSize

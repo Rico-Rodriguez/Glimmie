@@ -91,6 +91,7 @@ private struct BubbleGardenRoom: View {
         let id = UUID()
         let point: CGPoint
         let when = Date()
+        let revealed: BubbleGardenKind?
     }
 
     private let kinds: [BubbleGardenKind] = [.daisy, .butterfly, .tulip, .ladybug, .sunflower, .bunny]
@@ -301,7 +302,8 @@ private struct BubbleGardenRoom: View {
         guard phase == .active, !choosing, target == nil,
               let bubble = bubbles.first(where: { $0.id == id }), size.width > 0, size.height > 0 else { return }
         guard store.status != .protected else { report(false); return }
-        if store.board.plot(for: scene).hasRoom {
+        let hasRoom = store.board.plot(for: scene).hasRoom
+        if hasRoom {
             let anchor = BubbleGardenLayout.revealCenter(bubble.point, in: size)
             let saved = store.discover(scene: scene, kind: bubble.kind, x: Double(anchor.x / size.width),
                                        y: Double(anchor.y / size.height), id: id)
@@ -311,7 +313,7 @@ private struct BubbleGardenRoom: View {
         bubbles.removeAll { $0.id == id }
         feedback.pop(id: id)
         if !reduced {
-            let mark = PopMark(point: bubble.point)
+            let mark = PopMark(point: bubble.point, revealed: hasRoom ? bubble.kind : nil)
             popMark = mark
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
                 if popMark?.id == mark.id { popMark = nil }
@@ -369,13 +371,22 @@ private struct BubbleGardenRoom: View {
             Canvas { ctx, size in
                 let t = min(1, max(0, timeline.date.timeIntervalSince(mark.when) / 0.42))
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                for index in 0..<7 {
-                    let angle = Double(index) / 7 * Double.pi * 2
-                    let offset = 14 + 30 * t
-                    let r = max(0, 4 * (1 - t))
-                    let p = CGPoint(x: center.x + cos(angle) * offset, y: center.y + sin(angle) * offset)
+                let radius = 17 + 24 * t
+                let rim = CGRect(x: center.x - radius, y: center.y - radius,
+                                 width: radius * 2, height: radius * 2)
+                ctx.stroke(Path(ellipseIn: rim), with: .color(Theme.cream), lineWidth: 2.4 * (1 - t))
+                let accent: Color
+                switch mark.revealed {
+                case .butterfly?, .ladybug?, .bunny?: accent = Color(hex: 0xEF9E96)
+                case .daisy?, .tulip?, .sunflower?: accent = Color(hex: 0xF5CE72)
+                case nil: accent = Color(hex: 0x97D8DB)
+                }
+                for index in 0..<5 {
+                    let angle = Double(index) / 5 * Double.pi * 2
+                    let r = max(0, 3.4 * (1 - t))
+                    let p = CGPoint(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius)
                     ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)),
-                             with: .color(index.isMultiple(of: 2) ? Theme.lemon : Theme.cream))
+                             with: .color(index.isMultiple(of: 2) ? accent : Theme.cream))
                 }
             }
         }
@@ -391,7 +402,9 @@ private struct BubbleGlass: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !active || settled)) { time in
-            let pose = BubbleGardenMotion.pose(elapsed: time.date.timeIntervalSince(born), reduceMotion: !active || settled)
+            let elapsed = time.date.timeIntervalSince(born)
+            let pose = BubbleGardenMotion.pose(elapsed: elapsed, reduceMotion: !active || settled)
+            let inflation = BubbleGardenMotion.inflation(elapsed: elapsed, reduceMotion: !active || settled)
             ZStack {
                 Circle().fill(Color(hex: 0xD4F0F0).opacity(0.49))
                 Circle().strokeBorder(Color(hex: 0x6FAEB9), lineWidth: 2.6)
@@ -402,7 +415,8 @@ private struct BubbleGlass: View {
                     .offset(x: radius * 0.51, y: radius * 0.42)
             }
             .frame(width: radius * 2, height: radius * 2)
-            .scaleEffect(x: CGFloat(1 + pose.angleDegrees / 155), y: CGFloat(1 - pose.angleDegrees / 155))
+            .scaleEffect(x: inflation * CGFloat(1 + pose.angleDegrees / 155),
+                         y: inflation * CGFloat(1 - pose.angleDegrees / 155))
         }
         .task {
             try? await Task.sleep(nanoseconds: 1_250_000_000)

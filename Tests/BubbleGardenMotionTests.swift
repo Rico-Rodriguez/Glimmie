@@ -3,6 +3,17 @@ import XCTest
 @testable import Glimmie
 
 final class BubbleGardenMotionTests: XCTestCase {
+    func testInflationReachesFullSizeWithoutOvershoot() {
+        let start = BubbleGardenMotion.inflation(elapsed: 0, reduceMotion: false)
+        let mid = BubbleGardenMotion.inflation(elapsed: 0.11, reduceMotion: false)
+        XCTAssertEqual(start, 0.62, accuracy: 0.0001)
+        XCTAssertGreaterThan(mid, start)
+        XCTAssertLessThan(mid, 1)
+        XCTAssertEqual(BubbleGardenMotion.inflation(elapsed: 0.22, reduceMotion: false), 1)
+        XCTAssertEqual(BubbleGardenMotion.inflation(elapsed: .infinity, reduceMotion: false), 1)
+        XCTAssertEqual(BubbleGardenMotion.inflation(elapsed: 0, reduceMotion: true), 1)
+    }
+
     func testEdgeDragDoesNotSignalMovementUntilBubbleActuallyMoves() {
         let bounds = CGRect(x: 0, y: 0, width: 200, height: 100)
         let start = CGPoint(x: 20, y: 50)
