@@ -190,6 +190,60 @@ def durability(files):
             if re.search(r'Coins\.shared\.earn(?:Once|Deferred)?\(',line):
                 print('review-reward',name+':'+str(i),line.strip()[:85])
 
+def journals(files,baseline):
+    # For hand-coded save models, a stored property alone is not enough: the
+    # garden's pending awards previously existed only in memory. Check both
+    # directions where an explicit encoder is present, not just CodingKeys.
+    targets={
+        'Salon/SalonWorld.swift':'SalonVisit',
+        'Garden/GardenModel.swift':'GardenSave',
+        'Aquarium/AquariumModel.swift':'AquaSave',
+        'PotionLab/PotionModel.swift':'PotionSave',
+        'Fairies/FairiesModel.swift':'FairiesSave',
+        'Spa/SpaSim.swift':'SpaSave',
+        'PetVet/PetVetModel.swift':'VetClinicSave',
+        'Pizza/PizzaSim.swift':'PizzaSave',
+        'IceCream/IceCreamModel.swift':'ICSave',
+        'Bakery/BakeryModel.swift':'BakerySave',
+        'Tidy/UnpackingModel.swift':'UnpackingSave',
+    }
+    for filename,name in targets.items():
+        src=files['App/Sources/Games/'+filename]
+        # Only top-level save structs and their own extensions. Do not merge
+        # unrelated nested structs or assume a room with no journal pays twice.
+        blocks=re.findall(r'^(?:struct|extension)\s+'+name+r'\b.*?^\}',src,re.M|re.S)
+        assert blocks, name
+        body='\n'.join(blocks)
+        fields=set(re.findall(r'^    (?:var|let)\s+(pending\w*)\s*:',body,re.M))
+        if not baseline:
+            required={'GardenSave':{'pendingFarmstandAwards','pendingStickerIDs'},
+                      'AquaSave':{'pendingAwards','pendingStickerIDs'},
+                      'ICSave':{'pending'},'SalonVisit':{'pendingCredit'},
+                      'VetClinicSave':{'pendingRewards'},'PizzaSave':{'pendingPayout'},
+                      'BakerySave':{'pendingSales'},
+                      'PotionSave':{'pendingPayouts','pendingFinds'}}
+            assert required.get(name,set())<=fields,(name,fields)
+        keys=re.search(r'enum CodingKeys[^{]*\{([^}]+)\}',body)
+        missing=[]
+        for field in sorted(fields):
+            if keys and not re.search(r'\b'+field+r'\b',keys[1]):
+                missing.append(field+':key')
+            for method in ('init(from','func encode(to'):
+                if method not in body:
+                    continue
+                part=body.split(method,1)[1].split('\n    }',1)[0]
+                if not re.search(r'forKey:\s*\.'+field+r'\b',part):
+                    missing.append(field+':'+method)
+        print('journal review',name,','.join(sorted(fields)) or 'no pending* field',missing)
+        if missing and not (baseline and name=='GardenSave'):
+            raise AssertionError((name,missing))
+    # Classic and Shuffle derive the recovery identity from the level + seed;
+    # Unpacking uses room identity instead of a pending* property.
+    if baseline:
+        return
+    for file in ('TidyWorld.swift','UnpackingWorld.swift'):
+        assert 'Coins.shared.earnOnce(' in files['App/Sources/Games/Tidy/'+file]
+
 def candidate(files):
     dress='App/Sources/Games/DressUp/'
     writer=files[dress+'PhotoSaver.swift']
@@ -256,6 +310,7 @@ def main():
     contrast(files['App/Sources/Shared/Theme.swift'])
     photos(files)
     durability(files)
+    journals(files,rev==BASE)
     if rev != BASE:
         candidate(files)
     if args.parse:
