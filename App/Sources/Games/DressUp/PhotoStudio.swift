@@ -316,7 +316,7 @@ struct PhotoStudio: View {
     }
 
     private func sticker(_ s: PhotoSticker, in size: CGSize) -> some View {
-        StickerView(kind: s.kind, look: look)
+        let base = StickerView(kind: s.kind, look: look)
             .frame(width: size.width * s.size, height: size.width * s.size)
             .rotationEffect(.degrees(s.turn))
             .scaleEffect(moving?.id == s.id ? 1.12 : 1)
@@ -347,6 +347,7 @@ struct PhotoStudio: View {
                     }
                     .onEnded { _ in drop(s.id, size) }
             )
+        return base
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(s.spokenName) sticker \((index(s.id) ?? 0) + 1)")
             .accessibilityValue("Across \(Int(s.x * 100)) percent, down \(Int(s.y * 100)) percent")
