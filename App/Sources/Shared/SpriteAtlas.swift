@@ -171,6 +171,7 @@ final class SpriteAtlas {
     let artBox: CGSize
     let canvas: CGSize
     let spritesByID: [String: SpriteEntry]
+    private let orderedLayers: [String: [SpriteLayer]]
 
     private let cache = ArtworkImageCache(countLimit: 80, byteLimit: 128 * 1024 * 1024)
 
@@ -185,16 +186,23 @@ final class SpriteAtlas {
             self.artBox = CGSize(width: 600, height: 660)
             self.canvas = CGSize(width: 1200, height: 1200)
             self.spritesByID = [:]
+            self.orderedLayers = [:]
             return
         }
         self.rootURL = url.deletingLastPathComponent()
         self.artBox = CGSize(width: file.artBox.w, height: file.artBox.h)
         self.canvas = CGSize(width: file.canvas.w, height: file.canvas.h)
-        self.spritesByID = Dictionary(file.sprites.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let sprites = Dictionary(file.sprites.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        self.spritesByID = sprites
+        self.orderedLayers = sprites.mapValues(\.sortedLayers)
     }
 
     func sprite(_ id: String) -> SpriteEntry? {
         spritesByID[id]
+    }
+
+    func layersInPaintOrder(_ id: String) -> [SpriteLayer] {
+        orderedLayers[id] ?? []
     }
 
     func image(_ relativePath: String, maxPixelSize: Int? = nil) -> UIImage? {

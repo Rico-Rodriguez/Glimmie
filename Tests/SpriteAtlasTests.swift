@@ -3,6 +3,15 @@ import SwiftUI
 @testable import Glimmie
 
 final class SpriteAtlasTests: XCTestCase {
+    func testCachedPaintOrderMatchesExistingSortAndUnknownIDsAreEmpty() {
+        for atlas in [SpriteAtlas.salon, .spa] {
+            for sprite in atlas.spritesByID.values {
+                XCTAssertEqual(atlas.layersInPaintOrder(sprite.id).map(\.id), sprite.sortedLayers.map(\.id))
+            }
+            XCTAssertTrue(atlas.layersInPaintOrder("not-an-atlas-sprite").isEmpty)
+        }
+    }
+
     func testArtworkCacheKeepsThumbnailVariantsSeparateAndRejectsInvalidInputs() throws {
         let atlas = SpriteAtlas.spa
         let sprite = try XCTUnwrap(atlas.spritesByID.values.first)

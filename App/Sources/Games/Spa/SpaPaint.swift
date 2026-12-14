@@ -1284,7 +1284,7 @@ enum ThingPainter {
     ) -> Bool {
         let atlas = SpriteAtlas.spa
         guard let sprite = atlas.sprite(id), !sprite.layers.isEmpty else { return false }
-        let layers = sprite.sortedLayers
+        let layers = atlas.layersInPaintOrder(id)
         let images = layers.compactMap { atlas.image($0.image) }
         guard images.count == layers.count else { return false }
 
