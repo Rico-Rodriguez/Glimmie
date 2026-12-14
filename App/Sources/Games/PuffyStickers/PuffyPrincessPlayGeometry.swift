@@ -2,6 +2,10 @@ import Foundation
 
 struct PuffyPrincessPlayLayout {
     let size: CGSize
+    var left: CGFloat = 0
+    var right: CGFloat = 0
+    var top: CGFloat = 0
+    var bottom: CGFloat = 0
     var tool: CGFloat { min(66, max(44, floor(size.height / 8.6))) }
     var rail: CGFloat { tool + 14 }
     var dock: CGFloat { min(size.width * 0.29, max(100, size.height * 0.28)) }
@@ -26,6 +30,27 @@ struct PuffyPrincessPlayLayout {
         let start = index * wardrobePageSize
         return start..<min(18, start + wardrobePageSize)
     }
+    var wardrobeGridHeight: CGFloat { CGFloat(wardrobeRows) * wardrobeSide + CGFloat(wardrobeRows - 1) * 4 }
+    var wardrobeTop: CGFloat {
+        wardrobeCenter.y - (wardrobeGridHeight + (wardrobePages > 1 ? 48 : 0)) / 2
+    }
+    var wardrobePager: CGPoint {
+        CGPoint(x: wardrobeCenter.x, y: wardrobeTop + wardrobeGridHeight + 26)
+    }
+    var wardrobeBounds: CGRect {
+        CGRect(x: size.width - dock, y: wardrobeTop - 5, width: dock, height: wardrobeGridHeight + 10)
+    }
+    func wardrobeSlot(_ id: Int, page: Int) -> CGPoint? {
+        let ids = wardrobeIDs(page: page)
+        guard ids.contains(id) else { return nil }
+        let position = id - ids.lowerBound
+        let cell = wardrobeSide + 4
+        let column = CGFloat(position % wardrobeColumns)
+        let row = CGFloat(position / wardrobeColumns)
+        return CGPoint(x: wardrobeCenter.x + (column - CGFloat(wardrobeColumns - 1) / 2) * cell,
+                       y: wardrobeTop + wardrobeSide / 2 + row * cell)
+    }
+    func page(forGarment id: Int) -> Int { max(0, min(wardrobePages - 1, id / wardrobePageSize)) }
     var panel: CGRect {
         let box = CGRect(x: rail + 6, y: 6, width: max(1, size.width - rail - dock - 12),
                          height: max(1, size.height - 12))
@@ -34,7 +59,18 @@ struct PuffyPrincessPlayLayout {
     }
     var stockPoint: CGPoint { CGPoint(x: size.width - dock / 2, y: size.height * 0.47) }
     var stockSide: CGFloat { dock * 0.87 }
-    var seatedSide: CGFloat { panel.height * 0.48 }
+    var stageBackdrop: CGRect {
+        let surface = CGRect(x: -left, y: -top, width: size.width + left + right,
+                             height: size.height + top + bottom)
+        let width = max(surface.width, surface.height * 4 / 3)
+        let height = width * 0.75
+        return CGRect(x: surface.midX - width / 2, y: surface.midY - height / 2,
+                      width: width, height: height)
+    }
+    var stageArea: CGRect {
+        CGRect(x: rail + 6, y: 6, width: max(1, size.width - rail - dock - 12), height: max(1, size.height - 12))
+    }
+    var seatedSide: CGFloat { min(stageArea.width, stageArea.height) * 0.48 }
     var stockTarget: CGRect {
         CGRect(x: size.width - dock, y: size.height * 0.25, width: dock, height: size.height * 0.44)
     }
@@ -46,15 +82,22 @@ struct PuffyPrincessPlayLayout {
     }
 
     func point(x: Double, y: Double) -> CGPoint {
-        CGPoint(x: panel.minX + panel.width * CGFloat(x), y: panel.minY + panel.height * CGFloat(y))
+        CGPoint(x: stageArea.minX + stageArea.width * CGFloat(x), y: stageArea.minY + stageArea.height * CGFloat(y))
     }
 
-    func placement(for point: CGPoint) -> CGPoint {
-        // Keep the complete square cutout in reach and on the play plate.
-        let pad = seatedSide * 0.50 + 0.5
-        let x = min(panel.maxX - pad, max(panel.minX + pad, point.x))
-        let y = min(panel.maxY - pad, max(panel.minY + pad, point.y))
-        return CGPoint(x: (x - panel.minX) / panel.width, y: (y - panel.minY) / panel.height)
+    private func clampStage(_ point: CGPoint, scale: Double) -> CGPoint {
+        let pad = min(min(stageArea.width, stageArea.height) / 2, seatedSide * CGFloat(scale) / 2 + 0.5)
+        return CGPoint(x: min(stageArea.maxX - pad, max(stageArea.minX + pad, point.x)),
+                       y: min(stageArea.maxY - pad, max(stageArea.minY + pad, point.y)))
+    }
+
+    func stageCenter(x: Double, y: Double, scale: Double = 1) -> CGPoint {
+        clampStage(point(x: x, y: y), scale: scale)
+    }
+
+    func placement(for point: CGPoint, scale: Double = 1) -> CGPoint {
+        let p = clampStage(point, scale: scale)
+        return CGPoint(x: (p.x - stageArea.minX) / stageArea.width, y: (p.y - stageArea.minY) / stageArea.height)
     }
 }
 

@@ -15,6 +15,13 @@ final class PuffyPrincessPlayGeometryTests: XCTestCase {
             XCTAssertLessThan(g.wardrobeCenter.y + height / 2, size.height)
             XCTAssertLessThanOrEqual(g.choiceWidth * 1.5 + 8, size.height)
             XCTAssertEqual(g.wardrobePages, size.width < 900 ? 2 : 1)
+            for id in ids {
+                let page = g.page(forGarment: id)
+                let p = g.wardrobeSlot(id, page: page)
+                XCTAssertNotNil(p)
+                if let p { XCTAssertTrue(g.wardrobeBounds.contains(p)) }
+                if g.wardrobePages > 1 { XCTAssertNil(g.wardrobeSlot(id, page: 1 - page)) }
+            }
         }
     }
 
@@ -32,16 +39,34 @@ final class PuffyPrincessPlayGeometryTests: XCTestCase {
             let fit = g.project(canonical)
             XCTAssertEqual(fit.width, fit.height, accuracy: 0.001)
             XCTAssertTrue(g.panel.contains(fit))
-            for p in [g.panel.origin, CGPoint(x: g.panel.maxX, y: g.panel.maxY)] {
+            let area = g.stageArea
+            XCTAssertFalse(area.intersects(g.stockTarget))
+            XCTAssertTrue(g.stageBackdrop.insetBy(dx: -0.001, dy: -0.001)
+                .contains(CGRect(origin: .zero, size: size)))
+            XCTAssertGreaterThanOrEqual(area.height, g.panel.height)
+            for p in [area.origin, CGPoint(x: area.maxX, y: area.maxY)] {
                 let stored = g.placement(for: p)
                 let center = g.point(x: Double(stored.x), y: Double(stored.y))
                 let pad = g.seatedSide / 2
-                XCTAssertGreaterThanOrEqual(center.x - pad, g.panel.minX)
-                XCTAssertGreaterThanOrEqual(center.y - pad, g.panel.minY)
-                XCTAssertLessThanOrEqual(center.x + pad, g.panel.maxX)
-                XCTAssertLessThanOrEqual(center.y + pad, g.panel.maxY)
+                XCTAssertGreaterThanOrEqual(center.x - pad, area.minX)
+                XCTAssertGreaterThanOrEqual(center.y - pad, area.minY)
+                XCTAssertLessThanOrEqual(center.x + pad, area.maxX)
+                XCTAssertLessThanOrEqual(center.y + pad, area.maxY)
             }
         }
+    }
+
+    func testStageBleedCoversCutoutsButPreservesSafeNormalizedContacts() {
+        let g = PuffyPrincessPlayLayout(size: CGSize(width: 724, height: 354),
+                                        left: 45, right: 45, top: 0, bottom: 12)
+        let frame = g.stageBackdrop.insetBy(dx: -0.001, dy: -0.001)
+        XCTAssertTrue(frame.contains(CGRect(x: -45, y: 0, width: 814, height: 366)))
+        let saved = CGPoint(x: 0.39, y: 0.66)
+        let center = g.stageCenter(x: saved.x, y: saved.y, scale: 1.22)
+        let encoded = g.placement(for: center, scale: 1.22)
+        XCTAssertEqual(encoded.x, saved.x, accuracy: 0.001)
+        XCTAssertEqual(encoded.y, saved.y, accuracy: 0.001)
+        XCTAssertFalse(g.stockTarget.contains(center))
     }
 
     func testCurlKeepsTheStartingGripUnderTheFingerAndDoesNotRedetachOnReversal() {

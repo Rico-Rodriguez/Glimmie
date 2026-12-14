@@ -38,6 +38,7 @@ parts = [
     source("Contact"),
     (game / "PuffyMannequinSnap.swift").read_text(encoding="utf-8"),
     (game / "PuffyPrincessPlayGeometry.swift").read_text(encoding="utf-8"),
+    (game / "PuffyPrincessGarmentDrop.swift").read_text(encoding="utf-8"),
     (game / "PuffyPrincessStore.swift").read_text(encoding="utf-8").replace("import Combine", "").replace(": ObservableObject", "").replace("@Published ", ""),
     before(source("Motion"), "/// One resolved face"),
     before(source("Feedback"), "    // Sound owns").replace("PuffyStickerFeedback.playContact", "{ _ in }") + "}",

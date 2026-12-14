@@ -13,6 +13,9 @@ struct PuffyPrincessStudio: View {
     @State private var picker: Picker?
     @State private var pendingTransfer: UUID?
     @State private var contact: Contact?
+    @State private var garmentContact: GarmentContact?
+    @State private var garmentReplay: GarmentContact?
+    @State private var garmentProgress: CGFloat = 0
     @State private var replay: Contact?
     @State private var replayProgress: CGFloat = 0
     @State private var replayDetached = false
@@ -31,6 +34,17 @@ struct PuffyPrincessStudio: View {
         var grip: PuffyPrincessGrip
     }
 
+    private struct GarmentContact {
+        let token = UUID()
+        let id: Int
+        let draft: UUID?
+        let studio: PuffyStickerPage
+        let fromBody: Bool
+        let key: String
+        let art: UIImage
+        var grip: PuffyPrincessGrip
+    }
+
     private enum Picker: Equatable { case scenes, mannequins, move(UUID) }
     private var design: PuffyPrincessDesign? { selected.flatMap(store.design) }
     private var dressing: PuffyStickerPage { design?.studio ?? mannequin ?? page }
@@ -43,7 +57,9 @@ struct PuffyPrincessStudio: View {
 
     var body: some View {
         GeometryReader { geo in
-            let layout = PuffyPrincessPlayLayout(size: geo.size)
+            let safe = geo.safeAreaInsets
+            let layout = PuffyPrincessPlayLayout(size: geo.size, left: safe.leading, right: safe.trailing,
+                                                  top: safe.top, bottom: safe.bottom)
             workspace(layout)
                 .allowsHitTesting(picker == nil)
                 .accessibilityHidden(picker != nil)
@@ -85,9 +101,10 @@ struct PuffyPrincessStudio: View {
     @ViewBuilder private func plate(_ layout: PuffyPrincessPlayLayout) -> some View {
         let theme = scene ?? dressing
         if let path = artPath(theme, mannequin: scene == nil), let image = PuffyRasterArt.boardImage(path) {
+            let frame = scene == nil ? layout.panel : layout.stageBackdrop
             Image(uiImage: image).resizable()
-                .frame(width: layout.panel.width, height: layout.panel.height)
-                .position(x: layout.panel.midX, y: layout.panel.midY)
+                .frame(width: frame.width, height: frame.height)
+                .position(x: frame.midX, y: frame.midY)
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
         }
@@ -95,7 +112,7 @@ struct PuffyPrincessStudio: View {
 
     @ViewBuilder private func dress(_ layout: PuffyPrincessPlayLayout) -> some View {
         let artwork = layout.project(PuffyPrincessComposite.crop)
-        if let image = PuffyPrincessComposite.image(studio: dressing, wearing: design?.outfit ?? []) {
+        if let image = PuffyPrincessComposite.image(studio: dressing, wearing: visibleOutfit) {
             Image(uiImage: image).resizable()
                 .frame(width: artwork.width, height: artwork.height)
                 .scaleEffect(impact == selected && impact != nil && !reduced ? 0.986 : 1)
@@ -104,26 +121,53 @@ struct PuffyPrincessStudio: View {
                 .allowsHitTesting(false)
         }
         wardrobe(layout)
+        PuffyTouchSurface(begin: { beginGarment($0, layout: layout) }, update: { key, delta, _, _, end in
+            moveGarment(key, delta: delta, ended: end, layout: layout)
+        }, cancel: stopContact)
+            .frame(width: layout.size.width, height: layout.size.height)
+            .accessibilityHidden(true)
+        if layout.wardrobePages > 1 { wardrobePager(layout) }
+        if let hand = garmentContact, hand.grip.moved {
+            if !hand.fromBody, let pose = garmentPose(hand.id, studio: hand.studio, layout: layout) {
+                RoundedRectangle(cornerRadius: pose.side * 0.20)
+                    .strokeBorder(Theme.cream.opacity(0.93), style: StrokeStyle(lineWidth: 2.5, dash: [5, 7]))
+                    .frame(width: pose.side * 0.72, height: pose.side * 0.72)
+                    .position(pose.point)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
+            flyingGarment(hand, progress: hand.grip.progress)
+        }
+        if let ghost = garmentReplay { flyingGarment(ghost, progress: garmentProgress, keepCurl: true) }
+    }
+
+    private var visibleOutfit: [Int] {
+        var outfit = design?.outfit ?? []
+        if let contact = garmentContact, contact.fromBody, contact.grip.moved {
+            outfit.removeAll { $0 == contact.id }
+        }
+        if let replay = garmentReplay {
+            outfit.removeAll { $0 == replay.id }
+        }
+        return outfit
     }
 
     private func wardrobe(_ layout: PuffyPrincessPlayLayout) -> some View {
-        let columns = layout.wardrobeColumns
-        let item = layout.wardrobeSide
-        return VStack(spacing: 4) {
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(item), spacing: 4), count: columns), spacing: 4) {
-                ForEach(layout.wardrobeIDs(page: wardrobePage), id: \.self) { i in garment(i, side: item) }
-            }
-            .frame(height: CGFloat(layout.wardrobeRows) * item + CGFloat(layout.wardrobeRows - 1) * 4,
-                   alignment: .top)
-            if layout.wardrobePages > 1 {
-                round(wardrobePage == 0 ? "chevron.down" : "chevron.up", "Other wardrobe pieces", side: 44) {
-                    wardrobePage = (wardrobePage + 1) % layout.wardrobePages
-                }
-                .accessibilityValue("Sheet \(wardrobePage + 1) of \(layout.wardrobePages)")
+        ForEach(layout.wardrobeIDs(page: wardrobePage), id: \.self) { id in
+            if let point = layout.wardrobeSlot(id, page: wardrobePage) {
+                garment(id, side: layout.wardrobeSide).position(point)
             }
         }
-        .frame(width: layout.dock - 8)
-        .position(layout.wardrobeCenter)
+    }
+
+    private func wardrobePager(_ layout: PuffyPrincessPlayLayout) -> some View {
+        round(wardrobePage == 0 ? "chevron.down" : "chevron.up", "Other wardrobe pieces", side: 44) {
+            if garmentContact == nil && garmentReplay == nil {
+                wardrobePage = (wardrobePage + 1) % layout.wardrobePages
+            }
+        }
+        .accessibilityValue("Sheet \(wardrobePage + 1) of \(layout.wardrobePages)")
+        .position(layout.wardrobePager)
     }
 
     private func garment(_ id: Int, side: CGFloat) -> some View {
@@ -133,7 +177,10 @@ struct PuffyPrincessStudio: View {
         return Button {
             wear(id, remove: worn)
         } label: {
-            PuffyFace(key: key, art: art).equatable()
+            let lifted = garmentContact?.id == id && garmentContact?.fromBody == false
+                && garmentContact?.grip.moved == true
+            let surface = lifted || garmentReplay?.id == id
+            PuffyFace(key: key, silhouette: surface, art: art).equatable()
                 .frame(width: side, height: side)
                 .background(Theme.cream, in: RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(
@@ -147,10 +194,142 @@ struct PuffyPrincessStudio: View {
     }
 
     private func wear(_ id: Int, remove: Bool) {
-        guard phase == .active, let draft = design?.id ?? store.create(studio: dressing) else { return }
+        guard garmentContact == nil, garmentReplay == nil else { return }
+        if let draft = commitGarment(id, remove: remove) {
+            signal(remove ? .return : .press)
+            press(draft)
+        }
+    }
+
+    private func commitGarment(_ id: Int, remove: Bool) -> UUID? {
+        guard phase == .active, scene == nil else { return nil }
+        if remove {
+            guard let draft = design?.id, store.remove(id, from: draft) else { return nil }
+            return draft
+        }
+        guard PuffyPrincessComposite.garmentKey(studio: dressing, id: id) != nil,
+              let draft = design?.id ?? store.create(studio: dressing),
+              store.wear(id, on: draft) else { return nil }
         selected = draft
-        let changed = remove ? store.remove(id, from: draft) : store.wear(id, on: draft)
-        if changed { signal(remove ? .return : .press); press(draft) }
+        return draft
+    }
+
+    private func garmentPose(_ id: Int, studio: PuffyStickerPage,
+                             layout: PuffyPrincessPlayLayout) -> (point: CGPoint, side: CGFloat)? {
+        guard let anchor = PuffyPrincessComposite.anchor(studio: studio, id: id) else { return nil }
+        return (CGPoint(x: layout.panel.minX + layout.panel.width * CGFloat(anchor.x),
+                        y: layout.panel.minY + layout.panel.height * CGFloat(anchor.y)),
+                layout.panel.height * CGFloat(anchor.side))
+    }
+
+    private func beginGarment(_ finger: CGPoint, layout: PuffyPrincessPlayLayout) -> UUID? {
+        guard scene == nil, phase == .active, picker == nil,
+              garmentContact == nil, garmentReplay == nil, store.status != .protected else { return nil }
+        for id in layout.wardrobeIDs(page: wardrobePage) {
+            guard let p = layout.wardrobeSlot(id, page: wardrobePage) else { continue }
+            let hit = layout.wardrobeSide / 2 + 1
+            if abs(finger.x - p.x) <= hit && abs(finger.y - p.y) <= hit {
+                return holdGarment(id, at: p, side: layout.wardrobeSide, fromBody: false, finger: finger)
+            }
+        }
+        guard layout.panel.contains(finger) else { return nil }
+        // Prefer the nearest content center where two installed wearables
+        // overlap. The forgiving box is narrower than the transparent canvas.
+        var nearest: (id: Int, point: CGPoint, side: CGFloat, distance: CGFloat)?
+        for id in (design?.outfit ?? []).reversed() {
+            guard let p = garmentPose(id, studio: dressing, layout: layout) else { continue }
+            let dx = abs(finger.x - p.point.x), dy = abs(finger.y - p.point.y)
+            let tolerance = max(22, p.side * 0.37)
+            let distance = hypot(dx, dy)
+            if dx <= tolerance && dy <= tolerance && distance < (nearest?.distance ?? .infinity) {
+                nearest = (id, p.point, p.side, distance)
+            }
+        }
+        guard let nearest else { return nil }
+        return holdGarment(nearest.id, at: nearest.point, side: nearest.side, fromBody: true, finger: finger)
+    }
+
+    private func holdGarment(_ id: Int, at origin: CGPoint, side: CGFloat,
+                             fromBody: Bool, finger: CGPoint) -> UUID? {
+        guard let key = PuffyPrincessComposite.garmentKey(studio: dressing, id: id),
+              let image = PuffyRasterArt.stickerImage(key) else { return nil }
+        let hand = GarmentContact(id: id, draft: selected, studio: dressing, fromBody: fromBody, key: key, art: image,
+                                  grip: PuffyPrincessGrip(start: finger, origin: origin, side: side))
+        garmentContact = hand
+        feedback.begin(id: hand.token)
+        return hand.token
+    }
+
+    private func moveGarment(_ key: UUID, delta: CGSize, ended: Bool, layout: PuffyPrincessPlayLayout) {
+        guard var hand = garmentContact, hand.token == key, hand.draft == selected,
+              hand.studio == dressing, phase == .active, scene == nil, picker == nil else { return }
+        let previous = hand.grip.progress
+        let finger = CGPoint(x: hand.grip.start.x + delta.width, y: hand.grip.start.y + delta.height)
+        hand.grip.follow(finger)
+        if !ended || previous > 0 {
+            if previous == 0, hand.grip.progress > 0 { feedback.emit(.lift, for: key) }
+            if previous < 1, hand.grip.progress >= 1 { feedback.emit(.stickyRelease, for: key) }
+        }
+        guard ended else { garmentContact = hand; return }
+        defer { feedback.end(id: key); garmentContact = nil }
+        finishGarment(hand, finger: finger, previous: previous, layout: layout)
+    }
+
+    private func finishGarment(_ hand: GarmentContact, finger: CGPoint, previous: CGFloat,
+                               layout: PuffyPrincessPlayLayout) {
+        let intent = PuffyPrincessGarmentDrop.intent(id: hand.id, fromBody: hand.fromBody,
+                                                     grip: hand.grip, finger: finger, layout: layout)
+        guard intent != .cancel else { return }
+        let alreadyWorn = design?.outfit.contains(hand.id) == true
+        if intent == .seat && alreadyWorn { return }
+        let remove = intent == .restock || (intent == .tap && alreadyWorn)
+        guard let draft = commitGarment(hand.id, remove: remove) else { return }
+        if remove { wardrobePage = layout.page(forGarment: hand.id) }
+        let cue: PuffyStickerFeedback.Phase = remove ? .return : .press
+        if intent != .tap, previous == 0, !reduced {
+            replayGarment(hand, cue: cue, draft: draft)
+        } else {
+            feedback.emit(cue, for: hand.token)
+            press(draft)
+        }
+    }
+
+    private func replayGarment(_ hand: GarmentContact, cue: PuffyStickerFeedback.Phase, draft: UUID) {
+        // A single coalesced final sample can leap past all curl frames. Show
+        // a short source-pinned lift only after the intended write succeeds.
+        let ghost = GarmentContact(id: hand.id, draft: draft, studio: hand.studio, fromBody: hand.fromBody,
+                                   key: hand.key, art: hand.art, grip: hand.grip)
+        garmentReplay = ghost
+        garmentProgress = 0
+        feedback.begin(id: ghost.token)
+        feedback.emit(.lift, for: ghost.token)
+        let timing = PuffyLanding(automatic: true, distance: 0, side: hand.grip.side, reduced: false)
+        withAnimation(.linear(duration: timing.peelDuration)) { garmentProgress = 1 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + timing.departure) {
+            guard garmentReplay?.token == ghost.token, scene == nil, phase == .active, selected == draft else { return }
+            garmentReplay = nil
+            feedback.emit(.stickyRelease, for: ghost.token)
+            feedback.emit(cue, for: ghost.token)
+            feedback.end(id: ghost.token)
+            press(draft)
+        }
+    }
+
+    @ViewBuilder private func flyingGarment(_ hand: GarmentContact, progress: CGFloat, keepCurl: Bool = false) -> some View {
+        let side = hand.grip.side
+        let curling = !reduced && (keepCurl || progress < 1)
+        Group {
+            if curling {
+                PuffyRoll(key: hand.key, art: hand.art, progress: progress, axis: hand.grip.axis,
+                          side: side, pull: hand.grip.pull, grip: hand.grip.edgeGrip)
+            } else {
+                PuffyFace(key: hand.key, art: hand.art).equatable().frame(width: side, height: side)
+            }
+        }
+        .shadow(color: Theme.ink.opacity(0.35), radius: 4, y: 4)
+        .position(curling ? hand.grip.origin : hand.grip.point)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder private func playScene(_ layout: PuffyPrincessPlayLayout) -> some View {
@@ -171,7 +350,7 @@ struct PuffyPrincessStudio: View {
         }
         ForEach(pieces) { piece in
             if let placement = piece.placement {
-                token(piece, at: layout.point(x: placement.x, y: placement.y),
+                token(piece, at: layout.stageCenter(x: placement.x, y: placement.y, scale: placement.scale),
                       side: layout.seatedSide * CGFloat(placement.scale), inDock: false, layout: layout)
             }
         }
@@ -312,7 +491,8 @@ struct PuffyPrincessStudio: View {
     }
 
     private func openPicker(_ next: Picker) {
-        guard contact == nil, replay == nil, phase == .active else { return }
+        guard contact == nil, replay == nil, garmentContact == nil, garmentReplay == nil,
+              phase == .active else { return }
         picker = next
         Sound.shared.play(.flip, volume: 0.18)
     }
@@ -410,7 +590,7 @@ struct PuffyPrincessStudio: View {
         }
         .padding(.leading, 6)
         .padding(.top, 6)
-        .disabled(contact != nil || replay != nil)
+        .disabled(contact != nil || replay != nil || garmentContact != nil || garmentReplay != nil)
     }
 
     private func switchMode(to next: PuffyStickerPage?) {
@@ -426,7 +606,9 @@ struct PuffyPrincessStudio: View {
         let candidates = Array(pieces) + (stock.map { [$0] } ?? [])
         for piece in candidates {
             let inDock = piece.placement?.scene != scene
-            let p = inDock ? layout.stockPoint : piece.placement.map { layout.point(x: $0.x, y: $0.y) } ?? layout.stockPoint
+            let p = inDock ? layout.stockPoint : piece.placement.map {
+                layout.stageCenter(x: $0.x, y: $0.y, scale: $0.scale)
+            } ?? layout.stockPoint
             let side = inDock ? layout.stockSide : piece.placement.map { layout.seatedSide * CGFloat($0.scale) } ?? layout.stockSide
             guard abs(finger.x - p.x) <= side * 0.50, abs(finger.y - p.y) <= side * 0.50,
                   let art = PuffyPrincessComposite.image(studio: piece.studio, wearing: piece.outfit) else { continue }
@@ -465,7 +647,7 @@ struct PuffyPrincessStudio: View {
                 selected = id
                 scene = nil
             }
-        } else if layout.panel.insetBy(dx: -14, dy: -10).contains(finger) {
+        } else if layout.stageArea.insetBy(dx: -10, dy: -8).contains(finger) {
             if previous == 0 && !reduced {
                 let start = Contact(design: hand.design, art: hand.art, stock: hand.stock,
                                     grip: PuffyPrincessGrip(start: hand.grip.start, origin: hand.grip.origin,
@@ -498,8 +680,9 @@ struct PuffyPrincessStudio: View {
         feedback.emit(.lift, for: hand.token)
         let timing = PuffyLanding(automatic: true, distance: 0, side: hand.grip.side, reduced: false)
         withAnimation(.linear(duration: timing.peelDuration)) { replayProgress = 1 }
-        let p = layout.placement(for: target)
-        let destination = layout.point(x: Double(p.x), y: Double(p.y))
+        let scale = hand.design.placement?.scale ?? 1
+        let p = layout.placement(for: target, scale: scale)
+        let destination = layout.stageCenter(x: Double(p.x), y: Double(p.y), scale: scale)
         DispatchQueue.main.asyncAfter(deadline: .now() + timing.departure) {
             guard replay?.token == hand.token, phase == .active else { return }
             feedback.emit(.stickyRelease, for: hand.token, separateImpact: true)
@@ -523,8 +706,8 @@ struct PuffyPrincessStudio: View {
 
     private func savePlacement(_ id: UUID, at point: CGPoint, layout: PuffyPrincessPlayLayout) -> Bool {
         guard let scene else { return false }
-        let location = layout.placement(for: point)
         let existing = store.design(id)?.placement
+        let location = layout.placement(for: point, scale: existing?.scale ?? 1)
         guard store.move(id, to: scene, x: Double(location.x), y: Double(location.y),
                          scale: existing?.scale ?? 1, rotation: existing?.rotation ?? 0) else { return false }
         if pendingTransfer == id { pendingTransfer = nil }
@@ -550,7 +733,7 @@ struct PuffyPrincessStudio: View {
             scene = nil
             return
         }
-        let origin = layout.point(x: placement.x, y: placement.y)
+        let origin = layout.stageCenter(x: placement.x, y: placement.y, scale: placement.scale)
         let side = layout.seatedSide * CGFloat(placement.scale)
         let start = CGPoint(x: origin.x - side * 0.42, y: origin.y)
         let hand = Contact(design: piece, art: art, stock: false,
@@ -592,9 +775,15 @@ struct PuffyPrincessStudio: View {
     private func stopContact() {
         if let contact { feedback.end(id: contact.token) }
         if let replay { feedback.end(id: replay.token) }
-        if contact != nil || replay != nil { PuffyStickerPlayer.shared.fadeLift() }
+        if let garmentContact { feedback.end(id: garmentContact.token) }
+        if let garmentReplay { feedback.end(id: garmentReplay.token) }
+        if contact != nil || replay != nil || garmentContact != nil || garmentReplay != nil {
+            PuffyStickerPlayer.shared.fadeLift()
+        }
         contact = nil
         replay = nil
+        garmentContact = nil
+        garmentReplay = nil
         impactKey = UUID()
         impact = nil
     }
