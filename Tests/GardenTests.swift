@@ -20,6 +20,30 @@ final class GardenTests: XCTestCase {
         for _ in 0..<Int(seconds * 60) { sim.step(dt: 1.0 / 60) }
     }
 
+    func testSeedUsesLastDragPositionEvenBeforeNextDisplayFrame() {
+        let sim = freshSim()
+        for i in sim.plots.indices { sim.plots[i].plant = nil }
+        let dock = CGPoint(x: 559, y: GGeo.dockY)
+        sim.pickUp(.seeds(.tulip), at: dock)
+        sim.carry(to: CGPoint(x: GGeo.plotX[4], y: GGeo.soilY - 12))
+        sim.release(home: dock)
+        XCTAssertEqual(sim.plots[4].plant?.kind, .tulip)
+        XCTAssertEqual(sim.plots.filter { $0.plant != nil }.count, 1)
+    }
+
+    func testClodImpactPreservesNewbornCrumbUntilNextFrame() {
+        let sim = freshSim()
+        let x = GGeo.plotX[2]
+        sim.particles = [GParticle(kind: .clod, p: CGPoint(x: x, y: sim.surface(x)),
+                                   v: CGVector(dx: 0, dy: 720), life: 2, size: 9,
+                                   color: GRGB(0xA27A55), mass: 10)]
+        sim.step(dt: 1.0 / 60)
+        let pieces = sim.particles.filter { $0.kind == .clod }
+        XCTAssertEqual(pieces.count, 2)
+        XCTAssertEqual(pieces.reduce(CGFloat.zero) { $0 + $1.mass }, 10, accuracy: 0.001)
+        XCTAssertTrue(pieces.allSatisfy { $0.bounces == 1 })
+    }
+
     // MARK: Soil Conservation & Zero-Friction Planting
 
     func testSoilMassConservedAcrossDiggingAndLanding() {
@@ -1337,12 +1361,18 @@ final class GardenTests: XCTestCase {
         // 5) Inventory total cap (inventory + draft) enforced on harvest without dropping draft items on save.
         let simCap = freshSim()
         simCap.inventory = (0..<58).map { HarvestItem(source: .plant(kind: .tulip, variant: $0 % 6, isGiant: false)) }
+        let keepsake = HarvestItem(source: .hybrid(kind: .cottonSunflower, isGiant: false))
+        simCap.inventory[0] = keepsake
         let d1 = HarvestItem(source: .plant(kind: .daisy, variant: 0, isGiant: false))
         let d2 = HarvestItem(source: .plant(kind: .daisy, variant: 1, isGiant: false))
         let bOrder = FarmstandOrder(customer: .owl, kind: .bouquet, requirements: [.anyFlower, .anyFlower])
         simCap.farmstandPhase = .crafting(order: bOrder, draft: FarmstandDraft(items: [d1, d2]))
         simCap.plots[0].stage = .ripe(RipePlant(kind: .sunflower, variant: 0, yieldLeft: 1))
-        XCTAssertNotNil(simCap.harvest(0))
+        XCTAssertTrue(simCap.currentUIState().stockFull)
+        XCTAssertNil(simCap.harvest(0))
+        XCTAssertEqual(simCap.inventory.first, keepsake)
+        guard case .ripe(let crop) = simCap.plots[0].stage else { return XCTFail("Lost ripe crop") }
+        XCTAssertEqual(crop.yieldLeft, 1)
         XCTAssertEqual(simCap.inventory.count + (simCap.activeDraft?.items.count ?? 0), GardenSim.maxInventory)
         let saved = simCap.makeSave()
         let resumed = GardenSim(save: saved)
@@ -1350,6 +1380,7 @@ final class GardenTests: XCTestCase {
         XCTAssertFalse(resumed.inventory.contains(d1) || resumed.inventory.contains(d2))
         let savedInv = saved.harvestInventory ?? []
         XCTAssertEqual(savedInv.count, GardenSim.maxInventory)
+        XCTAssertTrue(savedInv.contains(keepsake))
         XCTAssertTrue(savedInv.contains(where: { $0.id == d1.id }))
         XCTAssertTrue(savedInv.contains(where: { $0.id == d2.id }))
     }

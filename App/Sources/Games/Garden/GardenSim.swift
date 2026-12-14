@@ -29,6 +29,8 @@ struct GardenUIState: Equatable {
     var discoveredHybrids: [HybridKind]
     var hasRecentHybridDiscovery: Bool
     var suggestedHint: GardenDockHint?
+    var ripePlot: Int?
+    var stockFull: Bool
     var showReturnBadge: Bool
     var overReturnBadge: Bool
     var inventory: [HarvestItem]
@@ -786,6 +788,8 @@ final class GardenSim {
             discoveredHybrids: discoveredHybrids,
             hasRecentHybridDiscovery: hasRecentHybridDiscovery,
             suggestedHint: tool == nil ? suggestedDockHint() : nil,
+            ripePlot: plots.firstIndex { if case .ripe(let r) = $0.stage { return r.yieldLeft > 0 }; return false },
+            stockFull: stockFull,
             showReturnBadge: isDraggingDecor,
             overReturnBadge: overReturnBadge,
             inventory: inventory,
@@ -1488,9 +1492,9 @@ final class GardenSim {
             }
         }
 
-        var keep: [GParticle] = []
-        keep.reserveCapacity(farmstandParticles.count)
-        for var q in farmstandParticles {
+        var write = 0
+        for read in farmstandParticles.indices {
+            var q = farmstandParticles[read]
             q.age += dt
             if q.age > q.life { continue }
             switch q.kind {
@@ -1520,10 +1524,11 @@ final class GardenSim {
                 q.p.x += q.v.dx * dt
                 q.p.y += q.v.dy * dt
             }
-            keep.append(q)
+            farmstandParticles[write] = q
+            write += 1
         }
-        if keep.count > 260 { keep.removeFirst(keep.count - 260) }
-        farmstandParticles = keep
+        farmstandParticles.removeLast(farmstandParticles.count - write)
+        if write > 260 { farmstandParticles.removeFirst(write - 260) }
     }
 
     private func spawnFarmstandSparkles(at p: CGPoint, count: Int, color: GRGB) {
@@ -1783,6 +1788,12 @@ final class GardenSim {
 
     func release(home: CGPoint) {
         guard let t = tool else { return }
+        // The last drag sample may be newer than the most recent simulation
+        // tick. Don't plant in the previous plot or return a decoration by lag.
+        switch t {
+        case .seeds, .decor: toolP = finger
+        case .can, .shovel: break
+        }
         if load > 1 { dropLoad(throwV: CGVector(dx: toolV.dx * 0.3, dy: 0)) }
         switch t {
         case .decor(let k):
@@ -1814,7 +1825,7 @@ final class GardenSim {
     private func stepTool(_ dt: CGFloat) {
         guard let t = tool else { return }
         let prev = toolP
-        let follow = min(1, dt * 30)
+        let follow = min(1, dt * 42)
         toolP.x += (finger.x - toolP.x) * follow
         toolP.y += (finger.y - toolP.y) * follow
         let vx = (toolP.x - prev.x) / dt
@@ -2682,10 +2693,15 @@ final class GardenSim {
             let c = GGeo.column(GGeo.plotX[i])
             let lo = max(1, c - 14)
             let hi = min(n - 2, c + 14)
-            var next = h
+            // Preserve the old left neighbor so the diffusion stencil reads
+            // exactly the same samples without copying the bed for each plot.
+            var previous = h[lo - 1]
             let k = min(0.45, 14 * dt)
-            for j in lo...hi { next[j] = h[j] + k * ((h[j - 1] + h[j + 1]) * 0.5 - h[j]) }
-            h = next
+            for j in lo...hi {
+                let current = h[j]
+                h[j] = current + k * ((previous + h[j + 1]) * 0.5 - current)
+                previous = current
+            }
             if plots[i].fillUntil - time < Double(dt) * 1.5 {
                 for j in max(0, c - 6)...min(n - 1, c + 6) where h[j] > GGeo.soilY + 2 { h[j] = GGeo.soilY + 2 }
             }
@@ -2694,15 +2710,15 @@ final class GardenSim {
 
         let sunny = (1 - cloud) * (1 - night)
         let dry = (0.004 + 0.012 * sunny) * (1 - rain)
-        var w = wet
+        var previous = wet[0]
         let D = min(0.4, 5 * dt)
         for i in 0..<n {
-            let l = wet[max(0, i - 1)]
-            let r = wet[min(n - 1, i + 1)]
-            w[i] = wet[i] + D * (l + r - 2 * wet[i]) - dry * dt
-            w[i] = max(0, min(1.15, w[i]))
+            let current = wet[i]
+            let next = wet[min(n - 1, i + 1)]
+            let value = current + D * (previous + next - 2 * current) - dry * dt
+            wet[i] = max(0, min(1.15, value))
+            previous = current
         }
-        wet = w
     }
 
     func water(at x: CGFloat, amount: CGFloat) {
@@ -2901,9 +2917,13 @@ final class GardenSim {
     private func stepParticles(_ dt: CGFloat) {
         let g = GardenSim.gravity
         let vortexActive = vortexCenter != nil && time < vortexUntil
-        var keep: [GParticle] = []
-        keep.reserveCapacity(particles.count)
-        for var q in particles {
+        // Process only particles present at frame start. Water and soil hits
+        // append splashes, ripples and split clods to the tail; a for-in copy
+        // followed by replacing the array used to discard those newborns.
+        let originalCount = particles.count
+        var write = 0
+        for read in 0..<originalCount {
+            var q = particles[read]
             q.age += dt
             if q.age > q.life { continue }
             switch q.kind {
@@ -2987,10 +3007,11 @@ final class GardenSim {
             case .ripple:
                 q.size += dt * 26
             }
-            keep.append(q)
+            particles[write] = q
+            write += 1
         }
-        if keep.count > 1600 { keep.removeFirst(keep.count - 1600) }
-        particles = keep
+        if write < originalCount { particles.removeSubrange(write..<originalCount) }
+        if particles.count > 1600 { particles.removeFirst(particles.count - 1600) }
     }
 
     private func hitWater(_ q: inout GParticle) -> Bool {
@@ -3006,8 +3027,9 @@ final class GardenSim {
             for i in plots.indices {
                 guard let p = plots[i].plant else { continue }
                 let x = GGeo.plotX[i]
+                guard abs(q.p.x - x) < p.effectiveReach * 0.6 else { continue }
                 let top = surface(x) - GardenPlants.stemHeight(p)
-                if abs(q.p.x - x) < p.effectiveReach * 0.6 && q.p.y > top && q.p.y < top + 44 {
+                if q.p.y > top && q.p.y < top + 44 {
                     plots[i].bendV += q.v.dx * 0.0006 + CGFloat.random(in: -0.02...0.02)
                 }
             }
@@ -3134,10 +3156,13 @@ final class GardenSim {
     // MARK: Flyers, Basket, Vase & Finite Harvest
 
     private func stepFlyers() {
-        var keep: [GFlyer] = []
-        for f in flyers {
+        let count = flyers.count
+        var write = 0
+        for read in 0..<count {
+            let f = flyers[read]
             if time - f.start < f.dur {
-                keep.append(f)
+                flyers[write] = f
+                write += 1
                 continue
             }
             if case .flyingSeed(let kind, let idx) = f.kind {
@@ -3164,7 +3189,7 @@ final class GardenSim {
                 sparkle(at: CGPoint(x: GGeo.fireflyJar.x, y: GGeo.fireflyJar.y - 26), count: 6)
             }
         }
-        flyers = keep
+        if write < count { flyers.removeSubrange(write..<count) }
     }
 
     private func stepProps(_ dt: CGFloat) {
@@ -3183,18 +3208,18 @@ final class GardenSim {
         surprisePops.removeAll { time - $0.start >= $0.dur }
     }
 
-    private func appendToInventory(_ item: HarvestItem) {
-        inventory.append(item)
-        let inUse = (activeDraft?.items.count ?? 0) + (draggedStockItem != nil ? 1 : 0)
-        let maxShelf = max(0, GardenSim.maxInventory - inUse)
-        if inventory.count > maxShelf {
-            inventory.removeFirst(inventory.count - maxShelf)
-        }
+    /// Packed and lifted stock still belongs to the child.
+    var stockFull: Bool {
+        inventory.count + (activeDraft?.items.count ?? 0) + (draggedStockItem == nil ? 0 : 1) >= Self.maxInventory
     }
 
     @discardableResult
     func harvest(_ i: Int) -> HarvestItem? {
         guard plots.indices.contains(i), case .ripe(var ripe) = plots[i].stage, ripe.yieldLeft >= 1 else { return nil }
+        guard !stockFull else {
+            basketBounceV = max(basketBounceV, 5)
+            return nil
+        }
         let x = GGeo.plotX[i]
         let base = CGPoint(x: x, y: surface(x))
         var from = head(plot: i) ?? base
@@ -3224,7 +3249,7 @@ final class GardenSim {
             source = .plant(kind: ripe.kind, variant: ripe.variant, isGiant: ripe.isGiant)
         }
         let item = HarvestItem(source: source)
-        appendToInventory(item)
+        inventory.append(item)
 
         if item.isFlower {
             let target = CGPoint(x: GGeo.vase.x, y: GGeo.vase.y - 64)
@@ -3951,7 +3976,7 @@ final class GardenSim {
         if butterflies.filter({ !$0.leaving }).count < want && Int.random(in: 0..<200) == 0 {
             spawnButterfly(butterflies.count, fromEdge: true)
         }
-        var live = butterflies.filter { !$0.leaving }.count
+        var live = butterflies.reduce(0) { $0 + ($1.leaving ? 0 : 1) }
         for i in butterflies.indices where live > want && !butterflies[i].leaving {
             butterflies[i].leaving = true
             butterflies[i].perch = nil
