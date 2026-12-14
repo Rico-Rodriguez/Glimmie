@@ -1410,7 +1410,7 @@ private struct WardrobeRunway: View {
         finishTask = Task { @MainActor in
             if !reduceMotion { try? await Task.sleep(nanoseconds: 650_000_000) }
             guard !Task.isCancelled else { return }
-            Sound.shared.play(.fanfare, volume: 0.65)
+            Sound.shared.play(.note4, volume: 0.55)
             Sound.shared.tap()
             DressUpFind.runwayStar.unlock()
             pose = true

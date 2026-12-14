@@ -919,13 +919,15 @@ final class SpaSim {
         giggleUntil = max(giggleUntil, time + 1.5)
         bobV -= 75
         let origin = SGeo.wishBubbleCenter
-        spawnHearts(at: origin, count: 7)
-        pops.append(SPop(p: origin, r: 48, sparkle: true))
-        play(.chime, 0.75, gap: 0.2)
-        if wish.routineStep == 2 {
+        let wrapped = wish.routineStep == 2
+        spawnHearts(at: origin, count: wrapped ? 5 : 3)
+        pops.append(SPop(p: origin, r: 36, sparkle: true))
+        if !wrapped { play(.chime, 0.52, gap: 0.35) }
+        if wrapped {
+            // The towel already supplies the completion chime. Do not run
+            // a second (audible and mask-erasing) shower over the finished look.
             cleanBubbleUntil = time + 2
-            triggerQuickShower()
-            spawnHearts(at: SGeo.fromDoll(SGeo.nose), count: 14)
+            spawnHearts(at: SGeo.fromDoll(SGeo.nose), count: 4)
             if !demo { pendingBathCoins.append(UUID()) }
         }
         activeWish = wish.next(after: wishCompletedCount)
@@ -2657,6 +2659,7 @@ final class SpaSim {
                 // Towel gently pats her dry & wraps cozy warmth — NEVER erases her face mask!
                 if !cozyActive || cozyUntil - time < 3.6 {
                     cozyUntil = time + 4.5
+                    play(.chime, 0.48, gap: 0.9)
                     spawnHearts(at: SGeo.fromDoll(CGPoint(x: 300, y: 260)), count: 2)
                     discover(.cozyWrap, at: SGeo.fromDoll(CGPoint(x: 300, y: 400)))
                     fulfillWish(.cozyTowel)

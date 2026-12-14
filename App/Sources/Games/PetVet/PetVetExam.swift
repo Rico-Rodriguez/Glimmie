@@ -1051,7 +1051,7 @@ struct VetExamView: View {
             }
             react(.wow, 2.6)
             bounce(0.1)
-            VetSound.shared.play(.healed)
+            VetSound.shared.play(.healed, volume: 0.58)
             confetti()
         }
     }
@@ -1207,14 +1207,15 @@ struct VetExamView: View {
     }
 
     private func confetti() {
+        guard !reduceMotion else { return }
         let colors = [Theme.pink, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac, Theme.peach]
-        for i in 0..<46 {
+        for i in 0..<18 {
             let x = stageSize.width * CGFloat.random(in: 0.2...0.8)
             spawn(.confetti(colors[i % colors.count]), at: CGPoint(x: x, y: stageSize.height * 0.45),
                   vel: CGVector(dx: .random(in: -260...260), dy: .random(in: -760...(-380))), life: 2.4, gravity: 620,
                   spin: .random(in: -600...600), scale: .random(in: 0.8...1.3))
         }
-        burst(at: layout.toRoom(CGPoint(x: 300, y: 260)), count: 14)
+        burst(at: layout.toRoom(CGPoint(x: 300, y: 260)), count: 6)
     }
 
     private func save() {

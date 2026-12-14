@@ -2,6 +2,18 @@ import XCTest
 @testable import Glimmie
 
 final class SpaTests: XCTestCase {
+    func testCompletingWrapWishDoesNotRinseAwayTheMask() {
+        let sim = fresh()
+        sim.activeWish = .cozyTowel
+        sim.applyFullMask(.strawberry)
+        let before = sim.maskCoverage
+        sim.applyCozyTowel()
+        XCTAssertLessThanOrEqual(sim.quickShowerUntil, sim.time)
+        for _ in 0..<90 { sim.step(dt: 1.0 / 60) }
+        XCTAssertGreaterThan(before, 0)
+        XCTAssertEqual(sim.maskCoverage, before, accuracy: 0.001)
+    }
+
     func testDockReleaseCannotUseAnotherContactOrConvertLongTravelToATap() {
         XCTAssertEqual(SpaView.dockRelease(item: "mist", carrying: "towel", travel: 0, sceneContact: false), .ignore)
         XCTAssertEqual(SpaView.dockRelease(item: "towel", carrying: "towel", travel: 0, sceneContact: false), .drop)

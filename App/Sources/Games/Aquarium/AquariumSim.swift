@@ -2959,13 +2959,13 @@ final class AquariumSim {
         let origin = wishBearerPoint(wish.bearer) ?? fallback
         if case .fish(let id) = wish.bearer, let idx = fish.firstIndex(where: { $0.id == id }) {
             fish[idx].happy = time
-            fish[idx].flipStart = time
+            if !calmTank { fish[idx].flipStart = time }
         }
         activeWish = nil
         if guidedPlayWishes { wishDelighted = true }
         nextWishAt = time + Double.random(in: 12...20)
-        for k in 0..<8 {
-            let a = CGFloat(k) / 8 * 2 * .pi
+        for k in 0..<(calmTank ? 0 : 5) {
+            let a = CGFloat(k) / 5 * 2 * .pi
             emitParticle(
                 AquaParticle(
                     kind: .sparkle,
@@ -2977,7 +2977,7 @@ final class AquariumSim {
                 )
             )
         }
-        for k in 0..<3 {
+        for k in 0..<(calmTank ? 0 : 3) {
             emitParticle(
                 AquaParticle(
                     kind: .heart,
@@ -2989,8 +2989,7 @@ final class AquariumSim {
                 )
             )
         }
-        AquaSound.shared.play(.chime, volume: 0.78, gap: 0.12)
-        Sound.shared.play(.sparkle, volume: 0.7)
+        AquaSound.shared.play(.chime, volume: 0.52, gap: 0.12)
         if time - lastWishCoinAt >= Self.coinCooldown {
             lastWishCoinAt = time
             queueCoin(3, from: origin)

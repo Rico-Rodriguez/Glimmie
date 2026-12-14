@@ -375,6 +375,7 @@ struct GardenView: View {
         }
         .accessibilityHidden(showBook || showAlmanac)
         .transaction { if reduceMotion { $0.disablesAnimations = true } }
+        .onChange(of: reduceMotion) { sim.reduceFarmstandMotion = $0 }
         .ignoresSafeArea()
         .defersSystemGestures(on: .bottom)
         .overlay {
@@ -419,6 +420,7 @@ struct GardenView: View {
         guard !started else { return }
         started = true
         _ = GardenSound.shared
+        sim.reduceFarmstandMotion = reduceMotion
         sim.onUIStateChange = { next in
             ui = next
         }

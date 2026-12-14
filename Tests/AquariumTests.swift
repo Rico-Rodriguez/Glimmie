@@ -2,6 +2,21 @@ import XCTest
 @testable import Glimmie
 
 final class AquariumTests: XCTestCase {
+    func testCalmTankRetainsCompletionWithoutWishBurst() throws {
+        let sim = freshSim()
+        sim.spawn(.goldfish, variant: 0)
+        _ = sim.addDecor(.koiBridge, x: 530)
+        sim.beginGuidedPlayWishes()
+        sim.activeWish = nil
+        _ = try XCTUnwrap(sim.spawnPlayWish(kind: .decorPlay(.koiBridge, .swimThrough)))
+        sim.calmTank = true
+        let prior = sim.particles.count
+        sim.fulfillWishIfMatching({ $0 == .decorPlay(.koiBridge, .swimThrough) }, at: CGPoint(x: 530, y: 500))
+        XCTAssertNil(sim.activeWish)
+        XCTAssertTrue(sim.wishDelighted)
+        XCTAssertEqual(sim.particles.count, prior)
+    }
+
     func testDecorationWishTracksSettledPropAndRetiresWithoutAwardWhenRemoved() {
         let sim = freshSim()
         sim.spawn(.goldfish, variant: 0)
