@@ -8,6 +8,7 @@ enum WindowFogArt {
 
     private struct Piece {
         let path: Path
+        let spansPlate: Bool
         let fill: Color
     }
 
@@ -16,9 +17,19 @@ enum WindowFogArt {
               let pieces = plates[id] else { return }
         var g = ctx
         g.clip(to: Path(rect))
-        g.translateBy(x: rect.minX, y: rect.minY)
-        g.scaleBy(x: rect.width / size.width, y: rect.height / size.height)
-        for piece in pieces { g.fill(piece.path, with: .color(piece.fill)) }
+        let layout = RevealPlateLayout(art: size, in: rect)
+        func layer(_ frame: CGRect) -> GraphicsContext {
+            var layer = g
+            layer.translateBy(x: frame.minX, y: frame.minY)
+            layer.scaleBy(x: frame.width / size.width, y: frame.height / size.height)
+            return layer
+        }
+        let subject = layer(layout.subject)
+        let background = layer(layout.background)
+        for piece in pieces {
+            let target = piece.spansPlate ? background : subject
+            target.fill(piece.path, with: .color(piece.fill))
+        }
     }
 
     private static func parse(_ row: Substring) -> Piece? {
@@ -36,7 +47,9 @@ enum WindowFogArt {
             path = columns[0] == "R" ? Path(box) : Path(ellipseIn: box)
         default: return nil
         }
-        return Piece(path: path, fill: Color(hex: hex))
+        let bounds = path.boundingRect
+        let spansPlate = bounds.minX <= 0 && bounds.maxX >= size.width
+        return Piece(path: path, spansPlate: spansPlate, fill: Color(hex: hex))
     }
 
     private static let plates = source.mapValues { $0.split(separator: "\n").compactMap(parse) }

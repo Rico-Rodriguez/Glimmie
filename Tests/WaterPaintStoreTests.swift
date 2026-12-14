@@ -3,6 +3,20 @@ import XCTest
 @testable import Glimmie
 
 final class WaterPaintStoreTests: XCTestCase {
+    func testLeavingThePictureBreaksInterpolationButKeepsOneUndo() {
+        var stroke = WaterPaintStroke(page: .forest, baseline: [])
+        XCTAssertTrue(stroke.sample(.init(x: 0.1, y: 0.5)))
+        stroke.leaveCanvas()
+        XCTAssertTrue(stroke.sample(.init(x: 0.9, y: 0.5)))
+        XCTAssertFalse(stroke.preview.contains(36 * WaterPaintMask.columns + 48))
+        let store = WaterPaintStore(read: .missing, write: { _ in true })
+        XCTAssertTrue(store.reveal(scene: .forest, cells: stroke.preview))
+        XCTAssertTrue(store.undo(scene: .forest))
+        XCTAssertTrue(store.board.canvas(for: .forest).revealed.isEmpty)
+        XCTAssertTrue(store.redo(scene: .forest))
+        XCTAssertEqual(Set(store.board.canvas(for: .forest).revealed), stroke.preview)
+    }
+
     func testLiveUnionCommitsAsOneHistoryEntryAndRejectsInvalidCells() {
         let store = WaterPaintStore(read: .missing, write: { _ in true })
         XCTAssertTrue(store.reveal(scene: .forest, cells: Set(0..<(WaterPaintMask.columns * WaterPaintMask.rows))))

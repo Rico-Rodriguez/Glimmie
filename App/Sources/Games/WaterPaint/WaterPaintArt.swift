@@ -8,6 +8,7 @@ enum WaterPaintArt {
 
     private struct Piece {
         let path: Path
+        let spansPlate: Bool
         let wet: Color
         let dry: Color
     }
@@ -17,9 +18,19 @@ enum WaterPaintArt {
               let pieces = plates[id] else { return }
         var g = ctx
         g.clip(to: Path(rect))
-        g.translateBy(x: rect.minX, y: rect.minY)
-        g.scaleBy(x: rect.width / size.width, y: rect.height / size.height)
-        for piece in pieces { g.fill(piece.path, with: .color(wet ? piece.wet : piece.dry)) }
+        let layout = RevealPlateLayout(art: size, in: rect)
+        func layer(_ frame: CGRect) -> GraphicsContext {
+            var layer = g
+            layer.translateBy(x: frame.minX, y: frame.minY)
+            layer.scaleBy(x: frame.width / size.width, y: frame.height / size.height)
+            return layer
+        }
+        let subject = layer(layout.subject)
+        let background = layer(layout.background)
+        for piece in pieces {
+            let target = piece.spansPlate ? background : subject
+            target.fill(piece.path, with: .color(wet ? piece.wet : piece.dry))
+        }
     }
 
     private static func colors(_ hex: UInt32) -> (Color, Color) {
@@ -50,7 +61,9 @@ enum WaterPaintArt {
         default: return nil
         }
         let (wet, dry) = colors(hex)
-        return Piece(path: path, wet: wet, dry: dry)
+        let bounds = path.boundingRect
+        let spansPlate = bounds.minX <= 0 && bounds.maxX >= size.width
+        return Piece(path: path, spansPlate: spansPlate, wet: wet, dry: dry)
     }
 
     private static let plates = source.mapValues { $0.split(separator: "\n").compactMap(parse) }

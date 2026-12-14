@@ -189,7 +189,7 @@ private struct PuffyWorkspace: View {
     private var chooser: some View {
         let pages = PuffyStickerPage.allCases
         let columns = min(5, pages.count)
-        let width = min((book.size.width - 48) / CGFloat(columns) - 10, (book.size.height - 90) * 0.57)
+        let width = book.chooserCardWidth(count: pages.count, columns: columns)
         return ZStack(alignment: .topLeading) {
             Theme.cream.ignoresSafeArea()
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: 10), count: columns), spacing: 10) {
