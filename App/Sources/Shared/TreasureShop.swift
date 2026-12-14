@@ -25,6 +25,7 @@ struct TreasureShopView: View {
     @State private var bought: [String: Date] = [:]
     @State private var ownedIDs: Set<String> = Coins.shared.owned
     @State private var balance: Int = Coins.shared.balance
+    @State private var preview: Treasure?
 
     init(onOpenGame: ((String) -> Void)? = nil, close: @escaping () -> Void) {
         self.onOpenGame = onOpenGame
@@ -62,6 +63,33 @@ struct TreasureShopView: View {
                         ChromeIcon(name: "gift.fill", size: 42)
                             .foregroundStyle(Theme.pink)
                         Spacer()
+                        if let item = preview {
+                            Button { preview = nil } label: {
+                                ChromeIcon(name: "xmark", size: 26)
+                                    .frame(width: 64, height: 64)
+                                    .background(Theme.oat, in: Circle())
+                            }
+                            .accessibilityLabel("Cancel purchase")
+                            Button { confirm(item) } label: {
+                                HStack(spacing: 10) {
+                                    Canvas { g, size in
+                                        let scale = min(size.width / item.size.width, size.height / item.size.height)
+                                        g.translateBy(x: size.width / 2, y: size.height)
+                                        g.scaleBy(x: scale, y: scale)
+                                        item.draw(g)
+                                    }.frame(width: 62, height: 54)
+                                    CoinIcon().frame(width: 38, height: 38)
+                                    Text("\(item.price)").font(.storyDisplay(24))
+                                    ChromeIcon(name: "checkmark", size: 24)
+                                }
+                                .foregroundStyle(Theme.ink)
+                                .padding(.horizontal, 18).frame(height: 64)
+                                .background(Theme.lemon, in: Capsule())
+                            }
+                            .buttonStyle(Squish())
+                            .accessibilityLabel("Buy selected treasure for \(item.price) coins")
+                            .accessibilityIdentifier("shop.confirm")
+                        }
                         CoinCounter(game: "shop", height: 64)
                     }
                     .padding(.horizontal, 34)
@@ -209,6 +237,7 @@ struct TreasureShopView: View {
         let unbought = hasUnbought(for: game.id)
         return Button {
             select(.game(game.id))
+            Coins.shared.markTreasuresSeen(game: game.id)
         } label: {
             ZStack {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -248,6 +277,7 @@ struct TreasureShopView: View {
     }
 
     private func select(_ next: ShopFilter) {
+        preview = nil
         Sound.shared.tap()
         withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
             filter = next
@@ -289,7 +319,22 @@ struct TreasureShopView: View {
             } else {
                 triggerPoke(item.id)
             }
-        } else if coins.buy(item.id, price: item.price) {
+        } else if coins.balance >= item.price {
+            Sound.shared.tap()
+            preview = item
+            triggerPoke(item.id)
+        } else {
+            preview = nil
+            Sound.shared.tap()
+            triggerPoke(item.id)
+        }
+    }
+
+    private func confirm(_ item: Treasure) {
+        guard preview?.id == item.id else { return }
+        preview = nil
+        let coins = Coins.shared
+        if coins.buy(item.id, price: item.price) {
             // The till sound comes from Coins.buy only after the atomic commit.
             Sound.shared.celebrate()
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
@@ -417,6 +462,11 @@ struct TreasureShopView: View {
                     .padding(.bottom, 6)
                 }
                 .frame(height: cellHeight)
+                .overlay {
+                    if preview?.id == item.id {
+                        TreasureArchShape().stroke(Theme.eucalyptus, lineWidth: 6)
+                    }
+                }
                 .scaleEffect(CGFloat(1 + pop))
             }
         }

@@ -537,6 +537,7 @@ struct StickerBookView: View {
     @ObservedObject private var book = StickerBook.shared
     @State private var page: String
     @State private var poke: [String: Date] = [:]
+    @State private var clue: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var highlighted: Set<String> = []
     @State private var shown = false
@@ -864,6 +865,12 @@ struct StickerBookView: View {
             } else {
                 Sound.shared.play(.tap, volume: 0.4)
             }
+            if !found, clue == key, let onOpenGame {
+                close()
+                onOpenGame(game.id)
+                return
+            }
+            clue = found || clue == key ? nil : key
             triggerPoke(key)
         } label: {
             TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isPoked)) { tl in
@@ -898,7 +905,17 @@ struct StickerBookView: View {
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
-                    if !found {
+                    if !found && clue == key {
+                        HStack(spacing: 3) {
+                            game.icon().frame(width: 46, height: 46)
+                            if onOpenGame != nil {
+                                ChromeIcon(name: "play.fill", size: 22).foregroundStyle(Theme.eucalyptusShade)
+                            }
+                        }
+                        .padding(5)
+                        .background(Theme.cream, in: Capsule())
+                        .padding(5)
+                    } else if !found {
                         LockedHintBadge(tint: game.tint)
                             .padding(8)
                     }
@@ -907,6 +924,7 @@ struct StickerBookView: View {
             }
         }
         .buttonStyle(Squish())
+        .accessibilityLabel(found ? "Collected sticker" : (clue == key && onOpenGame != nil ? "Play \(game.id)" : "Show a clue for this sticker"))
     }
 }
 
