@@ -57,6 +57,7 @@ struct UnpackingRoomCard: View {
     let glow: Bool
     let tap: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bob = false
 
     var body: some View {
@@ -104,11 +105,13 @@ struct UnpackingRoomCard: View {
                         .offset(x: 9, y: -9)
                 }
             }
-            .scaleEffect(glow && bob ? 1.035 : 1)
+            .scaleEffect(!reduceMotion && glow && bob ? 1.035 : 1)
         }
         .buttonStyle(Squish())
+        .accessibilityLabel("Unpack " + roomID.rawValue)
+        .accessibilityValue(done ? "Completed" : (glow ? "Next room" : "Not completed"))
         .onAppear {
-            if glow {
+            if glow && !reduceMotion {
                 withAnimation(.easeInOut(duration: 0.95).repeatForever(autoreverses: true)) {
                     bob = true
                 }
@@ -188,6 +191,9 @@ struct UnpackingPlayView: View {
                     )
 
                     nextAction
+                    progressTray
+                        .position(x: 512, y: 197)
+                        .allowsHitTesting(false)
 
                     GameTopBar(
                         gameID: TidyGame.id,
@@ -199,15 +205,13 @@ struct UnpackingPlayView: View {
                                 showBook = true
                             }
                         },
-                        center: {
-                            progressTray
-                        },
                         trailing: {
                             HStack(spacing: 12) {
                                 RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: GameChromeLayout.buttonSize) {
                                     Sound.shared.tap()
                                     levels()
                                 }
+                                .accessibilityLabel("Choose a room")
                                 if world.canUndoReset {
                                     RoundButton(symbol: "arrow.uturn.backward", tint: Theme.eucalyptusShade) {
                                         world.undoReset()
@@ -272,14 +276,14 @@ struct UnpackingPlayView: View {
                 } picture: {
                     ChromeIcon(name: "tray.and.arrow.down.fill", size: 44).foregroundStyle(Theme.ink)
                 }
-                .position(x: 98, y: 153)
+                .position(x: 98, y: 209)
             case .box(let id, let opened):
                 RoomPictureShelf(label: opened ? "Take the next item from the box" : "Open the first box",
                                  width: 106, height: 92, isNext: true, action: { _ = world.tapBox(id) }) {
                     ChromeIcon(name: opened ? "shippingbox.and.arrow.backward.fill" : "shippingbox.fill", size: 48)
                         .foregroundStyle(Theme.ink)
                 }
-                .position(x: 98, y: 153)
+                .position(x: 98, y: 209)
                 .accessibilityIdentifier("tidy.unpackBox")
             case .waiting:
                 EmptyView()
