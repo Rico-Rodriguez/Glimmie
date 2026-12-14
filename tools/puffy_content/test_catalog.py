@@ -8,6 +8,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2] / "App/Resources/Games/PuffyContent"
 DATA = json.loads((ROOT / "catalog.json").read_text(encoding="utf8"))
+MANNEQUIN = {"sun-court", "moon-court"}
 
 
 def preview(name, placed=(), size=(1366, 1024)):
@@ -51,7 +52,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual({b["id"] for b in boards}, {
             "princess", "unicorn", "fairy", "mermaid", "forest", "aquarium",
             "salon", "bakery", "spa", "garden", "beach", "farm",
-            "princess-garden", "unicorn-cloud",
+            "princess-garden", "unicorn-cloud", *MANNEQUIN,
         })
         for b in boards:
             with self.subTest(board=b["id"]):
@@ -67,16 +68,20 @@ class CatalogTests(unittest.TestCase):
                 for p in b["stickers"]:
                     self.assertTrue(p["label"].strip())
                     self.assertEqual(Path(p["image"]).parent, Path(b["id"]))
-                    self.assertTrue(.16 <= p["side"] <= .35)
+                    if b["id"] in MANNEQUIN:
+                        self.assertTrue(.14 <= p["side"] <= .40)
+                    else:
+                        self.assertTrue(.16 <= p["side"] <= .35)
                     for a in ("x", "y"):
                         self.assertTrue(p["side"]/2 <= p[a] <= 1-p["side"]/2, p)
                     with Image.open(ROOT / p["image"]) as im:
                         self.assertEqual(im.size, (384, 384))
                         self.assertEqual(im.mode, "RGBA")
                         x, y, r, s = im.getbbox()
-                        self.assertGreaterEqual(max(r-x, s-y), 340)
-                        self.assertGreater(min(x, y, 384-r, 384-s), 0)
-                        self.assertGreater(im.getchannel("A").histogram()[255], 24000)
+                        registered = b["id"] in MANNEQUIN
+                        self.assertGreaterEqual(max(r-x, s-y), 290 if registered else 340)
+                        self.assertGreater(min(x, y, 384-r, 384-s), 4 if registered else 0)
+                        self.assertGreater(im.getchannel("A").histogram()[255], 15000 if registered else 24000)
 
     def test_original_slots(self):
         # The v1 store persists integer positions, so these meanings are fixed.
@@ -93,6 +98,8 @@ class CatalogTests(unittest.TestCase):
     def test_silhouettes_clear_at_suggested_positions(self):
         # A square is the tightest case for normalized positions and short-side sizing.
         for board in DATA["boards"]:
+            if board["id"] in MANNEQUIN:
+                continue  # Both alternatives intentionally target the same body joint.
             used = Image.new("L", (500, 500))
             for piece in board["stickers"]:
                 side = round(piece["side"] * 500)
@@ -110,7 +117,30 @@ class CatalogTests(unittest.TestCase):
         expected = {b["scene"] for b in DATA["boards"]}
         expected.update(p["image"] for b in DATA["boards"] for p in b["stickers"])
         self.assertEqual(expected, {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.png")})
-        self.assertEqual(len(expected), 14*13)
+        self.assertEqual(len(expected), 16*13)
+
+    def test_mannequin_wearables_register_without_covering_the_face(self):
+        if __package__:
+            from .mannequin import ORDER
+        else:
+            from mannequin import ORDER
+        for board in DATA["boards"]:
+            if board["id"] not in MANNEQUIN:
+                continue
+            pieces = board["stickers"]
+            for i, (p, (name, label, x, y, side)) in enumerate(zip(pieces, ORDER)):
+                with self.subTest(board=board["id"], piece=name), Image.open(ROOT / p["image"]) as im:
+                    self.assertEqual((p["id"], Path(p["image"]).stem, p["label"]), (i, name, label))
+                    self.assertEqual((p["x"]*1200, p["y"]*900, p["side"]), (x, y, side))
+                    width = side * 900
+                    def alpha_at(px, py):
+                        u = int((.5 + (px-x)/width)*384)
+                        v = int((.5 + (py-y)/width)*384)
+                        if 0 <= u < 384 and 0 <= v < 384:
+                            return im.getpixel((u,v))[3]
+                        return 0
+                    for px, py in ((555,297), (605,297), (580,322)):
+                        self.assertLess(alpha_at(px,py), 10)
 
     def test_unique_continuous_cutouts(self):
         seen = set()

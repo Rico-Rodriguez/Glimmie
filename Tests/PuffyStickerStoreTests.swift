@@ -89,8 +89,8 @@ final class PuffyStickerStoreTests: XCTestCase {
         XCTAssertEqual(restored.placements(on: .unicorn).first?.id, 19)
     }
 
-    func testCatalogHasFourteenCompleteSheetsAndStableUniqueSlots() {
-        XCTAssertEqual(PuffyStickerPage.allCases.count, 14)
+    func testCatalogHasSixteenCompleteSheetsAndStableUniqueSlots() {
+        XCTAssertEqual(PuffyStickerPage.allCases.count, 16)
         for page in PuffyStickerPage.allCases {
             XCTAssertEqual(page.sheet?.board.id, page.rawValue)
             XCTAssertEqual(page.sheet?.board.stickers.count, 12)

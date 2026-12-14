@@ -6,6 +6,8 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
     case princessGarden = "princess-garden"
     case unicorn
     case unicornCloud = "unicorn-cloud"
+    case sunCourt = "sun-court"
+    case moonCourt = "moon-court"
     case fairy, mermaid, forest, aquarium, salon, bakery, spa, garden, beach, farm
 
     var id: String { rawValue }
@@ -69,7 +71,7 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
                     "perfume", "mirror", "daisies", "cucumber", "lotion",
                     "rose", "polish", "brush", "clip", "shell",
                     "butterfly", "bunny", "sunPrincess", "tea", "heart"]
-        case .beach, .farm, .princessGarden, .unicornCloud: return []
+        case .beach, .farm, .princessGarden, .unicornCloud, .sunCourt, .moonCourt: return []
         }
     }
 
@@ -87,7 +89,7 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
         case .bakery:   return [6,5,0,1,10,2,11,nil,15,nil,nil,7]
         case .garden:   return [12,2,nil,1,13,6,8,nil,nil,nil,nil,17]
         case .spa:      return [1,nil,nil,nil,8,nil,nil,nil,nil,nil,3,2]
-        case .beach, .farm, .princessGarden, .unicornCloud: return Array(repeating: nil, count: 12)
+        case .beach, .farm, .princessGarden, .unicornCloud, .sunCourt, .moonCourt: return Array(repeating: nil, count: 12)
         }
     }
 }

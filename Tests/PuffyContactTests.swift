@@ -158,7 +158,7 @@ final class PuffyContactTests: XCTestCase {
     }
 
     func testEveryTapHasDistinctHomeAndSnapLeavesFreePlayAlone() {
-        for page in PuffyStickerPage.allCases {
+        for page in PuffyStickerPage.allCases where PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue) == nil {
             var homes: [CGPoint] = []
             for id in page.stickerIDs {
                 let home = book.suggestion(page: page, id: id)
@@ -172,6 +172,24 @@ final class PuffyContactTests: XCTestCase {
                 XCTAssertEqual(book.assisted(far, page: page, id: id, scale: 1),
                                book.normalized(far, scale: 1))
             }
+        }
+    }
+
+    func testDressingPanelProjectsSavedGarmentAcrossPhoneAndTablet() throws {
+        let page = PuffyStickerPage.sunCourt
+        let anchor = try XCTUnwrap(PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue))
+        let piece = PuffyStickerPlacement(stickerID: 0, x: anchor.x, y: anchor.y, scale: 1, rotation: 0)
+        for size in [CGSize(width: 667, height: 375), CGSize(width: 1024, height: 768)] {
+            var panel = PuffyBookLayout(size: size)
+            panel.mannequin = true
+            let expected = panel.point(x: anchor.x, y: anchor.y)
+            XCTAssertEqual(panel.spread.width / panel.spread.height, 4.0 / 3.0, accuracy: 0.001)
+            XCTAssertEqual(panel.center(piece, page: page).x, expected.x, accuracy: 0.001)
+            XCTAssertEqual(panel.center(piece, page: page).y, expected.y, accuracy: 0.001)
+            XCTAssertEqual(panel.mannequinAnchor(id: 0, page: page, at: expected), anchor)
+            XCTAssertNil(panel.mannequinAnchor(id: 0, page: page, at: panel.suggestion(page: page, id: 0)))
+            XCTAssertEqual(panel.visualScale(1, page: page, id: 0) * panel.stickerSide,
+                           anchor.side * panel.spread.height, accuracy: 0.001)
         }
     }
 
