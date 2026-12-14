@@ -50,6 +50,13 @@ private struct PuffyWorkspace: View {
                     .accessibilityHidden(true)
                     .zIndex(5)
                 chrome.zIndex(6)
+                if page.sheet == nil {
+                    Label("Sticker art isn’t available", systemImage: "photo.badge.exclamationmark")
+                        .font(.headline)
+                        .foregroundStyle(Theme.ink)
+                        .position(x: book.spread.midX, y: book.spread.midY)
+                        .allowsHitTesting(false)
+                }
             }
             .frame(width: book.size.width, height: book.size.height)
         }
@@ -76,6 +83,7 @@ private struct PuffyWorkspace: View {
     }
 
     private var order: [Int] { page.order }
+    private var bankCount: Int { page.sheet?.bankCount ?? 1 }
 
     private var visible: [Int] { Array(order.dropFirst(bank * 4).prefix(4)) }
 
@@ -128,7 +136,11 @@ private struct PuffyWorkspace: View {
                     ZStack {
                         RoundedRectangle(cornerRadius: 11).fill(Theme.ink).rotationEffect(.degrees(-8))
                         RoundedRectangle(cornerRadius: 11).fill(Theme.cream).padding(2)
-                        PuffyFace(key: page.keys[page.order[0]]).equatable().padding(3)
+                        if let id = order.first, page.keys.indices.contains(id) {
+                            PuffyFace(key: page.keys[id]).equatable().padding(3)
+                        } else {
+                            Image(systemName: "photo.on.rectangle").foregroundStyle(Theme.ink)
+                        }
                     }
                     .frame(width: book.button, height: book.button)
                 }
@@ -151,12 +163,12 @@ private struct PuffyWorkspace: View {
             .frame(height: book.size.height)
             Button {
                 guard drag == nil else { return }
-                bank = (bank + 1) % (order.count / 4)
+                bank = (bank + 1) % bankCount
             } label: {
                 VStack(spacing: 4) {
                     Image(systemName: "chevron.down").font(.system(size: book.button * 0.44, weight: .heavy))
                     HStack(spacing: 5) {
-                        ForEach(0..<(order.count / 4), id: \.self) { index in
+                        ForEach(0..<bankCount, id: \.self) { index in
                             Circle().fill(index == bank ? Theme.cream : Theme.cream.opacity(0.42))
                                 .frame(width: 6, height: 6)
                         }
@@ -168,7 +180,8 @@ private struct PuffyWorkspace: View {
             }
             .buttonStyle(Squish())
             .accessibilityLabel("More stickers")
-            .accessibilityValue("Sheet \(bank + 1) of \(order.count / 4)")
+            .accessibilityValue("Sheet \(bank + 1) of \(bankCount)")
+            .disabled(bankCount == 1)
             .position(x: book.sheet.midX, y: book.size.height - book.button / 2 - 4)
         }
     }
@@ -188,10 +201,12 @@ private struct PuffyWorkspace: View {
                         PuffyScenery(page: value).equatable()
                             .frame(width: width, height: width * 0.76)
                             .overlay(alignment: .bottomTrailing) {
-                                PuffyFace(key: value.keys[value.order[0]])
-                                    .frame(width: width * 0.49, height: width * 0.49)
-                                    .rotationEffect(.degrees(9))
-                                    .padding(5)
+                                if let id = value.order.first, value.keys.indices.contains(id) {
+                                    PuffyFace(key: value.keys[id])
+                                        .frame(width: width * 0.49, height: width * 0.49)
+                                        .rotationEffect(.degrees(9))
+                                        .padding(5)
+                                }
                             }
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
@@ -240,7 +255,7 @@ private struct PuffyWorkspace: View {
             .frame(width: book.targetSide, height: book.targetSide)
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(AccessColor.words(key) + " sticker")
+            .accessibilityLabel((page.sheet?.sticker(id)?.label ?? AccessColor.words(key)) + " sticker")
             .accessibilityValue(placed ? "On the page" : "On the sheet")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { if placed { select(id) } else { placeFromSheet(id) } }
@@ -294,11 +309,15 @@ private struct PuffyWorkspace: View {
         if let previous, let current, previous != current {
             session.transform(from: previous, to: current)
         }
-        if session.lifted && !wasLifted {
+        // A coalesced end sample can cross both thresholds without ever
+        // presenting a lifted face. In that case play only the real landing.
+        if session.lifted && !wasLifted && !ended {
             feedback.emit(.lift, for: session.token)
             pressed = nil
         }
-        if session.detached && !wasDetached { feedback.emit(.stickyRelease, for: session.token) }
+        if session.detached && !wasDetached && (!ended || wasLifted) {
+            feedback.emit(.stickyRelease, for: session.token)
+        }
         if !ended {
             if session.lifted { flight.contact = session }
             if !wasLifted { drag = session }
@@ -308,7 +327,7 @@ private struct PuffyWorkspace: View {
         let id = session.id
         let placed = store.placement(page: page, stickerID: id) != nil
         let destination = session.destination(placed: placed, in: book)
-        if session.lifted && !session.detached && destination != .cancel {
+        if wasLifted && !session.detached && destination != .cancel {
             feedback.emit(.stickyRelease, for: token)
         }
         switch destination {
@@ -332,8 +351,9 @@ private struct PuffyWorkspace: View {
     private func placeFromSheet(_ id: Int, token: UUID? = nil) {
         guard token != nil || drag == nil else { return }
         let p = book.suggestion(page: page, id: id)
-        let home = book.normalized(p, scale: 1)
-        if store.place(page: page, stickerID: id, x: Double(home.x), y: Double(home.y)) {
+        let scale = book.suggestedScale(page: page, id: id)
+        let home = book.normalized(p, scale: scale)
+        if store.place(page: page, stickerID: id, x: Double(home.x), y: Double(home.y), scale: scale) {
             seat(id, from: slot(id), token: token)
         }
     }
