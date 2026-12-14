@@ -2,6 +2,14 @@ import XCTest
 @testable import Glimmie
 
 final class DrawerLayoutTests: XCTestCase {
+    func testCompactReturnCoversDirectStationRoutes() {
+        for id in ["petvet", "bakery", "tidy", "garden", "aquarium", "icecream", "pizza", "potionlab"] {
+            XCTAssertTrue(GameRegistry.all.contains { $0.id == id })
+            XCTAssertEqual(DrawerLayout.stationReturnTarget(id), id)
+        }
+        XCTAssertNil(DrawerLayout.stationReturnTarget(nil))
+        XCTAssertNil(DrawerLayout.stationReturnTarget("not-a-room"))
+    }
     func testCollectionReturnTargetsCannotCollideWithChapterIDs() {
         let targets: Set<DrawerFocus> = [.shop, .book, .chapter("shop"), .chapter("book")]
         XCTAssertEqual(targets.count, 4)
