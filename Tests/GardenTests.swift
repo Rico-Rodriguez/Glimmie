@@ -1057,8 +1057,9 @@ final class GardenTests: XCTestCase {
         XCTAssertTrue(sim.isDraggingDecor)
         sim.handMoved(CGPoint(x: 420, y: 780))
         XCTAssertFalse(sim.overReturnBadge)
-        sim.handEnded(CGPoint(x: 420, y: 780), tap: false)
+        sim.handEnded(CGPoint(x: 448, y: 780), tap: false)
         XCTAssertEqual(sim.decor.count, 1)
+        XCTAssertEqual(sim.decor[0].x, 448, accuracy: 0.001, "release can arrive without a last move sample")
 
         let grabPt2 = CGPoint(x: sim.decor[0].x, y: sim.decor[0].y - 60)
         sim.handBegan(grabPt2)

@@ -18,6 +18,24 @@ final class PizzaTests: XCTestCase {
         XCTAssertEqual(sim.happyUntil, 0)
     }
 
+    func testFullPizzaRetainsExistingToppingsAndStillGuidesToOven() {
+        let sim = freshSim()
+        sim.demoDisc(216)
+        sim.go(.prep)
+        XCTAssertTrue(sim.place(.olive, at: PGeo.center, from: nil))
+        for _ in 1..<PizzaSim.toppingCapacity {
+            XCTAssertTrue(sim.place(.basil, at: PGeo.center, from: nil))
+        }
+        XCTAssertFalse(sim.place(.pepperoni, at: PGeo.center, from: nil))
+        sim.addAccessibleTopping(.pepperoni)
+        XCTAssertEqual(sim.toppings.count, PizzaSim.toppingCapacity)
+        XCTAssertEqual(sim.toppings.first?.kind, .olive)
+        XCTAssertFalse(sim.toppings.contains { $0.kind == .pepperoni })
+        XCTAssertEqual(sim.orderGuide, .oven)
+        sim.followOrderGuide(.oven)
+        XCTAssertEqual(sim.stage, .bake)
+    }
+
     func testAccessibleToppingAddsExactlyOneAndHonorsStage() {
         let sim = freshSim()
         sim.addAccessibleTopping(.olive)

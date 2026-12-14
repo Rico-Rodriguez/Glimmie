@@ -161,7 +161,7 @@ struct WaterPaintRoom: View {
                 .onChanged { addSample(at: $0.location, size: size) }
                 .onEnded {
                     addSample(at: $0.location, size: size)
-                    finishStroke()
+                    finishStroke(released: true)
                 }
         )
     }
@@ -207,10 +207,15 @@ struct WaterPaintRoom: View {
         stroke = current
     }
 
-    private func finishStroke() {
+    private func finishStroke(released: Bool = false) {
         guard let current = stroke else { return }
         stroke = nil
         defer { feedback.end(id: current.token) }
+        // A cancelled or interrupted contact is a preview, not a saved edit.
+        guard released, phase == .active, !choosing, current.page == page else {
+            splash = nil
+            return
+        }
         if store.reveal(scene: current.page, cells: current.preview) {
             completionCue(scene: current.page, before: current.baseline.count, token: current.token)
         } else if store.status == .writeFailed || store.status == .protected {

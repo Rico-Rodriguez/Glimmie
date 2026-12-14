@@ -2,6 +2,14 @@ import XCTest
 @testable import Glimmie
 
 final class SpaTests: XCTestCase {
+    func testDockReleaseCannotUseAnotherContactOrConvertLongTravelToATap() {
+        XCTAssertEqual(SpaView.dockRelease(item: "mist", carrying: "towel", travel: 0, sceneContact: false), .ignore)
+        XCTAssertEqual(SpaView.dockRelease(item: "towel", carrying: "towel", travel: 0, sceneContact: false), .drop)
+        XCTAssertEqual(SpaView.dockRelease(item: "mist", carrying: nil, travel: 12, sceneContact: false), .ignore)
+        XCTAssertEqual(SpaView.dockRelease(item: "mist", carrying: nil, travel: 0, sceneContact: true), .ignore)
+        XCTAssertEqual(SpaView.dockRelease(item: "mist", carrying: nil, travel: 0, sceneContact: false), .tap)
+    }
+
     func testEveryMaskHasANameNotAnOrdinal() {
         for kind in MaskKind.allCases {
             XCTAssertEqual(SpaDockItem.mask(kind).spokenLabel, "\(kind) face mask")
