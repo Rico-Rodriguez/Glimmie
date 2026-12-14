@@ -63,7 +63,7 @@ def bounds(b,room,w,h):
     return f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}">{b}</svg>'
 
 
-from render_modes_identity_host import load, plate_layers
+from render_modes_identity_host import load
 from render_water_paint_host import mask as paint_mask, clips as paint_clips, rgb as paint_rgb
 import importlib.util
 import sys
@@ -79,6 +79,55 @@ def wire_felt():
         return obj
     finally:
         sys.path.pop(0)
+
+
+def spans(row):
+    kind,_,values=row
+    if kind!="P":
+        x,_,width,_=map(float,values.split())
+        return x<=0 and x+width>=400
+    tokens=re.findall(r"[MLCZ]|[+-]?(?:\d*\.\d+|\d+)",values)
+    points=[]
+    x=start=0
+    n=0
+    while n<len(tokens):
+        op=tokens[n]
+        n+=1
+        if op=="Z":
+            x=start
+        elif op in "ML":
+            x=float(tokens[n]); n+=2
+            if op=="M":
+                start=x
+            points.append(x)
+        elif op=="C":
+            a,b,c=(float(tokens[n+i]) for i in (0,2,4)); n+=6
+            points.append(c)
+            w=-x+3*a-3*b+c
+            v=2*(x-2*a+b)
+            u=a-x
+            roots=[]
+            if abs(w)<1e-9:
+                if abs(v)>1e-9:
+                    roots=[-u/v]
+            elif v*v-4*w*u>=0:
+                discriminant=math.sqrt(v*v-4*w*u)
+                roots=[(-v-discriminant)/(2*w),(-v+discriminant)/(2*w)]
+            for t in roots:
+                if 0<t<1:
+                    p=1-t
+                    points.append(p**3*x+3*p*p*t*a+3*p*t*t*b+t**3*c)
+            x=c
+        else:
+            raise ValueError(values)
+    return min(points)<=0 and max(points)>=400
+
+
+def reveal_art(rows,w,h,color=lambda v:"#"+v):
+    s=h/300
+    return "".join(group(art([row],color),
+                    f"scale({w/400} {s})" if spans(row) else f"translate({(w-400*s)/2} 0) scale({s})")
+                   for row in rows)
 
 
 def paint(w,h,key):
@@ -100,9 +149,8 @@ def paint(w,h,key):
     out+=f'<defs><clipPath id="{key}-mask" transform="scale({bw/400} {h/300})">'
     out+=paint_clips(cells,96,72)+"</clipPath></defs>"
     for wet in (False,True):
-        parts=art(rows,lambda hex:paint_rgb(hex,wet))
         if wet: out+=f'<g clip-path="url(#{key}-mask)">'
-        out+=plate_layers(parts,bw,h)
+        out+=reveal_art(rows,bw,h,lambda hex:paint_rgb(hex,wet))
         if wet: out+="</g>"
     x,y=contacts[-1][-1]
     out+=f'<defs><radialGradient id="{key}-wet"><stop offset=".59" stop-color="#64B6AE" stop-opacity="0"/>'
@@ -145,7 +193,7 @@ def fog(w,h,key):
     out+=rect(0,0,pw,ph,"white")+mod.runs(revealed,pw,ph,96,72,"black")+"</mask>"
     out+=f'<linearGradient id="{key}-wash" gradientUnits="userSpaceOnUse" x2="{pw/2}" y2="{ph}">'
     out+='<stop stop-color="#DDECEB" stop-opacity=".83"/><stop offset="1" stop-color="#AFCED5" stop-opacity=".94"/></linearGradient></defs>'
-    out+=plate_layers(art(rows),pw,ph)
+    out+=reveal_art(rows,pw,ph)
     for reflect in (((.07,.13),(.19,.13),(.10,.37),(.04,.37)),((.21,.13),(.24,.13),(.15,.37),(.12,.37))):
         xy=" ".join(f"{x*pw},{y*ph}" for x,y in reflect)
         out+=f'<polygon points="{xy}" fill="#FFF4D2" opacity=".16"/>'
