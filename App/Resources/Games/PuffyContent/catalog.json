@@ -1260,6 +1260,216 @@
           "side": 0.2
         }
       ]
+    },
+    {
+      "id": "princess-garden",
+      "title": "Princess Rose Court",
+      "sheetColor": "F1D7D6",
+      "columns": 2,
+      "scene": "princess-garden/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Court songbird",
+          "image": "princess-garden/court-songbird.png",
+          "x": 0.17,
+          "y": 0.13,
+          "side": 0.19
+        },
+        {
+          "id": 1,
+          "label": "Rose parasol",
+          "image": "princess-garden/lace-parasol.png",
+          "x": 0.5,
+          "y": 0.13,
+          "side": 0.21
+        },
+        {
+          "id": 2,
+          "label": "Orchard key",
+          "image": "princess-garden/orchard-key.png",
+          "x": 0.83,
+          "y": 0.13,
+          "side": 0.18
+        },
+        {
+          "id": 3,
+          "label": "Watering ewer",
+          "image": "princess-garden/watering-ewer.png",
+          "x": 0.17,
+          "y": 0.36,
+          "side": 0.21
+        },
+        {
+          "id": 4,
+          "label": "Basket of roses",
+          "image": "princess-garden/rose-basket.png",
+          "x": 0.5,
+          "y": 0.36,
+          "side": 0.21
+        },
+        {
+          "id": 5,
+          "label": "Sweet pea blooms",
+          "image": "princess-garden/sweet-pea.png",
+          "x": 0.83,
+          "y": 0.36,
+          "side": 0.19
+        },
+        {
+          "id": 6,
+          "label": "Garden friend",
+          "image": "princess-garden/garden-friend.png",
+          "x": 0.17,
+          "y": 0.61,
+          "side": 0.25
+        },
+        {
+          "id": 7,
+          "label": "Rose Court princess",
+          "image": "princess-garden/rose-princess.png",
+          "x": 0.5,
+          "y": 0.61,
+          "side": 0.29
+        },
+        {
+          "id": 8,
+          "label": "Ribbon goose",
+          "image": "princess-garden/ribbon-goose.png",
+          "x": 0.83,
+          "y": 0.61,
+          "side": 0.24
+        },
+        {
+          "id": 9,
+          "label": "Garden boot",
+          "image": "princess-garden/garden-boot.png",
+          "x": 0.17,
+          "y": 0.86,
+          "side": 0.19
+        },
+        {
+          "id": 10,
+          "label": "Jam tart",
+          "image": "princess-garden/jam-tart.png",
+          "x": 0.5,
+          "y": 0.86,
+          "side": 0.19
+        },
+        {
+          "id": 11,
+          "label": "Tea cup and saucer",
+          "image": "princess-garden/tea-cup.png",
+          "x": 0.83,
+          "y": 0.86,
+          "side": 0.2
+        }
+      ]
+    },
+    {
+      "id": "unicorn-cloud",
+      "title": "Unicorn Cloud Pasture",
+      "sheetColor": "E1E3F1",
+      "columns": 2,
+      "scene": "unicorn-cloud/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Sky kite",
+          "image": "unicorn-cloud/sky-kite.png",
+          "x": 0.17,
+          "y": 0.13,
+          "side": 0.21
+        },
+        {
+          "id": 1,
+          "label": "Puff cloud",
+          "image": "unicorn-cloud/puff-cloud.png",
+          "x": 0.5,
+          "y": 0.13,
+          "side": 0.21
+        },
+        {
+          "id": 2,
+          "label": "Hill bell",
+          "image": "unicorn-cloud/hill-bell.png",
+          "x": 0.83,
+          "y": 0.13,
+          "side": 0.18
+        },
+        {
+          "id": 3,
+          "label": "Cloud pinwheel",
+          "image": "unicorn-cloud/cloud-pinwheel.png",
+          "x": 0.17,
+          "y": 0.36,
+          "side": 0.19
+        },
+        {
+          "id": 4,
+          "label": "Lucky horseshoe",
+          "image": "unicorn-cloud/golden-horseshoe.png",
+          "x": 0.5,
+          "y": 0.36,
+          "side": 0.2
+        },
+        {
+          "id": 5,
+          "label": "Cloud satchel",
+          "image": "unicorn-cloud/cloud-satchel.png",
+          "x": 0.83,
+          "y": 0.36,
+          "side": 0.2
+        },
+        {
+          "id": 6,
+          "label": "Cloud sheep",
+          "image": "unicorn-cloud/cloud-sheep.png",
+          "x": 0.17,
+          "y": 0.61,
+          "side": 0.23
+        },
+        {
+          "id": 7,
+          "label": "Sunbeam unicorn",
+          "image": "unicorn-cloud/sunbeam-unicorn.png",
+          "x": 0.5,
+          "y": 0.61,
+          "side": 0.3
+        },
+        {
+          "id": 8,
+          "label": "Sleepy unicorn",
+          "image": "unicorn-cloud/sleepy-unicorn.png",
+          "x": 0.83,
+          "y": 0.61,
+          "side": 0.23
+        },
+        {
+          "id": 9,
+          "label": "Moon plum",
+          "image": "unicorn-cloud/moon-plum.png",
+          "x": 0.17,
+          "y": 0.86,
+          "side": 0.19
+        },
+        {
+          "id": 10,
+          "label": "Pasture picnic basket",
+          "image": "unicorn-cloud/pasture-picnic.png",
+          "x": 0.5,
+          "y": 0.86,
+          "side": 0.19
+        },
+        {
+          "id": 11,
+          "label": "Star cookie",
+          "image": "unicorn-cloud/cloud-cookie.png",
+          "x": 0.83,
+          "y": 0.86,
+          "side": 0.19
+        }
+      ]
     }
   ]
 }

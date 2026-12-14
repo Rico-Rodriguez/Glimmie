@@ -89,8 +89,8 @@ final class PuffyStickerStoreTests: XCTestCase {
         XCTAssertEqual(restored.placements(on: .unicorn).first?.id, 19)
     }
 
-    func testCatalogHasTwelveCompleteSheetsAndStableUniqueSlots() {
-        XCTAssertEqual(PuffyStickerPage.allCases.count, 12)
+    func testCatalogHasFourteenCompleteSheetsAndStableUniqueSlots() {
+        XCTAssertEqual(PuffyStickerPage.allCases.count, 14)
         for page in PuffyStickerPage.allCases {
             XCTAssertEqual(page.sheet?.board.id, page.rawValue)
             XCTAssertEqual(page.sheet?.board.stickers.count, 12)
@@ -101,6 +101,18 @@ final class PuffyStickerStoreTests: XCTestCase {
                 XCTAssertEqual(page.sheet?.sticker(id)?.image, page.keys[id])
             }
         }
+    }
+
+    func testNewScenesKeepSeparatePlacedPiecesAcrossReload() throws {
+        let store = PuffyStickerStore(read: .missing, write: { _ in true })
+        XCTAssertTrue(store.place(page: .princess, stickerID: 0, x: 0.3, y: 0.4))
+        XCTAssertTrue(store.place(page: .princessGarden, stickerID: 0, x: 0.6, y: 0.4))
+        XCTAssertTrue(store.place(page: .unicornCloud, stickerID: 0, x: 0.7, y: 0.6))
+        let reboot = try JSONDecoder().decode(PuffyStickerBoard.self, from: JSONEncoder().encode(store.board))
+        XCTAssertEqual(reboot.placements(on: .princess).first?.x, 0.3)
+        XCTAssertEqual(reboot.placements(on: .princessGarden).first?.x, 0.6)
+        XCTAssertEqual(reboot.placements(on: .unicornCloud).first?.x, 0.7)
+        XCTAssertTrue(reboot.placements(on: .unicorn).isEmpty)
     }
 
     func testEveryV2PageMigratesWithoutLosingPiecesOrOrder() throws {
