@@ -171,6 +171,19 @@ final class SpaTests: XCTestCase {
         XCTAssertFalse(SGeo.reachesHead(finger: SGeo.handle, tip: SGeo.spout, bob: sim.bob))
     }
 
+    func testQuickTowelReleaseWrapsGuestButNotAtMirror() {
+        let sim = fresh()
+        sim.pickUp(.towel, finger: SGeo.mirror.origin, lifted: SGeo.mirror.origin)
+        sim.release()
+        XCTAssertFalse(sim.cozyActive)
+
+        let face = SGeo.fromDoll(SGeo.headC)
+        sim.pickUp(.towel, finger: face, lifted: face)
+        sim.release() // No intervening simulation frame.
+        XCTAssertTrue(sim.cozyActive)
+        XCTAssertNil(sim.tool)
+    }
+
     func testPairedCucumbersToggleCleanlyWithoutFloorLitter() {
         let sim = fresh()
         XCTAssertFalse(sim.cucumbersOn)

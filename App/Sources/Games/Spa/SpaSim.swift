@@ -2528,6 +2528,14 @@ final class SpaSim {
             if SGeo.reachesHead(finger: toolFinger, tip: toolP, bob: bob) { putCucumbersOn() }
         } else if tool == .sheepTowel {
             if SGeo.reachesHead(finger: toolFinger, tip: toolP, bob: bob) { putSheepTowelOn() }
+        } else if tool == .towel {
+            // A quick, well-aimed pat can end before the simulation's next frame.
+            // Keep a mirror wipe distinct; it must not also wrap the guest.
+            let finger = SGeo.toDoll(toolFinger, bob: bob)
+            let tip = SGeo.toDoll(toolP, bob: bob)
+            let onGuest = SGeo.onHer(tip, pad: 24) || SGeo.onHer(finger, pad: 18)
+            let onMirror = SGeo.mirror.insetBy(dx: -34, dy: -34).contains(toolP)
+            if onGuest && !onMirror && (!cozyActive || !beads.isEmpty) { applyCozyTowel() }
         }
         tool = nil
     }
