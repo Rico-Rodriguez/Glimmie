@@ -330,7 +330,9 @@ final class TidyTests: XCTestCase {
     }
 
     func testWrongSecondItemKeepsCorrectionAndAssistTogether() throws {
-        let world = TidyWorld(level: TidyLevels.bookshelf1)
+        // Two strict books; either scatter order leaves the other book available.
+        let books = TidyLevels.bookshelf1.slots.filter { $0.kind == .book && ($0.color == 0 || $0.color == 7) }
+        let world = TidyWorld(level: TidyLevel(id: "correction", scene: .bookshelf, slots: books))
         world.simulate(seconds: 4)
         let first = try XCTUnwrap(world.bodies.first { $0.state == .loose })
         let next = try XCTUnwrap(world.bodies.first { $0.state == .loose && $0.id != first.id })
@@ -341,7 +343,9 @@ final class TidyTests: XCTestCase {
         next.pos = TVec(140, 260)
         world.touchDown(next.pos.pt)
         XCTAssertEqual(world.held, next.id)
-        next.pos = world.slotPos(wrong)
+        // Outside the correct book's generous reach, still inside the rejected one's.
+        let outward: CGFloat = world.slotPos(wrong).x > world.slotPos(right).x ? 70 : -70
+        next.pos = world.slotPos(wrong) + TVec(outward, 0)
         world.touchUp(world.finger(toHold: next, at: next.pos.pt))
         XCTAssertEqual(world.hint?.body, next.id)
         XCTAssertEqual(world.placementTarget()?.body.id, next.id)
