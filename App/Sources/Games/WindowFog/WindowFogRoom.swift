@@ -166,6 +166,25 @@ private struct WindowFogRoom: View {
     }
 
     private func glass(size: CGSize) -> some View {
+        let pane = WindowFogDetails.pane(in: size)
+        return ZStack(alignment: .topLeading) {
+            Canvas { ctx, dimensions in
+                let frame = CGRect(origin: .zero, size: dimensions)
+                ctx.fill(Path(frame), with: .color(Color(hex: 0xBD8D68)))
+                let sill = CGRect(x: 0, y: pane.maxY, width: dimensions.width, height: dimensions.height - pane.maxY)
+                ctx.fill(Path(sill), with: .color(Color(hex: 0xD9AD84)))
+                ctx.fill(Path(CGRect(x: 0, y: pane.maxY, width: dimensions.width, height: 3)),
+                         with: .color(Color(hex: 0x8F6453)))
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            wipeablePane(size: pane.size)
+                .offset(x: pane.minX, y: pane.minY)
+        }
+        .frame(width: size.width, height: size.height)
+    }
+
+    private func wipeablePane(size: CGSize) -> some View {
         let saved = Set(store.board.canvas(for: page).revealed)
         let cleared = saved.union(wipe?.cells ?? [])
         return ZStack {
@@ -179,6 +198,7 @@ private struct WindowFogRoom: View {
             if let mark, !reduceMotion { wetDetails(mark: mark) }
         }
         .frame(width: size.width, height: size.height)
+        .clipped()
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0, coordinateSpace: .local)
@@ -194,6 +214,7 @@ private struct WindowFogRoom: View {
 
     private func drawGlass(_ ctx: GraphicsContext, rect: CGRect, cleared: Set<Int>) {
         WindowFogArt.draw(page.rawValue, in: rect, ctx: ctx)
+        drawReflection(ctx, rect: rect)
         let fog = fogPath(in: rect, cleared: cleared)
         let inverse = FillStyle(eoFill: true)
         ctx.fill(fog, with: .linearGradient(Gradient(colors: [
@@ -202,7 +223,23 @@ private struct WindowFogRoom: View {
         var wet = ctx
         wet.clip(to: fog, style: inverse)
         drawBeads(wet, rect: rect)
-        ctx.stroke(Path(rect.insetBy(dx: 2, dy: 2)), with: .color(Color(hex: 0x9A7054)), lineWidth: 4)
+        ctx.stroke(Path(rect.insetBy(dx: 1, dy: 1)), with: .color(Color(hex: 0x8F6453)), lineWidth: 2)
+    }
+
+    private func drawReflection(_ ctx: GraphicsContext, rect: CGRect) {
+        // Diffuse daylight drawn on the glass, not on the garden illustration.
+        let stripes: [[CGFloat]] = [[0.07, 0.13, 0.19, 0.13, 0.10, 0.37, 0.04, 0.37],
+                                    [0.21, 0.13, 0.24, 0.13, 0.15, 0.37, 0.12, 0.37]]
+        for points in stripes {
+            let path = Path { p in
+                p.move(to: CGPoint(x: points[0] * rect.width, y: points[1] * rect.height))
+                for i in [2, 4, 6] {
+                    p.addLine(to: CGPoint(x: points[i] * rect.width, y: points[i+1] * rect.height))
+                }
+                p.closeSubpath()
+            }
+            ctx.fill(path, with: .color(Color(hex: 0xFFF4D2).opacity(0.16)))
+        }
     }
 
     private func fogPath(in rect: CGRect, cleared: Set<Int>) -> Path {
@@ -235,6 +272,10 @@ private struct WindowFogRoom: View {
             let y = CGFloat((index * 43 + 21) % 107) / 107 * rect.height
             let r = CGFloat(2 + index % 4)
             let bead = CGRect(x: x, y: y, width: r * 1.5, height: r * 2.1)
+            if index.isMultiple(of: 5) {
+                let streak = CGRect(x: x + r * 0.55, y: y, width: 1.3, height: r * 4.5)
+                wet.fill(Path(roundedRect: streak, cornerRadius: 0.65), with: .color(Color(hex: 0x64949F).opacity(0.26)))
+            }
             wet.fill(Path(ellipseIn: bead.offsetBy(dx: 1, dy: 1)), with: .color(Color(hex: 0x64949F).opacity(0.49)))
             wet.fill(Path(ellipseIn: bead), with: .color(Color.white.opacity(0.46)))
         }

@@ -1,5 +1,38 @@
 import SwiftUI
 
+/// Gloss only at the live brush tip. The dry reveal remains exactly the mask.
+struct WaterPaintWetEdge: View {
+    let footprint: CGSize
+    let direction: Double
+    let reduced: Bool
+
+    var body: some View {
+        Canvas { ctx, size in
+            var ink = ctx
+            ink.translateBy(x: size.width / 2, y: size.height / 2)
+            ink.scaleBy(x: size.width, y: size.height)
+            if !reduced {
+                let lip = Path(ellipseIn: CGRect(x: -0.5, y: -0.5, width: 1, height: 1))
+                ink.fill(lip, with: .radialGradient(
+                    Gradient(stops: [.init(color: .clear, location: 0.59),
+                                     .init(color: Color(hex: 0x7DCBE2).opacity(0.32), location: 0.80),
+                                     .init(color: .clear, location: 1)]),
+                    center: .zero, startRadius: 0, endRadius: 0.5
+                ))
+            }
+            let angle = direction.isFinite ? direction : -.pi / 4
+            var glint = Path()
+            glint.addArc(center: .zero, radius: 0.39, startAngle: .radians(angle - 0.52),
+                         endAngle: .radians(angle + 0.52), clockwise: false)
+            ink.stroke(glint, with: .color(Color(hex: 0xEFFAFF)),
+                       style: StrokeStyle(lineWidth: 0.025, lineCap: .round))
+        }
+        .frame(width: footprint.width, height: footprint.height)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// A small local water response, not a trail. Keep one instance at the most
 /// recent touch point; restart with a fresh identity on a new contact.
 struct WaterPaintContactFX: View {
@@ -23,9 +56,10 @@ struct WaterPaintContactFX: View {
                     .fill(Color(red: 0.50, green: 0.79, blue: 0.94))
                     .frame(width: d * 0.13, height: d * 0.13)
                     .offset(x: seated ? d * 0.40 : d * 0.20, y: seated ? -d * 0.32 : -d * 0.12)
-                Image(systemName: "sparkle")
-                    .font(.system(size: d * 0.22, weight: .semibold))
-                    .foregroundStyle(.white)
+                Capsule()
+                    .fill(Color(red: 0.72, green: 0.90, blue: 0.97))
+                    .frame(width: d * 0.08, height: d * 0.18)
+                    .rotationEffect(.degrees(-34))
                     .offset(x: seated ? -d * 0.38 : -d * 0.19, y: -d * 0.22)
             }
         }

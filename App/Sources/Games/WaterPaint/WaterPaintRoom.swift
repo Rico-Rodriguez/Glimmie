@@ -26,6 +26,7 @@ struct WaterPaintRoom: View {
     @State private var choosing = true
     @State private var stroke: WaterPaintStroke?
     @State private var splash: Splash?
+    @State private var wetEdge: WetEdge?
     @State private var saveNotice = false
     @State private var celebrated: Set<WaterPaintScene> = []
     @State private var feedback = WaterPaintFeedback()
@@ -36,6 +37,11 @@ struct WaterPaintRoom: View {
     private struct Splash: Identifiable {
         let id = UUID()
         let point: CGPoint
+    }
+
+    private struct WetEdge {
+        let point: CGPoint
+        let direction: Double
     }
 
     var body: some View {
@@ -117,6 +123,7 @@ struct WaterPaintRoom: View {
                     PlayControlFeedback.turn()
                     page = scene
                     splash = nil
+                    wetEdge = nil
                     choosing = false
                 } label: {
                     Canvas { ctx, canvasSize in
@@ -146,6 +153,14 @@ struct WaterPaintRoom: View {
                     WaterPaintArt.draw(page.rawValue, in: rect, ctx: colored, wet: true)
                 }
             }
+            if let wetEdge {
+                WaterPaintWetEdge(
+                    footprint: CGSize(width: size.width * 8 / CGFloat(WaterPaintMask.columns),
+                                      height: size.height * 8 / CGFloat(WaterPaintMask.rows)),
+                    direction: wetEdge.direction, reduced: reduceMotion
+                )
+                .position(wetEdge.point)
+            }
             if let splash, !reduceMotion {
                 WaterPaintContactFX(diameter: 27, reduceMotion: reduceMotion)
                     .id(splash.id)
@@ -154,6 +169,7 @@ struct WaterPaintRoom: View {
             }
         }
         .frame(width: size.width, height: size.height)
+        .clipped()
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0, coordinateSpace: .local)
@@ -190,6 +206,7 @@ struct WaterPaintRoom: View {
               position.x.isFinite, position.y.isFinite else { return }
         guard CGRect(origin: .zero, size: size).contains(position) else {
             stroke?.leaveCanvas()
+            wetEdge = nil
             return
         }
         let point = WaterPaintPoint(x: Double(position.x / size.width), y: Double(position.y / size.height))
@@ -199,10 +216,15 @@ struct WaterPaintRoom: View {
             feedback.begin(id: fresh.token)
         }
         guard var current = stroke, current.page == page else { return }
+        let prior = current.last
         let first = current.last == nil
         if current.sample(point) {
             if first { splash = Splash(point: position) }
+            let direction = prior.map { atan2(point.y - $0.y, point.x - $0.x) } ?? (-Double.pi / 4)
+            wetEdge = WetEdge(point: position, direction: direction)
             feedback.contact(id: current.token)
+        } else if prior != point {
+            wetEdge = nil
         }
         stroke = current
     }
@@ -210,6 +232,7 @@ struct WaterPaintRoom: View {
     private func finishStroke(released: Bool = false) {
         guard let current = stroke else { return }
         stroke = nil
+        wetEdge = nil
         defer { feedback.end(id: current.token) }
         // A cancelled or interrupted contact is a preview, not a saved edit.
         guard released, phase == .active, !choosing, current.page == page else {
