@@ -288,7 +288,7 @@ struct SpaSave: Codable, Equatable {
     var maskKind: [Int]
     var activeWish: SpaWish
     var wishCompletedCount: Int
-    var pendingBathCoins: [UUID] = []
+    var pendingBathCoins: [UUID]?
     var selectedCategory: SpaCategory
     var waterTintHex: [UInt32]?
     var waterTintAlpha: [Double]?
@@ -359,7 +359,7 @@ struct SpaSave: Codable, Equatable {
         maskKind = try c.decodeIfPresent([Int].self, forKey: .maskKind) ?? []
         activeWish = try c.decodeIfPresent(SpaWish.self, forKey: .activeWish) ?? .bathBomb
         wishCompletedCount = try c.decodeIfPresent(Int.self, forKey: .wishCompletedCount) ?? 0
-        pendingBathCoins = try c.decodeIfPresent([UUID].self, forKey: .pendingBathCoins) ?? []
+        pendingBathCoins = try c.decodeIfPresent([UUID].self, forKey: .pendingBathCoins)
         selectedCategory = try c.decodeIfPresent(SpaCategory.self, forKey: .selectedCategory) ?? .fizz
         waterTintHex = try c.decodeIfPresent([UInt32].self, forKey: .waterTintHex)
         waterTintAlpha = try c.decodeIfPresent([Double].self, forKey: .waterTintAlpha)
@@ -693,7 +693,7 @@ final class SpaSim {
             foamPuffs: savedPuffs,
             starsPopped: starsPopped
         )
-        room.pendingBathCoins = pendingBathCoins
+        room.pendingBathCoins = pendingBathCoins.isEmpty ? nil : pendingBathCoins
         return room
     }
 
@@ -744,7 +744,7 @@ final class SpaSim {
         starsPopped = max(0, min(Self.starGoal - 1, s.starsPopped ?? 0))
         activeWish = s.activeWish
         wishCompletedCount = max(0, s.wishCompletedCount)
-        for id in s.pendingBathCoins where !pendingBathCoins.contains(id) { pendingBathCoins.append(id) }
+        for id in s.pendingBathCoins ?? [] where !pendingBathCoins.contains(id) { pendingBathCoins.append(id) }
         selectedCategory = s.selectedCategory
         things.removeAll()
         for t in s.toys.prefix(8) {

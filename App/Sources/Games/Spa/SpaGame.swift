@@ -527,7 +527,7 @@ struct SpaView: View {
             applyLaunchArguments()
         } else if let saved = SpaStorage.load() {
             sim.restore(saved)
-            if !saved.pendingBathCoins.isEmpty { sim.save() }
+            if saved.pendingBathCoins != nil { sim.save() }
             category = sim.selectedCategory
         } else {
             sim.prepareWarmBath()

@@ -18,7 +18,7 @@ final class SpaTests: XCTestCase {
             let sim = fresh()
             sim.restore(saved)
             sim.save()
-            XCTAssertTrue(sim.makeSave().pendingBathCoins.isEmpty)
+            XCTAssertNil(sim.makeSave().pendingBathCoins)
         }
         XCTAssertEqual(Coins.shared.balance, before + 5)
     }
