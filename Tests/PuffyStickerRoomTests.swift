@@ -8,23 +8,68 @@ final class PuffyStickerRoomTests: XCTestCase {
         XCTAssertFalse(GameRegistry.all.contains { $0.id == id })
     }
 
-    func testSheetSlotsAreDistinctAndDropClampsAwayFromPageEdge() {
-        let spread = PuffyBookLayout.spread
-        let sheet = PuffyBookLayout.sheet
-        XCTAssertFalse(spread.intersects(sheet))
-        for index in 0..<8 {
-            let slot = PuffyBookLayout.slot(index)
-            XCTAssertTrue(sheet.insetBy(dx: 46, dy: 46).contains(slot), "\(index)")
-            for other in 0..<index {
-                let p = PuffyBookLayout.slot(other)
-                XCTAssertGreaterThan(max(abs(p.x - slot.x), abs(p.y - slot.y)), PuffyBookLayout.targetSide)
+    func testViewportCoverageAndSafeTargetsOnPhoneAndTablet() {
+        for size in [CGSize(width: 568, height: 320), CGSize(width: 750, height: 369),
+                     CGSize(width: 1024, height: 748), CGSize(width: 1366, height: 1004)] {
+            let book = PuffyBookLayout(size: size, left: 47, right: 47, bottom: 21)
+            XCTAssertEqual(book.scenery.minX, -47)
+            XCTAssertEqual(book.scenery.maxY, size.height + 21)
+            XCTAssertEqual(book.scenery.maxX, book.sheet.minX)
+            XCTAssertGreaterThanOrEqual(book.scenery.width, 0.83 * size.width)
+            XCTAssertFalse(book.spread.intersects(book.sheet))
+            XCTAssertGreaterThanOrEqual(book.targetSide, 44)
+            XCTAssertGreaterThanOrEqual(book.button, 44)
+            for id in 0..<4 {
+                let slot = book.slot(id)
+                XCTAssertTrue(book.sheet.contains(slot))
+                if id > 0 {
+                    XCTAssertGreaterThanOrEqual(slot.y - book.slot(id - 1).y, book.targetSide - 0.01)
+                }
+                XCTAssertLessThan(slot.y + book.targetSide / 2, size.height - book.button)
             }
         }
-        let p = PuffyBookLayout.normalized(CGPoint(x: 0, y: 0))
-        let seated = PuffyBookLayout.point(x: Double(p.x), y: Double(p.y))
-        XCTAssertGreaterThanOrEqual(PuffyBookLayout.targetSide * (CGFloat(320) / 834), 44)
-        let halfDiagonal = PuffyBookLayout.stickerSide * 1.24 / sqrt(CGFloat(2))
-        XCTAssertGreaterThan(seated.x - spread.minX, halfDiagonal)
-        XCTAssertGreaterThan(seated.y - spread.minY, halfDiagonal)
+    }
+
+    func testOnlyTheVisibleDockPageCanBePickedUp() {
+        let book = PuffyBookLayout(size: CGSize(width: 812, height: 375))
+        let slot = book.slot(1)
+        for bank in [[0,1,2,3], [4,5,6,7]] {
+            let hit = book.contact(at: slot, page: .princess, board: PuffyStickerBoard(), visible: bank)
+            XCTAssertEqual(hit?.id, bank[1])
+        }
+    }
+
+    func testEveryReorderedSlotRemainsPickableAfterReturn() {
+        let book = PuffyBookLayout(size: CGSize(width: 750, height: 369), left: 47, right: 47, bottom: 21)
+        for page in PuffyStickerPage.allCases {
+            let store = PuffyStickerStore(read: .missing, write: { _ in true })
+            for (index, id) in page.order.enumerated() {
+                let bank = Array(page.order.dropFirst(index / 4 * 4).prefix(4))
+                let point = book.slot(index)
+                func hit() -> Int? {
+                    book.contact(at: point, page: page, board: store.board, visible: bank)?.id
+                }
+                XCTAssertEqual(hit(), id)
+                XCTAssertTrue(store.place(page: page, stickerID: id, x: 0.5, y: 0.5))
+                XCTAssertNil(hit())
+                XCTAssertTrue(store.returnToSheet(page: page, stickerID: id))
+                XCTAssertEqual(hit(), id)
+            }
+        }
+    }
+
+    func testCatalogPickupExpandsToSuggestedSizeAndRestoresTheNamedSlot() throws {
+        let page = PuffyStickerPage.princess
+        let layout = PuffyBookLayout(size: CGSize(width: 750, height: 369))
+        let visible = Array(page.order.prefix(4))
+        let item = try XCTUnwrap(page.sheet?.sticker(7))
+        var drag = try XCTUnwrap(layout.contact(at: layout.slot(0), page: page, board: .init(), visible: visible))
+        XCTAssertEqual(drag.id, 7)
+        XCTAssertEqual(drag.scale, 1)
+        let target = layout.point(x: item.x, y: item.y)
+        drag.follow(CGSize(width: target.x - drag.origin.x, height: target.y - drag.origin.y))
+        XCTAssertGreaterThan(drag.scale, 1)
+        XCTAssertEqual(drag.scale, layout.suggestedScale(page: page, id: 7), accuracy: 0.001)
+        XCTAssertEqual(drag.destination(placed: false, in: layout), .page(layout.normalized(target, scale: drag.scale)))
     }
 }

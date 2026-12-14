@@ -1,27 +1,55 @@
 import Foundation
 
-/// Coordinates in the fixed storybook stage; model positions are normalized to each spread.
-enum PuffyBookLayout {
-    static let spread = CGRect(x: 48, y: 176, width: 696, height: 534)
-    static let sheet = CGRect(x: 758, y: 169, width: 226, height: 548)
-    static let stickerSide: CGFloat = 92
-    static let targetSide: CGFloat = 115
+/// Local coordinates are device points. Art bleeds beyond the safe rectangle,
+/// while contacts, placements and controls stay clear of system cutouts.
+struct PuffyBookLayout: Equatable {
+    let size: CGSize
+    let left: CGFloat
+    let right: CGFloat
+    let top: CGFloat
+    let bottom: CGFloat
 
-    static func point(x: Double, y: Double) -> CGPoint {
+    init(size: CGSize, left: CGFloat = 0, right: CGFloat = 0, top: CGFloat = 0, bottom: CGFloat = 0) {
+        self.size = size
+        self.left = left
+        self.right = right
+        self.top = top
+        self.bottom = bottom
+    }
+
+    var button: CGFloat { min(72, max(44, floor((size.height - 40) / 6))) }
+    var dockWidth: CGFloat { max(64, min(168, size.width * 0.17, size.height * 0.236)) }
+    var row: CGFloat { (size.height - button - 12) / 4 }
+    var targetSide: CGFloat { max(44, min(row, dockWidth - 4)) }
+    var stickerSide: CGFloat { targetSide * 0.97 }
+    var sheet: CGRect { CGRect(x: size.width - dockWidth, y: 0, width: dockWidth, height: size.height) }
+    var scenery: CGRect {
+        CGRect(x: -left, y: -top, width: sheet.minX + left, height: size.height + top + bottom)
+    }
+    var spread: CGRect {
+        let rail = button + 14
+        return CGRect(x: rail, y: 0, width: max(1, sheet.minX - rail - 3), height: size.height)
+    }
+
+    func point(x: Double, y: Double) -> CGPoint {
         CGPoint(x: spread.minX + CGFloat(x) * spread.width, y: spread.minY + CGFloat(y) * spread.height)
     }
 
-    static func normalized(_ point: CGPoint, scale: Double = 1.24) -> CGPoint {
-        // Reserve the diagonal of the largest supported turned sticker.
-        let inset = ceil(stickerSide * CGFloat(scale) / sqrt(CGFloat(2))) + 2
+    func center(_ p: PuffyStickerPlacement) -> CGPoint {
+        let safe = normalized(point(x: p.x, y: p.y), scale: p.scale)
+        return point(x: Double(safe.x), y: Double(safe.y))
+    }
+
+    func normalized(_ point: CGPoint, scale: Double = 1.24) -> CGPoint {
+        let inset = min(ceil(stickerSide * CGFloat(scale) / sqrt(CGFloat(2))) + 2,
+                        min(spread.width, spread.height) / 2)
         let x = min(spread.maxX - inset, max(spread.minX + inset, point.x))
         let y = min(spread.maxY - inset, max(spread.minY + inset, point.y))
         return CGPoint(x: (x - spread.minX) / spread.width, y: (y - spread.minY) / spread.height)
     }
 
-    static func slot(_ id: Int) -> CGPoint {
-        CGPoint(x: sheet.minX + (id.isMultiple(of: 2) ? 55 : 171),
-                y: sheet.minY + 100 + CGFloat(id / 2) * 116)
+    func slot(_ id: Int) -> CGPoint {
+        CGPoint(x: sheet.midX, y: 6 + (CGFloat(id % 4) + 0.5) * row)
     }
 }
 
@@ -38,6 +66,9 @@ struct PuffyContact {
     let origin: CGPoint
     var scale: Double
     var rotation: Double
+    var grip = CGSize.zero
+    var pickupScale: Double?
+    private(set) var edgeAngle: Double = .pi
     private(set) var translation: CGSize = .zero
     private(set) var peel: CGFloat = 0
     var lifted: Bool { peel > 0 }
@@ -46,9 +77,30 @@ struct PuffyContact {
 
     mutating func follow(_ delta: CGSize) {
         guard delta.width.isFinite, delta.height.isFinite else { return }
+        if !lifted {
+            let v = hypot(grip.width, grip.height) > 9 ? grip : delta
+            if v != .zero { edgeAngle = Double(atan2(v.height, v.width)) }
+        }
         translation = delta
         // Never reattach on the way back through the starting point.
+        let expanding = !detached
         peel = max(peel, min(1, (hypot(delta.width, delta.height) - 7) / 27))
+        if expanding, let pickupScale { scale = 1 + (pickupScale - 1) * Double(peel) }
+    }
+
+    func localPull(side: CGFloat) -> CGSize {
+        guard !detached else { return .zero }
+        let length = hypot(translation.width, translation.height)
+        let gain = min(1 / CGFloat(scale), side * 0.23 / max(1, length))
+        let x = translation.width * gain, y = translation.height * gain
+        let cosine = CGFloat(cos(edgeAngle)), sine = CGFloat(sin(edgeAngle))
+        return CGSize(width: x * cosine + y * sine, height: y * cosine - x * sine)
+    }
+
+    mutating func holdEdge() {
+        guard !lifted else { return }
+        if grip != .zero { edgeAngle = Double(atan2(grip.height, grip.width)) }
+        peel = 0.57
     }
 
     // Compare successive pairs so a second finger can join and leave without
@@ -63,18 +115,18 @@ struct PuffyContact {
         peel = 1
     }
 
-    func destination(placed: Bool) -> Destination {
-        guard lifted else { return .tap }
+    func destination(placed: Bool, in book: PuffyBookLayout) -> Destination {
+        guard lifted, detached || hypot(translation.width, translation.height) > 7 else { return .tap }
         // The gutter belongs to the page. Only a deliberate drop on the sheet
         // may put a placed sticker back in its slot.
-        if PuffyBookLayout.sheet.contains(point) { return placed ? .sheet : .cancel }
-        guard PuffyBookLayout.spread.insetBy(dx: -26, dy: -26).contains(point) else { return .cancel }
-        return .page(PuffyBookLayout.assisted(point, page: page, id: id, scale: scale))
+        if book.sheet.contains(point) { return placed ? .sheet : .cancel }
+        guard book.spread.insetBy(dx: -26, dy: -26).contains(point) else { return .cancel }
+        return .page(book.assisted(point, page: page, id: id, scale: scale))
     }
 }
 
 extension PuffyBookLayout {
-    static func contact(at point: CGPoint, page: PuffyStickerPage, board: PuffyStickerBoard) -> PuffyContact? {
+    func contact(at point: CGPoint, page: PuffyStickerPage, board: PuffyStickerBoard, visible: [Int]) -> PuffyContact? {
         let pieces = board.placements(on: page)
         var nearest: PuffyContact?
         var best = CGFloat.infinity
@@ -85,37 +137,35 @@ extension PuffyBookLayout {
             let distance = hypot(dx, dy)
             guard distance < best else { return }
             best = distance
-            nearest = PuffyContact(id: id, page: page, origin: center, scale: scale, rotation: rotation)
+            nearest = PuffyContact(id: id, page: page, origin: center, scale: scale, rotation: rotation,
+                                   grip: CGSize(width: point.x - center.x, height: point.y - center.y))
         }
         for p in pieces.reversed() {
-            consider(p.id, center: Self.point(x: p.x, y: p.y), scale: p.scale, rotation: p.rotation)
+            consider(p.id, center: self.center(p), scale: p.scale, rotation: p.rotation)
         }
-        for id in PuffyStickerPage.stickerIDs where !pieces.contains(where: { $0.id == id }) {
-            consider(id, center: slot(id), scale: 1, rotation: 0)
+        for (index, id) in visible.enumerated() where !pieces.contains(where: { $0.id == id }) {
+            consider(id, center: slot(index), scale: 1, rotation: 0)
+            if nearest?.id == id { nearest?.pickupScale = suggestedScale(page: page, id: id) }
         }
         return nearest
     }
 
-    // Intentional, page-specific homes for taps and near misses. No required
-    // answers. Beyond the small capture radius every free placement wins.
-    static func suggestion(page: PuffyStickerPage, id: Int) -> CGPoint {
-        let spots: [(Double, Double)]
-        switch page {
-        case .forest:
-            spots = [(0.34,0.68),(0.65,0.69),(0.16,0.83),(0.79,0.83),
-                     (0.42,0.28),(0.83,0.51),(0.18,0.36),(0.56,0.85)]
-        case .princess:
-            spots = [(0.39,0.48),(0.58,0.83),(0.79,0.74),(0.17,0.70),
-                     (0.20,0.31),(0.59,0.54),(0.79,0.31),(0.39,0.65)]
-        case .salon:
-            spots = [(0.18,0.53),(0.30,0.31),(0.63,0.51),(0.81,0.30),
-                     (0.28,0.76),(0.74,0.77),(0.56,0.23),(0.43,0.66)]
-        }
-        let spot = spots[id]
-        return point(x: spot.0, y: spot.1)
+    func suggestedScale(page: PuffyStickerPage, id: Int) -> Double {
+        guard let item = page.sheet?.sticker(id) else { return 1 }
+        let ratio = item.side * Double(min(spread.width, spread.height) / stickerSide)
+        let limits = PuffyStickerPlacement.scaleRange
+        return min(limits.upperBound, max(limits.lowerBound, ratio))
     }
 
-    static func assisted(_ point: CGPoint, page: PuffyStickerPage, id: Int, scale: Double) -> CGPoint {
+    func suggestion(page: PuffyStickerPage, id: Int) -> CGPoint {
+        if let item = page.sheet?.sticker(id) {
+            return point(x: item.x, y: item.y)
+        }
+        let cell = id - 12
+        return point(x: 0.12 + Double(cell % 5) * 0.19, y: 0.16 + Double(cell / 5) * 0.225)
+    }
+
+    func assisted(_ point: CGPoint, page: PuffyStickerPage, id: Int, scale: Double) -> CGPoint {
         let home = suggestion(page: page, id: id)
         let distance = hypot(home.x - point.x, home.y - point.y)
         return normalized(distance < 22 ? home : point, scale: scale)

@@ -2,10 +2,146 @@ import Combine
 import Foundation
 
 enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
-    case forest, princess, salon
+    case princess, unicorn, fairy, mermaid, forest, aquarium, salon, bakery, spa, garden, beach, farm
 
     var id: String { rawValue }
-    static let stickerIDs = 0..<8
+    var sheet: PuffySheet? { PuffySheet.library[self] }
+    var keys: [String] { sheet?.keys ?? [] }
+    var order: [Int] { sheet?.order ?? [] }
+    var dock: UInt32 { sheet?.color ?? 0xF9DFDC }
+    var stickerIDs: Range<Int> { keys.indices }
+
+    // Frozen v2 save schema. Slots without a matching PNG remain playable
+    // as supplementary vector pieces after the catalog's first three groups.
+    var originals: [String] {
+        switch self {
+        case .princess:
+            return ["crown", "slipper", "carriage", "rose", "castle",
+                    "wand", "heart", "princess", "moonPrincess", "unicorn",
+                    "sunPrincess", "fairy", "tiara", "puppy", "rainbow",
+                    "cake", "swan", "jewel", "tea", "star"]
+        case .unicorn:
+            return ["unicorn", "rainbowUnicorn", "pegasus", "rainbow", "moonPrincess",
+                    "fairy", "bunny", "butterfly", "pinkUnicorn", "cupcake",
+                    "daisies", "star", "heart", "sun", "cloud",
+                    "pondFrog", "bow", "wand", "crown", "moon"]
+        case .fairy:
+            return ["fairy", "sunFairy", "moonFairy", "butterfly", "unicorn",
+                    "mushroom", "bunny", "snail", "acorn", "ladybug",
+                    "rose", "moon", "star", "leaf", "fox",
+                    "owl", "lantern", "strawberry", "daisies", "bee"]
+        case .mermaid:
+            return ["mermaid", "coralMermaid", "pearlMermaid", "seahorse", "turtle",
+                    "shell", "pearl", "starfish", "jellyfish", "clownfish",
+                    "dolphin", "treasure", "crown", "pinkFish", "blueFish",
+                    "octopus", "coral", "heart", "whale", "wand"]
+        case .salon:
+            return ["comb", "bow", "polish", "mirror", "dryer",
+                    "brush", "clip", "perfume", "sunPrincess", "moonPrincess",
+                    "princess", "unicorn", "tiara", "kitty", "puppy",
+                    "heart", "rose", "fairy", "jewel", "butterfly"]
+        case .bakery:
+            return ["cake", "cupcake", "cookie", "croissant", "baker",
+                    "bunny", "bear", "strawberry", "tea", "pie",
+                    "donut", "macaron", "berry", "iceCream", "bread",
+                    "cherry", "heart", "sunPrincess", "puppy", "rose"]
+        case .forest:
+            return ["bunny", "fox", "mushroom", "acorn", "butterfly",
+                    "leaf", "owl", "berry", "bear", "snail",
+                    "hedgehog", "bird", "deer", "ladybug", "lantern",
+                    "pondFrog", "bee", "daisies", "strawberry", "fairy"]
+        case .aquarium:
+            return ["whale", "dolphin", "octopus", "turtle", "jellyfish",
+                    "seahorse", "clownfish", "blueFish", "pinkFish", "starfish",
+                    "shell", "treasure", "pearl", "coral", "mermaid",
+                    "coralMermaid", "pearlMermaid", "swan", "heart", "star"]
+        case .garden:
+            return ["daisies", "bee", "wateringCan", "snail", "flowerPot",
+                    "rose", "pondFrog", "bird", "ladybug", "hedgehog",
+                    "butterfly", "carrot", "sunflower", "strawberry", "bunny",
+                    "mushroom", "leaf", "fairy", "unicorn", "rainbow"]
+        case .spa:
+            return ["spaKitty", "bathDuck", "towel", "soap", "candles",
+                    "perfume", "mirror", "daisies", "cucumber", "lotion",
+                    "rose", "polish", "brush", "clip", "shell",
+                    "butterfly", "bunny", "sunPrincess", "tea", "heart"]
+        case .beach, .farm: return []
+        }
+    }
+
+    /// Index = catalog ID, value = the old physical slot with the same subject.
+    /// A nil indicates a new piece, never a license to reuse a different saved ID.
+    var priorSlots: [Int?] {
+        switch self {
+        case .princess: return [0,1,2,3,4,5,6,7,8,nil,nil,nil]
+        case .forest:   return [0,1,2,3,4,5,6,7,10,12,9,11]
+        case .salon:    return [0,1,2,3,4,5,6,7,nil,nil,17,nil]
+        case .unicorn:  return [nil,2,0,3,14,13,7,nil,nil,11,6,nil]
+        case .fairy:    return [0,2,1,nil,nil,nil,nil,nil,nil,16,nil,nil]
+        case .mermaid:  return [0,1,nil,3,11,5,8,nil,6,7,nil,nil]
+        case .aquarium: return [6,2,nil,nil,3,nil,nil,nil,nil,nil,13,nil]
+        case .bakery:   return [6,5,0,1,10,2,11,nil,15,nil,nil,7]
+        case .garden:   return [12,2,nil,1,13,6,8,nil,nil,nil,nil,17]
+        case .spa:      return [1,nil,nil,nil,8,nil,nil,nil,nil,nil,3,2]
+        case .beach, .farm: return Array(repeating: nil, count: 12)
+        }
+    }
+}
+
+struct PuffySheet {
+    let board: PuffyContentCatalog.Board
+    let color: UInt32
+    let keys: [String]
+    let order: [Int]
+    let upgrade: [Int: Int]
+
+    /// The catalog is a prefix. Every unmatched legacy piece follows it,
+    /// including the last partial bank; the room must not truncate this order.
+    var bankCount: Int { (order.count + 3) / 4 }
+
+    static let library: [PuffyStickerPage: Self] = {
+        guard let catalog = try? PuffyContentCatalog.load(in: Bundle.main),
+              catalog.boards.count == PuffyStickerPage.allCases.count else { return [:] }
+        var sheets = [PuffyStickerPage: Self]()
+        for board in catalog.boards {
+            guard let page = PuffyStickerPage(rawValue: board.id), sheets[page] == nil,
+                  let sheet = Self(page: page, board: board) else { return [:] }
+            sheets[page] = sheet
+        }
+        return sheets
+    }()
+
+    init?(page: PuffyStickerPage, board: PuffyContentCatalog.Board) {
+        let old = page.originals
+        let matches = page.priorSlots
+        let linked = matches.compactMap { $0 }
+        let sorted = board.stickers.sorted { $0.id < $1.id }
+        guard board.id == page.rawValue, let color = UInt32(board.sheetColor, radix: 16),
+              sorted.map(\.id) == Array(matches.indices),
+              Set(linked).count == linked.count, linked.allSatisfy(old.indices.contains),
+              Set(sorted.map(\.image)).count == sorted.count,
+              sorted.allSatisfy({ (0...1).contains($0.x) && (0...1).contains($0.y)
+                  && (0.1...0.5).contains($0.side) && $0.image.hasPrefix(board.id + "/") }) else { return nil }
+        self.board = board
+        self.color = color
+        var keys = sorted.map(\.image)
+        var upgrade = [Int: Int]()
+        for (id, prior) in matches.enumerated() {
+            if let prior { upgrade[prior] = id }
+        }
+        for (id, key) in old.enumerated() where upgrade[id] == nil {
+            upgrade[id] = keys.count
+            keys.append(key)
+        }
+        self.upgrade = upgrade
+        self.keys = keys
+        let first = page == .princess ? [7,9,8,2] : [0,1,2,3]
+        order = first + keys.indices.filter { !first.contains($0) }
+    }
+
+    func sticker(_ id: Int) -> PuffyContentCatalog.Sticker? {
+        board.stickers.first { $0.id == id }
+    }
 }
 
 struct PuffyStickerPlacement: Codable, Equatable, Identifiable {
@@ -18,8 +154,7 @@ struct PuffyStickerPlacement: Codable, Equatable, Identifiable {
 
     static let scaleRange = 0.65...1.65
     fileprivate var valid: Bool {
-        PuffyStickerPage.stickerIDs.contains(stickerID)
-            && (0...1).contains(x) && (0...1).contains(y)
+        (0...1).contains(x) && (0...1).contains(y)
             && Self.scaleRange.contains(scale) && (-180...180).contains(rotation)
     }
 }
@@ -27,7 +162,7 @@ struct PuffyStickerPlacement: Codable, Equatable, Identifiable {
 /// Arrays are paint order, back to front. An ID absent from its array is
 /// physically on its original sheet slot; a placed sticker leaves a silhouette.
 struct PuffyStickerBoard: Codable, Equatable {
-    private var version = 1
+    private var version = 3
     private var pages: [String: [PuffyStickerPlacement]] = [:]
 
     init() {}
@@ -38,15 +173,31 @@ struct PuffyStickerBoard: Codable, Equatable {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         version = try fields.decode(Int.self, forKey: .version)
         pages = try fields.decode([String: [PuffyStickerPlacement]].self, forKey: .pages)
-        guard version == 1, pages.allSatisfy({ key, pieces in
-            PuffyStickerPage(rawValue: key) != nil
-                && pieces.count <= PuffyStickerPage.stickerIDs.count
-                && pieces.allSatisfy(\.valid)
-                && Set(pieces.map(\.stickerID)).count == pieces.count
-        }) else {
-            throw DecodingError.dataCorruptedError(forKey: .pages, in: fields,
-                                                    debugDescription: "Invalid puffy sticker board")
+        func corrupt() -> DecodingError {
+            DecodingError.dataCorruptedError(forKey: .pages, in: fields,
+                                             debugDescription: "Invalid puffy sticker board")
         }
+        guard (1...3).contains(version) else { throw corrupt() }
+        let schema = version
+        var restored = [String: [PuffyStickerPlacement]]()
+        for (key, pieces) in pages {
+            guard let page = PuffyStickerPage(rawValue: key), let sheet = page.sheet,
+                  schema != 1 || ["forest","princess","salon"].contains(key),
+                  schema == 3 || !sheet.upgrade.isEmpty,
+                  pieces.count <= sheet.keys.count,
+                  Set(pieces.map(\.id)).count == pieces.count else { throw corrupt() }
+            restored[key] = try pieces.map { p in
+                guard p.valid, schema != 1 || p.id < 8 else { throw corrupt() }
+                if schema == 3 {
+                    guard sheet.keys.indices.contains(p.id) else { throw corrupt() }
+                    return p
+                }
+                guard let id = sheet.upgrade[p.id] else { throw corrupt() }
+                return PuffyStickerPlacement(stickerID: id, x: p.x, y: p.y, scale: p.scale, rotation: p.rotation)
+            }
+        }
+        pages = restored
+        version = 3
     }
 
     func placements(on page: PuffyStickerPage) -> [PuffyStickerPlacement] { pages[page.rawValue] ?? [] }
@@ -97,7 +248,7 @@ final class PuffyStickerStore: ObservableObject {
     func place(page: PuffyStickerPage, stickerID: Int, x: Double, y: Double,
                scale: Double = 1, rotation: Double = 0) -> Bool {
         let piece = PuffyStickerPlacement(stickerID: stickerID, x: x, y: y, scale: scale, rotation: rotation)
-        guard piece.valid else { return false }
+        guard page.stickerIDs.contains(stickerID), piece.valid else { return false }
         var pieces = board.placements(on: page)
         pieces.removeAll { $0.id == stickerID }
         pieces.append(piece)
