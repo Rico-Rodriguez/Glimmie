@@ -29,6 +29,7 @@ private struct PuffyWorkspace: View {
     @State private var landingKey = UUID()
     @State private var feedback = PuffyStickerFeedback()
     @State private var sparkle: Int?
+    @State private var tapLift: Int?
     @State private var travelling: Int?
     @State private var arrival = CGSize.zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -82,6 +83,15 @@ private struct PuffyWorkspace: View {
         PuffyTouchSurface(begin: begin, update: update, cancel: cancelDrag)
             .frame(width: book.size.width, height: book.size.height)
             .accessibilityHidden(true)
+        if let id = tapLift, images.id == page, page.keys.indices.contains(id) {
+            let key = page.keys[id]
+            PuffyTapLift(key: key, art: images.faces[key], side: book.stickerSide)
+                .id(landingKey)
+                .position(slot(id))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                .zIndex(4)
+        }
         PuffyFlyingFace(flight: flight, side: book.stickerSide, images: images)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -213,10 +223,10 @@ private struct PuffyWorkspace: View {
             } label: {
                 VStack(spacing: 4) {
                     Image(systemName: returning == nil ? "chevron.down" : "tray.and.arrow.down.fill").font(.system(size: book.button * 0.44, weight: .heavy))
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
                         ForEach(0..<bankCount, id: \.self) { index in
                             Circle().fill(index == shownBank ? Theme.ink : Theme.ink.opacity(0.28))
-                                .frame(width: 6, height: 6)
+                                .frame(width: book.dotSide, height: book.dotSide)
                         }
                     }
                 }
@@ -275,17 +285,17 @@ private struct PuffyWorkspace: View {
             .shadow(color: Theme.ink.opacity(0.33), radius: 0, y: min(4, book.stickerSide * 0.026))
             .shadow(color: Theme.ink.opacity(0.21), radius: 2, y: 3)
             .overlay {
-                if selected == id && placed && drag == nil {
+                if selected == id && placed && drag == nil && travelling != id {
                     Circle().strokeBorder(Theme.cream, lineWidth: 3)
                         .overlay(Circle().strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 1.6, dash: [5, 6])))
                         .padding(-5)
                 }
             }
             .rotationEffect(.degrees(rotation))
-            .scaleEffect(CGFloat(scale))
+            .scaleEffect(tapLift == id ? 1 : CGFloat(scale))
             .modifier(PuffyPress(progress: landing, touching: pressed == id, reduced: reduceMotion))
             .offset(travelling == id ? arrival : .zero)
-            .opacity(active ? 0 : 1)
+            .opacity(active || tapLift == id ? 0 : 1)
             .overlay {
                 if placed && sparkle == id && !reduceMotion {
                     PuffyGlints(side: book.stickerSide * CGFloat(scale)).id(landingKey)
@@ -377,7 +387,7 @@ private struct PuffyWorkspace: View {
         switch destination {
         case .tap:
             if placed { select(id) }
-            else { placeFromSheet(id, token: session.token) }
+            else { placeFromSheet(id, token: session.token, lifted: wasLifted) }
         case .sheet:
             returnPiece(id, token: session.token, from: session.point)
         case .page(let p):
@@ -392,13 +402,13 @@ private struct PuffyWorkspace: View {
 
     private func select(_ id: Int) { selected = id }
 
-    private func placeFromSheet(_ id: Int, token: UUID? = nil) {
+    private func placeFromSheet(_ id: Int, token: UUID? = nil, lifted: Bool = false) {
         guard token != nil || drag == nil else { return }
         let p = book.suggestion(page: page, id: id)
         let scale = book.suggestedScale(page: page, id: id)
         let home = book.normalized(p, scale: scale)
         if store.place(page: page, stickerID: id, x: Double(home.x), y: Double(home.y), scale: scale) {
-            seat(id, from: slot(id), token: token)
+            seat(id, from: slot(id), token: token, automatic: !lifted)
         }
     }
 
@@ -413,25 +423,39 @@ private struct PuffyWorkspace: View {
         settle(id, offset: CGSize(width: origin.x - destination.x, height: origin.y - destination.y), phase: .return, token: token)
     }
 
-    private func seat(_ id: Int, from start: CGPoint, token: UUID?) {
+    private func seat(_ id: Int, from start: CGPoint, token: UUID?, automatic: Bool = false) {
         selected = id
         guard let p = store.placement(page: page, stickerID: id) else { return }
         let center = book.center(p)
-        settle(id, offset: CGSize(width: start.x - center.x, height: start.y - center.y), phase: .press, token: token)
+        settle(id, offset: CGSize(width: start.x - center.x, height: start.y - center.y),
+               phase: .press, token: token, automatic: automatic)
     }
 
     private func clearEffects() {
+        if tapLift != nil {
+            feedback.end(id: landingKey)
+            PuffyStickerPlayer.shared.fadeLift()
+        }
+        tapLift = nil
         landingKey = UUID()
         travelling = nil
         settling = nil
         sparkle = nil
     }
 
-    private func settle(_ id: Int, offset: CGSize, phase: PuffyStickerFeedback.Phase, token: UUID?) {
+    private func settle(_ id: Int, offset: CGSize, phase: PuffyStickerFeedback.Phase,
+                        token: UUID?, automatic: Bool = false) {
         clearEffects()
         guard !reduceMotion else { signal(phase, token: token); return }
         let key = landingKey
-        let travel = hypot(offset.width, offset.height) > book.stickerSide * 0.85
+        let timing = PuffyLanding(automatic: automatic, distance: hypot(offset.width, offset.height),
+                                  side: book.stickerSide, reduced: reduceMotion)
+        let travel = timing.travelDuration > 0
+        if timing.peelDuration > 0 {
+            tapLift = id
+            feedback.begin(id: key)
+            feedback.emit(.lift, for: key)
+        }
         arrival = offset
         travelling = id
         if !travel {
@@ -440,12 +464,17 @@ private struct PuffyWorkspace: View {
         }
         // Always commit before animating. A page change, interruption or a new
         // touch invalidates both the delayed sound and the remaining animation.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.016) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + timing.departure) {
             guard landingKey == key else { return }
-            let easing: Animation = travel ? .easeOut(duration: 0.21) : .spring(response: 0.21, dampingFraction: 0.82)
+            if tapLift == id {
+                tapLift = nil
+                feedback.emit(.stickyRelease, for: key)
+                feedback.end(id: key)
+            }
+            let easing: Animation = travel ? .easeOut(duration: timing.travelDuration) : .spring(response: 0.21, dampingFraction: 0.82)
             withAnimation(easing) { travelling = nil }
         }
-        let delay = travel ? 0.226 : 0.0
+        let delay = timing.impact
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard landingKey == key, drag == nil else { return }
             if travel {
@@ -491,6 +520,20 @@ private struct PuffyWorkspace: View {
         flight.contact = nil
         drag = nil
         pressed = nil
+    }
+}
+
+private struct PuffyTapLift: View {
+    let key: String
+    let art: UIImage?
+    let side: CGFloat
+    @State private var progress: CGFloat = 0
+
+    var body: some View {
+        let timing = PuffyLanding(automatic: true, distance: 0, side: side, reduced: false)
+        PuffyRoll(key: key, art: art, progress: progress, axis: .pi, side: side, pull: .zero, grip: 0.31)
+            .shadow(color: Theme.ink.opacity(0.30), radius: 2 + 4 * progress, y: 3 + 8 * progress)
+            .onAppear { withAnimation(.linear(duration: timing.peelDuration)) { progress = 1 } }
     }
 }
 

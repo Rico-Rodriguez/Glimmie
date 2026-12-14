@@ -32,6 +32,7 @@ struct PuffyBookLayout: Equatable {
     var button: CGFloat { min(72, max(44, floor((size.height - 36) / toolCount))) }
     var gap: CGFloat { min(5, max(0, (size.height - 6 - button * toolCount) / (toolCount - 1))) }
     var dockWidth: CGFloat { max(64, min(168, size.width * 0.17, size.height * 0.236)) }
+    var dotSide: CGFloat { min(6, (dockWidth - 32) / 8) }
     var row: CGFloat { (size.height - button - 12) / 4 }
     var targetSide: CGFloat { max(44, min(row, dockWidth - 4)) }
     var stickerSide: CGFloat { targetSide * 0.97 }

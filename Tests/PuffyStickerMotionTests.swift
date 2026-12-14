@@ -42,6 +42,22 @@ final class PuffyStickerMotionTests: XCTestCase {
         XCTAssertEqual(PuffyStickerMotion(progress: 0.57, reduceMotion: true).projected(0.38), 0.38)
     }
 
+    func testTapPeelsBeforeFlyingAndRealDragsNeverReplayThePeel() {
+        let tap = PuffyLanding(automatic: true, distance: 60, side: 100, reduced: false)
+        XCTAssertGreaterThan(tap.peelDuration, 0)
+        XCTAssertGreaterThan(tap.departure, tap.peelDuration)
+        XCTAssertEqual(tap.impact, tap.departure + 0.21, accuracy: 0.001)
+        let local = PuffyLanding(automatic: false, distance: 60, side: 100, reduced: false)
+        XCTAssertEqual(local.peelDuration, 0)
+        XCTAssertEqual(local.impact, 0)
+        let restock = PuffyLanding(automatic: false, distance: 500, side: 100, reduced: false)
+        XCTAssertEqual(restock.peelDuration, 0)
+        XCTAssertEqual(restock.impact, 0.226, accuracy: 0.001)
+        let calm = PuffyLanding(automatic: true, distance: 500, side: 100, reduced: true)
+        XCTAssertEqual(calm.peelDuration, 0)
+        XCTAssertEqual(calm.impact, 0)
+    }
+
     func testCrestMeetsGripAndTrailingMaterialStaysOnPage() {
         let bend = PuffyStickerMotion(progress: 0.5)
         let pull = CGSize(width: 0.14, height: -0.09)

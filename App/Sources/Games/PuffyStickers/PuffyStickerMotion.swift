@@ -65,12 +65,32 @@ struct PuffyStickerMotion {
     private static func unit(_ v: CGFloat) -> CGFloat { v.isFinite ? min(1, max(0, v)) : 0 }
 }
 
+/// A tap has no finger travel. Give it a brief automatic peel, unless a
+/// physical lift already happened. A drag always uses its own contact timing.
+struct PuffyLanding {
+    let peelDuration: TimeInterval
+    let travelDuration: TimeInterval
+    var departure: TimeInterval { peelDuration + 0.016 }
+    var impact: TimeInterval { travelDuration > 0 ? departure + travelDuration : 0 }
+
+    init(automatic: Bool, distance: CGFloat, side: CGFloat, reduced: Bool) {
+        peelDuration = automatic && !reduced ? 0.135 : 0
+        travelDuration = !reduced && (automatic || distance > side * 0.85) ? 0.21 : 0
+    }
+}
+
 /// One resolved face and one resolved adhesive backing, sampled along a
 /// cylinder in grip space. Reversed strips show the warm underside.
-struct PuffyRoll: View {
+struct PuffyRoll: View, Animatable {
     let key: String
     let art: UIImage?
-    let progress: CGFloat
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
     let axis: Double
     let side: CGFloat
     let pull: CGSize
