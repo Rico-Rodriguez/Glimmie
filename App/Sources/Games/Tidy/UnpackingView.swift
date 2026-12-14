@@ -393,11 +393,26 @@ struct UnpackingPlayView: View {
     @ViewBuilder private func nextAction(side: CGFloat) -> some View {
         switch world.nextAction {
         case .place(let id):
-            RoomPictureShelf(label: "Place one thing", width: side + 10, height: side, isNext: true) {
+            let item = world.items.first { $0.id == id && $0.phase == .staged }
+            RoomPictureShelf(label: item.map { "Put " + AccessColor.words($0.kind.rawValue) + " in its place" } ?? "Place one thing",
+                             width: side + 10, height: side, isNext: true) {
                 _ = world.assistPlacement(itemID: id)
             } picture: {
-                ChromeIcon(name: "tray.and.arrow.down.fill", size: side * 0.54).foregroundStyle(Theme.ink)
-                    .offset(x: -6, y: 4)
+                if let item {
+                    Canvas { ctx, _ in
+                        var ink = ctx
+                        ink.translateBy(x: side * 0.44, y: side * 0.55)
+                        let scale = (side * 0.56) / max(item.size.width, item.size.height)
+                        ink.scaleBy(x: scale, y: scale)
+                        UnpackingItemArt.draw(item.kind, color: item.color, in: ink, isLit: item.isLit, time: 0)
+                    }
+                    .frame(width: side, height: side)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                } else {
+                    ChromeIcon(name: "tray.and.arrow.down.fill", size: side * 0.54).foregroundStyle(Theme.ink)
+                        .offset(x: -6, y: 4)
+                }
             }
         case .box(let id, let opened):
             RoomPictureShelf(label: opened ? "Take the next item from the box" : "Open the first box",
@@ -513,7 +528,7 @@ enum UnpackingRenderer {
             drawCompatibleSurfaceHighlights(w, held: held, ctx: ctx)
         } else if let hintID = w.hintSurfaceID, w.time - w.hintAt < 2.2, let zone = w.room.surface(id: hintID) {
             let fade = 1 - (w.time - w.hintAt) / 2.2
-            let pulse = (0.5 + 0.5 * sin(w.time * 7)) * fade
+            let pulse = reduceMotion ? 0.70 : (0.5 + 0.5 * sin(w.time * 7)) * fade
             drawSurfaceGlow(ctx, zone: zone, active: true, pulse: pulse)
         }
 
@@ -678,20 +693,14 @@ enum UnpackingRenderer {
 
     private static func drawItem(_ ctx: GraphicsContext, _ item: UnpackingItemState, time: Double,
                                  floatingGlow: Bool, reduceMotion: Bool, propAspect: CGSize) {
-        let bobY: CGFloat = floatingGlow ? CGFloat(sin(time * 4.2 + Double(item.z)) * 4.5) : 0
-
         if floatingGlow {
-            let glowR = max(item.size.width, item.size.height) * 0.72
-            let glowRect = CGRect(x: item.pos.x - glowR, y: item.pos.y + bobY - glowR, width: glowR * 2, height: glowR * 2)
-            ctx.fill(
-                Path(ellipseIn: glowRect),
-                with: .radialGradient(
-                    Gradient(colors: [Color(hex: 0xFFF6C4, alpha: 0.58), .clear]),
-                    center: CGPoint(x: item.pos.x, y: item.pos.y + bobY),
-                    startRadius: 4,
-                    endRadius: glowR
-                )
-            )
+            // Seat the waiting object on a small packing-felt mat rather
+            // than letting the whole thing hover in a glow.
+            let width = item.size.width * propAspect.width * 1.10
+            let foot = item.pos.y + item.size.height * 0.5
+            let pad = Path(ellipseIn: CGRect(x: item.pos.x - width / 2, y: foot - 5, width: width, height: 12))
+            ctx.fill(pad, with: .color(Color(hex: 0xF8DEAB)))
+            ctx.stroke(pad, with: .color(Color(hex: 0x90634D)), lineWidth: 2)
         }
 
         var c = ctx
@@ -705,7 +714,7 @@ enum UnpackingRenderer {
         }
 
         c.drawLayer { l in
-            l.translateBy(x: item.pos.x, y: item.pos.y + bobY)
+            l.translateBy(x: item.pos.x, y: item.pos.y)
             let half = item.size.height * 0.5
             // Keep the silhouette isotropic without moving its seated support edge.
             l.translateBy(x: 0, y: half * (1 - propAspect.height))
