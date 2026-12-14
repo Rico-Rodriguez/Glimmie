@@ -114,4 +114,27 @@ final class PuffyContactTests: XCTestCase {
             }
         }
     }
+
+    func testSymmetricPinchAndEitherFingerHandoffHaveNoPositionJump() {
+        for keepLeft in [false, true] {
+            var translation = PuffyTranslation()
+            translation.rebase(CGPoint(x: 25, y: 50))
+            let left = CGPoint(x: 100, y: 150)
+            let right = CGPoint(x: 200, y: 150)
+            translation.move(left)
+            let expected = CGSize(width: 75, height: 100)
+            XCTAssertEqual(translation.delta, expected)
+            translation.rebase(left, right)
+            let a = CGPoint(x: 65, y: 160)
+            let b = CGPoint(x: 235, y: 140)
+            translation.move(a, b)
+            XCTAssertEqual(translation.delta, expected)
+            let survivor = keepLeft ? a : b
+            translation.rebase(survivor)
+            translation.move(survivor)
+            XCTAssertEqual(translation.delta, expected)
+            translation.move(CGPoint(x: survivor.x - 20, y: survivor.y + 6))
+            XCTAssertEqual(translation.delta, CGSize(width: 55, height: 106))
+        }
+    }
 }

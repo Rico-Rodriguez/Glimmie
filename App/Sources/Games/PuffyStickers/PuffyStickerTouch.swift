@@ -24,7 +24,7 @@ struct PuffyTouchSurface: UIViewRepresentable {
         private var token: UUID?
         private var first: UITouch?
         private var second: UITouch?
-        private var start = CGPoint.zero
+        private var translation = PuffyTranslation()
         private var previous: CGSize?
 
         private var vector: CGSize? {
@@ -36,11 +36,13 @@ struct PuffyTouchSurface: UIViewRepresentable {
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
             for touch in touches {
                 if first == nil {
-                    start = touch.location(in: self)
+                    let start = touch.location(in: self)
                     guard let key = owner?.begin(start) else { continue }
+                    translation.rebase(start)
                     token = key
                     first = touch
-                } else if second == nil {
+                } else if let first, second == nil {
+                    translation.rebase(first.location(in: self), touch.location(in: self))
                     second = touch
                     previous = vector
                 }
@@ -49,10 +51,9 @@ struct PuffyTouchSurface: UIViewRepresentable {
 
         private func send(ended: Bool) {
             guard let token, let first else { return }
-            let p = first.location(in: self)
-            let delta = CGSize(width: p.x - start.x, height: p.y - start.y)
+            translation.move(first.location(in: self), second?.location(in: self))
             let current = vector
-            owner?.update(token, delta, previous, current, ended)
+            owner?.update(token, translation.delta, previous, current, ended)
             previous = current
         }
 
@@ -65,14 +66,14 @@ struct PuffyTouchSurface: UIViewRepresentable {
             if let second, touches.contains(second) {
                 send(ended: touches.contains(first))
                 self.second = nil
+                translation.rebase(first.location(in: self))
                 previous = nil
                 if touches.contains(first) { reset() }
             } else if touches.contains(first) {
                 send(ended: second == nil)
                 if let next = second {
                     // Either finger may finish first. Rebase the survivor.
-                    let a = first.location(in: self), b = next.location(in: self)
-                    start = CGPoint(x: start.x + b.x - a.x, y: start.y + b.y - a.y)
+                    translation.rebase(next.location(in: self))
                     self.first = next
                     second = nil
                     previous = nil
@@ -89,6 +90,7 @@ struct PuffyTouchSurface: UIViewRepresentable {
             first = nil
             second = nil
             previous = nil
+            translation = PuffyTranslation()
             token = nil
         }
     }

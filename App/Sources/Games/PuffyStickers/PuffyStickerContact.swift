@@ -121,3 +121,25 @@ extension PuffyBookLayout {
         return normalized(distance < 22 ? home : point, scale: scale)
     }
 }
+
+/// Preserve the existing displacement whenever fingers join or leave. While
+/// pinching, translation follows the midpoint so a symmetric pinch stays put.
+struct PuffyTranslation {
+    private var anchor = CGPoint.zero
+    private(set) var delta = CGSize.zero
+
+    private func center(_ first: CGPoint, _ second: CGPoint?) -> CGPoint {
+        guard let second else { return first }
+        return CGPoint(x: (first.x + second.x) / 2, y: (first.y + second.y) / 2)
+    }
+
+    mutating func rebase(_ first: CGPoint, _ second: CGPoint? = nil) {
+        let p = center(first, second)
+        anchor = CGPoint(x: p.x - delta.width, y: p.y - delta.height)
+    }
+
+    mutating func move(_ first: CGPoint, _ second: CGPoint? = nil) {
+        let p = center(first, second)
+        delta = CGSize(width: p.x - anchor.x, height: p.y - anchor.y)
+    }
+}

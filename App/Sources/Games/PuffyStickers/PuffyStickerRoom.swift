@@ -113,12 +113,14 @@ struct PuffyStickerRoom: View {
                 }
                 .frame(width: 374)
             }
+            Spacer(minLength: 0)
             if store.status != .ready {
                 Image(systemName: "externaldrive.badge.exclamationmark")
                     .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
                     .accessibilityLabel("Check saved stickers. Keep the app installed.")
+                    .padding(.bottom, 34)
             }
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, 28)
         .padding(.top, 22)
@@ -158,7 +160,7 @@ struct PuffyStickerRoom: View {
         let landing = PuffyStickerMotion.landingScale(progress: pressed == id || settling == id ? 0 : 1, reduceMotion: reduceMotion)
         let active = drag?.id == id && drag?.lifted == true
         let pull = active ? drag?.translation ?? .zero : .zero
-        let control = face
+        let movingFace = face
             .shadow(color: Theme.ink.opacity(0.17 + 0.09 * Double(progress)), radius: 1.8 + 6 * progress, y: 3 + 9 * progress)
             .overlay {
                 if selected == id && placed && drag == nil {
@@ -176,6 +178,7 @@ struct PuffyStickerRoom: View {
                     SparkleBurst(count: 5, radius: 75).id(landingKey)
                 }
             }
+        let control = movingFace
             .frame(width: PuffyBookLayout.targetSide, height: PuffyBookLayout.targetSide)
             .contentShape(Rectangle())
             .accessibilityElement(children: .ignore)
@@ -190,14 +193,14 @@ struct PuffyStickerRoom: View {
     private func stickerActions<Content: View>(_ content: Content, id: Int, placed: Bool) -> some View {
         if placed {
             let movement = content
-            .accessibilityAction(named: "Move left") { edit(id, dx: -0.06) }
-            .accessibilityAction(named: "Move right") { edit(id, dx: 0.06) }
-            .accessibilityAction(named: "Move up") { edit(id, dy: -0.06) }
-            .accessibilityAction(named: "Move down") { edit(id, dy: 0.06) }
+            .accessibilityAction(named: Text("Move left")) { edit(id, dx: -0.06) }
+            .accessibilityAction(named: Text("Move right")) { edit(id, dx: 0.06) }
+            .accessibilityAction(named: Text("Move up")) { edit(id, dy: -0.06) }
+            .accessibilityAction(named: Text("Move down")) { edit(id, dy: 0.06) }
             movement
-            .accessibilityAction(named: "Turn") { edit(id, turn: 30) }
-            .accessibilityAction(named: "Change size") { edit(id, resize: true) }
-            .accessibilityAction(named: "Return to sheet") { returnPiece(id) }
+            .accessibilityAction(named: Text("Turn")) { edit(id, turn: 30) }
+            .accessibilityAction(named: Text("Change size")) { edit(id, resize: true) }
+            .accessibilityAction(named: Text("Return to sheet")) { returnPiece(id) }
         } else {
             content
         }
