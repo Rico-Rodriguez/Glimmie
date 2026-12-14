@@ -5,8 +5,37 @@ import SwiftUI
 struct UnpackingViewportMap {
     let sx: CGFloat
     let sy: CGFloat
+    let controlSide: CGFloat
+    var railHeight: CGFloat { controlSide + 12 }
+
+    // The first interactive surface starts at y=116. Keep six design
+    // points of clearance and only compress the scene on short phones.
+    var fieldScale: CGFloat {
+        let height = GameChromeLayout.height
+        let available = height - railHeight / sy
+        return max(0.01, min(1, available / (height - 110)))
+    }
+
+    var fieldAspect: CGSize {
+        let vertical = sy * fieldScale
+        let scale = min(sx, vertical)
+        return CGSize(width: scale / sx, height: scale / vertical)
+    }
+
+    func fieldPoint(_ point: CGPoint) -> CGPoint {
+        let local = room(point)
+        let height = GameChromeLayout.height
+        return CGPoint(x: local.x, y: height - (height - local.y) / fieldScale)
+    }
+
+    func fieldScreen(_ point: CGPoint) -> CGPoint {
+        let height = GameChromeLayout.height
+        let y = height - (height - point.y) * fieldScale
+        return screen(CGPoint(x: point.x, y: y))
+    }
 
     init(size: CGSize) {
+        controlSide = size.width >= 900 && size.height >= 560 ? 64 : 48
         sx = max(0.01, size.width / GameChromeLayout.width)
         sy = max(0.01, size.height / GameChromeLayout.height)
     }
@@ -101,10 +130,11 @@ struct UnpackingRoomCard: View {
         Button(action: tap) {
             ZStack(alignment: .topTrailing) {
                 Canvas { ctx, size in
-                    let sx = size.width / GameChromeLayout.width
-                    let sy = size.height / GameChromeLayout.height
+                    let scale = max(size.width / GameChromeLayout.width, size.height / GameChromeLayout.height)
                     var c = ctx
-                    c.scaleBy(x: sx, y: sy)
+                    c.translateBy(x: (size.width - GameChromeLayout.width * scale) / 2,
+                                  y: (size.height - GameChromeLayout.height * scale) / 2)
+                    c.scaleBy(x: scale, y: scale)
                     UnpackingRenderer.thumbnail(roomID: roomID, saved: saved, in: c)
                 }
                 .frame(width: cardWidth, height: cardHeight)
@@ -200,7 +230,7 @@ struct UnpackingPlayView: View {
                     TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
                         Canvas { ctx, _ in
                             let _ = tl.date
-                            UnpackingRenderer.draw(world, ctx, reduceMotion: reduceMotion, propAspect: viewport.propAspect)
+                            UnpackingRenderer.draw(world, ctx, reduceMotion: reduceMotion, propAspect: viewport.fieldAspect)
                         }
                         .accessibilityChildren { stageActions }
                         .onChange(of: tl.date) { date in
@@ -213,7 +243,7 @@ struct UnpackingPlayView: View {
                         DragGesture(minimumDistance: 0, coordinateSpace: .named("unpacking-viewport"))
                             .updating($contactActive) { _, active, _ in active = true }
                             .onChanged { v in
-                                let point = viewport.room(v.location)
+                                let point = viewport.fieldPoint(v.location)
                                 if !touching {
                                     touching = true
                                     showDone = false
@@ -224,50 +254,21 @@ struct UnpackingPlayView: View {
                             }
                             .onEnded { v in
                                 touching = false
-                                world.touchUp(viewport.room(v.location))
+                                world.touchUp(viewport.fieldPoint(v.location))
                             }
                     )
+                    .scaleEffect(x: 1, y: viewport.fieldScale, anchor: .bottom)
 
-                    nextAction
-                    progressTray
-                        .position(x: 512, y: 197)
-                        .allowsHitTesting(false)
+                    // Keep controls round and in physical points even when
+                    // the room fills a very wide phone.
+                    controls(side: viewport.controlSide)
+                        .environment(\.playCanvasScale, 1)
+                        .frame(width: GameChromeLayout.width * viewport.sx, height: viewport.railHeight)
+                        .background(Theme.cream)
+                        .scaleEffect(x: 1 / viewport.sx, y: 1 / viewport.sy)
+                        .position(x: GameChromeLayout.width / 2, y: viewport.railHeight / (2 * viewport.sy))
 
-                    GameTopBar(
-                        gameID: TidyGame.id,
-                        showStickerBook: true,
-                        showCoins: true,
-                        onExit: exit,
-                        onStickerBook: {
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                                showBook = true
-                            }
-                        },
-                        trailing: {
-                            HStack(spacing: 12) {
-                                RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: GameChromeLayout.buttonSize) {
-                                    Sound.shared.tap()
-                                    levels()
-                                }
-                                .accessibilityLabel("Choose a room")
-                                if world.canUndoReset {
-                                    RoundButton(symbol: "arrow.uturn.backward", tint: Theme.eucalyptusShade) {
-                                        world.undoReset()
-                                    }
-                                    .accessibilityLabel("Bring back the previous layout")
-                                }
-                                protectedReUnpackButton
-                                TidyMusicButton(store: tidyStore, size: GameChromeLayout.buttonSize)
-                            }
-                        }
-                    )
-
-                    StickerToast(game: TidyGame.id, target: GameChromeLayout.stickerTarget)
-
-                    if showDone {
-                        doneButtons
-                            .transition(reduceMotion ? .identity : .scale(scale: 0.94))
-                    }
+                    StickerToast(game: TidyGame.id, target: viewport.room(bookCenter(viewport)))
                 }
                 .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
                 .accessibilityHidden(showBook)
@@ -328,60 +329,96 @@ struct UnpackingPlayView: View {
         }
     }
 
-    @ViewBuilder private var nextAction: some View {
-        if !showDone {
-            switch world.nextAction {
-            case .place(let id):
-                RoomPictureShelf(label: "Place one thing", width: 106, height: 92, isNext: true) {
-                    _ = world.assistPlacement(itemID: id)
-                } picture: {
-                    ChromeIcon(name: "tray.and.arrow.down.fill", size: 44).foregroundStyle(Theme.ink)
+    private func bookCenter(_ viewport: UnpackingViewportMap) -> CGPoint {
+        CGPoint(x: 16 + 1.5 * viewport.controlSide, y: viewport.railHeight / 2)
+    }
+
+    private func controls(side: CGFloat) -> some View {
+        HStack(spacing: 8) {
+            HomeButton(size: side, action: exit)
+            StickerBookButton(game: TidyGame.id, size: side) {
+                withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
+                    showBook = true
                 }
-                .position(x: 98, y: 209)
-            case .box(let id, let opened):
-                RoomPictureShelf(label: opened ? "Take the next item from the box" : "Open the first box",
-                                 width: 106, height: 92, isNext: true, action: { _ = world.tapBox(id) }) {
-                    ChromeIcon(name: opened ? "shippingbox.and.arrow.backward.fill" : "shippingbox.fill", size: 48)
-                        .foregroundStyle(Theme.ink)
-                }
-                .position(x: 98, y: 209)
-                .accessibilityIdentifier("tidy.unpackBox")
-            case .waiting:
-                EmptyView()
             }
+            if showDone {
+                Spacer(minLength: 0)
+                doneActions(side: side)
+                Spacer(minLength: 0)
+            } else {
+                nextAction(side: side).frame(width: side + 12, height: side)
+                progressTray
+            }
+            CoinCounter(game: TidyGame.id, height: side * 0.80)
+            RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: side) {
+                PlayControlFeedback.turn()
+                levels()
+            }
+            .accessibilityLabel("Choose a room")
+            if world.canUndoReset {
+                RoundButton(symbol: "arrow.uturn.backward", tint: Theme.eucalyptusShade, size: side) {
+                    world.undoReset()
+                }
+                .accessibilityLabel("Bring back the previous layout")
+            } else {
+                ProtectedResetButton(tint: Theme.mintShade, size: side, accessibilityLabel: "Re-Unpack Room") {
+                    showDone = false
+                    stayed = false
+                    world.resetRoom()
+                }
+            }
+            TidyMusicButton(store: tidyStore, size: side)
+        }
+        .padding(.horizontal, 8)
+    }
+
+    @ViewBuilder private func nextAction(side: CGFloat) -> some View {
+        switch world.nextAction {
+        case .place(let id):
+            RoomPictureShelf(label: "Place one thing", width: side + 10, height: side, isNext: true) {
+                _ = world.assistPlacement(itemID: id)
+            } picture: {
+                ChromeIcon(name: "tray.and.arrow.down.fill", size: side * 0.54).foregroundStyle(Theme.ink)
+                    .offset(x: -6, y: 4)
+            }
+        case .box(let id, let opened):
+            RoomPictureShelf(label: opened ? "Take the next item from the box" : "Open the first box",
+                             width: side + 10, height: side, isNext: true, action: { _ = world.tapBox(id) }) {
+                ChromeIcon(name: "shippingbox.fill", size: side * 0.61)
+                    .foregroundStyle(Theme.ink)
+                    .offset(x: -6, y: 4)
+                    .overlay(alignment: .bottomTrailing) {
+                        if opened { ChromeIcon(name: "sparkle", size: 14).foregroundStyle(Theme.pinkShade) }
+                    }
+            }
+            .accessibilityIdentifier("tidy.unpackBox")
+        case .waiting:
+            Color.clear.allowsHitTesting(false)
         }
     }
 
-    /// Zero-word pictorial progress pill: room icon + star dots filling up as she unpacks.
     private var progressTray: some View {
-        GameTrayCard(cornerRadius: 26, paddingH: 14, paddingV: 8) {
-            HStack(spacing: 10) {
-                ChromeIcon(name: roomID.badgeSymbol, size: 20)
-                    .accessibilityLabel(roomID.rawValue)
-                    .foregroundStyle(.white)
-                    .frame(width: 36, height: 36)
-                    .background(Circle().fill(Color(hex: roomID.accentHex)))
-
-                HStack(spacing: 4) {
-                    ForEach(0..<world.totalItemCount, id: \.self) { i in
-                        let filled = i < world.placedCount
-                        Group {
-                            if filled {
-                                ChromeIcon(name: "star.fill", size: 13)
-                            } else {
-                                Circle().frame(width: 8, height: 8)
-                            }
+        GeometryReader { geometry in
+            let count = max(1, world.totalItemCount)
+            let pitch = min(16, geometry.size.width / CGFloat(count))
+            let diameter = max(1, pitch - 2)
+            HStack(spacing: 0) {
+                ForEach(0..<world.totalItemCount, id: \.self) { i in
+                    Group {
+                        if i < world.placedCount {
+                            ChromeIcon(name: "star.fill", size: diameter).foregroundStyle(Theme.lemonShade)
+                        } else {
+                            Circle().fill(Theme.ink.opacity(0.24))
+                                .frame(width: diameter * 0.6, height: diameter * 0.6)
                         }
-                            .foregroundStyle(filled ? Theme.lemon : Theme.ink.opacity(0.18))
-                            .shadow(color: filled ? Theme.ink.opacity(0.24) : .clear, radius: 1, y: 1)
-                            .frame(width: 14, height: 14)
                     }
+                    .frame(width: pitch)
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(.white.opacity(0.88)))
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(height: 18)
+        .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Room progress")
         .accessibilityValue("\(world.placedCount) of \(world.totalItemCount) placed")
@@ -416,57 +453,30 @@ struct UnpackingPlayView: View {
         }
     }
 
-    @ViewBuilder private var protectedReUnpackButton: some View {
-        if !world.canUndoReset {
-            ProtectedResetButton(tint: Theme.mintShade, accessibilityLabel: "Re-Unpack Room") {
+    private func doneActions(side: CGFloat) -> some View {
+        HStack(spacing: 12) {
+            RoomPictureShelf(label: "Stay in this room", width: side, height: side, action: {
+                PlayControlFeedback.turn()
+                stayed = true
                 showDone = false
-                stayed = false
-                world.resetRoom()
+            }) {
+                ChromeIcon(name: roomID.badgeSymbol, size: side * 0.6).foregroundStyle(Theme.ink)
             }
-        }
-    }
-
-    private var doneButtons: some View {
-        VStack {
-            Spacer()
-            HStack(spacing: 30) {
-                RoomPictureShelf(label: "Stay in this room", width: 104, height: 98, action: {
-                    stayed = true
-                    showDone = false
-                }) {
-                    ChromeIcon(name: roomID.badgeSymbol, size: 45)
-                        .foregroundStyle(Theme.ink)
+            RoomPictureShelf(label: "Next room: " + roomID.next.rawValue, width: side * 1.5, height: side,
+                             isNext: true, action: {
+                Sound.shared.tap()
+                nextRoom()
+            }) {
+                Canvas { ctx, size in
+                    var scaled = ctx
+                    let scale = size.height / GameChromeLayout.height
+                    scaled.scaleBy(x: scale, y: scale)
+                    UnpackingRenderer.thumbnail(roomID: roomID.next,
+                                                saved: unpackingStore.roomSave(for: roomID.next), in: scaled)
                 }
-                protectedReUnpackButton
-
-                RoomPictureShelf(label: "Next room: " + roomID.next.rawValue, width: 162, height: 114,
-                                 isNext: true, action: {
-                    Sound.shared.tap()
-                    nextRoom()
-                }) {
-                    Canvas { ctx, size in
-                        var scaled = ctx
-                        scaled.scaleBy(x: size.width / GameChromeLayout.width, y: size.height / GameChromeLayout.height)
-                        UnpackingRenderer.thumbnail(roomID: roomID.next,
-                                                    saved: unpackingStore.roomSave(for: roomID.next), in: scaled)
-                    }
-                    .frame(width: 134, height: 83)
-                    .clipShape(RoundedRectangle(cornerRadius: 11))
-                    .overlay(alignment: .trailing) {
-                        ChromeIcon(name: "chevron.right", size: 21)
-                            .foregroundStyle(Theme.ink)
-                            .padding(5)
-                            .background(Circle().fill(Theme.cream))
-                    }
-                }
-
-                RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: 88) {
-                    Sound.shared.tap()
-                    levels()
-                }
-                .accessibilityLabel("Rooms")
+                .frame(width: side * 1.2, height: side * 0.94)
+                .clipShape(RoundedRectangle(cornerRadius: 11))
             }
-            .padding(.bottom, 74)
         }
     }
 }
@@ -735,7 +745,7 @@ enum UnpackingRenderer {
         }
     }
 
-    /// Miniature preview for the 6-room picker: displays HER exact saved room layout if she decorated it,
+    /// Miniature preview for the room picker: displays HER exact saved room layout if she decorated it,
     /// or the cozy room with taped cardboard moving boxes waiting to be opened!
     static func thumbnail(roomID: UnpackingRoomID, saved: SavedUnpackingRoom?, in ctx: GraphicsContext) {
         let spec = UnpackingRooms.spec(for: roomID)
@@ -747,7 +757,7 @@ enum UnpackingRenderer {
             for item in saved.placed.sorted(by: { $0.z < $1.z }) {
                 var c = ctx
                 c.translateBy(x: item.x, y: item.y)
-                UnpackingItemArt.draw(item.kind, color: item.color, in: c, isLit: item.isLit || lit, time: 0.4)
+                UnpackingItemArt.draw(item.kind, color: item.color, in: c, isLit: item.isLit, time: 0.4)
             }
             for box in spec.boxes {
                 let left = box.items.filter { !placedIDs.contains($0.id) }.count

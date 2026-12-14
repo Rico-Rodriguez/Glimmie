@@ -2,6 +2,27 @@ import XCTest
 @testable import Glimmie
 
 final class UnpackingViewportTests: XCTestCase {
+    func testControlRowClearsEveryDropSurfaceAndContactsStillRoundTrip() {
+        for size in [CGSize(width: 568, height: 320), CGSize(width: 724, height: 354),
+                     CGSize(width: 1024, height: 748), CGSize(width: 1194, height: 790)] {
+            let map = UnpackingViewportMap(size: size)
+            XCTAssertGreaterThanOrEqual(map.controlSide, 48)
+            let sx = map.sx * map.fieldAspect.width
+            let sy = map.sy * map.fieldScale * map.fieldAspect.height
+            XCTAssertEqual(sx, sy, accuracy: 0.001)
+            for room in UnpackingRooms.all {
+                for surface in room.surfaces {
+                    let point = surface.rect.origin
+                    let screen = map.fieldScreen(point)
+                    XCTAssertGreaterThan(screen.y, map.railHeight, surface.id)
+                    let back = map.fieldPoint(screen)
+                    XCTAssertEqual(back.x, point.x, accuracy: 0.001)
+                    XCTAssertEqual(back.y, point.y, accuracy: 0.001)
+                }
+            }
+        }
+    }
+
     func testLandscapeRoomFillsViewportWithMatchingTouchMapping() {
         for size in [CGSize(width: 1194, height: 834), CGSize(width: 1024, height: 768),
                      CGSize(width: 724, height: 354), CGSize(width: 568, height: 320)] {
