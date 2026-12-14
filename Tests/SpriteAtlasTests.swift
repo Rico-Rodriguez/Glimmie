@@ -3,6 +3,21 @@ import SwiftUI
 @testable import Glimmie
 
 final class SpriteAtlasTests: XCTestCase {
+    func testArtworkCacheKeepsThumbnailVariantsSeparateAndRejectsInvalidInputs() throws {
+        let atlas = SpriteAtlas.spa
+        let sprite = try XCTUnwrap(atlas.spritesByID.values.first)
+        XCTAssertNil(atlas.image(sprite.image, maxPixelSize: 0))
+        XCTAssertNil(atlas.image(sprite.image, maxPixelSize: -1))
+        XCTAssertNil(atlas.image(sprite.image, maxPixelSize: Int.max))
+        XCTAssertNil(atlas.image("not-a-bundled-sprite.png", maxPixelSize: 120))
+        let small = try XCTUnwrap(atlas.image(sprite.image, maxPixelSize: 120))
+        let large = try XCTUnwrap(atlas.image(sprite.image, maxPixelSize: 240))
+        XCTAssertEqual(small.cgImage?.width, 120)
+        XCTAssertEqual(large.cgImage?.width, 240)
+        XCTAssertTrue(small === atlas.image(sprite.image, maxPixelSize: 120))
+        XCTAssertEqual(atlas.image(sprite.image)?.cgImage?.width, 1200)
+    }
+
     private func assertImage1200(_ atlas: SpriteAtlas, _ path: String, _ context: String) throws {
         let img = try XCTUnwrap(atlas.image(path), "\(context): missing image \(path)")
         let cg = try XCTUnwrap(img.cgImage, "\(context): missing cgImage \(path)")

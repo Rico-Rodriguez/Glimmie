@@ -136,7 +136,7 @@ final class DressUpFlatArt {
     private var itemPaths: [String: [Path]] = [:]
     private var petPaths: [String: [Path]] = [:]
     private var bodyPaths: [Path] = []
-    private var backgroundImages: [String: UIImage] = [:]
+    private let backgroundImages = ArtworkImageCache(countLimit: 4, byteLimit: 32 * 1024 * 1024)
 
     private init(manifest: FlatManifest) {
         self.manifest = manifest
@@ -168,13 +168,11 @@ final class DressUpFlatArt {
     func bodyPath(_ index: Int) -> Path { bodyPaths[safe: index] ?? Path() }
 
     func backgroundImage(_ bg: String) -> UIImage? {
-        if let cached = backgroundImages[bg] { return cached }
-        guard let entry = manifest.backgrounds[bg] else { return nil }
-        let name = (entry.file as NSString).deletingPathExtension
-        guard let url = GameFiles.url(name, "png", game: "Storybook"),
-              let image = UIImage(contentsOfFile: url.path) else { return nil }
-        backgroundImages[bg] = image
-        return image
+        backgroundImages.image(bg) {
+            guard let entry = manifest.backgrounds[bg] else { return nil }
+            let name = (entry.file as NSString).deletingPathExtension
+            return GameFiles.url(name, "png", game: "Storybook")
+        }
     }
 }
 
