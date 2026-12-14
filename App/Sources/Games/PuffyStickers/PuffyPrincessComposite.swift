@@ -17,15 +17,47 @@ enum PuffyPrincessComposite {
     // 960-square RGBA outputs cost approximately 28 MiB total.
     private static var recent: [(key: Key, image: UIImage)] = []
     private static let limit = 8
-    private static let layers = [[4, 5], [0, 1], [6, 7], [8, 9], [10, 11], [2, 3]]
+    // Physical stack: hair, dress, shoes, wand, necklace, crown.
+    private static let layerSlots = [2, 0, 3, 4, 5, 1]
+
+    private static func supports(_ studio: PuffyStickerPage) -> Bool {
+        ["sun-court", "moon-court", "rose-court"].contains(studio.rawValue)
+    }
+
+    static func garmentKey(studio: PuffyStickerPage, id: Int) -> String? {
+        guard supports(studio), PuffyPrincessDesign.garmentSlot(id) != nil else { return nil }
+        if id >= 12 { return "stages/\(studio.rawValue)/wardrobe/\(id).png" }
+        // Rose is a new studio, not a legacy sticker board. The familiar
+        // twelve starter pieces preserve their Sun shapes and artwork there.
+        let catalogStudio: PuffyStickerPage = studio.rawValue == "rose-court" ? .sunCourt : studio
+        guard let keys = catalogStudio.sheet?.keys, keys.indices.contains(id) else { return nil }
+        return keys[id]
+    }
+
+    static func anchor(studio: PuffyStickerPage, id: Int) -> PuffyMannequinSnap.Anchor? {
+        guard supports(studio), let slot = PuffyPrincessDesign.garmentSlot(id) else { return nil }
+        // All wardrobe variants register to these same authored joints.
+        return PuffyMannequinSnap.target(stickerID: slot * 2, boardID: "sun-court")
+    }
+
+    static func garmentLabel(studio: PuffyStickerPage, id: Int) -> String? {
+        guard supports(studio), let slot = PuffyPrincessDesign.garmentSlot(id) else { return nil }
+        if id >= 12 {
+            return ["Statement gown", "Storybook tiara", "Ribbon hairstyle",
+                    "Party shoes", "Magic wand", "Gem necklace"][slot]
+        }
+        let catalogStudio: PuffyStickerPage = studio.rawValue == "rose-court" ? .sunCourt : studio
+        return catalogStudio.sheet?.sticker(id)?.label
+    }
 
     static func image(studio: PuffyStickerPage, wearing outfit: [Int]) -> UIImage? {
-        guard studio.rawValue == "sun-court" || studio.rawValue == "moon-court",
-              outfit.allSatisfy({ (0..<12).contains($0) }),
-              Set(outfit.map { $0 / 2 }).count == outfit.count,
-              let sheet = studio.sheet else { return nil }
-
-        let ordered = layers.compactMap { choices in choices.first(where: outfit.contains) }
+        guard supports(studio) else { return nil }
+        var bySlot: [Int: Int] = [:]
+        for id in outfit {
+            guard let slot = PuffyPrincessDesign.garmentSlot(id),
+                  bySlot.updateValue(id, forKey: slot) == nil else { return nil }
+        }
+        let ordered = layerSlots.compactMap { bySlot[$0] }
         let key = Key(studio: studio, outfit: ordered)
         if let entry = recent.firstIndex(where: { $0.key == key }) {
             let hit = recent.remove(at: entry)
@@ -36,9 +68,9 @@ enum PuffyPrincessComposite {
         guard let base = PuffyRasterArt.boardImage("stages/\(studio.rawValue)/base.png") else { return nil }
         var art: [(UIImage, CGRect)] = [(base, CGRect(origin: .zero, size: designSize))]
         for id in ordered {
-            guard sheet.keys.indices.contains(id),
-                  let target = PuffyMannequinSnap.target(stickerID: id, boardID: studio.rawValue),
-                  let garment = PuffyRasterArt.stickerImage(sheet.keys[id]) else { return nil }
+            guard let path = garmentKey(studio: studio, id: id),
+                  let target = anchor(studio: studio, id: id),
+                  let garment = PuffyRasterArt.stickerImage(path) else { return nil }
             let side = CGFloat(target.side) * designSize.height
             let frame = CGRect(x: CGFloat(target.x) * designSize.width - side / 2,
                                y: CGFloat(target.y) * designSize.height - side / 2,

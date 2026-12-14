@@ -3,16 +3,27 @@ import Foundation
 
 struct PuffyPrincessPlacement: Codable, Equatable {
     static let scaleRange = 0.65...1.65
+    static let sceneChoices: [PuffyStickerPage] = [.sunCourt, .moonCourt, .fernBrook, .bonbonSalon]
     let scene: PuffyStickerPage
     let x: Double, y: Double, scale: Double, rotation: Double
 
     fileprivate var valid: Bool {
-        (0...1).contains(x) && (0...1).contains(y)
+        PuffyStickerPage.allCases.contains(scene) && (0...1).contains(x) && (0...1).contains(y)
             && Self.scaleRange.contains(scale) && (-180...180).contains(rotation)
     }
 }
 
 struct PuffyPrincessDesign: Codable, Equatable, Identifiable {
+    static let studioChoices: [PuffyStickerPage] = [.sunCourt, .moonCourt, .roseCourt]
+
+    /// Existing wardrobe IDs remain immutable. The new third design for each
+    /// family lives in the separate studio wardrobe, not the ordinary sheet.
+    static func garmentSlot(_ id: Int) -> Int? {
+        if (0..<12).contains(id) { return id / 2 }
+        if (12..<18).contains(id) { return id - 12 }
+        return nil
+    }
+
     let id: UUID
     let studio: PuffyStickerPage
     /// Real wearable IDs at registered poses; array order is the authored outfit's z order.
@@ -20,9 +31,8 @@ struct PuffyPrincessDesign: Codable, Equatable, Identifiable {
     fileprivate(set) var placement: PuffyPrincessPlacement?
 
     fileprivate var valid: Bool {
-        guard ["sun-court", "moon-court"].contains(studio.rawValue) else { return false }
-        guard outfit.allSatisfy({ (0..<12).contains($0) }),
-              Set(outfit.map { $0 / 2 }).count == outfit.count else { return false }
+        guard Self.studioChoices.contains(studio),
+              Set(outfit.compactMap(Self.garmentSlot)).count == outfit.count else { return false }
         return placement.map { $0.valid && !outfit.isEmpty } ?? true
     }
 }
@@ -109,9 +119,10 @@ final class PuffyPrincessStore: ObservableObject {
 
     @discardableResult
     func wear(_ stickerID: Int, on id: UUID) -> Bool {
-        guard (0..<12).contains(stickerID), var draft = design(id), draft.placement == nil else { return false }
+        guard let family = PuffyPrincessDesign.garmentSlot(stickerID),
+              var draft = design(id), draft.placement == nil else { return false }
         if draft.outfit.contains(stickerID) { return true }
-        if let slot = draft.outfit.firstIndex(where: { $0 / 2 == stickerID / 2 }) {
+        if let slot = draft.outfit.firstIndex(where: { PuffyPrincessDesign.garmentSlot($0) == family }) {
             draft.outfit[slot] = stickerID
         } else {
             draft.outfit.append(stickerID)

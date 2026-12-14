@@ -12,6 +12,14 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
     case moonCourt = "moon-court"
     case fernBrook = "fern-brook"
     case bonbonSalon = "bonbon-salon"
+    case roseCourt = "rose-court"
+
+    /// Rose Court supplies a Studio-only heroine, not an ordinary stock sheet.
+    static let allCases: [Self] = [
+        .princess, .princessGarden, .unicorn, .unicornCloud, .fairy, .mermaid,
+        .forest, .aquarium, .salon, .bakery, .spa, .garden, .beach, .farm,
+        .moonlitLibrary, .sunCourt, .moonCourt, .fernBrook, .bonbonSalon
+    ]
 
     var authoredCount: Int {
         switch self {
@@ -81,7 +89,7 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
                     "perfume", "mirror", "daisies", "cucumber", "lotion",
                     "rose", "polish", "brush", "clip", "shell",
                     "butterfly", "bunny", "sunPrincess", "tea", "heart"]
-        case .beach, .farm, .princessGarden, .unicornCloud, .sunCourt, .moonCourt, .moonlitLibrary, .fernBrook, .bonbonSalon: return []
+        case .beach, .farm, .princessGarden, .unicornCloud, .sunCourt, .moonCourt, .moonlitLibrary, .fernBrook, .bonbonSalon, .roseCourt: return []
         }
     }
 
@@ -101,6 +109,7 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
         case .spa:      return [1,nil,nil,nil,8,nil,nil,nil,nil,nil,3,2]
         case .beach, .farm, .princessGarden, .unicornCloud, .sunCourt, .moonCourt, .moonlitLibrary, .fernBrook, .bonbonSalon:
             return Array(repeating: nil, count: authoredCount)
+        case .roseCourt: return []
         }
     }
 }
@@ -122,6 +131,7 @@ struct PuffySheet {
         var sheets = [PuffyStickerPage: Self]()
         for board in catalog.boards {
             guard let page = PuffyStickerPage(rawValue: board.id), sheets[page] == nil,
+                  PuffyStickerPage.allCases.contains(page),
                   let sheet = Self(page: page, board: board) else { return [:] }
             sheets[page] = sheet
         }

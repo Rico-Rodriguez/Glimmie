@@ -404,6 +404,7 @@ private struct PuffyWorkspace: View {
             HStack(spacing: 8) {
                 studioDoor(.sunCourt, icon: "crown.fill", label: "Sun princess studio")
                 studioDoor(.moonCourt, icon: "moon.stars.fill", label: "Moon princess studio")
+                studioDoor(.roseCourt, icon: "flower.fill", label: "Rose princess studio")
             }
             .padding(6)
             .frame(maxWidth: .infinity, alignment: .trailing)

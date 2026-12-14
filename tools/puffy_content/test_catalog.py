@@ -127,10 +127,13 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(len(expected), 279)
         studio = {f"stages/{court}/{asset}.png" for court in MANNEQUIN
                   for asset in ("base", "dressing", "stage")}
+        studio.update(f"stages/rose-court/{asset}.png" for asset in ("base", "dressing"))
+        studio.update(f"stages/{court}/wardrobe/{slot}.png"
+                      for court in MANNEQUIN | {"rose-court"} for slot in range(12, 18))
         self.assertEqual(expected | studio, {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.png")})
 
     def test_studio_base_is_transparent_and_dressing_is_separate(self):
-        for court in MANNEQUIN:
+        for court in MANNEQUIN | {"rose-court"}:
             path = ROOT / "stages" / court
             with Image.open(path / "base.png") as base:
                 self.assertEqual(base.size, (1800, 1350))
@@ -139,10 +142,18 @@ class CatalogTests(unittest.TestCase):
                 self.assertEqual(alpha.getextrema(), (0, 255))
                 self.assertEqual(alpha.getpixel((0, 0)), 0)
                 self.assertLess(sum(alpha.histogram()[1:]), base.width * base.height // 2)
-            for name in ("dressing", "stage"):
+            for name in ("dressing",) if court == "rose-court" else ("dressing", "stage"):
                 with Image.open(path / f"{name}.png") as scene:
                     self.assertEqual(scene.size, (1800, 1350))
                     self.assertEqual(scene.mode, "RGB")
+        for court in MANNEQUIN | {"rose-court"}:
+            for slot in range(12, 18):
+                with Image.open(ROOT / "stages" / court / "wardrobe" / f"{slot}.png") as item:
+                    self.assertEqual(item.size, (384, 384))
+                    self.assertEqual(item.mode, "RGBA")
+                    self.assertEqual(item.getchannel("A").getextrema(), (0, 255))
+                    x0, y0, x1, y1 = item.getbbox()
+                    self.assertGreater(min(x0, y0, 384 - x1, 384 - y1), 4)
 
     def test_mannequin_wearables_register_without_covering_the_face(self):
         if __package__:

@@ -3,6 +3,31 @@ import XCTest
 @testable import Glimmie
 
 final class PuffyPrincessStoreTests: XCTestCase {
+    func testThirdVariantsAndRosePaletteRoundTripThroughAllFourBoards() throws {
+        let rose = PuffyStickerPage.roseCourt
+        let store = PuffyPrincessStore(read: .missing, write: { _ in true })
+        let old = try XCTUnwrap(store.create(studio: .sunCourt))
+        for id in [0, 6, 4, 10, 8, 2] { XCTAssertTrue(store.wear(id, on: old)) }
+        let new = try XCTUnwrap(store.create(studio: rose))
+        for family in 0..<6 {
+            XCTAssertTrue(store.wear(family * 2 + 1, on: new))
+            XCTAssertTrue(store.wear(12 + family, on: new))
+        }
+        XCTAssertEqual(store.design(new)?.outfit, Array(12..<18))
+        XCTAssertFalse(store.move(new, to: rose, x: 0.4, y: 0.5))
+        for page in PuffyPrincessPlacement.sceneChoices {
+            XCTAssertTrue(store.move(new, to: page, x: 0.4, y: 0.5))
+            let archive = try JSONDecoder().decode(PuffyPrincessBoard.self, from: JSONEncoder().encode(store.board))
+            let relaunch = PuffyPrincessStore(read: .saved(archive), write: { _ in true })
+            XCTAssertEqual(relaunch.design(new)?.studio, rose)
+            XCTAssertEqual(relaunch.design(new)?.outfit, Array(12..<18))
+            XCTAssertEqual(relaunch.design(new)?.placement?.scene, page)
+            XCTAssertEqual(relaunch.design(old)?.outfit, [0, 6, 4, 10, 8, 2])
+        }
+        XCTAssertTrue(store.takeBack(new))
+        XCTAssertEqual(store.design(new)?.outfit, Array(12..<18))
+    }
+
     func testDressCopyMovePeelAndUndoPreserveIndependentOutfitsAfterColdReopen() throws {
         let sun = try XCTUnwrap(PuffyStickerPage(rawValue: "sun-court"))
         let moon = try XCTUnwrap(PuffyStickerPage(rawValue: "moon-court"))
@@ -66,7 +91,7 @@ final class PuffyPrincessStoreTests: XCTestCase {
         let store = PuffyPrincessStore(read: .missing, write: { _ in true })
         let id = try XCTUnwrap(store.create(studio: sun))
         XCTAssertFalse(store.move(id, to: .forest, x: 0.4, y: 0.4))
-        XCTAssertFalse(store.wear(12, on: id))
+        XCTAssertFalse(store.wear(18, on: id))
         XCTAssertTrue(store.wear(2, on: id))
         XCTAssertFalse(store.move(id, to: .forest, x: .nan, y: 0.4))
         XCTAssertNil(store.design(id)?.placement)

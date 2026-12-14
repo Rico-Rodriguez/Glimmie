@@ -2,6 +2,22 @@ import XCTest
 @testable import Glimmie
 
 final class PuffyPrincessPlayGeometryTests: XCTestCase {
+    func testEighteenRealWardrobeSlotsRemainReachableWithoutClipping() {
+        for size in [CGSize(width: 667, height: 375), CGSize(width: 724, height: 354),
+                     CGSize(width: 1024, height: 768)] {
+            let g = PuffyPrincessPlayLayout(size: size)
+            let ids = (0..<g.wardrobePages).flatMap { g.wardrobeIDs(page: $0) }
+            XCTAssertEqual(ids, Array(0..<18))
+            XCTAssertGreaterThanOrEqual(g.wardrobeSide, 44)
+            let pager: CGFloat = g.wardrobePages > 1 ? 48 : 0
+            let height = CGFloat(g.wardrobeRows) * g.wardrobeSide + CGFloat(g.wardrobeRows - 1) * 4 + pager
+            XCTAssertGreaterThan(g.wardrobeCenter.y - height / 2, 0)
+            XCTAssertLessThan(g.wardrobeCenter.y + height / 2, size.height)
+            XCTAssertLessThanOrEqual(g.choiceWidth * 1.5 + 8, size.height)
+            XCTAssertEqual(g.wardrobePages, size.width < 900 ? 2 : 1)
+        }
+    }
+
     func testWholeStickerFitsPhoneAndTabletWithStockSeparated() {
         for size in [CGSize(width: 667, height: 375), CGSize(width: 724, height: 354),
                      CGSize(width: 1024, height: 768)] {

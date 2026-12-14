@@ -6,10 +6,25 @@ struct PuffyPrincessPlayLayout {
     var rail: CGFloat { tool + 14 }
     var dock: CGFloat { min(size.width * 0.29, max(100, size.height * 0.28)) }
     var wardrobeColumns: Int { dock >= 147 ? 3 : 2 }
+    var wardrobePageSize: Int { wardrobeColumns == 3 ? 18 : 12 }
+    var wardrobeRows: Int { wardrobePageSize / wardrobeColumns }
+    var wardrobePages: Int { (18 + wardrobePageSize - 1) / wardrobePageSize }
+    var wardrobeCenter: CGPoint {
+        CGPoint(x: stockPoint.x, y: size.height * 0.49)
+    }
     var wardrobeSide: CGFloat {
-        let columns = CGFloat(wardrobeColumns), rows = 12 / columns
+        let columns = CGFloat(wardrobeColumns), rows = CGFloat(wardrobeRows)
+        let pageControl: CGFloat = wardrobePages > 1 ? 48 : 0
         return floor(min((dock - 8 - 4 * (columns - 1)) / columns,
-                         (size.height - 12 - 4 * (rows - 1)) / rows))
+                         (size.height - 12 - pageControl - 4 * (rows - 1)) / rows))
+    }
+    var choiceWidth: CGFloat {
+        max(1, min((size.width - rail - 28) / 2, (size.height - 32) * 2 / 3))
+    }
+    func wardrobeIDs(page: Int) -> Range<Int> {
+        let index = max(0, min(wardrobePages - 1, page))
+        let start = index * wardrobePageSize
+        return start..<min(18, start + wardrobePageSize)
     }
     var panel: CGRect {
         let box = CGRect(x: rail + 6, y: 6, width: max(1, size.width - rail - dock - 12),
