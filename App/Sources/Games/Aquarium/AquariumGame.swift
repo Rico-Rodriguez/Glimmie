@@ -560,8 +560,13 @@ struct AquariumView: View {
                     case .ribbonDance:
                         ChromeIcon(name: "music.note", size: 40).foregroundStyle(Theme.skyShade)
                     case .decorPlay(let kind, _):
-                        ChromeIcon(name: kind == .koiBridge ? "water.waves" : "fish.fill", size: 40)
-                            .foregroundStyle(Theme.ink)
+                        Canvas { ctx, size in
+                            var g = ctx
+                            g.translateBy(x: size.width / 2, y: size.height * 0.88)
+                            let scale = min(58 / kind.size.width, 54 / kind.size.height)
+                            g.scaleBy(x: scale, y: scale)
+                            AquaDecorPainter.drawKind(g, kind, time: 0, sway: 0, open: 0, seed: 1)
+                        }.frame(width: 72, height: 66).accessibilityHidden(true)
                     }
                 }
                 .accessibilityIdentifier("aquarium.wishShelf")
@@ -575,7 +580,9 @@ struct AquariumView: View {
         case .glassPolish: return "Polish the tank"
         case .hoopTrick: return "Give the fish a hoop"
         case .nightGlow: return "Turn off the tank light"
-        case .ribbonDance, .decorPlay: return "Play with the fish"
+        case .ribbonDance: return "Play with the fish"
+        case .decorPlay(let kind, let role):
+            return (role == .swimThrough ? "Swim through " : "Peek inside ") + kind.rawValue
         }
     }
 

@@ -2873,6 +2873,7 @@ final class AquariumSim {
         var options: [AquaPlayWishKind] = [.pearlPellet, .hoopTrick]
         if dirtiness > 0.08 { options.append(.glassPolish) }
         if lightsOn { options.append(.nightGlow) }
+        if let (kind, role) = guidedDecorWish() { options.append(.decorPlay(kind, role)) }
         let wanted = options[guidedWishCursor % options.count]
         guard let started = spawnPlayWish(kind: wanted) else { return nil }
         guidedWishCursor += 1
@@ -2920,9 +2921,24 @@ final class AquariumSim {
         return wish
     }
 
+    func guidedDecorWish() -> (AquaDecorKind, AquaDecorAnchorRole)? {
+        for decoration in decor where !decoration.held && !decoration.falling {
+            if let spec = decoration.kind.anchorSpecs.first(where: { $0.role == .swimThrough || $0.role == .hideout }) {
+                return (decoration.kind, spec.role)
+            }
+        }
+        return nil
+    }
+
+    private func wishHasProp(_ wish: AquaPlayWishKind) -> Bool {
+        guard case let .decorPlay(kind, role) = wish else { return true }
+        // A temporary lift is reversible; only retire if the prop actually leaves.
+        return decor.contains { $0.kind == kind && $0.kind.anchorSpecs.contains { $0.role == role } }
+    }
+
     private func stepWishes(_ dt: CGFloat) {
         if let wish = activeWish {
-            if (!guidedPlayWishes && time >= wish.expiresAt) || wishBearerPoint(wish.bearer) == nil {
+            if (!guidedPlayWishes && time >= wish.expiresAt) || wishBearerPoint(wish.bearer) == nil || !wishHasProp(wish.kind) {
                 activeWish = nil
                 if guidedPlayWishes { nextWishAt = time; return }
                 nextWishAt = time + Double.random(in: 8...14)
@@ -3417,10 +3433,10 @@ final class AquariumSim {
     }
 
     func assistDecorationWish(_ kind: AquaDecorKind) {
-        guard let i = decor.firstIndex(where: { $0.kind == kind }) else {
-            nextGuidedWish()
-            return
-        }
+        guard let wish = activeWish, case let .decorPlay(requested, role) = wish.kind, requested == kind,
+              let i = decor.firstIndex(where: {
+                  $0.kind == kind && !$0.held && !$0.falling && kind.anchorSpecs.contains { $0.role == role }
+              }) else { return }
         let point = CGPoint(x: decor[i].x, y: decor[i].y - 25)
         pokeDecor(i)
         fulfillWishIfMatching({ wish in

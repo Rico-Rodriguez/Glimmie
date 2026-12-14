@@ -2,6 +2,30 @@ import XCTest
 @testable import Glimmie
 
 final class AquariumTests: XCTestCase {
+    func testDecorationWishTracksSettledPropAndRetiresWithoutAwardWhenRemoved() {
+        let sim = freshSim()
+        sim.spawn(.goldfish, variant: 0)
+        XCTAssertNil(sim.guidedDecorWish())
+        let index = sim.addDecor(.koiBridge, x: 530)
+        let id = sim.decor[index].id
+        XCTAssertEqual(sim.guidedDecorWish()?.0, .koiBridge)
+        XCTAssertEqual(sim.guidedDecorWish()?.1, .swimThrough)
+        sim.beginGuidedPlayWishes()
+        sim.activeWish = nil
+        let wish = sim.spawnPlayWish(kind: .decorPlay(.koiBridge, .swimThrough))
+        sim.decor[index].held = true
+        XCTAssertNil(sim.guidedDecorWish())
+        sim.assistDecorationWish(.koiBridge)
+        sim.step(dt: 1 / 60)
+        XCTAssertEqual(sim.activeWish?.id, wish?.id)
+        sim.decor[index].held = false
+        let before = Coins.shared.balance
+        XCTAssertTrue(sim.returnResident(id: id))
+        sim.step(dt: 1 / 60)
+        XCTAssertNil(sim.activeWish)
+        XCTAssertFalse(sim.wishDelighted)
+        XCTAssertEqual(Coins.shared.balance, before)
+    }
     func testGuidedFocusTracksOneFishAndExpandsInCalmMode() throws {
         let sim = freshSim()
         let i = sim.spawn(.goldfish, variant: 0, at: CGPoint(x: 420, y: 380))
