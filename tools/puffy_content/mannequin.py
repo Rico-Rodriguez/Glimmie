@@ -212,6 +212,16 @@ def dress(which, moon):
     d += star(582,482,10,"F8D39B",4,.4)
     for x,y in ((535,581),(624,592),(579,615)):
         d += star(x,y,7,silk,4,.42) if moon else heart(x,y,.68,silk)
+    # A reflective laminate catches the light on the upper left; two tapered
+    # marks reinforce its curved surface without lifting the print's whole tone.
+    if which == 0:
+        d += shape("M508 426 Q516 409 532 408 Q522 415 516 428 Q510 434 508 426Z","FFF5DB")
+        d += shape("M531 539 Q505 585 482 631 Q488 605 506 572 Q518 550 531 539Z",silk)
+        d += shape("M541 531 Q527 553 517 575 Q518 563 527 545 Q536 531 541 531Z","FFF1D8")
+    else:
+        d += shape("M535 418 Q532 429 536 448 Q526 437 530 425 Q532 420 535 418Z","FFF5DB")
+        d += shape("M533 514 Q520 547 498 575 Q507 553 518 535 Q526 519 533 514Z",silk)
+        d += shape("M530 534 Q523 553 511 569 Q515 555 522 542Z","FFF1D8")
     return d
 
 def crown(which, moon):
@@ -324,16 +334,22 @@ def compile_boards(out, render):
             body = at(ink,width/2-x,width/2-y)
             rgba = render(body,width,width,4).resize((384,384),Image.Resampling.LANCZOS)
             alpha = rgba.getchannel("A")
-            mask = alpha.filter(ImageFilter.GaussianBlur(4)).point(lambda p: 255 if p>34 else 0).filter(ImageFilter.GaussianBlur(.72))
+            mask = alpha.filter(ImageFilter.GaussianBlur(4)).point(lambda p: 255 if p>34 else 0)
+            # Large gowns read against the body and skirt in the full scene,
+            # not just zoomed into the material detail. Do not expand jewelry
+            # or the face opening in the separate hair stickers.
+            if i < 2:
+                mask = mask.filter(ImageFilter.MaxFilter(15))
+            mask = mask.filter(ImageFilter.GaussianBlur(.72))
             # A warm adhesive edge touches the white die-cut; clean pin highlights
             # stay within the actual raised face and never wash the card backing.
-            depth = Image.new("RGBA",(384,384),"#D99B88")
+            depth = Image.new("RGBA",(384,384),"#BE7B84" if i < 2 else "#D99B88")
             depthAlpha = Image.new("L",(384,384))
             # Keep the registration and face intact; reduce only the thickness
             # offset if the wide crown needs the last pixel of safe border.
             _, _, rim_right, rim_bottom = mask.getbbox()
-            depthAlpha.paste(mask,(min(2, max(0, 379-rim_right)),
-                                   min(4, max(0, 379-rim_bottom))))
+            depthAlpha.paste(mask,(min(4 if i < 2 else 2, max(0, 379-rim_right)),
+                                   min(7 if i < 2 else 4, max(0, 379-rim_bottom))))
             depth.putalpha(depthAlpha)
             plate = Image.new("RGBA",(384,384),"#FFFEF8")
             plate.putalpha(mask)

@@ -188,6 +188,34 @@ final class PuffyContactTests: XCTestCase {
         }
     }
 
+    func testWholeStockMaximizesTheRealPitchWithoutChangingPlacementPlane() throws {
+        let page = try XCTUnwrap(PuffyStickerPage(rawValue: "sun-court"))
+        let target = try XCTUnwrap(PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue))
+        let placed = PuffyStickerPlacement(stickerID: 0, x: target.x, y: target.y, scale: 1, rotation: 0)
+        for size in [CGSize(width: 667, height: 375), CGSize(width: 724, height: 354),
+                     CGSize(width: 1024, height: 768), CGSize(width: 1194, height: 834)] {
+            var book = PuffyBookLayout(size: size)
+            book.denseCount = page.order.count
+            book.mannequin = true
+            book.stockFolded = true
+            let stock = book.stockSpread
+            XCTAssertGreaterThanOrEqual(stock.pitch / book.densePitch, 1.22)
+            XCTAssertEqual(stock.columns * (stock.rows - 1) < page.order.count, true)
+            var cells: [CGRect] = []
+            for i in page.order.indices {
+                let point = stock.slot(i)
+                let cell = CGRect(x: point.x - stock.pitch / 2, y: point.y - stock.pitch / 2,
+                                  width: stock.pitch, height: stock.pitch)
+                XCTAssertTrue(stock.rect.contains(cell))
+                XCTAssertFalse(cells.contains { $0.intersection(cell).width > 0 && $0.intersection(cell).height > 0 })
+                cells.append(cell)
+            }
+            XCTAssertEqual(book.center(placed, page: page).x, book.point(x: placed.x, y: placed.y).x, accuracy: 0.001)
+            XCTAssertTrue(book.stockFolded)
+            XCTAssertEqual(book.sheet.width, 0)
+        }
+    }
+
     func testFoldedLayoutKeepsNormalizedPlacementAndHidesStockContacts() throws {
         let page = try XCTUnwrap(PuffyStickerPage(rawValue: "sun-court"))
         let target = try XCTUnwrap(PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue))

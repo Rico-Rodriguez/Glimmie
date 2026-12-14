@@ -64,6 +64,28 @@ def forest():
         d+=line(f"M{x-w} {y} Q{x-w/2} {y-w*.43} {x} {y} Q{x+w/2} {y-w*.43} {x+w} {y}","827F68",3)
     for x,y,w in [(432,710,28),(459,744,22),(408,782,32),(482,834,24)]:
         d+=oval(x,y,w,8,"D0AD75")+oval(x-2,y-3,w*.87,5,"E8C981")
+    # A dressed little brook crossing: boardwalk slats, rope posts and a
+    # brook-facing landing. Keep the path in front open for sticker feet.
+    d+=shape("M812 665 Q918 650 1058 576 L1091 613 Q944 688 829 705 Z","618073")
+    d+=shape("M811 655 Q935 638 1059 572 L1086 605 Q935 684 828 695 Z","A77458")
+    d+=shape("M813 650 Q931 632 1059 567 L1083 594 Q939 669 824 684 Z","D2A16B")
+    for j in range(11):
+        t=j/10
+        x=827+224*t; y=651-78*t*t
+        d+=line(f"M{x} {y} l15 28","A97B57",3)
+    for x,y in [(823,650),(887,636),(978,604),(1058,568)]:
+        d+=box(x-5,y-31,10,36,"997055",3)+dot(x,y-31,6,"CE9764")
+    d+=line("M823 620 Q855 626 887 606 Q935 605 978 574 Q1020 567 1058 538","B78058",6)
+    # Mail nook and a leave-a-pinecone bench give this spread its own story.
+    d+=oval(276,581,85,13,"829467")+box(221,541,113,17,"B8875F",5)
+    for x in (229,318):
+        d+=box(x,554,12,25,"9F7856",4)
+    d+=line("M231 550 H326","DBA773",3)
+    d+=box(308,451,13,85,"AD7857",4)+box(286,448,58,44,"CB9269",10)
+    d+=shape("M279 453 L317 428 L352 452 Z","A96766")+box(302,462,29,8,"805D57",3)
+    d+=shape("M308 472 H327 L317 480Z","E9C797")
+    for x,y in [(278,568),(309,592),(226,632),(344,615),(690,729),(659,781)]:
+        d+=oval(x,y,20,5,"9BA66F")+flower(x-9,y-13,12,"D9A0A2","F5D080")+flower(x+9,y-8,8,"E2B097","F1D08A")
     for x,y,s in [(47,714,1.15),(245,736,.8),(1141,661,1.2),(104,809,.95),(1097,832,.87)]:
         d+=at(box(-6,-3,12,35,"D6BD94",5)+shape("M-35 1 Q-33 -29 0 -33 Q26 -33 35 1 Q3 13 -35 1Z","BC827E")+dot(-12,-12,5,"EBCDB8")+dot(14,-15,4,"EBCDB8"),x,y,s)
     return d
@@ -122,6 +144,20 @@ def salon():
         d+=line(f"M{x} 0 V58","A68083",5)+shape(f"M{x-29} 60 H{x+29} L{x+47} 107 H{x-47}Z","D18FA0")+oval(x,108,46,11,"F7D29F")
     for x,y in ((47,209),(392,236),(691,207),(983,241),(1159,201)):
         d+=star(x,y,13,"E9AB9F",4,.38)+dot(x+13,y+17,3,"E7A49D")
+    # Trolley, shampoo chair and waiting pouf live on the floor, not on
+    # chrome. Their outlines never obscure the open center contact lane.
+    d+=oval(164,764,103,25,"BE8084")
+    d+=oval(163,731,91,28,"B9778D")+box(72,699,182,29,"C3839C",14)+oval(163,700,91,24,"E4A2B8")
+    d+=line("M101 694 Q159 723 229 695","F0B4C2",4)
+    d+=oval(951,770,88,23,"BF7C83")
+    d+=box(909,669,100,99,"A87792",13)+box(916,681,87,79,"D99AAE",9)
+    d+=box(903,663,111,23,"E4B6B2",8)+box(918,724,82,12,"B47C93",6)
+    d+=dot(926,764,13,"896982")+dot(993,764,13,"896982")
+    d+=box(926,632,16,36,"9CB0A9",6)+box(930,624,9,11,"D9A491",3)+box(950,641,21,27,"BC85A2",8)
+    d+=oval(989,659,18,8,"F2C4AB")
+    # Thin woven stripes and playful center details, intentionally below stock contrast.
+    for x,y in ((392,731),(442,766),(535,794),(648,797),(717,768),(770,731)):
+        d+=star(x,y,11,"EFBCC3",4,.36)
     return d
 
 FOREST = ["Bramble fox","Cloud bunny","Honey bear","Fern fawn","Hazel mouse","Acorn owl","Brook otter","Dapple badger","Mint frog","Lantern moth","Rose snail","Golden beetle","Fly agaric","Pine sprig","Wild strawberry","Moss stone","Acorn","Pear basket","Fern frond","Camp lantern"]
@@ -231,8 +267,11 @@ def build_dense(out, render):
             light=Image.new("L",(384,384))
             width,height=x1-x0,y1-y0
             ImageDraw.Draw(light).ellipse((x0+width*.12,y0+height*.10,
-                                           x0+width*.65,y0+height*.29), fill=53)
-            light=ImageChops.multiply(light.filter(ImageFilter.GaussianBlur(12)),ink_alpha)
+                                           x0+width*.68,y0+height*.31), fill=84)
+            ImageDraw.Draw(light).rounded_rectangle((x0+width*.22,y0+height*.12,
+                                                       x0+width*.43,y0+height*.16),
+                                                      radius=7,fill=144)
+            light=ImageChops.multiply(light.filter(ImageFilter.GaussianBlur(6)),ink_alpha)
             white=Image.new("RGBA",(384,384),"#FFF4DC")
             white.putalpha(light);cut.alpha_composite(white)
             cut.save(folder/name)

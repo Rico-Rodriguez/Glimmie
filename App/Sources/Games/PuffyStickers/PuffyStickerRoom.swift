@@ -25,6 +25,8 @@ private struct PuffyWorkspace: View {
     }
     @State private var art: PuffyRasterArt.Page?
     @State private var atlas = false
+    @State private var wholeStock = false
+    @AccessibilityFocusState private var sheetFocus: Bool
     @State private var stockFolded = true
     @State private var bank = 0
     @StateObject private var store = PuffyStickerStore()
@@ -62,9 +64,11 @@ private struct PuffyWorkspace: View {
                 }
             }
             .frame(width: book.size.width, height: book.size.height)
+            .allowsHitTesting(!wholeStock)
         }
-        .accessibilityHidden(atlas)
+        .accessibilityHidden(atlas || wholeStock)
         .overlay { if atlas { chooser } }
+        .overlay { if wholeStock { wholeSheet } }
         .onChange(of: book) { _ in cancelDrag(); clearEffects() }
         .task(id: page) {
             let requested = page
@@ -78,7 +82,7 @@ private struct PuffyWorkspace: View {
             cancelDrag()
             PuffyStickerPlayer.shared.stop()
         }
-        .onChange(of: page) { _ in selected = nil; bank = 0; stockFolded = true; clearEffects(); cancelDrag() }
+        .onChange(of: page) { _ in selected = nil; bank = 0; stockFolded = true; wholeStock = false; clearEffects(); cancelDrag() }
         .onChange(of: scenePhase) { phase in if phase != .active { clearEffects(); cancelDrag() } }
     }
 
@@ -197,6 +201,66 @@ private struct PuffyWorkspace: View {
         .accessibilityLabel(label)
     }
 
+    private var wholeSheet: some View {
+        let layout = book.stockSpread
+        return ZStack(alignment: .topLeading) {
+            Color(hex: page.dock).ignoresSafeArea()
+            RoundedRectangle(cornerRadius: 17)
+                .strokeBorder(Theme.cream, lineWidth: 3)
+                .frame(width: layout.rect.width + 8, height: layout.rect.height + 8)
+                .position(x: layout.rect.midX, y: layout.rect.midY)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+            ForEach(order.indices, id: \.self) { index in
+                wholeStockSticker(order[index], at: layout.slot(index), pitch: layout.pitch)
+            }
+            VStack(spacing: book.gap) {
+                tool("rectangle.landscape", "Back to the sticker board") {
+                    closeWholeSheet()
+                }
+                tool("rectangle.split.2x1", "See board and sheet together to drag stickers") {
+                    closeWholeSheet()
+                    stockFolded = false
+                }
+            }
+            .padding(.top, 3)
+            .padding(.leading, 6)
+        }
+        .frame(width: book.size.width, height: book.size.height)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { closeWholeSheet() }
+        .accessibilityIdentifier("puffy.wholeSheet")
+    }
+
+    private func wholeStockSticker(_ id: Int, at origin: CGPoint, pitch: CGFloat) -> some View {
+        let key = page.keys[id]
+        let onBoard = store.placement(page: page, stickerID: id) != nil
+        let side = pitch * 0.98
+        return Button {
+            guard wholeStock, !onBoard else { return }
+            placeFromSheet(id, stockOrigin: origin, stockSide: side)
+        } label: {
+            PuffyFace(key: key, silhouette: onBoard, art: art?.faces[key]).equatable()
+                .frame(width: side, height: side)
+                .shadow(color: Theme.ink.opacity(onBoard ? 0 : 0.20), radius: 2, y: 3)
+                .opacity(onBoard ? 0.56 : 1)
+                .frame(width: pitch, height: pitch)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(onBoard || store.status == .protected || art?.id != page)
+        .accessibilityLabel((page.sheet?.sticker(id)?.label ?? AccessColor.words(key)) + " sticker")
+        .accessibilityValue(onBoard ? "Already on the board" : "On the sheet")
+        .accessibilityHint(onBoard ? "" : "Peel and place on the board")
+        .position(origin)
+    }
+
+    private func closeWholeSheet() {
+        wholeStock = false
+        sheetFocus = true
+        Sound.shared.play(.flip, volume: 0.18)
+    }
+
     private var chrome: some View {
         ZStack(alignment: .topLeading) {
             VStack(spacing: book.gap) {
@@ -229,14 +293,16 @@ private struct PuffyWorkspace: View {
                 .disabled(drag != nil)
                 if book.dense {
                     tool(stockFolded ? "square.grid.3x3.fill" : "arrow.right.to.line",
-                         stockFolded ? "Open sticker sheet" : "Fold sticker sheet") {
+                         stockFolded ? "Open the whole sticker sheet" : "Fold sticker sheet") {
                         cancelDrag()
                         clearEffects()
-                        stockFolded.toggle()
+                        if stockFolded { wholeStock = true }
+                        else { stockFolded = true }
                         Sound.shared.play(.flip, volume: 0.18)
                     }
                     .accessibilityValue(stockFolded ? "Board focused" : "Sheet open")
                     .accessibilityIdentifier("puffy.foldSheet")
+                    .accessibilityFocused($sheetFocus)
                 } else if book.showsNext {
                     tool("chevron.right", "Next scene") {
                         let pages = PuffyStickerPage.allCases
@@ -411,7 +477,7 @@ private struct PuffyWorkspace: View {
     }
 
     private func begin(_ point: CGPoint) -> UUID? {
-        guard scenePhase == .active, drag == nil, store.status != .protected else { return nil }
+        guard scenePhase == .active, !wholeStock, drag == nil, store.status != .protected else { return nil }
         guard let session = book.contact(at: point, page: page, board: store.board, visible: visible) else {
             selected = nil
             return nil
@@ -486,14 +552,21 @@ private struct PuffyWorkspace: View {
 
     private func select(_ id: Int) { selected = id }
 
-    private func placeFromSheet(_ id: Int, token: UUID? = nil, lifted: Bool = false) {
-        guard token != nil || drag == nil else { return }
+    private func placeFromSheet(_ id: Int, token: UUID? = nil, lifted: Bool = false,
+                                stockOrigin: CGPoint? = nil, stockSide: CGFloat? = nil) {
+        guard scenePhase == .active, token != nil || drag == nil,
+              store.placement(page: page, stickerID: id) == nil else { return }
         let p = book.suggestion(page: page, id: id)
         let scale = book.suggestedScale(page: page, id: id)
         let home = book.normalized(p, scale: scale)
         if store.place(page: page, stickerID: id, x: Double(home.x), y: Double(home.y), scale: book.mannequin ? 1 : scale) {
-            let start = slot(id)
-            let replay = lifted ? nil : LiftReplay(id: id, point: start, scale: 1, rotation: 0, axis: .pi)
+            if stockOrigin != nil {
+                wholeStock = false
+                sheetFocus = true
+            }
+            let start = stockOrigin ?? slot(id)
+            let replayScale = stockSide.map { $0 / max(1, book.stickerSide) } ?? 1
+            let replay = lifted ? nil : LiftReplay(id: id, point: start, scale: replayScale, rotation: 0, axis: .pi)
             seat(id, from: start, token: token, replay: replay)
         }
     }

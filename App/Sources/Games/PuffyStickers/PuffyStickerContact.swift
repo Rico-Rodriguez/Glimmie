@@ -46,6 +46,13 @@ struct PuffyBookLayout: Equatable {
     var row: CGFloat { (size.height - button - 12) / 4 }
     var targetSide: CGFloat { dense ? densePitch : max(44, min(row, dockWidth - 4)) }
     var stickerSide: CGFloat { targetSide * (dense ? 0.98 : 0.97) }
+    var stockSpread: PuffyStockSpread {
+        let inset: CGFloat = 9
+        let origin = button + 14 + inset
+        return PuffyStockSpread(rect: CGRect(x: origin, y: inset,
+            width: max(1, size.width - origin - inset), height: max(1, size.height - 2 * inset)),
+                                count: denseCount)
+    }
     var sheet: CGRect {
         let width = stockFolded && dense ? 0 : dockWidth
         return CGRect(x: size.width - width, y: 0, width: width, height: size.height)
@@ -110,6 +117,38 @@ struct PuffyBookLayout: Equatable {
                            y: size.height / 2 + (CGFloat(row) - CGFloat(denseRows - 1) / 2) * densePitch)
         }
         return CGPoint(x: sheet.midX, y: 6 + (CGFloat(id % 4) + 0.5) * row)
+    }
+}
+
+/// Stock inspection is a presentation plane, never a placement coordinate system.
+struct PuffyStockSpread {
+    let rect: CGRect
+    let count: Int
+    let columns: Int
+    let rows: Int
+    let pitch: CGFloat
+
+    init(rect: CGRect, count: Int) {
+        self.rect = rect
+        self.count = max(1, count)
+        let count = max(1, count)
+        var best = (columns: 1, rows: count, pitch: CGFloat.zero)
+        for columns in min(4, count)...min(10, count) {
+            let rows = (count + columns - 1) / columns
+            let pitch = floor(min(rect.width / CGFloat(columns), rect.height / CGFloat(rows)))
+            if pitch > best.pitch { best = (columns, rows, pitch) }
+        }
+        self.columns = best.columns
+        self.rows = best.rows
+        self.pitch = max(1, best.pitch)
+    }
+
+    func slot(_ index: Int) -> CGPoint {
+        let index = min(count - 1, max(0, index))
+        let row = index / columns
+        let inRow = min(columns, count - row * columns)
+        return CGPoint(x: rect.midX + (CGFloat(index % columns) - CGFloat(inRow - 1) / 2) * pitch,
+                       y: rect.midY + (CGFloat(row) - CGFloat(rows - 1) / 2) * pitch)
     }
 }
 
