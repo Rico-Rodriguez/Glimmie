@@ -1432,11 +1432,27 @@ final class HairSim {
 
     // MARK: Clips and scrunchies
 
+    /// Prefer the actual live hair over fixed art-space accessory coordinates.
+    func suggestedClipPoint() -> HairV? {
+        let occupied = clips.compactMap(clipPosition)
+        let probes = [HairV(392, 196), HairV(208, 196), HairV(300, 160), HairV(432, 290),
+                      HairV(168, 290), HairV(350, 170), HairV(250, 170), HairV(440, 360), HairV(160, 360)]
+        for probe in probes {
+            guard let anchor = nearestNode(probe, radius: 76) else { continue }
+            let point = strands[anchor.strand].p[anchor.node]
+            if !occupied.contains(where: { $0.dist(point) < 34 }) { return point }
+        }
+        return nil
+    }
+
     /// Puts a clip on the hair at q. Returns false if there is no hair there.
     func attach(_ kind: HairClip.Kind, color: Int, at q: HairV) -> Bool {
         guard let hit = nearestNode(q, radius: 46) else { return false }
         let at = strands[hit.strand].p[hit.node]
-        var c = HairClip(kind: kind, color: color, strand: hit.strand, node: hit.node, dx: q.x - at.x, dy: q.y - at.y,
+        // Forgiving reach should not place a clip 46 art points off its lock.
+        let fraction = min(1, 5 / max(hit.d, 1))
+        var c = HairClip(kind: kind, color: color, strand: hit.strand, node: hit.node,
+                         dx: (q.x - at.x) * fraction, dy: (q.y - at.y) * fraction,
                          tilt: rand(-0.35, 0.35))
         // a clip on free hair holds it right there (so she can clip her bangs or a section aside)
         if c.holds && hit.node >= strands[hit.strand].pinned {

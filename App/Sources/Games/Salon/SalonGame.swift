@@ -1086,23 +1086,15 @@ struct SalonView: View {
 
     /// A tap on a clip puts it somewhere pretty by itself.
     private func placeForHer(_ c: SalonCarry) {
-        world.pushUndo()
         switch c {
         case .clip:
-            let spots: [HairV] = [HairV(392, 196), HairV(208, 196), HairV(300, 160), HairV(432, 290), HairV(168, 290),
-                                  HairV(350, 170), HairV(250, 170), HairV(440, 360), HairV(160, 360)]
-            for s in spots.shuffled() {
-                let taken = world.sim.clips.contains { cl in world.sim.clipPosition(cl).map { $0.dist(s) < 30 } ?? false }
-                if taken { continue }
-                world.carry = c
-                world.carryPoint = nil
-                world.dropCarry(at: SalonWorld.carrying(to: world.toDesign(s)))
-                return
-            }
+            guard let point = world.sim.suggestedClipPoint() else { return }
+            world.pushUndo()
             world.carry = c
             world.carryPoint = nil
-            world.dropCarry(at: SalonWorld.carrying(to: world.toDesign(HairV(300, 170))))
+            world.dropCarry(at: SalonWorld.carrying(to: world.toDesign(point)))
         case .scrunchie(let color):
+            world.pushUndo()
             sideTie += 1
             let left = sideTie % 2 == 1
             let ys: [CGFloat] = [400, 440, 360, 480, 520]

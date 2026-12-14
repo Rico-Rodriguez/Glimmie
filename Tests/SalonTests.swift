@@ -155,6 +155,18 @@ final class SalonTests: XCTestCase {
         XCTAssertEqual(back.clips.count, 1)
     }
 
+    func testAssistedClipsUseLiveHairAndKeepTheGripClose() throws {
+        let s = sim()
+        s.settle(seconds: 1)
+        let point = try XCTUnwrap(s.suggestedClipPoint())
+        XCTAssertTrue(s.attach(.bow, color: 4, at: point + HairV(8, -8)))
+        let clip = try XCTUnwrap(s.clips.last)
+        XCTAssertLessThanOrEqual(hypot(clip.dx, clip.dy), 5.001)
+        if let next = s.suggestedClipPoint() {
+            XCTAssertGreaterThanOrEqual(next.dist(try XCTUnwrap(s.clipPosition(clip))), 34)
+        }
+    }
+
     /// A clip holds its bit of hair where it was clipped, even when the rest swings.
     func testClipHoldsHairInPlace() {
         let s = sim()
