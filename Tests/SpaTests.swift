@@ -158,10 +158,11 @@ final class SpaTests: XCTestCase {
         let sim = fresh()
         sim.putCucumbersOn()
         sim.bob = 12
-        let edge = CGPoint(x: SGeo.eyes[0].x + 36, y: SGeo.eyes[0].y + 12)
+        let edge = CGPoint(x: SGeo.eyes[0].x + 44, y: SGeo.eyes[0].y + 14)
         let anchor = SGeo.fromDoll(edge)
         let touch = CGPoint(x: anchor.x, y: anchor.y + sim.bob)
         XCTAssertTrue(SGeo.hitsCucumber(SGeo.toDoll(touch, bob: sim.bob)))
+        XCTAssertFalse(SGeo.hitsCucumber(SGeo.toDoll(touch)))
         XCTAssertFalse(SGeo.hitsCucumber(SGeo.nose))
         sim.handBegan(touch)
         sim.handEnded(touch, tap: true)
