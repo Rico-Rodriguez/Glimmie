@@ -611,8 +611,12 @@ final class TidyTests: XCTestCase {
             XCTAssertLessThanOrEqual(room.floorY, 760, "\(room.id.rawValue) floor must stay clear of Home Indicator")
 
             let items = room.allItems
-            XCTAssertGreaterThanOrEqual(items.count, 10, room.id.rawValue)
-            XCTAssertLessThanOrEqual(items.count, 15, room.id.rawValue)
+            if UnpackingRoomID.authoredRooms.contains(room.id) {
+                XCTAssertEqual(items.count, 8, room.id.rawValue)
+            } else {
+                XCTAssertGreaterThanOrEqual(items.count, 10, room.id.rawValue)
+                XCTAssertLessThanOrEqual(items.count, 15, room.id.rawValue)
+            }
             XCTAssertEqual(Set(items.map(\.id)).count, items.count, "duplicate item IDs in \(room.id.rawValue)")
 
             for surface in room.surfaces {
