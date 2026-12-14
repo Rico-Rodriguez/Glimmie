@@ -2,6 +2,16 @@ import XCTest
 @testable import Glimmie
 
 final class DressUpTests: XCTestCase {
+    func testPlayhouseDirectionalActionsKeepActorAwayFromDeletion() {
+        var friend = PlayhouseActor(thing: "heart", x: 0.5, y: 0.5)
+        friend.nudge(dx: -1, dy: 1)
+        XCTAssertEqual(friend.x, 0.05)
+        XCTAssertEqual(friend.y, 0.98)
+        friend.nudge(dx: 1, dy: -1)
+        XCTAssertEqual(friend.x, 0.95)
+        XCTAssertEqual(friend.y, 0.32)
+    }
+
     func testAccessibleWardrobeNamesAndGlitterWithoutAnimationFrames() {
         XCTAssertEqual(DressingRoom.itemLabel("bg_park", category: "bg"), "park Scene")
         XCTAssertNotEqual(DressingRoom.itemLabel("h_heart", category: "hat"), DressingRoom.itemLabel("g_heart", category: "glasses"))

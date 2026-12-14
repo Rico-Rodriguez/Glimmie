@@ -80,6 +80,11 @@ struct PlayhouseActor: Identifiable, Equatable {
 
     var isLiving: Bool { look != nil || pet != nil }
     var isFrozen: Bool { freezePose != nil }
+
+    mutating func nudge(dx: Double, dy: Double) {
+        x = min(0.95, max(0.05, x + dx))
+        y = min(0.98, max(0.32, y + dy))
+    }
 }
 
 struct KeepyUppyBalloon: Equatable {
@@ -680,6 +685,7 @@ struct StoryStage: View {
                 }
             }
             .buttonStyle(Squish())
+            .accessibilityLabel(playhouse.balloon == nil ? "Bring out balloon" : "Bounce balloon")
             .overlay(alignment: .topTrailing) {
                 if playhouse.balloon != nil {
                     Button {
@@ -716,6 +722,7 @@ struct StoryStage: View {
                 }
             }
             .buttonStyle(Squish())
+            .accessibilityLabel("Set out tea party")
 
             Spacer()
 
@@ -899,6 +906,7 @@ struct StoryStage: View {
                         }
                     }
                     .buttonStyle(Squish())
+                    .accessibilityLabel("Xylophone note \(i + 1)")
                 }
             }
             .padding(.horizontal, 12)
@@ -998,7 +1006,23 @@ struct StoryStage: View {
                     dropActor(a.id, size)
                 }
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(AccessColor.words(a.thing ?? a.pet?.kind ?? "Friend")) \((index(a.id) ?? 0) + 1)")
+        .accessibilityValue("Across \(Int(a.x * 100)) percent, down \(Int(a.y * 100)) percent")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { poke(a.id) }
+        .accessibilityAction(named: "Turn around") { flip(a.id) }
+        .accessibilityAction(named: "Move left") { nudge(a.id, -0.1, 0) }
+        .accessibilityAction(named: "Move right") { nudge(a.id, 0.1, 0) }
+        .accessibilityAction(named: "Move up") { nudge(a.id, 0, -0.1) }
+        .accessibilityAction(named: "Move down") { nudge(a.id, 0, 0.1) }
         .position(x: size.width * a.x, y: size.height * a.y - h / 2)
+    }
+
+    private func nudge(_ id: UUID, _ dx: Double, _ dy: Double) {
+        guard let i = index(id), movingActor == nil else { return }
+        selectedActor = id
+        playhouse.actors[i].nudge(dx: dx, dy: dy)
     }
 
     private func treatView(_ treat: PlayhouseTreat, in size: CGSize) -> some View {
@@ -1027,6 +1051,11 @@ struct StoryStage: View {
                         dropTreat(treat.id, in: size)
                     }
             )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Feed \(AccessColor.words(treat.kind.rawValue))")
+            .accessibilityValue("\(treat.bitesLeft) bites left")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { feedNearestActor(treatID: treat.id, preferredActor: selectedActor, in: size) }
             .position(x: size.width * treat.x, y: size.height * treat.y - itemSize * 0.35)
     }
 
@@ -1331,6 +1360,8 @@ struct StoryStage: View {
                 Sound.shared.play(.ding, volume: 0.7)
                 playhouse.bg = id
             }
+            .accessibilityLabel(AccessColor.words(id))
+            .accessibilityAddTraits(playhouse.bg == id ? .isSelected : [])
         }
     }
 
@@ -1340,6 +1371,7 @@ struct StoryStage: View {
                 DollView(look: l, box: CGRect(x: 110, y: 30, width: 380, height: 540))
                     .padding(6)
             } action: { bringOn(look: l) }
+            .accessibilityLabel(l.id == me.id ? "Add me" : "Add friend \((friends.firstIndex { $0.id == l.id } ?? 0) + 1)")
         }
     }
 
@@ -1350,6 +1382,7 @@ struct StoryStage: View {
                 PetThumb(pet: dressed)
                     .padding(8)
             } action: { bringOn(pet: dressed) }
+            .accessibilityLabel("Add \(AccessColor.words(kind))")
         }
     }
 
@@ -1358,6 +1391,7 @@ struct StoryStage: View {
             card(width: 110) {
                 StickerView(kind: kind, look: me).padding(18)
             } action: { bringOn(thing: kind) }
+            .accessibilityLabel("Add \(AccessColor.words(kind))")
         }
     }
 }

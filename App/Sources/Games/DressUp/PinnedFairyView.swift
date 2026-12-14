@@ -167,11 +167,18 @@ struct PinnedFairyCompanionView: View {
             }
         }
         .contentShape(Circle())
-        .onTapGesture {
+        .onTapGesture { cheer() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Cheer for your fairy companion")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { cheer() }
+    }
+
+    private func cheer() {
             Sound.shared.play(.sparkle, volume: 0.65)
             Sound.shared.tap()
             happyUntil = Date().addingTimeInterval(0.95)
-        }
+
     }
 }
 
