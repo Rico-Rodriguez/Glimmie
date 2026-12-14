@@ -339,6 +339,7 @@ struct MixStepView: View {
     @State private var holding: String?
     @State private var progress: [String: Double] = [:]
     @State private var touchStart: CGPoint?
+    @State private var movedIngredient = false
     @State private var tappingParkedEgg = false
     @State private var stirAuto = AutoTool()
     @State private var grainAcc = 0.0
@@ -388,6 +389,11 @@ struct MixStepView: View {
                     .frame(width: bowlSize.width, height: bowlSize.height + 80)
                     .contentShape(Rectangle())
                     .gesture(stirGesture)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Stir the batter")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHidden(!picked || done)
+                    .accessibilityAction { if picked && !done && !stirAuto.running { runAutoStir() } }
                     .position(x: bowlCenter.x, y: bowlCenter.y - 40)
             } else {
                 Color.clear
@@ -525,6 +531,7 @@ struct MixStepView: View {
                 let b = toBowl(loc)
                 if touchStart == nil {
                     touchStart = loc
+                    movedIngredient = false
                     if hands.touchesParkedEgg(b) {
                         tappingParkedEgg = true
                         knocked(hands.knock(now))
@@ -544,6 +551,7 @@ struct MixStepView: View {
                 }
                 if tappingParkedEgg { return }
                 guard hands.holding != nil else { return }
+                if !movedIngredient && hypot(v.translation.width, v.translation.height) >= 24 { movedIngredient = true }
                 knocked(hands.move(to: b, now: now))
             }
             .onEnded { v in
@@ -554,7 +562,7 @@ struct MixStepView: View {
                 if tappingParkedEgg { return }
                 guard frozenAt == nil, let w = hands.holding else { return }
                 let moved = hypot(v.translation.width, v.translation.height)
-                if moved < 24, let i = slot(at: design(v.location)), MixStepView.ingredients[i] == w.rawValue {
+                if !movedIngredient, moved < 24, let i = slot(at: design(v.location)), MixStepView.ingredients[i] == w.rawValue {
                     tapPour(w, slotIndex: i)
                     return
                 }
@@ -711,15 +719,19 @@ struct MixStepView: View {
 
     private func flavorSpot(_ i: Int) -> CGPoint { gridSpot(i, cols: 4, x0: 660, y0: 250, dx: 108, dy: 150) }
 
+    @State private var movedWhisk = false
+
     private var stirGesture: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { v in
                 guard allIn && picked else { return }
+                if !movedWhisk && !ToolTap.isTap(v.translation) { movedWhisk = true }
                 if stirAuto.running { stirAuto.cancel() }
                 applyStir(at: v.location)
             }
             .onEnded { v in
-                if allIn && picked && !done && ToolTap.isTap(v.translation) {
+                defer { movedWhisk = false }
+                if allIn && picked && !done && !movedWhisk && ToolTap.isTap(v.translation) {
                     runAutoStir()
                     return
                 }
@@ -881,11 +893,11 @@ struct FrostStepView: View {
     @State private var dragging = false
     @State private var covered = Set<Int>()
     @State private var full = false
-    @State private var fullAt: Date?
-    @State private var fading = false
     @State private var tool: CGPoint?
     /// Her finger while she spreads (design space), so the spatula can point from it to the blade.
     @State private var toolFinger: CGPoint?
+    @State private var movedSpatula = false
+
     /// A quick tap on the cake: the spatula spreads that spot by itself (see `ToolTap`).
     @State private var auto = AutoTool()
     @State private var squish = false
@@ -940,18 +952,15 @@ struct FrostStepView: View {
     // MARK: Cake & Bungeoppang: spread it with a spatula
 
     private var spreadStage: some View {
-        TimelineView(.animation(minimumInterval: nil, paused: !fading)) { tl in
-            let t = treat
-            let fade: Double = full ? (fading ? Double(fxEase(tl.date.timeIntervalSince(fullAt ?? tl.date) / 0.6)) : 1) : 0
-            let mask: [[CGPoint]]? = fade >= 1 ? nil : strokes
-            let dollop = full ? 0 : 1 - coverage
-            Canvas { ctx, size in
-                var g = ctx
-                BakeryArt.fit(&g, box: Box.stage, into: size)
-                TreatPainter.draw(t, in: g, frostMask: mask, maskFade: fade)
-                if dollop > 0.03, let fr = t.frosting {
-                    FrostStepView.drawDollop(on: t, k: dollop, color: TreatPainter.frosting(fr), in: g)
-                }
+        let t = treat
+        let mask: [[CGPoint]]? = full ? nil : strokes
+        let dollop = full ? 0 : 1 - coverage
+        return Canvas { ctx, size in
+            var g = ctx
+            BakeryArt.fit(&g, box: Box.stage, into: size)
+            TreatPainter.draw(t, in: g, frostMask: mask, maskFade: 0)
+            if dollop > 0.03, let fr = t.frosting {
+                FrostStepView.drawDollop(on: t, k: dollop, color: TreatPainter.frosting(fr), in: g)
             }
         }
         .frame(width: KStage.size, height: KStage.size)
@@ -959,16 +968,29 @@ struct FrostStepView: View {
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged { v in
                 if auto.running { auto.cancel() }
+                if !movedSpatula && !ToolTap.isTap(v.translation) { movedSpatula = true }
                 spread(at: v.location, lifted: false)
             }
             .onEnded { v in
                 dragging = false; tool = nil; toolFinger = nil
-                if ToolTap.isTap(v.translation) && !full {
+                defer { movedSpatula = false }
+                if !movedSpatula && ToolTap.isTap(v.translation) && !full {
                     auto.run(from: CGPoint(x: v.location.x + 70, y: v.location.y + 90), to: v.location,
                              step: { q in spread(at: q, lifted: false) },
                              end: { _ in dragging = false; tool = nil; toolFinger = nil })
                 }
             })
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Spread frosting")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHidden(full)
+        .accessibilityAction {
+            guard !full, !auto.running, !dragging,
+                  let i = samples.indices.first(where: { !covered.contains($0) }) else { return }
+            let p = samples[i]
+            spread(at: CGPoint(x: p.x * KStage.k, y: p.y * KStage.k))
+            dragging = false; tool = nil; toolFinger = nil
+        }
         .scaleEffect(x: squish ? 1.04 : 1, y: squish ? 0.96 : 1, anchor: .bottom)
         .position(KStage.center)
     }
@@ -982,8 +1004,8 @@ struct FrostStepView: View {
             Spatula(load: load, color: TreatPainter.frosting(treat.frosting ?? 0))
                 .frame(width: 220, height: 220)
                 .rotationEffect(.radians(turn))
-                .opacity(FingerLift.seeThrough + 0.15)
                 .position(x: p.x + 60 * c + 60 * sn, y: p.y + 60 * sn - 60 * c)
+                .transaction { $0.animation = nil }
                 .allowsHitTesting(false)
         } else if !done {
             let topStageY: CGFloat = treat.kind == .bungeoppang
@@ -1083,12 +1105,9 @@ struct FrostStepView: View {
     private func completeSpread() {
         treat.spreadFinished = true
         full = true
-        fullAt = Date()
-        fading = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { fading = false }
         burst += 1
         BakerySound.shared.play(.magic)
-        Sound.shared.play(.sparkle, volume: 0.8)
+        Sound.shared.tap()
         bounceOnce($squish)
         withAnimation(.spring()) { done = true }
     }
@@ -1147,6 +1166,10 @@ struct FrostStepView: View {
                             }
                         }
                         .onEnded { _ in holding = false })
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Pipe a frosting ring")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { if pipeAt == nil { pipeRing() } }
                     .scaleEffect(x: squish ? 1.07 : 1, y: squish ? 0.93 : 1, anchor: .bottom)
                     .position(KStage.center)
                 if piping {
@@ -1348,6 +1371,7 @@ struct DecorateStepView: View {
     @State private var dropToken = 0
     @State private var grabbed: UUID?
     @State private var grabDelta = CGSize.zero
+    @State private var previewPoint: CGPoint?
     @State private var dragStart: CGPoint?
     @State private var selected = "top_strawberry"
     @State private var history: [[UUID]] = []
@@ -1368,7 +1392,7 @@ struct DecorateStepView: View {
                     .rotationEffect(.degrees(160))
                     .position(shakerAt)
                     .allowsHitTesting(false)
-                    .transition(.scale.combined(with: .opacity))
+                    .transition(.scale)
             }
             trayPanel
                 .position(x: 850, y: 486)
@@ -1396,6 +1420,7 @@ struct DecorateStepView: View {
         let t = treat
         let ages = born
         let hide = grabbed
+        let preview = previewPoint
         let active = dropAnimating
         return TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !active)) { tl in
             Canvas { ctx, size in
@@ -1408,7 +1433,7 @@ struct DecorateStepView: View {
                 }
                 TreatPainter.draw(t, in: g, ages: a, hidden: hide)
                 if let id = hide, let tp = t.toppings.first(where: { $0.id == id }) {
-                    BakeryArt.shared.draw(tp.sprite, TreatPainter.candy(tp.color), at: CGPoint(x: tp.x, y: tp.y),
+                    BakeryArt.shared.draw(tp.sprite, TreatPainter.candy(tp.color), at: preview ?? CGPoint(x: tp.x, y: tp.y),
                                           scale: CGFloat(tp.scale) * 1.15, rotation: tp.rot, in: g)
                 }
             }
@@ -1447,29 +1472,38 @@ struct DecorateStepView: View {
                 Sound.shared.tap()
             }
         }
-        if let id = grabbed, let i = treat.toppings.firstIndex(where: { $0.id == id }) {
-            let design = KStage.design(p)
-            let up = FingerLift.offset(design, lift: FingerLift.item, bottom: DesignCanvas<EmptyView>.designHeight)
-            let target = CGSize(width: up.width / KStage.k, height: up.height / KStage.k)
-            if hypot(v.translation.width, v.translation.height) > 8 { grabDelta = FingerLift.ease(grabDelta, toward: target) }
-            treat.toppings[i].x = Double(p.x + grabDelta.width)
-            treat.toppings[i].y = Double(p.y + grabDelta.height)
-        }
+        if grabbed != nil { previewPoint = liftedPoint(v) }
+    }
+
+    // Lift over a fixed travel distance, independent of input sampling rate.
+    // Keep drag previews out of the persisted creation until a valid drop.
+    private func liftedPoint(_ v: DragGesture.Value) -> CGPoint {
+        let p = stagePoint(v.location)
+        let design = KStage.design(p)
+        let up = FingerLift.offset(design, lift: FingerLift.item, bottom: DesignCanvas<EmptyView>.designHeight)
+        let travel = hypot(v.translation.width, v.translation.height)
+        let t = min(1, max(0, (travel - 8) / 40))
+        let lift = t * t * (3 - 2 * t)
+        let dx = grabDelta.width + (up.width / KStage.k - grabDelta.width) * lift
+        let dy = grabDelta.height + (up.height / KStage.k - grabDelta.height) * lift
+        return CGPoint(x: p.x + dx, y: p.y + dy)
     }
 
     private func dragEnded(_ v: DragGesture.Value) {
         let p = stagePoint(v.location)
         let moved = hypot(v.translation.width, v.translation.height) > 12
         if let id = grabbed {
-            let at = treat.toppings.first(where: { $0.id == id }).map { CGPoint(x: $0.x, y: $0.y) } ?? p
+            let at = liftedPoint(v)
             if at.x < -10 || at.x > 610 || at.y < -10 || at.y > 610 {
-                treat.toppings.removeAll { $0.id == id }
-                Sound.shared.play(.whoosh, volume: 0.6)
+                Sound.shared.play(.boing, volume: 0.38)
             } else if !moved {
                 Sound.shared.play(.boing, volume: 0.5)
                 born[id] = Date().addingTimeInterval(-0.18)
                 triggerDropAnimation()
-            } else {
+            } else if let i = treat.toppings.firstIndex(where: { $0.id == id }) {
+                treat.toppings[i].x = Double(at.x)
+                treat.toppings[i].y = Double(at.y)
+                Sound.shared.tap()
                 BakerySound.shared.play(.plop, volume: 0.6)
             }
         } else if !moved {
@@ -1479,6 +1513,7 @@ struct DecorateStepView: View {
                 place(selected, at: p)
             }
         }
+        previewPoint = nil
         grabbed = nil
         dragStart = nil
     }
@@ -1633,7 +1668,7 @@ struct DecorateStepView: View {
                                 }
                                 .onEnded { v in
                                     guard trayDragSprite == sprite else { return }
-                                    let lifted = trayDragPos ?? FingerLift.point(v.location, lift: FingerLift.item, bottom: 834, width: 1024)
+                                    let lifted = FingerLift.point(v.location, lift: FingerLift.item, bottom: 834, width: 1024)
                                     trayDragSprite = nil
                                     trayDragPos = nil
                                     let stageOrigin = CGPoint(x: KStage.center.x - KStage.size / 2, y: KStage.center.y - KStage.size / 2)
