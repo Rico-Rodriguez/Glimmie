@@ -780,14 +780,14 @@ enum UnpackingRenderer {
         UnpackingRoomArt.drawRoom(roomID, in: ctx, time: 0.4, warmGlow: lit ? 0.9 : 0)
 
         if let saved {
-            let placedIDs = Set(saved.placed.map(\.itemID))
+            let preview = UnpackingRoomPreview(room: spec, saved: saved)
             for item in saved.placed.sorted(by: { $0.z < $1.z }) {
                 var c = ctx
                 c.translateBy(x: item.x, y: item.y)
                 UnpackingItemArt.draw(item.kind, color: item.color, in: c, isLit: item.isLit, time: 0.4)
             }
             for box in spec.boxes {
-                let left = box.items.filter { !placedIDs.contains($0.id) }.count
+                let left = preview.remaining(in: box)
                 if left > 0 {
                     let opened = saved.openedBoxes.contains(box.id)
                     UnpackingRoomArt.drawMovingBox(
@@ -801,6 +801,17 @@ enum UnpackingRenderer {
                         highlightPulse: 0
                     )
                 }
+            }
+            for waiting in preview.staged {
+                var c = ctx
+                let size = waiting.piece.kind.size
+                let foot = waiting.anchor.y + size.height / 2
+                let mat = Path(ellipseIn: CGRect(x: waiting.anchor.x - size.width * 0.55,
+                                                y: foot - 5, width: size.width * 1.10, height: 12))
+                ctx.fill(mat, with: .color(Color(hex: 0xF8DEAB)))
+                ctx.stroke(mat, with: .color(Color(hex: 0x90634D)), lineWidth: 2)
+                c.translateBy(x: waiting.anchor.x, y: waiting.anchor.y)
+                UnpackingItemArt.draw(waiting.piece.kind, color: waiting.piece.color, in: c, time: 0.4)
             }
         } else {
             for box in spec.boxes {
