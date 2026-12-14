@@ -701,7 +701,9 @@ final class SalonWorld {
         if current != end { move(end) }
         if !tap && !discarding && path.count > 1 && moving == nil && carry == nil && tappedTie == nil {
             switch tool {
-            case nil, .comb?, .scissors?, .straightener?:
+            case nil, .comb?, .scissors?, .straightener?, .shampoo?, .towel?:
+                // Finish one real contact at the last tip, even when the
+                // display never got to tick during a quick wash or pat.
                 useTool(at: end, dt: 1.0 / 120.0, now: Date())
             default:
                 break
