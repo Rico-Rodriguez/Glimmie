@@ -93,6 +93,7 @@ struct DressUpView: View {
     @State private var studio: Look?
     @State private var recentSnap: Look?
     @State private var recentSnapToken = UUID()
+    @State private var albumFailure = false
     @State private var galleryBounce = false
     @State private var showPets = false
     @State private var showStory = false
@@ -167,7 +168,7 @@ struct DressUpView: View {
                         withAnimation(.spring(response: 0.4)) { studio = nil }
                     },
                     done: { look in
-                        store.update(look)
+                        guard store.update(look) else { albumFailure = true; return }
                         withAnimation(.spring(response: 0.4)) { studio = nil }
                         galleryBounce = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
@@ -265,6 +266,11 @@ struct DressUpView: View {
         .onChange(of: isStageCovered) { if $0 { stopDance() } }
         .onChange(of: scenePhase) { if $0 != .active { stopDance(); store.flush() } }
         .onDisappear { stopDance(); store.flush() }
+        .alert("Picture not saved", isPresented: $albumFailure) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your work is still here. Check space on this device. If the album is full, remove a picture you no longer want before taking another.")
+        }
     }
 
     private func stage(doorSize: CGFloat) -> some View {
@@ -491,7 +497,7 @@ struct DressUpView: View {
             showStory = true
         }
         if args.contains("-demoStudio") {
-            var photo = store.saveToGallery()
+            guard var photo = store.saveToGallery() else { return }
             photo.stickers = Self.demoStickers + [PhotoSticker(kind: "pet:bunny", x: 0.2, y: 0.62, size: 0.28, turn: -6)]
             photo.frame = "stars"
             store.update(photo)
@@ -622,10 +628,9 @@ struct DressUpView: View {
 
 
     private func snap() {
+        guard let photo = store.saveToGallery(reward: true) else { albumFailure = true; return }
         Sound.shared.play(.fanfare, volume: 0.8)
         Sound.shared.tap()
-        let photo = store.saveToGallery()
-        _ = store.awardGallerySaveCoins(for: photo, from: CGPoint(x: 260, y: 420))
         withAnimation(.easeOut(duration: 0.08)) { flash = true }
         let token = UUID()
         recentSnapToken = token

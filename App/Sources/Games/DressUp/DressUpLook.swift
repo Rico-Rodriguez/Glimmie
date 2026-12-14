@@ -5,9 +5,15 @@ import UIKit
 //
 // Saved on her iPad (Application Support/Games/dressup/). Every update must still load old saves:
 // only add fields, give them defaults in `init(from:)`, never rename one.
+/// Kept alongside its picture. The immutable picture ID is the wallet receipt.
+struct PictureEarning: Codable, Equatable {
+    let signature: String
+    var pending = true
+}
 
 struct Look: Codable, Equatable, Identifiable {
     var id = UUID()
+    var earning: PictureEarning?
     var skin = 1
     var hair = 3
     var eye = 6
@@ -35,12 +41,13 @@ struct Look: Codable, Equatable, Identifiable {
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case id, skin, hair, eye, picks, colors, patterns, bg, saved, pet, mixed, stickers, frame, makeup, nails }
+    enum CodingKeys: String, CodingKey { case id, earning, skin, hair, eye, picks, colors, patterns, bg, saved, pet, mixed, stickers, frame, makeup, nails }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = Look()
         id = (try? c.decodeIfPresent(UUID.self, forKey: .id)) ?? UUID()
+        earning = try c.decodeIfPresent(PictureEarning.self, forKey: .earning)
         skin = (try? c.decodeIfPresent(Int.self, forKey: .skin)) ?? d.skin
         hair = (try? c.decodeIfPresent(Int.self, forKey: .hair)) ?? d.hair
         eye = (try? c.decodeIfPresent(Int.self, forKey: .eye)) ?? d.eye
@@ -239,6 +246,7 @@ struct PlayhousePhoto: Codable, Equatable, Identifiable {
     var fileName: String
     var saved = Date()
     var favorite: Bool? = nil
+    var earning: PictureEarning?
 
     var fileURL: URL {
         GameStorage.folder(LookStore.game).appendingPathComponent(fileName)
@@ -308,6 +316,13 @@ final class LookStore: ObservableObject {
         playhousePhotos = savedScenes.filter { FileManager.default.fileExists(atPath: $0.fileURL.path) }
         mixes = (GameStorage.load([String].self, game: Self.game, file: "mixes.json") ?? []).filter(Look.isHex)
         loaded.syncDollDefaults(art: art)
+        if let latest = gallery.first(where: { $0.earning != nil }), let earning = latest.earning {
+            _ = galleryCoinGuard.canReward(signature: earning.signature, now: latest.saved)
+        }
+        if let latest = playhousePhotos.first(where: { $0.earning != nil }), let earning = latest.earning {
+            _ = playhouseCoinGuard.canReward(signature: earning.signature, now: latest.saved)
+        }
+        settlePictures()
     }
 
     private func scheduleSave() {
@@ -318,67 +333,91 @@ final class LookStore: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: w)
     }
 
-    @discardableResult func saveToGallery() -> Look {
-        var l = current
-        l.id = UUID()
-        l.saved = Date()
-        l.stickers = []
-        l.frame = nil
-        gallery.insert(l, at: 0)
-        if gallery.count > Self.maxSaved { gallery.removeLast(gallery.count - Self.maxSaved) }
-        GameStorage.save(gallery, game: Self.game, file: "gallery.json")
-        current.syncDollDefaults()
-        return l
+    /// Fail closed at capacity. Never discard an earlier picture for a new one.
+    static func hasRoom(_ count: Int, playhouse: Bool) -> Bool {
+        count < (playhouse ? maxPlayhousePhotos : maxSaved)
     }
 
-    /// Awards Play Coins for saving a newly styled look to the gallery.
-    @discardableResult
-    func awardGallerySaveCoins(for look: Look, from origin: CGPoint = CGPoint(x: 260, y: 420), now: Date = Date()) -> Int {
-        guard galleryCoinGuard.canReward(signature: look.styleSignature, now: now) else { return 0 }
-        Coins.shared.earn(Self.galleryCoinReward, game: Self.game, from: origin)
-        return Self.galleryCoinReward
+    @discardableResult func saveToGallery(reward: Bool = false, now: Date = Date()) -> Look? {
+        guard Self.hasRoom(gallery.count, playhouse: false) else { return nil }
+        var l = current
+        l.id = UUID()
+        l.saved = now
+        l.stickers = []
+        l.frame = nil
+        var gate = galleryCoinGuard
+        l.earning = reward && gate.canReward(signature: l.styleSignature, now: now)
+            ? PictureEarning(signature: l.styleSignature) : nil
+        guard commitGallery([l] + gallery) else { return nil }
+        galleryCoinGuard = gate
+        current.syncDollDefaults()
+        settlePictures()
+        return gallery.first
+    }
+
+    private func commitGallery(_ next: [Look]) -> Bool {
+        guard GameStorage.save(next, game: Self.game, file: "gallery.json") else { return false }
+        gallery = next
+        return true
+    }
+
+    private func settlePictures() {
+        var looks = gallery
+        var scenes = playhousePhotos
+        var changedLooks = false
+        var changedScenes = false
+        for i in looks.indices where looks[i].earning?.pending == true {
+            if Coins.shared.earnOnce(Self.galleryCoinReward, receipt: looks[i].id, game: Self.game, from: CGPoint(x: 260, y: 420)) {
+                looks[i].earning?.pending = false
+                changedLooks = true
+            }
+        }
+        for i in scenes.indices where scenes[i].earning?.pending == true {
+            if Coins.shared.earnOnce(Self.playhouseCoinReward, receipt: scenes[i].id, game: Self.game, from: CGPoint(x: 512, y: 360)) {
+                scenes[i].earning?.pending = false
+                changedScenes = true
+            }
+        }
+        if changedLooks { _ = commitGallery(looks) }
+        if changedScenes { _ = commitPlayhouseAlbum(scenes) }
     }
 
     /// Saves a rendered Backyard Playhouse scene PNG into Dress Up's gallery.
     @discardableResult
-    func savePlayhouseSnapshot(_ image: UIImage) -> PlayhousePhoto? {
-        guard let data = image.pngData() else { return nil }
+    func savePlayhouseSnapshot(_ image: UIImage, signature: String = "") -> PlayhousePhoto? {
+        guard Self.hasRoom(playhousePhotos.count, playhouse: true), let data = image.pngData() else { return nil }
         let id = UUID()
-        let photo = PlayhousePhoto(id: id, fileName: "playhouse_\(id.uuidString).png", saved: Date())
+        var photo = PlayhousePhoto(id: id, fileName: "playhouse_\(id.uuidString).png", saved: Date())
+        var gate = playhouseCoinGuard
+        if gate.canReward(signature: signature, now: photo.saved) {
+            photo.earning = PictureEarning(signature: signature)
+        }
         do {
             try data.write(to: photo.fileURL, options: .atomic)
         } catch {
             return nil
         }
-        var next = [photo] + playhousePhotos
-        while next.count > Self.maxPlayhousePhotos {
-            guard let index = next.indices.reversed().first(where: { next[$0].favorite != true && next[$0].id != photo.id }) else { break }
-            next.remove(at: index)
-        }
+        let next = [photo] + playhousePhotos
         guard commitPlayhouseAlbum(next) else {
             try? FileManager.default.removeItem(at: photo.fileURL)
             return nil
         }
-        return photo
+        playhouseCoinGuard = gate
+        settlePictures()
+        return playhousePhotos.first
     }
 
-    /// Awards Play Coins for snapping a Backyard Playhouse scene.
-    @discardableResult
-    func awardPlayhouseSnapCoins(signature: String, from origin: CGPoint = CGPoint(x: 512, y: 360), now: Date = Date()) -> Int {
-        guard playhouseCoinGuard.canReward(signature: signature, now: now) else { return 0 }
-        Coins.shared.earn(Self.playhouseCoinReward, game: Self.game, from: origin)
-        return Self.playhouseCoinReward
+    @discardableResult func deletePlayhousePhoto(_ photo: PlayhousePhoto) -> Bool {
+        settlePictures()
+        guard !playhousePhotos.contains(where: { $0.id == photo.id && $0.earning?.pending == true }) else { return false }
+        return commitPlayhouseAlbum(playhousePhotos.filter { $0.id != photo.id })
     }
 
-    func deletePlayhousePhoto(_ photo: PlayhousePhoto) {
-        _ = commitPlayhouseAlbum(playhousePhotos.filter { $0.id != photo.id })
-    }
-
-    func togglePlayhouseFavorite(_ id: UUID) {
+    @discardableResult func togglePlayhouseFavorite(_ id: UUID) -> Bool {
         var next = playhousePhotos
-        guard let i = next.firstIndex(where: { $0.id == id }) else { return }
+        guard let i = next.firstIndex(where: { $0.id == id }) else { return false }
         next[i].favorite = next[i].favorite != true
-        _ = commitPlayhouseAlbum(next)
+        return commitPlayhouseAlbum(next)
     }
 
     private func commitPlayhouseAlbum(_ next: [PlayhousePhoto]) -> Bool {
@@ -396,15 +435,18 @@ final class LookStore: ObservableObject {
     }
 
     /// Puts a decorated photo back in its place in the gallery.
-    func update(_ look: Look) {
-        guard let i = gallery.firstIndex(where: { $0.id == look.id }) else { return }
-        gallery[i] = look
-        GameStorage.save(gallery, game: Self.game, file: "gallery.json")
+    @discardableResult func update(_ look: Look) -> Bool {
+        guard let i = gallery.firstIndex(where: { $0.id == look.id }) else { return false }
+        var next = gallery
+        next[i] = look
+        next[i].earning = gallery[i].earning
+        return commitGallery(next)
     }
 
-    func delete(_ look: Look) {
-        gallery.removeAll { $0.id == look.id }
-        GameStorage.save(gallery, game: Self.game, file: "gallery.json")
+    @discardableResult func delete(_ look: Look) -> Bool {
+        settlePictures()
+        guard !gallery.contains(where: { $0.id == look.id && $0.earning?.pending == true }) else { return false }
+        return commitGallery(gallery.filter { $0.id != look.id })
     }
 
     func pushUndoSnapshot(_ look: Look? = nil) {
@@ -438,6 +480,7 @@ final class LookStore: ObservableObject {
     func open(_ look: Look) {
         var l = look
         l.id = current.id
+        l.earning = nil
         l.stickers = []
         l.frame = nil
         if l.styleSignature != current.styleSignature {

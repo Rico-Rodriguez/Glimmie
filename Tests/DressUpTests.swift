@@ -301,10 +301,10 @@ final class DressUpTests: XCTestCase {
         XCTAssertNil(old.frame)
     }
 
-    func testGalleryPhotosStartPlainAndUpdate() {
+    func testGalleryPhotosStartPlainAndUpdate() throws {
         let store = LookStore()
         store.current.stickers = [PhotoSticker(kind: "star.fill", x: 0.5, y: 0.5)]
-        var photo = store.saveToGallery()
+        var photo = try XCTUnwrap(store.saveToGallery())
         XCTAssertTrue(photo.stickers.isEmpty)
         photo.frame = "gold"
         store.update(photo)
@@ -645,7 +645,7 @@ final class DressUpTests: XCTestCase {
         XCTAssertNil(PinnedFairySpec.pinned(from: defaults))
     }
 
-    func testStageDollFittingAndGalleryCoinGuard() {
+    func testStageDollFittingAndGalleryCoinGuard() throws {
         // 1024x834 landscape leaves 526pt for the stage column beside the 480+18pt wardrobe tray.
         let fitted = DressUpView.fittedDollSize(in: CGSize(width: 526, height: 834))
         XCTAssertLessThanOrEqual(fitted.width, 526)
@@ -663,12 +663,31 @@ final class DressUpTests: XCTestCase {
         Coins.shared.resetForTests(balance: 0)
         let store = LookStore()
         var look = Look.starter.sanitized()
-        let firstAward = store.awardGallerySaveCoins(for: look, now: t0)
-        XCTAssertEqual(firstAward, LookStore.galleryCoinReward)
+        let now = Date().addingTimeInterval(10)
+        look.mixed["dress"] = String(format: "#%06X", Int.random(in: 0...0xffffff))
+        store.current = look
+        let first = try XCTUnwrap(store.saveToGallery(reward: true, now: now))
+        defer { store.delete(first) }
+        XCTAssertEqual(first.earning?.pending, false)
         XCTAssertEqual(Coins.shared.balance, LookStore.galleryCoinReward)
-        XCTAssertEqual(store.awardGallerySaveCoins(for: look, now: t0.addingTimeInterval(10)), 0)
-        look.wear("d_jewelfairy", in: "dress")
-        XCTAssertEqual(store.awardGallerySaveCoins(for: look, now: t0.addingTimeInterval(10)), LookStore.galleryCoinReward)
+        let reopened = LookStore()
+        reopened.current = look
+        let duplicate = try XCTUnwrap(reopened.saveToGallery(reward: true, now: now.addingTimeInterval(10)))
+        defer { reopened.delete(duplicate) }
+        XCTAssertNil(duplicate.earning)
+        XCTAssertEqual(Coins.shared.balance, LookStore.galleryCoinReward)
+        look.skin += 1
+        reopened.current = look
+        let changed = try XCTUnwrap(reopened.saveToGallery(reward: true, now: now.addingTimeInterval(20)))
+        defer { reopened.delete(changed) }
+        XCTAssertEqual(Coins.shared.balance, 2 * LookStore.galleryCoinReward)
+    }
+
+    func testAlbumsRefuseAnExtraPictureWithoutEvictingOne() {
+        XCTAssertTrue(LookStore.hasRoom(59, playhouse: false))
+        XCTAssertFalse(LookStore.hasRoom(60, playhouse: false))
+        XCTAssertTrue(LookStore.hasRoom(39, playhouse: true))
+        XCTAssertFalse(LookStore.hasRoom(40, playhouse: true))
     }
 
     func testPlayhouseKeepyUppyBalloonXylophoneFreezeAndTeaParty() throws {
@@ -756,15 +775,15 @@ final class DressUpTests: XCTestCase {
         XCTAssertFalse((image.pngData() ?? Data()).isEmpty)
 
         let store = LookStore()
-        let saved = try XCTUnwrap(store.savePlayhouseSnapshot(image))
+        let saved = try XCTUnwrap(store.savePlayhouseSnapshot(image, signature: UUID().uuidString))
         defer { store.deletePlayhousePhoto(saved) }
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: saved.fileURL.path))
         XCTAssertTrue(store.playhousePhotos.contains(where: { $0.id == saved.id }))
         XCTAssertNotNil(saved.loadImage())
 
-        let coins = store.awardPlayhouseSnapCoins(signature: "porch-scene-1")
-        XCTAssertEqual(coins, LookStore.playhouseCoinReward)
+        XCTAssertEqual(saved.earning?.pending, false)
+        _ = LookStore()
         XCTAssertEqual(Coins.shared.balance, LookStore.playhouseCoinReward)
     }
 
@@ -849,7 +868,7 @@ final class DressUpTests: XCTestCase {
         XCTAssertEqual(store.current, original)
 
         // 4. Opening a saved gallery portrait pushes the previous look onto undoStack.
-        let savedPortrait = store.saveToGallery()
+        let savedPortrait = try XCTUnwrap(store.saveToGallery())
         defer { store.delete(savedPortrait) }
         store.applyOutfitSet(hanbok)
         let preGalleryLook = store.current

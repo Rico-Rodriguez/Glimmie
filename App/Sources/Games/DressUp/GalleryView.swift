@@ -10,6 +10,7 @@ struct GalleryView: View {
     @State private var savingToPhotos: Set<UUID> = []
     @State private var decorating: Look?
     @State private var viewingScene: PlayhousePhoto?
+    @State private var albumFailure = false
 
     private let columns = [GridItem(.adaptive(minimum: 172, maximum: 255), spacing: 22)]
 
@@ -107,7 +108,7 @@ struct GalleryView: View {
                         withAnimation(.spring(response: 0.4)) { decorating = nil }
                     },
                     done: { look in
-                        store.update(look)
+                        guard store.update(look) else { albumFailure = true; return }
                         savedToPhotos.remove(look.id)
                         withAnimation(.spring(response: 0.4)) { decorating = nil }
                     }
@@ -122,6 +123,11 @@ struct GalleryView: View {
             }
         }
         .photoExportSheet($exportRequest, result: $exportResult)
+        .alert("Gallery not updated", isPresented: $albumFailure) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Check free space on this device and try again. Your previous picture is safe.")
+        }
     }
 
     private func askToExport(_ id: UUID, image: @escaping @MainActor () -> UIImage?) {
@@ -164,7 +170,7 @@ struct GalleryView: View {
             .accessibilityValue(look.saved.formatted(date: .abbreviated, time: .shortened))
 
             deleteButton(id: look.id) {
-                store.delete(look)
+                if !store.delete(look) { albumFailure = true }
             }
         }
         .overlay(alignment: .bottomLeading) {
@@ -222,7 +228,7 @@ struct GalleryView: View {
             .accessibilityLabel("Open playhouse picture")
             .accessibilityValue(photo.saved.formatted(date: .abbreviated, time: .shortened))
 
-            Button { store.togglePlayhouseFavorite(photo.id) } label: {
+                Button { if !store.togglePlayhouseFavorite(photo.id) { albumFailure = true } } label: {
                 ChromeIcon(name: photo.favorite == true ? "heart.fill" : "heart", size: 24)
                     .foregroundStyle(.white)
                     .frame(width: 56, height: 56)
@@ -233,7 +239,7 @@ struct GalleryView: View {
             .padding(.trailing, 56)
 
             deleteButton(id: photo.id) {
-                store.deletePlayhousePhoto(photo)
+                if !store.deletePlayhousePhoto(photo) { albumFailure = true }
             }
         }
         .overlay(alignment: .bottomLeading) {

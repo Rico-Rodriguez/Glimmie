@@ -757,7 +757,7 @@ struct StoryStage: View {
         .alert("Picture not saved", isPresented: $photoNeedsRetry) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Your playhouse is still here. You can take another picture.")
+                Text("Your playhouse is still here. Check device space. If the album is full, remove a picture you no longer want before trying again.")
         }
     }
 
@@ -1230,12 +1230,7 @@ struct StoryStage: View {
     /// Renders the live Backyard Playhouse scene into a real UIImage and saves it into Dress Up's gallery.
     @MainActor
     private func snapStage() {
-        Sound.shared.play(.fanfare, volume: 0.8)
-        Sound.shared.tap()
-        snapBurst += 1
-        playhouse.emitConfetti(in: currentStageSize)
-        lastTickDate = Date()
-        DressUpFind.storyDirector.unlock()
+
 
         if let image = PlayhouseSnapshotRenderer.render(
             bg: playhouse.bg,
@@ -1246,17 +1241,25 @@ struct StoryStage: View {
             sourceStageSize: currentStageSize
         ) {
             let album = store ?? LookStore()
-            guard album.savePlayhouseSnapshot(image) != nil else {
+            guard album.savePlayhouseSnapshot(image, signature: playhouse.sceneSignature) != nil else {
                 photoNeedsRetry = true
                 return
             }
-            album.awardPlayhouseSnapCoins(signature: playhouse.sceneSignature, from: CGPoint(x: 512, y: 360))
+            Sound.shared.play(.fanfare, volume: 0.8)
+            Sound.shared.tap()
+            snapBurst += 1
+            playhouse.emitConfetti(in: currentStageSize)
+            lastTickDate = Date()
+            DressUpFind.storyDirector.unlock()
             withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) {
                 lastSnapPreview = image
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
                 withAnimation(.easeOut(duration: 0.35)) { lastSnapPreview = nil }
             }
+        } else {
+            photoNeedsRetry = true
+            return
         }
 
         withAnimation(.easeOut(duration: 0.08)) { flash = true }
