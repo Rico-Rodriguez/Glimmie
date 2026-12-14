@@ -235,6 +235,7 @@ final class PotionSim: ObservableObject {
     var discoveredInBrew: Set<PotionKind> = []
     private(set) var rewardedRecipesInSession: Set<PotionKind> = []
     private var pendingPayouts: [PotionPayout] = []
+    private var pendingFinds = Set<String>()
     private(set) var unlockedStickersInSession: Set<String> = []
     var turn: CGFloat = 0
     var flash: CGFloat = 0
@@ -291,6 +292,7 @@ final class PotionSim: ObservableObject {
 
         if let sv = save {
             pendingPayouts = sv.pendingPayouts
+            pendingFinds = Set(sv.pendingFinds)
             stand = Array(sv.bottles.suffix(PotionGeometry.standCapacity))
             nextID = max(1, sv.nextID)
             made = max(0, sv.made)
@@ -315,6 +317,9 @@ final class PotionSim: ObservableObject {
                 }
             }
             ingredients = restored
+            if !restored.isEmpty {
+                discoveredInBrew = Set(sv.discoveries.compactMap(PotionKind.init(rawValue:)))
+            }
             creatureWish = sv.creatureWish ?? .love
             pinnedBenchRecipe = sv.pinnedRecipe
             mixProgress = restored.isEmpty ? 1 : min(1, max(0, sv.mixProgress ?? 0.35))
@@ -383,6 +388,8 @@ final class PotionSim: ObservableObject {
             moonlit: moonlit
         )
         snapshot.pendingPayouts = pendingPayouts
+        snapshot.pendingFinds = pendingFinds.sorted()
+        snapshot.discoveries = discoveredInBrew.map(\.rawValue).sorted()
         snapshot.creatureWish = creatureWish
         snapshot.pinnedRecipe = pinnedBenchRecipe
         snapshot.mixProgress = mixProgress
@@ -399,7 +406,12 @@ final class PotionSim: ObservableObject {
     /// Called only for a loaded or successfully saved checkpoint. The next
     /// ordinary save compacts paid receipts, avoiding a second room write here.
     func reconcilePayouts() {
-        guard trackRewards, !pendingPayouts.isEmpty else { return }
+        guard trackRewards else { return }
+        if !pendingFinds.isEmpty {
+            guard StickerBook.shared.checkpoint(game: Self.gameID, ids: pendingFinds.sorted()) else { return }
+            pendingFinds.removeAll()
+        }
+        guard !pendingPayouts.isEmpty else { return }
         pendingPayouts.removeAll { payout in
             let from = payout.reason == .wish
                 ? CGPoint(x: PotionGeometry.creatureFeet.x + 28, y: PotionGeometry.creatureFeet.y - 210)
@@ -647,7 +659,7 @@ final class PotionSim: ObservableObject {
 
         if trackRewards {
             unlockedStickersInSession.insert(kind.rawValue)
-            StickerBook.shared.find(game: PotionSim.gameID, id: kind.rawValue)
+            pendingFinds.insert(kind.rawValue)
             if rewardedRecipesInSession.insert(kind).inserted {
                 pendingPayouts.append(PotionPayout(receipt: UUID(), reason: .discovery))
             }
@@ -771,6 +783,9 @@ final class PotionSim: ObservableObject {
             benchDelight = kind
         }
         if bottle.potion == creatureWish {
+            if trackRewards, let find = bottle.effect.unlocksStickerID(for: creature) {
+                pendingFinds.insert(find)
+            }
             stand.remove(at: index)
             let recipes = PotionKind.allCases
             let current = recipes.firstIndex(of: creatureWish) ?? 0
@@ -827,6 +842,15 @@ final class PotionSim: ObservableObject {
             StickerBook.shared.find(game: PotionSim.gameID, id: stickerID)
         }
         return effect
+    }
+
+    /// A queued switch scan can outlive a change in stand order. Never taste
+    /// the new occupant of an old slot, or a bottle still in flight.
+    @discardableResult
+    func tasteFromStand(slot: Int, expectedID: Int) -> Bool {
+        guard stand.indices.contains(slot), stand[slot].id == expectedID,
+              !hiddenStandIndices.contains(slot) else { return false }
+        return serveBottle(at: slot) != nil
     }
 
     /// Tapping the creature serves the newest ready Tasting Stand bottle, or cauldron brew, or gives a giggle-hop!

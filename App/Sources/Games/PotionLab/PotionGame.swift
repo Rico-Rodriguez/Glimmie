@@ -15,8 +15,9 @@ enum PotionGame {
 }
 
 private struct PotionTileIcon: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { tl in
             Canvas { ctx, size in
                 let t = CGFloat(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000))
                 var g = ctx
@@ -231,6 +232,11 @@ struct PotionLabView: View {
     let exit: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var verticalSize
+    private var compact: Bool { verticalSize == .compact }
+    private var dockPitch: CGFloat { compact ? 110 : 94 }
+    private var covered: Bool { showStickerBook || showSpellbook || replacement != nil }
     @StateObject private var sim = PotionSim()
     @State private var liquid = PotionLiquid()
     @State private var hand = StageHand()
@@ -246,7 +252,7 @@ struct PotionLabView: View {
                 PotionBackdropView(moonlit: sim.moonlit)
                     .overlay {
                         if let flat = PotionLabFlat.shared {
-                            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: scenePhase != .active || showStickerBook || showSpellbook)) { _ in
+                            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: scenePhase != .active || covered || reduceMotion)) { _ in
                                 Canvas { ctx, size in
                                     let (g, rect) = PotionBackdropView.stage(ctx, size)
                                     flat.lights(g, rect: rect, sim: sim)
@@ -268,6 +274,7 @@ struct PotionLabView: View {
                     .frame(width: PotionGeometry.stageWidth, height: PotionGeometry.stageHeight)
                     .contentShape(Rectangle())
                     .gesture(stageGesture)
+                    .accessibilityRepresentation { stageActions }
 
                     waterReset
                     bottleFillButton
@@ -285,9 +292,10 @@ struct PotionLabView: View {
                             .buttonStyle(Squish())
                             .accessibilityLabel("Spellbook")
                             benchAction
+                                .accessibilitySortPriority(5)
                         }
                     }
-                    .position(x: 185, y: 270)
+                    .position(x: 185, y: compact ? 292 : 270)
                     Button {
                         cancelInput()
                         showSpellbook = true
@@ -307,8 +315,9 @@ struct PotionLabView: View {
                         }
                     }
                     .buttonStyle(Squish())
-                    .position(x: 194, y: 156)
+                    .position(x: 194, y: compact ? 180 : 156)
                     .accessibilityLabel("Choose a brewing recipe")
+                    .accessibilityValue(sim.benchRecipe.spokenRecipe)
                     ingredientDock
 
                     GameTopBar(
@@ -334,7 +343,9 @@ struct PotionLabView: View {
                                 Sound.shared.tap()
                                 sim.toggleMoonlit()
                             }
-                            .accessibilityLabel(sim.moonlit ? "Moonlight" : "Daylight")
+                            .accessibilityLabel("Moonlight")
+                            .accessibilityValue(sim.moonlit ? "On" : "Off")
+                            .accessibilityHint("Switch between daylight and moonlight")
                         }
                     )
 
@@ -343,8 +354,10 @@ struct PotionLabView: View {
                 .coordinateSpace(name: "potionStage")
                 .coinPurse(game: PotionSim.gameID)
             }
+            .accessibilityHidden(covered)
 
             creatureRail
+                .accessibilityHidden(covered)
 
             if let bottle = replacement {
                 replacementPrompt(bottle).zIndex(12)
@@ -427,6 +440,7 @@ struct PotionLabView: View {
                     replacement = nil
                 }
                 .accessibilityLabel("Keep the bottle and the brew")
+                .accessibilitySortPriority(3)
                 Canvas { g, size in
                     PotionBottlePainter.draw(g, bottle: bottle,
                         center: CGPoint(x: size.width / 2, y: size.height / 2),
@@ -438,11 +452,13 @@ struct PotionLabView: View {
                     sim.bottleCurrentBrew(replacingOldest: bottle.id)
                 }
                 .accessibilityLabel("Replace the oldest bottle with the new brew")
+                .accessibilityValue(bottle.potion?.rawValue.capitalized ?? "Custom potion")
             }
             .padding(22)
             .background(Theme.cream, in: RoundedRectangle(cornerRadius: 28))
             .accessibilityElement(children: .contain)
             .accessibilityAddTraits(.isModal)
+            .accessibilityAction(.escape) { replacement = nil }
         }
     }
 
@@ -461,6 +477,37 @@ struct PotionLabView: View {
         snd.setLoop(.fire, volume: sim.burner == .off ? 0 : (sim.burner == .boil ? 0.34 : 0.16))
         snd.setLoop(.boil, volume: sim.burner == .boil ? Float(sim.boiling) * 0.65 : 0)
         snd.setLoop(.stir, volume: Float(min(1, sim.stirSpeed / 580)) * 0.62)
+    }
+
+    // Native button equivalents for objects drawn on the otherwise opaque Canvas.
+    private var stageActions: some View {
+        ZStack {
+            Button("Burner") { sim.cycleBurner() }
+                .accessibilityValue(String(describing: sim.burner))
+                .accessibilityHint("Change heat to " + String(describing: sim.burner.next))
+                .accessibilityIdentifier("potionlab.burner")
+                .position(PotionGeometry.dialCenter)
+            Button(sim.draining ? "Stop draining" : "Drain the cauldron") { sim.toggleDrain() }
+                .accessibilityHint(sim.draining ? "Keep the remaining brew" : "Empties this brew, but keeps bottled potions")
+                .accessibilityIdentifier("potionlab.drain")
+                .position(PotionGeometry.valveCenter)
+            Button(sim.creature.rawValue.capitalized) { sim.tapCreature() }
+                .accessibilityValue("Wants " + sim.creatureWish.rawValue)
+                .accessibilityHint(!sim.stand.isEmpty ? "Offer the newest bottle" : (sim.canBottle ? "Taste the brew" : "Play together"))
+                .position(PotionGeometry.cushionCenter)
+            ForEach(Array(sim.stand.enumerated()), id: \.offset) { index, bottle in
+                let name = bottle.potion?.rawValue.capitalized ?? "Custom"
+                Button("Offer " + name + " potion") {
+                    _ = sim.tasteFromStand(slot: index, expectedID: bottle.id)
+                }
+                .accessibilityValue("Bottle \(index + 1) of \(sim.stand.count)")
+                .accessibilityHint(bottle.potion == sim.creatureWish ? "Fulfills the wish and uses this bottle" : "Taste without using up the bottle")
+                .accessibilityIdentifier("potionlab.bottle.\(bottle.id)")
+                .position(PotionGeometry.standSlots[index])
+            }
+        }
+        .frame(width: PotionGeometry.stageWidth, height: PotionGeometry.stageHeight)
+        .accessibilityElement(children: .contain)
     }
 
     private var benchAction: some View {
@@ -563,7 +610,7 @@ struct PotionLabView: View {
             .frame(width: 54, height: 54)
             .overlay(Circle().stroke(.white, lineWidth: 4))
             .shadow(color: Theme.ink.opacity(0.2), radius: 5, y: 3)
-            .scaleEffect(sim.hasActiveEffect ? 1.08 : 1.0)
+            .scaleEffect(!reduceMotion && sim.hasActiveEffect ? 1.08 : 1.0)
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Rinse the creature back to normal")
@@ -608,16 +655,18 @@ struct PotionLabView: View {
                         StorybookArt.sparkle(ctx, at: CGPoint(x: size.width - 14, y: 15), radius: 8, color: Theme.lemon)
                     }
                 }
-                .frame(width: 66, height: 66)
+                .frame(width: compact ? 104 : 66, height: compact ? 104 : 66)
                 .overlay(Circle().stroke(Theme.pink, lineWidth: 4.5))
                 .shadow(color: Theme.ink.opacity(0.24), radius: 7, y: 4)
             }
             .buttonStyle(Squish())
             .accessibilityLabel("Bottle Potion")
+            .accessibilityValue(sim.rare?.rawValue.capitalized ?? "Custom potion")
+            .accessibilityHint(sim.stand.count >= PotionGeometry.standCapacity ? "Stand full. Review the oldest bottle before replacing." : "Move this brew to the stand")
             .position(PotionGeometry.bottleFillCenter)
             .transition(.identity)
         } else if !sim.ingredients.isEmpty && !sim.draining {
-            RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Theme.lilac, size: 66) {
+            RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Theme.lilac, size: compact ? 104 : 66) {
                 sim.stir(by: 1)
                 sim.save()
             }
@@ -630,12 +679,12 @@ struct PotionLabView: View {
 
     private var ingredientDock: some View {
         GameTrayCard(cornerRadius: 32, paddingH: 18, paddingV: 10) {
-            HStack(spacing: 12) {
+            HStack(spacing: compact ? 6 : 12) {
                 ForEach(PIngredient.allCases) { kind in
                     let count = sim.ingredients[kind] ?? 0
                     let isDragging = draggedDockKind == kind
                     GameDockTile(
-                        size: 82,
+                        size: compact ? 104 : 82,
                         selected: count > 0 || isDragging,
                         tint: PotionLabFlat.isAvailable ? Color(hex: 0xE3E8F8) : kind.tileTint,
                         cornerRadius: 24
@@ -672,7 +721,7 @@ struct PotionLabView: View {
                             .onEnded { value in
                                 let moved = hypot(value.translation.width, value.translation.height)
                                 let lifted = FingerLift.point(value.location, lift: 74, bottom: PotionGeometry.stageHeight, width: PotionGeometry.stageWidth)
-                                let origin = draggedDockKind == kind ? lifted : PotionGeometry.dockSlotCenter(kind.dockIndex)
+                                let origin = draggedDockKind == kind ? lifted : PotionGeometry.dockSlotCenter(kind.dockIndex, pitch: dockPitch)
                                 draggedDockKind = nil
                                 hand.ingredientFinger = nil
                                 sim.draggedIngredient = nil
@@ -685,11 +734,14 @@ struct PotionLabView: View {
                                 }
                             }
                     )
-                    .accessibilityLabel(kind.accessibilityName)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Add " + kind.accessibilityName)
+                    .accessibilityValue("\(count) scoops in the cauldron")
+                    .accessibilityIdentifier("potionlab.scoop." + kind.rawValue)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction {
                         Sound.shared.tap()
-                        sim.addIngredient(kind)
+                        sim.addIngredient(kind, from: PotionGeometry.dockSlotCenter(kind.dockIndex, pitch: dockPitch))
                     }
                 }
             }
@@ -810,6 +862,15 @@ private extension PIngredient {
     }
 }
 
+private extension PotionKind {
+    var spokenRecipe: String {
+        var steps = recipe.ingredients.map(\.accessibilityName)
+        if recipe.requiresBoil { steps.append("boil") }
+        if recipe.requiresMoonlit { steps.append("moonlight") }
+        return rawValue.capitalized + ": " + steps.joined(separator: ", ")
+    }
+}
+
 // MARK: - Spoiler-Free Picture Spellbook Overlay (Zero English Prose)
 
 struct PotionSpellbookView: View {
@@ -839,12 +900,15 @@ struct PotionSpellbookView: View {
                                     .shadow(color: found ? Theme.ink.opacity(0.22) : .clear, radius: 1, y: 1)
                             }
                         }
+                        .accessibilityHidden(true)
 
                         LazyVGrid(columns: columns, spacing: 12) {
                             ForEach(PotionKind.allCases) { kind in
                                 Button { pin(kind) } label: { PotionRecipeCard(kind: kind) }
                                     .buttonStyle(Squish())
-                                    .accessibilityLabel(kind.rawValue.capitalized + " recipe")
+                                    .accessibilityLabel(kind.spokenRecipe)
+                                    .accessibilityValue(StickerBook.shared.has(game: PotionSim.gameID, id: kind.rawValue) ? "Discovered" : "Not discovered")
+                                    .accessibilityHint("Pin this recipe on the bench")
                             }
                         }
                     }
@@ -853,7 +917,7 @@ struct PotionSpellbookView: View {
                 .overlay(alignment: .topTrailing) {
                     Button(action: close) {
                         ChromeIcon(name: "xmark", size: 26)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.ink)
                             .frame(width: 62, height: 62)
                             .background(Circle().fill(Theme.pink))
                             .overlay(Circle().stroke(.white, lineWidth: 5))
@@ -865,6 +929,9 @@ struct PotionSpellbookView: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { close() }
     }
 }
 
