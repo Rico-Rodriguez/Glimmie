@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import unittest
 
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 ROOT = Path(__file__).resolve().parents[2] / "App/Resources/Games/PuffyContent"
 DATA = json.loads((ROOT / "catalog.json").read_text(encoding="utf8"))
@@ -47,9 +47,15 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(DATA["version"], 1)
         boards = DATA["boards"]
         self.assertEqual(len(boards), len({b["id"] for b in boards}))
-        self.assertTrue({"princess", "unicorn"} <= {b["id"] for b in boards})
+        self.assertEqual({b["id"] for b in boards}, {
+            "princess", "unicorn", "fairy", "mermaid", "forest", "aquarium",
+            "salon", "bakery", "spa", "garden", "beach", "farm",
+        })
         for b in boards:
             with self.subTest(board=b["id"]):
+                self.assertTrue(b["title"].strip())
+                self.assertEqual(b["scene"], b["id"] + "/scene.png")
+                self.assertEqual(len({p["label"] for p in b["stickers"]}), 12)
                 self.assertRegex(b["sheetColor"], "^[0-9A-F]{6}$")
                 self.assertEqual(b["columns"], 2)
                 with Image.open(ROOT / b["scene"]) as scene:
@@ -58,6 +64,7 @@ class CatalogTests(unittest.TestCase):
                 self.assertEqual(len({p["image"] for p in b["stickers"]}), 12)
                 for p in b["stickers"]:
                     self.assertTrue(p["label"].strip())
+                    self.assertEqual(Path(p["image"]).parent, Path(b["id"]))
                     self.assertTrue(.16 <= p["side"] <= .35)
                     for a in ("x", "y"):
                         self.assertTrue(p["side"]/2 <= p[a] <= 1-p["side"]/2, p)
@@ -68,6 +75,41 @@ class CatalogTests(unittest.TestCase):
                         self.assertGreaterEqual(max(r-x, s-y), 340)
                         self.assertGreater(min(x, y, 384-r, 384-s), 0)
                         self.assertGreater(im.getchannel("A").histogram()[255], 24000)
+
+
+    def test_original_slots(self):
+        # The v1 store persists integer positions, so these meanings are fixed.
+        first_eight = {
+            "forest": "bunny fox decor_mushroom acorn top_butterfly leafGold visitor_owl bubbleBerry",
+            "princess": "crown slipper carriage fairyRose castle wand emblem-heart princess",
+            "salon": "tool-comb clip-bow polish mirror tool-dryer hairbrush clip-butterfly perfume",
+        }
+        for b in DATA["boards"]:
+            if b["id"] in first_eight:
+                self.assertEqual([Path(p["image"]).stem for p in b["stickers"][:8]],
+                                 first_eight[b["id"]].split())
+
+    def test_silhouettes_clear_at_suggested_positions(self):
+        # A square is the tightest case for normalized positions and short-side sizing.
+        for board in DATA["boards"]:
+            used = Image.new("L", (500, 500))
+            for piece in board["stickers"]:
+                side = round(piece["side"] * 500)
+                x = round(piece["x"] * 500 - side/2)
+                y = round(piece["y"] * 500 - side/2)
+                with Image.open(ROOT / piece["image"]) as png:
+                    ink = png.getchannel("A").resize((side, side)).point(lambda a: 255 if a > 127 else 0)
+                mask = Image.new("L", used.size)
+                mask.paste(ink, (x, y))
+                with self.subTest(piece=piece["image"]):
+                    self.assertIsNone(ImageChops.multiply(mask, used).getbbox())
+                used = ImageChops.lighter(mask, used)
+
+    def test_inventory(self):
+        expected = {b["scene"] for b in DATA["boards"]}
+        expected.update(p["image"] for b in DATA["boards"] for p in b["stickers"])
+        self.assertEqual(expected, {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.png")})
+        self.assertEqual(len(expected), 12*13)
 
 
 if __name__ == "__main__":

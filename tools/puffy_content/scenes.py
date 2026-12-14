@@ -351,11 +351,106 @@ def room(name):
     return d + {"salon": vanity, "spa": bath, "bakery": bakery}[name]()
 
 
+def fence(y):
+    d = box(0, y-78, 1200, 23, "EDD3AF") + box(0, y-31, 1200, 18, "EDD3AF")
+    for x in range(0, 1200, 60):
+        d += box(x, y-114, 36, 121, paper, 18)
+        d += dot(x+18, y-68, 4, wood) + dot(x+18, y-23, 4, wood)
+    return d
+
+
+def garden():
+    d = meadow() + fence(538)
+    d += line("M370 571 V371 C370 96 830 96 830 371 V571", toast, 25)
+    d += line("M406 552 V368 C406 150 794 150 794 368 V552", wood, 17)
+    for i in range(23):
+        a = i*tau/44
+        x, y = 600+214*cos(a), 368-184*sin(a)
+        d += oval(x, y, 28, 47, leaf if i%3 else teal, 45-i*8)
+    for i in range(1, 23, 2):
+        a = i*tau/44
+        d += flower(600+214*cos(a), 368-184*sin(a), 25, (rose, paper, gold)[i%3], honey)
+    for x in (388, 812):
+        for i in range(5):
+            d += oval(x+(-1)**i*14, 382+i*38, 40, 18, leaf, 23*(-1)**i)
+            d += flower(x, 386+i*38, 17, rose if i%2 else pink)
+    d += shape("M562 548 L315 900 H885 L638 548", "FFE0AA")
+    for i in range(4):
+        d += oval(567+i%2*66, 575+i*81, 47+i*10, 18+i*3, oat)
+    for x in (70, 718):
+        d += box(x, 641, 408, 101, toast, 17) + box(x, 665, 408, 56, wood)
+        d += box(x-8, 591, 424, 87, "E8B985", 31) + box(x+7, 601, 394, 59, brown, 22)
+        for j in range(6):
+            a = x+58+j*57
+            d += oval(a-9, 608, 22, 10, grass, 37) + oval(a+15, 611, 22, 10, teal, -34)
+            d += flower(a, 587-(j%3)*12, 18, (pink, honey, paper)[j%3])
+    return d + border()
+
+
+def farm():
+    d = meadow()
+    for i in range(3):
+        d += shape(f"M{530+i*30} 510 L{145+i*395} 900 h175 L{552+i*30} 510", "B7D18B")
+    d += box(737, 227, 149, 292, "F9DCB9", 17) + oval(811, 227, 75, 69, plum)
+    d += box(728, 212, 167, 24, iris, 11)
+    for y in (273, 331, 389, 447):
+        d += box(737, y, 149, 9, wood)
+    d += shape("M328 525 V272 L401 180 L548 113 L695 180 L768 272 V525Z", red)
+    for x in range(337, 761, 35):
+        d += box(x, 274, 26, 251, "D66F65")
+    d += line("M316 280 L393 178 L548 105 L703 178 L780 280", brown, 36)
+    d += line("M316 296 L393 194 L548 121 L703 194 L780 296", paper, 17)
+    d += box(423, 318, 248, 210, paper, 4)
+    for x in [435, 552]:
+        d += box(x, 331, 107, 196, red)
+        d += line(f"M{x+4} 334 l99 184 m0 -184 l-99 184", "F7D6A2", 12)
+    d += dot(548, 222, 53, paper) + dot(548, 222, 40, "78C3DF")
+    d += line("M510 222 h76 M548 182 v80", paper, 10)
+    for x in (374, 721):
+        d += box(x-31, 339, 62, 74, paper, 4) + box(x-23, 348, 46, 55, gold)
+        d += line(f"M{x} 348 v55 M{x-22} 376 h44", paper, 7)
+    for x in (-876, 835):
+        d += at(fence(536), x, 0)
+    for i, j in [(222,593), (877,556), (951,610)]:
+        d += box(i, j-80, 143, 88, ochre, 15) + box(i, j-82, 143, 69, gold, 15)
+        d += line(f"M{i+30} {j-81} v86 M{i+113} {j-81} v86", toast, 7)
+    return d + border()
+
+
+def beach():
+    d = box(0, 0, 1200, 900, "AFDCF1") + dot(782, 193, 96, "FFE597") + dot(782, 193, 73, gold)
+    d += cloud(347, 214, 1.75) + cloud(823, 270, 1.37)
+    d += shape("M599 408 Q693 254 808 340 Q960 229 1100 372 L1200 406", grass)
+    d += box(0, 389, 1200, 511, sky)
+    for i, c in enumerate((mint, "96DBDC", paper, "FFE3AA")):
+        y = 432+i*57
+        d += shape(f"M0 {y} q125 -57 300 0 t300 0 t300 0 t300 0 V900 H0Z", c)
+    for i in range(18):
+        d += oval((i*157)%1200, 415+(i*67)%136, 19+i%5*4, 4, "D6F2F3")
+    for x, y, s, flip in [(231,230,1,False), (1003,301,.71,True)]:
+        p = shape("M-150 494 Q-1 238 -15 0 H19 Q27 228 -71 494Z", toast)
+        p += line("M-27 184 l28 11 M-75 353 l38 14 M-50 281 l34 11", wood, 12)
+        for a in (-95,-44,8,63,126):
+            p += at(shape("M0 0 Q73 -145 275 -49 L221 -44 L228 -29 Q119 -52 0 0",
+                          leaf if a in (-95,8,126) else teal), 0, 0, .91, a)
+        p += dot(-21, 16, 25, brown) + dot(28, 13, 25, brown) + dot(3, 42, 24, wood)
+        d += at(p, x, y, s, 0, flip)
+    d += at(box(-173, -73, 346, 146, rose, 22)
+            + "".join(box(i, -73, 20, 146, paper) for i in range(-139, 150, 48)), 753, 773, 1, -8)
+    for i in range(28):
+        d += oval((i*213)%1170, 663+(i*63)%230, 8, 4, "F4C58B")
+    return d
+
+
 def scene(name):
+    if name in ("beach", "garden", "farm"):
+        return {"beach": beach, "garden": garden, "farm": farm}[name]()
     if name in ("salon", "spa", "bakery"):
         return room(name)
     if name in ("forest", "fairy"):
         return woods(name == "fairy")
     if name in ("mermaid", "aquarium"):
         return reef(name == "mermaid")
-    return royal(name == "unicorn")
+    if name in ("princess", "unicorn"):
+        return royal(name == "unicorn")
+    raise KeyError(name)

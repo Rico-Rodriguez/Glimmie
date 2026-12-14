@@ -21,7 +21,7 @@
           "label": "Blue slipper",
           "image": "princess/slipper.png",
           "x": 0.9,
-          "y": 0.68,
+          "y": 0.6,
           "side": 0.16
         },
         {
@@ -36,8 +36,8 @@
           "id": 3,
           "label": "Fairy rose",
           "image": "princess/fairyRose.png",
-          "x": 0.11,
-          "y": 0.86,
+          "x": 0.1,
+          "y": 0.84,
           "side": 0.16
         },
         {
@@ -93,8 +93,8 @@
           "label": "Palace kitten",
           "image": "princess/kitty.png",
           "x": 0.27,
-          "y": 0.88,
-          "side": 0.17
+          "y": 0.89,
+          "side": 0.16
         },
         {
           "id": 11,
@@ -174,8 +174,8 @@
           "label": "Moonberry tulips",
           "image": "unicorn/hybrid_moonberryTulip.png",
           "x": 0.11,
-          "y": 0.79,
-          "side": 0.22
+          "y": 0.81,
+          "side": 0.21
         },
         {
           "id": 8,
@@ -286,9 +286,9 @@
           "id": 8,
           "label": "Lavender sprig",
           "image": "fairy/sleepyLavender.png",
-          "x": 0.12,
-          "y": 0.88,
-          "side": 0.2
+          "x": 0.11,
+          "y": 0.9,
+          "side": 0.19
         },
         {
           "id": 9,
@@ -360,7 +360,7 @@
           "label": "Treasure chest",
           "image": "mermaid/chest.png",
           "x": 0.3,
-          "y": 0.74,
+          "y": 0.73,
           "side": 0.23
         },
         {
@@ -811,8 +811,8 @@
           "id": 8,
           "label": "Cherries",
           "image": "bakery/top_cherries.png",
-          "x": 0.35,
-          "y": 0.18,
+          "x": 0.38,
+          "y": 0.14,
           "side": 0.17
         },
         {
@@ -943,6 +943,321 @@
           "x": 0.89,
           "y": 0.63,
           "side": 0.18
+        }
+      ]
+    },
+    {
+      "id": "garden",
+      "title": "Flower Garden",
+      "sheetColor": "E8EFCF",
+      "columns": 2,
+      "scene": "garden/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Sunflower",
+          "image": "garden/plant_sunflower.png",
+          "x": 0.23,
+          "y": 0.5,
+          "side": 0.29
+        },
+        {
+          "id": 1,
+          "label": "Watering can",
+          "image": "garden/tool_can.png",
+          "x": 0.17,
+          "y": 0.83,
+          "side": 0.24
+        },
+        {
+          "id": 2,
+          "label": "Birdhouse",
+          "image": "garden/decor_birdhouse.png",
+          "x": 0.81,
+          "y": 0.34,
+          "side": 0.25
+        },
+        {
+          "id": 3,
+          "label": "Bumblebee",
+          "image": "garden/critter_bee.png",
+          "x": 0.32,
+          "y": 0.17,
+          "side": 0.19
+        },
+        {
+          "id": 4,
+          "label": "Strawberry bush",
+          "image": "garden/plant_strawberry.png",
+          "x": 0.72,
+          "y": 0.56,
+          "side": 0.22
+        },
+        {
+          "id": 5,
+          "label": "Green frog",
+          "image": "garden/visitor_frog.png",
+          "x": 0.53,
+          "y": 0.81,
+          "side": 0.2
+        },
+        {
+          "id": 6,
+          "label": "Ladybug",
+          "image": "garden/critter_ladybug.png",
+          "x": 0.34,
+          "y": 0.71,
+          "side": 0.16
+        },
+        {
+          "id": 7,
+          "label": "Flamingo",
+          "image": "garden/decor_flamingo.png",
+          "x": 0.88,
+          "y": 0.76,
+          "side": 0.22
+        },
+        {
+          "id": 8,
+          "label": "Flower bouquet",
+          "image": "garden/farmstand_bouquet.png",
+          "x": 0.42,
+          "y": 0.49,
+          "side": 0.21
+        },
+        {
+          "id": 9,
+          "label": "Tulip",
+          "image": "garden/plant_tulip.png",
+          "x": 0.6,
+          "y": 0.44,
+          "side": 0.26
+        },
+        {
+          "id": 10,
+          "label": "Wiggly worm",
+          "image": "garden/critter_worm.png",
+          "x": 0.71,
+          "y": 0.87,
+          "side": 0.17
+        },
+        {
+          "id": 11,
+          "label": "Blossom fairy",
+          "image": "garden/fairy-blossom.png",
+          "x": 0.59,
+          "y": 0.17,
+          "side": 0.25
+        }
+      ]
+    },
+    {
+      "id": "beach",
+      "title": "Seashell Beach",
+      "sheetColor": "FFEACF",
+      "columns": 2,
+      "scene": "beach/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Sandcastle",
+          "image": "beach/sandcastle.png",
+          "x": 0.29,
+          "y": 0.73,
+          "side": 0.26
+        },
+        {
+          "id": 1,
+          "label": "Beach umbrella",
+          "image": "beach/parasol.png",
+          "x": 0.72,
+          "y": 0.55,
+          "side": 0.29
+        },
+        {
+          "id": 2,
+          "label": "Beach ball",
+          "image": "beach/ball.png",
+          "x": 0.49,
+          "y": 0.63,
+          "side": 0.18
+        },
+        {
+          "id": 3,
+          "label": "Sand bucket",
+          "image": "beach/pail.png",
+          "x": 0.5,
+          "y": 0.87,
+          "side": 0.18
+        },
+        {
+          "id": 4,
+          "label": "Sunglasses",
+          "image": "beach/shades.png",
+          "x": 0.66,
+          "y": 0.84,
+          "side": 0.17
+        },
+        {
+          "id": 5,
+          "label": "Lemonade",
+          "image": "beach/drink.png",
+          "x": 0.86,
+          "y": 0.82,
+          "side": 0.2
+        },
+        {
+          "id": 6,
+          "label": "Sun hat",
+          "image": "beach/hat.png",
+          "x": 0.86,
+          "y": 0.28,
+          "side": 0.22
+        },
+        {
+          "id": 7,
+          "label": "Hermit crab",
+          "image": "beach/hermitCrab.png",
+          "x": 0.1,
+          "y": 0.89,
+          "side": 0.16
+        },
+        {
+          "id": 8,
+          "label": "Little sea star",
+          "image": "beach/starfish.png",
+          "x": 0.12,
+          "y": 0.55,
+          "side": 0.18
+        },
+        {
+          "id": 9,
+          "label": "Golden duck",
+          "image": "beach/toy-goldenDuck.png",
+          "x": 0.32,
+          "y": 0.47,
+          "side": 0.21
+        },
+        {
+          "id": 10,
+          "label": "Beach flag",
+          "image": "beach/decor_flag.png",
+          "x": 0.15,
+          "y": 0.3,
+          "side": 0.21
+        },
+        {
+          "id": 11,
+          "label": "Cloud fairy",
+          "image": "beach/fairy-cloud.png",
+          "x": 0.48,
+          "y": 0.23,
+          "side": 0.25
+        }
+      ]
+    },
+    {
+      "id": "farm",
+      "title": "Sunny Farm",
+      "sheetColor": "F9E5CF",
+      "columns": 2,
+      "scene": "farm/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Daisy the cow",
+          "image": "farm/cow.png",
+          "x": 0.49,
+          "y": 0.62,
+          "side": 0.29
+        },
+        {
+          "id": 1,
+          "label": "Red tractor",
+          "image": "farm/tractor.png",
+          "x": 0.76,
+          "y": 0.64,
+          "side": 0.28
+        },
+        {
+          "id": 2,
+          "label": "Hen",
+          "image": "farm/hen.png",
+          "x": 0.2,
+          "y": 0.65,
+          "side": 0.22
+        },
+        {
+          "id": 3,
+          "label": "Piglet",
+          "image": "farm/piglet.png",
+          "x": 0.33,
+          "y": 0.85,
+          "side": 0.21
+        },
+        {
+          "id": 4,
+          "label": "Little lamb",
+          "image": "farm/lamb.png",
+          "x": 0.6,
+          "y": 0.86,
+          "side": 0.22
+        },
+        {
+          "id": 5,
+          "label": "Duckling",
+          "image": "farm/duckling.png",
+          "x": 0.12,
+          "y": 0.86,
+          "side": 0.17
+        },
+        {
+          "id": 6,
+          "label": "Farm puppy",
+          "image": "farm/puppy.png",
+          "x": 0.14,
+          "y": 0.36,
+          "side": 0.22
+        },
+        {
+          "id": 7,
+          "label": "Harvest basket",
+          "image": "farm/farmstand_basket.png",
+          "x": 0.86,
+          "y": 0.87,
+          "side": 0.19
+        },
+        {
+          "id": 8,
+          "label": "Pumpkin patch",
+          "image": "farm/plant_pumpkin.png",
+          "x": 0.83,
+          "y": 0.38,
+          "side": 0.22
+        },
+        {
+          "id": 9,
+          "label": "Apple",
+          "image": "farm/apple.png",
+          "x": 0.34,
+          "y": 0.35,
+          "side": 0.16
+        },
+        {
+          "id": 10,
+          "label": "Carrot",
+          "image": "farm/carrot.png",
+          "x": 0.68,
+          "y": 0.17,
+          "side": 0.19
+        },
+        {
+          "id": 11,
+          "label": "Farm eggs",
+          "image": "farm/eggs.png",
+          "x": 0.23,
+          "y": 0.14,
+          "side": 0.2
         }
       ]
     }
