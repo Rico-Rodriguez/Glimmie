@@ -550,12 +550,12 @@ struct SalonView: View {
     }
 
     private func switchToNewClient() {
+        guard backupStyledClientIfNeeded() else { return }
         auto.cancel()
         select(nil)
         SalonSound.shared.play(.chime, volume: 0.6)
         Sound.shared.play(.whoosh, volume: 0.5)
         Sound.shared.tap()
-        guard backupStyledClientIfNeeded() else { return }
         saveCurrent()
         world.newClient()
         hat = nil
@@ -564,12 +564,12 @@ struct SalonView: View {
     }
 
     private func switchToMyDoll() {
+        guard backupStyledClientIfNeeded() else { return }
         auto.cancel()
         select(nil)
         SalonSound.shared.play(.chime, volume: 0.65)
         Sound.shared.play(.sparkle, volume: 0.55)
         Sound.shared.tap()
-        guard backupStyledClientIfNeeded() else { return }
         saveCurrent()
         world.loadMyDoll()
         hat = nil
