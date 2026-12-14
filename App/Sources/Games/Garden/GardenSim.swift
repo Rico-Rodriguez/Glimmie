@@ -304,6 +304,7 @@ final class GardenSim {
     var decor: [GDecor] = []
     var particles: [GParticle] = []
     var farmstandParticles: [GParticle] = []
+    var reduceFarmstandMotion = false
     var flyers: [GFlyer] = []
     var surprisePops: [SurprisePop] = []
     var butterflies: [GButterfly] = []
@@ -1284,19 +1285,18 @@ final class GardenSim {
         }
         if treehouseStage > oldStage {
             treehouseUpgradeAt = time
-            treehouseBounceV += 14
+            if !reduceFarmstandMotion { treehouseBounceV += 14 }
         }
         lastJamPressMilestone = 0
-        farmstandBellBounceV += 14
-        farmstandCraftBounceV += 12
+        if !reduceFarmstandMotion {
+            farmstandBellBounceV += 8
+            farmstandCraftBounceV += 7
+        }
         nextCelebrationHeartAt = time + 0.2
 
         let customerOrigin = CGPoint(x: GGeo.Farmstand.customerSeat.x, y: GGeo.Farmstand.customerSeat.y - 68)
-        spawnFarmstandCelebrationBurst(at: customerOrigin, stars: stars)
-        playVisitorSound(order.customer)
-        Sound.shared.play(.ding, volume: 0.7)
-        Sound.shared.play(.cheer, volume: 0.6)
-        Sound.shared.play(.fanfare, volume: 0.55)
+        if !reduceFarmstandMotion { spawnFarmstandCelebrationBurst(at: customerOrigin, stars: stars) }
+        GardenSound.shared.play(.basket, volume: 0.42)
         enqueueEffect(.haptic)
 
         if demo { earnCoins(coins, from: customerOrigin) }
@@ -1528,7 +1528,7 @@ final class GardenSim {
         farmstandBellBounce += farmstandBellBounceV * dt
 
         if case .celebrating(let cel) = farmstandPhase {
-            if time >= nextCelebrationHeartAt {
+            if !reduceFarmstandMotion && time >= nextCelebrationHeartAt {
                 nextCelebrationHeartAt = time + 0.45
                 spawnFarmstandHearts(at: CGPoint(x: GGeo.Farmstand.customerSeat.x, y: GGeo.Farmstand.customerSeat.y - 84), count: 2)
             }
