@@ -165,7 +165,14 @@ final class WaterPaintStore: ObservableObject {
 
     @discardableResult
     func reveal(scene: WaterPaintScene, points: [WaterPaintPoint]) -> Bool {
-        update(scene) { $0.add(WaterPaintMask.cells(for: points)) }
+        reveal(scene: scene, cells: WaterPaintMask.cells(for: points))
+    }
+
+    @discardableResult
+    func reveal(scene: WaterPaintScene, cells: Set<Int>) -> Bool {
+        let area = WaterPaintMask.columns * WaterPaintMask.rows
+        guard !cells.isEmpty, cells.count <= area, cells.allSatisfy({ (0..<area).contains($0) }) else { return false }
+        return update(scene) { $0.add(cells) }
     }
 
     @discardableResult

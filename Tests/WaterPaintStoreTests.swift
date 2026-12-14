@@ -3,6 +3,16 @@ import XCTest
 @testable import Glimmie
 
 final class WaterPaintStoreTests: XCTestCase {
+    func testLiveUnionCommitsAsOneHistoryEntryAndRejectsInvalidCells() {
+        let store = WaterPaintStore(read: .missing, write: { _ in true })
+        XCTAssertTrue(store.reveal(scene: .forest, cells: Set(0..<(WaterPaintMask.columns * WaterPaintMask.rows))))
+        let before = store.board
+        XCTAssertFalse(store.reveal(scene: .forest, cells: [0, 9_999]))
+        XCTAssertEqual(store.board, before)
+        XCTAssertTrue(store.undo(scene: .forest))
+        XCTAssertTrue(store.board.canvas(for: .forest).revealed.isEmpty)
+        XCTAssertTrue(store.redo(scene: .forest))
+    }
     private let left = WaterPaintPoint(x: 0.12, y: 0.5)
     private let right = WaterPaintPoint(x: 0.87, y: 0.5)
 
