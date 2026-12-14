@@ -96,6 +96,7 @@ final class PetLife {
     /// Where the held tool is drawn: lifted above her finger (see `FingerLift`), or on its path when it plays itself.
     private var drawAt: CGPoint = .zero
     private var heldLast: CGPoint = .zero
+    private var trayDrag: String?
     private var heldMoved: CGFloat = 0
     private var stepDist: CGFloat = 0
     private var auto: [CGPoint] = []
@@ -122,6 +123,7 @@ final class PetLife {
         self.kind = kind
         foam = []; wet = []; hadFoam = false; showerBathWork = 0; shine = 0; shineAwarded = false
         bits = []; ball = nil; held = nil; auto = []; sleeping = false; dim = 0
+        trayDrag = nil
         want = nil; nextWant = t + Double.random(in: 9...14)
         face = nil; chewUntil = 0
         hop(0.8)
@@ -209,14 +211,25 @@ final class PetLife {
 
     func trayChanged(_ id: String, _ p: CGPoint, translation: CGSize) {
         lastTouch = t
-        if held == nil, auto.isEmpty, hypot(translation.width, translation.height) > 10 {
+        if trayDrag == nil, held == nil, auto.isEmpty, hypot(translation.width, translation.height) > 10 {
+            trayDrag = id
             pick(id, at: p)
         }
         if held == id && auto.isEmpty { move(to: p) }
     }
 
     func trayEnded(_ id: String, _ p: CGPoint, predicted: CGPoint) {
-        if held == id && auto.isEmpty {
+        if trayDrag == id {
+            trayDrag = nil
+            // A snack may already have been eaten while the finger was down.
+            // Do not pick it again or replay it as a tap on release.
+            guard held == id, auto.isEmpty else { return }
+            if heldAt != p { move(to: p) }
+            let tip = tipPoint()
+            if foods.contains(id), hypot(tip.x - mouthC.x, tip.y - mouthC.y) < 80 {
+                eat(id)
+                return
+            }
             drop(at: drawAt, velocity: CGVector(dx: (predicted.x - p.x) * 3, dy: (predicted.y - p.y) * 3))
         } else if held == nil {
             autoUse(id, from: p)
@@ -395,7 +408,11 @@ final class PetLife {
             express("sparkle", "grin", 2.2)
             hop(0.8)
             for _ in 0..<8 { spawn(.heart, at: headC, spread: 120) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { Sound.shared.play(.cheer, volume: 0.7) }
+            let finish = chewUntil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in
+                guard let self, self.chewUntil == finish else { return }
+                Sound.shared.play(.cheer, volume: 0.7)
+            }
         } else {
             express("happy", "yum", 1.9)
         }
@@ -567,6 +584,7 @@ final class PetLife {
                 } else {
                     tiltTarget = Double(max(-5, min(5, (tip.x - headC.x) / 60)))
                     let speed = hypot(heldAt.x - heldLast.x, heldAt.y - heldLast.y) / max(dt, 0.001)
+                    heldLast = heldAt // Consume the flick once; a still feather cannot retrigger hops.
                     if speed > 1400 && tip.y < headC.y - 120 { hop(0.6) }
                 }
             }
