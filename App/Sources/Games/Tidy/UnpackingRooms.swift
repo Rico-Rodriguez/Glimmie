@@ -12,7 +12,61 @@ enum UnpackingRooms {
         starlightBalcony,
         bathroom,
         gardenShed,
+        rainyEntryway,
+        readingNook,
     ]
+
+    static let rainyEntryway = UnpackingRoomSpec(
+        id: .rainyEntryway, floorY: 748,
+        surfaces: [
+            SurfaceZone(id: "rain-boot-tray", kind: .floor, rect: CGRect(x: 340, y: 630, width: 240, height: 94),
+                        restY: 724, onlyKinds: [.rainBoots, .slippers]),
+            SurfaceZone(id: "rain-umbrella-stand", kind: .floor, rect: CGRect(x: 638, y: 630, width: 118, height: 94),
+                        restY: 724, onlyKinds: [.rainUmbrella]),
+            SurfaceZone(id: "rain-upper", kind: .shelf, rect: CGRect(x: 634, y: 190, width: 291, height: 97), restY: 287),
+            SurfaceZone(id: "rain-lower", kind: .shelf, rect: CGRect(x: 634, y: 324, width: 291, height: 97), restY: 421),
+            SurfaceZone(id: "rain-bench", kind: .desk, rect: CGRect(x: 587, y: 456, width: 344, height: 104), restY: 560),
+            SurfaceZone(id: "rain-floor", kind: .floor, rect: CGRect(x: 64, y: 628, width: 896, height: 120), restY: 748),
+        ],
+        boxes: [
+            UnpackingBoxSpec(id: "rain-box-1", rect: CGRect(x: 154, y: 642, width: 126, height: 106), items: [
+                UnpackingItemSpec(id: "rain-0", kind: .rainBoots, color: 3),
+                UnpackingItemSpec(id: "rain-1", kind: .rainUmbrella, color: 6),
+                UnpackingItemSpec(id: "rain-2", kind: .rainHat, color: 7),
+                UnpackingItemSpec(id: "rain-3", kind: .duck, color: 3),
+            ]),
+            UnpackingBoxSpec(id: "rain-box-2", rect: CGRect(x: 808, y: 642, width: 126, height: 106), items: [
+                UnpackingItemSpec(id: "rain-4", kind: .foldedTowel, color: 5),
+                UnpackingItemSpec(id: "rain-5", kind: .plant, color: 4),
+                UnpackingItemSpec(id: "rain-6", kind: .jar, color: 7),
+                UnpackingItemSpec(id: "rain-7", kind: .slippers, color: 0),
+            ]),
+        ]
+    )
+
+    static let readingNook = UnpackingRoomSpec(
+        id: .readingNook, floorY: 748,
+        surfaces: [
+            SurfaceZone(id: "read-upper", kind: .shelf, rect: CGRect(x: 121, y: 190, width: 345, height: 99), restY: 289),
+            SurfaceZone(id: "read-lower", kind: .shelf, rect: CGRect(x: 121, y: 322, width: 345, height: 99), restY: 421),
+            SurfaceZone(id: "read-window-seat", kind: .bed, rect: CGRect(x: 540, y: 441, width: 368, height: 106), restY: 547),
+            SurfaceZone(id: "read-floor", kind: .floor, rect: CGRect(x: 64, y: 628, width: 896, height: 120), restY: 748),
+        ],
+        boxes: [
+            UnpackingBoxSpec(id: "read-box-1", rect: CGRect(x: 154, y: 642, width: 126, height: 106), items: [
+                UnpackingItemSpec(id: "read-0", kind: .popUpBook, color: 6),
+                UnpackingItemSpec(id: "read-1", kind: .foxCushion, color: 1),
+                UnpackingItemSpec(id: "read-2", kind: .moonBookend, color: 2),
+                UnpackingItemSpec(id: "read-3", kind: .deskLamp, color: 5),
+            ]),
+            UnpackingBoxSpec(id: "read-box-2", rect: CGRect(x: 808, y: 642, width: 126, height: 106), items: [
+                UnpackingItemSpec(id: "read-4", kind: .plushBunny, color: 7),
+                UnpackingItemSpec(id: "read-5", kind: .diaryBook, color: 6),
+                UnpackingItemSpec(id: "read-6", kind: .familyPhoto, color: 1),
+                UnpackingItemSpec(id: "read-7", kind: .jewelCompact, color: 7),
+            ]),
+        ]
+    )
 
     static let bathroom: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .bathroom, floorY: 748,
@@ -357,6 +411,8 @@ enum UnpackingRoomArt {
         case .starlightBalcony: return (Color(hex: 0xE6E9FF), Color(hex: 0xD2C8F8))
         case .bathroom: return (Color(hex: 0xECF7ED), Color(hex: 0xD9EFEB))
         case .gardenShed: return (Color(hex: 0xF9ECD1), Color(hex: 0xF0D9B6))
+        case .rainyEntryway: return (Color(hex: 0xE7F1E8), Color(hex: 0xD5E8DF))
+        case .readingNook: return (Color(hex: 0xFFF0E1), Color(hex: 0xF3DBC7))
         }
     }
 
@@ -443,6 +499,8 @@ enum UnpackingRoomArt {
         case .livingRoom: drawLivingRoomFurniture(ctx)
         case .starlightBalcony: drawStarlightBalconyFurniture(ctx, time: time)
         case .bathroom, .gardenShed: drawAuthoredRoom(room, ctx)
+        case .rainyEntryway, .readingNook:
+            _ = UnpackingCozyRoomsArt.drawRoom(room.rawValue, in: ctx)
         }
 
         // 3. Soft golden sunset / lamp ambiance when room is completed & lit

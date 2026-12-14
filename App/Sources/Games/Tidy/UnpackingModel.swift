@@ -12,8 +12,10 @@ enum UnpackingRoomID: String, CaseIterable, Identifiable, Codable {
     case starlightBalcony
     case bathroom
     case gardenShed
+    case rainyEntryway
+    case readingNook
 
-    static let authoredRooms: Set<Self> = [.bathroom, .gardenShed]
+    static let authoredRooms: Set<Self> = [.bathroom, .gardenShed, .rainyEntryway, .readingNook]
 
     var id: String { rawValue }
 
@@ -27,6 +29,8 @@ enum UnpackingRoomID: String, CaseIterable, Identifiable, Codable {
         case .starlightBalcony: return 0x8DB8FF
         case .bathroom: return 0x83C5C3
         case .gardenShed: return 0xE8AB69
+        case .rainyEntryway: return 0x84AFB6
+        case .readingNook: return 0xCE9E79
         }
     }
 
@@ -40,6 +44,8 @@ enum UnpackingRoomID: String, CaseIterable, Identifiable, Codable {
         case .starlightBalcony: return "moon.stars.fill"
         case .bathroom: return "bathtub.fill"
         case .gardenShed: return "leaf.fill"
+        case .rainyEntryway: return "umbrella.fill"
+        case .readingNook: return "book.fill"
         }
     }
 
@@ -64,6 +70,11 @@ struct SurfaceZone: Identifiable, Equatable {
     let rect: CGRect
     /// Baseline Y where standing items ground their bottom edge (ignored for free-2D `.wall` surfaces).
     let restY: CGFloat
+    var onlyKinds: Set<UnpackingItemKind>? = nil
+
+    func accepts(_ item: UnpackingItemKind) -> Bool {
+        item.allowedSurfaces.contains(kind) && (onlyKinds?.contains(item) ?? true)
+    }
 }
 
 enum UnpackingItemKind: String, CaseIterable, Codable {
@@ -92,6 +103,12 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
     case wateringCan
     case seedPacket
     case handTrowel
+    case rainBoots
+    case rainUmbrella
+    case rainHat
+    case popUpBook
+    case foxCushion
+    case moonBookend
 
     // 18 classic Tidy items adapted to cozy room scale
     case book
@@ -163,6 +180,12 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
         case .wateringCan: return CGSize(width: 88, height: 65)
         case .seedPacket: return CGSize(width: 55, height: 69)
         case .handTrowel: return CGSize(width: 39, height: 86)
+        case .rainBoots: return CGSize(width: 108, height: 91)
+        case .rainUmbrella: return CGSize(width: 106, height: 124)
+        case .rainHat: return CGSize(width: 98, height: 65)
+        case .popUpBook: return CGSize(width: 108, height: 68)
+        case .foxCushion: return CGSize(width: 106, height: 91)
+        case .moonBookend: return CGSize(width: 76, height: 94)
         // Reused classic items scaled naturally for full rooms
         case .book: return CGSize(width: 24, height: 84)
         case .teddy: return CGSize(width: 68, height: 76)
@@ -199,6 +222,10 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
         case .soapPump, .wateringCan: return .plastic
         case .seedPacket: return .paper
         case .handTrowel: return .metal
+        case .rainUmbrella, .rainBoots: return .plastic
+        case .rainHat, .foxCushion: return .plush
+        case .popUpBook: return .paper
+        case .moonBookend: return .wood
         default: return .plastic
         }
     }
@@ -210,7 +237,7 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
             return [.wall, .shelf, .desk]
         case .fairyLights:
             return [.wall, .shelf]
-        case .slippers, .shoe:
+        case .slippers, .shoe, .rainBoots, .rainUmbrella:
             return [.floor]
         case .riceCooker:
             return [.desk, .shelf, .floor]
@@ -245,9 +272,11 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
         }
     }
 
-    static let authoredItems: Set<Self> = [.foldedTowel, .soapPump, .bathSponge, .wateringCan, .seedPacket, .handTrowel]
+    static let authoredItems: Set<Self> = [.foldedTowel, .soapPump, .bathSponge, .wateringCan, .seedPacket, .handTrowel,
+        .rainBoots, .rainUmbrella, .rainHat, .popUpBook, .foxCushion, .moonBookend]
 
     static let newUnpackingItems: [UnpackingItemKind] = [
+        .rainBoots, .rainUmbrella, .rainHat, .popUpBook, .foxCushion, .moonBookend,
         .foldedTowel, .soapPump, .bathSponge, .wateringCan, .seedPacket, .handTrowel,
         .deskLamp, .hanbokDoll, .jewelCompact, .familyPhoto, .piggyBank, .succulentPot,
         .alarmClock, .diaryBook, .plushBunny, .fairyLights, .riceCooker, .kettle,

@@ -456,13 +456,12 @@ final class UnpackingWorld: ObservableObject {
     }
 
     func bestSurface(for kind: UnpackingItemKind, at point: CGPoint) -> SurfaceZone? {
-        let allowed = kind.allowedSurfaces
         let halfH = kind.size.height * 0.5
         // Standing items naturally aim with their lower body / base; wall items aim with their center.
         let probe = kind.prefersWall ? point : CGPoint(x: point.x, y: point.y + halfH * 0.35)
 
         var best: (zone: SurfaceZone, score: CGFloat)?
-        for zone in room.surfaces where allowed.contains(zone.kind) {
+        for zone in room.surfaces where zone.accepts(kind) {
             let expanded = zone.rect.insetBy(dx: -24, dy: zone.kind == .wall ? -18 : -32)
             let hit = expanded.contains(point) || expanded.contains(probe)
             guard hit else { continue }
@@ -480,6 +479,10 @@ final class UnpackingWorld: ObservableObject {
                 dist *= 0.65
             } else if !kind.prefersWall && zone.kind != .wall {
                 dist *= 0.85
+            }
+            if zone.onlyKinds != nil && zone.rect.contains(point) {
+                // The drawn tray wins directly over its overlapping generic floor.
+                dist -= 42
             }
             if dist < (best?.score ?? .greatestFiniteMagnitude) { best = (zone, dist) }
         }
@@ -578,10 +581,10 @@ final class UnpackingWorld: ObservableObject {
     }
 
     private func preferredHintSurface(for kind: UnpackingItemKind) -> String? {
-        if kind.prefersWall, let w = room.surfaces.first(where: { $0.kind == .wall }) {
+        if kind.prefersWall, let w = room.surfaces.first(where: { $0.kind == .wall && $0.accepts(kind) }) {
             return w.id
         }
-        return room.surfaces.first(where: { kind.allowedSurfaces.contains($0.kind) })?.id
+        return room.surfaces.first(where: { $0.accepts(kind) })?.id
     }
 
     // MARK: - FingerLift Geometry
@@ -755,7 +758,7 @@ final class UnpackingWorld: ObservableObject {
     func assistPlacement(itemID: String? = nil) -> Bool {
         guard heldID == nil else { return false }
         for item in items where item.phase == .staged && (itemID == nil || item.id == itemID) {
-            for zone in room.surfaces where item.kind.allowedSurfaces.contains(zone.kind) {
+            for zone in room.surfaces where zone.accepts(item.kind) {
                 for fraction: CGFloat in [0.5, 0.25, 0.75, 0.1, 0.9] {
                     let point = CGPoint(x: zone.rect.minX + zone.rect.width * fraction, y: zone.rect.midY)
                     if bestSurface(for: item, at: point) != nil {
@@ -980,7 +983,7 @@ final class UnpackingWorld: ObservableObject {
         case .koreanKitchen: finds.append(.kitchenWhiz)
         case .bedroom, .livingRoom: finds.append(.cozyCloset)
         case .fairyPlayroom, .artNook, .starlightBalcony: finds.append(.toyMaster)
-        case .bathroom, .gardenShed: break
+        case .bathroom, .gardenShed, .rainyEntryway, .readingNook: break
         }
         if let store, store.completedCount + (store.isCompleted(room.id) ? 0 : 1) >= 6 {
             finds.append(.tidyChampion)

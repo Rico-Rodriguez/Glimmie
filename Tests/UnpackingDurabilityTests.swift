@@ -3,6 +3,58 @@ import XCTest
 @testable import Glimmie
 
 final class UnpackingDurabilityTests: XCTestCase {
+    func testRainyEntrywayDedicatedSeatsAndOrdinaryFloorStayForgiving() throws {
+        let store = UnpackingStore(loadFromDisk: false)
+        let world = UnpackingWorld(roomID: .rainyEntryway, store: store)
+        let box = try XCTUnwrap(world.boxes.first)
+        world.tapBox(box.id)
+        let boots = try XCTUnwrap(world.tapBox(box.id))
+        let umbrella = try XCTUnwrap(world.tapBox(box.id))
+        world.simulate(seconds: 0.5)
+        XCTAssertEqual(boots.kind, .rainBoots)
+        XCTAssertEqual(umbrella.kind, .rainUmbrella)
+
+        let bootAim = CGPoint(x: 435, y: 700)
+        let standAim = CGPoint(x: 697, y: 690)
+        XCTAssertEqual(world.bestSurface(for: boots, at: bootAim)?.id, "rain-boot-tray")
+        XCTAssertEqual(world.bestSurface(for: umbrella, at: standAim)?.id, "rain-umbrella-stand")
+        XCTAssertEqual(world.bestSurface(for: umbrella, at: bootAim)?.id, "rain-floor")
+        XCTAssertEqual(world.bestSurface(for: boots, at: CGPoint(x: 800, y: 380)), nil)
+        XCTAssertTrue(world.dropItem(boots.id, at: bootAim))
+        XCTAssertTrue(world.dropItem(umbrella.id, at: standAim))
+        XCTAssertEqual(boots.pos, CGPoint(x: 435, y: 678.5))
+        XCTAssertEqual(umbrella.pos, CGPoint(x: 697, y: 662))
+
+        world.resetRoom()
+        let reloaded = UnpackingStore(loadFromDisk: false)
+        reloaded.data = try JSONDecoder().decode(UnpackingSave.self, from: JSONEncoder().encode(store.data))
+        let resumed = UnpackingWorld(roomID: .rainyEntryway, store: reloaded)
+        XCTAssertTrue(resumed.items.isEmpty)
+        resumed.undoReset()
+        XCTAssertEqual(Set(resumed.items.compactMap(\.surfaceID)), ["rain-boot-tray", "rain-umbrella-stand"])
+        XCTAssertEqual(resumed.items.first(where: { $0.id == "rain-1" })?.pos, CGPoint(x: 697, y: 662))
+    }
+
+    func testReadingNookSeatsCushionOnWindowBenchAndKeepsEarlierRoomIntact() throws {
+        let store = UnpackingStore(loadFromDisk: false)
+        let original = UnpackingWorld(roomID: .bedroom, store: store)
+        let originalBox = try XCTUnwrap(original.boxes.first)
+        original.tapBox(originalBox.id)
+        let earlier = try XCTUnwrap(original.tapBox(originalBox.id))
+        let before = try XCTUnwrap(store.roomSave(for: .bedroom)?.staged)
+        XCTAssertEqual(before.map(\.itemID), [earlier.id])
+        let nook = UnpackingWorld(roomID: .readingNook, store: store)
+        let box = try XCTUnwrap(nook.boxes.first)
+        nook.tapBox(box.id)
+        _ = nook.tapBox(box.id)
+        let cushion = try XCTUnwrap(nook.tapBox(box.id))
+        nook.simulate(seconds: 0.5)
+        XCTAssertTrue(nook.dropItem(cushion.id, at: CGPoint(x: 724, y: 510)))
+        XCTAssertEqual(cushion.surfaceID, "read-window-seat")
+        XCTAssertEqual(cushion.pos, CGPoint(x: 724, y: 501.5))
+        XCTAssertEqual(store.roomSave(for: .bedroom)?.staged?.map(\.itemID), before.map(\.itemID))
+    }
+
     func testCoalescedFinalContactMovesPlacedItemInsteadOfTriggeringTap() throws {
         let store = UnpackingStore(loadFromDisk: false)
         let world = UnpackingWorld(roomID: .koreanKitchen, store: store)

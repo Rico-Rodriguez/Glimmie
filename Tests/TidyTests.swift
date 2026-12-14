@@ -593,10 +593,10 @@ final class TidyTests: XCTestCase {
     // MARK: - Unpacking Mode Tests
 
     func testUnpackingRoomsAndItemQueuesAreValid() {
-        XCTAssertEqual(UnpackingRoomID.allCases.count, 8)
-        XCTAssertEqual(UnpackingRooms.all.count, 8)
+        XCTAssertEqual(UnpackingRoomID.allCases.count, 10)
+        XCTAssertEqual(UnpackingRooms.all.count, 10)
         XCTAssertEqual(Set(UnpackingRooms.all.map(\.id)), Set(UnpackingRoomID.allCases))
-        XCTAssertEqual(UnpackingItemKind.newUnpackingItems.count, 24)
+        XCTAssertEqual(UnpackingItemKind.newUnpackingItems.count, 30)
 
         for kind in UnpackingItemKind.allCases {
             XCTAssertGreaterThan(kind.size.width, 14, kind.rawValue)
@@ -628,11 +628,10 @@ final class TidyTests: XCTestCase {
                 XCTAssertLessThanOrEqual(box.rect.maxY, 760, "\(room.id.rawValue) \(box.id)")
             }
 
-            let surfaceKinds = Set(room.surfaces.map(\.kind))
             for item in items {
                 usedKinds.insert(item.kind)
-                XCTAssertFalse(
-                    item.kind.allowedSurfaces.isDisjoint(with: surfaceKinds),
+                XCTAssertTrue(
+                    room.surfaces.contains { $0.accepts(item.kind) },
                     "\(item.kind.rawValue) has no compatible surface in \(room.id.rawValue)"
                 )
             }

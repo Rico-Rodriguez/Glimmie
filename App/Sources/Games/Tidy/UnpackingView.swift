@@ -525,7 +525,7 @@ enum UnpackingRenderer {
         // 2. Soft warm surface highlights when dragging or after a gentle bounce hint
         let heldItem = w.heldID.flatMap { id in w.items.first(where: { $0.id == id }) }
         if let held = heldItem {
-            drawCompatibleSurfaceHighlights(w, held: held, ctx: ctx)
+            drawCompatibleSurfaceHighlights(w, held: held, ctx: ctx, reduceMotion: reduceMotion)
         } else if let hintID = w.hintSurfaceID, w.time - w.hintAt < 2.2, let zone = w.room.surface(id: hintID) {
             let fade = 1 - (w.time - w.hintAt) / 2.2
             let pulse = reduceMotion ? 0.70 : (0.5 + 0.5 * sin(w.time * 7)) * fade
@@ -618,7 +618,8 @@ enum UnpackingRenderer {
                 ctx.stroke(Path(roundedRect: pRect, cornerRadius: 12), with: .color(.white.opacity(0.85)), style: StrokeStyle(lineWidth: 2.5, dash: [6, 5]))
             } else {
                 let padY = preview.y + held.size.height * 0.5
-                let padRect = CGRect(x: preview.x - held.size.width * 0.52, y: padY - 7, width: held.size.width * 1.04, height: 14)
+                let padWidth = held.size.width * propAspect.width * 1.04
+                let padRect = CGRect(x: preview.x - padWidth / 2, y: padY - 7, width: padWidth, height: 14)
                 ctx.fill(Path(ellipseIn: padRect), with: .color(Color(hex: 0xFFE38A, alpha: 0.65)))
                 ctx.stroke(Path(ellipseIn: padRect), with: .color(.white.opacity(0.9)), lineWidth: 2)
             }
@@ -647,12 +648,43 @@ enum UnpackingRenderer {
         }
     }
 
-    private static func drawCompatibleSurfaceHighlights(_ w: UnpackingWorld, held: UnpackingItemState, ctx: GraphicsContext) {
-        let pulse = 0.5 + 0.5 * sin(w.time * 5.2)
-        for zone in w.room.surfaces where held.kind.allowedSurfaces.contains(zone.kind) {
+    private static func drawCompatibleSurfaceHighlights(_ w: UnpackingWorld, held: UnpackingItemState,
+                                                        ctx: GraphicsContext, reduceMotion: Bool) {
+        let compatible = w.room.surfaces.filter { $0.accepts(held.kind) }
+        if w.room.id == .rainyEntryway || w.room.id == .readingNook {
+            let near = compatible.first { $0.id == w.hoverSurfaceID }
+            // One pictorial packing label on suitable furniture, never a
+            // prescribed landing coordinate. The child still picks the seat.
+            if let destination = near ?? compatible.first(where: { $0.onlyKinds != nil })
+                ?? compatible.first(where: { $0.kind != .floor }) ?? compatible.first {
+                drawPackingLabel(ctx, held: held, destination: destination)
+                if near != nil { drawSurfaceGlow(ctx, zone: destination, active: true, pulse: 0.84) }
+            }
+            return
+        }
+        let pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * sin(w.time * 5.2)
+        for zone in compatible {
             let isHovered = (w.hoverSurfaceID == zone.id)
             drawSurfaceGlow(ctx, zone: zone, active: isHovered, pulse: isHovered ? 1.0 : (0.38 + 0.22 * pulse))
         }
+    }
+
+    private static func drawPackingLabel(_ ctx: GraphicsContext, held: UnpackingItemState,
+                                         destination: SurfaceZone) {
+        let bounds = destination.rect
+        let side: CGFloat = 50
+        let center = CGPoint(x: bounds.minX + min(bounds.width / 2, 37),
+                             y: destination.kind == .wall ? bounds.midY : destination.restY - side / 2 + 2)
+        let frame = CGRect(x: center.x - side / 2, y: center.y - side / 2, width: side, height: side)
+        let plate = Path(roundedRect: frame, cornerRadius: 10)
+        ctx.fill(plate, with: .color(Color(hex: 0xFFF4D9)))
+        ctx.stroke(plate, with: .color(Color(hex: 0x825F48)), lineWidth: 2.5)
+        var glyph = ctx
+        glyph.translateBy(x: center.x, y: center.y)
+        let scale = min(34 / max(1, held.size.width), 34 / max(1, held.size.height))
+        glyph.scaleBy(x: scale, y: scale)
+        UnpackingItemArt.draw(held.kind, color: held.color, in: glyph,
+                              isLit: false, interactPhase: 0, time: 0)
     }
 
     private static func drawSurfaceGlow(_ ctx: GraphicsContext, zone: SurfaceZone, active: Bool, pulse: Double) {

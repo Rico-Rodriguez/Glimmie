@@ -460,7 +460,7 @@ struct TidyLevelPicker: View {
                 ZStack {
                     if mode == .unpacking {
                         unpackingGrid
-                            .transition(.opacity)
+                            .transition(.identity)
                     } else {
                         classicGrid
                             .transition(.opacity)
@@ -512,29 +512,33 @@ struct TidyLevelPicker: View {
     }
 
     private var unpackingGrid: some View {
-        VStack(spacing: 0) {
+        let rooms = UnpackingRoomID.allCases
+        let rows = stride(from: 0, to: rooms.count, by: 4).map {
+            Array(rooms.dropFirst($0).prefix(4))
+        }
+        return VStack(spacing: 0) {
             Spacer(minLength: 160)
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.fixed(218), spacing: 18), count: 4),
-                spacing: 22
-            ) {
-                ForEach(UnpackingRoomID.allCases) { roomID in
-                    UnpackingRoomCard(
-                        roomID: roomID,
-                        saved: unpackingStore.roomSave(for: roomID),
-                        done: unpackingStore.isCompleted(roomID),
-                        glow: roomID == nextUpUnpacking,
-                        cardWidth: 218,
-                        cardHeight: 188
-                    ) {
-                        Sound.shared.tap()
-                        openUnpacking(roomID)
+            VStack(spacing: 22) {
+                ForEach(rows.indices, id: \.self) { index in
+                    HStack(spacing: 18) {
+                        ForEach(rows[index]) { roomID in
+                            unpackingCard(roomID)
+                        }
                     }
                 }
             }
             Spacer(minLength: 46)
         }
         .padding(.horizontal, 28)
+    }
+
+    private func unpackingCard(_ roomID: UnpackingRoomID) -> some View {
+        UnpackingRoomCard(roomID: roomID, saved: unpackingStore.roomSave(for: roomID),
+                          done: unpackingStore.isCompleted(roomID), glow: roomID == nextUpUnpacking,
+                          cardWidth: 218, cardHeight: 188) {
+            Sound.shared.tap()
+            openUnpacking(roomID)
+        }
     }
 
     private var classicGrid: some View {
@@ -1100,6 +1104,8 @@ struct TidyRoomReaction {
         case .starlightBalcony: return Self(prop: "plant", symbol: "moon.stars.fill")
         case .bathroom: return Self(prop: "mug", symbol: "bathtub.fill")
         case .gardenShed: return Self(prop: "plant", symbol: "leaf.fill")
+        case .rainyEntryway: return Self(prop: "rainBoots", symbol: "cloud.rain.fill")
+        case .readingNook: return Self(prop: "popUpBook", symbol: "book.closed.fill")
         }
     }
 

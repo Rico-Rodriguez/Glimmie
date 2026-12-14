@@ -334,6 +334,7 @@ enum TidyFlat {
     @discardableResult
     static func drawRoom(_ room: UnpackingRoomID, in ctx: GraphicsContext,
                          art: TidyFlatArt? = .shared) -> Bool {
+        if UnpackingCozyRoomsArt.drawRoom(room.rawValue, in: ctx) { return true }
         guard let art, let entry = art.manifest.rooms[room.rawValue],
               let image = art.plateImage(entry.file) else { return false }
         ctx.draw(Image(uiImage: image),

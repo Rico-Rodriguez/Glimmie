@@ -12,6 +12,7 @@ enum UnpackingItemArt {
         interactPhase: Double = 0,
         time: Double = 0
     ) {
+        if UnpackingCozyRoomsArt.drawItem(kind.rawValue, in: ctx, size: kind.size) { return }
         // Sunlit flat art at the exact Unpacking rect, with the lit glow and
         // interact sparkle the old vector art drew baked into its shapes.
         if let art = TidyFlatArt.shared, art.manifest.items[kind.rawValue] != nil {
