@@ -1,8 +1,7 @@
 .sn .aq{width:min(66%,96dvh);aspect-ratio:1024/834;overflow:hidden;background:#b0e5df}
 .sn .aq .aq-water{background:none}
-.sn .aq-body{position:relative;width:100%;height:100%;pointer-events:none}
-.sn .aq-fish{animation:aq-swim var(--time) var(--phase) ease-in-out infinite alternate}
-.sn .aq-fish:active,.sn .aq-fish:focus-visible{animation-play-state:paused}
+.sn .aq-body{position:relative;width:100%;height:100%;animation:aq-swim var(--time) var(--phase) ease-in-out infinite alternate;pointer-events:none}
+.sn .aq-fish:active .aq-body,.sn .aq-fish:focus-visible .aq-body{animation-play-state:paused}
 .sn .aq-moss{opacity:.65}
 .sn .aq-fed .aq-body{animation:aq-leap .72s ease-out}
 .sn .aq-heart{position:absolute;width:34%;height:50%;left:60%;top:-46%}
@@ -10,6 +9,9 @@
 .sn .aq-visit svg,.sn .aq-egg svg{animation:aq-wobble 1.4s ease-in-out infinite alternate;transform-origin:bottom}
 .sn .aq-egg b{position:absolute;bottom:-8%;color:#724638}
 .sn .aq .aq-object{transform-origin:0 50%}
+.sn[data-room=aquarium] .sn-cards:has([data-do=flakes]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.sn[data-room=aquarium] .sn-cards:has([data-do^=net-]) button{height:clamp(64px,14vmin,122px)}
+.sn .aq-egg,.sn .aq [data-do=pearl]{min-width:44px;min-height:44px}
 @keyframes aq-rise{to{transform:translate(-50%,-560%)}}
 @keyframes aq-swim{0%{translate:-22% -18%;rotate:-4deg}100%{translate:22% 18%;rotate:4deg}}
 @keyframes aq-leap{50%{transform:translateY(-85%) rotate(-24deg)}}

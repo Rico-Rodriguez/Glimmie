@@ -4,7 +4,7 @@ export const cheeses=['mozzarella','cornCheese'];
 export const toppings=['pepperoni','mushroom','olive','pepper','pineapple','basil','tomato','ham','goguma','cornCheese'];
 export const guests=['bunny','kitty','bear','puppy','panda','fox','piggy','frog'];
 const badges=['firstPizza','doughTosser','woodFiredChef','cheesePull','threeStarPizzaiolo','masterChef'];
-export type Dab={x:number;y:number;item:string;kind:'sauce'|'cheese'|'top'};
+export type Dab={x:number;y:number;item:string;kind:'sauce'|'cheese'|'top';continued?:true};
 export type Pizza={id:string;count:number;stage:'dough'|'prep'|'bake'|'slice';shape:string;roll:number;
   wants:string[];dabs:Dab[];heat:number;cuts:number[];served:number[];stars:number;finds:string[]};
 export function fresh(count=0,finds:string[]=[]):Pizza{
@@ -20,7 +20,7 @@ export function valid(data:unknown){
   return !!s&&typeof s.id==='string'&&/^[a-f0-9-]{36}$/.test(s.id)&&int(s.count,1e8)&&
     ['dough','prep','bake','slice'].includes(s.stage)&&shapes.includes(s.shape)&&int(s.roll,3)&&int(s.heat,4)&&
     uniq(s.wants)&&s.wants.length>0&&s.wants.length<=2&&s.wants.every(t=>toppings.includes(t))&&
-    Array.isArray(s.dabs)&&s.dabs.length<=300&&s.dabs.every(d=>!!d&&Number.isFinite(d.x)&&Number.isFinite(d.y)&&Math.hypot(d.x,d.y)<=220&&
+    Array.isArray(s.dabs)&&s.dabs.length<=300&&s.dabs.every(d=>!!d&&(d.continued===undefined||d.continued===true)&&Number.isFinite(d.x)&&Number.isFinite(d.y)&&Math.hypot(d.x,d.y)<=220&&
       (d.kind==='top'?toppings.includes(d.item):d.kind==='cheese'?cheeses.includes(d.item):d.kind==='sauce'&&sauces.includes(d.item)))&&
     uniq(s.finds)&&s.finds.every(f=>badges.includes(f))&&int(s.stars,3)&&uniq(s.cuts)&&s.cuts.length<=6&&
     s.cuts.every((v,i)=>int(v,179)&&(!i||s.cuts[i-1]<v))&&uniq(s.served)&&s.served.every(v=>int(v,s.cuts.length*2-1))&&

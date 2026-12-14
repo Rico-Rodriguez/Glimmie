@@ -29,7 +29,11 @@ export default async function build(id,source,icon){
   }
   if(!(icon in manifest.items))throw Error('Unknown '+id+' icon '+icon);
   await writeFile(out+'art.svg','<svg xmlns="http://www.w3.org/2000/svg">'+figures.join('\n')+'</svg>');
-  const sizes=Object.fromEntries(Object.entries(manifest.items).map(([id,v])=>[id,v.size||v.repo||v.art]));
+  const sizes=Object.fromEntries(Object.entries(manifest.items).map(([name,v])=>{
+    // Fit standalone characters to their ink, not the native placement rectangle.
+    const figure=(id==='garden'&&name.startsWith('visitor_'))||(id==='ice-cream'&&name.startsWith('cust_'));
+    return [name,figure?(v.artRect||v.ink||v.art).slice(-2):v.size||v.repo||v.art];
+  }));
   const rooms=Object.fromEntries(Object.entries(manifest.rooms||{}).map(([k,v])=>[k,v.surfaces]));
   const fronts=Object.keys(plates).filter(k=>k.endsWith('-front'));
   const {tints,geometry,tintSets,coverage,finds}=manifest;

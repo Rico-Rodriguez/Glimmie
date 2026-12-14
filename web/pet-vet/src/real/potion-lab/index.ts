@@ -4,7 +4,7 @@ import './lab.css';
 export {valid} from './model';
 
 const icon=(k:string)=>`<svg aria-hidden="true" viewBox="0 0 100 100"><use href="#pl-${k}" width="100" height="100"/></svg>`;
-const button=(id:string,label:string,body:string,cls='')=>`<button aria-label="${label}" title="${label}" data-pl="${id}" class="${cls}">${body}</button>`;
+const button=(id:string,label:string,body:string,cls='',disabled=false)=>`<button ${disabled?'disabled ':''}aria-label="${label}" title="${label}" data-pl="${id}" class="${cls}">${body}</button>`;
 const effects=['heart','bubble','snowflake','moon','cloud','flame','sparkle','sparkle','rainbowArc','rainbowArc','bubble'];
 const sounds=['heart','boing','frost','chime','yawn','hiccup','magic','chime','magic','magic','boing'];
 export async function mount(root:HTMLElement,api:RealApi){
@@ -28,7 +28,8 @@ export async function mount(root:HTMLElement,api:RealApi){
     const friend=friends[s.friend],color=brewColor(s),effect=s.effect;
     const bottle=s.stand.findIndex(b=>b.recipe===recipe);
     const missing=needs[recipe].find(i=>!s.brews.includes(i));
-    const hint=bottle>=0?'give:'+bottle:missing!==undefined?'add:'+missing:recipe===5&&!s.heat?'heat':recipe===3&&!s.night?'night':s.mix<2?'stir':'fill';
+    const full=s.stand.length>=5,empty=!s.brews.length;
+    const hint=bottle>=0?'give:'+bottle:full?'give:0':missing!==undefined?'add:'+missing:recipe===5&&!s.heat?'heat':recipe===3&&!s.night?'night':s.mix<2?'stir':'fill';
     const glow=(id:string)=>hint===id?'pl-glow':'';
     const shelf=s.stand.map((b,i)=>button('give:'+i,'Give '+(recipes[b.recipe]||'custom')+' potion',
       `<span style="--liquid:${b.color}">${icon('bottles-'+(shapes[b.recipe]||'round'))}</span>`,glow('give:'+i))).join('');
@@ -37,7 +38,7 @@ export async function mount(root:HTMLElement,api:RealApi){
     const base='/room/potion-lab/'+friend+'-';
     const cart=ingredients.slice(page*4,page*4+4).map((v,j)=>{
       const i=j+page*4,count=s.brews.filter(n=>n===i).length;
-      return button('add:'+i,names[i],icon('ingredients-'+v)+(count?'<b>'+count+'</b>':''),glow('add:'+i));
+      return button('add:'+i,names[i],icon('ingredients-'+v)+(count?'<b>'+count+'</b>':''),glow('add:'+i),s.brews.length>=40);
     }).join('');
     const catalog=open?`<dialog class="pl-recipes" aria-label="Recipe book">${recipes.map((v,i)=>button('recipe:'+i,v+' recipe',icon('finds-'+v)+(s.finds.includes(v)?'<b>✓</b>':''))).join('')}${button('close','Close recipes','×')}</dialog>`:'';
     inner.className='pl-inner'+(s.night?' pl-night':'');
@@ -60,25 +61,28 @@ export async function mount(root:HTMLElement,api:RealApi){
         ${button('stir','Stir',icon('tools-paddle'),'pl-paddle '+glow('stir'))}
         ${api.owns('potionlab/fairyLadle')?'<div class="pl-ladle">'+icon('code-sparkle')+'</div>':''}
         ${rare<10?'<div class="pl-result">'+icon('finds-'+recipes[rare])+'</div>':''}
-        ${flash==='pour'?'<div class="pl-pour">'+icon('ingredients-'+ingredients[s.brews.at(-1)!])+'</div>':''}
+        ${flash==='pour'&&!empty?'<div class="pl-pour">'+icon('ingredients-'+ingredients[s.brews.at(-1)!])+'</div>':''}
       </div>
       <div class="pl-tools">${button('heat',s.heat?'Turn off heat':'Boil',icon(s.heat?'code-flame':'tools-flameDial'),glow('heat'))}
-      ${button('mix','Swirl the potion',icon('tools-paddle'),glow('stir'))}
-      ${button('undo','Undo last scoop','↶')}${button('drain','Drain the pot',icon('tools-waterBucket'))}</div>
+      ${button('mix','Swirl the potion',icon('tools-paddle'),glow('stir'),empty)}
+      ${button('undo','Undo last scoop','↶','',empty)}${button('drain','Drain the pot',icon('tools-waterBucket'),'',empty&&!s.heat)}</div>
       <div class="pl-shelf">${icon('tools-tastingStand')}${shelf}</div>
-      <div class="pl-fill">${button('fill','Bottle potion',icon('bottles-'+(shapes[rare]||'round')),glow('fill'))}
-      <progress max="2" value="${Math.min(s.mix,2)}" aria-label="Stirring"></progress></div>
+      <div class="pl-fill">${button('fill','Bottle potion',icon('bottles-'+(shapes[rare]||'round')),glow('fill'),full||s.mix<2||empty)}
+      ${full?'<span role="status">Give a potion</span>':'<progress max="2" value="'+Math.min(s.mix,2)+'" aria-label="Stirring"></progress>'}</div>
       <div class="pl-tray">${cart}${button('page','Other ingredients',page?'‹':'›',missing!==undefined&&Math.floor(missing/4)!==page?'pl-glow':'')}</div>${catalog}`;
-    const recipesDialog=inner.querySelector('dialog');
-    if(recipesDialog){
-      recipesDialog.oncancel=e=>{e.preventDefault();void act('close');};
-      recipesDialog.showModal();
-    }else if(active)inner.querySelector<HTMLElement>('[data-pl="'+active+'"]')?.focus({preventScroll:true});
+    const dialog=inner.querySelector('dialog');
+    if(dialog){
+      dialog.oncancel=e=>{e.preventDefault();void act('close');};
+      dialog.showModal();
+    }else if(active){
+      const back=active==='close'||active.startsWith('recipe:')?'recipes':active;
+      inner.querySelector<HTMLElement>('[data-pl="'+back+'"]')?.focus({preventScroll:true});
+    }
   }
   async function act(key:string){
     if(key==='home'){api.home();return;}
     if(key==='mute'){api.toggleMute();draw();return;}
-    if(!alive||busy)return;
+    if(!alive||busy||drag)return;
     const [what,id]=key.split(':'),i=Number(id);
     let award:Award|undefined,cue='click';
     if(what==='page'){page=1-page;draw();sound('click');return;}
@@ -86,11 +90,11 @@ export async function mount(root:HTMLElement,api:RealApi){
     if(what==='recipe'){s.selected=i;open=false;page=Math.floor(needs[i][0]/4);}
     if(what==='wish'){s.selected=-1;page=Math.floor(needs[s.wish][0]/4);}
     if(what==='add'&&s.brews.length<40){s.brews.push(i);s.mix=0;burst('pour');cue='glug';}
-    if(what==='undo'){s.brews.pop();s.mix=0;cue='pop';}
+    if(what==='undo'){flash='';s.brews.pop();s.mix=0;cue='pop';}
     if(what==='stir'||what==='mix'){s.mix=s.brews.length?Math.min(4,s.mix+2):0;cue='stir';burst('stir');}
     if(what==='heat'){s.heat=!s.heat;cue=s.heat?'boil':'knob';}
     if(what==='night'){s.night=!s.night;cue='chime';}
-    if(what==='drain'){s.brews=[];s.mix=0;s.heat=false;cue='gurgle';}
+    if(what==='drain'){flash='';s.brews=[];s.mix=0;s.heat=false;cue='gurgle';}
     if(what==='swap'){s.friend=(s.friend+1)%4;s.effect=-1;cue='boing';}
     if(what==='pet'){s.effect=-1;cue='boing';burst('serve');}
     if(what==='fill'){
@@ -122,7 +126,7 @@ export async function mount(root:HTMLElement,api:RealApi){
   inner.onpointerdown=e=>{
     dragSkip='';const target=e.target as Element;
     const key=target.closest<HTMLElement>('[data-pl]')?.dataset.pl??'';
-    if(busy||drag||!(target.closest('.pl-vessel')||key.startsWith('add:')||key.startsWith('give:')))return;
+    if(!e.isPrimary||busy||drag||target.closest('button:disabled')||!(target.closest('.pl-vessel')||key.startsWith('add:')||key.startsWith('give:')))return;
     drag={id:e.pointerId,key:key||'stir',x:e.clientX,y:e.clientY,distance:0};
     (target.closest('button')??inner).setPointerCapture(e.pointerId);
   };
@@ -144,7 +148,7 @@ export async function mount(root:HTMLElement,api:RealApi){
       void act(key);
     }
   };
-  inner.onpointercancel=()=>{drag=null;draw();};
+  inner.onpointercancel=()=>{drag=null;};
   draw();
   await Promise.all(Array.from(el.querySelectorAll('img'),i=>i.decode().catch(()=>{})));
   el.dataset.testid='potion-lab-ready';

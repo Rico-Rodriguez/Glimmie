@@ -28,6 +28,8 @@ export async function mount(root:HTMLElement,api:RealApi){
   const heard=el('live');heard.setAttribute('role','status');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const marked=new Set<string>();
+  // Compare with the last queued turn, even while IndexedDB is still saving it.
+  let submitted=JSON.stringify(api.read());
   let mark:Mark=api.read()??{chapter:'pet-vet',leaf:0,seen:[]};
   let index=Math.max(0,pages.findIndex(p=>p.id===mark.chapter)),dead=false;
   const earned=(p:Page)=>new Set<string>(api.discoveries?.(p.id)??api.readRoom(p.id)?.finds??[]);
@@ -43,6 +45,7 @@ export async function mount(root:HTMLElement,api:RealApi){
   bar.append(close,icon(base+'icon.webp'),el('heading','Sticker Book'),mute);
   const path=(p:Page,k:string)=>base+p.id+'-'+k+'.webp';
   function open(n:number,leaf=0){
+    marked.clear();
     index=(n+pages.length)%pages.length;
     const p=pages[index];
     mark.leaf=leaf<0?Math.floor((p.ids.length-1)/4):leaf;
@@ -102,8 +105,8 @@ export async function mount(root:HTMLElement,api:RealApi){
     if(pages.length>4)tabs.append(press('album-tabs-next','Next chapters','›',()=>open(first+4)));
     if(turn&&!reduced.matches)sheet.animate([{transform:'perspective(960px) rotateY(-19deg)'},{transform:'perspective(960px) rotateY(0)'}],{duration:290,easing:'ease-out'});
     if(focus)cover.querySelector<HTMLButtonElement>('[data-testid="'+focus+'"]')?.focus({preventScroll:true});
-    const before=api.read();
-    if(JSON.stringify(before)!==JSON.stringify(mark))void api.save(mark);
+    const next=JSON.stringify(mark);
+    if(submitted!==next){submitted=next;void api.save(mark);}
   }
   draw();
   const off=api.onChange(()=>draw());

@@ -14,9 +14,15 @@
 .sn[data-room=ice-cream] .sn-cards button{height:clamp(50px,12vmin,120px)}
 .sn[data-room=ice-cream] .sn-row button{width:var(--btn);height:var(--btn);padding:4px}
 .sn[data-room=ice-cream] .sn-row button.sn-touch{width:auto}
+.sn .ic-rainbow:after{content:"";position:absolute;inset:0 3%;border-radius:55% 55% 28% 28% / 85% 85% 18% 18%;background:linear-gradient(#ff97bc,#ffe391,#9ce3c9,#a6ccff,#deb4ef);opacity:.84}
+.sn[data-room=ice-cream]>.sn-plate{object-fit:cover}
+.sn[data-room=ice-cream]:has(.ic-stars) [data-do=menu]{display:none}
+.sn[data-room=ice-cream] .sn-cards button svg{filter:drop-shadow(0 1px 1px #80553380)}
 @keyframes ic-bob{to{transform:rotate(-3deg) translateY(-2%)}}
 @keyframes ic-slide{to{transform:translate(50%,-9%) scale(.74)}}
-@media(max-aspect-ratio:1/1){.sn .ic{width:min(94%,54dvh);left:50%;transform:translate(-50%,-50%)}}
+@media(max-aspect-ratio:1/1){.sn[data-room=ice-cream] .sn-tools{justify-content:safe center;gap:min(1vmin,.65dvh);padding:1vmin}
+.sn[data-room=ice-cream] .sn-cards button{height:clamp(48px,8dvh,96px)}
+.sn .ic{width:min(94%,54dvh);left:50%;transform:translate(-50%,-50%)}}
 .sn[data-room=ice-cream] .sn-cards button{background:#e1f2ec}
 .sn[data-room=ice-cream] .sn-cards button:active{background:#bce6bd}
 .sn[data-room=ice-cream] .sn-cards button svg{filter:drop-shadow(0 2px 1px #583f3540)}
