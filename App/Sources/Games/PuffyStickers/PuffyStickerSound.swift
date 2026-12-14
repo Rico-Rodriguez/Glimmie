@@ -1,13 +1,25 @@
 import AVFoundation
 import Foundation
 
-/// Offline foley. Irregular pairs of adhesive grains sit over a soft paper
-/// rub. The release is hollow and short. Landing has a separate, lower body
-/// and two quiet upper partials after the impact, like a tiny wooden bell.
+/// Repeatable offline foley. Vary the material and timing independently for
+/// each contact. Even all twelve voices at full peak stay below PCM full scale
+/// at the playback gain (12 * 5200 * 0.48 < 32767).
 enum PuffyStickerSound {
     static let rate = 44_100
+    static let variants = 3
+    static let volume: Float = 0.48
 
-    static func samples(_ phase: PuffyStickerFeedback.Phase) -> [Int16] {
+    struct Sequence {
+        private var last: [PuffyStickerFeedback.Phase: Int] = [:]
+
+        mutating func next(_ phase: PuffyStickerFeedback.Phase) -> Int {
+            let index = ((last[phase] ?? -1) + 1) % variants
+            last[phase] = index
+            return index
+        }
+    }
+
+    static func samples(_ phase: PuffyStickerFeedback.Phase, variant: Int = 0) -> [Int16] {
         let duration: Double
         switch phase {
         case .lift: duration = 0.235
@@ -16,13 +28,17 @@ enum PuffyStickerSound {
         case .return: duration = 0.195
         }
         let count = Int(duration * Double(rate))
-        var seed: UInt32 = 0xAB22F
+        let index = variant % variants
+        let tuning = [1.0, 0.924, 1.067][abs(index)]
+        var seed: UInt32 = 0xAB22F &+ UInt32(abs(index)) &* 0x92B5
         func random() -> Double {
             seed = seed &* 1664525 &+ 1013904223
             return Double(seed) / Double(UInt32.max)
         }
         var low = 0.0
         var high = 0.0
+        var smooth = 0.0
+        var filtered = 0.0
         var next = 0
         var age = 0.0
         var pitch = 0.0
@@ -35,12 +51,13 @@ enum PuffyStickerSound {
             let u = Double(i) / Double(count - 1)
             let noise = 2 * random() - 1
             low += 0.048 * (noise - low)
-            high += 0.24 * (noise - high)
-            let rub = high - low
+            high += 0.19 * (noise - high)
+            smooth += 0.23 * (high - smooth)
+            let rub = smooth - low
             func resonance(_ start: Double, _ hz: Double, _ fall: Double, _ decay: Double) -> Double {
                 let x = max(0, t - start)
                 let cycles = hz * x + fall * (1 - exp(-x * 90)) / 90
-                return sin(tau * cycles) * min(1, x * 600) * exp(-x * decay)
+                return sin(tau * cycles * tuning) * min(1, x * 600) * exp(-x * decay)
             }
             let sample: Double
             switch phase {
@@ -48,37 +65,40 @@ enum PuffyStickerSound {
                 if i == next {
                     age = 0
                     gain = 0.34 + 0.52 * random()
-                    pitch = 530 + 710 * random() + 335 * u
-                    next += Int((0.003 + 0.012 * random() * (1 - u * 0.72)) * Double(rate))
+                    pitch = 340 + 460 * random() + 180 * u
+                    next += Int((0.004 + 0.014 * random() * (1 - u * 0.72)) * Double(rate))
                 }
-                let grain = gain * min(1, age * 4200) * exp(-age * 730)
-                let tack = sin(tau * pitch * age) * 0.54 + rub * 0.88
-                let bed = rub * 0.29 + low * 0.54
-                sample = (tack * grain + bed) * (0.55 + 0.45 * sin(.pi * u))
+                let grain = gain * min(1, age * 1400) * exp(-age * 520)
+                let tack = sin(tau * pitch * age) * 0.47 + rub * 1.1
+                let bed = rub * 0.53 + low * 0.61
+                sample = (tack * grain + bed) * (0.48 + 0.52 * sin(.pi * u))
                 age += 1 / Double(rate)
             case .stickyRelease:
-                let lip = resonance(0, 354, 475, 48)
-                let hollow = resonance(0.009, 526, -230, 62)
-                sample = 0.58 * lip + 0.33 * hollow + rub * 0.56 * exp(-t * 95)
+                // A quick downward chirp with an offset suction transient.
+                let lip = resonance(0, 224, 385, 69)
+                let hollow = resonance(0.008 * tuning, 344, -176, 85)
+                sample = 0.49 * lip + 0.32 * hollow + rub * 0.86 * exp(-t * 92)
             case .press:
-                let body = resonance(0, 152, 176, 30)
-                let pad = resonance(0.006, 283, 101, 44)
-                let air = low * 0.84 * exp(-t * 45) + rub * 0.35 * exp(-t * 116)
-                let chime = resonance(0.035, 784, 14, 19) + 0.71 * resonance(0.066, 1175, 18, 24)
-                sample = body * 0.72 + pad * 0.31 + air + chime * 0.112
+                let body = resonance(0, 129, 156, 38)
+                let pad = resonance(0.006 * tuning, 221, 125, 58)
+                let air = low * 0.94 * exp(-t * 34) + rub * 0.61 * exp(-t * 96)
+                let rebound = resonance(0.043 * tuning, 154, 94, 42)
+                sample = body * 0.69 + pad * 0.26 + air + rebound * 0.16
             case .return:
-                let paper = (low * 0.64 + rub * 0.22) * sin(.pi * u)
-                sample = paper + 0.42 * resonance(0.026, 285, 205, 36) + 0.18 * resonance(0.067, 427, 18, 31)
+                let paper = (low * 0.72 + rub * 0.38) * sin(.pi * sqrt(u))
+                sample = paper + 0.36 * resonance(0, 188, 154, 51)
+                    + 0.15 * resonance(0.035 * tuning, 238, -95, 58)
             }
-            let fade = min(1, t * 550) * min(1, (1 - u) * 8)
-            let bounded: Double = max(-1, min(1, sample * fade))
-            result.append(Int16(bounded * 7800))
+            // Smooth grain boundaries, then soft-limit without a hard clamp.
+            filtered += 0.27 * (sample - filtered)
+            let fade = min(1, t * 440) * min(1, (1 - u) * 8)
+            result.append(Int16(5200 * tanh(1.72 * filtered) * fade))
         }
         return result
     }
 
-    static func wave(_ phase: PuffyStickerFeedback.Phase) -> Data {
-        let pcm = samples(phase)
+    static func wave(_ phase: PuffyStickerFeedback.Phase, variant: Int = 0) -> Data {
+        let pcm = samples(phase, variant: variant)
         var data = Data()
         func append<T: FixedWidthInteger>(_ value: T) {
             withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
@@ -101,12 +121,14 @@ enum PuffyStickerSound {
     }
 }
 
-// Playback stays off the gesture thread. One prepared player per contact
-// prevents multiple copies of the same sound stacking during rapid taps.
+// Playback and preparation share one serial queue. Yield between warmups so
+// the first gesture never queues behind the entire bank.
 final class PuffyStickerPlayer {
     static let shared = PuffyStickerPlayer()
     private let queue = DispatchQueue(label: "glimmie.puffy.contacts", qos: .userInitiated)
-    private var players: [PuffyStickerFeedback.Phase: AVAudioPlayer] = [:]
+    private typealias Phase = PuffyStickerFeedback.Phase
+    private var players: [Phase: [Int: AVAudioPlayer]] = [:]
+    private var sequence = PuffyStickerSound.Sequence()
     private var observer: NSObjectProtocol?
 
     private init() {
@@ -116,13 +138,32 @@ final class PuffyStickerPlayer {
     }
 
     func prepare() {
-        queue.async {
-            for phase in PuffyStickerFeedback.Phase.allCases where self.players[phase] == nil {
-                guard let player = try? AVAudioPlayer(data: PuffyStickerSound.wave(phase)) else { continue }
-                player.volume = 0.78
-                player.prepareToPlay()
-                self.players[phase] = player
-            }
+        queue.async { self.warm(0) }
+    }
+
+    private func warm(_ i: Int) {
+        let phases = Phase.allCases
+        guard i < phases.count * PuffyStickerSound.variants else { return }
+        _ = player(phases[i % phases.count], variant: i / phases.count)
+        queue.async { self.warm(i + 1) }
+    }
+
+    private func player(_ phase: Phase, variant: Int) -> AVAudioPlayer? {
+        if let cached = players[phase]?[variant] { return cached }
+        let data = PuffyStickerSound.wave(phase, variant: variant)
+        guard let player = try? AVAudioPlayer(data: data), player.prepareToPlay() else { return nil }
+        players[phase, default: [:]][variant] = player
+        return player
+    }
+
+    func fadeLift() {
+        queue.async { self.fade(.lift) }
+    }
+
+    private func fade(_ phase: Phase) {
+        guard let bank = players[phase] else { return }
+        for player in bank.values where player.isPlaying {
+            player.setVolume(0, fadeDuration: 0.022)
         }
     }
 
@@ -133,19 +174,24 @@ final class PuffyStickerPlayer {
         queue.async {
             guard !Sound.isMuted, epoch == Sound.shared.feedbackEpoch,
                   ProcessInfo.processInfo.systemUptime - requested < 0.10 else { return }
-            if phase == .stickyRelease {
-                self.players[.lift]?.setVolume(0, fadeDuration: 0.052)
-            }
-            guard let player = self.players[phase] else { return }
-            player.volume = phase == .lift ? 0.88 : 0.78
+            if phase != .lift { self.fade(.lift) }
+            var next = self.sequence
+            let variant = next.next(phase)
+            guard let player = self.player(phase, variant: variant), !player.isPlaying,
+                  !Sound.isMuted, epoch == Sound.shared.feedbackEpoch,
+                  ProcessInfo.processInfo.systemUptime - requested < 0.10 else { return }
+            self.fade(phase)
+            player.volume = PuffyStickerSound.volume
             player.currentTime = 0
-            player.play()
+            if player.play() { self.sequence = next }
         }
     }
 
     func stop() {
         queue.async {
-            for player in self.players.values { player.pause() }
+            for bank in self.players.values {
+                for player in bank.values { player.pause() }
+            }
         }
     }
 }

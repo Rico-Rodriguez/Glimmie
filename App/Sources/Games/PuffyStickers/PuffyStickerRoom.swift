@@ -127,11 +127,11 @@ private struct PuffyWorkspace: View {
     private var chrome: some View {
         ZStack(alignment: .topLeading) {
             VStack(spacing: 5) {
-                tool("house.fill", "Home") { exit(); PlayControlFeedback.turn() }
+                tool("house.fill", "Home") { exit(); Sound.shared.play(.flip, volume: 0.18) }
                 Button {
                     cancelDrag()
                     clearEffects()
-                    PlayControlFeedback.turn()
+                    Sound.shared.play(.flip, volume: 0.18)
                     atlas = true
                 } label: {
                     ZStack {
@@ -150,7 +150,7 @@ private struct PuffyWorkspace: View {
                 tool("chevron.right", "Next scene") {
                     let pages = PuffyStickerPage.allCases
                     let index = pages.firstIndex(of: page) ?? 0
-                    PlayControlFeedback.turn()
+                    Sound.shared.play(.flip, volume: 0.18)
                     page = pages[(index + 1) % pages.count]
                 }
                 Spacer(minLength: 0)
@@ -166,7 +166,7 @@ private struct PuffyWorkspace: View {
             Button {
                 guard drag == nil else { return }
                 clearEffects()
-                PlayControlFeedback.turn()
+                Sound.shared.play(.flip, volume: 0.18)
                 bank = (bank + 1) % bankCount
             } label: {
                 VStack(spacing: 4) {
@@ -199,7 +199,7 @@ private struct PuffyWorkspace: View {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: 10), count: columns), spacing: 10) {
                 ForEach(pages) { value in
                     Button {
-                        PlayControlFeedback.turn()
+                        Sound.shared.play(.flip, volume: 0.18)
                         page = value
                         atlas = false
                     } label: {
@@ -223,7 +223,7 @@ private struct PuffyWorkspace: View {
             }
             .frame(width: book.size.width, height: book.size.height - book.button - 12)
             .offset(y: book.button + 8)
-            tool("xmark", "Close scenes") { atlas = false; PlayControlFeedback.turn() }.padding(6)
+            tool("xmark", "Close scenes") { atlas = false; Sound.shared.play(.flip, volume: 0.18) }.padding(6)
         }
     }
 
@@ -265,7 +265,7 @@ private struct PuffyWorkspace: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAction {
                 guard drag == nil else { return }
-                if placed { select(id); signal(.press) }
+                if placed { select(id) }
                 else { placeFromSheet(id) }
             }
         return stickerActions(control, id: id, placed: placed).position(point)
@@ -341,7 +341,7 @@ private struct PuffyWorkspace: View {
         }
         switch destination {
         case .tap:
-            if placed { select(id); feedback.emit(.press, for: session.token) }
+            if placed { select(id) }
             else { placeFromSheet(id, token: session.token) }
         case .sheet:
             returnPiece(id, token: session.token, from: session.point)
@@ -437,7 +437,6 @@ private struct PuffyWorkspace: View {
         let angle = (p.rotation + turn + 540).truncatingRemainder(dividingBy: 360) - 180
         if store.place(page: page, stickerID: id, x: Double(point.x), y: Double(point.y), scale: scale, rotation: angle) {
             selected = id
-            signal(.press)
         }
     }
 
@@ -450,7 +449,10 @@ private struct PuffyWorkspace: View {
     }
 
     private func cancelDrag() {
-        if let drag { feedback.end(id: drag.token) }
+        if let drag {
+            feedback.end(id: drag.token)
+            if drag.lifted { PuffyStickerPlayer.shared.fadeLift() }
+        }
         flight.contact = nil
         drag = nil
         pressed = nil
