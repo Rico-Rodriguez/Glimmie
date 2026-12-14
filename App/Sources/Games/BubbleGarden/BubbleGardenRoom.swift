@@ -1,0 +1,381 @@
+import SwiftUI
+
+enum BubbleGardenGame {
+    static let entry = GameEntry(
+        id: "bubble-garden", title: "Bubble Garden", tint: Color(hex: 0xA8D9BE),
+        icon: { AnyView(BubbleGardenTile()) },
+        play: { exit in AnyView(BubbleGardenRoom(exit: exit)) }
+    )
+}
+
+private struct BubbleGardenTile: View {
+    var body: some View {
+        ZStack {
+            Circle().fill(Color(hex: 0xA7D6DA)).frame(width: 218, height: 218)
+            Circle().strokeBorder(Color(hex: 0x69949B), lineWidth: 6).frame(width: 218, height: 218)
+            ChromeIcon(name: "sunflower.fill", size: 117).foregroundStyle(Color(hex: 0xD78594))
+            Capsule().fill(Theme.cream).frame(width: 35, height: 12).rotationEffect(.degrees(-45)).offset(x: -62, y: -64)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Display points are not virtual points. Model creations are normalized,
+/// but a picked-up bubble consumes exactly the current local gesture.
+enum BubbleGardenLayout {
+    static let rail: CGFloat = 59
+    static let origins: [CGPoint] = [
+        CGPoint(x: 0.28, y: 0.50), CGPoint(x: 0.51, y: 0.67), CGPoint(x: 0.72, y: 0.44),
+        CGPoint(x: 0.40, y: 0.33), CGPoint(x: 0.64, y: 0.74), CGPoint(x: 0.82, y: 0.62),
+        CGPoint(x: 0.18, y: 0.73)
+    ]
+    static func radius(_ size: CGSize) -> CGFloat { min(54, max(25, min(size.width, size.height) * 0.083)) }
+    static func point(_ uv: CGPoint, in size: CGSize) -> CGPoint {
+        CGPoint(x: uv.x * size.width, y: uv.y * size.height)
+    }
+    static func revealCenter(_ p: CGPoint, in size: CGSize) -> CGPoint {
+        let side = radius(size) * 1.75
+        let x = min(size.width - side / 2, max(side / 2, p.x))
+        let y = min(size.height - side * 0.2, max(side * 0.8, p.y))
+        return CGPoint(x: x, y: y)
+    }
+}
+
+private struct BubbleGardenRoom: View {
+    let exit: () -> Void
+    @StateObject private var store = BubbleGardenStore()
+    @State private var scene: BubbleGardenScene = .meadow
+    @State private var choosing = false
+    @State private var bubbles: [Bubble] = []
+    @State private var sequence = 0
+    @State private var target: UUID?
+    @State private var motion: BubbleGardenMotion?
+    @GestureState private var contactActive = false
+    @State private var popMark: PopMark?
+    @State private var feedback = BubbleGardenFeedback()
+    @State private var saveNotice = false
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    private struct Bubble: Identifiable {
+        let id = UUID()
+        let kind: BubbleGardenKind
+        let born = Date()
+        var point: CGPoint
+    }
+
+    private struct PopMark: Identifiable {
+        let id = UUID()
+        let point: CGPoint
+        let when = Date()
+    }
+
+    private let kinds: [BubbleGardenKind] = [.daisy, .butterfly, .tulip, .ladybug, .sunflower, .bunny]
+
+    var body: some View {
+        GeometryReader { geometry in
+            let size = CGSize(width: geometry.size.width, height: max(1, geometry.size.height - BubbleGardenLayout.rail))
+            VStack(spacing: 0) {
+                rail(size: size)
+                if choosing { picker(size: size) }
+                else { garden(size: size) }
+            }
+            .background(Theme.cream.ignoresSafeArea())
+            .onChange(of: size) { next in adapt(to: next) }
+        }
+        .onChange(of: phase) { next in if next != .active { clearContact(); popMark = nil } }
+        .onChange(of: contactActive) { active in
+            guard !active, let id = target else { return }
+            DispatchQueue.main.async {
+                if target == id && !contactActive { clearContact() }
+            }
+        }
+        .onChange(of: scene) { _ in
+            bubbles = []
+            clearContact()
+            sequence = 0
+            popMark = nil
+        }
+        .alert("Check saved garden", isPresented: $saveNotice) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The latest change couldn’t be saved. Your previous garden is still kept. Ask a grown-up to check device space.")
+        }
+    }
+
+    private func rail(size: CGSize) -> some View {
+        HStack(spacing: 9) {
+            action("house.fill", label: "Home", perform: exit)
+            action("square.grid.2x2.fill", label: choosing ? "Back to this garden" : "Choose a garden") {
+                clearContact()
+                choosing.toggle()
+            }
+            Spacer(minLength: 0)
+            if !choosing {
+                gardenHistory
+                if bubbles.count < BubbleGardenLayout.origins.count {
+                    action("wind", label: "Blow a bubble", emphasized: bubbles.isEmpty) { blow(in: size) }
+                } else {
+                    ChromeIcon(name: "hand.tap.fill", size: 24)
+                        .foregroundStyle(Theme.ink)
+                        .frame(width: 47, height: 47)
+                        .accessibilityLabel("Tap one of the bubbles to make space")
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: BubbleGardenLayout.rail)
+        .background(Theme.cream)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink).frame(height: 2).allowsHitTesting(false) }
+    }
+
+    private var gardenHistory: some View {
+        let plot = store.board.plot(for: scene)
+        return HStack(spacing: 9) {
+            if plot.canUndo {
+                action("arrow.uturn.left", label: "Undo the latest reveal") {
+                    if target == nil { report(store.undo(scene: scene)) }
+                }
+            }
+            if plot.canRestore {
+                action("rectangle.2.swap", label: "Bring back the other saved garden") {
+                    if target == nil { report(store.restore(scene: scene)) }
+                }
+            } else if plot.canRefill {
+                action("leaf.fill", label: "Start a new patch and keep this garden", emphasized: !plot.hasRoom) {
+                    if target == nil { report(store.refill(scene: scene)) }
+                }
+            }
+        }
+    }
+
+    private func action(_ symbol: String, label: String, emphasized: Bool = false, perform: @escaping () -> Void) -> some View {
+        Button(action: perform) {
+            ChromeIcon(name: symbol, size: 23)
+                .foregroundStyle(Theme.ink)
+                .frame(width: 47, height: 47)
+                .background(emphasized ? Color(hex: 0xFFD891) : Color(hex: 0xD7EAE0), in: RoundedRectangle(cornerRadius: 15))
+                .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(Theme.ink, lineWidth: emphasized ? 3 : 2))
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel(label)
+    }
+
+    private func picker(size: CGSize) -> some View {
+        let width = min((size.width - 40) / 3, 305)
+        let height = min(size.height - 22, width * 0.81)
+        return HStack(spacing: 10) {
+            ForEach(BubbleGardenScene.allCases, id: \.self) { pick in
+                Button {
+                    scene = pick
+                    choosing = false
+                } label: {
+                    backdrop(pick)
+                        .frame(width: width, height: height)
+                        .clipShape(RoundedRectangle(cornerRadius: 17))
+                        .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(Theme.ink, lineWidth: 3))
+                }
+                .buttonStyle(Squish())
+                .accessibilityLabel(AccessColor.words(pick.rawValue) + " garden")
+            }
+        }
+        .frame(width: size.width, height: size.height)
+    }
+
+    private func backdrop(_ scene: BubbleGardenScene) -> some View {
+        Canvas { ctx, size in
+            BubbleGardenArt.drawScene(scene.rawValue, in: CGRect(origin: .zero, size: size), ctx: ctx)
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private func garden(size: CGSize) -> some View {
+        ZStack {
+            backdrop(scene)
+            creations(size: size)
+            ForEach(bubbles) { bubble in
+                bubbleControl(bubble, size: size)
+                    .position(bubble.point)
+                    .zIndex(target == bubble.id ? 2 : 1)
+            }
+            if let mark = popMark, !reduced {
+                burst(mark).position(mark.point).allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .coordinateSpace(name: "bubble-garden")
+    }
+
+    private func creations(size: CGSize) -> some View {
+        let planted = store.board.creations(for: scene)
+        let side = BubbleGardenLayout.radius(size) * 1.75
+        return Canvas { ctx, _ in
+            for item in planted {
+                let saved = BubbleGardenLayout.point(CGPoint(x: item.x, y: item.y), in: size)
+                let center = BubbleGardenLayout.revealCenter(saved, in: size)
+                let r = CGRect(x: center.x - side / 2, y: center.y - side * 0.80, width: side, height: side)
+                let shadow = Path(ellipseIn: CGRect(x: center.x - side * 0.29, y: r.maxY - side * 0.14,
+                                                     width: side * 0.58, height: side * 0.16))
+                ctx.fill(shadow, with: .color(Color(hex: 0x47634A).opacity(0.20)))
+                BubbleGardenArt.drawReveal(item.artID, in: r, ctx: ctx)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func bubbleControl(_ bubble: Bubble, size: CGSize) -> some View {
+        let radius = BubbleGardenLayout.radius(size)
+        let shell = BubbleGlass(radius: radius, born: bubble.born, active: phase == .active && !reduced)
+        let contact = shell
+            .frame(width: radius * 2 + 6, height: radius * 2 + 6)
+            .contentShape(Rectangle())
+            .gesture(bubbleContact(bubble, size: size))
+        let labeled = contact
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Bubble")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { pop(bubble.id, in: size) }
+        return labeled
+            .accessibilityAction(named: Text("Move left")) { nudge(bubble.id, dx: -0.12, dy: 0, size: size) }
+            .accessibilityAction(named: Text("Move right")) { nudge(bubble.id, dx: 0.12, dy: 0, size: size) }
+            .accessibilityAction(named: Text("Move up")) { nudge(bubble.id, dx: 0, dy: -0.13, size: size) }
+            .accessibilityAction(named: Text("Move down")) { nudge(bubble.id, dx: 0, dy: 0.13, size: size) }
+    }
+
+    private func bubbleContact(_ bubble: Bubble, size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named("bubble-garden"))
+            .updating($contactActive) { _, active, _ in active = true }
+            .onChanged { sample in
+                guard phase == .active, target == nil || target == bubble.id else { return }
+                follow(bubble, start: sample.startLocation, point: sample.location, size: size)
+            }
+            .onEnded { sample in
+                guard target == bubble.id else { return }
+                follow(bubble, start: sample.startLocation, point: sample.location, size: size)
+                let moved = motion?.didDrag == true
+                clearContact()
+                if !moved { pop(bubble.id, in: size) }
+            }
+    }
+
+
+    private func blow(in size: CGSize) {
+        guard bubbles.count < BubbleGardenLayout.origins.count, phase == .active else { return }
+        let index = sequence % kinds.count
+        let uv = BubbleGardenLayout.origins[sequence % BubbleGardenLayout.origins.count]
+        let new = Bubble(kind: kinds[index], point: clamped(BubbleGardenLayout.point(uv, in: size), size: size))
+        sequence += 1
+        bubbles.append(new)
+        feedback.blow(id: new.id)
+    }
+
+    private func pop(_ id: UUID, in size: CGSize) {
+        guard target == nil, let bubble = bubbles.first(where: { $0.id == id }), size.width > 0, size.height > 0 else { return }
+        guard store.status != .protected else { report(false); return }
+        if store.board.plot(for: scene).hasRoom {
+            let anchor = BubbleGardenLayout.revealCenter(bubble.point, in: size)
+            let saved = store.discover(scene: scene, kind: bubble.kind, x: Double(anchor.x / size.width),
+                                       y: Double(anchor.y / size.height), id: id)
+            guard saved else { report(false); return }
+        }
+        // A full patch still allows a harmless pop without overwriting a creation.
+        bubbles.removeAll { $0.id == id }
+        feedback.pop(id: id)
+        if !reduced {
+            let mark = PopMark(point: bubble.point)
+            popMark = mark
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                if popMark?.id == mark.id { popMark = nil }
+            }
+        }
+    }
+
+    private func move(_ id: UUID, to point: CGPoint, size: CGSize) {
+        guard let index = bubbles.firstIndex(where: { $0.id == id }) else { return }
+        bubbles[index].point = clamped(point, size: size)
+    }
+
+    private func nudge(_ id: UUID, dx: CGFloat, dy: CGFloat, size: CGSize) {
+        guard target == nil, let p = bubbles.first(where: { $0.id == id })?.point else { return }
+        move(id, to: CGPoint(x: p.x + dx * size.width, y: p.y + dy * size.height), size: size)
+    }
+
+    private func clamped(_ point: CGPoint, size: CGSize) -> CGPoint {
+        let r = BubbleGardenLayout.radius(size)
+        return CGPoint(x: min(size.width - r, max(r, point.x)), y: min(size.height - r, max(r, point.y)))
+    }
+
+    private func follow(_ bubble: Bubble, start: CGPoint, point: CGPoint, size: CGSize) {
+        if target == nil {
+            target = bubble.id
+            motion = BubbleGardenMotion(start: start, grabbedCenter: bubble.point)
+        }
+        guard var next = motion, let center = next.follow(point, in: CGRect(origin: .zero, size: size),
+                                                         radius: BubbleGardenLayout.radius(size)) else { return }
+        motion = next
+        if next.didDrag { move(bubble.id, to: center, size: size) }
+    }
+
+    private func clearContact() {
+        target = nil
+        motion = nil
+    }
+
+    private func adapt(to size: CGSize) {
+        clearContact()
+        for index in bubbles.indices { bubbles[index].point = clamped(bubbles[index].point, size: size) }
+    }
+
+    private func report(_ saved: Bool) {
+        if !saved && (store.status == .writeFailed || store.status == .protected) { saveNotice = true }
+    }
+
+    private func burst(_ mark: PopMark) -> some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+            Canvas { ctx, size in
+                let t = min(1, max(0, timeline.date.timeIntervalSince(mark.when) / 0.42))
+                let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                for index in 0..<7 {
+                    let angle = Double(index) / 7 * Double.pi * 2
+                    let offset = 14 + 30 * t
+                    let r = max(0, 4 * (1 - t))
+                    let p = CGPoint(x: center.x + cos(angle) * offset, y: center.y + sin(angle) * offset)
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)),
+                             with: .color(index.isMultiple(of: 2) ? Theme.lemon : Theme.cream))
+                }
+            }
+        }
+        .frame(width: 96, height: 96)
+    }
+}
+
+private struct BubbleGlass: View {
+    let radius: CGFloat
+    let born: Date
+    let active: Bool
+    @State private var settled = false
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !active || settled)) { time in
+            let pose = BubbleGardenMotion.pose(elapsed: time.date.timeIntervalSince(born), reduceMotion: !active || settled)
+            ZStack {
+                Circle().fill(Color(hex: 0xD4F0F0).opacity(0.49))
+                Circle().strokeBorder(Color(hex: 0x6FAEB9), lineWidth: 2.6)
+                Circle().strokeBorder(Theme.cream.opacity(0.92), lineWidth: 1.5).padding(4)
+                Capsule().fill(.white).frame(width: radius * 0.61, height: radius * 0.15)
+                    .rotationEffect(.degrees(-44)).offset(x: -radius * 0.36, y: -radius * 0.49)
+                Circle().fill(Color(hex: 0xFFF2BE)).frame(width: radius * 0.19, height: radius * 0.19)
+                    .offset(x: radius * 0.51, y: radius * 0.42)
+            }
+            .frame(width: radius * 2, height: radius * 2)
+            .scaleEffect(x: CGFloat(1 + pose.angleDegrees / 155), y: CGFloat(1 - pose.angleDegrees / 155))
+        }
+        .task {
+            try? await Task.sleep(nanoseconds: 1_250_000_000)
+            if !Task.isCancelled { settled = true }
+        }
+    }
+}

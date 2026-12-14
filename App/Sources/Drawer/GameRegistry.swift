@@ -47,4 +47,5 @@ enum GameRegistry {
     // Keep the legacy catalog used by Treasure Shop and Sticker Book unchanged.
     static let drawerEntries = all + [PuffyStickerGame.entry]
         + [WaterPaintGame.entry]
+        + [BubbleGardenGame.entry]
 }
