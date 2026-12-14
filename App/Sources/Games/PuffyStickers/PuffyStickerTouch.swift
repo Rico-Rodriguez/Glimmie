@@ -25,7 +25,7 @@ struct PuffyTouchSurface: UIViewRepresentable {
         private var first: UITouch?
         private var second: UITouch?
         private var translation = PuffyTranslation()
-        private var previous: CGSize?
+        private var pinch = PuffyPinch()
 
         private var vector: CGSize? {
             guard let first, let second else { return nil }
@@ -44,7 +44,7 @@ struct PuffyTouchSurface: UIViewRepresentable {
                 } else if let first, second == nil {
                     translation.rebase(first.location(in: self), touch.location(in: self))
                     second = touch
-                    previous = vector
+                    pinch.begin(vector)
                 }
             }
         }
@@ -53,8 +53,8 @@ struct PuffyTouchSurface: UIViewRepresentable {
             guard let token, let first else { return }
             translation.move(first.location(in: self), second?.location(in: self))
             let current = vector
+            let previous = pinch.advance(current)
             owner?.update(token, translation.delta, previous, current, ended)
-            previous = current
         }
 
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -67,7 +67,7 @@ struct PuffyTouchSurface: UIViewRepresentable {
                 send(ended: touches.contains(first))
                 self.second = nil
                 translation.rebase(first.location(in: self))
-                previous = nil
+                pinch.begin(nil)
                 if touches.contains(first) { reset() }
             } else if touches.contains(first) {
                 send(ended: second == nil)
@@ -76,7 +76,7 @@ struct PuffyTouchSurface: UIViewRepresentable {
                     translation.rebase(next.location(in: self))
                     self.first = next
                     second = nil
-                    previous = nil
+                    pinch.begin(nil)
                 } else { reset() }
             }
         }
@@ -89,7 +89,7 @@ struct PuffyTouchSurface: UIViewRepresentable {
         private func reset() {
             first = nil
             second = nil
-            previous = nil
+            pinch.begin(nil)
             translation = PuffyTranslation()
             token = nil
         }

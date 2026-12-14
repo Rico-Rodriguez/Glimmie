@@ -3,6 +3,30 @@ import XCTest
 @testable import Glimmie
 
 final class PuffyStickerSoundTests: XCTestCase {
+    func testInterleavedContactsVaryWithEnoughHeadroomEvenIfAllVoicesOverlap() {
+        let phases = PuffyStickerFeedback.Phase.allCases
+        var sequence = PuffyStickerSound.Sequence()
+        var sum = 0
+        var unique = Set<Data>()
+        for _ in 0..<PuffyStickerSound.variants {
+            for phase in phases {
+                let variant = sequence.next(phase)
+                let pcm = PuffyStickerSound.samples(phase, variant: variant)
+                XCTAssertTrue(unique.insert(PuffyStickerSound.wave(phase, variant: variant)).inserted)
+                XCTAssertEqual(pcm.first, 0)
+                XCTAssertEqual(pcm.last, 0)
+                let peak = pcm.map { abs(Int($0)) }.max() ?? 0
+                XCTAssertGreaterThan(peak, 900)
+                XCTAssertLessThan(peak, 5200)
+                sum += peak
+                let steps = zip(pcm, pcm.dropFirst()).map { abs(Int($0) - Int($1)) }
+                XCTAssertLessThan(steps.max() ?? 0, 1800, "Abrupt sample step in \(phase)")
+            }
+        }
+        for phase in phases { XCTAssertEqual(sequence.next(phase), 0) }
+        XCTAssertLessThan(Float(sum) * PuffyStickerSound.volume, Float(Int16.max))
+    }
+
     func testShortBoundedContactsWithQuietBoundaries() {
         for phase in PuffyStickerFeedback.Phase.allCases {
             let pcm = PuffyStickerSound.samples(phase)

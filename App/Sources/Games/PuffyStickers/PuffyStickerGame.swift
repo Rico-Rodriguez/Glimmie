@@ -29,12 +29,15 @@ private struct PuffyBookIcon: View {
 struct PuffyFace: View, Equatable {
     let key: String
     var silhouette = false
+    var art: UIImage?
 
     var body: some View {
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
             if key.hasSuffix(".png") {
-                if !PuffyRasterArt.drawSticker(key, in: rect, ctx: ctx, silhouette: silhouette) {
+                if let art {
+                    PuffyRasterArt.drawSticker(art, in: rect, ctx: ctx, silhouette: silhouette)
+                } else {
                     ctx.stroke(Path(ellipseIn: rect.insetBy(dx: 7, dy: 7)), with: .color(Theme.ink), lineWidth: 2)
                 }
             } else {
@@ -46,14 +49,12 @@ struct PuffyFace: View, Equatable {
 }
 
 struct PuffyScenery: View, Equatable {
-    let page: PuffyStickerPage
-    var thumbnail = false
+    let art: UIImage?
 
     var body: some View {
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
-            if let file = page.sheet?.board.scene,
-               PuffyRasterArt.drawScene(file, in: rect, ctx: ctx, thumbnail: thumbnail) { return }
+            if let art, PuffyRasterArt.drawScene(art, in: rect, ctx: ctx) { return }
             ctx.fill(Path(rect), with: .color(Theme.cream))
         }
     }

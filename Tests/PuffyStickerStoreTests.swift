@@ -140,6 +140,47 @@ final class PuffyStickerStoreTests: XCTestCase {
         XCTAssertEqual(PuffyStickerPage.garden.sheet?.upgrade[2], 1)
     }
 
+    func testUndoPreservesOtherScenesAndExactTransformsAcrossFailedWrites() throws {
+        var disk = PuffyStickerBoard()
+        var writable = true
+        let store = PuffyStickerStore(read: .missing, write: {
+            guard writable else { return false }
+            disk = $0
+            return true
+        })
+        XCTAssertFalse(store.undo(on: .princess))
+        store.place(page: .princess, stickerID: 7, x: 0.33, y: 0.52, scale: 1.47, rotation: -32)
+        store.place(page: .princess, stickerID: 9, x: 0.3, y: 0.5)
+        let creation = disk.placements(on: .princess)
+        store.place(page: .princess, stickerID: 7, x: 0.51, y: 0.31, scale: 0.8, rotation: 90)
+        let edited = disk.placements(on: .princess)
+        store.returnToSheet(page: .princess, stickerID: 7)
+        store.place(page: .unicorn, stickerID: 1, x: 0.4, y: 0.7)
+        writable = false
+        XCTAssertFalse(store.undo(on: .princess))
+        XCTAssertEqual(store.board, disk)
+        XCTAssertTrue(store.canUndo(on: .princess))
+        writable = true
+        XCTAssertTrue(store.undo(on: .princess))
+        XCTAssertEqual(disk.placements(on: .princess), edited)
+        XCTAssertTrue(store.undo(on: .princess))
+        let restored = try JSONDecoder().decode(PuffyStickerBoard.self, from: JSONEncoder().encode(disk))
+        XCTAssertEqual(restored.placements(on: .princess), creation)
+        XCTAssertEqual(restored.placements(on: .unicorn).count, 1)
+    }
+
+    func testUndoHasBoundedHistoryAndIgnoresNoOps() {
+        let store = PuffyStickerStore(read: .missing, write: { _ in true })
+        for i in 1...30 {
+            for _ in 0..<2 {
+                store.place(page: .farm, stickerID: 1, x: Double(i) / 32, y: 0.3)
+            }
+        }
+        for _ in 0..<24 { XCTAssertTrue(store.undo(on: .farm)) }
+        XCTAssertFalse(store.canUndo(on: .farm))
+        XCTAssertEqual(store.placement(page: .farm, stickerID: 1)?.x, 6.0 / 32)
+    }
+
     func testUnknownVersionAndInvalidGeometryAreRejected() {
         let invalid = [
             #"{"version":4,"pages":{}}"#,

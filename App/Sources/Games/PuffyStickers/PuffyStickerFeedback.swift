@@ -5,6 +5,8 @@ import Foundation
 final class PuffyStickerFeedback {
     enum Phase: CaseIterable, Hashable {
         case lift, stickyRelease, press, `return`
+
+        var hasImpact: Bool { self != .return }
     }
 
     private var active: UUID?
@@ -44,6 +46,7 @@ final class PuffyStickerFeedback {
     // Sound owns haptic throttling, foreground policy and interruptions.
     private static func playContact(_ phase: Phase) {
         PuffyStickerPlayer.shared.play(phase)
+        guard phase.hasImpact else { return }
         if phase == .stickyRelease { Sound.shared.pop() }
         else { Sound.shared.tap() }
     }

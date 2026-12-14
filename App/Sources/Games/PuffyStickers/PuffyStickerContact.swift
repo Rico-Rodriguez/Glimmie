@@ -25,8 +25,14 @@ struct PuffyBookLayout: Equatable {
         return max(1, min(byHeight, byWidth).rounded(.down))
     }
 
-    var button: CGFloat { min(72, max(44, floor((size.height - 40) / 6))) }
+    // Reserve space for all editing tools even before a selection appears.
+    // Compact windows retain the scene grid instead of a duplicate next button.
+    var showsNext: Bool { size.height >= 320 }
+    var toolCount: CGFloat { showsNext ? 7 : 6 }
+    var button: CGFloat { min(72, max(44, floor((size.height - 36) / toolCount))) }
+    var gap: CGFloat { min(5, max(0, (size.height - 6 - button * toolCount) / (toolCount - 1))) }
     var dockWidth: CGFloat { max(64, min(168, size.width * 0.17, size.height * 0.236)) }
+    var dotSide: CGFloat { min(6, (dockWidth - 32) / 8) }
     var row: CGFloat { (size.height - button - 12) / 4 }
     var targetSide: CGFloat { max(44, min(row, dockWidth - 4)) }
     var stickerSide: CGFloat { targetSide * 0.97 }
@@ -76,12 +82,24 @@ struct PuffyContact {
     var rotation: Double
     var grip = CGSize.zero
     var pickupScale: Double?
+    var peelTravel: CGFloat = 32
+    private(set) var held = false
+    private(set) var expansion: CGFloat = 0
     private(set) var edgeAngle: Double = .pi
     private(set) var translation: CGSize = .zero
     private(set) var peel: CGFloat = 0
     var lifted: Bool { peel > 0 }
     var detached: Bool { peel >= 1 }
-    var point: CGPoint { CGPoint(x: origin.x + translation.width, y: origin.y + translation.height) }
+    var finger: CGPoint {
+        CGPoint(x: origin.x + translation.width + grip.width, y: origin.y + translation.height + grip.height)
+    }
+
+    // Growth around the finger keeps the grabbed ear in contact. Freeze the
+    // correction after release so a pinch still translates about its midpoint.
+    var point: CGPoint {
+        CGPoint(x: origin.x + translation.width - grip.width * expansion,
+                y: origin.y + translation.height - grip.height * expansion)
+    }
 
     mutating func follow(_ delta: CGSize) {
         guard delta.width.isFinite, delta.height.isFinite else { return }
@@ -91,16 +109,23 @@ struct PuffyContact {
         }
         translation = delta
         // Never reattach on the way back through the starting point.
-        let expanding = !detached
-        peel = max(peel, min(1, (hypot(delta.width, delta.height) - 7) / 27))
-        if expanding, let pickupScale { scale = 1 + (pickupScale - 1) * Double(peel) }
+        guard !detached else { return }
+        let travel = max(0, hypot(delta.width, delta.height) - 7)
+        let progress = min(1, travel / peelTravel)
+        peel = max(peel, held ? 0.57 + 0.43 * progress : progress)
+        if let pickupScale {
+            let growth = held ? (peel - 0.57) / 0.43 : peel
+            scale = 1 + (pickupScale - 1) * Double(growth)
+            expansion = CGFloat(scale - 1)
+        }
     }
 
     func localPull(side: CGFloat) -> CGSize {
         guard !detached else { return .zero }
-        let length = hypot(translation.width, translation.height)
+        let displacement = CGSize(width: point.x - origin.x, height: point.y - origin.y)
+        let length = hypot(displacement.width, displacement.height)
         let gain = min(1 / CGFloat(scale), side * 0.23 / max(1, length))
-        let x = translation.width * gain, y = translation.height * gain
+        let x = displacement.width * gain, y = displacement.height * gain
         let cosine = CGFloat(cos(edgeAngle)), sine = CGFloat(sin(edgeAngle))
         return CGSize(width: x * cosine + y * sine, height: y * cosine - x * sine)
     }
@@ -108,6 +133,7 @@ struct PuffyContact {
     mutating func holdEdge() {
         guard !lifted else { return }
         if grip != .zero { edgeAngle = Double(atan2(grip.height, grip.width)) }
+        held = true
         peel = 0.57
     }
 
@@ -123,11 +149,19 @@ struct PuffyContact {
         peel = 1
     }
 
+    func overSheet(in book: PuffyBookLayout) -> Bool {
+        // A child holding the rightmost edge can reach the sheet with a
+        // fingertip while the center is still a full radius away.
+        let inner = book.sheet.insetBy(dx: 8, dy: 0)
+        return book.sheet.contains(point) || inner.contains(finger)
+    }
+
     func destination(placed: Bool, in book: PuffyBookLayout) -> Destination {
         guard lifted, detached || hypot(translation.width, translation.height) > 7 else { return .tap }
         // The gutter belongs to the page. Only a deliberate drop on the sheet
         // may put a placed sticker back in its slot.
-        if book.sheet.contains(point) { return placed ? .sheet : .cancel }
+        if placed && overSheet(in: book) { return .sheet }
+        if book.sheet.contains(point) { return .cancel }
         guard book.spread.insetBy(dx: -26, dy: -26).contains(point) else { return .cancel }
         return .page(book.assisted(point, page: page, id: id, scale: scale))
     }
@@ -146,7 +180,8 @@ extension PuffyBookLayout {
             guard distance < best else { return }
             best = distance
             nearest = PuffyContact(id: id, page: page, origin: center, scale: scale, rotation: rotation,
-                                   grip: CGSize(width: point.x - center.x, height: point.y - center.y))
+                                   grip: CGSize(width: point.x - center.x, height: point.y - center.y),
+                                   peelTravel: min(58, max(28, stickerSide * CGFloat(scale) * 0.39)))
         }
         for p in pieces.reversed() {
             consider(p.id, center: self.center(p), scale: p.scale, rotation: p.rotation)
@@ -177,6 +212,32 @@ extension PuffyBookLayout {
         let home = suggestion(page: page, id: id)
         let distance = hypot(home.x - point.x, home.y - point.y)
         return normalized(distance < 22 ? home : point, scale: scale)
+    }
+}
+
+/// Require intent once per two-finger sequence. Compare with the first pair
+/// until the threshold, then send every delta, including fine reversals.
+struct PuffyPinch {
+    private var previous: CGSize?
+    private var started = false
+
+    mutating func begin(_ vector: CGSize?) {
+        previous = vector
+        started = false
+    }
+
+    mutating func advance(_ vector: CGSize?) -> CGSize? {
+        guard let vector, let previous,
+              min(hypot(vector.width, vector.height), hypot(previous.width, previous.height)) >= 18 else {
+            begin(vector)
+            return nil
+        }
+        guard started || hypot(vector.width - previous.width, vector.height - previous.height) >= 4 else {
+            return nil
+        }
+        started = true
+        self.previous = vector
+        return previous
     }
 }
 

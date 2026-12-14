@@ -7,7 +7,8 @@ final class PuffyRasterArtTests: XCTestCase {
     func testSheetAndFaceShareTheSameCutoutForLegacyAndPNGArt() throws {
         let side = 96
         @MainActor func mask(_ key: String, silhouette: Bool) throws -> Set<Int> {
-            let view = PuffyFace(key: key, silhouette: silhouette)
+            let art = key.hasSuffix(".png") ? try XCTUnwrap(PuffyRasterArt.stickerImage(key)) : nil
+            let view = PuffyFace(key: key, silhouette: silhouette, art: art)
                 .frame(width: CGFloat(side), height: CGFloat(side))
             let renderer = ImageRenderer(content: view)
             renderer.scale = 1
@@ -31,6 +32,20 @@ final class PuffyRasterArtTests: XCTestCase {
             XCTAssertGreaterThan(face.count, 100, key)
             // Allow minor antialiasing differences after compositing.
             XCTAssertLessThanOrEqual(face.symmetricDifference(slot).count, face.count / 100, key)
+        }
+    }
+
+    func testLivePageRetainsAllCutoutsAndCardsOnlyRetainTheirHero() async throws {
+        for page in PuffyStickerPage.allCases {
+            let live = await PuffyRasterArt.prepare(page)
+            let card = await PuffyRasterArt.prepare(page, thumbnail: true)
+            XCTAssertEqual(live?.id, page)
+            XCTAssertEqual(live?.plate?.cgImage?.width, 1800)
+            XCTAssertEqual(card?.plate?.cgImage?.width, 512)
+            XCTAssertEqual(live?.faces.count, 12)
+            XCTAssertEqual(card?.faces.count, 1)
+            let hero = try XCTUnwrap(page.order.first)
+            XCTAssertNotNil(card?.faces[page.keys[hero]])
         }
     }
 

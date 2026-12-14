@@ -8,6 +8,30 @@ enum PuffyRasterArt {
     private static let atlas = ArtworkImageCache(countLimit: 12, byteLimit: 12 * 1024 * 1024)
     private static let stickers = ArtworkImageCache(countLimit: 24, byteLimit: 16 * 1024 * 1024)
 
+    /// Keep a strong reference to just the live scene and its cutouts. The
+    /// cache can evict entries even while a finger is down. Full dimensions
+    /// use the cache's eager ImageIO decode path too.
+    struct Page {
+        let id: PuffyStickerPage
+        let plate: UIImage?
+        let faces: [String: UIImage]
+    }
+
+    // Nonisolated async work runs on the generic executor, including the
+    // immediate pixel decode. Check cancellation between files on fast turns.
+    static func prepare(_ page: PuffyStickerPage, thumbnail: Bool = false) async -> Page? {
+        guard let sheet = page.sheet, !Task.isCancelled else { return nil }
+        let plate = boardImage(sheet.board.scene, thumbnail: thumbnail)
+        var faces = [String: UIImage]()
+        let ids = sheet.order.prefix(thumbnail ? 1 : sheet.order.count)
+        for id in ids {
+            guard !Task.isCancelled else { return nil }
+            let key = sheet.keys[id]
+            if key.hasSuffix(".png") { faces[key] = stickerImage(key) }
+        }
+        return Page(id: page, plate: plate, faces: faces)
+    }
+
     /// Aspect-preserving plate projection, cropping equally around the center.
     static func aspectFill(_ native: CGSize, in rect: CGRect) -> CGRect {
         guard native.width.isFinite, native.height.isFinite, rect.width.isFinite, rect.height.isFinite,
@@ -22,16 +46,15 @@ enum PuffyRasterArt {
         if thumbnail {
             return atlas.image(path, maxPixelSize: 512) { PuffyContentCatalog.resourceURL(path) }
         }
-        return boards.image(path) { PuffyContentCatalog.resourceURL(path) }
+        return boards.image(path, maxPixelSize: 1800) { PuffyContentCatalog.resourceURL(path) }
     }
 
     static func stickerImage(_ path: String) -> UIImage? {
-        stickers.image(path) { PuffyContentCatalog.resourceURL(path) }
+        stickers.image(path, maxPixelSize: 384) { PuffyContentCatalog.resourceURL(path) }
     }
 
     @discardableResult
-    static func drawScene(_ path: String, in rect: CGRect, ctx: GraphicsContext, thumbnail: Bool = false) -> Bool {
-        guard let art = boardImage(path, thumbnail: thumbnail) else { return false }
+    static func drawScene(_ art: UIImage, in rect: CGRect, ctx: GraphicsContext) -> Bool {
         let frame = aspectFill(art.size, in: rect)
         guard !frame.isNull else { return false }
         var g = ctx
@@ -41,8 +64,8 @@ enum PuffyRasterArt {
     }
 
     @discardableResult
-    static func drawSticker(_ path: String, in rect: CGRect, ctx: GraphicsContext, silhouette: Bool = false) -> Bool {
-        guard rect.width > 0, rect.height > 0, let art = stickerImage(path) else { return false }
+    static func drawSticker(_ art: UIImage, in rect: CGRect, ctx: GraphicsContext, silhouette: Bool = false) -> Bool {
+        guard rect.width > 0, rect.height > 0 else { return false }
         let s = min(rect.width / art.size.width, rect.height / art.size.height)
         let frame = CGRect(x: rect.midX - art.size.width * s / 2, y: rect.midY - art.size.height * s / 2,
                            width: art.size.width * s, height: art.size.height * s)
@@ -56,7 +79,23 @@ enum PuffyRasterArt {
                 layer.fill(Path(frame), with: .color(Color(hex: 0xAD928A)))
             }
         } else {
-            ctx.draw(swiftImage, in: frame)
+            // The same source alpha cuts out both the curved gloss and the
+            // lower bevel. Do not tint the transparent square around the art.
+            ctx.drawLayer { layer in
+                layer.draw(swiftImage, in: frame)
+                layer.blendMode = .sourceAtop
+                let light = Gradient(stops: [
+                    .init(color: .white.opacity(0.02), location: 0),
+                    .init(color: .white.opacity(0.30), location: 0.28),
+                    .init(color: .white.opacity(0.05), location: 0.31),
+                    .init(color: .clear, location: 0.56),
+                    .init(color: Theme.ink.opacity(0.19), location: 1)
+                ])
+                let center = CGPoint(x: frame.midX - frame.width * 0.16, y: frame.minY - frame.height * 0.29)
+                layer.fill(Path(frame), with: .radialGradient(light, center: center,
+                                                            startRadius: frame.width * 0.22,
+                                                            endRadius: frame.width * 1.26))
+            }
         }
         return true
     }

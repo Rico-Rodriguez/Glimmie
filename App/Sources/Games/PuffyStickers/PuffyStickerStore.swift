@@ -220,6 +220,9 @@ final class PuffyStickerStore: ObservableObject {
 
     @Published private(set) var board: PuffyStickerBoard
     @Published private(set) var status: Status
+    // Per-scene snapshots keep the exact scale, angle and paint order, even
+    // after returning a piece. Undo itself goes through the same durable write.
+    private var history: [PuffyStickerPage: [[PuffyStickerPlacement]]] = [:]
     private let write: (PuffyStickerBoard) -> Bool
 
     convenience init() {
@@ -268,7 +271,17 @@ final class PuffyStickerStore: ObservableObject {
         return commit(page: page, pieces: pieces)
     }
 
-    private func commit(page: PuffyStickerPage, pieces: [PuffyStickerPlacement]) -> Bool {
+    func canUndo(on page: PuffyStickerPage) -> Bool {
+        history[page]?.isEmpty == false
+    }
+
+    @discardableResult
+    func undo(on page: PuffyStickerPage) -> Bool {
+        guard let previous = history[page]?.last else { return false }
+        return commit(page: page, pieces: previous, undoing: true)
+    }
+
+    private func commit(page: PuffyStickerPage, pieces: [PuffyStickerPlacement], undoing: Bool = false) -> Bool {
         guard status != .protected else { return false }
         var next = board
         next.replace(on: page, with: pieces)
@@ -276,6 +289,14 @@ final class PuffyStickerStore: ObservableObject {
         guard write(next) else {
             status = .writeFailed
             return false
+        }
+        if undoing {
+            history[page]?.removeLast()
+        } else {
+            var stack = history[page] ?? []
+            if stack.count == 24 { stack.removeFirst() }
+            stack.append(board.placements(on: page))
+            history[page] = stack
         }
         board = next
         status = .ready
