@@ -14,6 +14,7 @@ from boards import BOARDS
 from scenes import scene
 from stickers import sticker
 from variants import add_variants
+from mannequin import compile_boards
 
 OUT = GAMES / "PuffyContent"
 
@@ -59,6 +60,7 @@ def build():
     add_variants(OUT, catalog, render)
     moonlit_library.build(OUT / moonlit_library.ID, render)
     catalog.append(moonlit_library.catalog_entry())
+    catalog.extend(compile_boards(OUT, render))
     (OUT / "catalog.json").write_text(json.dumps(dict(version=1, boards=catalog), indent=2)
                                       + "\n", encoding="utf8")
 

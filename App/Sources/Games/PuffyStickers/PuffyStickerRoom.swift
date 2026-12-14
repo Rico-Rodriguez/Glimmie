@@ -14,7 +14,13 @@ struct PuffyStickerRoom: View {
 
 private struct PuffyWorkspace: View {
     let exit: () -> Void
-    let book: PuffyBookLayout
+    let baseBook: PuffyBookLayout
+    init(exit: @escaping () -> Void, book: PuffyBookLayout) { self.exit = exit; self.baseBook = book }
+    private var book: PuffyBookLayout {
+        var layout = baseBook
+        layout.mannequin = PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue) != nil
+        return layout
+    }
     @State private var art: PuffyRasterArt.Page?
     @State private var atlas = false
     @State private var bank = 0
@@ -77,8 +83,8 @@ private struct PuffyWorkspace: View {
         spread
         sheet
         ForEach(store.board.placements(on: page)) { p in
-            piece(p.stickerID, point: book.center(p),
-                  scale: p.scale, rotation: p.rotation, placed: true)
+            piece(p.stickerID, point: book.center(p, page: page),
+                  scale: book.visualScale(p.scale, page: page, id: p.id), rotation: p.rotation, placed: true)
         }
         PuffyTouchSurface(begin: begin, update: update, cancel: cancelDrag)
             .frame(width: book.size.width, height: book.size.height)
@@ -94,17 +100,22 @@ private struct PuffyWorkspace: View {
                 .accessibilityHidden(true)
                 .zIndex(4)
         }
-        PuffyFlyingFace(flight: flight, side: book.stickerSide, images: images)
+        PuffyFlyingFace(flight: flight, book: book, images: images)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .zIndex(5)
     }
 
-    private var spread: some View {
+    @ViewBuilder private var spread: some View {
         let r = book.scenery
-        return PuffyScenery(art: art?.plate).equatable()
-            .frame(width: r.width, height: r.height)
-            .position(x: r.midX, y: r.midY)
+        let panel = book.mannequin ? book.spread : r
+        if book.mannequin {
+            Color(hex: page.dock).frame(width: r.width, height: r.height)
+                .position(x: r.midX, y: r.midY).allowsHitTesting(false)
+        }
+        PuffyScenery(art: art?.plate).equatable()
+            .frame(width: panel.width, height: panel.height)
+            .position(x: panel.midX, y: panel.midY)
             .accessibilityHidden(true)
             .allowsHitTesting(false)
     }
@@ -285,6 +296,8 @@ private struct PuffyWorkspace: View {
         switch page {
         case .princessGarden: return "Princess garden"
         case .unicornCloud: return "Unicorn clouds"
+        case .sunCourt: return "Sun Court Princess"
+        case .moonCourt: return "Moon Court Princess"
         case .moonlitLibrary: return "Moonlit Library"
         default: return AccessColor.words(page.rawValue)
         }
@@ -344,10 +357,17 @@ private struct PuffyWorkspace: View {
             .accessibilityAction(named: Text("Move right")) { edit(id, dx: 0.06) }
             .accessibilityAction(named: Text("Move up")) { edit(id, dy: -0.06) }
             .accessibilityAction(named: Text("Move down")) { edit(id, dy: 0.06) }
-            movement
-            .accessibilityAction(named: Text("Turn")) { edit(id, turn: 30) }
-            .accessibilityAction(named: Text("Change size")) { edit(id, resize: true) }
-            .accessibilityAction(named: Text("Return to sheet")) { returnPiece(id) }
+            let editActions = movement
+                .accessibilityAction(named: Text("Turn")) { edit(id, turn: 30) }
+                .accessibilityAction(named: Text("Change size")) { edit(id, resize: true) }
+                .accessibilityAction(named: Text("Return to sheet")) { returnPiece(id) }
+            if book.mannequin {
+                editActions.accessibilityAction(named: Text("Fit onto princess")) { fitAccessible(id) }
+            } else {
+                editActions
+            }
+        } else if book.mannequin {
+            content.accessibilityAction(named: Text("Fit onto princess")) { fitAccessible(id) }
         } else {
             content
         }
@@ -403,7 +423,8 @@ private struct PuffyWorkspace: View {
         let placed = original != nil
         let destination = session.destination(placed: placed, in: book)
         let replay = session.needsReleaseReplay(wasLifted: wasLifted, reduceMotion: reduceMotion)
-            ? LiftReplay(id: id, point: session.origin, scale: CGFloat(original?.scale ?? 1),
+            ? LiftReplay(id: id, point: session.origin,
+                         scale: CGFloat(original.map { book.visualScale($0.scale, page: page, id: id) } ?? 1),
                          rotation: original?.rotation ?? 0, axis: session.edgeAngle)
             : nil
         switch destination {
@@ -413,8 +434,12 @@ private struct PuffyWorkspace: View {
         case .sheet:
             returnPiece(id, token: session.token, from: replay?.point ?? session.point, replay: replay)
         case .page(let p):
-            if store.place(page: page, stickerID: id, x: Double(p.x), y: Double(p.y),
-                           scale: session.scale, rotation: session.rotation) {
+            let target = session.detached ? book.mannequinAnchor(id: id, page: page, at: session.point) : nil
+            let factor = session.scale / book.scaleBasis(page: page, id: id)
+            let range = PuffyStickerPlacement.scaleRange(on: page)
+            if store.place(page: page, stickerID: id, x: target?.x ?? Double(p.x), y: target?.y ?? Double(p.y),
+                           scale: target == nil ? min(range.upperBound, max(range.lowerBound, factor)) : 1,
+                           rotation: target == nil ? session.rotation : 0) {
                 seat(id, from: replay?.point ?? session.point, token: session.token, replay: replay)
             }
         case .cancel:
@@ -429,10 +454,20 @@ private struct PuffyWorkspace: View {
         let p = book.suggestion(page: page, id: id)
         let scale = book.suggestedScale(page: page, id: id)
         let home = book.normalized(p, scale: scale)
-        if store.place(page: page, stickerID: id, x: Double(home.x), y: Double(home.y), scale: scale) {
+        if store.place(page: page, stickerID: id, x: Double(home.x), y: Double(home.y), scale: book.mannequin ? 1 : scale) {
             let start = slot(id)
             let replay = lifted ? nil : LiftReplay(id: id, point: start, scale: 1, rotation: 0, axis: .pi)
             seat(id, from: start, token: token, replay: replay)
+        }
+    }
+
+    private func fitAccessible(_ id: Int) {
+        guard drag == nil, let target = PuffyMannequinSnap.target(stickerID: id, boardID: page.rawValue) else { return }
+        let current = store.placement(page: page, stickerID: id)
+        let start = current.map { book.center($0, page: page) } ?? slot(id)
+        if store.place(page: page, stickerID: id, x: target.x, y: target.y, scale: 1, rotation: 0) {
+            let lift = current == nil ? LiftReplay(id: id, point: start, scale: 1, rotation: 0, axis: .pi) : nil
+            seat(id, from: start, token: nil, replay: lift)
         }
     }
 
@@ -443,14 +478,14 @@ private struct PuffyWorkspace: View {
         selected = nil
         bank = (order.firstIndex(of: id) ?? 0) / 4
         let destination = slot(id)
-        let origin = from ?? book.center(piece)
+        let origin = from ?? book.center(piece, page: page)
         settle(id, offset: CGSize(width: origin.x - destination.x, height: origin.y - destination.y), phase: .return, token: token, replay: replay)
     }
 
     private func seat(_ id: Int, from start: CGPoint, token: UUID?, replay: LiftReplay? = nil) {
         selected = id
         guard let p = store.placement(page: page, stickerID: id) else { return }
-        let center = book.center(p)
+        let center = book.center(p, page: page)
         settle(id, offset: CGSize(width: start.x - center.x, height: start.y - center.y),
                phase: .press, token: token, replay: replay)
     }
@@ -521,7 +556,8 @@ private struct PuffyWorkspace: View {
         guard let p = store.placement(page: page, stickerID: id) else { return }
         clearEffects()
         let scale = resize ? (p.scale > 1.15 ? 0.8 : p.scale < 0.9 ? 1 : 1.24) : p.scale
-        let point = book.normalized(book.point(x: p.x + dx, y: p.y + dy), scale: scale)
+        let point = book.normalized(book.point(x: p.x + dx, y: p.y + dy),
+                                    scale: book.visualScale(scale, page: page, id: id))
         let angle = (p.rotation + turn + 540).truncatingRemainder(dividingBy: 360) - 180
         if store.place(page: page, stickerID: id, x: Double(point.x), y: Double(point.y), scale: scale, rotation: angle) {
             selected = id
@@ -637,14 +673,19 @@ private struct PuffyReturnTarget: View {
 
 private struct PuffyFlyingFace: View {
     @ObservedObject var flight: PuffyFlight
-    let side: CGFloat
+    let book: PuffyBookLayout
     let images: PuffyRasterArt.Page
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
         if let drag = flight.contact, drag.page == images.id {
             let key = drag.page.keys[drag.id]
-            PuffyLift(drag: drag, side: side, reduced: reduced, art: images.faces[key]).id(drag.token)
+            if drag.detached, let anchor = book.mannequinAnchor(id: drag.id, page: drag.page, at: drag.point) {
+                Circle().strokeBorder(Theme.cream, style: StrokeStyle(lineWidth: 3, dash: [5, 5]))
+                    .frame(width: 34, height: 34)
+                    .position(book.point(x: anchor.x, y: anchor.y))
+            }
+            PuffyLift(drag: drag, side: book.stickerSide, reduced: reduced, art: images.faces[key]).id(drag.token)
         }
     }
 }

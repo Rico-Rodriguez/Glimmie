@@ -8,6 +8,7 @@ struct PuffyBookLayout: Equatable {
     let right: CGFloat
     let top: CGFloat
     let bottom: CGFloat
+    var mannequin = false
 
     init(size: CGSize, left: CGFloat = 0, right: CGFloat = 0, top: CGFloat = 0, bottom: CGFloat = 0) {
         self.size = size
@@ -42,16 +43,30 @@ struct PuffyBookLayout: Equatable {
     }
     var spread: CGRect {
         let rail = button + 14
-        return CGRect(x: rail, y: 0, width: max(1, sheet.minX - rail - 3), height: size.height)
+        let available = CGRect(x: rail, y: 0, width: max(1, sheet.minX - rail - 3), height: size.height)
+        guard mannequin else { return available }
+        let height = min(available.height, available.width * 0.75)
+        let width = height * 4 / 3
+        return CGRect(x: available.midX - width / 2, y: available.midY - height / 2, width: width, height: height)
     }
 
     func point(x: Double, y: Double) -> CGPoint {
         CGPoint(x: spread.minX + CGFloat(x) * spread.width, y: spread.minY + CGFloat(y) * spread.height)
     }
 
-    func center(_ p: PuffyStickerPlacement) -> CGPoint {
-        let safe = normalized(point(x: p.x, y: p.y), scale: p.scale)
+    func center(_ p: PuffyStickerPlacement, page: PuffyStickerPage? = nil) -> CGPoint {
+        let visual = page.map { visualScale(p.scale, page: $0, id: p.id) } ?? p.scale
+        let safe = normalized(point(x: p.x, y: p.y), scale: visual)
         return point(x: Double(safe.x), y: Double(safe.y))
+    }
+
+    func scaleBasis(page: PuffyStickerPage, id: Int) -> Double {
+        guard mannequin, let target = PuffyMannequinSnap.target(stickerID: id, boardID: page.rawValue) else { return 1 }
+        return max(0.01, target.side * Double(spread.height / stickerSide))
+    }
+
+    func visualScale(_ stored: Double, page: PuffyStickerPage, id: Int) -> Double {
+        stored * scaleBasis(page: page, id: id)
     }
 
     func normalized(_ point: CGPoint, scale: Double = 1.24) -> CGPoint {
@@ -60,6 +75,14 @@ struct PuffyBookLayout: Equatable {
         let x = min(spread.maxX - inset, max(spread.minX + inset, point.x))
         let y = min(spread.maxY - inset, max(spread.minY + inset, point.y))
         return CGPoint(x: (x - spread.minX) / spread.width, y: (y - spread.minY) / spread.height)
+    }
+
+    func mannequinAnchor(id: Int, page: PuffyStickerPage, at p: CGPoint) -> PuffyMannequinSnap.Anchor? {
+        let panel = spread
+        guard mannequin, panel.contains(p), panel.width > 0, panel.height > 0 else { return nil }
+        return PuffyMannequinSnap.anchor(stickerID: id, boardID: page.rawValue,
+                                        x: Double((p.x - panel.minX) / panel.width),
+                                        y: Double((p.y - panel.minY) / panel.height))
     }
 
     func slot(_ id: Int) -> CGPoint {
@@ -82,6 +105,7 @@ struct PuffyContact {
     var rotation: Double
     var grip = CGSize.zero
     var pickupScale: Double?
+    var scaleBasis: Double = 1
     var peelTravel: CGFloat = 32
     private(set) var held = false
     private(set) var expansion: CGFloat = 0
@@ -151,7 +175,7 @@ struct PuffyContact {
         guard min(a, b) >= 18, a.isFinite, b.isFinite else { return }
         let turn = atan2(old.width * new.height - old.height * new.width, old.width * new.width + old.height * new.height)
         let range = PuffyStickerPlacement.scaleRange(on: page)
-        scale = min(range.upperBound, max(range.lowerBound, scale * Double(b / a)))
+        scale = min(range.upperBound * scaleBasis, max(range.lowerBound * scaleBasis, scale * Double(b / a)))
         rotation = (rotation + Double(turn) * 180 / .pi + 540).truncatingRemainder(dividingBy: 360) - 180
         peel = 1
     }
@@ -165,8 +189,7 @@ struct PuffyContact {
 
     func destination(placed: Bool, in book: PuffyBookLayout) -> Destination {
         guard lifted, detached || hypot(translation.width, translation.height) > 7 else { return .tap }
-        // A corner curl is reversible. Letting go before the adhesive has
-        // released must not jump the sticker or commit a new position.
+        // A corner curl is reversible until the adhesive lets go.
         guard detached else { return .cancel }
         // The gutter belongs to the page. Only a deliberate drop on the sheet
         // may put a placed sticker back in its slot.
@@ -194,16 +217,18 @@ extension PuffyBookLayout {
                                    peelTravel: min(58, max(28, stickerSide * CGFloat(scale) * 0.39)))
         }
         for p in pieces.reversed() {
-            consider(p.id, center: self.center(p), scale: p.scale, rotation: p.rotation)
+            consider(p.id, center: self.center(p, page: page), scale: visualScale(p.scale, page: page, id: p.id), rotation: p.rotation)
         }
         for (index, id) in visible.enumerated() where !pieces.contains(where: { $0.id == id }) {
             consider(id, center: slot(index), scale: 1, rotation: 0)
             if nearest?.id == id { nearest?.pickupScale = suggestedScale(page: page, id: id) }
         }
+        if let id = nearest?.id { nearest?.scaleBasis = scaleBasis(page: page, id: id) }
         return nearest
     }
 
     func suggestedScale(page: PuffyStickerPage, id: Int) -> Double {
+        if mannequin { return scaleBasis(page: page, id: id) }
         guard let item = page.sheet?.sticker(id) else { return 1 }
         let ratio = item.side * Double(min(spread.width, spread.height) / stickerSide)
         let limits = PuffyStickerPlacement.scaleRange(on: page)
@@ -211,6 +236,10 @@ extension PuffyBookLayout {
     }
 
     func suggestion(page: PuffyStickerPage, id: Int) -> CGPoint {
+        if mannequin {
+            // Tapping takes the piece out without silently dressing the doll.
+            return point(x: id.isMultiple(of: 2) ? 0.21 : 0.79, y: 0.19 + Double(id / 2) * 0.12)
+        }
         if let item = page.sheet?.sticker(id) {
             return point(x: item.x, y: item.y)
         }
@@ -219,6 +248,7 @@ extension PuffyBookLayout {
     }
 
     func assisted(_ point: CGPoint, page: PuffyStickerPage, id: Int, scale: Double) -> CGPoint {
+        if mannequin { return normalized(point, scale: scale) }
         let home = suggestion(page: page, id: id)
         let distance = hypot(home.x - point.x, home.y - point.y)
         return normalized(distance < 22 ? home : point, scale: scale)
