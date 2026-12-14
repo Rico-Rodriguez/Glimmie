@@ -1,0 +1,215 @@
+{
+  "version": 1,
+  "boards": [
+    {
+      "id": "princess",
+      "title": "Princess Castle",
+      "sheetColor": "F9DFDC",
+      "columns": 2,
+      "scene": "princess/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Heart crown",
+          "image": "princess/crown.png",
+          "x": 0.22,
+          "y": 0.17,
+          "side": 0.17
+        },
+        {
+          "id": 1,
+          "label": "Blue slipper",
+          "image": "princess/slipper.png",
+          "x": 0.9,
+          "y": 0.68,
+          "side": 0.16
+        },
+        {
+          "id": 2,
+          "label": "Pumpkin carriage",
+          "image": "princess/carriage.png",
+          "x": 0.17,
+          "y": 0.63,
+          "side": 0.25
+        },
+        {
+          "id": 3,
+          "label": "Fairy rose",
+          "image": "princess/fairyRose.png",
+          "x": 0.11,
+          "y": 0.86,
+          "side": 0.16
+        },
+        {
+          "id": 4,
+          "label": "Little castle",
+          "image": "princess/castle.png",
+          "x": 0.82,
+          "y": 0.43,
+          "side": 0.2
+        },
+        {
+          "id": 5,
+          "label": "Star wand",
+          "image": "princess/wand.png",
+          "x": 0.36,
+          "y": 0.35,
+          "side": 0.17
+        },
+        {
+          "id": 6,
+          "label": "Royal heart",
+          "image": "princess/emblem-heart.png",
+          "x": 0.69,
+          "y": 0.19,
+          "side": 0.16
+        },
+        {
+          "id": 7,
+          "label": "Princess Rosie",
+          "image": "princess/princess.png",
+          "x": 0.45,
+          "y": 0.72,
+          "side": 0.3
+        },
+        {
+          "id": 8,
+          "label": "Princess Luna",
+          "image": "princess/princess-luna.png",
+          "x": 0.71,
+          "y": 0.71,
+          "side": 0.28
+        },
+        {
+          "id": 9,
+          "label": "Flying unicorn",
+          "image": "princess/pegasus.png",
+          "x": 0.11,
+          "y": 0.38,
+          "side": 0.21
+        },
+        {
+          "id": 10,
+          "label": "Palace kitten",
+          "image": "princess/kitty.png",
+          "x": 0.27,
+          "y": 0.88,
+          "side": 0.17
+        },
+        {
+          "id": 11,
+          "label": "Bluebird",
+          "image": "princess/visitor_bluebird.png",
+          "x": 0.88,
+          "y": 0.17,
+          "side": 0.17
+        }
+      ]
+    },
+    {
+      "id": "unicorn",
+      "title": "Unicorn Meadow",
+      "sheetColor": "E3E8F8",
+      "columns": 2,
+      "scene": "unicorn/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Honey the unicorn",
+          "image": "unicorn/pony.png",
+          "x": 0.26,
+          "y": 0.6,
+          "side": 0.3
+        },
+        {
+          "id": 1,
+          "label": "Sky the flying unicorn",
+          "image": "unicorn/pegasus.png",
+          "x": 0.63,
+          "y": 0.34,
+          "side": 0.28
+        },
+        {
+          "id": 2,
+          "label": "Baby unicorn",
+          "image": "unicorn/unicorn.png",
+          "x": 0.76,
+          "y": 0.65,
+          "side": 0.27
+        },
+        {
+          "id": 3,
+          "label": "Little rainbow",
+          "image": "unicorn/rainbow.png",
+          "x": 0.48,
+          "y": 0.15,
+          "side": 0.21
+        },
+        {
+          "id": 4,
+          "label": "Happy cloud",
+          "image": "unicorn/cloud.png",
+          "x": 0.17,
+          "y": 0.18,
+          "side": 0.21
+        },
+        {
+          "id": 5,
+          "label": "Smiling sun",
+          "image": "unicorn/sun.png",
+          "x": 0.83,
+          "y": 0.15,
+          "side": 0.18
+        },
+        {
+          "id": 6,
+          "label": "Meadow butterfly",
+          "image": "unicorn/critter_butterfly.png",
+          "x": 0.4,
+          "y": 0.36,
+          "side": 0.18
+        },
+        {
+          "id": 7,
+          "label": "Moonberry tulips",
+          "image": "unicorn/hybrid_moonberryTulip.png",
+          "x": 0.11,
+          "y": 0.79,
+          "side": 0.22
+        },
+        {
+          "id": 8,
+          "label": "Water lily",
+          "image": "unicorn/decor_lotus.png",
+          "x": 0.48,
+          "y": 0.83,
+          "side": 0.17
+        },
+        {
+          "id": 9,
+          "label": "Wishing star",
+          "image": "unicorn/emblem-star.png",
+          "x": 0.89,
+          "y": 0.4,
+          "side": 0.17
+        },
+        {
+          "id": 10,
+          "label": "Meadow bunny",
+          "image": "unicorn/visitor_bunny.png",
+          "x": 0.28,
+          "y": 0.88,
+          "side": 0.17
+        },
+        {
+          "id": 11,
+          "label": "Pinwheel",
+          "image": "unicorn/decor_pinwheel.png",
+          "x": 0.9,
+          "y": 0.85,
+          "side": 0.18
+        }
+      ]
+    }
+  ]
+}
