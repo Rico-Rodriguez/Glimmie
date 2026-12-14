@@ -310,6 +310,8 @@ final class SalonWorld {
     private var lastTip: HairV?
     private var downAt = Date.distantPast
     private var movedSinceDown: CGFloat = 0
+    private var pressOrigin: CGPoint = .zero
+    private(set) var exceededTapSlop = false
 
     // effects
     private(set) var bits: [SalonBit] = []
@@ -627,6 +629,8 @@ final class SalonWorld {
         path = [p]
         lastTip = tip(p)
         downAt = Date()
+        pressOrigin = p
+        exceededTapSlop = false
         movedSinceDown = 0
         if tool == .clips && carry == nil {
             grabClip(near: toArt(p), fingerDesign: p)
@@ -640,6 +644,7 @@ final class SalonWorld {
 
     func move(_ p: CGPoint) {
         if let f = finger { movedSinceDown += hypot(p.x - f.x, p.y - f.y) }
+        if hypot(p.x - pressOrigin.x, p.y - pressOrigin.y) >= ToolTap.slop { exceededTapSlop = true }
         finger = p
         if moving != nil && movedSinceDown > 4 {
             let target = FingerLift.offset(p, lift: FingerLift.item, bottom: DesignCanvas<EmptyView>.designHeight)
@@ -689,6 +694,22 @@ final class SalonWorld {
         changed = true
     }
 
+    /// The display tick usually drains the path. A quick sweep can finish
+    /// between ticks; consume only the as-yet unprocessed tip segments.
+    func finishGesture(at end: CGPoint, discarding: Bool = false, tap: Bool = false) {
+        guard let current = finger else { return }
+        if current != end { move(end) }
+        if !tap && !discarding && path.count > 1 && moving == nil && carry == nil && tappedTie == nil {
+            switch tool {
+            case nil, .comb?, .scissors?, .straightener?:
+                useTool(at: end, dt: 1.0 / 120.0, now: Date())
+            default:
+                break
+            }
+        }
+        release(discarding: discarding)
+    }
+
     func release(discarding: Bool = false) {
         guard finger != nil else { return }
         let f = finger ?? CGPoint(x: centerX, y: SalonWorld.headY)
@@ -712,7 +733,14 @@ final class SalonWorld {
                 moving = nil
                 movingOffset = .zero
                 if !sim.attach(c.kind, color: c.color, at: dropArt) {
-                    fall(HairClip(kind: c.kind, color: c.color, strand: 0, node: 0, dx: 0, dy: 0), at: dropArt, v: HairV(0, -60))
+                    // Missing a lock isn't a discard gesture. Keep the exact
+                    // former anchor, tint and tilt if that lock still exists.
+                    if let home = sim.clipPosition(c) {
+                        sim.clips.append(c)
+                        sparkle(at: home, count: 3)
+                    } else {
+                        fall(c, at: dropArt, v: HairV(0, -60))
+                    }
                 } else {
                     SalonSound.shared.play(.clip)
                     markStyled()

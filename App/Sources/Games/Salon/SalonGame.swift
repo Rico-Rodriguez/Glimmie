@@ -580,9 +580,9 @@ struct SalonView: View {
                     }
                 }
                 .onEnded { v in
-                    let wasTap = ToolTap.isTap(v.translation)
+                    let wasTap = !world.exceededTapSlop && ToolTap.isTap(v.translation)
                     let discard = draggingFromHair && (isOverReturnDrop(finger: v.location) || isOverRightTray(v.location, layout: layout))
-                    world.release(discarding: discard)
+                    world.finishGesture(at: v.location, discarding: discard, tap: wasTap)
                     if draggingFromHair || overReturnBadge {
                         withAnimation(.spring(response: 0.28, dampingFraction: 0.75)) {
                             draggingFromHair = false
@@ -785,7 +785,7 @@ struct SalonView: View {
                 .onEnded { v in
                     let start = pressStart
                     pressStart = nil
-                    if world.finger != nil { world.release(); syncUI(); return }
+                    if world.finger != nil { world.finishGesture(at: v.location); syncUI(); return }
                     let tapped = abs(v.translation.width) < 12 && abs(v.translation.height) < 12
                     if tapped, let s = start, s.wasSelected, s.tool == t { select(nil) }
                 }
