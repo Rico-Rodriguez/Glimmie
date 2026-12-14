@@ -42,6 +42,10 @@ parts = [
 ]
 suites = []
 for path in tests:
+    if path.name == "PuffyRasterArtTests.swift":
+        # Parsed above; the raster suite exercises UIKit/CoreGraphics decoding
+        # and the app's resource bundle, which the Linux runner cannot load.
+        continue
     code = path.read_text(encoding="utf-8")
     if path.name == "PuffyStickerRoomTests.swift":
         # GameRegistry constructs SwiftUI game entries and needs the real app target.
