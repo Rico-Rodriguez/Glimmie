@@ -18,7 +18,7 @@ private struct PuffyWorkspace: View {
     @State private var atlas = false
     @State private var bank = 0
     @StateObject private var store = PuffyStickerStore()
-    @AppStorage("puffy-stickers.lastPage") private var page: PuffyStickerPage = .forest
+    @AppStorage("puffy-stickers.lastPage") private var page: PuffyStickerPage = .princess
     @State private var selected: Int?
     @State private var drag: PuffyContact?
     // Only the floating face observes per-frame changes after detachment.
@@ -74,10 +74,7 @@ private struct PuffyWorkspace: View {
             .allowsHitTesting(false)
     }
 
-    private var order: [Int] {
-        let ids = Array(PuffyStickerPage.stickerIDs)
-        return page == .princess ? [7] + ids.filter { $0 != 7 } : ids
-    }
+    private var order: [Int] { page.order }
 
     private var visible: [Int] { Array(order.dropFirst(bank * 4).prefix(4)) }
 
@@ -86,7 +83,7 @@ private struct PuffyWorkspace: View {
     private var sheet: some View {
         let r = book.sheet
         return ZStack(alignment: .topLeading) {
-            Color(hex: page == .forest ? 0x347B75 : page == .princess ? 0x795391 : 0xA54870)
+            Color(hex: page.dock)
                 .overlay(alignment: .leading) { Theme.cream.frame(width: 3) }
                 .frame(width: r.width + book.right, height: r.height + book.top + book.bottom)
                 .offset(x: r.minX, y: -book.top)
@@ -179,6 +176,12 @@ private struct PuffyWorkspace: View {
                     } label: {
                         PuffyScenery(page: value).equatable()
                             .frame(width: width, height: width * 0.76)
+                            .overlay(alignment: .bottomTrailing) {
+                                PuffyFace(key: value.keys[value.order[0]])
+                                    .frame(width: width * 0.49, height: width * 0.49)
+                                    .rotationEffect(.degrees(9))
+                                    .padding(5)
+                            }
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
                                 page == value ? Theme.ink : Theme.blush, lineWidth: 4))

@@ -29,7 +29,7 @@ final class PuffyStickerStoreTests: XCTestCase {
         var writes = 0
         var commitWorks = false
         let store = PuffyStickerStore(read: .saved(start.board), write: { _ in writes += 1; return commitWorks })
-        XCTAssertFalse(store.place(page: .salon, stickerID: 8, x: 0.4, y: 0.4))
+        XCTAssertFalse(store.place(page: .salon, stickerID: 20, x: 0.4, y: 0.4))
         XCTAssertFalse(store.place(page: .salon, stickerID: 0, x: .nan, y: 0.4))
         XCTAssertFalse(store.place(page: .salon, stickerID: 0, x: 0.4, y: 1.1))
         XCTAssertEqual(writes, 0)
@@ -54,7 +54,7 @@ final class PuffyStickerStoreTests: XCTestCase {
         let store = reopen()
         for page in PuffyStickerPage.allCases {
             for id in PuffyStickerPage.stickerIDs {
-                XCTAssertTrue(store.place(page: page, stickerID: id, x: Double(id + 1) / 10,
+                XCTAssertTrue(store.place(page: page, stickerID: id, x: id < 8 ? Double(id + 1) / 10 : 0.35,
                                           y: 0.45, scale: 1.45, rotation: 135))
             }
         }
@@ -69,16 +69,38 @@ final class PuffyStickerStoreTests: XCTestCase {
         XCTAssertEqual(afterInterruption.board, before)
         XCTAssertTrue(afterInterruption.returnToSheet(page: .salon, stickerID: peel.id))
         let afterReturn = reopen()
-        XCTAssertEqual(afterReturn.board.placements(on: .salon).map(\.id), [0,1,2,3,5,6,7])
+        XCTAssertEqual(afterReturn.board.placements(on: .salon).map(\.id), Array(0..<20).filter { $0 != 4 })
         XCTAssertEqual(afterReturn.board.placements(on: .princess), before.placements(on: .princess))
         XCTAssertEqual(afterReturn.board.placements(on: .forest), before.placements(on: .forest))
         XCTAssertEqual(book.contact(at: book.slot(4), page: .salon,
                                                board: afterReturn.board, visible: [4,5,6,7])?.id, 4)
     }
 
+    func testOriginalPrincessAndPaintOrderSurviveBookUpgrade() throws {
+        let bytes = Data(#"{"version":1,"pages":{"princess":[{"stickerID":7,"x":0.4,"y":0.7,"scale":1.2,"rotation":12}]}}"#.utf8)
+        let old = try JSONDecoder().decode(PuffyStickerBoard.self, from: bytes)
+        let store = PuffyStickerStore(read: .saved(old), write: { _ in true })
+        XCTAssertEqual(PuffyStickerPage.princess.keys[7], "princess")
+        XCTAssertEqual(PuffyStickerPage.princess.order.first, 7)
+        XCTAssertTrue(store.place(page: .unicorn, stickerID: 19, x: 0.2, y: 0.6))
+        let saved = try JSONEncoder().encode(store.board)
+        let restored = try JSONDecoder().decode(PuffyStickerBoard.self, from: saved)
+        XCTAssertEqual(restored.placements(on: .princess), old.placements(on: .princess))
+        XCTAssertEqual(restored.placements(on: .unicorn).first?.id, 19)
+    }
+
+    func testCatalogHasTenCompleteSheetsAndStableUniqueSlots() {
+        XCTAssertEqual(PuffyStickerPage.allCases.count, 10)
+        for page in PuffyStickerPage.allCases {
+            XCTAssertEqual(page.keys.count, 20)
+            XCTAssertEqual(Set(page.keys).count, 20)
+            XCTAssertEqual(page.order.sorted(), Array(0..<20))
+        }
+    }
+
     func testUnknownVersionAndInvalidGeometryAreRejected() {
         let invalid = [
-            #"{"version":2,"pages":{}}"#,
+            #"{"version":3,"pages":{}}"#,
             #"{"version":1,"pages":{"future":[]}}"#,
             #"{"version":1,"pages":{"salon":[{"stickerID":0,"x":-1,"y":0.5,"scale":1,"rotation":0}]}}"#,
             #"{"version":1,"pages":{"salon":[{"stickerID":0,"x":0.5,"y":0.5,"scale":2,"rotation":0}]}}"#,

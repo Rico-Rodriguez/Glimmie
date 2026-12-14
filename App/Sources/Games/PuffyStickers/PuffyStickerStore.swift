@@ -2,10 +2,86 @@ import Combine
 import Foundation
 
 enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
-    case forest, princess, salon
+    case princess, unicorn, fairy, mermaid, salon, bakery, forest, aquarium, garden, spa
 
     var id: String { rawValue }
-    static let stickerIDs = 0..<8
+    static let stickerIDs = 0..<20
+
+    // Durable IDs are array positions. The first eight of the three original
+    // pages retain their v1 meaning even when displayed in a different order.
+    var keys: [String] {
+        switch self {
+        case .princess:
+            return ["crown", "slipper", "carriage", "rose", "castle",
+                    "wand", "heart", "princess", "moonPrincess", "unicorn",
+                    "sunPrincess", "fairy", "tiara", "puppy", "rainbow",
+                    "cake", "swan", "jewel", "tea", "star"]
+        case .unicorn:
+            return ["unicorn", "rainbowUnicorn", "pegasus", "rainbow", "moonPrincess",
+                    "fairy", "bunny", "butterfly", "pinkUnicorn", "cupcake",
+                    "daisies", "star", "heart", "sun", "cloud",
+                    "pondFrog", "bow", "wand", "crown", "moon"]
+        case .fairy:
+            return ["fairy", "sunFairy", "moonFairy", "butterfly", "unicorn",
+                    "mushroom", "bunny", "snail", "acorn", "ladybug",
+                    "rose", "moon", "star", "leaf", "fox",
+                    "owl", "lantern", "strawberry", "daisies", "bee"]
+        case .mermaid:
+            return ["mermaid", "coralMermaid", "pearlMermaid", "seahorse", "turtle",
+                    "shell", "pearl", "starfish", "jellyfish", "clownfish",
+                    "dolphin", "treasure", "crown", "pinkFish", "blueFish",
+                    "octopus", "coral", "heart", "whale", "wand"]
+        case .salon:
+            return ["comb", "bow", "polish", "mirror", "dryer",
+                    "brush", "clip", "perfume", "sunPrincess", "moonPrincess",
+                    "princess", "unicorn", "tiara", "kitty", "puppy",
+                    "heart", "rose", "fairy", "jewel", "butterfly"]
+        case .bakery:
+            return ["cake", "cupcake", "cookie", "croissant", "baker",
+                    "bunny", "bear", "strawberry", "tea", "pie",
+                    "donut", "macaron", "berry", "iceCream", "bread",
+                    "cherry", "heart", "sunPrincess", "puppy", "rose"]
+        case .forest:
+            return ["bunny", "fox", "mushroom", "acorn", "butterfly",
+                    "leaf", "owl", "berry", "bear", "snail",
+                    "hedgehog", "bird", "deer", "ladybug", "lantern",
+                    "pondFrog", "bee", "daisies", "strawberry", "fairy"]
+        case .aquarium:
+            return ["whale", "dolphin", "octopus", "turtle", "jellyfish",
+                    "seahorse", "clownfish", "blueFish", "pinkFish", "starfish",
+                    "shell", "treasure", "pearl", "coral", "mermaid",
+                    "coralMermaid", "pearlMermaid", "swan", "heart", "star"]
+        case .garden:
+            return ["daisies", "bee", "wateringCan", "snail", "flowerPot",
+                    "rose", "pondFrog", "bird", "ladybug", "hedgehog",
+                    "butterfly", "carrot", "sunflower", "strawberry", "bunny",
+                    "mushroom", "leaf", "fairy", "unicorn", "rainbow"]
+        case .spa:
+            return ["spaKitty", "bathDuck", "towel", "soap", "candles",
+                    "perfume", "mirror", "daisies", "cucumber", "lotion",
+                    "rose", "polish", "brush", "clip", "shell",
+                    "butterfly", "bunny", "sunPrincess", "tea", "heart"]
+        }
+    }
+
+    var order: [Int] {
+        let first: [Int]
+        switch self {
+        case .princess: first = [7, 9, 8, 10]
+        case .salon: first = [8, 1, 10, 3]
+        default: first = [0, 1, 2, 3]
+        }
+        return first + Self.stickerIDs.filter { !first.contains($0) }
+    }
+
+    var dock: UInt32 {
+        switch self {
+        case .princess, .fairy: return 0x795391
+        case .aquarium, .mermaid: return 0x295687
+        case .salon, .bakery, .unicorn: return 0xA54870
+        default: return 0x347B75
+        }
+    }
 }
 
 struct PuffyStickerPlacement: Codable, Equatable, Identifiable {
@@ -27,7 +103,7 @@ struct PuffyStickerPlacement: Codable, Equatable, Identifiable {
 /// Arrays are paint order, back to front. An ID absent from its array is
 /// physically on its original sheet slot; a placed sticker leaves a silhouette.
 struct PuffyStickerBoard: Codable, Equatable {
-    private var version = 1
+    private var version = 2
     private var pages: [String: [PuffyStickerPlacement]] = [:]
 
     init() {}
@@ -38,8 +114,10 @@ struct PuffyStickerBoard: Codable, Equatable {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         version = try fields.decode(Int.self, forKey: .version)
         pages = try fields.decode([String: [PuffyStickerPlacement]].self, forKey: .pages)
-        guard version == 1, pages.allSatisfy({ key, pieces in
+        let legacy = version == 1
+        guard (legacy || version == 2), pages.allSatisfy({ key, pieces in
             PuffyStickerPage(rawValue: key) != nil
+                && (!legacy || (["forest", "princess", "salon"].contains(key) && pieces.allSatisfy { $0.id < 8 }))
                 && pieces.count <= PuffyStickerPage.stickerIDs.count
                 && pieces.allSatisfy(\.valid)
                 && Set(pieces.map(\.stickerID)).count == pieces.count
@@ -47,6 +125,7 @@ struct PuffyStickerBoard: Codable, Equatable {
             throw DecodingError.dataCorruptedError(forKey: .pages, in: fields,
                                                     debugDescription: "Invalid puffy sticker board")
         }
+        version = 2
     }
 
     func placements(on page: PuffyStickerPage) -> [PuffyStickerPlacement] { pages[page.rawValue] ?? [] }

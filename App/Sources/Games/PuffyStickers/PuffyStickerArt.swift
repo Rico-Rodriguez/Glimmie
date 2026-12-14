@@ -3,27 +3,22 @@ import SwiftUI
 /// Original cut-paper artwork. Scene and sheet use the same vectors as placed pieces.
 enum PuffyStickerArt {
     static func catalog(_ theme: String) -> [String] {
-        switch theme {
-        case "forest": return ["bunny", "fox", "mushroom", "acorn", "butterfly", "leaf", "owl", "berry"]
-        case "princess": return ["crown", "slipper", "carriage", "rose", "castle", "wand", "heart", "princess"]
-        case "salon": return ["comb", "bow", "polish", "mirror", "dryer", "brush", "clip", "perfume"]
-        default: return []
-        }
+        PuffyStickerPage(rawValue: theme)?.keys ?? []
     }
 
-    private static func c(_ hex: UInt32) -> Color {
+    static func c(_ hex: UInt32) -> Color {
         Color(red: Double((hex >> 16) & 255) / 255, green: Double((hex >> 8) & 255) / 255, blue: Double(hex & 255) / 255)
     }
 
-    private static func oval(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> Path {
+    static func oval(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> Path {
         Path(ellipseIn: CGRect(x: x, y: y, width: w, height: h))
     }
 
-    private static func slab(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat = 0) -> Path {
+    static func slab(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat = 0) -> Path {
         Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r)
     }
 
-    private static func poly(_ points: CGPoint...) -> Path {
+    static func poly(_ points: CGPoint...) -> Path {
         Path { p in
             guard let first = points.first else { return }
             p.move(to: first)
@@ -32,7 +27,7 @@ enum PuffyStickerArt {
         }
     }
 
-    private static func arch(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> Path {
+    static func arch(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> Path {
         Path { p in
             p.move(to: CGPoint(x: x, y: y + h))
             p.addLine(to: CGPoint(x: x, y: y + w / 2))
@@ -247,7 +242,7 @@ enum PuffyStickerArt {
                 fill(slab(x, 126, 12, 17, 4), x == 325 ? 0xE76D87 : 0x419F9A)
             }
         default:
-            fill(slab(0, 0, 400, 300), 0xF9E9D7)
+            world(theme, g)
         }
     }
 
@@ -390,18 +385,6 @@ enum PuffyStickerArt {
                 p.closeSubpath()
             }, rose)
             add(oval(22, 32, 12, 7), pearl, body: false)
-        case "princess":
-            add(oval(25, 16, 50, 43), 0x784E49)
-            add(oval(19, 12, 23, 24), 0x784E49)
-            add(points([37,45,63,45,71,62,82,85,69,90,30,90,18,85,29,62]), plum)
-            add(points([41,60,59,60,69,86,32,86]), rose, body: false)
-            add(oval(33, 23, 34, 31), 0xE0A780)
-            add(points([33,33,34,18,48,15,63,23,67,32,59,33,47,24,40,31]), 0x784E49, body: false)
-            add(points([35,19,35,9,43,13,49,6,56,13,64,9,64,19]), gold)
-            dot(39, 36, 5, ink); dot(56, 36, 5, ink); smile(50, 43, 5)
-            add(oval(25, 49, 13, 13), rose); add(oval(62, 49, 13, 13), rose)
-            add(oval(21, 57, 11, 12), 0xE0A780); add(oval(68, 57, 11, 12), 0xE0A780)
-            dot(46, 55, 8, pearl)
         case "ring":
             add(oval(23, 34, 54, 52), gold); dot(36, 46, 28, pearl)
             add(points([29,30,39,16,61,16,72,30,50,52]), plum)
@@ -444,7 +427,7 @@ enum PuffyStickerArt {
             add(slab(40, 28, 20, 22, 5), mint)
             add(oval(21, 39, 58, 47), plum)
             add(oval(34, 52, 32, 22), pearl, body: false); dot(46, 59, 9, rose)
-        default: return
+        default: pieces = collection(id)
         }
         let edge = StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round)
         if silhouette {

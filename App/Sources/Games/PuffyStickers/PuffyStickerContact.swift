@@ -140,19 +140,13 @@ extension PuffyBookLayout {
     // Intentional, page-specific homes for taps and near misses. No required
     // answers. Beyond the small capture radius every free placement wins.
     func suggestion(page: PuffyStickerPage, id: Int) -> CGPoint {
-        let spots: [(Double, Double)]
-        switch page {
-        case .forest:
-            spots = [(0.34,0.68),(0.65,0.69),(0.16,0.83),(0.79,0.83),
-                     (0.42,0.28),(0.83,0.51),(0.18,0.36),(0.56,0.85)]
-        case .princess:
-            spots = [(0.39,0.48),(0.58,0.83),(0.79,0.74),(0.17,0.70),
-                     (0.20,0.31),(0.59,0.54),(0.79,0.31),(0.39,0.65)]
-        case .salon:
-            spots = [(0.18,0.53),(0.30,0.31),(0.63,0.51),(0.81,0.30),
-                     (0.28,0.76),(0.74,0.77),(0.56,0.23),(0.43,0.66)]
-        }
-        let spot = spots[id]
+        // Twenty loose tap targets. Distribute the first quartet across
+        // the middle of the illustration before filling the outer rows.
+        let cells = [11, 13, 7, 5, 2, 9, 16, 18, 0, 4, 8, 12, 10, 14, 6, 17, 3, 1, 15, 19]
+        let cell = cells[page.order.firstIndex(of: id) ?? 0]
+        let column = cell % 5
+        let row = cell / 5
+        let spot = (0.12 + Double(column) * 0.19, 0.16 + Double(row) * 0.225)
         return point(x: spot.0, y: spot.1)
     }
 
