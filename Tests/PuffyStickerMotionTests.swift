@@ -42,6 +42,28 @@ final class PuffyStickerMotionTests: XCTestCase {
         XCTAssertEqual(PuffyStickerMotion(progress: 0.57, reduceMotion: true).projected(0.38), 0.38)
     }
 
+    func testCrestMeetsGripAndTrailingMaterialStaysOnPage() {
+        let bend = PuffyStickerMotion(progress: 0.5)
+        let pull = CGSize(width: 0.14, height: -0.09)
+        let rear = bend.surface(-0.4, grip: 0.42, pull: pull)
+        XCTAssertEqual(rear.x + pull.width, -0.4, accuracy: 0.001)
+        XCTAssertEqual(rear.y + pull.height, 0, accuracy: 0.001)
+        let samples = (-50...50).map { bend.surface(CGFloat($0) / 100, grip: 0.42, pull: pull) }
+        XCTAssertEqual(samples.map(\.x).max() ?? 0, 0.42, accuracy: 0.001)
+        XCTAssertLessThan(samples.last!.x, 0.42)
+        for p: CGFloat in [0, 1] {
+            let flat = PuffyStickerMotion(progress: p)
+            XCTAssertEqual(flat.surface(0.35, grip: 0.42, pull: pull), CGPoint(x: 0.35, y: 0))
+        }
+    }
+
+    func testReboundCrossesRestOnceBeforeSmallSettle() {
+        let rebound = PuffyStickerMotion.landingScale(progress: 1.0 / 3, reduceMotion: false)
+        XCTAssertLessThan(rebound.width, 1)
+        XCTAssertGreaterThan(rebound.height, 1)
+        XCTAssertLessThan(rebound.height, 1.08)
+    }
+
     func testHoldUsesGrabbedEdgeAndKeepsTapFallback() {
         let book = PuffyBookLayout(size: CGSize(width: 812, height: 375))
         var drag = PuffyContact(id: 1, page: .forest, origin: book.slot(1), scale: 1,

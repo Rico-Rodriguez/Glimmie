@@ -22,25 +22,37 @@ struct PuffyStickerMotion {
         let t = Self.unit((progress - 0.55) / 0.45)
         return 4 * t * (1 - t)
     }
+    private var front: CGFloat { 0.48 - 0.68 * reveal }
+    private var angle: CGFloat { height * 2.36 }
+    private let roll: CGFloat = 0.21
+
     /// The back edge stays attached while the lip rolls toward the finger.
     /// Let go progressively so that the last strip stretches, then snaps free.
     func attachment(_ x: CGFloat) -> CGFloat {
         guard !reduceMotion, phase == .peeling else { return 0 }
-        let behind = Self.unit((0.48 - 0.88 * reveal - x) / 0.36)
+        let behind = Self.unit((front - x) / 0.38)
         return behind * (1 - Self.unit((progress - 0.55) / 0.40))
     }
 
     /// Coordinates along the outward normal to the edge under the finger.
     /// Flat backing, circular bend and the turned-over lip meet tangentially.
     func projected(_ x: CGFloat) -> CGFloat {
-        let front = 0.48 - 0.88 * reveal
         let distance = x - front
-        let angle = height * 2.68
         guard distance > 0, angle > 0.001 else { return x }
-        let roll: CGFloat = 0.23
         let arc = min(distance, roll)
         return front + sin(angle * arc / roll) * roll / angle
             + max(0, distance - roll) * cos(angle)
+    }
+
+    /// When the grabbed edge turns over, the crest replaces the hidden tip
+    /// under the finger. Leave the stuck part still. Units are sticker sides.
+    func surface(_ x: CGFloat, grip: CGFloat, pull: CGSize) -> CGPoint {
+        let pinned = attachment(x)
+        let crest = angle > .pi / 2 ? front + roll / angle : projected(grip)
+        let shift = max(0, grip - crest)
+        let stretch = tension * max(0, grip - x) * 0.10
+        let along = projected(x) + (1 - pinned) * (shift - stretch) - pinned * pull.width
+        return CGPoint(x: along, y: -pinned * pull.height)
     }
 
     static func landingScale(progress: CGFloat, reduceMotion: Bool) -> CGSize {
@@ -61,6 +73,7 @@ struct PuffyRoll: View {
     let axis: Double
     let side: CGFloat
     let pull: CGSize
+    let grip: CGFloat
 
     var body: some View {
         Canvas { context, size in
@@ -71,20 +84,19 @@ struct PuffyRoll: View {
             context.rotate(by: .radians(axis))
             for i in 0..<22 {
                 let u = CGFloat(i - 11) * width
-                let attached = motion.attachment(u / side)
-                let next = motion.attachment((u + width) / side)
-                let a = motion.projected(u / side) * side - attached * pull.width
-                let b = motion.projected((u + width) / side) * side - next * pull.width
+                let start = motion.surface(u / side, grip: grip, pull: pull)
+                let end = motion.surface((u + width) / side, grip: grip, pull: pull)
+                let a = start.x * side, b = end.x * side
                 let slope = (b - a) / width
                 guard abs(slope) > 0.002 else { continue }
                 var strip = context
                 let rect = CGRect(x: min(a, b) - 0.35, y: -side, width: abs(b - a) + 0.7, height: 2 * side)
                 strip.clip(to: Path(rect))
-                let shear = (attached - next) * pull.height / width
-                strip.translateBy(x: a - slope * u, y: -attached * pull.height - shear * u)
+                let shear = (end.y - start.y) * side / width
+                strip.translateBy(x: a - slope * u, y: start.y * side - shear * u)
                 strip.concatenate(CGAffineTransform(a: slope, b: shear, c: 0, d: 1, tx: 0, ty: 0))
                 strip.rotate(by: .radians(-axis))
-                let light = slope < 0 ? -0.28 * (1 - abs(slope)) : 0.34 * (1 - slope)
+                let light = slope < 0 ? 0.08 + 0.19 * abs(slope) : max(-0.08, 0.31 * (1 - slope))
                 if abs(light) > 0.01 { strip.addFilter(.brightness(Double(light))) }
                 strip.draw(slope < 0 ? back : face, at: .zero)
             }
@@ -96,33 +108,37 @@ struct PuffyRoll: View {
     }
 }
 
-/// Only this overlay ticks during pickup. Finger coordinates are never
-/// interpolated. Even a flick that skips across the thresholds gets a curl.
+/// The same displacement drives both the rendered crease and release cue.
+/// A skipped UIKit sample must not leave an already detached face curling.
 struct PuffyLift: View {
     let drag: PuffyContact
     let side: CGFloat
     let reduced: Bool
-    @State private var limit: CGFloat = 0.17
 
     var body: some View {
-        let p = min(drag.peel, limit)
+        let p = drag.peel
         let motion = PuffyStickerMotion(progress: p, reduceMotion: reduced)
         let key = PuffyStickerArt.catalog(drag.page.rawValue)[drag.id]
         let extent = CGFloat(drag.scale)
-        let rise = reduced ? 0 : p * side * 0.16
+        let rise = reduced ? 0 : min(18, p * side * extent * 0.13)
+        let pull = drag.localPull(side: side)
+        let grip = min(0.48, hypot(drag.grip.width, drag.grip.height) / side / (extent / (1 + drag.expansion)))
         let normal = drag.edgeAngle - drag.rotation * .pi / 180
         ZStack {
             if !reduced && motion.tension > 0 {
                 // Two short shrinking adhesive bridges on the trailing edge.
                 ForEach(0..<2, id: \.self) { index in
-                    let angle = drag.edgeAngle + (index == 0 ? 0.26 : -0.22)
-                    let r = side * extent * 0.32
-                    let distance = min(side * 0.35, hypot(drag.translation.width, drag.translation.height))
-                    Capsule().fill(Theme.cream.opacity(0.88))
-                        .frame(width: distance + 4, height: 1.5 + 4 * motion.tension)
-                        .rotationEffect(.radians(drag.edgeAngle))
-                        .position(x: drag.point.x - cos(angle) * (r + distance / 2),
-                                  y: drag.point.y - sin(angle) * (r + distance / 2))
+                    let delta = drag.translation
+                    let angle = atan2(delta.height, delta.width)
+                    let r = side * extent * 0.31
+                    let distance = min(side * 0.29, hypot(delta.width, delta.height))
+                    let gap = side * extent * (index == 0 ? 0.08 : -0.08)
+                    let dx = cos(angle) * (r + distance / 2) - sin(angle) * gap
+                    let dy = sin(angle) * (r + distance / 2) + cos(angle) * gap
+                    Capsule().fill(Theme.cream.opacity(0.84))
+                        .frame(width: distance + 4, height: 1 + 2.5 * motion.tension)
+                        .rotationEffect(.radians(Double(angle)))
+                        .position(x: drag.point.x - dx, y: drag.point.y - dy)
                         .opacity(Double(motion.tension))
                 }
             }
@@ -130,22 +146,14 @@ struct PuffyLift: View {
                 if reduced || p >= 1 {
                     PuffyFace(key: key).equatable().frame(width: side, height: side)
                 } else {
-                    PuffyRoll(key: key, progress: p, axis: normal, side: side, pull: drag.localPull(side: side))
+                    PuffyRoll(key: key, progress: p, axis: normal, side: side,
+                              pull: CGSize(width: pull.width / side, height: pull.height / side), grip: grip)
                 }
             }
             .rotationEffect(.degrees(drag.rotation))
-            .scaleEffect(x: extent * (1 + 0.14 * motion.tension), y: extent * (1 - 0.06 * motion.tension))
+            .scaleEffect(extent)
             .shadow(color: Theme.ink.opacity(0.36), radius: 2 + rise * 0.60, x: rise * 0.2, y: 3 + rise)
             .position(drag.point)
-        }
-        .task {
-            guard !reduced else { return }
-            let start = ProcessInfo.processInfo.systemUptime
-            while limit < 1 {
-                try? await Task.sleep(nanoseconds: 12_000_000)
-                guard !Task.isCancelled else { return }
-                limit = min(1, 0.17 + CGFloat(ProcessInfo.processInfo.systemUptime - start) / 0.135)
-            }
         }
     }
 }
@@ -155,13 +163,10 @@ struct PuffyGlints: View {
     @State private var spread = false
     var body: some View {
         ZStack {
-            Circle().stroke(Theme.cream.opacity(spread ? 0 : 0.86), lineWidth: spread ? 0.5 : 3)
-                .frame(width: side, height: side)
-                .scaleEffect(spread ? 1.36 : 0.54)
-            ForEach(0..<9, id: \.self) { index in
-                let angle = Double(index) * 2 * .pi / 9 + 0.18
-                let radius = side * (spread ? (index.isMultiple(of: 2) ? 0.92 : 0.71) : 0.29)
-                let size = side * (index.isMultiple(of: 3) ? 0.27 : 0.16)
+            ForEach(0..<5, id: \.self) { index in
+                let angle = Double(index) * 2 * .pi / 5 + 0.18
+                let radius = side * (spread ? (index.isMultiple(of: 2) ? 0.68 : 0.60) : 0.34)
+                let size = min(22, side * (index.isMultiple(of: 3) ? 0.17 : 0.11))
                 Twinkle().fill(index.isMultiple(of: 2) ? Theme.lemon : Theme.cream)
                     .overlay(Twinkle().stroke(Color.white, lineWidth: 1.3))
                     .frame(width: size, height: size)
@@ -172,6 +177,6 @@ struct PuffyGlints: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .onAppear { withAnimation(.easeOut(duration: 0.49)) { spread = true } }
+        .onAppear { withAnimation(.easeOut(duration: 0.35)) { spread = true } }
     }
 }

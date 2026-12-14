@@ -121,9 +121,10 @@ struct PuffyContact {
 
     func localPull(side: CGFloat) -> CGSize {
         guard !detached else { return .zero }
-        let length = hypot(translation.width, translation.height)
+        let displacement = CGSize(width: point.x - origin.x, height: point.y - origin.y)
+        let length = hypot(displacement.width, displacement.height)
         let gain = min(1 / CGFloat(scale), side * 0.23 / max(1, length))
-        let x = translation.width * gain, y = translation.height * gain
+        let x = displacement.width * gain, y = displacement.height * gain
         let cosine = CGFloat(cos(edgeAngle)), sine = CGFloat(sin(edgeAngle))
         return CGSize(width: x * cosine + y * sine, height: y * cosine - x * sine)
     }
@@ -210,6 +211,32 @@ extension PuffyBookLayout {
         let home = suggestion(page: page, id: id)
         let distance = hypot(home.x - point.x, home.y - point.y)
         return normalized(distance < 22 ? home : point, scale: scale)
+    }
+}
+
+/// Require intent once per two-finger sequence. Compare with the first pair
+/// until the threshold, then send every delta, including fine reversals.
+struct PuffyPinch {
+    private var previous: CGSize?
+    private var started = false
+
+    mutating func begin(_ vector: CGSize?) {
+        previous = vector
+        started = false
+    }
+
+    mutating func advance(_ vector: CGSize?) -> CGSize? {
+        guard let vector, let previous,
+              min(hypot(vector.width, vector.height), hypot(previous.width, previous.height)) >= 18 else {
+            begin(vector)
+            return nil
+        }
+        guard started || hypot(vector.width - previous.width, vector.height - previous.height) >= 4 else {
+            return nil
+        }
+        started = true
+        self.previous = vector
+        return previous
     }
 }
 

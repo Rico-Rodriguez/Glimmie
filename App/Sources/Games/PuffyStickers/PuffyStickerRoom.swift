@@ -263,7 +263,7 @@ private struct PuffyWorkspace: View {
     private func piece(_ id: Int, point: CGPoint, scale: Double = 1, rotation: Double = 0, placed: Bool) -> some View {
         let key = PuffyStickerArt.catalog(page.rawValue)[id]
         let face = stickerFace(id)
-        let landing = PuffyStickerMotion.landingScale(progress: pressed == id || settling == id ? 0 : 1, reduceMotion: reduceMotion)
+        let landing: CGFloat = settling == id ? 0 : 1
         let active = drag?.id == id && drag?.lifted == true
         let movingFace = face
             .shadow(color: Theme.ink.opacity(0.24), radius: 2, y: 3)
@@ -275,7 +275,8 @@ private struct PuffyWorkspace: View {
                 }
             }
             .rotationEffect(.degrees(rotation))
-            .scaleEffect(x: CGFloat(scale) * landing.width, y: CGFloat(scale) * landing.height)
+            .scaleEffect(CGFloat(scale))
+            .modifier(PuffyPress(progress: landing, touching: pressed == id, reduced: reduceMotion))
             .offset(travelling == id ? arrival : .zero)
             .opacity(active ? 0 : 1)
             .overlay {
@@ -437,7 +438,7 @@ private struct PuffyWorkspace: View {
             let easing: Animation = travel ? .easeOut(duration: 0.21) : .spring(response: 0.21, dampingFraction: 0.82)
             withAnimation(easing) { travelling = nil }
         }
-        let delay = travel ? 0.21 : 0.0
+        let delay = travel ? 0.226 : 0.0
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard landingKey == key, drag == nil else { return }
             if travel {
@@ -446,11 +447,11 @@ private struct PuffyWorkspace: View {
             }
             if phase == .press { sparkle = id }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay + 0.055) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay + 0.032) {
             guard landingKey == key, settling == id else { return }
-            withAnimation(.spring(response: 0.26, dampingFraction: 0.68)) { settling = nil }
+            withAnimation(.linear(duration: 0.25)) { settling = nil }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay + 0.66) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay + 0.39) {
             if landingKey == key { sparkle = nil }
         }
     }
@@ -483,6 +484,23 @@ private struct PuffyWorkspace: View {
         flight.contact = nil
         drag = nil
         pressed = nil
+    }
+}
+
+private struct PuffyPress: AnimatableModifier {
+    var progress: CGFloat
+    let touching: Bool
+    let reduced: Bool
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let size = PuffyStickerMotion.landingScale(progress: progress, reduceMotion: reduced)
+        let touch: CGFloat = touching && !reduced ? 0.96 : 1
+        content.scaleEffect(x: size.width * touch, y: size.height * touch)
     }
 }
 

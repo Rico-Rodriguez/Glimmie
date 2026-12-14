@@ -84,6 +84,22 @@ final class PuffyContactTests: XCTestCase {
         XCTAssertEqual(board.placements(on: .forest).map(\.id), [7])
     }
 
+    func testPinchIgnoresWobbleAccumulatesIntentAndAllowsFineReversal() {
+        var pinch = PuffyPinch()
+        let start = CGSize(width: 82, height: 0)
+        pinch.begin(start)
+        for x in 83...85 {
+            XCTAssertNil(pinch.advance(CGSize(width: CGFloat(x), height: 1)))
+        }
+        let far = CGSize(width: 86, height: 1)
+        XCTAssertEqual(pinch.advance(far), start)
+        XCTAssertEqual(pinch.advance(CGSize(width: 85, height: 1)), far)
+        pinch.begin(nil)
+        XCTAssertNil(pinch.advance(start))
+        XCTAssertNil(pinch.advance(.zero))
+        XCTAssertNil(pinch.advance(far))
+    }
+
     func testPinchLimitsAndTwistCrossesSeam() {
         var drag = contact()
         drag.rotation = 170
