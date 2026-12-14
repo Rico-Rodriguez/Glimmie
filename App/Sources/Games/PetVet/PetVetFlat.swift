@@ -226,15 +226,22 @@ struct PetVetFlatManifest: Decodable, Equatable {
     }
 }
 
-// Decoding, parsing and image checks are a single transaction. No per-frame
-// file reads, path parsing, or plate retries, even when resources are corrupt.
+// The picker uses only vector artwork. Validate those paths once and share
+// them with the clinic, where BOTH full-resolution plates are still mandatory.
 final class PetVetFlatArt {
-    static let shared: PetVetFlatArt? = {
+    static let picker: PetVetFlatArt? = {
         guard let url = GameFiles.url("storybook-petvet", "json", game: "Storybook"),
               let data = try? Data(contentsOf: url),
               let manifest = try? JSONDecoder().decode(PetVetFlatManifest.self, from: data)
         else { return nil }
-        return PetVetFlatArt(validating: manifest)
+        var paths: [String: [Path]] = [:]
+        guard manifest.validate(paths: &paths).isEmpty else { return nil }
+        return PetVetFlatArt(manifest: manifest, paths: paths, images: [:])
+    }()
+
+    static let shared: PetVetFlatArt? = {
+        guard let picker else { return nil }
+        return PetVetFlatArt(validating: picker.manifest, paths: picker.itemPaths, loadPlate: loadPlate)
     }()
 
     let manifest: PetVetFlatManifest
@@ -254,10 +261,21 @@ final class PetVetFlatArt {
         return UIImage(cgImage: pixels)
     }
 
-    init?(validating manifest: PetVetFlatManifest,
-          loadPlate: (String) -> UIImage? = PetVetFlatArt.loadPlate) {
+    private init(manifest: PetVetFlatManifest, paths: [String: [Path]], images: [String: UIImage]) {
+        self.manifest = manifest
+        itemPaths = paths
+        plateImages = images
+    }
+
+    convenience init?(validating manifest: PetVetFlatManifest,
+                      loadPlate: (String) -> UIImage? = PetVetFlatArt.loadPlate) {
         var parsed: [String: [Path]] = [:]
         guard manifest.validate(paths: &parsed).isEmpty else { return nil }
+        self.init(validating: manifest, paths: parsed, loadPlate: loadPlate)
+    }
+
+    private convenience init?(validating manifest: PetVetFlatManifest, paths: [String: [Path]],
+                              loadPlate: (String) -> UIImage?) {
         var images: [String: UIImage] = [:]
         for plate in manifest.plates.values {
             guard let image = loadPlate(plate.file), let pixels = image.cgImage,
@@ -265,9 +283,7 @@ final class PetVetFlatArt {
             else { return nil }
             images[plate.file] = image
         }
-        self.manifest = manifest
-        itemPaths = parsed
-        plateImages = images
+        self.init(manifest: manifest, paths: paths, images: images)
     }
 
     func paths(item id: String) -> [Path] { itemPaths[id] ?? [] }

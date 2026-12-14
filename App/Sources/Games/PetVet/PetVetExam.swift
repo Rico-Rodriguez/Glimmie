@@ -550,7 +550,7 @@ struct VetExamView: View {
 
                 toolGrid(items, columns: 2, tileSize: tileSize, needed: needed, hinted: hinted)
                     .id(rightTab)
-                    .transition(.opacity)
+                    .transition(.identity)
             }
         }
     }
@@ -566,7 +566,14 @@ struct VetExamView: View {
             }
         } label: {
             ZStack(alignment: .topTrailing) {
-                VetToolPicture(tool: picture)
+                Group {
+                    if tab == .pamper {
+                        ChromeIcon(name: "heart.fill", size: tileSize * 0.56)
+                            .foregroundStyle(Theme.pink)
+                    } else {
+                        VetToolPicture(tool: picture)
+                    }
+                }
                     .frame(width: tileSize * 0.74, height: tileSize * 0.74)
                     .frame(width: tileSize - 4, height: tileSize - 4)
                     .background(RoundedRectangle(cornerRadius: 20).fill(selected ? Theme.skyWash : Theme.cream))
@@ -606,7 +613,14 @@ struct VetExamView: View {
                                 if tool == nil { dragFrom = p }
                                 drag(t, p)
                             },
-                            onEnd: { shelfEnd(t, $0) }
+                            onEnd: { shelfEnd(t, $0) },
+                            onActivate: {
+                                guard tool == nil, !auto.running else { return }
+                                if t.isPamper { comfort(t) }
+                                else if let spot = visit.spots.first(where: { $0.step?.tool == t }) {
+                                    assistTreatment(spot)
+                                } else { picked = picked == t ? nil : t }
+                            }
                         )
                     }
                 }
@@ -655,6 +669,10 @@ struct VetExamView: View {
             usedThisDrag = false
             lastTip = nil
             strokeDistance = 0
+            if visit.spots.contains(where: { $0.step?.tool == t && $0.ailment.stings }),
+               fx("anticipate", 2) {
+                react(.ouch, 0.16)
+            }
             Sound.shared.play(.tap, volume: 0.6)
             Sound.shared.tap()
         } else if tool == t {
@@ -682,8 +700,16 @@ struct VetExamView: View {
         lastTip = nil
         consumed = false
         effects.endDrag()
+        if t.isPamper { comfort(t); return }
         picked = picked == t ? nil : t
         Sound.shared.play(.pop, volume: 0.6)
+    }
+
+    // Heart → one comfort tap. Dragging still gives precise positioning.
+    private func comfort(_ t: VetTool) {
+        picked = nil
+        let target = t == .bow ? CGPoint(x: 300, y: 150) : CGPoint(x: 300, y: 340)
+        autoDo(t, at: layout.toRoom(target))
     }
 
     /// Runs a picked tool on the tapped spot, or gently unpicks it if tapping backdrop / non-matching patient area.
@@ -773,6 +799,7 @@ struct VetExamView: View {
         let onHead = hypot(tip.x - 300, tip.y - 250) < 175
         let onBody = onHead || (abs(tip.x - 300) < 140 && tip.y > 330 && tip.y < 640)
         if t == .bow && onHead {
+            guard hasStickerSpace() else { return }
             addSticker(VetSticker(prop: "bow\(bowColor)", x: tip.x, y: tip.y, scale: 0.85, rotation: Double.random(in: -18...18)))
             bowColor = (bowColor + 1) % 6
             react(.wow, 1.0)
@@ -787,6 +814,7 @@ struct VetExamView: View {
                 Sound.shared.play(.boing, volume: 0.42)
                 react(.oh, 0.5)
             } else {
+                guard hasStickerSpace() else { return }
                 addSticker(VetSticker(prop: "bandage", x: tip.x, y: tip.y, scale: 0.7, rotation: Double.random(in: -30...30)))
                 react(.giggle, 0.8)
             }
@@ -805,10 +833,16 @@ struct VetExamView: View {
         finger = CGPoint(x: f.x + 6, y: f.y + 4)
     }
 
+    private func hasStickerSpace() -> Bool {
+        guard stickers.count >= 12 else { return true }
+        Sound.shared.play(.boing, volume: 0.38)
+        if let last = stickers.last { effects.pressSticker(at: last.point) }
+        return false
+    }
+
     private func addSticker(_ s: VetSticker) {
         stickers.append(s)
         effects.pressSticker(at: s.point)
-        if stickers.count > 12 { stickers.removeFirst(stickers.count - 12) }
         clinic.setStickers(stickers, for: animal)
         VetSound.shared.play(.sticker)
         bounce(0.05)
@@ -883,8 +917,7 @@ struct VetExamView: View {
             workingUntil = now.addingTimeInterval(0.25)
             let a = visit.spots.first { $0.id == id }?.ailment
             if a?.stings == true {
-                react(.ouch, 0.35)
-                VetSound.shared.play(.ouch, volume: 0.5, gap: 1.4)
+                react(.blinkSmile, 0.35)
             } else {
                 switch t {
                 case .toothbrush: react(.brushing, 0.3)
@@ -921,7 +954,7 @@ struct VetExamView: View {
             case .tweezers:
                 VetSound.shared.play(.pluck)
                 spawn(.prop("thorn"), at: at, vel: CGVector(dx: s.point.x < 300 ? -160 : 160, dy: -380), life: 1.2, gravity: 700, spin: 400, scale: 0.8)
-                react(.ouch, 0.4)
+                react(.blinkSmile, 0.4)
             case .bandage:
                 VetSound.shared.play(.sticker)
                 effects.pressSticker(at: s.point)
@@ -1461,6 +1494,7 @@ private struct VetToolTile: View {
     let picked: Bool
     let onDrag: (CGPoint) -> Void
     let onEnd: (CGPoint) -> Void
+    let onActivate: () -> Void
 
     var body: some View {
         let highlighted = (picked || needed || hinted) && !lifted
@@ -1497,5 +1531,9 @@ private struct VetToolTile: View {
                 .onChanged { onDrag($0.location) }
                 .onEnded { onEnd($0.location) }
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(tool.rawValue))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { onActivate() }
     }
 }
