@@ -123,6 +123,15 @@ final class HandsOnBowl {
         }
     }
 
+    func restoreProgress(added: [String], pours: [String: Double]) {
+        finished = Set(added.compactMap(Ingredient.init(rawValue:)))
+        for (key, value) in pours {
+            guard let ingredient = Ingredient(rawValue: key), value.isFinite else { continue }
+            amount[ingredient] = min(1, max(0, value))
+        }
+        eggsCracked = finished.contains(.eggs) ? Self.eggs : Int((amount[.eggs] ?? 0) * Double(Self.eggs))
+    }
+
     func progress(_ w: Ingredient) -> Double {
         if finished.contains(w) { return 1 }
         if w == .eggs { return Double(eggsCracked) / Double(HandsOnBowl.eggs) }

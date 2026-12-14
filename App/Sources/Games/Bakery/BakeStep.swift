@@ -81,6 +81,7 @@ enum BakeLayout {
 }
 
 struct BakeStepView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var treat: Treat
     @Binding var done: Bool
 
@@ -208,17 +209,18 @@ struct BakeStepView: View {
                         .stroke(Color(hex: 0xFFD24A), lineWidth: 9)
                         .frame(width: 344, height: 224)
                         .scaleEffect(ovenNudge ? 1.07 : 0.96)
-                        .opacity(ovenNudge ? 0.22 : 0.95)
+                        .opacity(1)
                         .position(windowC)
                     Circle().stroke(Color(hex: 0xFFE38A), lineWidth: 7)
                         .frame(width: 86, height: 86)
                         .scaleEffect(ovenNudge ? 1.25 : 0.9)
-                        .opacity(ovenNudge ? 0.2 : 0.95)
+                        .opacity(1)
                         .position(x: ovenC.x, y: ovenC.y - 230 + 64)
                 }
                 .allowsHitTesting(false)
                 .onAppear {
                     ovenNudge = false
+                    guard !reduceMotion else { return }
                     withAnimation(.easeOut(duration: 0.95).repeatForever(autoreverses: false)) { ovenNudge = true }
                 }
                 .onDisappear { ovenNudge = false }
@@ -227,6 +229,14 @@ struct BakeStepView: View {
                 .frame(width: 480, height: 460)
                 .contentShape(Rectangle())
                 .onTapGesture {
+                    if phase == .ready { bake() }
+                    else if phase == .baking { stokeOven() }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(phase == .ready ? "Start baking" : "Warm the oven")
+                .accessibilityHidden(phase != .ready && phase != .baking)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction {
                     if phase == .ready { bake() }
                     else if phase == .baking { stokeOven() }
                 }
@@ -253,6 +263,7 @@ struct BakeStepView: View {
                     TreatView(treat: { var t = Treat(kind: .cake); t.flavor = treat.flavor; t.tiers = n; return t }(), plate: false)
                         .padding(16)
                 }
+                .accessibilityLabel("Cake with \(n) layers")
                 .position(x: n == 2 ? 900 : 720, y: CGFloat(170 + n * 160) - (n == 2 ? 80 : 0))
             }
         } else if treat.kind == .bungeoppang {
@@ -268,6 +279,7 @@ struct BakeStepView: View {
                     }
                     .padding(10)
                 }
+                .accessibilityLabel("\(String(describing: f)) filling")
                 .position(BakeLayout.fillingCenter(i))
             }
         } else {
@@ -276,6 +288,7 @@ struct BakeStepView: View {
                     Sprite("liner", color: BakeryPalette.liners[i], box: CGRect(x: 160, y: 404, width: 280, height: 140))
                         .padding(10)
                 }
+                .accessibilityLabel(Text(BakeryPalette.linerNames[i] + " liner"))
                 .position(gridSpotBake(i))
             }
         }
@@ -338,10 +351,10 @@ struct BakeStepView: View {
                 Circle().stroke(Color.white, lineWidth: 8)
                     .frame(width: 170, height: 170)
                     .scaleEffect(nudge ? 1.2 : 0.85)
-                    .opacity(nudge ? 0.15 : 0.9)
+                    .opacity(1)
                     .position(x: 660, y: 400)
                     .allowsHitTesting(false)
-                    .onAppear { withAnimation(.easeOut(duration: 1.0).repeatForever(autoreverses: false)) { nudge = true } }
+                    .onAppear { guard !reduceMotion else { return }; withAnimation(.easeOut(duration: 1.0).repeatForever(autoreverses: false)) { nudge = true } }
             }
             Color.clear
                 .frame(width: 440, height: 560)
@@ -349,6 +362,11 @@ struct BakeStepView: View {
                 .gesture(DragGesture(minimumDistance: 0)
                     .onChanged { _ in startPour() }
                     .onEnded { _ in endPour() })
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Pour batter")
+                .accessibilityHint("Fills the pan without holding.")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { startPour() }
                 .position(x: 760, y: 470)
         }
     }
@@ -610,7 +628,7 @@ struct BakeStepView: View {
             SparkleBurst(count: 16, radius: 240).id(burst)
         }
         .position(x: 790, y: 480 - (treat.kind == .bungeoppang ? BungeoppangArt.plateOffset * 430 / Box.stage.height : 0))
-        .transition(.opacity)
+                    .transition(.identity)
     }
 
     /// Screenshot hooks (-bakeryDemo pourpan | bake).

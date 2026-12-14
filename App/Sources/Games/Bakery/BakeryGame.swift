@@ -59,6 +59,7 @@ struct BakeryGameView: View {
                 withAnimation(.easeInOut(duration: 0.35)) { making = Treat(kind: kind) }
             }
             .opacity(making == nil || parked ? 1 : 0)
+            .animation(nil, value: making == nil || parked)
             .allowsHitTesting(making == nil || parked)
             .accessibilityHidden(making != nil && !parked)
 
@@ -76,9 +77,10 @@ struct BakeryGameView: View {
                             },
                             onShop: { parked = true; saveCounter() })
                     .opacity(parked ? 0 : 1)
+                    .animation(nil, value: parked)
                     .allowsHitTesting(!parked)
                     .accessibilityHidden(parked)
-                    .transition(.opacity)
+                    .transition(.identity)
                     .zIndex(2)
             }
         }
@@ -142,6 +144,8 @@ struct BakeryGameView: View {
 // MARK: - The shop
 
 struct ShopView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject var store: BakeryStore
     @Binding var ready: Treat?
     @Binding var order: BakeryOrder
@@ -188,6 +192,7 @@ struct ShopView: View {
                 }
                 .frame(width: 1024, height: 834)
                 .coinPurse(game: "bakery")
+                .accessibilityHidden(showStickers || showCase)
             }
             if showCase {
                 TreatCase(store: store, canServe: phase == .waiting && parkedTreat == nil && ready == nil, close: { withAnimation(.spring(response: 0.4)) { showCase = false } }) { t in
@@ -200,14 +205,14 @@ struct ShopView: View {
                         withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { ready = t }
                     }
                 }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .transition(.identity)
                 .zIndex(3)
             }
             if showStickers {
                 StickerBookView(game: BakeryStore.game) {
                     withAnimation(.spring(response: 0.35)) { showStickers = false }
                 }
-                .transition(.opacity)
+                .transition(.identity)
                 .zIndex(4)
             }
         }
@@ -240,7 +245,8 @@ struct ShopView: View {
                             .background(Theme.cream, in: RoundedRectangle(cornerRadius: 20))
                             .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.ink, lineWidth: 3))
                             .paperLedge(Theme.ledge, depth: 4)
-                            .accessibilityLabel("Customer's treat wish")
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Text(order.spokenWish))
                             .allowsHitTesting(false)
                     }
                 }
@@ -252,6 +258,11 @@ struct ShopView: View {
             .offset(y: bob ? -6 : 4)
             .position(x: 452 + custX, y: 366)
             .onTapGesture { tickle() }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Tickle the customer")
+            .accessibilityHidden(phase != .waiting)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { tickle() }
             // floating hearts track the customer cleanly
             ForEach(0..<hearts, id: \.self) { i in
                 FloatingHeart(index: i).position(x: 470 + custX, y: 260)
@@ -293,7 +304,7 @@ struct ShopView: View {
                 .scaleEffect(treatLift ? 0.86 : 1)
                 .position(x: 470, y: treatLift ? 414 : restY - dishLift)
                 .allowsHitTesting(false)
-                .transition(.scale(scale: 0.4).combined(with: .opacity))
+                .transition(.identity)
                 if phase == .waiting {
                     Button(action: serve) {
                         Sprite("bell", box: Box.thing)
@@ -317,7 +328,7 @@ struct ShopView: View {
                     }
                     .buttonStyle(Squish())
                     .accessibilityLabel("Continue baking")
-                    ProtectedResetButton(symbol: "trash.fill", size: 52, accessibilityLabel: "Clear counter", action: discard)
+                    ProtectedResetButton(symbol: "trash.fill", size: 52, requiresConfirm: true, accessibilityLabel: "Clear counter", action: discard)
                 }
                 .position(x: 510, y: 652)
             } else if phase == .waiting {
@@ -343,9 +354,10 @@ struct ShopView: View {
                 Sprite("heartjar", box: Box.thing).frame(width: 78, height: 78)
                 Text("\(store.hearts)")
                     .font(.system(size: 22, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityLabel("Hearts: \(store.hearts)")
                     .padding(.horizontal, 9).padding(.vertical, 2)
-                    .background(Capsule().fill(Theme.pink))
+                    .background(Capsule().fill(Theme.cream))
                     .offset(x: 8, y: 4)
             }
             .scaleEffect(jarBounce ? 1.3 : 1)
@@ -415,8 +427,11 @@ struct ShopView: View {
         eyes = "happy"; mouth = "open"
         for k in 1...3 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25 + Double(k) * 0.55) {
-                BakerySound.shared.play(.nom)
-                Sound.shared.tap()
+                guard phase == .eating, isActive else { return }
+                if scenePhase == .active && !showStickers && !showCase {
+                    BakerySound.shared.play(.nom)
+                    Sound.shared.tap()
+                }
                 mouth = "chew"
                 withAnimation(.easeOut(duration: 0.12)) { bites = k }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { mouth = "open" }
@@ -431,9 +446,10 @@ struct ShopView: View {
             eyes = matched ? "star" : "happy"
             mouth = "open"
             withAnimation(.easeOut(duration: 0.25)) { inFlight = nil }
-            BakerySound.shared.play(.yay)
-            Sound.shared.play(matched ? .fanfare : .cheer, volume: 0.7)
-            hearts = 2 + stars * 2
+            if scenePhase == .active && !showStickers && !showCase && isActive {
+                BakerySound.shared.play(.yay)
+            }
+            hearts = reduceMotion ? 0 : 2 + stars * 2
             withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { jarBounce = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { jarBounce = false }
@@ -462,6 +478,7 @@ struct ShopView: View {
     }
 
     private func blinkLoop() async {
+        guard !reduceMotion else { return }
         withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { bob = true }
         while !Task.isCancelled {
             try? await Task.sleep(nanoseconds: UInt64(Double.random(in: 2.2...4.2) * 1_000_000_000))
@@ -502,6 +519,8 @@ private struct MakeButton: View {
                 }
         }
         .buttonStyle(Squish())
+        .accessibilityLabel("Bake \(kind.rawValue)")
+        .accessibilityValue(wished ? "Customer's wish" : "")
         .onAppear {
             guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { wiggle = true }
@@ -518,7 +537,7 @@ private struct FloatingHeart: View {
             .frame(width: 70, height: 70)
             .offset(x: go ? dx : 0, y: go ? -260 - CGFloat(index % 3) * 40 : 0)
             .scaleEffect(go ? 1.1 : 0.3)
-            .opacity(go ? 0 : 1)
+            .scaleEffect(go ? 0 : 1)
             .allowsHitTesting(false)
             .onAppear {
                 withAnimation(.easeOut(duration: 1.6).delay(Double(index) * 0.12)) { go = true }
@@ -714,6 +733,7 @@ struct TreatCase: View {
                     HStack {
                         Spacer()
                         RoundButton(symbol: "xmark", tint: Theme.pink, action: close)
+                            .accessibilityLabel("Close saved treats")
                     }
                     if let preview {
                         TreatView(treat: preview)
@@ -726,6 +746,7 @@ struct TreatCase: View {
                             if canServe {
                                 RoundButton(symbol: "bell.fill", tint: Theme.eucalyptusShade, size: 92) { pick(preview) }
                                     .accessibilityLabel("Serve this treat again")
+                                    .accessibilityHint("Plays the serving again without earning another reward.")
                             }
                         }
                     } else if store.served.isEmpty {
@@ -734,9 +755,9 @@ struct TreatCase: View {
                         Spacer()
                     } else {
                         ScrollView(.vertical, showsIndicators: false) {
-                            LazyVGrid(columns: Array(repeating: GridItem(.fixed(170), spacing: 18), count: 5), spacing: 18) {
+                            LazyVGrid(columns: Array(repeating: GridItem(.fixed(292), spacing: 18), count: 3), spacing: 18) {
                                 ForEach(Array(store.served.enumerated()), id: \.offset) { idx, t in
-                                    ZStack(alignment: .topTrailing) {
+                                    HStack(spacing: 4) {
                                         Button { preview = t } label: {
                                             TreatView(treat: t)
                                                 .padding(10)
@@ -746,20 +767,22 @@ struct TreatCase: View {
                                                 .paperLedge(depth: 3)
                                         }
                                         .buttonStyle(Squish())
+                                        .accessibilityLabel("Preview \(t.kind.rawValue) \(idx + 1)")
 
                                         ProtectedResetButton(
                                             symbol: "trash.fill",
                                             tint: Theme.pink,
-                                            size: 38,
+                                            size: 48,
                                             requiresConfirm: true,
-                                            accessibilityLabel: "Delete Treat"
+                                            accessibilityLabel: "Delete saved \(t.kind.rawValue) \(idx + 1)"
                                         ) {
                                             Sound.shared.play(.whoosh, volume: 0.5)
                                             withAnimation(.spring(response: 0.3)) {
+                                                guard store.served.indices.contains(idx), store.served[idx] == t else { return }
                                                 store.removeServed(at: idx)
                                             }
                                         }
-                                        .offset(x: 8, y: -8)
+                                        .frame(width: 118)
                                     }
                                 }
                             }

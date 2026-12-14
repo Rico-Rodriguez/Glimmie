@@ -16,6 +16,13 @@ struct BakeryOrder: Equatable, Codable {
     var cone: String
     var topping: String
 
+    var spokenWish: String {
+        let flavorName = BakeryPalette.flavorNames.indices.contains(flavor) ? BakeryPalette.flavorNames[flavor] : ""
+        let color = BakeryPalette.frostingNames.indices.contains(frosting) ? BakeryPalette.frostingNames[frosting] : ""
+        let item = topping.replacingOccurrences(of: "top_", with: "")
+        return "Customer wants \(flavorName) \(kind.rawValue), \(color) frosting and \(item)"
+    }
+
     /// Toppings a customer may ask for: big, easy-to-tell-apart pictures.
     static let toppings = ["top_strawberry", "top_cherry", "top_heart", "top_star", "top_banana", "top_blueberry",
                            "top_flower", "top_macaron", "top_donut", "top_candle", "top_crown", "top_butterfly",
