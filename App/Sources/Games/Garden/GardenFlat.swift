@@ -96,7 +96,9 @@ struct GardenFlatManifest: Decodable {
             "vase": point(GGeo.vase), "flowerCrownSpot": point(GGeo.flowerCrownSpot),
             "basket": point(GGeo.basket), "picnic": point(GGeo.picnic),
             "picnicSize": [GGeo.picnicSize.width, GGeo.picnicSize.height],
-            "returnBadge": point(GGeo.returnBadge), "dock": [371, 465, 559, 653, GGeo.dockY, GGeo.trayY],
+            "returnBadge": point(GGeo.returnBadge),
+            // Authored plate/preview calibration, independent of the live accessible tray.
+            "dock": [371, 465, 559, 653, 740, 636],
             "counterRect": rect(F.counterRect), "customerSeat": point(F.customerSeat),
             "orderBubbleCenter": point(F.orderBubbleCenter), "craftCenter": point(F.craftCenter),
             "craftDropZone": rect(F.craftDropZone), "spritzHome": point(F.spritzHome),
