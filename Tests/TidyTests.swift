@@ -185,6 +185,24 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(body.state, .snapping)
     }
 
+    func testFastReleaseOutsideHomeDoesNotSnapFromStaleHover() throws {
+        let world = TidyWorld(level: TidyLevels.fridge1)
+        world.simulate(seconds: 4)
+        let body = try XCTUnwrap(world.bodies.first { $0.kind == .cheese && $0.state == .loose })
+        body.pos = TVec(140, 260)
+        let home = try XCTUnwrap(world.eligible(for: body).first)
+        let homePoint = world.slotPos(home)
+        world.touchDown(body.pos.pt)
+        XCTAssertEqual(world.held, body.id)
+        world.touchMoved(world.finger(toHold: body, at: homePoint.pt))
+        world.simulate(seconds: 0.6)
+        XCTAssertLessThan((body.pos - homePoint).len, 32)
+        world.touchUp(world.finger(toHold: body, at: CGPoint(x: 70, y: 730)))
+        XCTAssertEqual(body.state, .loose)
+        XCTAssertNil(body.slot)
+        XCTAssertNil(world.filled[home])
+    }
+
     func testContactBasisTracksRotationAndTranslation() throws {
         let world = TidyWorld(level: TidyLevels.drawer1)
         let body = try XCTUnwrap(world.bodies.first)

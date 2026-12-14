@@ -431,11 +431,10 @@ final class TidyWorld: ObservableObject {
         liftedSlot = nil
         held = nil
         let b = bodies[h]
-        // A quick swipe may finish between display ticks. Prefer the final
-        // lifted target for a close hit; retain the visible hover as fallback.
+        // The held sprite can trail the finger. Use the final lifted aim,
+        // with the same forgiving reach as the preview, not the stale sprite.
         let aim = carried(b, finger: finger)
-        let near = nearestSlot(for: b, within: 32, at: aim)
-            ?? nearestSlot(for: b, within: snapReach(for: b))
+        let near = nearestSlot(for: b, within: snapReach(for: b), at: aim)
         hover = nil
         if let s = near, isOpen(s), fits(b, s) {
             startSnap(b, into: s)
@@ -447,8 +446,7 @@ final class TidyWorld: ObservableObject {
             if sp > 2600 { v = v * (2600 / sp) }
             b.vel = v
             b.spin += v.x * 0.002
-            if let guideSlot = rejectedHintSlot(for: b, within: Self.snapRadius, at: aim)
-                ?? rejectedHintSlot(for: b, within: Self.snapRadius) {
+            if let guideSlot = rejectedHintSlot(for: b, within: Self.snapRadius, at: aim) {
                 // Keep the correction legible instead of flinging the item out
                 // from under its own dotted guide after a quick wrong drop.
                 b.vel = b.vel * 0.25
@@ -591,13 +589,14 @@ final class TidyWorld: ObservableObject {
 
     private func integrateHeld(_ b: TidyBody, _ dt: CGFloat) {
         grab = grab * (1 - min(1, dt * 10))
-        var target = carried(b, finger: finger) + grab
+        let aim = carried(b, finger: finger)
+        var target = aim + grab
         var baseRot: CGFloat = 0
         let reach = snapReach(for: b)
-        hover = nearestSlot(for: b, within: reach)
+        hover = nearestSlot(for: b, within: reach, at: aim)
         if let s = hover {
             let sp = slotPos(s)
-            let d = (sp - b.pos).len
+            let d = (sp - aim).len
             let k = max(0, 1 - d / reach)
             target = target + (sp - target) * (0.38 * k)
             baseRot = level.slots[s].rot * min(1, k * 1.6)
