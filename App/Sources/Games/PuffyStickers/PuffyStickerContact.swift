@@ -150,7 +150,7 @@ struct PuffyContact {
         let a = hypot(old.width, old.height), b = hypot(new.width, new.height)
         guard min(a, b) >= 18, a.isFinite, b.isFinite else { return }
         let turn = atan2(old.width * new.height - old.height * new.width, old.width * new.width + old.height * new.height)
-        let range = PuffyStickerPlacement.scaleRange
+        let range = PuffyStickerPlacement.scaleRange(on: page)
         scale = min(range.upperBound, max(range.lowerBound, scale * Double(b / a)))
         rotation = (rotation + Double(turn) * 180 / .pi + 540).truncatingRemainder(dividingBy: 360) - 180
         peel = 1
@@ -165,6 +165,9 @@ struct PuffyContact {
 
     func destination(placed: Bool, in book: PuffyBookLayout) -> Destination {
         guard lifted, detached || hypot(translation.width, translation.height) > 7 else { return .tap }
+        // A corner curl is reversible. Letting go before the adhesive has
+        // released must not jump the sticker or commit a new position.
+        guard detached else { return .cancel }
         // The gutter belongs to the page. Only a deliberate drop on the sheet
         // may put a placed sticker back in its slot.
         if placed && overSheet(in: book) { return .sheet }
@@ -203,7 +206,7 @@ extension PuffyBookLayout {
     func suggestedScale(page: PuffyStickerPage, id: Int) -> Double {
         guard let item = page.sheet?.sticker(id) else { return 1 }
         let ratio = item.side * Double(min(spread.width, spread.height) / stickerSide)
-        let limits = PuffyStickerPlacement.scaleRange
+        let limits = PuffyStickerPlacement.scaleRange(on: page)
         return min(limits.upperBound, max(limits.lowerBound, ratio))
     }
 
