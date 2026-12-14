@@ -144,6 +144,7 @@ struct BakeryGameView: View {
 // MARK: - The shop
 
 struct ShopView: View {
+    @ScaledMetric(relativeTo: .headline) private var heartPointSize: CGFloat = 22
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject var store: BakeryStore
@@ -353,7 +354,10 @@ struct ShopView: View {
             ZStack(alignment: .bottomTrailing) {
                 Sprite("heartjar", box: Box.thing).frame(width: 78, height: 78)
                 Text("\(store.hearts)")
-                    .font(.system(size: 22, weight: .heavy, design: .rounded))
+                    .font(.system(size: min(34, heartPointSize), weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .minimumScaleFactor(0.4)
+                .frame(maxWidth: 80)
                     .foregroundStyle(Theme.ink)
                     .accessibilityLabel("Hearts: \(store.hearts)")
                     .padding(.horizontal, 9).padding(.vertical, 2)

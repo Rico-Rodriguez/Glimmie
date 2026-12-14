@@ -16,11 +16,19 @@ struct BakeryOrder: Equatable, Codable {
     var cone: String
     var topping: String
 
+    func spokenPart(_ part: Part) -> String {
+        switch part {
+        case .kind: return kind.rawValue
+        case .flavor: return BakeryPalette.flavorNames.indices.contains(flavor) ? BakeryPalette.flavorNames[flavor] : "batter"
+        case .color:
+            guard BakeryPalette.frostingNames.indices.contains(frosting) else { return "frosting" }
+            return BakeryPalette.frostingNames[frosting] + " frosting"
+        case .topping: return topping.replacingOccurrences(of: "top_", with: "")
+        }
+    }
+
     var spokenWish: String {
-        let flavorName = BakeryPalette.flavorNames.indices.contains(flavor) ? BakeryPalette.flavorNames[flavor] : ""
-        let color = BakeryPalette.frostingNames.indices.contains(frosting) ? BakeryPalette.frostingNames[frosting] : ""
-        let item = topping.replacingOccurrences(of: "top_", with: "")
-        return "Customer wants \(flavorName) \(kind.rawValue), \(color) frosting and \(item)"
+        "Customer wants \(spokenPart(.flavor)) \(spokenPart(.kind)), \(spokenPart(.color)) and \(spokenPart(.topping))"
     }
 
     /// Toppings a customer may ask for: big, easy-to-tell-apart pictures.
@@ -179,7 +187,7 @@ struct OrderParts: View {
                                 .background(Circle().fill(Color(hex: 0x4FBF72)))
                                 .overlay(Circle().stroke(.white, lineWidth: 3))
                                 .offset(x: 6, y: 4)
-                                .transition(.scale(scale: 0.2).combined(with: .opacity))
+                                .transition(.identity)
                         }
                     }
                     .animation(.spring(response: 0.35, dampingFraction: 0.5), value: ticked(p))
@@ -240,6 +248,9 @@ struct OrderCard: View {
         .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(.white))
         .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(Theme.pink, lineWidth: 5))
         .shadow(color: Theme.ink.opacity(0.2), radius: 6, y: 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Order: " + order.spokenPart(part)))
+        .accessibilityValue(known.contains(part) && order.matches(part, treat) ? "Matched" : "Requested")
         .allowsHitTesting(false)
     }
 }
@@ -248,6 +259,7 @@ struct OrderCard: View {
 struct StarRating: View {
     let filled: Int
     var size: CGFloat = 76
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = 0
 
     var body: some View {
@@ -262,12 +274,14 @@ struct StarRating: View {
                     .shadow(color: Theme.ink.opacity(0.25), radius: 4, y: 3)
                     .rotationEffect(.degrees(i == 0 ? -12 : i == 2 ? 12 : 0))
                     .offset(y: i == 1 ? -size * 0.18 : 0)
-                    .scaleEffect(i < shown ? 1 : 0.1)
-                    .opacity(i < shown ? 1 : 0)
+                    .scaleEffect(i < shown ? 1 : 0)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(filled) out of 3 stars")
         .allowsHitTesting(false)
         .onAppear {
+            if reduceMotion { shown = 3; return }
             for i in 0..<3 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15 + Double(i) * 0.32) {
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.45)) { shown = i + 1 }

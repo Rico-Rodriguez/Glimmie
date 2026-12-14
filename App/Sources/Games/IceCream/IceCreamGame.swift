@@ -510,6 +510,7 @@ struct IceCreamView: View {
     private enum Phase { case arriving, waiting, eating, happy, leaving }
 
     @Environment(\.scenePhase) private var scenePhase
+    @ScaledMetric(relativeTo: .headline) private var heartPointSize: CGFloat = 22
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var store = IceCreamStore()
     @State private var sim = IceSim()
@@ -1065,7 +1066,10 @@ struct IceCreamView: View {
         ZStack(alignment: .bottomTrailing) {
             Sprite("heartjar", box: Box.thing).frame(width: 72, height: 72)
             Text("\(store.hearts)")
-                .font(.system(size: 22, weight: .heavy, design: .rounded))
+                .font(.system(size: min(34, heartPointSize), weight: .heavy, design: .rounded))
+                .monospacedDigit()
+                .minimumScaleFactor(0.4)
+                .frame(maxWidth: 80)
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 9).padding(.vertical, 2)
                 .background(Capsule().fill(Theme.cream))

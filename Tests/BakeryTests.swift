@@ -14,6 +14,10 @@ final class BakeryTests: XCTestCase {
         order.topping = "top_cherry"
         XCTAssertTrue(order.spokenWish.contains("strawberry"))
         XCTAssertTrue(order.spokenWish.contains("cherry"))
+        XCTAssertEqual(order.spokenPart(.flavor), "strawberry")
+        XCTAssertEqual(order.spokenPart(.topping), "cherry")
+        order.frosting = -1
+        XCTAssertEqual(order.spokenPart(.color), "frosting")
     }
 
     func testPartialPoursRestoreInHandsNotOnlyInPlateRing() {
