@@ -1072,6 +1072,23 @@ final class PizzaSim {
         return CGPoint(x: PGeo.center.x + CGFloat(cos(a)) * maxD, y: PGeo.center.y + CGFloat(sin(a)) * maxD)
     }
 
+    // Interruption is not a release: retain painted work without cutting, serving
+    // or dropping an ingredient that was still travelling above the counter.
+    func cancelGesture() {
+        doughGestureActive = false
+        prepGestureActive = false
+        draggingToppingIndex = nil
+        sliceGestureKind = .none
+        draggedSlice = nil
+        pressing = false
+        rollPin.dragging = false
+        tool = nil
+        toolDown = false
+        stroke.removeAll(keepingCapacity: true)
+        spreadSpeed = 0
+        sprinkleRate = 0
+    }
+
     // MARK: - Tools (dock drag-and-drop for toppings + test/demo hooks)
 
     func pickUp(_ t: PizzaTool, finger p: CGPoint) {
@@ -1112,14 +1129,25 @@ final class PizzaSim {
         tip = CGPoint(x: p.x + (l.x - p.x) * liftK, y: p.y + (l.y - p.y) * liftK)
     }
 
+    // The child may aim with either the lifted picture or the actual fingertip.
+    // Use one target for hover and release, then seat it inside the real crust.
+    private var toppingTarget: CGPoint? {
+        guard !ball, stage == .prep else { return nil }
+        for p in [tip, finger] where onDough(p, inset: -22) {
+            return clampedInsideDough(p, inset: PGeo.rim + 8)
+        }
+        return nil
+    }
+
     func release() {
         guard let t = tool else { return }
         switch t {
         case .cutter:
             finishCut()
         case .topping(let k):
-            if !ball && onDough(tip, inset: 8) && stage != .bake {
-                place(k, at: clampedInsideDough(tip, inset: PGeo.rim + 8), from: nil)
+            if let target = toppingTarget {
+                place(k, at: target, from: nil)
+                if !demo { Sound.shared.pop() }
             } else {
                 flourPuff(at: tip, count: 3, spread: 16)
                 PizzaSound.shared.play(.whoosh, volume: 0.4)
@@ -1189,7 +1217,7 @@ final class PizzaSim {
                 liftK = min(1, liftK + dt / 0.14)
                 carry(finger)
             }
-            toolDown = !ball && onDough(tip, inset: 8)
+            toolDown = toppingTarget != nil
         } else if !prepGestureActive && sliceGestureKind != .cutting {
             // Support direct programmatic holdTool(...) calls in demos/tests
             if liftK < 1 {

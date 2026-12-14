@@ -662,7 +662,7 @@ struct PizzaView: View {
                     StickerBookView(game: PizzaSim.gameID) {
                         withAnimation(.spring(response: 0.35)) { showStickers = false }
                     }
-                    .transition(.opacity)
+                    .transition(.identity)
                     .zIndex(5)
                 }
             }
@@ -674,14 +674,22 @@ struct PizzaView: View {
         .onChange(of: uiStage) { _ in sim.persist() }
         .onChange(of: scenePhase) { p in
             if p != .active {
+                cancelInput()
                 sim.persist()
                 PizzaSound.shared.stopLoops()
             }
         }
         .onDisappear {
+            cancelInput()
             sim.persist()
             PizzaSound.shared.stopLoops()
         }
+    }
+
+    private func cancelInput() {
+        hand.active = false
+        draggingTopping = nil
+        sim.cancelGesture()
     }
 
     private func start() {
@@ -732,10 +740,12 @@ struct PizzaView: View {
                 }
             }
             .onEnded { v in
+                guard hand.active else { return }
                 defer { sim.persist() }
                 let p = map.design(v.location)
                 let moved = hypot(v.location.x - v.startLocation.x, v.location.y - v.startLocation.y) / map.s
-                let tap = moved < 16 && Date().timeIntervalSince(hand.startAt) < 0.45
+                // A careful hold is still a tap. Distance, not speed, separates a swipe.
+                let tap = moved < 20
                 sim.handEnded(p, tap: tap)
                 hand.active = false
                 hand.idleSince = Date()
@@ -753,6 +763,7 @@ struct PizzaView: View {
                 showCoins: true,
                 onExit: exit,
                 onStickerBook: {
+                    cancelInput()
                     sim.persist()
                     PizzaSound.shared.stopLoops()
                     withAnimation(.spring(response: 0.35)) { showStickers = true }
@@ -1109,8 +1120,14 @@ struct PizzaView: View {
             }
             .onEnded { v in
                 let moved = hypot(v.location.x - v.startLocation.x, v.location.y - v.startLocation.y) / map.s
-                if moved >= 14 && sim.tool != nil {
+                guard draggingTopping == kind else { return }
+                // A quick flick can deliver its last position only on finger-up.
+                if moved >= 14 {
+                    let p = map.design(v.location)
+                    if sim.tool == nil { sim.pickUp(.topping(kind), finger: p) }
+                    sim.carry(p)
                     sim.release()
+                    sim.persist()
                 } else {
                     Sound.shared.play(.pop, volume: 0.5)
                     sim.tool = nil
