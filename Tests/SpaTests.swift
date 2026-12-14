@@ -246,6 +246,21 @@ final class SpaTests: XCTestCase {
         XCTAssertEqual(sim.things.count, beforeThings, "removing cucumbers must never drop debris into the scene")
     }
 
+    func testWhaleWishWaitsForWaterAndIgnoresDryToyTaps() throws {
+        let sim = fresh()
+        sim.activeWish = .whaleToy
+        sim.vol = 130
+        let dry = sim.spawnThing(.toy(.whale), at: CGPoint(x: 947, y: 600), held: false)
+        sim.tapThing(try XCTUnwrap(sim.thingIndex(dry)))
+        XCTAssertEqual(sim.wishCompletedCount, 0)
+        XCTAssertFalse(sim.unlockedFinds.contains(.whaleFountain))
+        sim.dropIn(.toy(.whale))
+        XCTAssertEqual(sim.wishCompletedCount, 0, "the dock launch is still airborne")
+        run(sim, seconds: 1.5)
+        XCTAssertEqual(sim.wishCompletedCount, 1)
+        XCTAssertTrue(sim.unlockedFinds.contains(.whaleFountain))
+    }
+
     func testBathToysFloatAndWhaleSpoutsFountain() throws {
         let sim = fresh()
         sim.vol = 130
@@ -262,7 +277,8 @@ final class SpaTests: XCTestCase {
         let whaleIdx = try XCTUnwrap(sim.thingIndex(whaleID))
         let dropsBefore = sim.drops.count
         sim.tapThing(whaleIdx)
-        XCTAssertGreaterThan(sim.drops.count, dropsBefore + 20)
+        XCTAssertGreaterThan(sim.drops.count, dropsBefore)
+        XCTAssertLessThanOrEqual(sim.drops.count, dropsBefore + 18)
         XCTAssertTrue(sim.unlockedFinds.contains(.whaleFountain))
     }
 

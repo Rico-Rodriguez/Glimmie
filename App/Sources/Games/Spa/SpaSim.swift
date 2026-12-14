@@ -912,7 +912,7 @@ final class SpaSim {
         }
     }
 
-    func fulfillWish(_ wish: SpaWish) {
+    func fulfillWish(_ wish: SpaWish, playChime: Bool = true) {
         guard activeWish == wish, !awaitingNextWish else { return }
         if guidedWishes { awaitingNextWish = true }
         wishCompletedCount += 1
@@ -923,7 +923,7 @@ final class SpaSim {
         let wrapped = wish.routineStep == 2
         spawnHearts(at: origin, count: wrapped ? 5 : 3)
         pops.append(SPop(p: origin, r: 36, sparkle: true))
-        if !wrapped { play(.chime, 0.52, gap: 0.35) }
+        if !wrapped && playChime { play(.chime, 0.52, gap: 0.35) }
         if wrapped {
             // The towel already supplies the completion chime. Do not run
             // a second (audible and mask-erasing) shower over the finished look.
@@ -1190,10 +1190,6 @@ final class SpaSim {
                 play(.plop, 0.55, gap: 0.1)
                 pops.append(SPop(p: CGPoint(x: x, y: SGeo.tubBottom - 26), r: 24, sparkle: false))
             }
-        } else if case .toy(.whale) = kind, hasWater {
-            discover(.whaleFountain, at: CGPoint(x: x, y: 420))
-            fulfillWish(.whaleToy)
-            play(.spout, 0.75)
         }
     }
 
@@ -1280,12 +1276,11 @@ final class SpaSim {
                                 discover(.rainbowBath, at: CGPoint(x: t.p.x, y: surf - 24))
                             }
                             fulfillWish(.bathBomb)
-                        } else if case .toy(.whale) = t.kind {
-                            discover(.whaleFountain, at: CGPoint(x: t.p.x, y: surf - 24))
-                            fulfillWish(.whaleToy)
-                            spawnHearts(at: CGPoint(x: t.p.x, y: surf - 30), count: 3)
-                            play(.spout, 0.75)
                         }
+                    }
+                    // A gentle lowering contacts water too, even without a splash.
+                    if sub > 0.05, !t.wasIn, case .toy(.whale) = t.kind {
+                        whaleFountain(at: CGPoint(x: t.p.x, y: surf - 24))
                     }
                 }
             }
@@ -2460,9 +2455,9 @@ final class SpaSim {
                 things[i].v = v
                 if tap {
                     tapThing(i)
-                } else if case .toy(.whale) = things[i].kind, hasWater, things[i].p.x >= SGeo.tubL - 40 {
-                    discover(.whaleFountain, at: things[i].p)
-                    fulfillWish(.whaleToy)
+                } else if case .toy(.whale) = things[i].kind, whaleTouchesWater(things[i]) {
+                    things[i].wasIn = true
+                    whaleFountain(at: CGPoint(x: things[i].p.x, y: surfaceY(things[i].p.x) - 24))
                 }
             }
         case .girl:
@@ -2472,6 +2467,24 @@ final class SpaSim {
         }
         hand = .none
         handV = .zero
+    }
+
+    private func whaleTouchesWater(_ whale: SThing) -> Bool {
+        let bottom = whale.p.y + whale.half.height
+        return hasWater && whale.p.x > SGeo.tubL - 4 && whale.p.x < SGeo.tubR + 4 &&
+            bottom > SGeo.lipY - 8 && bottom - whale.half.height * 0.1 > surfaceY(whale.p.x)
+    }
+
+    private func whaleFountain(at top: CGPoint) {
+        for _ in 0..<min(18, max(0, 220 - drops.count)) {
+            drops.append(SDrop(p: top, v: CGVector(dx: CGFloat.random(in: -72...72),
+                                                  dy: -CGFloat.random(in: 320...440)),
+                               r: CGFloat.random(in: 1.9...3.8)))
+        }
+        spawnHearts(at: CGPoint(x: top.x, y: top.y - 30), count: 2)
+        discover(.whaleFountain, at: top)
+        fulfillWish(.whaleToy, playChime: false)
+        play(.spout, 0.58, gap: 0.45)
     }
 
     func tapThing(_ i: Int) {
@@ -2502,18 +2515,11 @@ final class SpaSim {
             things[i].v.dx += things[i].facing * 165
             play(.toot, 0.75)
         case .whale:
-            let top = CGPoint(x: things[i].p.x + things[i].facing * 6, y: things[i].p.y - things[i].half.height)
-            for _ in 0..<40 {
-                drops.append(SDrop(
-                    p: top,
-                    v: CGVector(dx: CGFloat.random(in: -95...95), dy: -CGFloat.random(in: 420...660)),
-                    r: CGFloat.random(in: 1.9...3.8)
-                ))
-            }
-            spawnHearts(at: CGPoint(x: top.x, y: top.y - 44), count: 3)
-            discover(.whaleFountain, at: CGPoint(x: top.x, y: top.y - 36))
-            fulfillWish(.whaleToy)
-            play(.spout, 0.85)
+            let whale = things[i]
+            guard whaleTouchesWater(whale) else { return }
+            things[i].wasIn = true
+            let top = CGPoint(x: whale.p.x + whale.facing * 6, y: whale.p.y - whale.half.height)
+            whaleFountain(at: top)
         case .turtle:
             things[i].dive = 1.25
             for _ in 0..<8 {
