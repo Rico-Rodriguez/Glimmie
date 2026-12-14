@@ -46,8 +46,13 @@ final class PetLife {
     private(set) var size = CGSize(width: 1194, height: 834)
     let k: CGFloat = 0.78
     private var leftW: CGFloat { size.width - Self.trayW - 36 }
-    private var origin: CGPoint { CGPoint(x: leftW / 2 - 300 * k + 10, y: 732 - PetArt.feetY * k) }
-    private var floorY: CGFloat { origin.y + (PetArt.feetY + 10) * k }
+    private let feetFloorY: CGFloat = 732
+    private var origin: CGPoint {
+        let baseline = DressUpFlatArt.shared?.manifest.pets[kind].map(FlatPetFit.baseline) ?? PetArt.feetY
+        return CGPoint(x: leftW / 2 - 300 * k + 10,
+                       y: FlatPetFit.groundedOriginY(baseline: baseline, scale: k, floor: feetFloorY))
+    }
+    private var floorY: CGFloat { feetFloorY + 10 * k }
 
     private func toPet(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - origin.x) / k, y: (p.y - origin.y - hopY) / k) }
     private func toCanvas(_ p: CGPoint) -> CGPoint { CGPoint(x: origin.x + p.x * k, y: origin.y + p.y * k + hopY) }

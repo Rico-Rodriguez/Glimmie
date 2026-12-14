@@ -698,7 +698,8 @@ enum DressUpFlatPainter {
               let flat = art.manifest.pets[pet.kind],
               let animal = PetArt.shared.animals[pet.kind] else { return false }
         var g = ctx
-        let feet = CGPoint(x: 300, y: PetArt.feetY)
+        let baseline = FlatPetFit.baseline(flat)
+        let feet = CGPoint(x: 300, y: baseline)
         g.translateBy(x: feet.x, y: feet.y)
         if pose.tilt != 0 { g.rotate(by: .degrees(pose.tilt)) }
         if pose.squash != 1 { g.scaleBy(x: 1 / sqrt(pose.squash), y: pose.squash) }
@@ -709,7 +710,7 @@ enum DressUpFlatPainter {
             guard let id = pet.wear[slot], let item = PetArt.shared.wear[id] else { return }
             var w = g
             guard let fit else { return }
-            fit.place(slot, baseline: FlatPetFit.baseline(flat), flap: pose.flap, in: &w)
+            fit.place(slot, baseline: baseline, flap: pose.flap, in: &w)
             _ = animal
             ArtPainter.draw(item.shapes, pet.paints(for: item), in: w)
         }
