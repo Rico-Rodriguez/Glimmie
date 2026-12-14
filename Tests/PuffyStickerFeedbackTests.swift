@@ -18,6 +18,16 @@ final class PuffyStickerFeedbackTests: XCTestCase {
         XCTAssertEqual(heard, [.lift, .stickyRelease, .press])
     }
 
+    func testReturnButtonCanPlayOnceWithoutADrag() {
+        var heard: [PuffyStickerFeedback.Phase] = []
+        let feedback = PuffyStickerFeedback { heard.append($0) }
+        let id = UUID()
+        feedback.begin(id: id)
+        XCTAssertTrue(feedback.emit(.return, for: id))
+        XCTAssertFalse(feedback.emit(.return, for: id))
+        XCTAssertEqual(heard, [.return])
+    }
+
     func testCancelledAndStaleCallbacksStayQuiet() {
         var heard: [PuffyStickerFeedback.Phase] = []
         let feedback = PuffyStickerFeedback { heard.append($0) }

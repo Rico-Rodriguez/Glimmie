@@ -5,7 +5,7 @@ enum PuffyStickerArt {
     static func catalog(_ theme: String) -> [String] {
         switch theme {
         case "forest": return ["bunny", "fox", "mushroom", "acorn", "butterfly", "leaf", "owl", "berry"]
-        case "princess": return ["crown", "slipper", "carriage", "rose", "castle", "wand", "heart", "ring"]
+        case "princess": return ["crown", "slipper", "carriage", "rose", "castle", "wand", "heart", "princess"]
         case "salon": return ["comb", "bow", "polish", "mirror", "dryer", "brush", "clip", "perfume"]
         default: return []
         }
@@ -113,7 +113,7 @@ enum PuffyStickerArt {
         }
     }
 
-    static func sticker(_ id: String, in rect: CGRect, ctx: GraphicsContext) {
+    static func sticker(_ id: String, in rect: CGRect, ctx: GraphicsContext, silhouette: Bool = false) {
         let side = min(rect.width, rect.height)
         guard side > 0 else { return }
         var g = ctx
@@ -204,6 +204,16 @@ enum PuffyStickerArt {
                 p.closeSubpath()
             }, rose)
             add(oval(22, 32, 12, 7), pearl, body: false)
+        case "princess":
+            add(oval(25, 16, 50, 43), 0x784E49)
+            add(oval(19, 12, 23, 24), 0x784E49)
+            add(points([37,45,63,45,71,62,82,85,69,90,30,90,18,85,29,62]), plum)
+            add(points([41,60,59,60,69,86,32,86]), rose, body: false)
+            add(oval(33, 23, 34, 31), 0xE0A780)
+            add(points([33,33,34,18,48,15,63,23,67,32,59,33,47,24,40,31]), 0x784E49, body: false)
+            add(points([35,19,35,9,43,13,49,6,56,13,64,9,64,19]), gold)
+            dot(39, 36, 4, ink); dot(56, 36, 4, ink); dot(48, 44, 5, 0xA65568)
+            dot(46, 55, 8, pearl)
         case "ring":
             add(oval(23, 34, 54, 52), gold); dot(36, 46, 28, pearl)
             add(points([29,30,39,16,61,16,72,30,50,52]), plum)
@@ -247,6 +257,14 @@ enum PuffyStickerArt {
         default: return
         }
         let edge = StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round)
+        if silhouette {
+            let slotColor = c(0xD6BDB2)
+            for (path, _, body) in pieces where body {
+                g.fill(path, with: .color(slotColor))
+                g.stroke(path, with: .color(slotColor), style: edge)
+            }
+            return
+        }
         let seam = StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
         var backing = g
         backing.translateBy(x: 0, y: 2)

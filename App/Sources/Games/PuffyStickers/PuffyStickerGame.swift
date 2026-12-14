@@ -22,27 +22,3 @@ private struct PuffyBookIcon: View {
         .accessibilityHidden(true)
     }
 }
-
-/// Coordinates in the fixed storybook stage; model positions are normalized to each spread.
-enum PuffyBookLayout {
-    static let spread = CGRect(x: 48, y: 176, width: 696, height: 534)
-    static let sheet = CGRect(x: 768, y: 169, width: 216, height: 548)
-    static let stickerSide: CGFloat = 92
-
-    static func point(x: Double, y: Double) -> CGPoint {
-        CGPoint(x: spread.minX + CGFloat(x) * spread.width, y: spread.minY + CGFloat(y) * spread.height)
-    }
-
-    static func normalized(_ point: CGPoint) -> CGPoint {
-        // Reserve the diagonal of the largest supported turned sticker.
-        let inset = stickerSide * 0.91
-        let x = min(spread.maxX - inset, max(spread.minX + inset, point.x))
-        let y = min(spread.maxY - inset, max(spread.minY + inset, point.y))
-        return CGPoint(x: (x - spread.minX) / spread.width, y: (y - spread.minY) / spread.height)
-    }
-
-    static func slot(_ id: Int) -> CGPoint {
-        CGPoint(x: sheet.minX + (id.isMultiple(of: 2) ? 57 : 159),
-                y: sheet.minY + 83 + CGFloat(id / 2) * 111)
-    }
-}

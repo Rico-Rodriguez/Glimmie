@@ -25,7 +25,7 @@ final class PuffyStickerFeedback {
     func emit(_ phase: Phase, for id: UUID) -> Bool {
         guard active == id else { return false }
         switch (last, phase) {
-        case (nil, .lift), (nil, .press), (.lift?, .stickyRelease),
+        case (nil, .lift), (nil, .press), (nil, .return), (.lift?, .stickyRelease),
              (.lift?, .return), (.stickyRelease?, .press), (.stickyRelease?, .return):
             last = phase
             play(phase)
