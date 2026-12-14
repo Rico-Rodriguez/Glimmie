@@ -1055,11 +1055,7 @@ struct FairiesView: View {
                 }
             }
             .onEnded { v in
-                if dockSugarStarted && dockSugarDrag == star {
-                    sim.endDockSugarDrag(finger: v.location)
-                } else {
-                    _ = sim.addSugarStar(star)
-                }
+                sim.endDockSugarDrag(star, finger: v.location, translation: v.translation)
                 dockSugarStarted = false
                 dockSugarDrag = nil
             }
@@ -1079,11 +1075,7 @@ struct FairiesView: View {
                 }
             }
             .onEnded { v in
-                if dockTreatStarted && dockTreatDrag == treat {
-                    sim.endDockTreatDrag(finger: v.location)
-                } else {
-                    _ = sim.plateTreat(treat)
-                }
+                sim.endDockTreatDrag(treat, finger: v.location, translation: v.translation)
                 dockTreatStarted = false
                 dockTreatDrag = nil
             }

@@ -813,11 +813,13 @@ final class FairiesSim {
         draggingSugarPos = lift(finger, by: FingerLift.pour)
     }
 
-    func endDockSugarDrag(finger: CGPoint) {
-        guard let star = draggingSugarStar else { return }
+    func endDockSugarDrag(_ star: SugarStarKind, finger: CGPoint, translation: CGSize) {
+        guard draggingSugarStar == nil || draggingSugarStar == star else { return }
+        let started = draggingSugarStar == star
         let lifted = lift(finger, by: FingerLift.pour)
         draggingSugarStar = nil
-        if lifted.y < 650 {
+        if FairyTeaDockContact.resolve(started: started, translation: translation, finger: finger,
+                                       lifted: lifted, target: FGeo.teaCupCenter, reach: 92) != .miss {
             _ = addSugarStar(star)
         }
         finishDirectInteraction()
@@ -836,11 +838,13 @@ final class FairiesSim {
         draggingTeaTreatPos = lift(finger, by: FingerLift.item)
     }
 
-    func endDockTreatDrag(finger: CGPoint) {
-        guard let treat = draggingTeaTreat else { return }
+    func endDockTreatDrag(_ treat: FairyTeaTreatKind, finger: CGPoint, translation: CGSize) {
+        guard draggingTeaTreat == nil || draggingTeaTreat == treat else { return }
+        let started = draggingTeaTreat == treat
         let lifted = lift(finger, by: FingerLift.item)
         draggingTeaTreat = nil
-        if lifted.y < 650 {
+        if FairyTeaDockContact.resolve(started: started, translation: translation, finger: finger,
+                                       lifted: lifted, target: FGeo.teaPlateCenter, reach: 100) != .miss {
             _ = plateTreat(treat)
         }
         finishDirectInteraction()
