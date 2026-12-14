@@ -9,6 +9,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 ROOT = Path(__file__).resolve().parents[2] / "App/Resources/Games/PuffyContent"
 DATA = json.loads((ROOT / "catalog.json").read_text(encoding="utf8"))
 MANNEQUIN = {"sun-court", "moon-court"}
+DENSE_VARIANTS = {"fern-brook", "bonbon-salon"}
 
 
 def preview(name, placed=(), size=(1366, 1024)):
@@ -52,24 +53,27 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual({b["id"] for b in boards}, {
             "princess", "unicorn", "fairy", "mermaid", "forest", "aquarium",
             "salon", "bakery", "spa", "garden", "beach", "farm",
-            "princess-garden", "unicorn-cloud", "moonlit-library", *MANNEQUIN,
+            "princess-garden", "unicorn-cloud", "moonlit-library", *MANNEQUIN, *DENSE_VARIANTS,
         })
         for b in boards:
             with self.subTest(board=b["id"]):
+                count = 20 if b["id"] in MANNEQUIN | DENSE_VARIANTS else 12
                 self.assertTrue(b["title"].strip())
                 self.assertEqual(b["scene"], b["id"] + "/scene.png")
-                self.assertEqual(len({p["label"] for p in b["stickers"]}), 12)
+                self.assertEqual(len({p["label"] for p in b["stickers"]}), count)
                 self.assertRegex(b["sheetColor"], "^[0-9A-F]{6}$")
-                self.assertEqual(b["columns"], 2)
+                self.assertEqual(b["columns"], 4 if count == 20 else 2)
                 with Image.open(ROOT / b["scene"]) as scene:
                     self.assertEqual(scene.size, (1800, 1350))
-                self.assertEqual([p["id"] for p in b["stickers"]], list(range(12)))
-                self.assertEqual(len({p["image"] for p in b["stickers"]}), 12)
+                self.assertEqual([p["id"] for p in b["stickers"]], list(range(count)))
+                self.assertEqual(len({p["image"] for p in b["stickers"]}), count)
                 for p in b["stickers"]:
                     self.assertTrue(p["label"].strip())
                     self.assertEqual(Path(p["image"]).parent, Path(b["id"]))
                     if b["id"] in MANNEQUIN:
-                        self.assertTrue(.14 <= p["side"] <= .40)
+                        self.assertTrue((.12 if p["id"] >= 12 else .14) <= p["side"] <= .40)
+                    elif b["id"] in DENSE_VARIANTS:
+                        self.assertTrue(.10 <= p["side"] <= .25)
                     else:
                         max_side = .37 if b["id"] == "moonlit-library" and p["id"] == 0 else .35
                         self.assertTrue(.16 <= p["side"] <= max_side)
@@ -80,7 +84,10 @@ class CatalogTests(unittest.TestCase):
                         self.assertEqual(im.mode, "RGBA")
                         x, y, r, s = im.getbbox()
                         registered = b["id"] in MANNEQUIN
-                        self.assertGreaterEqual(max(r-x, s-y), 290 if registered else 340)
+                        # Decorative drops keep transparent physical padding; wearables
+                        # retain their original registered silhouette floor.
+                        minimum_ink = (240 if p["id"] >= 12 else 290) if registered else 340
+                        self.assertGreaterEqual(max(r-x, s-y), minimum_ink, p["image"])
                         self.assertGreater(min(x, y, 384-r, 384-s), 4 if registered else 0)
                         self.assertGreater(im.getchannel("A").histogram()[255], 15000 if registered else 24000)
 
@@ -118,7 +125,7 @@ class CatalogTests(unittest.TestCase):
         expected = {b["scene"] for b in DATA["boards"]}
         expected.update(p["image"] for b in DATA["boards"] for p in b["stickers"])
         self.assertEqual(expected, {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.png")})
-        self.assertEqual(len(expected), 17*13)
+        self.assertEqual(len(expected), 279)
 
     def test_mannequin_wearables_register_without_covering_the_face(self):
         if __package__:
@@ -129,7 +136,7 @@ class CatalogTests(unittest.TestCase):
             if board["id"] not in MANNEQUIN:
                 continue
             pieces = board["stickers"]
-            for i, (p, (name, label, x, y, side)) in enumerate(zip(pieces, ORDER)):
+            for i, (p, (name, label, x, y, side)) in enumerate(zip(pieces[:12], ORDER[:12])):
                 with self.subTest(board=board["id"], piece=name), Image.open(ROOT / p["image"]) as im:
                     self.assertEqual((p["id"], Path(p["image"]).stem, p["label"]), (i, name, label))
                     self.assertEqual((p["x"]*1200, p["y"]*900, p["side"]), (x, y, side))

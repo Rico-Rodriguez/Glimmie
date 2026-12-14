@@ -168,6 +168,26 @@ final class PuffyContactTests: XCTestCase {
         XCTAssertEqual(hit(center), 1)
     }
 
+    func testDenseSheetPacksAndPicksEveryPhysicalSlotWithoutPaging() throws {
+        for key in ["fern-brook", "bonbon-salon", "sun-court", "moon-court"] {
+          let page = try XCTUnwrap(PuffyStickerPage(rawValue: key))
+          let sheet = try XCTUnwrap(page.sheet)
+          XCTAssertTrue((15...25).contains(sheet.board.stickers.count))
+          for size in [CGSize(width: 667, height: 375), CGSize(width: 1024, height: 768)] {
+            var dense = PuffyBookLayout(size: size)
+            dense.denseCount = page.order.count
+            XCTAssertTrue(dense.dense)
+            XCTAssertGreaterThanOrEqual(dense.targetSide, 44)
+            XCTAssertGreaterThan(dense.spread.width, size.width * 0.40)
+            for (i, id) in page.order.enumerated() {
+                let point = dense.slot(i)
+                XCTAssertTrue(dense.sheet.insetBy(dx: dense.stickerSide / 2, dy: dense.stickerSide / 2).contains(point))
+                XCTAssertEqual(dense.contact(at: point, page: page, board: PuffyStickerBoard(), visible: page.order)?.id, id)
+            }
+          }
+        }
+    }
+
     func testEveryTapHasDistinctHomeAndSnapLeavesFreePlayAlone() {
         for page in PuffyStickerPage.allCases where PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue) == nil {
             var homes: [CGPoint] = []

@@ -22,13 +22,36 @@ ORDER = (
     ("comet-wand", "Comet wand", 745, 469, .26),
     ("heart-pendant", "Heart necklace", 580, 411, .14),
     ("pearl-pendant", "Pearl necklace", 580, 411, .14),
+    ("pegasus-friend", "Winged unicorn friend", 955, 620, .28),
+    ("glass-carriage", "Royal carriage", 265, 655, .26),
+    ("rose-bouquet", "Wrapped rose bouquet", 145, 590, .16),
+    ("velvet-bow", "Velvet ribbon bow", 330, 439, .13),
+    ("palace-cat", "Palace kitten", 845, 697, .18),
+    ("love-letter", "Royal invitation", 300, 728, .15),
+    ("gem-brooch", "Jeweled brooch", 401, 514, .12),
+    ("royal-cake", "Celebration cake", 155, 682, .18),
 )
+
+def castle_towers(moon):
+    masonry, shadow, roof, trim = ("A8A4C1","8988A8","665E8C","D8B6D0") if moon else ("D8A894","AD7B77","AD6B82","F0C49A")
+    d = ""
+    for x,y,h in ((58,305,178),(164,256,220),(930,286,200),(1055,237,251)):
+        d += box(x-7,y-9,86,h+9,shadow,8)+box(x,y,74,h,masonry,7)
+        d += shape(f"M{x-16} {y+4} L{x+37} {y-63} L{x+90} {y+4}Z",roof)
+        d += line(f"M{x+38} {y-62} v-38",shadow,5)
+        d += shape(f"M{x+40} {y-98} q22 -8 48 5 q-19 13 -48 12Z",trim)
+        for yy in (y+47,y+111):
+            d += box(x+20,yy,34,51,shadow,16)+box(x+25,yy+5,24,42,trim,12)
+            d += line(f"M{x+37} {yy+8} v35",shadow,3)
+        d += line(f"M{x+6} {y+h-14} h61",trim,6)
+    return d
 
 def backdrop(moon):
     if moon:
         d = box(0,0,1200,900,"66779D")
         d += shape("M0 487 Q246 393 430 447 Q648 474 841 417 Q1002 379 1200 455 V900 H0Z","8193B0")
         d += shape("M0 517 Q288 481 422 513 Q731 542 922 478 Q1099 459 1200 488 V900 H0Z","788D9C")
+        d += castle_towers(True)
         d += shape("M254 532 V348 Q254 219 416 138 L600 37 L784 138 Q946 219 946 348 V532 H891 V349 Q891 254 743 184 L600 109 L457 184 Q309 254 309 349 V532Z","A8AEC1")
         d += shape("M267 514 V349 Q267 233 424 153 L600 58 L776 153 Q933 233 933 349 V514 H907 V349 Q907 240 752 164 L600 85 L448 164 Q293 240 293 349 V514Z","C1B6CD")
         d += shape("M983 96 C945 143 970 188 1019 190 C972 218 920 182 927 137 Q934 100 983 96Z","F6D9A2")
@@ -48,6 +71,7 @@ def backdrop(moon):
     d += dot(928,144,89,"F5C781")
     d += shape("M0 483 Q188 353 356 440 Q616 500 824 396 Q1013 350 1200 432 V900 H0Z","A3B59B")
     d += shape("M0 512 Q268 426 439 478 Q774 514 974 449 Q1090 425 1200 454 V900 H0Z","BDC5A1")
+    d += castle_towers(False)
     d += shape("M235 559 V309 C235 153 413 81 600 81 C787 81 965 153 965 309 V559 H913 V312 C913 187 760 135 600 135 C440 135 287 187 287 312 V559Z","BB938B")
     d += shape("M252 541 V312 C252 164 423 98 600 98 C777 98 948 164 948 312 V541 H931 V312 C931 173 777 118 600 118 C423 118 269 173 269 312 V541Z","F0C0A9")
     for i,x in enumerate((52,130,1072,1141)):
@@ -95,7 +119,10 @@ def mannequin(moon):
     d += line("M522 481 Q580 493 639 481 M517 597 Q578 613 643 597",seam,6)
     d += oval(484,302,13,25,tone)+oval(676,302,13,25,tone)
     d += oval(580,287,98,95,skin)
-    d += oval(545,218,30,12,"D59785" if not moon else "CB9177",-14)
+    hair_ink,hair_high = ("4F4259","755E73") if moon else ("76504C","A47462")
+    d += shape("M486 296 Q468 262 491 223 Q517 184 573 186 Q624 183 660 218 Q693 246 677 296 L666 290 Q666 250 629 233 Q597 226 578 210 Q553 238 519 245 Q498 260 495 294 Z",hair_ink)
+    d += line("M509 231 Q534 207 559 206 M612 205 Q647 219 664 241",hair_high,7)
+    d += oval(493,271,5,15,hair_high,22)+oval(664,272,5,13,hair_high,-19)
     d += face(580,298,2.55)
     d += oval(580,319,5,4,tone)
     return d
@@ -193,6 +220,30 @@ def necklace(which, moon):
 DRAW = (dress,crown,hair,shoes,wand,necklace)
 BOARDS = (("sun-court","Sun Court Dressing Room","F0D5CA"), ("moon-court","Moon Court Dressing Room","DED2E7"))
 
+def decoration(index, moon):
+    pink, blue, gold = ("B880AD","7E92B7","E9CA97") if moon else ("D18D9D","85ABA3","EDBE7C")
+    ivory, ink = "FFF0D8","75586D"
+    if index == 12:
+        d = at(unicorn(moon),5,8,.79)
+        return d + shape("M54 57 Q51 22 84 19 Q91 32 80 42 Q92 42 91 50 Q82 63 54 66Z",pink) + line("M59 56 Q69 44 81 36 M66 60 L82 50",ivory,3)
+    if index == 13:
+        d = oval(50,52,36,26,ink)+oval(50,49,32,26,blue)+oval(51,48,20,19,ivory)
+        return d+line("M51 29 v37 M35 49 h32",gold,3)+heart(51,51,.54,pink)+oval(27,74,15,15,ink)+oval(74,74,15,15,ink)+dot(27,74,8,gold)+dot(74,74,8,gold)+star(50,20,8,gold,4,.42)
+    if index == 14:
+        d = shape("M19 40 L81 37 L62 78 L46 89 L37 73Z",blue)+shape("M24 49 L72 43 L60 72 L44 77Z",ivory)
+        return d+flower(35,34,15,pink,gold)+flower(54,25,14,pink,gold)+flower(68,38,14,pink,gold)+line("M34 64 Q51 62 65 69",gold,6)
+    if index == 15:
+        d = shape("M47 43 Q12 17 12 36 L16 58 Q18 72 47 55 Q38 69 33 83 L49 78 L57 59 L72 83 L77 66 L58 52 Q85 69 89 52 L88 26 Q83 20 54 43Z",ink)
+        return d+shape("M49 46 Q21 25 16 34 L20 58 Q27 62 48 51 L39 77 L47 73 L56 55 L71 76 L71 66 L56 50 Q82 62 85 52 L84 30 Q76 31 56 45Z",pink)+oval(52,49,10,12,gold)+line("M25 39 Q31 39 41 45 M64 44 Q72 37 78 36",ivory,3)
+    if index == 16:
+        d = oval(50,72,28,17,blue)+shape("M24 55 L22 22 L42 34 Q51 31 60 34 L76 21 L77 57 Q73 71 51 72 Q29 69 24 55Z",ink)
+        return d+shape("M27 54 L27 29 L41 40 Q50 37 61 39 L72 29 L73 55 Q68 67 51 68 Q32 67 27 54Z",ivory)+face(51,52,.74)+line("M69 71 Q91 68 82 54",blue,8)+dot(51,72,5,gold)
+    if index == 17:
+        return box(14,29,72,49,ink,8)+box(18,33,64,41,ivory,6)+line("M20 36 L50 58 L80 36 M21 71 L41 52 M80 71 L60 52",gold,3)+heart(50,57,.75,pink)
+    if index == 18:
+        return star(50,51,36,ink,8,.79)+star(50,50,31,gold,8,.80)+shape("M50 23 L73 49 L50 75 L27 49 Z",pink)+shape("M50 26 L59 47 L32 47Z",ivory)+line("M50 72 L58 49 L70 49",ink,2)
+    return box(17,69,66,12,ink,5)+box(22,46,56,27,pink,9)+box(30,30,40,24,blue,9)+line("M25 56 Q33 66 41 56 Q49 66 57 56 Q64 65 74 56",ivory,5)+line("M33 39 Q42 47 49 39 Q57 46 67 39",ivory,4)+dot(50,23,7,gold)
+
 def compile_boards(out, render):
     from PIL import Image, ImageFilter
     boards = []
@@ -204,7 +255,7 @@ def compile_boards(out, render):
         for i,(key,label,x,y,side) in enumerate(ORDER):
             # This is a registered physical footprint, not a per-image content crop.
             width = int(round(side*900))
-            ink = DRAW[i//2](i%2,bool(moon))
+            ink = DRAW[i//2](i%2,bool(moon)) if i < 12 else at(decoration(i,bool(moon)),x-width*.46,y-width*.46,width*.0092)
             if i//2 == 1:
                 ink = at(at(ink,-x,-y),x,y,.94)  # keep the die-cut rim inside the crown footprint
             body = at(ink,width/2-x,width/2-y)
@@ -215,8 +266,10 @@ def compile_boards(out, render):
             plate.putalpha(mask)
             plate.alpha_composite(rgba)
             plate.save(folder/(key+".png"))
-            pieces.append(dict(id=i,label=label,image=f"{board}/{key}.png",x=x/1200,y=y/900,side=side))
-        boards.append(dict(id=board,title=title,sheetColor=tint,columns=2,scene=f"{board}/scene.png",stickers=pieces))
+            piece = dict(id=i,label=label,image=f"{board}/{key}.png")
+            piece.update(x=x/1200,y=y/900,side=side)
+            pieces.append(piece)
+        boards.append(dict(id=board,title=title,sheetColor=tint,columns=4,scene=f"{board}/scene.png",stickers=pieces))
     return boards
 
 def refresh():

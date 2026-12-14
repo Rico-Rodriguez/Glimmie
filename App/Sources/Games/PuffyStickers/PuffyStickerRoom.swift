@@ -19,6 +19,7 @@ private struct PuffyWorkspace: View {
     private var book: PuffyBookLayout {
         var layout = baseBook
         layout.mannequin = PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue) != nil
+        if (page.sheet?.board.stickers.count ?? 0) >= 15 { layout.denseCount = page.order.count }
         return layout
     }
     @State private var art: PuffyRasterArt.Page?
@@ -121,7 +122,7 @@ private struct PuffyWorkspace: View {
     }
 
     private var order: [Int] { page.order }
-    private var bankCount: Int { page.sheet?.bankCount ?? 1 }
+    private var bankCount: Int { book.dense ? 1 : (page.sheet?.bankCount ?? 1) }
 
     private var returning: Int? {
         guard let drag, drag.page == page, drag.lifted,
@@ -130,11 +131,14 @@ private struct PuffyWorkspace: View {
     }
 
     private var shownBank: Int {
+        if book.dense { return 0 }
         guard let returning, let index = order.firstIndex(of: returning) else { return bank }
         return index / 4
     }
 
-    private var visible: [Int] { Array(order.dropFirst(shownBank * 4).prefix(4)) }
+    private var visible: [Int] {
+        book.dense ? order : Array(order.dropFirst(shownBank * 4).prefix(4))
+    }
 
     private func slot(_ id: Int) -> CGPoint { book.slot(order.firstIndex(of: id) ?? 0) }
 
@@ -145,6 +149,18 @@ private struct PuffyWorkspace: View {
                 .overlay(alignment: .leading) { Theme.cream.frame(width: 3) }
                 .frame(width: r.width + book.right, height: r.height + book.top + book.bottom)
                 .offset(x: r.minX, y: -book.top)
+            if book.dense {
+                RoundedRectangle(cornerRadius: min(15, book.densePitch * 0.20))
+                    .fill(Color(hex: page.dock))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: min(15, book.densePitch * 0.20))
+                            .strokeBorder(Theme.cream, lineWidth: 3)
+                    }
+                    .frame(width: r.width - 7, height: r.height - 7)
+                    .position(x: r.midX, y: r.midY)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
             ForEach(visible, id: \.self) { id in
                 let point = slot(id)
                 let onSheet = store.placement(page: page, stickerID: id) == nil
@@ -235,6 +251,7 @@ private struct PuffyWorkspace: View {
             .frame(height: book.size.height)
             .padding(.trailing, 6)
             .background(Theme.cream.opacity(0.86))
+            if !book.dense {
             Button {
                 guard drag == nil else { return }
                 clearEffects()
@@ -259,6 +276,7 @@ private struct PuffyWorkspace: View {
             .accessibilityValue("Sheet \(bank + 1) of \(bankCount)")
             .disabled(bankCount == 1)
             .position(x: book.sheet.midX, y: book.size.height - book.button / 2 - 4)
+            }
         }
     }
 

@@ -89,15 +89,15 @@ final class PuffyStickerStoreTests: XCTestCase {
         XCTAssertEqual(restored.placements(on: .unicorn).first?.id, 19)
     }
 
-    func testCatalogHasSeventeenCompleteSheetsAndStableUniqueSlots() {
-        XCTAssertEqual(PuffyStickerPage.allCases.count, 17)
+    func testCatalogHasNineteenCompleteSheetsAndStableUniqueSlots() {
+        XCTAssertEqual(PuffyStickerPage.allCases.count, 19)
         for page in PuffyStickerPage.allCases {
             XCTAssertEqual(page.sheet?.board.id, page.rawValue)
-            XCTAssertEqual(page.sheet?.board.stickers.count, 12)
+            XCTAssertEqual(page.sheet?.board.stickers.count, page.authoredCount)
             XCTAssertEqual(Set(page.keys).count, page.keys.count)
             XCTAssertEqual(page.order.sorted(), Array(page.stickerIDs))
-            XCTAssertEqual(page.order.prefix(12).sorted(), Array(0..<12))
-            for id in 0..<12 {
+            XCTAssertEqual(page.order.prefix(page.authoredCount).sorted(), Array(0..<page.authoredCount))
+            for id in 0..<page.authoredCount {
                 XCTAssertEqual(page.sheet?.sticker(id)?.image, page.keys[id])
             }
         }
