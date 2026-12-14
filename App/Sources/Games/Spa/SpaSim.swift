@@ -415,7 +415,7 @@ struct SThing {
     var a: CGFloat = 0
     var av: CGFloat = 0
     var held = false
-    var target: CGPoint = .zero
+    var previousHeldPoint: CGPoint = .zero
     var squash: CGFloat = 0
     var squashV: CGFloat = 0
     var fizz: CGFloat = 1
@@ -634,7 +634,7 @@ final class SpaSim {
     // Held dock tool
     var tool: SpaTool?
     var toolP: CGPoint = .zero
-    var toolTarget: CGPoint = .zero
+    private var previousToolPoint: CGPoint = .zero
     var toolFinger: CGPoint = .zero
     var toolV: CGVector = .zero
     var toolAngle: CGFloat = 0
@@ -1143,7 +1143,7 @@ final class SpaSim {
         nextID += 1
         var t = SThing(id: id, kind: kind, p: p)
         t.held = held
-        t.target = p
+        t.previousHeldPoint = p
         t.facing = Bool.random() ? 1 : -1
         things.append(t)
         return id
@@ -1205,10 +1205,11 @@ final class SpaSim {
             let hw = t.half.width
             let hh = t.half.height
             if t.held {
-                let old = t.p
-                let k = min(1, d * 22)
-                t.p = CGPoint(x: t.p.x + (t.target.x - t.p.x) * k, y: t.p.y + (t.target.y - t.p.y) * k)
-                t.v = CGVector(dx: (t.p.x - old.x) / d, dy: (t.p.y - old.y) / d)
+                // Track the contact directly. Smooth only the swing, never the hit point.
+                let old = t.previousHeldPoint
+                t.previousHeldPoint = t.p
+                let velocity = CGVector(dx: (t.p.x - old.x) / d, dy: (t.p.y - old.y) / d)
+                t.v = CGVector(dx: max(-1500, min(1500, velocity.dx)), dy: max(-1500, min(1500, velocity.dy)))
                 if abs(t.v.dx) > 40 { t.facing = t.v.dx > 0 ? 1 : -1 }
                 let swing = max(-0.5, min(0.5, -t.v.dx * 0.0007))
                 t.av += (swing - t.a) * 60 * d - t.av * 8 * d
@@ -2174,7 +2175,7 @@ final class SpaSim {
             return abs(t.p.x - p.x) < t.half.width + 18 && abs(t.p.y - p.y) < t.half.height + 22
         }) {
             things[i].held = true
-            things[i].target = things[i].p
+            things[i].previousHeldPoint = things[i].p
             hand = .thing(things[i].id)
             Sound.shared.tap()
             return
@@ -2273,7 +2274,7 @@ final class SpaSim {
         case .thing(let id):
             if let i = thingIndex(id) {
                 let hh = things[i].half.height
-                things[i].target = FingerLift.point(p, lift: FingerLift.carry(below: hh), bottom: DesignCanvas<EmptyView>.designHeight, width: 1024)
+                things[i].p = FingerLift.point(p, lift: FingerLift.carry(below: hh), bottom: DesignCanvas<EmptyView>.designHeight, width: 1024)
             }
         case .puff(let id):
             if let i = foamPuffs.firstIndex(where: { $0.id == id }) {
@@ -2404,6 +2405,11 @@ final class SpaSim {
         switch hand {
         case .thing(let id):
             if let i = thingIndex(id) {
+                if !tap {
+                    // A quick release can arrive between display ticks or beyond the last move.
+                    let hh = things[i].half.height
+                    things[i].p = FingerLift.point(p, lift: FingerLift.carry(below: hh), bottom: DesignCanvas<EmptyView>.designHeight, width: 1024)
+                }
                 things[i].held = false
                 var v = things[i].v
                 let sp = hypot(v.dx, v.dy)
@@ -2483,8 +2489,8 @@ final class SpaSim {
     func pickUp(_ t: SpaTool, finger: CGPoint, lifted: CGPoint) {
         tool = t
         toolFinger = finger
-        toolP = finger
-        toolTarget = lifted
+        toolP = lifted
+        previousToolPoint = lifted
         toolV = .zero
         toolAngle = 0
         rubbing = 0
@@ -2494,7 +2500,7 @@ final class SpaSim {
 
     func carry(finger: CGPoint, lifted: CGPoint) {
         toolFinger = finger
-        toolTarget = lifted
+        toolP = lifted
     }
 
     func release() {
@@ -2514,9 +2520,8 @@ final class SpaSim {
 
     private func stepTool(_ d: CGFloat) {
         guard let t = tool else { return }
-        let old = toolP
-        let k = min(1, d * 26)
-        toolP = CGPoint(x: toolP.x + (toolTarget.x - toolP.x) * k, y: toolP.y + (toolTarget.y - toolP.y) * k)
+        let old = previousToolPoint
+        previousToolPoint = toolP
         let v = CGVector(dx: (toolP.x - old.x) / d, dy: (toolP.y - old.y) / d)
         toolV = CGVector(dx: toolV.dx * 0.6 + v.dx * 0.4, dy: toolV.dy * 0.6 + v.dy * 0.4)
         let speed = hypot(toolV.dx, toolV.dy)

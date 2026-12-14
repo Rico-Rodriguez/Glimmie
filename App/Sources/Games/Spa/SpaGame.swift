@@ -375,6 +375,7 @@ struct SpaLayout {
 private final class SpaHandState {
     var lastAt = Date()
     var startAt = Date()
+    var strayed = false
     var active = false
 }
 
@@ -708,7 +709,8 @@ struct SpaView: View {
                     Sound.shared.tap()
                     return
                 }
-                if item.tool != nil {
+                if let tool = item.tool {
+                    sim.carry(finger: p, lifted: Self.lifted(p, tool))
                     sim.release()
                 } else {
                     sim.handEnded(p, tap: false)
@@ -752,10 +754,14 @@ struct SpaView: View {
                 let now = Date()
                 if !hand.active {
                     hand.active = true
+                    hand.strayed = false
                     hand.startAt = now
                     hand.lastAt = now
                     sim.handBegan(p)
                 } else {
+                    if !hand.strayed && hypot(v.translation.width, v.translation.height) >= 14 {
+                        hand.strayed = true
+                    }
                     let dt = CGFloat(max(1.0 / 120, now.timeIntervalSince(hand.lastAt)))
                     hand.lastAt = now
                     sim.handMoved(p, dt: dt)
@@ -764,7 +770,7 @@ struct SpaView: View {
             .onEnded { v in
                 let p = v.location
                 let moved = hypot(v.translation.width, v.translation.height)
-                let tap = moved < 14 && Date().timeIntervalSince(hand.startAt) < 0.45
+                let tap = !hand.strayed && moved < 14 && Date().timeIntervalSince(hand.startAt) < 0.45
                 sim.handEnded(p, tap: tap)
                 hand.active = false
             }
