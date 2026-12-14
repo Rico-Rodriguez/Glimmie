@@ -245,6 +245,22 @@ final class TidyTests: XCTestCase {
         XCTAssertFalse(world.assistPlacement(itemID: item.id))
     }
 
+    func testInterruptedLiftRetainsCommittedHome() throws {
+        let world = TidyWorld(level: TidyLevels.fridge1)
+        world.simulate(seconds: 4)
+        XCTAssertTrue(world.assistPlacement())
+        world.simulate(seconds: 1)
+        let item = try XCTUnwrap(world.bodies.first { $0.state == .placed })
+        let before = world.placedColors
+        let revision = world.placementRevision
+        world.touchDown(item.pos.pt)
+        XCTAssertEqual(world.held, item.id)
+        XCTAssertEqual(world.placedColors, before)
+        world.touchUp(world.finger(toHold: item, at: item.pos.pt))
+        XCTAssertGreaterThan(world.placementRevision, revision)
+        XCTAssertEqual(world.placedColors, before)
+    }
+
     func testClassicCheckpointCanRestorePlacedItems() {
         let level = TidyLevels.all[0]
         let first = TidyWorld(level: level)
@@ -622,6 +638,14 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(riceCooker.pos.x, customLeftX, accuracy: 1.0)
         XCTAssertEqual(riceCooker.pos.y, counter.restY - riceCooker.size.height * 0.5, accuracy: 1.0)
 
+        XCTAssertTrue(world.movePlaced(riceCooker.id, right: true))
+        XCTAssertGreaterThan(riceCooker.pos.x, customLeftX)
+        XCTAssertFalse(world.movePlaced("missing", right: true))
+        let movedX = riceCooker.pos.x
+        XCTAssertFalse(world.dropItem(riceCooker.id, at: CGPoint(x: wall.rect.midX, y: wall.rect.midY)))
+        XCTAssertEqual(world.makeRoomSave().placed.first?.x, movedX)
+        world.simulate(seconds: 0.6)
+
         // Already-placed item can be picked up and moved to another spot on the same horizontal surface!
         let customRightX = counter.rect.maxX - 95
         let movedRight = world.dropItem(riceCooker.id, at: CGPoint(x: customRightX, y: counter.rect.midY))
@@ -720,6 +744,13 @@ final class TidyTests: XCTestCase {
             }
         }
 
+        // Reload the checkpoint from between the final drop and the delayed celebration.
+        let pendingStore = UnpackingStore(loadFromDisk: false)
+        pendingStore.data = try JSONDecoder().decode(UnpackingSave.self, from: JSONEncoder().encode(store.data))
+        let pending = UnpackingWorld(roomID: .bedroom, store: pendingStore)
+        pending.simulate(seconds: 1.2)
+        XCTAssertTrue(pending.isDone)
+        XCTAssertEqual(Coins.shared.balance, 15)
         world.simulate(seconds: 1.2)
 
         XCTAssertTrue(world.allBoxesEmpty)
@@ -734,6 +765,9 @@ final class TidyTests: XCTestCase {
             XCTAssertTrue(light.isLit, "warm lighting should turn on upon room completion")
         }
 
+        let lamp = try XCTUnwrap(world.items.first { $0.kind.isLighting })
+        world.triggerInteraction(for: lamp)
+        XCTAssertFalse(lamp.isLit)
         // JSON round-trip of UnpackingSave preserves exact custom item layout!
         let encoded = try JSONEncoder().encode(store.data)
         let decoded = try JSONDecoder().decode(UnpackingSave.self, from: encoded)
@@ -745,6 +779,7 @@ final class TidyTests: XCTestCase {
         let reloaded = UnpackingWorld(roomID: .bedroom, store: reloadedStore)
         XCTAssertTrue(reloaded.isDone)
         XCTAssertTrue(reloaded.boxes.allSatisfy(\.isGone))
+        XCTAssertEqual(reloaded.items.first { $0.id == lamp.id }?.isLit, false)
         XCTAssertEqual(reloaded.items.count, customPositions.count)
         for item in reloaded.items {
             guard let expected = customPositions[item.id] else {

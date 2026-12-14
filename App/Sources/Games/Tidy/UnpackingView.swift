@@ -228,6 +228,7 @@ struct UnpackingPlayView: View {
                     }
                 }
                 .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
+                .accessibilityHidden(showBook)
                 .coinPurse(game: TidyGame.id)
             }
 
@@ -316,17 +317,36 @@ struct UnpackingPlayView: View {
                 .background(Capsule().fill(.white.opacity(0.88)))
             }
         }
+    .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Room progress")
+        .accessibilityValue("\(world.placedCount) of \(world.totalItemCount) placed")
     }
 
     private var stageActions: some View {
-        VStack {
+        ZStack {
             ForEach(world.boxes.filter { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }) { box in
-                Button("Unpack a thing") { _ = world.tapBox(box.id) }
+                Button(box.isOpened ? "Unpack the next item" : "Open box") { _ = world.tapBox(box.id) }
+                    .accessibilityValue("\(box.remaining.count) items left")
                     .accessibilityIdentifier("unpacking.box." + box.id)
+                    .frame(width: 100, height: 88)
+                    .position(x: box.spec.rect.midX, y: box.spec.rect.midY)
             }
-            ForEach(world.items.filter { $0.phase == .staged }) { item in
-                Button("Place " + item.kind.rawValue) { _ = world.assistPlacement(itemID: item.id) }
-                    .accessibilityIdentifier("unpacking.item." + item.id)
+            ForEach(world.items.filter { $0.phase == .staged || $0.phase == .placed }) { item in
+                let staged = item.phase == .staged
+                Button((staged ? "Place " : "Play with ") + item.kind.rawValue) {
+                    if item.phase == .staged { _ = world.assistPlacement(itemID: item.id) }
+                    else if item.phase == .placed { world.triggerInteraction(for: item) }
+                }
+                .accessibilityValue(item.kind.isLighting && !staged ? (item.isLit ? "On" : "Off") : "")
+                .accessibilityActions {
+                    if !staged {
+                        Button("Move left") { _ = world.movePlaced(item.id, right: false) }
+                        Button("Move right") { _ = world.movePlaced(item.id, right: true) }
+                    }
+                }
+                .accessibilityIdentifier("unpacking.item." + item.id)
+                .frame(width: 100, height: 88)
+                .position(item.pos)
             }
         }
     }

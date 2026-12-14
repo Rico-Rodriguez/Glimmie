@@ -698,6 +698,9 @@ struct TidyLevelPicker: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(Capsule().fill(.white.opacity(0.85)))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Room progress")
+                .accessibilityValue("\(pageLevels.filter { store.done.contains($0.id) }.count) of \(pageLevels.count) complete")
             }
         }
     }
@@ -709,6 +712,7 @@ private struct TidyLevelCard: View {
     let glow: Bool
     var cardHeight: CGFloat = 172
     let tap: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bob = false
 
     var body: some View {
@@ -738,11 +742,14 @@ private struct TidyLevelCard: View {
                         .offset(x: 9, y: -9)
                 }
             }
-            .scaleEffect(glow && bob ? 1.04 : 1)
+            .scaleEffect(!reduceMotion && glow && bob ? 1.04 : 1)
         }
         .buttonStyle(Squish())
+        .accessibilityLabel("Tidy room " + level.id)
+        .accessibilityValue(done ? "Completed" : (glow ? "Next room" : "Not completed"))
+        .accessibilityHint("Open this room.")
         .onAppear {
-            if glow { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { bob = true } }
+            if glow && !reduceMotion { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { bob = true } }
         }
     }
 }
@@ -789,6 +796,7 @@ struct TidyPlayView: View {
                     .frame(width: 104, height: 104)
                     .position(x: item.pos.x, y: item.pos.y)
                     .accessibilityAddTraits(world.selectedBodyID == item.id ? .isSelected : [])
+                    .accessibilityHint("Choose a matching spot, or use Put in matching spot.")
                     .accessibilityAction(named: Text("Put in matching spot")) { _ = world.assistPlacement(bodyID: item.id) }
                     .accessibilityIdentifier("tidy.item.\(item.id)")
             }
@@ -799,6 +807,7 @@ struct TidyPlayView: View {
                     Button("Place in " + label + " spot") { _ = world.tapSlot(i) }
                         .frame(width: 104, height: 104)
                         .position(world.slotPos(i).pt)
+                        .accessibilityHint("Place the selected item here.")
                         .accessibilityIdentifier("tidy.slot.\(i)")
                 }
             }
@@ -926,6 +935,7 @@ struct TidyPlayView: View {
                     }
                 }
                 .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
+                .accessibilityHidden(showBook)
                 .coinPurse(game: TidyGame.id)
             }
 
@@ -940,7 +950,8 @@ struct TidyPlayView: View {
             }
         }
         .ignoresSafeArea()
-        .onChange(of: world.placedCount) { _ in
+        .onChange(of: reduceMotion) { world.reduceMotion = $0 }
+        .onChange(of: world.placementRevision) { _ in
             showPlacementHint = false
             saveProgress()
         }
@@ -953,11 +964,8 @@ struct TidyPlayView: View {
                     store.shuffledRoom = nil
                     store.shuffledSeed = nil
                 }
+                if !world.level.isShuffle { store.done.insert(world.level.id) }
                 store.save()
-                if !world.level.isShuffle {
-                    store.done.insert(world.level.id)
-                    store.save()
-                }
                 if store.done.count >= 6 {
                     StickerBook.shared.find(game: TidyGame.id, id: TidyFind.tidyChampion.rawValue)
                 }
@@ -971,6 +979,7 @@ struct TidyPlayView: View {
             }
         }
         .onAppear {
+            world.reduceMotion = reduceMotion
             world.size = CGSize(width: GameChromeLayout.width, height: GameChromeLayout.height)
             showDone = world.complete
             demoHold()
@@ -1038,6 +1047,7 @@ struct TidyPlayView: View {
                     Sound.shared.tap()
                     levels()
                 }
+                .accessibilityLabel("Choose a room")
             }
             .padding(.bottom, 74)
         }

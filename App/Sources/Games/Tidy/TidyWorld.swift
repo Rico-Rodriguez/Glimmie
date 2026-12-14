@@ -156,6 +156,11 @@ final class TidyWorld: ObservableObject {
     private(set) var celebrateAt: Double?
     private(set) var finishedAt: Double?
     @Published private(set) var selectedBodyID: Int?
+    // A lift isn't a move until the child releases. Keep the last committed
+    // home across backgrounding, and publish actual input rather than frames.
+    private var liftedSlot: Int?
+    @Published private(set) var placementRevision = 0
+    var reduceMotion = false
 
     var size = CGSize(width: 1024, height: 834)
     private var lastDate: Date?
@@ -333,6 +338,7 @@ final class TidyWorld: ObservableObject {
         body.state = .snapping
         body.slot = slot
         filled[slot] = body.id
+        placementRevision &+= 1
         body.vel = body.vel * 0.4
         selectedBodyID = nil
         hint = nil
@@ -386,6 +392,7 @@ final class TidyWorld: ObservableObject {
         hint = nil
         guard held == nil, let b = pick(v) else { return }
         selectedBodyID = nil
+        liftedSlot = b.slot
         if let s = b.slot {
             filled[s] = nil
             b.slot = nil
@@ -413,6 +420,8 @@ final class TidyWorld: ObservableObject {
         finger = TVec(p)
         lastAction = time
         guard let h = held else { return }
+        if liftedSlot != nil { placementRevision &+= 1 }
+        liftedSlot = nil
         held = nil
         let b = bodies[h]
         // A quick swipe may finish between display ticks. Prefer the final
@@ -818,9 +827,11 @@ final class TidyWorld: ObservableObject {
         if !isDone && held == nil && selectedBodyID == nil && time - lastAction > 8 && (hint == nil || time - (hint?.at ?? 0) > 6) {
             if let b = bodies.filter({ $0.state == .loose && $0.onFloor }).randomElement(), let s = eligible(for: b).first {
                 hint = (b.id, s, time)
-                b.vel.y -= 520
-                b.spin += CGFloat.random(in: -3...3)
-                b.squashVel += 4
+                if !reduceMotion {
+                    b.vel.y -= 520
+                    b.spin += CGFloat.random(in: -3...3)
+                    b.squashVel += 4
+                }
                 TidySound.shared.play(.boop, volume: 0.5, rate: 1.2)
             }
         }
@@ -891,6 +902,7 @@ final class TidyWorld: ObservableObject {
 
     var placedColors: [Int: Int] {
         var result = [Int: Int]()
+        if let held, let liftedSlot { result[liftedSlot] = bodies[held].color }
         for (slot, id) in filled.enumerated() {
             if let id { result[slot] = bodies[id].color }
         }
