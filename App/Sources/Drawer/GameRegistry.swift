@@ -45,9 +45,11 @@ enum GameRegistry {
 
     // The standalone sticker activity has no wallet or collectible page.
     // Keep the legacy catalog used by Treasure Shop and Sticker Book unchanged.
-    static let drawerEntries = all + [PuffyStickerGame.entry]
-        + [WaterPaintGame.entry]
-        + [WindowFogGame.entry]
-        + [BubbleGardenGame.entry]
-        + [FeltBoardGame.entry]
+    static let drawerEntries: [GameEntry] = all + [
+        PuffyStickerGame.entry,
+        WaterPaintGame.entry,
+        WindowFogGame.entry,
+        BubbleGardenGame.entry,
+        FeltBoardGame.entry,
+    ]
 }
