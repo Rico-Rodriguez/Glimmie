@@ -8,11 +8,22 @@ final class PuffyStickerSoundTests: XCTestCase {
             let pcm = PuffyStickerSound.samples(phase)
             XCTAssertEqual(pcm.first, 0)
             XCTAssertEqual(pcm.last, 0)
-            XCTAssertLessThan(pcm.count, PuffyStickerSound.rate / 6)
+            XCTAssertLessThan(pcm.count, PuffyStickerSound.rate * 3 / 10)
             let peak = pcm.map { abs(Int($0)) }.max() ?? 0
             XCTAssertGreaterThan(peak, 400)
             XCTAssertLessThanOrEqual(peak, 7800)
         }
+    }
+
+    func testThockHasASoftTailAndPeelIsSustained() {
+        func energy(_ phase: PuffyStickerFeedback.Phase, _ start: Int, _ end: Int) -> Double {
+            let pcm = PuffyStickerSound.samples(phase)
+            let chunk = pcm[(start * PuffyStickerSound.rate / 1000)..<(end * PuffyStickerSound.rate / 1000)]
+            return sqrt(chunk.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(chunk.count))
+        }
+        XCTAssertGreaterThan(energy(.lift, 90, 155), 250)
+        XCTAssertGreaterThan(energy(.press, 0, 25), 3 * energy(.press, 90, 155))
+        XCTAssertGreaterThan(energy(.press, 90, 155), 35)
     }
 
     func testSeparateRepeatablePCMClipsHaveCompleteWAVHeaders() {

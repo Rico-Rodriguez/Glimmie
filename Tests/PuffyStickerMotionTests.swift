@@ -26,6 +26,30 @@ final class PuffyStickerMotionTests: XCTestCase {
         XCTAssertEqual(calm.tension, 0)
     }
 
+    func testRolledEdgeReallyTurnsOverAndReleasesFlat() {
+        let roll = PuffyStickerMotion(progress: 0.57)
+        XCTAssertEqual(roll.projected(-0.32), -0.32, accuracy: 0.001)
+        XCTAssertLessThan(roll.projected(0.42), roll.projected(0.28))
+        for p: CGFloat in [0, 1] {
+            XCTAssertEqual(PuffyStickerMotion(progress: p).projected(0.38), 0.38)
+        }
+        XCTAssertEqual(PuffyStickerMotion(progress: 0.57, reduceMotion: true).projected(0.38), 0.38)
+    }
+
+    func testHoldUsesGrabbedEdgeAndKeepsTapFallback() {
+        let book = PuffyBookLayout(size: CGSize(width: 812, height: 375))
+        var drag = PuffyContact(id: 1, page: .forest, origin: book.slot(1), scale: 1,
+                                rotation: 0, grip: CGSize(width: 0, height: -25))
+        drag.holdEdge()
+        XCTAssertEqual(drag.edgeAngle, -.pi / 2, accuracy: 0.01)
+        XCTAssertTrue(drag.lifted)
+        XCTAssertFalse(drag.detached)
+        XCTAssertEqual(drag.destination(placed: false, in: book), .tap)
+        drag.follow(CGSize(width: -70, height: 0))
+        XCTAssertTrue(drag.detached)
+        XCTAssertEqual(drag.edgeAngle, -.pi / 2, accuracy: 0.01)
+    }
+
     func testLandingReturnsToOneAndOnlyMovesWithMotionEnabled() {
         XCTAssertEqual(PuffyStickerMotion.landingScale(progress: 1, reduceMotion: false),
                        CGSize(width: 1, height: 1))

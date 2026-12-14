@@ -35,7 +35,7 @@ parts = [
     before(storage, "/// Files bundled"),
     source("Store").replace("import Combine", "").replace(": ObservableObject", "").replace("@Published ", ""),
     source("Contact"),
-    before(source("Motion"), "private struct PuffyPeelWindow"),
+    before(source("Motion"), "/// One resolved face"),
     before(source("Feedback"), "    // Sound owns").replace("PuffyStickerFeedback.playContact", "{ _ in }") + "}",
     before(source("Sound"), "// Playback"),
 ]

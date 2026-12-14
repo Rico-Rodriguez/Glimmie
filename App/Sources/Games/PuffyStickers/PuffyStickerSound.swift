@@ -1,58 +1,77 @@
 import AVFoundation
 import Foundation
 
-/// Short mono PCM contacts. Adhesive unzips in uneven grains, then a tiny
-/// resonant snap gives way to a softer, lower-pitched cushion on compression.
+/// Offline foley. Irregular pairs of adhesive grains sit over a soft paper
+/// rub. The release is hollow and short. Landing has a separate, lower body
+/// and two quiet upper partials after the impact, like a tiny wooden bell.
 enum PuffyStickerSound {
-    static let rate = 24_000
+    static let rate = 44_100
 
     static func samples(_ phase: PuffyStickerFeedback.Phase) -> [Int16] {
         let duration: Double
         switch phase {
-        case .lift: duration = 0.130
-        case .stickyRelease: duration = 0.075
-        case .press: duration = 0.106
-        case .return: duration = 0.145
+        case .lift: duration = 0.235
+        case .stickyRelease: duration = 0.108
+        case .press: duration = 0.265
+        case .return: duration = 0.195
         }
         let count = Int(duration * Double(rate))
-        var seed: UInt32 = 0xFA417
+        var seed: UInt32 = 0xAB22F
+        func random() -> Double {
+            seed = seed &* 1664525 &+ 1013904223
+            return Double(seed) / Double(UInt32.max)
+        }
         var low = 0.0
         var high = 0.0
-        var angle = 0.0
-        var grain = 0.0
         var next = 0
+        var age = 0.0
+        var pitch = 0.0
+        var gain = 0.0
         var result: [Int16] = []
         result.reserveCapacity(count)
+        let tau = 2 * Double.pi
         for i in 0..<count {
-            seed = seed &* 1664525 &+ 1013904223
-            let noise = Double(seed) / Double(UInt32.max) * 2 - 1
-            low += (noise - low) * 0.085
-            high += (noise - high) * 0.39
-            let band = high - low
             let t = Double(i) / Double(rate)
             let u = Double(i) / Double(count - 1)
-            let window = min(1, t * 480) * min(1, (1 - u) * 9)
+            let noise = 2 * random() - 1
+            low += 0.048 * (noise - low)
+            high += 0.24 * (noise - high)
+            let rub = high - low
+            func resonance(_ start: Double, _ hz: Double, _ fall: Double, _ decay: Double) -> Double {
+                let x = max(0, t - start)
+                let cycles = hz * x + fall * (1 - exp(-x * 90)) / 90
+                return sin(tau * cycles) * min(1, x * 600) * exp(-x * decay)
+            }
             let sample: Double
             switch phase {
             case .lift:
                 if i == next {
-                    grain = 0.55 + 0.45 * abs(noise)
-                    next += Int(65 + 220 * (1 - u) * abs(noise))
+                    age = 0
+                    gain = 0.34 + 0.52 * random()
+                    pitch = 530 + 710 * random() + 335 * u
+                    next += Int((0.003 + 0.012 * random() * (1 - u * 0.72)) * Double(rate))
                 }
-                grain *= 0.971
-                sample = (0.15 + grain) * band * (0.55 + 0.45 * u)
+                let grain = gain * min(1, age * 4200) * exp(-age * 730)
+                let tack = sin(tau * pitch * age) * 0.54 + rub * 0.88
+                let bed = rub * 0.29 + low * 0.54
+                sample = (tack * grain + bed) * (0.55 + 0.45 * sin(.pi * u))
+                age += 1 / Double(rate)
             case .stickyRelease:
-                angle += 2 * Double.pi * (310 + 570 * exp(-t * 65)) / Double(rate)
-                sample = (0.56 * sin(angle) + 0.28 * band) * exp(-t * 46)
+                let lip = resonance(0, 354, 475, 48)
+                let hollow = resonance(0.009, 526, -230, 62)
+                sample = 0.58 * lip + 0.33 * hollow + rub * 0.56 * exp(-t * 95)
             case .press:
-                angle += 2 * Double.pi * (133 + 186 * exp(-t * 70)) / Double(rate)
-                sample = 0.60 * sin(angle) * exp(-t * 36) + 0.48 * low * exp(-t * 56)
+                let body = resonance(0, 152, 176, 30)
+                let pad = resonance(0.006, 283, 101, 44)
+                let air = low * 0.84 * exp(-t * 45) + rub * 0.35 * exp(-t * 116)
+                let chime = resonance(0.035, 784, 14, 19) + 0.71 * resonance(0.066, 1175, 18, 24)
+                sample = body * 0.72 + pad * 0.31 + air + chime * 0.112
             case .return:
-                angle += 2 * Double.pi * (245 + 125 * u) / Double(rate)
-                let seat = max(0, t - 0.045)
-                sample = 0.55 * low * sin(.pi * u) + 0.39 * sin(angle) * min(1, seat * 330) * exp(-seat * 40)
+                let paper = (low * 0.64 + rub * 0.22) * sin(.pi * u)
+                sample = paper + 0.42 * resonance(0.026, 285, 205, 36) + 0.18 * resonance(0.067, 427, 18, 31)
             }
-            result.append(Int16(max(-1, min(1, sample * window)) * 7800))
+            let fade = min(1, t * 550) * min(1, (1 - u) * 8)
+            result.append(Int16(max(-1, min(1, sample * fade)) * 7800))
         }
         return result
     }
@@ -113,8 +132,11 @@ final class PuffyStickerPlayer {
         queue.async {
             guard !Sound.isMuted, epoch == Sound.shared.feedbackEpoch,
                   ProcessInfo.processInfo.systemUptime - requested < 0.10 else { return }
-            if phase != .lift { self.players[.lift]?.pause() }
+            if phase == .stickyRelease {
+                self.players[.lift]?.setVolume(0, fadeDuration: 0.052)
+            }
             guard let player = self.players[phase] else { return }
+            player.volume = phase == .lift ? 0.88 : 0.78
             player.currentTime = 0
             player.play()
         }

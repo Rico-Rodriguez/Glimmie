@@ -66,6 +66,8 @@ struct PuffyContact {
     let origin: CGPoint
     var scale: Double
     var rotation: Double
+    var grip = CGSize.zero
+    private(set) var edgeAngle: Double = .pi
     private(set) var translation: CGSize = .zero
     private(set) var peel: CGFloat = 0
     var lifted: Bool { peel > 0 }
@@ -74,9 +76,19 @@ struct PuffyContact {
 
     mutating func follow(_ delta: CGSize) {
         guard delta.width.isFinite, delta.height.isFinite else { return }
+        if !lifted {
+            let v = hypot(grip.width, grip.height) > 9 ? grip : delta
+            if v != .zero { edgeAngle = Double(atan2(v.height, v.width)) }
+        }
         translation = delta
         // Never reattach on the way back through the starting point.
         peel = max(peel, min(1, (hypot(delta.width, delta.height) - 7) / 27))
+    }
+
+    mutating func holdEdge() {
+        guard !lifted else { return }
+        if grip != .zero { edgeAngle = Double(atan2(grip.height, grip.width)) }
+        peel = 0.57
     }
 
     // Compare successive pairs so a second finger can join and leave without
@@ -92,7 +104,7 @@ struct PuffyContact {
     }
 
     func destination(placed: Bool, in book: PuffyBookLayout) -> Destination {
-        guard lifted else { return .tap }
+        guard lifted, detached || hypot(translation.width, translation.height) > 7 else { return .tap }
         // The gutter belongs to the page. Only a deliberate drop on the sheet
         // may put a placed sticker back in its slot.
         if book.sheet.contains(point) { return placed ? .sheet : .cancel }
@@ -113,7 +125,8 @@ extension PuffyBookLayout {
             let distance = hypot(dx, dy)
             guard distance < best else { return }
             best = distance
-            nearest = PuffyContact(id: id, page: page, origin: center, scale: scale, rotation: rotation)
+            nearest = PuffyContact(id: id, page: page, origin: center, scale: scale, rotation: rotation,
+                                   grip: CGSize(width: point.x - center.x, height: point.y - center.y))
         }
         for p in pieces.reversed() {
             consider(p.id, center: self.center(p), scale: p.scale, rotation: p.rotation)

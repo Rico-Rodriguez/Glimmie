@@ -201,17 +201,11 @@ private struct PuffyWorkspace: View {
 
     private func piece(_ id: Int, point: CGPoint, scale: Double = 1, rotation: Double = 0, placed: Bool) -> some View {
         let key = PuffyStickerArt.catalog(page.rawValue)[id]
-        let progress: CGFloat = drag?.id == id ? drag?.peel ?? 0 : 0
-        let corner: PuffyStickerMotion.Corner = (drag?.translation.width ?? 0) > 0 ? .bottomLeading : .bottomTrailing
-        let motion = PuffyStickerMotion(progress: progress, corner: corner, reduceMotion: reduceMotion)
-        let face = PuffyStickerPeel(motion: motion) {
-            stickerFace(id)
-        }
+        let face = stickerFace(id)
         let landing = PuffyStickerMotion.landingScale(progress: pressed == id || settling == id ? 0 : 1, reduceMotion: reduceMotion)
         let active = drag?.id == id && drag?.lifted == true
-        let pull = active ? drag?.translation ?? .zero : .zero
         let movingFace = face
-            .shadow(color: Theme.ink.opacity(0.17 + 0.09 * Double(progress)), radius: 1.8 + 6 * progress, y: 3 + 9 * progress)
+            .shadow(color: Theme.ink.opacity(0.24), radius: 2, y: 3)
             .overlay {
                 if selected == id && placed && drag == nil {
                     Circle().strokeBorder(Theme.cream, lineWidth: 3)
@@ -221,11 +215,11 @@ private struct PuffyWorkspace: View {
             }
             .rotationEffect(.degrees(rotation))
             .scaleEffect(x: CGFloat(scale) * landing.width, y: CGFloat(scale) * landing.height)
-            .offset(active ? pull : travelling == id ? arrival : .zero)
-            .opacity(active && drag?.detached == true ? 0 : 1)
+            .offset(travelling == id ? arrival : .zero)
+            .opacity(active ? 0 : 1)
             .overlay {
                 if placed && sparkle == id && !reduceMotion {
-                    SparkleBurst(count: 5, radius: 75).id(landingKey)
+                    PuffyGlints(side: book.stickerSide * CGFloat(scale)).id(landingKey)
                 }
             }
         let control = movingFace
@@ -266,7 +260,16 @@ private struct PuffyWorkspace: View {
         drag = session
         pressed = session.id
         feedback.begin(id: session.token)
-        return session.token
+        let token = session.token
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+            guard var held = drag, held.token == token, !held.lifted else { return }
+            held.holdEdge()
+            drag = held
+            flight.contact = held
+            pressed = nil
+            feedback.emit(.lift, for: token)
+        }
+        return token
     }
 
     private func update(_ token: UUID, _ translation: CGSize, _ previous: CGSize?, _ current: CGSize?, _ ended: Bool) {
@@ -283,14 +286,18 @@ private struct PuffyWorkspace: View {
         }
         if session.detached && !wasDetached { feedback.emit(.stickyRelease, for: session.token) }
         if !ended {
-            if session.detached { flight.contact = session }
-            if !wasDetached { drag = session }
+            if session.lifted { flight.contact = session }
+            if !wasLifted { drag = session }
             return
         }
         defer { cancelDrag() }
         let id = session.id
         let placed = store.placement(page: page, stickerID: id) != nil
-        switch session.destination(placed: placed, in: book) {
+        let destination = session.destination(placed: placed, in: book)
+        if session.lifted && !session.detached && destination != .cancel {
+            feedback.emit(.stickyRelease, for: token)
+        }
+        switch destination {
         case .tap:
             if placed { select(id); feedback.emit(.press, for: session.token) }
             else { placeFromSheet(id, token: session.token) }
@@ -299,7 +306,6 @@ private struct PuffyWorkspace: View {
         case .page(let p):
             if store.place(page: page, stickerID: id, x: Double(p.x), y: Double(p.y),
                            scale: session.scale, rotation: session.rotation) {
-                if !session.detached { feedback.emit(.stickyRelease, for: session.token) }
                 seat(id, from: session.point, token: session.token)
             }
         case .cancel:
@@ -415,15 +421,11 @@ private final class PuffyFlight: ObservableObject {
 private struct PuffyFlyingFace: View {
     @ObservedObject var flight: PuffyFlight
     let side: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
         if let drag = flight.contact {
-            PuffyFace(key: PuffyStickerArt.catalog(drag.page.rawValue)[drag.id]).equatable()
-                .frame(width: side, height: side)
-                .rotationEffect(.degrees(drag.rotation))
-                .scaleEffect(CGFloat(drag.scale))
-                .shadow(color: Theme.ink.opacity(0.28), radius: 9, x: 2, y: 13)
-                .position(drag.point)
+            PuffyLift(drag: drag, side: side, reduced: reduced).id(drag.token)
         }
     }
 }
