@@ -415,18 +415,34 @@ struct UnpackingPlayView: View {
                 }
             }
         case .box(let id, let opened):
-            RoomPictureShelf(label: opened ? "Take the next item from the box" : "Open the first box",
+            let peek = world.boxes.first { $0.id == id }?.peek
+            RoomPictureShelf(label: peek.map { "Take " + AccessColor.words($0.kind.rawValue) + " from the box" }
+                                    ?? (opened ? "Take the next item from the box" : "Open the first box"),
                              width: side + 10, height: side, isNext: true, action: { _ = world.tapBox(id) }) {
-                ChromeIcon(name: "shippingbox.fill", size: side * 0.61)
-                    .foregroundStyle(Theme.ink)
-                    .offset(x: -6, y: 4)
-                    .overlay(alignment: .bottomTrailing) {
-                        if opened { ChromeIcon(name: "sparkle", size: 14).foregroundStyle(Theme.pinkShade) }
-                    }
+                unpackingBoxPicture(peek, side: side)
             }
             .accessibilityIdentifier("tidy.unpackBox")
         case .waiting:
             Color.clear.allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder private func unpackingBoxPicture(_ peek: UnpackingItemSpec?, side: CGFloat) -> some View {
+        if let peek {
+            Canvas { context, _ in
+                var ink = context
+                let size = peek.kind.size
+                let scale = side * 0.58 / max(1, size.width, size.height)
+                ink.translateBy(x: side * 0.45, y: side * 0.5)
+                ink.scaleBy(x: scale, y: scale)
+                UnpackingItemArt.draw(peek.kind, color: peek.color, in: ink, isLit: false, time: 0)
+            }
+            .frame(width: side, height: side)
+            .accessibilityHidden(true)
+        } else {
+            ChromeIcon(name: "shippingbox.fill", size: side * 0.61)
+                .foregroundStyle(Theme.ink)
+                .offset(x: -6, y: 4)
         }
     }
 
@@ -460,7 +476,9 @@ struct UnpackingPlayView: View {
     private var stageActions: some View {
         ZStack {
             ForEach(world.boxes.filter { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }) { box in
-                Button(box.isOpened ? "Unpack the next item" : "Open box") { _ = world.tapBox(box.id) }
+                let label = box.peek.map { "Take " + AccessColor.words($0.kind.rawValue) + " from the box" }
+                    ?? (box.isOpened ? "Unpack the next item" : "Open box")
+                Button(label) { _ = world.tapBox(box.id) }
                     .accessibilityValue("\(box.remaining.count) items left")
                     .accessibilityIdentifier("unpacking.box." + box.id)
                     .frame(width: 100, height: 88)
@@ -584,6 +602,10 @@ enum UnpackingRenderer {
                     alpha: 0.26 * Double(shadowScale)
                 )
             }
+            if let item = box.peek {
+                drawOpenedCarton(ctx, rect: r, progress: reduceMotion ? 1 : box.openProgress, next: item)
+                continue
+            }
             UnpackingRoomArt.drawMovingBox(
                 ctx,
                 rect: r,
@@ -646,6 +668,22 @@ enum UnpackingRenderer {
                 reaction.draw(ctx, at: prop.pos, elapsed: w.time - finishedAt, reduceMotion: reduceMotion)
             }
         }
+    }
+
+    private static func drawOpenedCarton(_ ctx: GraphicsContext, rect: CGRect, progress: CGFloat,
+                                        next: UnpackingItemSpec) {
+        UnpackingCartonArt.back(ctx, rect: rect, progress: progress)
+        if progress > 0.20 {
+            var item = ctx
+            let centerY = rect.minY + 12 + rect.height * 0.25 * (1 - progress)
+            let size = next.kind.size
+            let fit = min(rect.width * 0.68 / max(1, size.width), 48 / max(1, size.height))
+            let scale = fit * (0.72 + 0.28 * progress)
+            item.translateBy(x: rect.midX, y: centerY)
+            item.scaleBy(x: scale, y: scale)
+            UnpackingItemArt.draw(next.kind, color: next.color, in: item, isLit: false, time: 0)
+        }
+        UnpackingCartonArt.front(ctx, rect: rect, progress: progress)
     }
 
     private static func drawCompatibleSurfaceHighlights(_ w: UnpackingWorld, held: UnpackingItemState,

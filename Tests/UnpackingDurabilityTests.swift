@@ -3,6 +3,60 @@ import XCTest
 @testable import Glimmie
 
 final class UnpackingDurabilityTests: XCTestCase {
+    func testOpenCartonPeekDoesNotAllocateAndColdUndoRestoresSameNextPiece() throws {
+        let store = UnpackingStore(loadFromDisk: false)
+        let world = UnpackingWorld(roomID: .rainyEntryway, store: store)
+        let box = try XCTUnwrap(world.boxes.first)
+        let origin = CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY + 12)
+        XCTAssertNil(box.peek)
+        world.touchDown(origin)
+        world.touchUp(origin)
+        XCTAssertEqual(box.peek?.id, "rain-0")
+        XCTAssertEqual(box.openProgress, 0, "Flaps don't gate actual pickup")
+        XCTAssertTrue(world.items.isEmpty)
+        XCTAssertEqual(box.remaining.count, 4)
+
+        world.touchDown(origin)
+        world.touchMoved(CGPoint(x: origin.x + 110, y: origin.y - 110))
+        let live = try XCTUnwrap(world.items.first)
+        XCTAssertEqual(world.heldID, live.id)
+        XCTAssertEqual(live.id, "rain-0")
+        XCTAssertGreaterThan(live.pos.x, origin.x + 45)
+        XCTAssertEqual(box.peek?.id, "rain-1")
+        world.cancelTouch()
+        XCTAssertEqual(live.phase, .staged)
+
+        world.resetRoom()
+        let reloaded = UnpackingStore(loadFromDisk: false)
+        reloaded.data = try JSONDecoder().decode(UnpackingSave.self, from: JSONEncoder().encode(store.data))
+        let resumed = UnpackingWorld(roomID: .rainyEntryway, store: reloaded)
+        XCTAssertNil(resumed.boxes.first?.peek)
+        resumed.undoReset()
+        XCTAssertEqual(resumed.boxes.first?.peek?.id, "rain-1")
+        XCTAssertEqual(resumed.items.map(\.id), ["rain-0"])
+        XCTAssertEqual(resumed.makeRoomSave().staged?.map(\.itemID), ["rain-0"])
+    }
+
+    func testOneCoalescedPullCanOpenClosedCartonAndSeatThatSamePiece() throws {
+        let store = UnpackingStore(loadFromDisk: false)
+        let world = UnpackingWorld(roomID: .rainyEntryway, store: store)
+        let box = try XCTUnwrap(world.boxes.first)
+        let grip = CGPoint(x: box.spec.rect.midX, y: box.spec.rect.minY + 12)
+        world.touchDown(grip)
+        XCTAssertEqual(box.peek?.id, "rain-0")
+        let template = UnpackingItemState(spec: try XCTUnwrap(box.peek))
+        let aim = CGPoint(x: 435, y: 700)
+        let carryAtGrip = world.carriedPoint(for: template, finger: grip)
+        let release = world.finger(toHold: template, at: CGPoint(
+            x: aim.x - grip.x + carryAtGrip.x, y: aim.y - grip.y + carryAtGrip.y
+        ))
+        world.touchUp(release)
+        let piece = try XCTUnwrap(world.items.first)
+        XCTAssertEqual(piece.id, "rain-0")
+        XCTAssertEqual(piece.surfaceID, "rain-boot-tray")
+        XCTAssertEqual(box.peek?.id, "rain-1")
+        XCTAssertEqual(store.roomSave(for: .rainyEntryway)?.placed.map(\.itemID), ["rain-0"])
+    }
     func testRainyEntrywayDedicatedSeatsAndOrdinaryFloorStayForgiving() throws {
         let store = UnpackingStore(loadFromDisk: false)
         let world = UnpackingWorld(roomID: .rainyEntryway, store: store)

@@ -18,6 +18,13 @@ final class UnpackingBoxState: Identifiable {
     var collapseProgress: CGFloat = 0
     var isGone: Bool = false
 
+    /// Presentation reads the same next piece that tap/drag will allocate.
+    /// Opening progress never gates contact or reserves a piece in staging.
+    var peek: UnpackingItemSpec? {
+        guard isOpened, !isCollapsing, !isGone else { return nil }
+        return remaining.first
+    }
+
     init(spec: UnpackingBoxSpec) {
         self.spec = spec
         self.remaining = spec.items
@@ -137,6 +144,7 @@ final class UnpackingWorld: ObservableObject {
     private var touchDownPos: CGPoint = .zero
     private var touchedPlacedItem: UnpackingItemState?
     private var draggedFromBoxID: String?
+    private var boxOpenedOnContact = false
     private var wasPlacedBeforeGrab: Bool = false
     private var previousPlacedPos: CGPoint = .zero
     private var previousSurfaceID: String?
@@ -617,6 +625,7 @@ final class UnpackingWorld: ObservableObject {
         touchedPlacedItem = nil
         touchDownPos = p
         draggedFromBoxID = nil
+        boxOpenedOnContact = false
 
         guard heldID == nil else { return }
 
@@ -629,10 +638,10 @@ final class UnpackingWorld: ObservableObject {
 
         // 2. Check moving boxes (tapped to open or pull an item).
         if let box = boxes.first(where: { !$0.isGone && !$0.isCollapsing && $0.spec.rect.insetBy(dx: -12, dy: -12).contains(p) }) {
+            draggedFromBoxID = box.id
             if !box.isOpened {
+                boxOpenedOnContact = true
                 tapBox(box.id)
-            } else {
-                draggedFromBoxID = box.id
             }
             return
         }
@@ -652,9 +661,9 @@ final class UnpackingWorld: ObservableObject {
         // Seamless pull-drag right out of an open box if she drags without releasing first!
         if heldID == nil, let boxID = draggedFromBoxID {
             let movedDist = hypot(p.x - touchDownPos.x, p.y - touchDownPos.y)
-            if movedDist > 12, let box = boxes.first(where: { $0.id == boxID && $0.isOpened && !$0.remaining.isEmpty }) {
+            if movedDist > 12, let box = boxes.first(where: { $0.id == boxID && $0.peek != nil }) {
                 draggedFromBoxID = nil
-                popNextItem(from: box, immediatelyHeld: true, fingerPoint: p)
+                popNextItem(from: box, immediatelyHeld: true, fingerPoint: touchDownPos)
             }
         }
         if let id = heldID, let item = items.first(where: { $0.id == id }) {
@@ -673,6 +682,7 @@ final class UnpackingWorld: ObservableObject {
     func cancelTouch() {
         touchedPlacedItem = nil
         draggedFromBoxID = nil
+        boxOpenedOnContact = false
         hoverSurfaceID = nil
         hoverPreviewPos = nil
         defer { heldID = nil }
@@ -698,7 +708,8 @@ final class UnpackingWorld: ObservableObject {
         // A fast swipe can arrive as down + up without an intermediate
         // changed sample. Honor the actual displacement before treating the
         // contact as a tap on a lamp, toy, or other already-seated item.
-        if touchedPlacedItem != nil, hypot(p.x - touchDownPos.x, p.y - touchDownPos.y) >= 14 {
+        let travel = hypot(p.x - touchDownPos.x, p.y - touchDownPos.y)
+        if (touchedPlacedItem != nil && travel >= 14) || (draggedFromBoxID != nil && travel > 12) {
             touchMoved(p)
         }
 
@@ -711,7 +722,8 @@ final class UnpackingWorld: ObservableObject {
         // Quick tap on an open box pops out one surprise item onto the preview spot!
         if let boxID = draggedFromBoxID {
             draggedFromBoxID = nil
-            tapBox(boxID)
+            if !boxOpenedOnContact { tapBox(boxID) }
+            boxOpenedOnContact = false
             return
         }
 
