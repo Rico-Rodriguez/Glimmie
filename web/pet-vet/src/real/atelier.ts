@@ -50,7 +50,7 @@ export async function atelier(root:HTMLElement,api:RealApi,id:string,assets:stri
    }
  }));
  const badge=host.querySelector<HTMLElement>('.at-badge')!;
- const money=()=>badge.textContent='🪙 '+api.coins();
+ const money=()=>badge.textContent='★ '+api.coins();
  // The clipped strips must still advertise more choices to pre-readers.
  function row(name:string,items:Button[]){
    const box=host.querySelector<HTMLElement>('.at-'+name)!;
@@ -88,8 +88,15 @@ export async function atelier(root:HTMLElement,api:RealApi,id:string,assets:stri
  let raf=0,active=-1,scale=1,ox=0,oy=0;
  function burst(x=512,y=390,icon='✨'){particles.push({x,y,t:performance.now(),icon})}
  function plate(img:HTMLImageElement){
-   const s=Math.max(canvas.width/img.width,canvas.height/img.height)/scale;
-   c.drawImage(img,512-img.width*s/2,417-img.height*s/2,img.width*s,img.height*s)
+   // Anchor the wall/floor seam to the scene, even when the controls move
+   // below the character. Extend the floor to the bottom of a tall screen.
+   const top=-oy/scale,height=canvas.height/scale;
+   const seam=id==='dress-up'?.85:.77;
+   const wall=(id==='dress-up'?666:627)-top;
+   const w=Math.max(canvas.width/scale,img.width*wall/(img.height*seam));
+   const x=512-w/2;
+   c.drawImage(img,0,0,img.width,img.height*seam,x,top,w,wall);
+   c.drawImage(img,0,img.height*seam,img.width,img.height*(1-seam),x,top+wall-1,w,height-wall+1);
  }
  function play(draw:(t:number,dt:number)=>void,touch:Touch,reset:()=>void){
    let last=0;
@@ -99,8 +106,11 @@ export async function atelier(root:HTMLElement,api:RealApi,id:string,assets:stri
        if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
          canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
        }
-       scale=Math.min(canvas.width/1024,canvas.height/834)*(h>w?.96:1);
-       ox=canvas.width/2-512*scale;oy=canvas.height*(h>w?.44:.5)-417*scale;
+       const portrait=h>w,short=!portrait&&h<=510;
+       const span=portrait?(id==='salon'?735:id==='fairies'?865:800):1024;
+       scale=Math.min(canvas.width/span,canvas.height/834*(portrait?.8:1));
+       ox=canvas.width/2-512*scale;
+       oy=canvas.height*(portrait?.465:short?.45:.5)-417*scale;
        c.setTransform(scale,0,0,scale,ox,oy);c.clearRect(-ox/scale,-oy/scale,canvas.width/scale,canvas.height/scale);
        draw(now*.001,Math.min(.05,(now-last)*.001));last=now;
        for(const p of particles){

@@ -39,7 +39,7 @@ export async function mount(root:HTMLElement,api:RealApi){
       const i=j+page*4,count=s.brews.filter(n=>n===i).length;
       return button('add:'+i,names[i],icon('ingredients-'+v)+(count?'<b>'+count+'</b>':''),glow('add:'+i));
     }).join('');
-    const catalog=open?`<section class="pl-recipes" aria-label="Recipe book">${recipes.map((v,i)=>button('recipe:'+i,v+' recipe',icon('finds-'+v)+(s.finds.includes(v)?'<b>✓</b>':''))).join('')}${button('close','Close recipes','×')}</section>`:'';
+    const catalog=open?`<dialog class="pl-recipes" aria-label="Recipe book">${recipes.map((v,i)=>button('recipe:'+i,v+' recipe',icon('finds-'+v)+(s.finds.includes(v)?'<b>✓</b>':''))).join('')}${button('close','Close recipes','×')}</dialog>`:'';
     inner.className='pl-inner'+(s.night?' pl-night':'');
     inner.innerHTML=`<nav>${button('home','Home','⌂')}${button('mute','Sound',api.muted()?'♩̸':'♫')}<output data-testid="potion-coins">★ ${api.coins()}</output>${button('night','Moonlight',icon(s.night?'code-moon':'code-sparkle'),glow('night'))}</nav>
       <div class="pl-wish">${button('recipes','Recipe book',icon('finds-'+recipes[recipe]))}${steps}${recipe===5?icon('code-flame'):recipe===3?icon('code-moon'):''}</div>
@@ -69,7 +69,11 @@ export async function mount(root:HTMLElement,api:RealApi){
       <div class="pl-fill">${button('fill','Bottle potion',icon('bottles-'+(shapes[rare]||'round')),glow('fill'))}
       <progress max="2" value="${Math.min(s.mix,2)}" aria-label="Stirring"></progress></div>
       <div class="pl-tray">${cart}${button('page','Other ingredients',page?'‹':'›',missing!==undefined&&Math.floor(missing/4)!==page?'pl-glow':'')}</div>${catalog}`;
-    if(active)inner.querySelector<HTMLElement>('[data-pl="'+active+'"]')?.focus({preventScroll:true});
+    const recipesDialog=inner.querySelector('dialog');
+    if(recipesDialog){
+      recipesDialog.oncancel=e=>{e.preventDefault();void act('close');};
+      recipesDialog.showModal();
+    }else if(active)inner.querySelector<HTMLElement>('[data-pl="'+active+'"]')?.focus({preventScroll:true});
   }
   async function act(key:string){
     if(key==='home'){api.home();return;}
@@ -140,7 +144,7 @@ export async function mount(root:HTMLElement,api:RealApi){
       void act(key);
     }
   };
-  inner.onpointercancel=()=>{drag=null;};
+  inner.onpointercancel=()=>{drag=null;draw();};
   draw();
   await Promise.all(Array.from(el.querySelectorAll('img'),i=>i.decode().catch(()=>{})));
   el.dataset.testid='potion-lab-ready';

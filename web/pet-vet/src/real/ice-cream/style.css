@@ -17,3 +17,15 @@
 @keyframes ic-bob{to{transform:rotate(-3deg) translateY(-2%)}}
 @keyframes ic-slide{to{transform:translate(50%,-9%) scale(.74)}}
 @media(max-aspect-ratio:1/1){.sn .ic{width:min(94%,54dvh);left:50%;transform:translate(-50%,-50%)}}
+.sn[data-room=ice-cream] .sn-cards button{background:#e1f2ec}
+.sn[data-room=ice-cream] .sn-cards button:active{background:#bce6bd}
+.sn[data-room=ice-cream] .sn-cards button svg{filter:drop-shadow(0 2px 1px #583f3540)}
+@media(max-height:510px) and (orientation:landscape){
+ .sn[data-room=ice-cream] .sn-tools{gap:4px;padding:4px;top:56%;max-height:83%}
+ .sn[data-room=ice-cream] .sn-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .sn[data-room=ice-cream] .sn-cards button{height:44px}
+ .sn[data-room=ice-cream] .sn-note{line-height:1.1;padding:3px 6px}
+ .sn[data-room=ice-cream] .sn-row{gap:6px}
+}
+/* Keep the last three toppings together on a partial page. */
+.sn[data-room=ice-cream] .sn-cards:has(>button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}

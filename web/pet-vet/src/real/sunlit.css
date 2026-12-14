@@ -29,3 +29,34 @@
 @media(max-aspect-ratio:1/1){.sn .sn-stage{left:3%;width:94%;top:33%;max-height:45%}.sn .sn-tools{top:auto;transform:none;left:3%;bottom:2%;width:94%;height:39%;gap:1vmin}.sn .sn-tools .sn-cards{grid-template-columns:repeat(4,minmax(0,1fr))}.sn .sn-cards button{height:clamp(60px,20vmin,126px)}.sn .sn-menu{width:91%}}
 @media(max-height:480px) and (orientation:landscape){.sn .sn-tools{top:58%;max-height:79%;gap:7px;padding:5px;justify-content:safe center}.sn .sn-cards button{height:15vmin}.sn .sn-note{padding:.2em}.sn .sn-stage{top:57%;max-height:78%}}
 @media(prefers-reduced-motion:reduce){.sn *{animation:none!important;transition:none!important}}
+.sn{background:url(/room/endpaper.svg),linear-gradient(155deg,#e0f1e8,#fff3d7 62%)}
+.sn>.sn-plate,.sn-menu .sn-plate{object-fit:cover}
+.sn-menu .sn-cards button{overflow:hidden}
+.sn .sn-menu,.sn .sn-tools{justify-content:safe center}
+.sn .sn-note{flex:none;font-size:clamp(15px,2.3vmin,23px)}
+.sn .sn-stage{outline:4px solid #fffaf0;box-shadow:0 7px #bd8867,0 12px 24px #884e2926}
+.sn .sn-cards{justify-content:center}
+.sn .sn-cards button span{left:50%;transform:translateX(-50%);width:max-content;max-width:96%;font-size:clamp(13px,2vmin,20px)}
+@media(min-aspect-ratio: 1/1) and (orientation:landscape){
+ .sn .sn-stage{left:min(34.5%,calc(49% - 111px));max-width:calc(96% - 222px);transform:translate(-50%,-50%)}
+ .sn .sn-tools{right:2%;width:max(29%,222px)}
+}
+@media(min-aspect-ratio: 5/3){
+ .sn .sn-stage{left:31.5%;max-width:59%}
+ .sn .sn-tools{right:5%;width:32%}
+}
+@media(orientation:portrait){
+ .sn .sn-tools{height:auto;max-height:41%;bottom:21%;transform:translateY(50%);padding:3vmin;gap:2vmin}
+ .sn .sn-tools .sn-cards:has(>button:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr));width:68%}
+ .sn .sn-stage{top:32%}
+ .sn .sn-tools .sn-row{gap:3vmin}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .sn .sn-menu{padding:2vmin;gap:1.5vmin;top:57%;max-height:79%}
+ .sn .sn-cards button:has(span){height:19vmin}
+ .sn .sn-tools .sn-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ .sn .sn-tools .sn-cards:has(>button:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sn .sn-tools .sn-cards button{padding:3px}
+ .sn .sn-tools .sn-cards button:has(span){padding-bottom:1.4em}
+ .sn .sn-stage{max-width:min(59%,118dvh,calc(96% - 222px));left:min(31.5%,calc(49% - 111px))}
+}

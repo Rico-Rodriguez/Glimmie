@@ -39,3 +39,18 @@
 .bubble-spa footer{gap:5px}
 }
 @media(prefers-reduced-motion:reduce){.bubble-spa .pulse{animation:none;outline:4px solid #dc8a36}}
+.bubble-spa .spa-room{background:url(/room/endpaper.svg),linear-gradient(#c0e4ee,#e0f3ec)}
+.bubble-spa .spa-stage{overflow:hidden;border-radius:3vmin;box-shadow:0 0 0 4px #fffcf0,0 6px 12px #35556a33}
+.bubble-spa .spa-tabs{padding:1vmin;border-radius:3vmin;background:#fff4dccf}
+.bubble-spa [data-book]{font-size:0}
+.bubble-spa [data-book]::before{content:"";width:82%;height:75%;border:2px solid currentColor;border-radius:4px;background:radial-gradient(circle at 70% 28%,#f8b749 12%,transparent 14%),linear-gradient(140deg,transparent 53%,#699f8a 54%),linear-gradient(40deg,#76b6ac 44%,#d6eff6 45%)}
+@media(orientation:portrait){
+ .bubble-spa .spa-stage{width:97cqw}
+ .bubble-spa .spa-tabs{bottom:max(3%,calc(50% - 34vw - 102px))}
+ .bubble-spa header button{min-width:38px}
+ .bubble-spa footer [data-page]{flex:none}
+}
+@media(max-height:460px) and (orientation:landscape){
+ .bubble-spa .spa-tabs{left:max(1.4%,calc(50% - 73cqh - 68px))}
+ .bubble-spa .spa-tabs button{width:clamp(34px,10.5dvh,45px)}
+}

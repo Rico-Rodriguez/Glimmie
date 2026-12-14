@@ -60,7 +60,7 @@ function makeApi(room:Room,token:number):RealApi{
   return {
     coins:()=>book.coins,
     read:()=>structuredClone(book.games[room]??null),
-    home:()=>{location.hash='/';},
+    home:()=>{if(token===mount)location.hash='/';},
     sound(id){
       if(muted||document.hidden||token!==mount||blocked)return;
       const src='/room/'+room+'/'+id+'.wav';
@@ -68,7 +68,7 @@ function makeApi(room:Room,token:number):RealApi{
       s.volume=.58;s.currentTime=0;void s.play().catch(()=>{});
     },
     muted:()=>muted,
-    toggleMute(){muted=!muted;if(muted)stop();return muted;},
+    toggleMute(){muted=!muted;root.classList.toggle('muted',muted);if(muted)stop();return muted;},
     onChange(fn){listeners.add(fn);return ()=>listeners.delete(fn);},
     discoveries:id=>discoveries(book,id),
     available:id=>Object.hasOwn(rooms,id),
@@ -89,12 +89,22 @@ async function route(){
   if(Object.hasOwn(rooms,path)){
     current=path;
     const api=makeApi(path,token);
-    const stopRoom=await rooms[path].mount(root,api);
+    // A room may finish fetching art after Back or Home. Keep late DOM writes
+    // in its own detached host, and ignore failures from superseded routes.
+    const host=document.createElement('div');
+    host.className='real-room';
+    root.append(host);
+    document.title=titles[path]+' • Glimmie';
+    page=Math.floor(Object.keys(titles).indexOf(path)/4);
+    let stopRoom:()=>void;
+    try{stopRoom=await rooms[path].mount(host,api);}
+    catch(error){if(token===mount)throw error;return;}
     if(token===mount)dispose=stopRoom;
     else stopRoom?.();
     return;
   }
   current=undefined;
+  document.title='Glimmie • Storybook';
   const keys=Object.keys(titles).filter(k=>Object.hasOwn(rooms,k));
   const pages=Math.ceil(keys.length/4);
   const icons:Record<string,string>={'pet-vet':'pet-vet/patient-puppy-happy.webp',bakery:'bakery-real/cust_bear-base.webp'};
@@ -124,6 +134,13 @@ async function route(){
   for(const [id,step] of [['earlier',-1],['later',1]] as const){
     const b=get('#'+id);b.hidden=pages===1;b.onclick=()=>{page=(page+step+pages)%pages;show();};
   }
+  root.querySelector<HTMLElement>('.real-shelf')!.onkeydown=e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    e.preventDefault();
+    const active=panel.contains(document.activeElement);
+    get(e.key==='ArrowLeft'?'#earlier':'#later').click();
+    if(active)panel.querySelector('button')?.focus();
+  };
   show();
   get('#grown').onclick=()=>family.showModal();
 }
@@ -139,6 +156,8 @@ if(channel)channel.onmessage=async event=>{
     // Other-room changes can update the purse only when no local mutation is queued.
     if(other.rev>book.rev){
       book=other;
+      const purse=root.querySelector('.purse');
+      if(purse)purse.textContent=String(book.coins);
       if(current&&current!=='pet-vet'&&current!=='bakery')
         for(const fn of listeners)fn(structuredClone(book.games[current]??null));
     }
@@ -162,7 +181,7 @@ get('#dismiss').onclick=()=>family.close();
 get('#cancel').onclick=()=>adult.close();
 function download(value:typeof book){
   const link=document.createElement('a');
-  link.download='Glimmie-Clinic-Bakery.json';
+  link.download='Glimmie-Storybook.json';
   link.href=URL.createObjectURL(new Blob([JSON.stringify(value)],{type:'application/json'}));
   document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
@@ -185,7 +204,7 @@ get('#restore').onclick=get('#recover-file').onclick=()=>file.click();
 file.onchange=async()=>{
   const f=file.files?.[0];file.value='';
   if(!f)return;
-  gate('Replace both games with this backup?',async()=>{
+  gate('Replace all rooms, coins and treasures with this backup?',async()=>{
     await transact(db,checks,{restore:JSON.parse(await f.text())});
     location.reload();
   });

@@ -60,17 +60,17 @@ export async function mount(host:HTMLElement,api:RealApi){
    const cards=s.tool==='fish'?species.slice(0,8).map((k,i)=>btn('new:'+i,'Add '+k,pic('fish/'+k),'sn-touch')):
     s.tool==='decor'?objects.map((k,i)=>i<12||api.owns('aquarium/'+(['crystal','coral','unicorn','koiBridge'][i-12]))?btn('newDecor:'+i,'Add '+k,pic('decor/'+k),'sn-touch'):'').filter(Boolean):
     s.tool==='egg'?shells.map((k,i)=>btn('egg:'+i,'Lay '+species[8+i]+' egg',pic('code/egg_'+k),'sn-touch')):
-    s.tool==='food'?[btn('flakes','Flakes',pic('code/flake'),s.pearls?'':'sn-on'),btn('pearls','Pearl pellets',pic('code/pearlPellet'),s.pearls?'sn-on':'')]:[];
+    s.tool==='food'?[btn('flakes','Flakes',pic('code/flake')+'<span>Flakes</span>',s.pearls?'':'sn-on'),btn('pearls','Pearl pellets',pic('code/pearlPellet')+'<span>Pearls</span>',s.pearls?'sn-on':'')]:[];
    const bar=panel?page(tools.map(k=>btn('tool:'+k,'Use '+words(k),toolArt(k)+'<span>'+words(k)+'</span>')),p):
     '<div class="sn-row">'+btn('tools','Choose tools',toolArt(s.tool))+btn('pump','Bubbles',pic('code/bubble'),s.pump?'sn-on':'')+btn('night','Day or night',s.night?'☀':'☾')+'</div>'+
      (cards.length?page(cards,p):'')+
      (s.tool==='hoop'?btn('jump','Jump through the hoop'):s.tool==='wiper'?btn('clean','Wipe the glass'):s.tool==='net'?btn('cancel','Put net away'):
        s.tool==='food'?btn('feed','Feed the youngest'):'');
    return '<main class="sn-stage aq">'+sea+
-     btn('water','Drop food here',' ','sn-float aq-water',pos(50,50,94,68))+toys+bubbles+fishies+eggs+moss+spots+visitor+
+     btn('water','Drop food here',' ','sn-float aq-water',pos(50,50,94,68))+toys+bubbles+(s.tool==='wiper'?fishies+moss:moss+fishies)+eggs+spots+visitor+
      (s.pearl?btn('pearl','Collect pearl',pic('code/pearlPellet'),'sn-float',pos(67,61,8,10)):'')+
      (s.tool==='hoop'?btn('jump','Leap',pic('tools/hoop'),'sn-float',pos(36,23,19,18)):'')+'</main>'+
-    '<aside class="sn-tools"><div class="sn-note" role="status">'+(msg||words(s.tool)+' · '+s.fish.length+' fish')+'</div>'+
+    '<aside class="sn-tools"><div class="sn-note" role="status">'+(msg||words(s.tool).replace(/^./,c=>c.toUpperCase())+' · '+s.fish.length+' fish')+'</div>'+
     (remove?'<strong>Return to the reef?</strong><div class="sn-row">'+btn('cancel','Keep','↶')+btn('confirm','Return','✓')+'</div>':bar)+'</aside>';
  }
  const stop=r.start(view,(key,s,h)=>{

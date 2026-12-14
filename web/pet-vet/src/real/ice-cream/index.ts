@@ -80,6 +80,8 @@ export async function mount(host:HTMLElement,api:RealApi){
      (happy?'<div class="ic-stars">'+'★'.repeat(s.served[0].stars)+'</div>':'')+'</main>';
    if(happy)return main+'<aside class="sn-tools"><strong>♥ '+s.hearts+'</strong>'+btn('next','Next customer','➜')+'</aside>';
    const stationRow='<div class="sn-row">'+stations.map((v,i)=>btn('station:'+i,words(v),pic('station_'+v),i===s.station?'sn-on':'')).join('')+'</div>';
+   const prompt=ready(b)&&matches.every(Boolean)?'Tap the heart to serve':
+     s.view==='tops'?'Choose a topping':['Scoop a flavor','Hold to swirl','Fruit, blend, pour','Shave, then decorate'][b.kind];
    const controls='<div class="sn-row">'+(ready(b)?btn('tops','Toppings or tools',s.view==='tops'?pic('tool_dipper'):topping(4)):'')+
       btn('clear','Start this dish over','↶')+(s.served.length?btn('album','My treats','★'):'')+'</div>';
    let cards='',extra='';
@@ -98,7 +100,7 @@ export async function mount(host:HTMLElement,api:RealApi){
      if(b.kind===3){cards=page(tops.slice(7,11).map((k,i)=>btn('top:'+(i+7),words(k),topping(i+7),'sn-touch')),p);extra=btn('snow','Shave ice','Shave ice','sn-touch');}
    }
    return main+'<aside class="sn-tools">'+(confirm?'<strong>Clear this dish?</strong><div class="sn-row">'+btn('keep','Keep it','↶')+btn('reset','Clear this dish','✓')+'</div>':
-      stationRow+'<div class="sn-note" role="status">'+(note||['Scoop a flavor','Hold to swirl','Fruit, blend, pour','Shave, then decorate'][b.kind])+'</div>'+cards+extra+controls)+'</aside>';
+      stationRow+'<div class="sn-note" role="status">'+(note||prompt)+'</div>'+cards+extra+controls)+'</aside>';
  }
  return r.start(draw,(key,s,h)=>{
    const [k,arg]=key.split(':'),n=Number(arg),b=s.drafts[s.station];

@@ -146,7 +146,7 @@ export async function mount(root:HTMLElement,api:RealApi){
        if(carried!==a){
          if(a.spot==='carousel'){a.x=512+Math.cos(t+i*2.09)*202;a.y=398+Math.sin(t+i*2.09)*88}
          else if(a.spot==='rainbowSwing')a.x=778+Math.sin(t*2)*39;
-         else if(!a.spot){a.x+=.24*Math.sin(t+i);a.y+=.08*Math.cos(t+i)}
+         // Idle bobbing belongs to the drawing, never to saved coordinates.
        }
        const y=a.y+(dance>t?-Math.abs(Math.sin(t*8+i))*45:Math.sin(t*2+i)*6);
        if(a.id===s.selected)oval(c,a.x,y+69,55,13,'#ffe780','#db985e');
@@ -191,8 +191,10 @@ export async function mount(root:HTMLElement,api:RealApi){
      }
      if(k==='move'&&carried){carried.x=limit(x,92,936);carried.y=limit(y,152,637)}
      if(k!=='end')return;
+     const dragging=!!carried;
      const g=carried??s.guests.find(v=>v.id===s.selected);carried=null;
      if(!g)return;
+     if(y>642&&!dragging)return;
      if(y>642){s.guests=s.guests.filter(a=>a!==g);commit();return}
      const at=Object.entries(places).find(([,p])=>within(x,y,p[0],p[1],108));
      if(at){
