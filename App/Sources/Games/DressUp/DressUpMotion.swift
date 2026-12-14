@@ -53,7 +53,9 @@ final class DollMotion {
     func drag(_ p: CGPoint) {
         let t = Date().timeIntervalSinceReferenceDate
         if let l = lastDrag, t - l.t > 0.001, t - l.t < 0.2 {
-            let vx = Double(p.x - l.p.x) / (t - l.t)
+            // Match the original 60 Hz impulse per point of travel, rather
+            // than doubling it when the screen reports twice as many samples.
+            let vx = Double(p.x - l.p.x) * 60
             skirtA.v += max(-0.5, min(0.5, vx * 0.00022))
             hairA.v += max(-0.4, min(0.4, vx * 0.00016))
         }
@@ -75,6 +77,8 @@ final class DollMotion {
     }
 
     var dancing: Bool { dance != nil }
+
+    func stopDance() { dance = nil; endDrag() }
 
     /// Sideways shift, lift, lean (degrees) and mirror (1 ... -1) at time `t`.
     func danceMove(_ t: Double) -> (dx: CGFloat, dy: CGFloat, lean: Double, flip: CGFloat) {
