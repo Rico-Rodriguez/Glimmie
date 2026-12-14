@@ -26,6 +26,7 @@ struct RootView: View {
 
     private func switchRoom(_ id: String?) {
         guard playing != id else { return }
+        if playing != nil { Sound.shared.endRoomFeedback() }
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.19)) { playing = id }
     }
 
@@ -63,10 +64,12 @@ struct RootView: View {
         .onAppear {
             saveNeedsAttention = GameStorage.recoveryNeedsAttention
             GameStorage.removeRetiredGameSaves()
-            _ = Sound.shared
+            Sound.shared.prepareForPlay()
         }
         .onChange(of: scenePhase) { phase in
-            if phase != .active {
+            if phase == .active {
+                Sound.shared.prepareForPlay()
+            } else {
                 NotificationCenter.default.post(name: Sound.pauseLoopsNotification, object: nil)
                 GameStorage.flushAsyncSaves()
             }
@@ -109,8 +112,9 @@ private struct NewTreasurePreview: View {
             treasures = Treasures.items(for: game).filter { Coins.shared.isUnseenTreasure($0.id) }
             guard !treasures.isEmpty else { return }
             do { try await Task.sleep(nanoseconds: 3_500_000_000) } catch { return }
-            Coins.shared.markTreasuresSeen(game: game)
-            withAnimation { treasures = [] }
+            // The Shop acknowledges an intentional shelf visit. Merely leaving a
+            // room open should never discard a reminder before the child sees it.
+            treasures = []
         }
     }
 }

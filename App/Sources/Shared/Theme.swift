@@ -116,8 +116,9 @@ struct HomeButton: View {
     var body: some View {
         let side = max(size, 48 / max(canvasScale, 0.1))
         Button {
-            Sound.shared.play(.whoosh, volume: 0.6)
             action()
+            Sound.shared.play(.whoosh, volume: 0.6)
+            Sound.shared.tap()
         } label: {
             ChromeIcon(name: "house.fill", size: side * 0.52)
                 .foregroundStyle(Theme.cream)
@@ -128,6 +129,7 @@ struct HomeButton: View {
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Home")
+        .accessibilityAction(named: Text("Toggle game sound")) { Sound.shared.toggleMuted() }
     }
 }
 
