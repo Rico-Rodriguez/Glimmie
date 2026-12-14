@@ -15,13 +15,14 @@ struct PuffyStickerRoom: View {
 private struct PuffyWorkspace: View {
     let exit: () -> Void
     let book: PuffyBookLayout
+    @State private var art: PuffyRasterArt.Page?
     @State private var atlas = false
     @State private var bank = 0
     @StateObject private var store = PuffyStickerStore()
     @AppStorage("puffy-stickers.v2.lastPage") private var page: PuffyStickerPage = .princess
     @State private var selected: Int?
     @State private var drag: PuffyContact?
-    // Only the floating face observes per-frame changes after detachment.
+    // Keep per-frame changes local to the flying face and return marker.
     @State private var flight = PuffyFlight()
     @State private var pressed: Int?
     @State private var settling: Int?
@@ -36,19 +37,11 @@ private struct PuffyWorkspace: View {
     var body: some View {
         Group {
             ZStack(alignment: .topLeading) {
-                spread
-                sheet
-                ForEach(store.board.placements(on: page)) { p in
-                    piece(p.stickerID, point: book.center(p),
-                          scale: p.scale, rotation: p.rotation, placed: true)
+                if let art, art.id == page {
+                    playable(art)
+                } else if page.sheet != nil {
+                    ProgressView().position(x: book.spread.midX, y: book.spread.midY)
                 }
-                PuffyTouchSurface(begin: begin, update: update, cancel: cancelDrag)
-                    .frame(width: book.size.width, height: book.size.height)
-                    .accessibilityHidden(true)
-                PuffyFlyingFace(flight: flight, side: book.stickerSide)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .zIndex(5)
                 chrome.disabled(drag != nil).zIndex(6)
                 if page.sheet == nil {
                     Label("Sticker art isn’t available", systemImage: "photo.badge.exclamationmark")
@@ -63,6 +56,12 @@ private struct PuffyWorkspace: View {
         .accessibilityHidden(atlas)
         .overlay { if atlas { chooser } }
         .onChange(of: book) { _ in cancelDrag(); clearEffects() }
+        .task(id: page) {
+            let requested = page
+            let ready = await PuffyRasterArt.prepare(requested)
+            guard !Task.isCancelled, page == requested else { return }
+            art = ready
+        }
         .onAppear { PuffyStickerPlayer.shared.prepare() }
         .onDisappear {
             clearEffects()
@@ -73,9 +72,25 @@ private struct PuffyWorkspace: View {
         .onChange(of: scenePhase) { phase in if phase != .active { clearEffects(); cancelDrag() } }
     }
 
+    @ViewBuilder private func playable(_ images: PuffyRasterArt.Page) -> some View {
+        spread
+        sheet
+        ForEach(store.board.placements(on: page)) { p in
+            piece(p.stickerID, point: book.center(p),
+                  scale: p.scale, rotation: p.rotation, placed: true)
+        }
+        PuffyTouchSurface(begin: begin, update: update, cancel: cancelDrag)
+            .frame(width: book.size.width, height: book.size.height)
+            .accessibilityHidden(true)
+        PuffyFlyingFace(flight: flight, side: book.stickerSide, images: images)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .zIndex(5)
+    }
+
     private var spread: some View {
         let r = book.scenery
-        return PuffyScenery(page: page).equatable()
+        return PuffyScenery(art: art?.plate).equatable()
             .frame(width: r.width, height: r.height)
             .position(x: r.midX, y: r.midY)
             .accessibilityHidden(true)
@@ -153,8 +168,8 @@ private struct PuffyWorkspace: View {
                     ZStack {
                         RoundedRectangle(cornerRadius: 11).fill(Theme.ink).rotationEffect(.degrees(-8))
                         RoundedRectangle(cornerRadius: 11).fill(Theme.cream).padding(2)
-                        if let id = order.first, page.keys.indices.contains(id) {
-                            PuffyFace(key: page.keys[id]).equatable().padding(3)
+                        if let art, art.id == page, let id = order.first, page.keys.indices.contains(id) {
+                            PuffyFace(key: page.keys[id], art: art.faces[page.keys[id]]).equatable().padding(3)
                         } else {
                             Image(systemName: "photo.on.rectangle").foregroundStyle(Theme.ink)
                         }
@@ -230,16 +245,7 @@ private struct PuffyWorkspace: View {
                         page = value
                         atlas = false
                     } label: {
-                        PuffyScenery(page: value, thumbnail: true).equatable()
-                            .frame(width: width, height: width * 0.76)
-                            .overlay(alignment: .bottomTrailing) {
-                                if let id = value.order.first, value.keys.indices.contains(id) {
-                                    PuffyFace(key: value.keys[id])
-                                        .frame(width: width * 0.49, height: width * 0.49)
-                                        .rotationEffect(.degrees(9))
-                                        .padding(5)
-                                }
-                            }
+                        PuffySceneCard(page: value, width: width)
                             .clipShape(RoundedRectangle(cornerRadius: 16))
                             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(
                                 page == value ? Theme.ink : Theme.blush, lineWidth: 4))
@@ -256,7 +262,7 @@ private struct PuffyWorkspace: View {
 
     private func stickerFace(_ id: Int, silhouette: Bool = false) -> some View {
         let key = PuffyStickerArt.catalog(page.rawValue)[id]
-        return PuffyFace(key: key, silhouette: silhouette).equatable()
+        return PuffyFace(key: key, silhouette: silhouette, art: art?.faces[key]).equatable()
             .frame(width: book.stickerSide, height: book.stickerSide)
     }
 
@@ -266,7 +272,8 @@ private struct PuffyWorkspace: View {
         let landing: CGFloat = settling == id ? 0 : 1
         let active = drag?.id == id && drag?.lifted == true
         let movingFace = face
-            .shadow(color: Theme.ink.opacity(0.24), radius: 2, y: 3)
+            .shadow(color: Theme.ink.opacity(0.33), radius: 0, y: min(4, book.stickerSide * 0.026))
+            .shadow(color: Theme.ink.opacity(0.21), radius: 2, y: 3)
             .overlay {
                 if selected == id && placed && drag == nil {
                     Circle().strokeBorder(Theme.cream, lineWidth: 3)
@@ -487,6 +494,30 @@ private struct PuffyWorkspace: View {
     }
 }
 
+private struct PuffySceneCard: View {
+    let page: PuffyStickerPage
+    let width: CGFloat
+    @State private var art: PuffyRasterArt.Page?
+
+    var body: some View {
+        PuffyScenery(art: art?.plate).equatable()
+            .frame(width: width, height: width * 0.76)
+            .overlay(alignment: .bottomTrailing) {
+                if let art, let id = page.order.first, page.keys.indices.contains(id) {
+                    let key = page.keys[id]
+                    PuffyFace(key: key, art: art.faces[key])
+                        .frame(width: width * 0.49, height: width * 0.49)
+                        .rotationEffect(.degrees(9))
+                        .padding(5)
+                }
+            }
+            .task(id: page) {
+                let ready = await PuffyRasterArt.prepare(page, thumbnail: true)
+                if !Task.isCancelled { art = ready }
+            }
+    }
+}
+
 private struct PuffyPress: AnimatableModifier {
     var progress: CGFloat
     let touching: Bool
@@ -531,11 +562,13 @@ private struct PuffyReturnTarget: View {
 private struct PuffyFlyingFace: View {
     @ObservedObject var flight: PuffyFlight
     let side: CGFloat
+    let images: PuffyRasterArt.Page
     @Environment(\.accessibilityReduceMotion) private var reduced
 
     var body: some View {
-        if let drag = flight.contact {
-            PuffyLift(drag: drag, side: side, reduced: reduced).id(drag.token)
+        if let drag = flight.contact, drag.page == images.id {
+            let key = drag.page.keys[drag.id]
+            PuffyLift(drag: drag, side: side, reduced: reduced, art: images.faces[key]).id(drag.token)
         }
     }
 }

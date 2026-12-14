@@ -69,6 +69,7 @@ struct PuffyStickerMotion {
 /// cylinder in grip space. Reversed strips show the warm underside.
 struct PuffyRoll: View {
     let key: String
+    let art: UIImage?
     let progress: CGFloat
     let axis: Double
     let side: CGFloat
@@ -101,8 +102,8 @@ struct PuffyRoll: View {
                 strip.draw(slope < 0 ? back : face, at: .zero)
             }
         } symbols: {
-            PuffyFace(key: key).frame(width: side, height: side).tag(0)
-            PuffyFace(key: key, silhouette: true).frame(width: side, height: side).tag(1)
+            PuffyFace(key: key, art: art).frame(width: side, height: side).tag(0)
+            PuffyFace(key: key, silhouette: true, art: art).frame(width: side, height: side).tag(1)
         }
         .frame(width: side * 1.6, height: side * 1.6)
     }
@@ -114,6 +115,7 @@ struct PuffyLift: View {
     let drag: PuffyContact
     let side: CGFloat
     let reduced: Bool
+    let art: UIImage?
 
     var body: some View {
         let p = drag.peel
@@ -144,9 +146,9 @@ struct PuffyLift: View {
             }
             Group {
                 if reduced || p >= 1 {
-                    PuffyFace(key: key).equatable().frame(width: side, height: side)
+                    PuffyFace(key: key, art: art).equatable().frame(width: side, height: side)
                 } else {
-                    PuffyRoll(key: key, progress: p, axis: normal, side: side,
+                    PuffyRoll(key: key, art: art, progress: p, axis: normal, side: side,
                               pull: CGSize(width: pull.width / side, height: pull.height / side), grip: grip)
                 }
             }
