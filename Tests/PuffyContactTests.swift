@@ -3,14 +3,16 @@ import XCTest
 @testable import Glimmie
 
 final class PuffyContactTests: XCTestCase {
-    private func contact(at point: CGPoint = PuffyBookLayout.slot(0)) -> PuffyContact {
-        PuffyContact(id: 0, page: .forest, origin: point, scale: 1, rotation: 0)
+    private let book = PuffyBookLayout(size: CGSize(width: 1024, height: 768))
+
+    private func contact(at point: CGPoint? = nil) -> PuffyContact {
+        PuffyContact(id: 0, page: .forest, origin: point ?? book.slot(0), scale: 1, rotation: 0)
     }
 
     func testJitterPeelReleaseAndReversalDoNotLoseContact() {
         var drag = contact()
         drag.follow(CGSize(width: 3, height: 4))
-        XCTAssertEqual(drag.destination(placed: false), .tap)
+        XCTAssertEqual(drag.destination(placed: false, in: book), .tap)
         drag.follow(CGSize(width: -20, height: 0))
         XCTAssertTrue(drag.lifted)
         XCTAssertFalse(drag.detached)
@@ -20,32 +22,32 @@ final class PuffyContactTests: XCTestCase {
         XCTAssertEqual(drag.point.y, drag.origin.y + 70)
         drag.follow(.zero)
         XCTAssertTrue(drag.detached)
-        XCTAssertEqual(drag.destination(placed: false), .cancel)
+        XCTAssertEqual(drag.destination(placed: false, in: book), .cancel)
     }
 
     func testPageEdgeAndGutterNeverRestock() {
-        let page = PuffyBookLayout.spread
+        let page = book.spread
         var drag = contact(at: CGPoint(x: page.midX, y: page.midY))
-        for x in [page.maxX - 1, page.maxX, PuffyBookLayout.sheet.minX - 1] {
+        for x in [page.maxX - 1, page.maxX, book.sheet.minX - 1] {
             drag.follow(CGSize(width: x - page.midX, height: 0))
-            guard case .page(let p) = drag.destination(placed: true) else { return XCTFail("Lost sticker") }
+            guard case .page(let p) = drag.destination(placed: true, in: book) else { return XCTFail("Lost sticker") }
             XCTAssertLessThan(p.x, 1)
             XCTAssertEqual(p.y, 0.5, accuracy: 0.001)
         }
-        drag.follow(CGSize(width: 0, height: -400))
-        XCTAssertEqual(drag.destination(placed: true), .cancel)
+        drag.follow(CGSize(width: 0, height: -500))
+        XCTAssertEqual(drag.destination(placed: true, in: book), .cancel)
     }
 
     func testAnySheetSlotAcceptsReturnButOriginalIDIsRestored() throws {
         var saved = PuffyStickerBoard()
         let store = PuffyStickerStore(read: .missing, write: { saved = $0; return true })
-        let origin = PuffyBookLayout.point(x: 0.5, y: 0.5)
+        let origin = book.point(x: 0.5, y: 0.5)
         var drag = contact(at: origin)
         XCTAssertTrue(store.place(page: .forest, stickerID: 0, x: 0.5, y: 0.5))
         XCTAssertTrue(store.place(page: .forest, stickerID: 7, x: 0.2, y: 0.3))
-        let other = PuffyBookLayout.slot(7)
+        let other = book.slot(7)
         drag.follow(CGSize(width: other.x - origin.x, height: other.y - origin.y))
-        XCTAssertEqual(drag.destination(placed: true), .sheet)
+        XCTAssertEqual(drag.destination(placed: true, in: book), .sheet)
         XCTAssertEqual(saved.placements(on: .forest).count, 2)
         XCTAssertTrue(store.returnToSheet(page: drag.page, stickerID: drag.id))
         let bytes = try JSONEncoder().encode(saved)
@@ -70,12 +72,12 @@ final class PuffyContactTests: XCTestCase {
     }
 
     func testExpandedAndTurnedStickerAlwaysFitsPage() {
-        let page = PuffyBookLayout.spread
-        let radius = PuffyBookLayout.stickerSide * 1.65 / sqrt(CGFloat(2))
+        let page = book.spread
+        let radius = book.stickerSide * 1.65 / sqrt(CGFloat(2))
         for x in [page.minX, page.maxX] {
             for y in [page.minY, page.maxY] {
-                let p = PuffyBookLayout.normalized(CGPoint(x: x, y: y), scale: 1.65)
-                let center = PuffyBookLayout.point(x: Double(p.x), y: Double(p.y))
+                let p = book.normalized(CGPoint(x: x, y: y), scale: 1.65)
+                let center = book.point(x: Double(p.x), y: Double(p.y))
                 XCTAssertTrue(page.insetBy(dx: radius, dy: radius).contains(center))
             }
         }
@@ -83,14 +85,14 @@ final class PuffyContactTests: XCTestCase {
 
     func testNearestCenterWinsAndExactOverlapUsesPaintOrder() {
         let store = PuffyStickerStore(read: .missing, write: { _ in true })
-        let center = PuffyBookLayout.point(x: 0.5, y: 0.5)
+        let center = book.point(x: 0.5, y: 0.5)
         func hit(_ p: CGPoint) -> Int? {
-            PuffyBookLayout.contact(at: p, page: .forest, board: store.board)?.id
+            book.contact(at: p, page: .forest, board: store.board, visible: [0,1,2,3])?.id
         }
         XCTAssertNil(hit(center))
-        XCTAssertEqual(hit(PuffyBookLayout.slot(0)), 0)
+        XCTAssertEqual(hit(book.slot(0)), 0)
         XCTAssertTrue(store.place(page: .forest, stickerID: 0, x: 0.5, y: 0.5))
-        XCTAssertNil(hit(PuffyBookLayout.slot(0)))
+        XCTAssertNil(hit(book.slot(0)))
         XCTAssertTrue(store.place(page: .forest, stickerID: 1, x: 0.51, y: 0.5))
         XCTAssertEqual(hit(center), 0)
         XCTAssertTrue(store.place(page: .forest, stickerID: 1, x: 0.5, y: 0.5))
@@ -101,16 +103,16 @@ final class PuffyContactTests: XCTestCase {
         for page in PuffyStickerPage.allCases {
             var homes: [CGPoint] = []
             for id in PuffyStickerPage.stickerIDs {
-                let home = PuffyBookLayout.suggestion(page: page, id: id)
-                XCTAssertTrue(PuffyBookLayout.spread.insetBy(dx: 67, dy: 67).contains(home))
+                let home = book.suggestion(page: page, id: id)
+                XCTAssertTrue(book.spread.insetBy(dx: 67, dy: 67).contains(home))
                 XCTAssertFalse(homes.contains(home))
                 homes.append(home)
                 let near = CGPoint(x: home.x - 9, y: home.y)
                 let far = CGPoint(x: home.x + 35, y: home.y)
-                XCTAssertEqual(PuffyBookLayout.assisted(near, page: page, id: id, scale: 1),
-                               PuffyBookLayout.normalized(home, scale: 1))
-                XCTAssertEqual(PuffyBookLayout.assisted(far, page: page, id: id, scale: 1),
-                               PuffyBookLayout.normalized(far, scale: 1))
+                XCTAssertEqual(book.assisted(near, page: page, id: id, scale: 1),
+                               book.normalized(home, scale: 1))
+                XCTAssertEqual(book.assisted(far, page: page, id: id, scale: 1),
+                               book.normalized(far, scale: 1))
             }
         }
     }

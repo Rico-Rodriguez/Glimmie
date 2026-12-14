@@ -59,11 +59,12 @@ final class PuffyStickerStoreTests: XCTestCase {
             }
         }
         let before = store.board
-        let location = PuffyBookLayout.point(x: 0.5, y: 0.45)
-        var peel = try XCTUnwrap(PuffyBookLayout.contact(at: location, page: .salon, board: before))
-        peel.follow(CGSize(width: 430, height: 0))
+        let book = PuffyBookLayout(size: CGSize(width: 1024, height: 768))
+        let location = book.point(x: 0.5, y: 0.45)
+        var peel = try XCTUnwrap(book.contact(at: location, page: .salon, board: before, visible: [0,1,2,3]))
+        peel.follow(CGSize(width: book.sheet.midX - location.x, height: 0))
         XCTAssertTrue(peel.detached)
-        XCTAssertEqual(peel.destination(placed: true), .sheet)
+        XCTAssertEqual(peel.destination(placed: true, in: book), .sheet)
         let afterInterruption = reopen()
         XCTAssertEqual(afterInterruption.board, before)
         XCTAssertTrue(afterInterruption.returnToSheet(page: .salon, stickerID: peel.id))
@@ -71,8 +72,8 @@ final class PuffyStickerStoreTests: XCTestCase {
         XCTAssertEqual(afterReturn.board.placements(on: .salon).map(\.id), [0,1,2,3,5,6,7])
         XCTAssertEqual(afterReturn.board.placements(on: .princess), before.placements(on: .princess))
         XCTAssertEqual(afterReturn.board.placements(on: .forest), before.placements(on: .forest))
-        XCTAssertEqual(PuffyBookLayout.contact(at: PuffyBookLayout.slot(4), page: .salon,
-                                               board: afterReturn.board)?.id, 4)
+        XCTAssertEqual(book.contact(at: book.slot(4), page: .salon,
+                                               board: afterReturn.board, visible: [4,5,6,7])?.id, 4)
     }
 
     func testUnknownVersionAndInvalidGeometryAreRejected() {
