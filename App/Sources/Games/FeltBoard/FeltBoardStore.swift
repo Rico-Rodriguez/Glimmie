@@ -24,53 +24,69 @@ enum FeltBoardScene: String, CaseIterable, Codable, Identifiable {
 struct FeltBoardPlacement: Codable, Equatable, Identifiable {
     let pieceID: Int
     let x, y: Double
+    fileprivate var material: Int? = nil
     var id: Int { pieceID }
+    var materialID: Int { material ?? pieceID }
 
-    fileprivate var valid: Bool { (0...31).contains(pieceID) && (0...1).contains(x) && (0...1).contains(y) }
+    fileprivate var valid: Bool { (0..<Int(Int32.max)).contains(pieceID) && (0...1).contains(x) && (0...1).contains(y) }
 }
 
 private struct FeltBoardPage: Codable, Equatable {
     var placed: [FeltBoardPlacement] = []
     var previous: [FeltBoardPlacement]? = nil
 
-    func valid(maxPieces: Int) -> Bool {
+    var nextID: Int? = nil
+
+    func valid(materialCount: Int, legacy: Bool = false) -> Bool {
         func valid(_ items: [FeltBoardPlacement]) -> Bool {
-            items.count <= maxPieces && items.allSatisfy { $0.valid && $0.pieceID < maxPieces }
+            items.count <= (legacy ? materialCount : FeltBoardSave.capacity)
+                && items.allSatisfy { item in
+                    item.valid && (0..<materialCount).contains(item.materialID)
+                        && (!legacy || item.material == nil)
+                        && (nextID.map { item.pieceID < $0 } ?? (item.material == nil))
+                }
                 && Set(items.map(\.pieceID)).count == items.count
         }
-        return valid(placed) && (previous.map(valid) ?? true)
+        return (!legacy || nextID == nil) && (nextID.map { (materialCount...Int(Int32.max)).contains($0) } ?? true)
+            && valid(placed) && (previous.map(valid) ?? true)
     }
 }
 
 struct FeltBoardSave: Codable, Equatable {
-    private let version: Int
+    static let capacity = 32
+    private var version: Int
     private var pages: [String: FeltBoardPage]
 
-    init() { version = 1; pages = [:] }
+    init() { version = 2; pages = [:] }
     private enum CodingKeys: String, CodingKey { case version, pages }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         version = try c.decode(Int.self, forKey: .version)
         pages = try c.decode([String: FeltBoardPage].self, forKey: .pages)
-        guard version == 1, pages.count <= 32, pages.allSatisfy({ key, page in
-            !key.isEmpty && key.utf8.count <= 64 && page.valid(maxPieces: FeltBoardScene(rawValue: key)?.pieceCount ?? 32)
+        let legacy = version == 1
+        guard (legacy || version == 2), pages.count <= 32, pages.allSatisfy({ key, page in
+            !key.isEmpty && key.utf8.count <= 64 && page.valid(materialCount: FeltBoardScene(rawValue: key)?.pieceCount ?? 32, legacy: legacy)
         }) else {
             throw DecodingError.dataCorruptedError(forKey: .pages, in: c, debugDescription: "Invalid felt board layout")
         }
+        version = 2
     }
 
-    /// Back to front, with one settled placement or the original tray slot.
+    /// Back to front; independent cutouts can share a material.
     func placements(on scene: FeltBoardScene) -> [FeltBoardPlacement] { pages[scene.rawValue]?.placed ?? [] }
     func canUndo(scene: FeltBoardScene) -> Bool { pages[scene.rawValue]?.previous != nil }
 
-    fileprivate mutating func edit(_ scene: FeltBoardScene, mutate: (inout [FeltBoardPlacement]) -> Bool) -> Bool {
+    func hasRoom(on scene: FeltBoardScene) -> Bool { placements(on: scene).count < Self.capacity }
+    fileprivate func nextID(on scene: FeltBoardScene) -> Int { pages[scene.rawValue]?.nextID ?? scene.pieceCount }
+
+    fileprivate mutating func edit(_ scene: FeltBoardScene, nextID: Int? = nil, mutate: (inout [FeltBoardPlacement]) -> Bool) -> Bool {
         let current = placements(on: scene)
         var changed = current
         guard mutate(&changed), changed != current,
               pages[scene.rawValue] != nil || pages.count < 32 else { return false }
-        let page = FeltBoardPage(placed: changed, previous: current)
-        guard page.valid(maxPieces: scene.pieceCount) else { return false }
+        let page = FeltBoardPage(placed: changed, previous: current, nextID: nextID ?? pages[scene.rawValue]?.nextID)
+        guard page.valid(materialCount: scene.pieceCount) else { return false }
         pages[scene.rawValue] = page
         return true
     }
@@ -112,21 +128,27 @@ final class FeltBoardStore: ObservableObject {
     }
 
     @discardableResult
-    func place(scene: FeltBoardScene, pieceID: Int, x: Double, y: Double) -> Bool {
-        let piece = FeltBoardPlacement(pieceID: pieceID, x: x, y: y)
-        guard piece.valid, pieceID < scene.pieceCount else { return false }
-        return commit { $0.edit(scene) {
-            $0.removeAll { $0.id == pieceID }
+    func add(scene: FeltBoardScene, materialID: Int, x: Double, y: Double) -> Int? {
+        guard (0..<scene.pieceCount).contains(materialID), board.hasRoom(on: scene) else { return nil }
+        let id = board.nextID(on: scene)
+        let piece = FeltBoardPlacement(pieceID: id, x: x, y: y, material: materialID)
+        guard piece.valid else { return nil }
+        let saved = commit { $0.edit(scene, nextID: id + 1) {
             $0.append(piece)
             return true
         } }
+        return saved ? id : nil
     }
 
     @discardableResult
-    func returnToTray(scene: FeltBoardScene, pieceID: Int) -> Bool {
-        commit { $0.edit(scene) {
+    func move(scene: FeltBoardScene, pieceID: Int, x: Double, y: Double) -> Bool {
+        guard let old = placement(scene: scene, pieceID: pieceID) else { return false }
+        let piece = FeltBoardPlacement(pieceID: pieceID, x: x, y: y, material: old.material)
+        guard piece.valid else { return false }
+        return commit { $0.edit(scene) {
             guard let i = $0.firstIndex(where: { $0.id == pieceID }) else { return false }
             $0.remove(at: i)
+            $0.append(piece)
             return true
         } }
     }
