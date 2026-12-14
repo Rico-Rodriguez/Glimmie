@@ -362,7 +362,6 @@ final class AquariumSim {
     private var handStartP = CGPoint.zero
     private var handStill: Double = 0
     private var handV = CGVector.zero
-    var decorTarget = CGPoint.zero
 
     init(save: AquaSave? = AquaStorage.load()) {
         moss = AquaMossPatch.makeDefault()
@@ -1847,11 +1846,8 @@ final class AquariumSim {
             var d = decor[i]
             let size = d.kind.size
             if d.held {
-                let px = d.x
-                let follow = min(1, dt * 18)
-                d.x += (decorTarget.x - d.x) * follow
-                d.y += (decorTarget.y - d.y) * follow
-                let vx = (d.x - px) / max(dt, 0.001)
+                // Only the cloth-like sway is display-timed, never position.
+                let vx = handStill < 0.08 ? handV.dx : 0
                 d.rotV += ((max(-0.6, min(0.6, vx * 0.0016)) - d.rot) * 60 - d.rotV * 9) * dt
                 d.rot += d.rotV * dt
                 d.swayV += (-vx * 0.03 - d.sway * 14 - d.swayV * 2) * dt
@@ -3217,14 +3213,16 @@ final class AquariumSim {
         case .maybeDecor(let id):
             if hypot(p.x - handStartP.x, p.y - handStartP.y) > 10, let i = decorIndex(id) {
                 grab = .decor(id: id)
-                decorTarget = CGPoint(x: decor[i].x, y: decor[i].y)
                 heldDecorHome = (id, decor[i].x, decor[i].y)
                 decor[i].held = true
                 decor[i].falling = false
                 resolveSandLayout()
+                moveHeldDecor(i, finger: p)
                 AquaSound.shared.play(.pick, volume: 0.5)
                 syncUIStateIfNeeded()
             }
+        case .decor(let id):
+            if let i = decorIndex(id) { moveHeldDecor(i, finger: p) }
         case .surface:
             let f = (p.x - AGeo.left) / AGeo.width * CGFloat(AGeo.surfaceNodes - 1)
             let c = max(0, min(AGeo.surfaceNodes - 1, Int(f.rounded())))
@@ -3253,13 +3251,35 @@ final class AquariumSim {
         }
     }
 
+    static func directDecorAnchor(finger: CGPoint, start: CGPoint, home: CGPoint, lifted: CGPoint) -> CGPoint {
+        let dx = finger.x - start.x, dy = finger.y - start.y
+        // Lift by distance, not elapsed frames: start with a held corner,
+        // then settle into the usual up-left lead after a short move.
+        let t = min(1, max(0, (hypot(dx, dy) - 12) / 48))
+        let blend = t * t * (3 - 2 * t)
+        let rawX = home.x + dx, rawY = home.y + dy
+        return CGPoint(x: rawX + (lifted.x - rawX) * blend,
+                       y: rawY + (lifted.y - rawY) * blend)
+    }
+
+    private func decorAnchor(at finger: CGPoint) -> CGPoint {
+        let lifted = FingerLift.point(finger, lift: FingerLift.item, top: AGeo.rimY,
+                                      bottom: GameChromeLayout.height, width: GameChromeLayout.width)
+        guard let home = heldDecorHome else { return lifted }
+        return Self.directDecorAnchor(finger: finger, start: handStartP,
+                                      home: CGPoint(x: home.x, y: home.y), lifted: lifted)
+    }
+
+    private func moveHeldDecor(_ index: Int, finger: CGPoint) {
+        let anchor = decorAnchor(at: finger)
+        decor[index].x = anchor.x
+        decor[index].y = anchor.y
+    }
+
     private func stepHand(_ dt: CGFloat) {
         guard let h = hand else { return }
         handStill += Double(dt)
         switch grab {
-        case .decor(let id):
-            guard decorIndex(id) != nil else { break }
-            decorTarget = FingerLift.point(h, lift: FingerLift.item, top: AGeo.rimY, bottom: GameChromeLayout.height, width: GameChromeLayout.width)
         case .water:
             if handStill > 0.35 {
                 for i in fish.indices where !fish[i].caught && time > fish[i].fleeUntil {
@@ -3318,7 +3338,8 @@ final class AquariumSim {
         case .decor(let id):
             guard let i = decorIndex(id) else { return }
             decor[i].held = false
-            // Release location decides; the artwork can lag between Canvas ticks.
+            // The raw release hits the Return target; the visible carried
+            // anchor determines a non-return landing.
             if AGeo.inReturnZone(p) {
                 bye(AGeo.returnBadgeCenter)
                 AquaSound.shared.play(.swish, volume: 0.55)
@@ -3329,8 +3350,7 @@ final class AquariumSim {
                 save()
             } else {
                 let halfW = decor[i].kind.size.width * 0.5
-                let landing = FingerLift.point(p, lift: FingerLift.item, top: AGeo.rimY,
-                                               bottom: GameChromeLayout.height, width: GameChromeLayout.width)
+                let landing = decorAnchor(at: p)
                 decor[i].x = max(AGeo.left + halfW * 0.6, min(AGeo.right - halfW * 0.6, landing.x))
                 decor[i].y = min(landing.y, AGeo.sand(decor[i].x))
                 decor[i].falling = true

@@ -399,6 +399,25 @@ final class AquariumTests: XCTestCase {
         XCTAssertNil(sim.hand)
     }
 
+    func testHeldDecorFollowsGestureBeforeAnyFrameTick() {
+        let sim = freshSim()
+        let i = sim.addDecor(.castle, x: 340)
+        let home = CGPoint(x: sim.decor[i].x, y: sim.decor[i].y)
+        let start = CGPoint(x: home.x, y: home.y - 60)
+        sim.handBegan(start)
+        sim.handMoved(CGPoint(x: start.x + 11, y: start.y), dt: 1.0 / 60)
+        XCTAssertTrue(sim.decor[i].held)
+        XCTAssertEqual(sim.decor[i].x, home.x + 11, accuracy: 0.001)
+        XCTAssertEqual(sim.decor[i].y, home.y, accuracy: 0.001)
+
+        sim.handMoved(CGPoint(x: 602, y: 600), dt: 1.0 / 60)
+        XCTAssertEqual(sim.decor[i].x, 560, accuracy: 0.001)
+        XCTAssertEqual(sim.decor[i].y, 500, accuracy: 0.001)
+        sim.cancelDirectHand()
+        XCTAssertEqual(sim.decor[i].x, home.x)
+        XCTAssertEqual(sim.decor[i].y, home.y)
+    }
+
     func testQuickDecorReleaseUsesFinalContactWithoutFrameTick() {
         let sim = freshSim()
         let i = sim.addDecor(.castle, x: 340)
