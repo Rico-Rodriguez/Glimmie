@@ -79,6 +79,7 @@ enum GameStorage {
         let fm = FileManager.default
         do {
             let data = try JSONEncoder().encode(value)
+            let backup = url.appendingPathExtension("previous")
             if fm.fileExists(atPath: url.path) {
                 let existing = try Data(contentsOf: url)
                 if issues[url] == .recovered || issues[url] == .recoveredWriteFailed {
@@ -90,10 +91,22 @@ enum GameStorage {
                         report(.protected, at: url)
                         return false
                     }
-                    try existing.write(to: url.appendingPathExtension("previous"), options: .atomic)
+                    // A lifecycle flush can repeat an already committed value.
+                    // Don't displace the last distinct recovery point for a byte-identical save.
+                    if existing == data, fm.fileExists(atPath: backup.path) {
+                        report(nil, at: url)
+                        return true
+                    }
+                    try existing.write(to: backup, options: .atomic)
                 }
             }
             try data.write(to: url, options: .atomic)
+            // Seed the first recovery point only AFTER the primary commit.
+            // A failed primary must never publish a pending payment via its mirror.
+            // A mirror failure also must not make a committed transaction look unpaid.
+            if !fm.fileExists(atPath: backup.path) {
+                try? data.write(to: backup, options: .atomic)
+            }
             report(nil, at: url)
             return true
         } catch {
@@ -116,6 +129,17 @@ enum GameStorage {
     static func saveAsync<T: Encodable>(_ value: T, game: String, file: String) {
         let url = folder(game).appendingPathComponent(file)
         saveQueue.async { _ = writeAtomically(value, to: url) }
+    }
+
+    /// SwiftUI parents and room subviews can receive scene changes in either
+    /// order. Drain the current queue now and the same-turn room callbacks next.
+    /// This is supplemental; there is no guaranteed callback on process kill.
+    static func flushForSuspension(completion: (() -> Void)? = nil) {
+        flushAsyncSaves()
+        DispatchQueue.main.async {
+            flushAsyncSaves()
+            completion?()
+        }
     }
 
     /// Waits for all queued background saves to finish.
