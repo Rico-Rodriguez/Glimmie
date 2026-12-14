@@ -4,8 +4,7 @@ import SwiftUI
 //
 // Opened from the coin purse on the home screen. Each extra sits on a shelf with its price on a tag (a coin and a
 // number) and the game it goes to as a little tile in its corner. A pictorial row of game tiles at the top filters
-// the shelf (or shows all 32). Tap one she can afford and the till rings, the coins leave the purse and it gets a
-// green tick (and a Play badge to jump straight into that game). One she can't afford yet just wiggles its tag.
+// the shelf. Affordable items preview first; only the separate confirmation spends coins.
 
 struct TreasureShopView: View {
     private enum ShopFilter: Hashable {
@@ -16,6 +15,10 @@ struct TreasureShopView: View {
     let onOpenGame: ((String) -> Void)?
     let close: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var verticalSize
+    @Environment(\.colorSchemeContrast) private var contrast
+    private var filterSide: CGFloat { verticalSize == .compact ? 100 : 58 }
+    @AccessibilityFocusState private var cancelFocused: Bool
     @State private var shown = false
     // Rank on entry only. Re-sorting mid-purchase puts another price under the same finger.
     @State private var openingOwned = Coins.shared.owned
@@ -66,10 +69,12 @@ struct TreasureShopView: View {
                         if let item = preview {
                             Button { preview = nil } label: {
                                 ChromeIcon(name: "xmark", size: 26)
-                                    .frame(width: 64, height: 64)
+                                    .frame(width: filterSide, height: filterSide)
                                     .background(Theme.oat, in: Circle())
                             }
                             .accessibilityLabel("Cancel purchase")
+                            .accessibilityFocused($cancelFocused)
+                            .accessibilitySortPriority(3)
                             Button { confirm(item) } label: {
                                 HStack(spacing: 10) {
                                     Canvas { g, size in
@@ -79,15 +84,17 @@ struct TreasureShopView: View {
                                         item.draw(g)
                                     }.frame(width: 62, height: 54)
                                     CoinIcon().frame(width: 38, height: 38)
-                                    Text("\(item.price)").font(.storyDisplay(24))
+                                    Text("\(item.price)").font(.storyDisplay(24)).lineLimit(1).minimumScaleFactor(0.75)
                                     ChromeIcon(name: "checkmark", size: 24)
                                 }
                                 .foregroundStyle(Theme.ink)
-                                .padding(.horizontal, 18).frame(height: 64)
+                                .padding(.horizontal, 18).frame(height: max(64, filterSide))
                                 .background(Theme.lemon, in: Capsule())
                             }
                             .buttonStyle(Squish())
-                            .accessibilityLabel("Buy selected treasure for \(item.price) coins")
+                            .accessibilityLabel("Buy \(CollectionSpeech.name(item.id)) for \(item.price) coins")
+                            .accessibilityHint("Spends play coins now")
+                            .accessibilitySortPriority(2)
                             .accessibilityIdentifier("shop.confirm")
                         }
                         CoinCounter(game: "shop", height: 64)
@@ -115,7 +122,7 @@ struct TreasureShopView: View {
                             .padding(.bottom, 24)
                         }
                         .onChange(of: filter) { _ in
-                            withAnimation(.easeOut(duration: 0.2)) {
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
                                 proxy.scrollTo("shelf-top", anchor: .top)
                             }
                         }
@@ -130,7 +137,7 @@ struct TreasureShopView: View {
                     Button(action: shut) {
                         ChromeIcon(name: "xmark", size: 28)
                             .foregroundStyle(Theme.cream)
-                            .frame(width: 66, height: 66)
+                            .frame(width: max(66, filterSide), height: max(66, filterSide))
                             .background(Circle().fill(Theme.pink))
                             .overlay(Circle().stroke(Theme.cream, lineWidth: 4.5))
                             .paperLedge(Theme.pinkShade, depth: 4)
@@ -142,6 +149,12 @@ struct TreasureShopView: View {
                 .scaleEffect(shown || reduceMotion ? 1 : 0.975)
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) {
+            if preview != nil { preview = nil } else { shut() }
+        }
+        .onChange(of: preview?.id) { id in cancelFocused = id != nil }
         .onAppear {
             ownedIDs = Coins.shared.owned
             balance = Coins.shared.balance
@@ -154,13 +167,13 @@ struct TreasureShopView: View {
             HStack(spacing: 6) {
                 Button {
                     Sound.shared.tap()
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
                         stripProxy.scrollTo("filter-all", anchor: .leading)
                     }
                 } label: {
                     ChromeIcon(name: "chevron.left", size: 16)
                         .foregroundStyle(Theme.skyShade)
-                        .frame(width: 52, height: 58)
+                        .frame(width: filterSide, height: filterSide)
                         .background(Capsule().fill(Theme.cream))
                         .overlay(Capsule().stroke(Theme.blush, lineWidth: 2))
                 }
@@ -183,14 +196,14 @@ struct TreasureShopView: View {
                 Button {
                     Sound.shared.tap()
                     if let last = GameRegistry.all.last {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.8)) {
                             stripProxy.scrollTo("filter-\(last.id)", anchor: .trailing)
                         }
                     }
                 } label: {
                     ChromeIcon(name: "chevron.right", size: 16)
                         .foregroundStyle(Theme.skyShade)
-                        .frame(width: 52, height: 58)
+                        .frame(width: filterSide, height: filterSide)
                         .background(Capsule().fill(Theme.cream))
                         .overlay(Capsule().stroke(Theme.blush, lineWidth: 2))
                 }
@@ -212,7 +225,7 @@ struct TreasureShopView: View {
                 ChromeIcon(name: "sparkles", size: 30)
                     .foregroundStyle(Theme.cream)
             }
-            .frame(width: 58, height: 58)
+            .frame(width: filterSide, height: filterSide)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -230,6 +243,7 @@ struct TreasureShopView: View {
         }
         .buttonStyle(Squish())
         .accessibilityLabel("All")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func gameFilterPill(_ game: GameEntry) -> some View {
@@ -245,7 +259,7 @@ struct TreasureShopView: View {
                 game.icon()
                     .padding(5)
             }
-            .frame(width: 58, height: 58)
+            .frame(width: filterSide, height: filterSide)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -274,12 +288,13 @@ struct TreasureShopView: View {
         }
         .buttonStyle(Squish())
         .accessibilityLabel(game.title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func select(_ next: ShopFilter) {
         preview = nil
         Sound.shared.tap()
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.78)) {
             filter = next
         }
     }
@@ -311,6 +326,7 @@ struct TreasureShopView: View {
         if let at = bought[item.id], Date().timeIntervalSince(at) < 0.52 { return }
         let coins = Coins.shared
         if ownedIDs.contains(item.id) || coins.owns(item.id) {
+            preview = nil
             Sound.shared.tap()
             Sound.shared.play(.pop, volume: 0.6)
             if let onOpenGame {
@@ -448,11 +464,12 @@ struct TreasureShopView: View {
                                 CoinIcon().frame(width: 34, height: 34)
                                 Text("\(item.price)")
                                     .font(.storyDisplay(22))
+                                    .lineLimit(1).minimumScaleFactor(0.7)
                                     .foregroundStyle(Theme.ink)
                             }
                             .padding(.horizontal, 14).padding(.vertical, 5)
                             .background(Capsule().fill(afford ? Theme.lemonWash : Theme.oat))
-                            .overlay(Capsule().stroke(afford ? Theme.lemonShade : Theme.blush, lineWidth: 2.5))
+                            .overlay(Capsule().stroke(contrast == .increased ? Theme.ink : (afford ? Theme.lemonShade : Theme.blush), lineWidth: 2.5))
                             .paperLedge(depth: 2)
                             .rotationEffect(.radians(owned ? 0 : jig))
                             .transition(.identity)
@@ -471,9 +488,15 @@ struct TreasureShopView: View {
             }
         }
         .buttonStyle(Squish())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(CollectionSpeech.name(item.id) + ", " + (gameEntry?.title ?? item.game))
+        .accessibilityValue(owned ? "Owned" : (afford ? "\(item.price) coins" : "Locked. Need \(item.price - balance) more coins"))
+        .accessibilityHint(owned ? (onOpenGame == nil ? "" : "Open the game") : (afford ? "Preview without spending. Confirm separately to buy." : "Play to earn coins"))
+        .accessibilityAddTraits(preview?.id == item.id ? .isSelected : [])
+        .accessibilityIdentifier("treasure.item." + item.id)
         .overlay(alignment: .topTrailing) {
             if !owned && !afford, let onOpenGame {
-                RoundButton(symbol: "play.fill", tint: Theme.eucalyptusShade, size: 54) {
+                RoundButton(symbol: "play.fill", tint: Theme.eucalyptusShade, size: filterSide) {
                     Sound.shared.tap()
                     close()
                     onOpenGame(item.game)
