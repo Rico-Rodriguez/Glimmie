@@ -8,6 +8,25 @@ final class TidyTests: XCTestCase {
         StickerBook.shared.demo = true
     }
 
+    func testCachedDrawOrderMatchesZAfterLaunchAndRepeatedPickup() throws {
+        let world = TidyWorld(level: TidyLevels.fridge1)
+        world.simulate(seconds: 4)
+        func checkOrder() {
+            XCTAssertEqual(world.drawOrder.lazy.filter { $0.state == .loose }.map(\.id),
+                           world.bodies.filter { $0.state == .loose }.sorted { $0.z < $1.z }.map(\.id))
+            XCTAssertEqual(Set(world.drawOrder.map(\.id)).count, world.drawOrder.count)
+        }
+        checkOrder()
+        for _ in 0..<4 {
+            let body = try XCTUnwrap(world.drawOrder.last { $0.state == .loose })
+            world.touchDown(body.pos.pt)
+            checkOrder()
+            world.touchUp(CGPoint(x: 90, y: 740))
+            world.simulate(seconds: 0.3)
+            checkOrder()
+        }
+    }
+
     func testLevels() {
         let all = TidyLevels.all
         XCTAssertEqual(all.count, 24)

@@ -171,6 +171,8 @@ final class TidyWorld: ObservableObject {
     private var combo = 0
     private(set) var lastPlace: Double = -10
     private var zCounter = 0
+    // Keep paint order for the bounded pile; only launch and pickup change z.
+    private(set) var drawOrder: [TidyBody] = []
     private var heldVel = TVec.zero
     private var didReward = false
     private var launchRNG: TidySeededRNG?
@@ -410,8 +412,7 @@ final class TidyWorld: ObservableObject {
         held = b.id
         grab = b.pos - carried(b, finger: v)
         heldVel = .zero
-        zCounter += 1
-        b.z = zCounter
+        raiseForDrawing(b)
         b.squashVel += 3
         TidySound.shared.play(.pickup, volume: 0.7, rate: Float(1.15 - min(0.3, b.size.height / 600)))
         TidySound.shared.haptic(.light)
@@ -531,6 +532,13 @@ final class TidyWorld: ObservableObject {
         }
     }
 
+    private func raiseForDrawing(_ b: TidyBody) {
+        zCounter += 1
+        b.z = zCounter
+        if let i = drawOrder.firstIndex(where: { $0.id == b.id }) { drawOrder.remove(at: i) }
+        drawOrder.append(b)
+    }
+
     private func launch(_ b: TidyBody) {
         b.state = .loose
         let r = boxRect
@@ -551,8 +559,7 @@ final class TidyWorld: ObservableObject {
             b.angle = CGFloat.random(in: -0.6...0.6)
             b.spin = CGFloat.random(in: -7...7)
         }
-        zCounter += 1
-        b.z = zCounter
+        raiseForDrawing(b)
         boxKick = 1
         TidySound.shared.play(.pop, volume: 0.45, rate: Float.random(in: 0.9...1.25))
         for k in 0..<5 {

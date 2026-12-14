@@ -1191,7 +1191,7 @@ enum TidyRenderer {
             ctx.stroke(p, with: .color(r.color.color(Double(1 - t) * 0.9)), lineWidth: 6 * (1 - t) + 1)
         }
         // Loose things on the floor, with shadows that shrink as they fly up.
-        let loose = w.bodies.filter { $0.state == .loose }.sorted { $0.z < $1.z }
+        let loose = w.drawOrder.lazy.filter { $0.state == .loose }
         for b in loose {
             var low: CGFloat = -1e9
             for c in b.circles { low = max(low, b.world(c).y + c.r) }
