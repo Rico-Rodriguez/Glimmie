@@ -1,10 +1,14 @@
 import SwiftUI
 
+enum DrawerFocus: Hashable {
+    case book, shop, chapter(String)
+}
+
 /// The home screen: a toy drawer with one big tile per game, laid out in rows and columns.
 struct DrawerView: View {
     var returningTo: String? = nil
     let open: (String) -> Void
-    @AccessibilityFocusState private var selectedChapter: String?
+    @AccessibilityFocusState private var selection: DrawerFocus?
     @ObservedObject private var coins = Coins.shared
     @ObservedObject private var book = StickerBook.shared
     @ObservedObject private var sound = Sound.shared
@@ -46,7 +50,7 @@ struct DrawerView: View {
                                     ) {
                                         playTile(game.id)
                                     }
-                                    .accessibilityFocused($selectedChapter, equals: game.id)
+                                    .accessibilityFocused($selection, equals: .chapter(game.id))
                                 }
                             }
                         }
@@ -74,11 +78,25 @@ struct DrawerView: View {
                     .zIndex(3)
             }
         }
+        .onChange(of: bookOpen) { visible in
+            if !visible { restoreControl(.book) }
+        }
+        .onChange(of: shop) { visible in
+            if !visible { restoreControl(.shop) }
+        }
         .task {
             guard let returningTo, GameRegistry.all.contains(where: { $0.id == returningTo }) else { return }
             await Task.yield()
             guard !Task.isCancelled, !shop, !bookOpen else { return }
-            selectedChapter = returningTo
+            selection = .chapter(returningTo)
+        }
+    }
+
+    private func restoreControl(_ target: DrawerFocus) {
+        // Wait for the drawer to be visible to assistive technology again.
+        DispatchQueue.main.async {
+            guard !shop, !bookOpen else { return }
+            selection = target
         }
     }
 
@@ -97,11 +115,13 @@ struct DrawerView: View {
             TreasureShopButton(hasAffordable: coins.hasAffordableUnbought(), compact: compact) {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shop = true }
             }
+            .accessibilityFocused($selection, equals: .shop)
             .accessibilityValue(DrawerLayout.purseLabel(coins.balance, affordable: coins.hasAffordableUnbought()))
             if !StickerBook.pages.isEmpty {
                 StickerBookButton(size: compact ? 52 : 64) {
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { bookOpen = true }
                 }
+                .accessibilityFocused($selection, equals: .book)
             }
         }
     }

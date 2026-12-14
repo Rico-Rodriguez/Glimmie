@@ -2,6 +2,11 @@ import XCTest
 @testable import Glimmie
 
 final class DrawerLayoutTests: XCTestCase {
+    func testCollectionReturnTargetsCannotCollideWithChapterIDs() {
+        let targets: Set<DrawerFocus> = [.shop, .book, .chapter("shop"), .chapter("book")]
+        XCTAssertEqual(targets.count, 4)
+    }
+
     func testTopBarReservesRealTouchAreaInShortLandscapes() {
         for window in [CGSize(width: 568, height: 320), CGSize(width: 667, height: 375),
                        CGSize(width: 724, height: 354), CGSize(width: 1194, height: 790)] {
