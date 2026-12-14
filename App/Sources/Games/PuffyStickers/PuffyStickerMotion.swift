@@ -112,9 +112,10 @@ struct PuffyStickerPeel<Content: View>: View {
                     }
                     .clipShape(lifted)
                     .modifier(PuffyFold(motion: motion))
-                    .shadow(color: .black.opacity(0.18), radius: 2 + 7 * motion.height,
+                    .shadow(color: Theme.ink.opacity(0.18), radius: 2 + 7 * motion.height,
                             x: -motion.direction * 3, y: 3 + 8 * motion.height)
             }
+            .scaleEffect(x: 1 + 0.085 * motion.tension, y: 1 - 0.04 * motion.tension, anchor: motion.hinge)
         }
     }
 }
