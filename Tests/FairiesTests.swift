@@ -2,6 +2,23 @@ import XCTest
 @testable import Glimmie
 
 final class FairiesTests: XCTestCase {
+    func testRecoveredTeaReceiptIsNotPaidTwice() throws {
+        let game = "fairy-recovery-\(UUID().uuidString)"
+        var room = FairiesSave.starter
+        room.pendingWingCoins = [UUID(): 5]
+        room.teasServed = 1
+        defer { try? FileManager.default.removeItem(at: GameStorage.folder(game)) }
+        XCTAssertTrue(GameStorage.save(room, game: game, file: FairiesSim.saveFile))
+        let before = Coins.shared.balance
+        for _ in 0..<2 {
+            let sim = FairiesSim(storageGameID: game, userDefaults: defaults)
+            sim.recoverWingCoins()
+            XCTAssertEqual(sim.currentSave().teasServed, 1)
+            XCTAssertTrue(sim.currentSave().pendingWingCoins.isEmpty)
+        }
+        XCTAssertEqual(Coins.shared.balance, before + 5)
+    }
+
     func testUnfinishedTeaRoundTripsWithoutPayingItOut() throws {
         let wish = PixieTeaWish(nectar: TeaNectar.allCases[0], sugarStar: SugarStarKind.allCases[0],
                                treat: FairyTeaTreatKind.allCases[0])

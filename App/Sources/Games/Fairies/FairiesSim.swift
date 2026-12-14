@@ -175,6 +175,7 @@ final class FairiesSim {
     var nextWishTimer: Double = 7.5
     private(set) var visitorGoal: FairyVisitorGoal?
     private var visitorTurn = 0
+    private var pendingWingCoins: [UUID: Int] = [:]
     // 840 is divisible by the seven wishes and every possible party size (1...8).
     private var nextVisitorTurn: Int { (visitorTurn + 1) % 840 }
     private var lastWipeSound = -Double.infinity
@@ -249,6 +250,7 @@ final class FairiesSim {
         self.totalCatches = loaded.totalCatches
         self.teasServed = loaded.teasServed
         self.visitorTurn = loaded.visitorTurn
+        self.pendingWingCoins = loaded.pendingWingCoins
         self.wingDesigns = loaded.wingDesigns
         self.wands = loaded.wands
 
@@ -392,6 +394,8 @@ final class FairiesSim {
 
     private func enqueue(_ effect: SimSideEffect) {
         switch effect {
+        case .coins(let amount, _):
+            if amount > 0 && (!demo || Coins.shared.demo) { pendingWingCoins[UUID()] = amount }
         case .save:
             outbox.removeAll { $0 == .save }
         case .uiState:
@@ -445,10 +449,8 @@ final class FairiesSim {
                 if !quiet {
                     Sound.shared.tap()
                 }
-            case .coins(let amount, let point):
-                if amount > 0 && (!demo || Coins.shared.demo) {
-                    Coins.shared.earn(amount, game: Self.gameID, from: point)
-                }
+            case .coins(_, let point):
+                settleWingCoins(at: point)
             case .sticker(let find):
                 if !demo || StickerBook.shared.demo {
                     _ = StickerBook.shared.find(game: Self.gameID, id: find.rawValue)
@@ -503,12 +505,35 @@ final class FairiesSim {
         )
         // Leaving during the celebration must not replay a completed request.
         room.visitorTurn = visitorGoal?.complete == true ? nextVisitorTurn : visitorTurn
+        room.pendingWingCoins = pendingWingCoins
         return room
     }
 
     func save() {
         guard persist, !demo else { return }
-        GameStorage.save(currentSave(), game: storageGameID, file: Self.saveFile)
+        if pendingWingCoins.isEmpty {
+            GameStorage.save(currentSave(), game: storageGameID, file: Self.saveFile)
+        } else {
+            settleWingCoins(at: FGeo.teaCupCenter)
+        }
+    }
+
+    func recoverWingCoins() {
+        if !pendingWingCoins.isEmpty { save() }
+    }
+
+    private func settleWingCoins(at point: CGPoint) {
+        guard !pendingWingCoins.isEmpty, !demo || Coins.shared.demo else { return }
+        // The completion and its pending payments travel in one room document.
+        // A kill before the next save replays these same wallet receipts.
+        if persist && !demo {
+            guard GameStorage.save(currentSave(), game: storageGameID, file: Self.saveFile) else { return }
+        }
+        for (id, amount) in Array(pendingWingCoins) where (1...7).contains(amount) {
+            if Coins.shared.earnOnce(amount, receipt: id, game: Self.gameID, from: point) {
+                pendingWingCoins[id] = nil
+            }
+        }
     }
 
     private func saveAsync() {
