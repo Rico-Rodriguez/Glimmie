@@ -78,7 +78,11 @@ enum GameStorage {
         guard issues[url] != .protected else { return false }
         let fm = FileManager.default
         do {
-            let data = try JSONEncoder().encode(value)
+            // Stabilize keyed snapshots so a repeated checkpoint does not rotate
+            // a distinct recovery copy merely because object keys changed order.
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            let data = try encoder.encode(value)
             let backup = url.appendingPathExtension("previous")
             if fm.fileExists(atPath: url.path) {
                 let existing = try Data(contentsOf: url)

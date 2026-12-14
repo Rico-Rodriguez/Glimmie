@@ -3,6 +3,18 @@ import XCTest
 @testable import Glimmie
 
 final class GameStorageTests: XCTestCase {
+    func testEquivalentKeyedCheckpointsKeepOlderRecoveryCopy() throws {
+        let game = "test-keyed-\(UUID().uuidString)"
+        let folder = GameStorage.folder(game)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let old = ["z": 1, "a": 0]
+        XCTAssertTrue(GameStorage.save(old, game: game, file: "state"))
+        XCTAssertTrue(GameStorage.save(["z": 3, "a": 9], game: game, file: "state"))
+        XCTAssertTrue(GameStorage.save(["a": 9, "z": 3], game: game, file: "state"))
+        let data = try Data(contentsOf: folder.appendingPathComponent("state.previous"))
+        XCTAssertEqual(try JSONDecoder().decode([String: Int].self, from: data), old)
+    }
+
     func testDistinguishesMissingAndProtectedAndRefusesToOverwrite() throws {
         let game = "test-recovery-\(UUID().uuidString)"
         let folder = GameStorage.folder(game)
