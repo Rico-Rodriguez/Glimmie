@@ -25,6 +25,35 @@ final class PuffyContactTests: XCTestCase {
         XCTAssertEqual(drag.destination(placed: false, in: book), .cancel)
     }
 
+    func testGrowthKeepsOffCenterGrabUnderFingerThroughRelease() throws {
+        let start = book.slot(0)
+        let touch = CGPoint(x: start.x - 45, y: start.y + 12)
+        var drag = try XCTUnwrap(book.contact(at: touch, page: .princess, board: .init(), visible: [7]))
+        drag.holdEdge()
+        drag.follow(.zero)
+        XCTAssertEqual(drag.scale, 1)
+        var previous = drag.peel
+        for x in 8...80 {
+            drag.follow(CGSize(width: -CGFloat(x), height: 0))
+            XCTAssertGreaterThanOrEqual(drag.peel, previous)
+            previous = drag.peel
+            XCTAssertEqual(drag.point.x - 45 * CGFloat(drag.scale), drag.finger.x, accuracy: 0.001)
+            XCTAssertEqual(drag.point.y + 12 * CGFloat(drag.scale), drag.finger.y, accuracy: 0.001)
+        }
+        XCTAssertTrue(drag.detached)
+        XCTAssertGreaterThan(drag.scale, 1)
+    }
+
+    func testFingerInsideSheetCanReturnBigStickerWithoutSwallowingPageEdge() {
+        var drag = contact(at: book.point(x: 0.5, y: 0.5))
+        drag.grip = CGSize(width: 54, height: 0)
+        drag.follow(CGSize(width: book.sheet.minX - drag.origin.x - 53, height: 0))
+        XCTAssertFalse(drag.overSheet(in: book))
+        drag.follow(CGSize(width: book.sheet.minX - drag.origin.x - 34, height: 0))
+        XCTAssertTrue(drag.overSheet(in: book))
+        XCTAssertEqual(drag.destination(placed: true, in: book), .sheet)
+    }
+
     func testPageEdgeAndGutterNeverRestock() {
         let page = book.spread
         var drag = contact(at: CGPoint(x: page.midX, y: page.midY))

@@ -19,6 +19,9 @@ final class PuffyStickerRoomTests: XCTestCase {
             XCTAssertFalse(book.spread.intersects(book.sheet))
             XCTAssertGreaterThanOrEqual(book.targetSide, 44)
             XCTAssertGreaterThanOrEqual(book.button, 44)
+            let tools = book.toolCount * book.button + book.gap * (book.toolCount - 1) + 6
+            XCTAssertLessThanOrEqual(tools, size.height + 0.01)
+            XCTAssertLessThan(book.button + 12, book.spread.minX)
             for id in 0..<4 {
                 let slot = book.slot(id)
                 XCTAssertTrue(book.sheet.contains(slot))
