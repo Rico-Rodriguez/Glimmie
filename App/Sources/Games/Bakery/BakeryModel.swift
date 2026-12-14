@@ -268,8 +268,12 @@ final class BakeryStore: ObservableObject {
     @Published var hearts: Int
     @Published var served: [Treat]
 
-    init() {
+    convenience init() {
         let s = GameStorage.load(BakerySave.self, game: BakeryStore.game, file: "bakery.json") ?? BakerySave()
+        self.init(snapshot: s)
+    }
+
+    init(snapshot s: BakerySave) {
         hearts = s.hearts
         served = s.served
         lifetimeServed = s.knownServes
@@ -298,10 +302,10 @@ final class BakeryStore: ObservableObject {
         save()
     }
 
-    func recordCounterSale(_ treat: Treat, stars: Int) -> Bool {
+    func recordCounterSale(_ treat: Treat, stars: Int, commit: ((BakerySave) -> Bool)? = nil) -> Bool {
         var next = snapshot()
         next.completeSale(treat, stars: stars)
-        guard write(next) else { return false }
+        guard (commit ?? write)(next) else { return false }
         draft = next.draft
         hearts = next.hearts
         served = next.served

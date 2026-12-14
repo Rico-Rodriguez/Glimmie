@@ -52,6 +52,22 @@ final class BakeryTests: XCTestCase {
                        [.flavor, .kind, .color, .topping])
     }
 
+    func testFailedCounterSaleDoesNotPublishHeartsOrArchive() {
+        var initial = BakerySave()
+        initial.hearts = 7
+        let prior = Treat(kind: .cupcake)
+        initial.served = [prior]
+        let store = BakeryStore(snapshot: initial)
+        let onCounter = Treat(kind: .cake)
+        XCTAssertFalse(store.recordCounterSale(onCounter, stars: 3, commit: { candidate in
+            XCTAssertEqual(candidate.hearts, 10)
+            XCTAssertEqual(candidate.served.map(\.kind), [.cake, .cupcake])
+            return false
+        }))
+        XCTAssertEqual(store.hearts, 7)
+        XCTAssertEqual(store.served.map(\.kind), [.cupcake])
+    }
+
     func testCounterSaleFinalizesDraftAndKeepsReceiptAcrossReload() throws {
         let treat = Treat.sample(.cake, seed: 4)
         let order = BakeryOrder.random(customer: 0, seed: 12)

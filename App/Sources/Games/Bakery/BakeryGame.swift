@@ -181,6 +181,7 @@ struct ShopView: View {
     @State private var burst = 0
     @State private var nextCustomerWork: DispatchWorkItem?
     @State private var servingID: UUID?
+    @State private var servingSaveFailed = false
 
     var body: some View {
         ZStack {
@@ -225,6 +226,11 @@ struct ShopView: View {
         }
         .onDisappear {
             cancelScheduledTransitions()
+        }
+        .alert("Could not save this treat", isPresented: $servingSaveFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your treat is still on the counter. Check device space and ring the bell again.")
         }
         .task { await blinkLoop() }
     }
@@ -422,7 +428,10 @@ struct ShopView: View {
         cancelScheduledTransitions()
         let stars = order.stars(for: t)
         if !fromShowcase && !ShopView.demoServe {
-            guard store.recordCounterSale(t, stars: stars) else { return }
+            guard store.recordCounterSale(t, stars: stars) else {
+                servingSaveFailed = true
+                return
+            }
         }
         inFlight = t
         ready = nil
