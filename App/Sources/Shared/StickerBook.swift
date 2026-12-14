@@ -327,13 +327,13 @@ struct StickerToast: View {
     @ViewBuilder private func toast(_ s: Sticker, _ a: CGFloat) -> some View {
         // pop in (0...0.35), hold and wiggle (...1.05), fly into the book (...1.7)
         let pop = min(1, a / 0.35)
-        let popScale = 1 + 0.25 * sin(pop * .pi) // overshoots a little
+        let popScale = 1 + 0.09 * sin(pop * .pi)
         let fly = max(0, min(1, (a - 1.05) / CGFloat(StickerToast.flight - 1.05)))
         let e = fly * fly * (3 - 2 * fly)
         let x = center.x + (target.x - center.x) * e
         let y = center.y + (target.y - center.y) * e - arcHeight * sin(e * .pi)
         let scale = (pop < 1 ? pop * popScale : 1) * (1 - 0.8 * e)
-        let wiggle = a > 0.35 && a < 1.05 ? sin((a - 0.35) * 18) * 0.12 * (1 - (a - 0.35) / 0.7) : 0
+        let wiggle = a > 0.35 && a < 1.05 ? sin((a - 0.35) * 12) * 0.065 * (1 - (a - 0.35) / 0.7) : 0
         ZStack {
             // a burst of stars behind it
             ForEach(0..<10, id: \.self) { i in
@@ -342,12 +342,12 @@ struct StickerToast: View {
                 ChromeIcon(name: "star.fill", size: 26)
                     .foregroundStyle(i % 2 == 0 ? Theme.lemon : Theme.pink)
                     .offset(x: cos(ang) * r, y: sin(ang) * r)
-                    .opacity(Double(max(0, 1 - a / 0.9)))
+                    .scaleEffect(max(0, 1 - a / 0.9))
             }
             Circle()
                 .fill(RadialGradient(colors: [.white, .white.opacity(0)], center: .center, startRadius: 30, endRadius: 140))
                 .frame(width: 280, height: 280)
-                .opacity(Double((1 - e) * 0.9))
+                .scaleEffect(1 - e)
             StickerArt(sticker: s, found: true)
                 .frame(width: 190, height: 190)
                 .rotationEffect(.radians(Double(wiggle)))
@@ -537,6 +537,7 @@ struct StickerBookView: View {
     @ObservedObject private var book = StickerBook.shared
     @State private var page: String
     @State private var poke: [String: Date] = [:]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var highlighted: Set<String> = []
     @State private var shown = false
 
@@ -576,13 +577,12 @@ struct StickerBookView: View {
                     .accessibilityLabel("Close")
                     .offset(x: 18, y: -18)
                 }
-                .scaleEffect(shown ? 1 : 0.85)
-                .opacity(shown ? 1 : 0)
+                .scaleEffect(shown || reduceMotion ? 1 : 0.975)
             }
         }
         .onAppear {
             openPage(page, playSparkleIfComplete: true)
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { shown = true }
+            withAnimation(.easeOut(duration: 0.18)) { shown = true }
         }
     }
 
@@ -625,9 +625,10 @@ struct StickerBookView: View {
                         let complete = book.isPageComplete(game: g.id, stickers: g.stickers)
                         Button {
                             guard page != g.id else { return }
-                            Sound.shared.play(.flip, volume: 0.6)
+                            Sound.shared.tap()
+                            Sound.shared.play(.flip, volume: 0.55)
                             openPage(g.id, playSparkleIfComplete: true)
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { page = g.id }
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { page = g.id }
                         } label: {
                             ZStack(alignment: .leading) {
                                 RibbonTabShape()
@@ -751,7 +752,7 @@ struct StickerBookView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .id(g.id)
-            .transition(.opacity)
+            .transition(.identity)
         } else {
             Color.clear
         }
@@ -867,9 +868,9 @@ struct StickerBookView: View {
         } label: {
             TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isPoked)) { tl in
                 let a = isPoked ? (poke[key].map { tl.date.timeIntervalSince($0) } ?? 10) : 10
-                let wiggleAmp = found ? 0.18 : 0.08
-                let jig = a < 0.6 ? sin(a * 26) * wiggleAmp * (1 - a / 0.6) : 0
-                let scalePop: CGFloat = found && a < 0.6 ? CGFloat(0.12 * sin(a / 0.6 * .pi)) : 0
+                let wiggleAmp = found ? 0.085 : 0.045
+                let jig = !reduceMotion && a < 0.48 ? sin(a * 19) * wiggleAmp * (1 - a / 0.48) : 0
+                let scalePop: CGFloat = !reduceMotion && found && a < 0.42 ? CGFloat(0.065 * sin(a / 0.42 * .pi)) : 0
                 ZStack {
                     if found {
                         RoundedRectangle(cornerRadius: 26, style: .continuous)

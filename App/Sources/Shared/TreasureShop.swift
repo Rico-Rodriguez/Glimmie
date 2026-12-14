@@ -15,7 +15,11 @@ struct TreasureShopView: View {
 
     let onOpenGame: ((String) -> Void)?
     let close: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
+    // Rank on entry only. Re-sorting mid-purchase puts another price under the same finger.
+    @State private var openingOwned = Coins.shared.owned
+    @State private var openingBalance = Coins.shared.balance
     @State private var filter: ShopFilter = .all
     @State private var poke: [String: Date] = [:]
     @State private var bought: [String: Date] = [:]
@@ -34,9 +38,9 @@ struct TreasureShopView: View {
     private var displayedTreasures: [Treasure] {
         switch filter {
         case .all:
-            let affordable = Treasures.all.filter { !ownedIDs.contains($0.id) && balance >= $0.price }
-            let locked = Treasures.all.filter { !ownedIDs.contains($0.id) && balance < $0.price }
-            let owned = Treasures.all.filter { ownedIDs.contains($0.id) }
+            let affordable = Treasures.all.filter { !openingOwned.contains($0.id) && openingBalance >= $0.price }
+            let locked = Treasures.all.filter { !openingOwned.contains($0.id) && openingBalance < $0.price }
+            let owned = Treasures.all.filter { openingOwned.contains($0.id) }
             return affordable + locked + owned
         case .game(let id):
             return Treasures.items(for: id)
@@ -107,14 +111,13 @@ struct TreasureShopView: View {
                     .accessibilityLabel("Close")
                     .offset(x: 18, y: -18)
                 }
-                .scaleEffect(shown ? 1 : 0.85)
-                .opacity(shown ? 1 : 0)
+                .scaleEffect(shown || reduceMotion ? 1 : 0.975)
             }
         }
         .onAppear {
             ownedIDs = Coins.shared.owned
             balance = Coins.shared.balance
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.75)) { shown = true }
+            withAnimation(.easeOut(duration: 0.18)) { shown = true }
         }
     }
 
@@ -129,11 +132,12 @@ struct TreasureShopView: View {
                 } label: {
                     ChromeIcon(name: "chevron.left", size: 16)
                         .foregroundStyle(Theme.skyShade)
-                        .frame(width: 28, height: 54)
+                        .frame(width: 52, height: 58)
                         .background(Capsule().fill(Theme.cream))
                         .overlay(Capsule().stroke(Theme.blush, lineWidth: 2))
                 }
                 .buttonStyle(Squish())
+                .accessibilityLabel("First shelf filters")
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 11) {
@@ -158,11 +162,12 @@ struct TreasureShopView: View {
                 } label: {
                     ChromeIcon(name: "chevron.right", size: 16)
                         .foregroundStyle(Theme.skyShade)
-                        .frame(width: 28, height: 54)
+                        .frame(width: 52, height: 58)
                         .background(Capsule().fill(Theme.cream))
                         .overlay(Capsule().stroke(Theme.blush, lineWidth: 2))
                 }
                 .buttonStyle(Squish())
+                .accessibilityLabel("Last shelf filters")
             }
             .padding(.horizontal, 22)
         }
@@ -193,8 +198,7 @@ struct TreasureShopView: View {
                 }
             }
             .paperLedge(selected ? Theme.skyShade : Theme.ledge, depth: selected ? 3 : 2)
-            .scaleEffect(selected ? 1.07 : 0.96)
-            .opacity(selected ? 1 : 0.88)
+            .scaleEffect(selected && !reduceMotion ? 1.035 : 1)
         }
         .buttonStyle(Squish())
         .accessibilityLabel("All")
@@ -233,12 +237,11 @@ struct TreasureShopView: View {
                         .overlay(Circle().stroke(Theme.cream, lineWidth: 2.5))
                         .paperLedge(Theme.pinkShade, depth: 1.5)
                         .offset(x: 4, y: -4)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(.identity)
                 }
             }
             .paperLedge(selected ? Theme.skyShade : Theme.ledge, depth: selected ? 3 : 2)
-            .scaleEffect(selected ? 1.07 : 0.96)
-            .opacity(selected ? 1 : 0.88)
+            .scaleEffect(selected && !reduceMotion ? 1.035 : 1)
         }
         .buttonStyle(Squish())
         .accessibilityLabel(game.title)
@@ -275,9 +278,10 @@ struct TreasureShopView: View {
     }
 
     private func tap(_ item: Treasure) {
+        if let at = bought[item.id], Date().timeIntervalSince(at) < 0.52 { return }
         let coins = Coins.shared
-        Sound.shared.tap()
         if ownedIDs.contains(item.id) || coins.owns(item.id) {
+            Sound.shared.tap()
             Sound.shared.play(.pop, volume: 0.6)
             if let onOpenGame {
                 close()
@@ -286,15 +290,16 @@ struct TreasureShopView: View {
                 triggerPoke(item.id)
             }
         } else if coins.buy(item.id, price: item.price) {
-            Sound.shared.play(.fanfare, volume: 0.55)
+            // The till sound comes from Coins.buy only after the atomic commit.
             Sound.shared.celebrate()
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.68)) {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
                 ownedIDs.insert(item.id)
                 balance = coins.balance
             }
             triggerBought(item.id)
         } else {
             // not enough coins yet: the price tag wiggles
+            Sound.shared.tap()
             Sound.shared.play(.tap, volume: 0.5)
             triggerPoke(item.id)
         }
@@ -308,9 +313,9 @@ struct TreasureShopView: View {
         return Button { tap(item) } label: {
             TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !animating)) { tl in
                 let a = poke[item.id].map { tl.date.timeIntervalSince($0) } ?? 10
-                let jig = a < 0.6 ? sin(a * 30) * 0.15 * (1 - a / 0.6) : 0
+                let jig = !reduceMotion && a < 0.48 ? sin(a * 19) * 0.09 * (1 - a / 0.48) : 0
                 let b = bought[item.id].map { tl.date.timeIntervalSince($0) } ?? 10
-                let pop = b < 0.5 ? 0.18 * sin(b / 0.5 * .pi) : 0
+                let pop = !reduceMotion && b < 0.42 ? 0.055 * sin(b / 0.42 * .pi) : 0
                 ZStack {
                     // Arched display niche: tint-wash arch over cream, state-colored arch stroke.
                     TreasureArchShape()
@@ -325,11 +330,17 @@ struct TreasureShopView: View {
                                 .stroke(owned ? Theme.eucalyptus : (afford ? Theme.lemon : Theme.blush), lineWidth: 5)
                         )
                         .paperLedge(Theme.timberShade.opacity(0.5), depth: 4)
-                    TreasureArtView(item: item)
-                        .padding(.horizontal, 34)
-                        .padding(.top, 30)
-                        .padding(.bottom, 66)
-                        .rotationEffect(.radians(owned ? jig : 0))
+                    // All treasure paths use a bottom-centre origin; seat it directly on the plank.
+                    Canvas { context, size in
+                        let scale = min(size.width / item.size.width, size.height / item.size.height) * 0.92
+                        context.translateBy(x: size.width / 2, y: size.height)
+                        context.scaleBy(x: scale, y: scale)
+                        item.draw(context)
+                    }
+                    .rotationEffect(.radians(owned ? jig : 0), anchor: .bottom)
+                    .padding(.horizontal, 34)
+                    .padding(.top, 24)
+                    .padding(.bottom, 70)
                     // Timber shelf plank the treasure stands on, with a darker ledge line under it.
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
@@ -348,9 +359,9 @@ struct TreasureShopView: View {
                             .padding(.horizontal, 5)
                     }
                     .padding(.horizontal, 7)
-                    .padding(.bottom, 13)
+                    .padding(.bottom, 49)
                     .allowsHitTesting(false)
-                    if b < 1 { SparkleBurst(colors: [Theme.lemon, Theme.pink, Theme.cream], count: 14, radius: 120) }
+                    if !reduceMotion && b < 1 { SparkleBurst(colors: [Theme.lemon, Theme.pink, Theme.cream], count: 8, radius: 82) }
                     if let g = gameEntry {
                         ZStack {
                             RoundedRectangle(cornerRadius: 16, style: .continuous).fill(g.tint)
@@ -381,7 +392,7 @@ struct TreasureShopView: View {
                                     .paperLedge(Theme.pinkShade, depth: 2)
                                 }
                             }
-                            .transition(.scale.combined(with: .opacity))
+                            .transition(.identity)
                         } else {
                             HStack(spacing: 6) {
                                 if !afford {
@@ -399,11 +410,11 @@ struct TreasureShopView: View {
                             .overlay(Capsule().stroke(afford ? Theme.lemonShade : Theme.blush, lineWidth: 2.5))
                             .paperLedge(depth: 2)
                             .rotationEffect(.radians(owned ? 0 : jig))
-                            .transition(.scale.combined(with: .opacity))
+                            .transition(.identity)
                         }
                     }
                     .frame(maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, 30)
+                    .padding(.bottom, 6)
                 }
                 .frame(height: cellHeight)
                 .scaleEffect(CGFloat(1 + pop))
