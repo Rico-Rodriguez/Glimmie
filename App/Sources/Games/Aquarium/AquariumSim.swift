@@ -668,9 +668,8 @@ final class AquariumSim {
         if tool == .net, caught != nil {
             return AGeo.inReturnZone(hold) || AGeo.inReturnZone(toolP)
         }
-        if let d = decor.first(where: { $0.held }) {
-            let center = CGPoint(x: d.x, y: d.y - d.kind.size.height * 0.5)
-            return (hand.map { AGeo.inReturnZone($0) } ?? false) || AGeo.inReturnZone(center)
+        if decor.contains(where: { $0.held }) {
+            return hand.map { AGeo.inReturnZone($0) } ?? false
         }
         return false
     }
@@ -3298,9 +3297,8 @@ final class AquariumSim {
         case .decor(let id):
             guard let i = decorIndex(id) else { return }
             decor[i].held = false
-            let decorMid = CGPoint(x: decor[i].x, y: decor[i].y - decor[i].kind.size.height * 0.5)
-            // Only remove when explicitly dropped onto ReturnDropBadge — dropping anywhere else keeps it safely in the tank.
-            if AGeo.inReturnZone(p) || AGeo.inReturnZone(decorMid) {
+            // Release location decides; the artwork can lag between Canvas ticks.
+            if AGeo.inReturnZone(p) {
                 bye(AGeo.returnBadgeCenter)
                 AquaSound.shared.play(.swish, volume: 0.55)
                 var saved = decor.remove(at: i)
@@ -3310,8 +3308,10 @@ final class AquariumSim {
                 save()
             } else {
                 let halfW = decor[i].kind.size.width * 0.5
-                decor[i].x = max(AGeo.left + halfW * 0.6, min(AGeo.right - halfW * 0.6, decor[i].x))
-                decor[i].y = min(decor[i].y, AGeo.sand(decor[i].x))
+                let landing = FingerLift.point(p, lift: FingerLift.item, top: AGeo.rimY,
+                                               bottom: GameChromeLayout.height, width: GameChromeLayout.width)
+                decor[i].x = max(AGeo.left + halfW * 0.6, min(AGeo.right - halfW * 0.6, landing.x))
+                decor[i].y = min(landing.y, AGeo.sand(decor[i].x))
                 decor[i].falling = true
                 decor[i].wet = decor[i].y - decor[i].kind.size.height * 0.5 > surfaceY(decor[i].x)
                 decor[i].vy = handV.dy * 0.15

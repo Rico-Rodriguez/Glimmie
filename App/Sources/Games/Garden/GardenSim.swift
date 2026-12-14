@@ -3587,8 +3587,10 @@ final class GardenSim {
                 } else if isOverReturnBadge(raw) || isOverReturnBadge(p) {
                     removeDecor(d)
                 } else {
-                    decor[d].baseY = max(484, min(504, p.y + decor[d].kind.size.height * 0.45))
-                    decor[d].y = min(decor[d].y, decor[d].baseY)
+                    let bottom = p.y + decor[d].kind.size.height * 0.45
+                    decor[d].x = max(GGeo.yardMinX, min(GGeo.yardMaxX, p.x))
+                    decor[d].baseY = max(484, min(504, bottom))
+                    decor[d].y = min(bottom, decor[d].baseY)
                 }
             }
             liftedDecor = nil
