@@ -584,8 +584,6 @@ struct StoryStage: View {
     @State private var tab = 0
     @State private var movingActor: (id: UUID, x: Double, y: Double)?
     @State private var movingTreat: (id: UUID, x: Double, y: Double)?
-    @State private var actorLift = CGSize.zero
-    @State private var treatLift = CGSize.zero
     @State private var overBin = false
     @State private var flash = false
     @State private var snapBurst = 0
@@ -821,14 +819,15 @@ struct StoryStage: View {
                 ChromeIcon(name: overBin ? "trash.fill" : "trash", size: overBin ? 40 : 32)
                     .foregroundStyle(.white)
                     .frame(width: 88, height: 88)
-                    .background(Circle().fill(overBin ? Color(hex: 0xE8475A) : Theme.ink.opacity(0.45)))
+                    .background(Circle().fill(overBin ? Color(hex: 0xE8475A) : Theme.ink))
                     .overlay(Circle().stroke(.white, lineWidth: 4))
                     .position(binCenter(size))
                     .allowsHitTesting(false)
-                    .transition(.scale.combined(with: .opacity))
+                    .transition(.scale)
             }
         }
         .frame(width: size.width, height: size.height)
+        .coordinateSpace(name: "playhouse-stage")
     }
 
     private func advancePhysics(to now: Date, size: CGSize) {
@@ -984,30 +983,20 @@ struct StoryStage: View {
         .onTapGesture(count: 2) { flip(a.id) }
         .onTapGesture { poke(a.id) }
         .gesture(
-            DragGesture(minimumDistance: 4)
+            DragGesture(minimumDistance: 4, coordinateSpace: .named("playhouse-stage"))
                 .onChanged { v in
                     guard let i = index(a.id) else { return }
                     if movingActor?.id != a.id {
                         selectedActor = a.id
                         movingActor = (a.id, playhouse.actors[i].x, playhouse.actors[i].y)
-                        actorLift = .zero
                         Sound.shared.play(.tap, volume: 0.6)
                     }
-                    guard let m = movingActor else { return }
-                    let under = CGPoint(x: m.x * size.width + v.translation.width,
-                                        y: m.y * size.height + v.translation.height)
-                    if a.thing != nil {
-                        actorLift = FingerLift.ease(actorLift, toward: FingerLift.offset(under, lift: FingerLift.item, top: 20, bottom: size.height, width: size.width))
-                        playhouse.actors[i].x = Double((under.x + actorLift.width) / size.width)
-                        playhouse.actors[i].y = Double((under.y + actorLift.height) / size.height)
-                    } else {
-                        playhouse.actors[i].x = Double(under.x / size.width)
-                        playhouse.actors[i].y = Double(under.y / size.height)
-                    }
-                    let bin = inBin(x: playhouse.actors[i].x, y: playhouse.actors[i].y, size: size)
-                    if bin != overBin { withAnimation(.spring(response: 0.25)) { overBin = bin } }
+                    placeActor(a.id, translation: v.translation, in: size)
                 }
-                .onEnded { _ in dropActor(a.id, size) }
+                .onEnded { v in
+                    placeActor(a.id, translation: v.translation, in: size)
+                    dropActor(a.id, size)
+                }
         )
         .position(x: size.width * a.x, y: size.height * a.y - h / 2)
     }
@@ -1024,26 +1013,56 @@ struct StoryStage: View {
                 feedNearestActor(treatID: treat.id, preferredActor: selectedActor, in: size)
             }
             .gesture(
-                DragGesture(minimumDistance: 4)
+                DragGesture(minimumDistance: 4, coordinateSpace: .named("playhouse-stage"))
                     .onChanged { v in
                         guard let i = playhouse.treats.firstIndex(where: { $0.id == treat.id }) else { return }
                         if movingTreat?.id != treat.id {
                             movingTreat = (treat.id, playhouse.treats[i].x, playhouse.treats[i].y)
-                            treatLift = .zero
                             Sound.shared.play(.tap, volume: 0.5)
                         }
-                        guard let m = movingTreat else { return }
-                        let under = CGPoint(x: m.x * size.width + v.translation.width,
-                                            y: m.y * size.height + v.translation.height)
-                        treatLift = FingerLift.ease(treatLift, toward: FingerLift.offset(under, lift: FingerLift.item, top: 20, bottom: size.height, width: size.width))
-                        playhouse.treats[i].x = Double((under.x + treatLift.width) / size.width)
-                        playhouse.treats[i].y = Double((under.y + treatLift.height) / size.height)
-                        let bin = inBin(x: playhouse.treats[i].x, y: playhouse.treats[i].y, size: size)
-                        if bin != overBin { withAnimation(.spring(response: 0.25)) { overBin = bin } }
+                        placeTreat(treat.id, translation: v.translation, in: size)
                     }
-                    .onEnded { _ in dropTreat(treat.id, in: size) }
+                    .onEnded { v in
+                        placeTreat(treat.id, translation: v.translation, in: size)
+                        dropTreat(treat.id, in: size)
+                    }
             )
             .position(x: size.width * treat.x, y: size.height * treat.y - itemSize * 0.35)
+    }
+
+    // Keep the grab origin in the fixed stage, not in a moving child's
+    // local coordinates. Lift depends on travel, not display or event rate.
+    private func contact(x: Double, y: Double, translation: CGSize, lift: Bool, in size: CGSize) -> CGPoint {
+        let p = CGPoint(x: CGFloat(x) * size.width + translation.width,
+                        y: CGFloat(y) * size.height + translation.height)
+        guard lift else { return p }
+        let k = min(1, hypot(translation.width, translation.height) / 60)
+        let offset = FingerLift.offset(p, lift: FingerLift.item, top: 20, bottom: size.height, width: size.width)
+        return CGPoint(x: p.x + k * offset.width, y: p.y + k * offset.height)
+    }
+
+    private func placeActor(_ id: UUID, translation: CGSize, in size: CGSize) {
+        guard let m = movingActor, m.id == id, let i = index(id), size.width > 0, size.height > 0 else { return }
+        let p = contact(x: m.x, y: m.y, translation: translation, lift: playhouse.actors[i].thing != nil, in: size)
+        let x = Double(p.x / size.width), y = Double(p.y / size.height)
+        playhouse.actors[i].x = x
+        playhouse.actors[i].y = y
+        updateBinHover(x: x, y: y, size: size)
+    }
+
+    private func placeTreat(_ id: UUID, translation: CGSize, in size: CGSize) {
+        guard let m = movingTreat, m.id == id, size.width > 0, size.height > 0,
+              let i = playhouse.treats.firstIndex(where: { $0.id == id }) else { return }
+        let p = contact(x: m.x, y: m.y, translation: translation, lift: true, in: size)
+        let x = Double(p.x / size.width), y = Double(p.y / size.height)
+        playhouse.treats[i].x = x
+        playhouse.treats[i].y = y
+        updateBinHover(x: x, y: y, size: size)
+    }
+
+    private func updateBinHover(x: Double, y: Double, size: CGSize) {
+        let bin = inBin(x: x, y: y, size: size)
+        if bin != overBin { withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) { overBin = bin } }
     }
 
     // MARK: Actions
@@ -1060,8 +1079,8 @@ struct StoryStage: View {
     private func dropActor(_ id: UUID, _ size: CGSize) {
         defer { withAnimation(.spring(response: 0.3)) { movingActor = nil; overBin = false } }
         guard let i = index(id) else { return }
-        if inBin(x: playhouse.actors[i].x, y: playhouse.actors[i].y, size: size)
-            || playhouse.actors[i].x < -0.05 || playhouse.actors[i].x > 1.05 {
+        // Dropping past the edge is a miss, not a request to remove a friend.
+        if inBin(x: playhouse.actors[i].x, y: playhouse.actors[i].y, size: size) {
             Sound.shared.play(.whoosh, volume: 0.7)
             withAnimation(.spring(response: 0.3)) {
                 playhouse.actors.remove(at: i)
@@ -1087,14 +1106,13 @@ struct StoryStage: View {
         }
 
         // If dropped near any doll or pet, let them take a happy sparkly nibble!
-        let nearActor = playhouse.actors
-            .filter { $0.isLiving }
-            .first { a in
-                let dx = CGFloat(a.x - treat.x) * size.width
-                let dy = CGFloat(a.y - 0.18 - treat.y) * size.height
-                return hypot(dx, dy) < 165
-            }
-        if let target = nearActor {
+        func distance(_ actor: PlayhouseActor) -> CGFloat {
+            let dx = CGFloat(actor.x - treat.x) * size.width
+            let dy = CGFloat(actor.y - 0.18 - treat.y) * size.height
+            return hypot(dx, dy)
+        }
+        let nearest = playhouse.actors.filter { $0.isLiving }.min { distance($0) < distance($1) }
+        if let target = nearest, distance(target) < 165 {
             feedNearestActor(treatID: treatID, preferredActor: target.id, in: size)
             return
         }
