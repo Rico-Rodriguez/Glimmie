@@ -7,6 +7,7 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
     case unicorn
     case unicornCloud = "unicorn-cloud"
     case fairy, mermaid, forest, aquarium, salon, bakery, spa, garden, beach, farm
+    case moonlitLibrary = "moonlit-library"
 
     var id: String { rawValue }
     var sheet: PuffySheet? { PuffySheet.library[self] }
@@ -69,7 +70,7 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
                     "perfume", "mirror", "daisies", "cucumber", "lotion",
                     "rose", "polish", "brush", "clip", "shell",
                     "butterfly", "bunny", "sunPrincess", "tea", "heart"]
-        case .beach, .farm, .princessGarden, .unicornCloud: return []
+        case .beach, .farm, .princessGarden, .unicornCloud, .moonlitLibrary: return []
         }
     }
 
@@ -87,7 +88,7 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
         case .bakery:   return [6,5,0,1,10,2,11,nil,15,nil,nil,7]
         case .garden:   return [12,2,nil,1,13,6,8,nil,nil,nil,nil,17]
         case .spa:      return [1,nil,nil,nil,8,nil,nil,nil,nil,nil,3,2]
-        case .beach, .farm, .princessGarden, .unicornCloud: return Array(repeating: nil, count: 12)
+        case .beach, .farm, .princessGarden, .unicornCloud, .moonlitLibrary: return Array(repeating: nil, count: 12)
         }
     }
 }
@@ -156,10 +157,12 @@ struct PuffyStickerPlacement: Codable, Equatable, Identifiable {
     let rotation: Double
     var id: Int { stickerID }
 
-    static let scaleRange = 0.65...1.65
-    fileprivate var valid: Bool {
+    static func scaleRange(on page: PuffyStickerPage) -> ClosedRange<Double> {
+        0.65...(page == .moonlitLibrary ? 2.10 : 1.65)
+    }
+    fileprivate func valid(on page: PuffyStickerPage) -> Bool {
         (0...1).contains(x) && (0...1).contains(y)
-            && Self.scaleRange.contains(scale) && (-180...180).contains(rotation)
+            && Self.scaleRange(on: page).contains(scale) && (-180...180).contains(rotation)
     }
 }
 
@@ -192,7 +195,7 @@ struct PuffyStickerBoard: Codable, Equatable {
             var ids = Set<Int>()
             var placements: [PuffyStickerPlacement] = []
             for p in pieces {
-                guard ids.insert(p.id).inserted, p.valid, schema != 1 || p.id < 8 else { throw corrupt() }
+                guard ids.insert(p.id).inserted, p.valid(on: page), schema != 1 || p.id < 8 else { throw corrupt() }
                 if schema == 3 {
                     guard sheet.keys.indices.contains(p.id) else { throw corrupt() }
                     placements.append(p)
@@ -260,7 +263,7 @@ final class PuffyStickerStore: ObservableObject {
     func place(page: PuffyStickerPage, stickerID: Int, x: Double, y: Double,
                scale: Double = 1, rotation: Double = 0) -> Bool {
         let piece = PuffyStickerPlacement(stickerID: stickerID, x: x, y: y, scale: scale, rotation: rotation)
-        guard page.stickerIDs.contains(stickerID), piece.valid else { return false }
+        guard page.stickerIDs.contains(stickerID), piece.valid(on: page) else { return false }
         var pieces = board.placements(on: page)
         pieces.removeAll { $0.id == stickerID }
         pieces.append(piece)

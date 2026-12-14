@@ -285,6 +285,7 @@ private struct PuffyWorkspace: View {
         switch page {
         case .princessGarden: return "Princess garden"
         case .unicornCloud: return "Unicorn clouds"
+        case .moonlitLibrary: return "Moonlit Library"
         default: return AccessColor.words(page.rawValue)
         }
     }
