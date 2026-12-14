@@ -298,14 +298,7 @@ struct PhotoStudio: View {
             ForEach(look.stickers) { s in sticker(s, in: size) }
             if let f = look.frame { PhotoFrameView(frame: f).accessibilityHidden(true) }
             if moving != nil {
-                ChromeIcon(name: overBin ? "trash.fill" : "trash", size: overBin ? 40 : 32)
-                    .foregroundStyle(.white)
-                    .frame(width: 86, height: 86)
-                    .background(Circle().fill(overBin ? Color(hex: 0xE8475A) : Theme.ink))
-                    .overlay(Circle().stroke(.white, lineWidth: 4))
-                    .position(x: size.width - 62, y: size.height - 62)
-                    .allowsHitTesting(false)
-                    .transition(.scale)
+                binIndicator(in: size)
             }
         }
         .frame(width: size.width, height: size.height)
@@ -315,51 +308,80 @@ struct PhotoStudio: View {
         .shadow(color: Theme.ink.opacity(0.22), radius: 14, y: 8)
     }
 
+    private func binIndicator(in size: CGSize) -> some View {
+        let tint: Color = overBin ? Color(hex: 0xE8475A) : Theme.ink
+        return ChromeIcon(name: overBin ? "trash.fill" : "trash", size: overBin ? 40 : 32)
+            .foregroundStyle(.white)
+            .frame(width: 86, height: 86)
+            .background(Circle().fill(tint))
+            .overlay(Circle().stroke(.white, lineWidth: 4))
+            .position(x: size.width - 62, y: size.height - 62)
+            .allowsHitTesting(false)
+            .transition(.scale)
+    }
+
     private func sticker(_ s: PhotoSticker, in size: CGSize) -> some View {
+        let side = size.width * CGFloat(s.size)
+        let x = size.width * CGFloat(s.x)
+        let y = size.height * CGFloat(s.y)
         let base = StickerView(kind: s.kind, look: look)
-            .frame(width: size.width * s.size, height: size.width * s.size)
+            .frame(width: side, height: side)
             .rotationEffect(.degrees(s.turn))
             .scaleEffect(moving?.id == s.id ? 1.12 : 1)
             .contentShape(Rectangle())
             .onTapGesture { grow(s.id) }
-            .gesture(
-                DragGesture(minimumDistance: 4, coordinateSpace: .named("portrait-page"))
-                    .onChanged { v in
-                        guard let i = index(s.id) else { return }
-                        if moving?.id != s.id {
-                            moving = (s.id, look.stickers[i].x, look.stickers[i].y)
-                            // bring it to the front
-                            let st = look.stickers.remove(at: i)
-                            look.stickers.append(st)
-                            stickerLift = .zero
-                            Sound.shared.play(.tap, volume: 0.6)
-                        }
-                        guard let m = moving, let j = index(s.id) else { return }
-                        // it floats up above her finger so she can see where it goes
-                        let under = CGPoint(x: CGFloat(m.x) * size.width + v.translation.width,
-                                            y: CGFloat(m.y) * size.height + v.translation.height)
-                        let high = max(FingerLift.item, size.width * CGFloat(s.size) * 0.5 + 30)
-                        stickerLift = FingerLift.ease(stickerLift, toward: FingerLift.offset(under, lift: high, top: 0, bottom: size.height, width: size.width))
-                        look.stickers[j].x = Double((under.x + stickerLift.width) / size.width)
-                        look.stickers[j].y = Double((under.y + stickerLift.height) / size.height)
-                        let bin = inBin(look.stickers[j], size)
-                        if bin != overBin { withAnimation(.spring(response: 0.25)) { overBin = bin } }
-                    }
-                    .onEnded { _ in drop(s.id, size) }
-            )
-        return base
+            .gesture(stickerDrag(s, in: size))
+        let described = describeSticker(base, sticker: s)
+        return stickerActions(described, id: s.id)
+            .position(x: x, y: y)
+    }
+
+    private func stickerDrag(_ s: PhotoSticker, in size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named("portrait-page"))
+            .onChanged { v in
+                guard let i = index(s.id) else { return }
+                if moving?.id != s.id {
+                    moving = (s.id, look.stickers[i].x, look.stickers[i].y)
+                    // bring it to the front
+                    let st = look.stickers.remove(at: i)
+                    look.stickers.append(st)
+                    stickerLift = .zero
+                    Sound.shared.play(.tap, volume: 0.6)
+                }
+                guard let m = moving, let j = index(s.id) else { return }
+                // it floats up above her finger so she can see where it goes
+                let under = CGPoint(x: CGFloat(m.x) * size.width + v.translation.width,
+                                    y: CGFloat(m.y) * size.height + v.translation.height)
+                let high = max(FingerLift.item, size.width * CGFloat(s.size) * 0.5 + 30)
+                stickerLift = FingerLift.ease(stickerLift, toward: FingerLift.offset(under, lift: high, top: 0, bottom: size.height, width: size.width))
+                look.stickers[j].x = Double((under.x + stickerLift.width) / size.width)
+                look.stickers[j].y = Double((under.y + stickerLift.height) / size.height)
+                let bin = inBin(look.stickers[j], size)
+                if bin != overBin { withAnimation(.spring(response: 0.25)) { overBin = bin } }
+            }
+            .onEnded { _ in drop(s.id, size) }
+    }
+
+    private func describeSticker<Content: View>(_ content: Content, sticker s: PhotoSticker) -> some View {
+        let label: LocalizedStringKey = "\(s.spokenName) sticker \((index(s.id) ?? 0) + 1)"
+        let value: LocalizedStringKey = "Across \(Int(s.x * 100)) percent, down \(Int(s.y * 100)) percent"
+        return content
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(s.spokenName) sticker \((index(s.id) ?? 0) + 1)")
-            .accessibilityValue("Across \(Int(s.x * 100)) percent, down \(Int(s.y * 100)) percent")
+            .accessibilityLabel(label)
+            .accessibilityValue(value)
             .accessibilityHint("Activate to change size. More actions move or remove this sticker.")
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction { grow(s.id) }
-            .accessibilityAction(named: "Move left") { nudge(s.id, -0.08, 0) }
-            .accessibilityAction(named: "Move right") { nudge(s.id, 0.08, 0) }
-            .accessibilityAction(named: "Move up") { nudge(s.id, 0, -0.06) }
-            .accessibilityAction(named: "Move down") { nudge(s.id, 0, 0.06) }
-            .accessibilityAction(named: "Remove sticker") { look.stickers.removeAll { $0.id == s.id } }
-            .position(x: size.width * s.x, y: size.height * s.y)
+    }
+
+    private func stickerActions<Content: View>(_ content: Content, id: UUID) -> some View {
+        let move = content
+            .accessibilityAction { grow(id) }
+            .accessibilityAction(named: "Move left") { nudge(id, -0.08, 0) }
+            .accessibilityAction(named: "Move right") { nudge(id, 0.08, 0) }
+        return move
+            .accessibilityAction(named: "Move up") { nudge(id, 0, -0.06) }
+            .accessibilityAction(named: "Move down") { nudge(id, 0, 0.06) }
+            .accessibilityAction(named: "Remove sticker") { look.stickers.removeAll { $0.id == id } }
     }
 
     private func nudge(_ id: UUID, _ dx: Double, _ dy: Double) {
