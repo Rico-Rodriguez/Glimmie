@@ -466,11 +466,12 @@ final class UnpackingWorld: ObservableObject {
             let expanded = zone.rect.insetBy(dx: -24, dy: zone.kind == .wall ? -18 : -32)
             let hit = expanded.contains(point) || expanded.contains(probe)
             guard hit else { continue }
-            let resolved = resolvedPoint(for: kind, on: zone, near: point)
+            let resolved: CGPoint
             if zone.kind == .floor {
-                let footprint = CGRect(x: resolved.x - kind.size.width / 2, y: resolved.y - halfH,
-                                       width: kind.size.width, height: kind.size.height)
-                if boxes.contains(where: { !$0.isGone && !$0.isCollapsing && $0.spec.rect.intersects(footprint) }) { continue }
+                guard let seat = clearFloorSeat(for: kind, on: zone, near: point) else { continue }
+                resolved = seat
+            } else {
+                resolved = resolvedPoint(for: kind, on: zone, near: point)
             }
             var dist = hypot(resolved.x - point.x, resolved.y - point.y)
             // Gently prefer wall surfaces for wall-art items when cleanly inside the wall rect,
@@ -487,7 +488,9 @@ final class UnpackingWorld: ObservableObject {
 
     /// Computes the free-form grounded center point along `zone` clamped safely within its bounds.
     func resolvedPoint(for item: UnpackingItemState, on zone: SurfaceZone, near point: CGPoint) -> CGPoint {
-        let base = resolvedPoint(for: item.kind, on: zone, near: point)
+        let base = zone.kind == .floor
+            ? (clearFloorSeat(for: item.kind, on: zone, near: point) ?? resolvedPoint(for: item.kind, on: zone, near: point))
+            : resolvedPoint(for: item.kind, on: zone, near: point)
         guard zone.kind != .wall else { return base }
         let neighbors = items.lazy.filter {
             $0.id != item.id && $0.surfaceID == zone.id && ($0.phase == .placed || $0.phase == .settling)
@@ -505,9 +508,7 @@ final class UnpackingWorld: ObservableObject {
         }
         func clear(_ center: CGPoint) -> Bool {
             if zone.kind == .floor {
-                let bounds = CGRect(x: center.x - item.size.width / 2, y: center.y - item.size.height / 2,
-                                    width: item.size.width, height: item.size.height)
-                if boxes.contains(where: { !$0.isGone && !$0.isCollapsing && $0.spec.rect.intersects(bounds) }) { return false }
+                if !floorIsClear(item.size, at: center) { return false }
             }
             return neighbors.allSatisfy { abs($0.targetPos.x - center.x) >= ($0.size.width + item.size.width) * 0.42 }
         }
@@ -527,6 +528,34 @@ final class UnpackingWorld: ObservableObject {
             }
         }
         return nearest ?? base
+    }
+
+    private func floorIsClear(_ size: CGSize, at point: CGPoint) -> Bool {
+        let footprint = CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2,
+                               width: size.width, height: size.height)
+        return !boxes.contains { !$0.isGone && !$0.isCollapsing && $0.spec.rect.intersects(footprint) }
+    }
+
+    /// Forgive a shy box-edge overlap, but never pull a drop through a box
+    /// or across the room. Preview, drop, and tap assistance all use this seat.
+    private func clearFloorSeat(for kind: UnpackingItemKind, on zone: SurfaceZone, near point: CGPoint) -> CGPoint? {
+        let base = resolvedPoint(for: kind, on: zone, near: point)
+        if floorIsClear(kind.size, at: base) { return base }
+        let halfW = kind.size.width / 2
+        var nearest: CGPoint?
+        var best: CGFloat = 28
+        for box in boxes where !box.isGone && !box.isCollapsing {
+            let rect = box.spec.rect
+            for x in [rect.minX - halfW - 1, rect.maxX + halfW + 1] {
+                let candidate = resolvedPoint(for: kind, on: zone, near: CGPoint(x: x, y: point.y))
+                let distance = abs(candidate.x - base.x)
+                if distance < best, floorIsClear(kind.size, at: candidate) {
+                    nearest = candidate
+                    best = distance
+                }
+            }
+        }
+        return nearest
     }
 
     func resolvedPoint(for kind: UnpackingItemKind, on zone: SurfaceZone, near point: CGPoint) -> CGPoint {
