@@ -12,6 +12,7 @@ from art import GAMES
 from boards import BOARDS
 from scenes import scene
 from stickers import sticker
+from variants import add_variants
 
 OUT = GAMES / "PuffyContent"
 
@@ -54,6 +55,7 @@ def build():
                               x=x/100, y=y/100, side=side/100))
         catalog.append(dict(id=name, title=title, sheetColor=tint, columns=2,
                             scene=f"{name}/scene.png", stickers=sheet))
+    add_variants(OUT, catalog, render)
     (OUT / "catalog.json").write_text(json.dumps(dict(version=1, boards=catalog), indent=2)
                                       + "\n", encoding="utf8")
 

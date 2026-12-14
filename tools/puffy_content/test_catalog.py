@@ -51,6 +51,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual({b["id"] for b in boards}, {
             "princess", "unicorn", "fairy", "mermaid", "forest", "aquarium",
             "salon", "bakery", "spa", "garden", "beach", "farm",
+            "princess-garden", "unicorn-cloud",
         })
         for b in boards:
             with self.subTest(board=b["id"]):
@@ -109,7 +110,7 @@ class CatalogTests(unittest.TestCase):
         expected = {b["scene"] for b in DATA["boards"]}
         expected.update(p["image"] for b in DATA["boards"] for p in b["stickers"])
         self.assertEqual(expected, {p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*.png")})
-        self.assertEqual(len(expected), 12*13)
+        self.assertEqual(len(expected), 14*13)
 
     def test_unique_continuous_cutouts(self):
         seen = set()

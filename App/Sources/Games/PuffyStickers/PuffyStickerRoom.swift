@@ -270,12 +270,20 @@ private struct PuffyWorkspace: View {
                                 page == value ? Theme.ink : Theme.blush, lineWidth: 4))
                     }
                     .buttonStyle(Squish())
-                    .accessibilityLabel(AccessColor.words(value.rawValue))
+                    .accessibilityLabel(sceneName(value))
                 }
             }
             .frame(width: book.size.width, height: book.size.height - book.button - 12)
             .offset(y: book.button + 8)
             tool("xmark", "Close scenes") { atlas = false; Sound.shared.play(.flip, volume: 0.18) }.padding(6)
+        }
+    }
+
+    private func sceneName(_ page: PuffyStickerPage) -> String {
+        switch page {
+        case .princessGarden: return "Princess garden"
+        case .unicornCloud: return "Unicorn clouds"
+        default: return AccessColor.words(page.rawValue)
         }
     }
 
