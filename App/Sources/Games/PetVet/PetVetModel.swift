@@ -255,6 +255,17 @@ struct VetVisit: Codable, Equatable {
     /// How close (in art points) the tool tip must be to a spot: well past her fingertip (`FingerLift.spread`).
     static let reach: CGFloat = 78 * FingerLift.spread
 
+    /// For contact-only care, a finger landing directly on a visible spot
+    /// counts even when the raised tool graphic passes just above it.
+    func directTouchTarget(_ tool: VetTool, finger: CGPoint) -> CGPoint? {
+        let candidates = spots.compactMap { spot -> CGPoint? in
+            guard let step = spot.step, step.tool == tool, case .touch = step.action else { return nil }
+            let p = spot.target
+            return hypot(finger.x - p.x, finger.y - p.y) <= 55 ? p : nil
+        }
+        return candidates.min { hypot(finger.x - $0.x, finger.y - $0.y) < hypot(finger.x - $1.x, finger.y - $1.y) }
+    }
+
     static func showerReaches(_ point: CGPoint, from nozzle: CGPoint) -> Bool {
         abs(point.x - nozzle.x) < 64 * FingerLift.spread &&
             point.y > nozzle.y - 30 * FingerLift.spread && point.y < nozzle.y + 220
