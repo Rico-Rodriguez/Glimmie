@@ -472,11 +472,13 @@ struct AquaSave: Codable {
     var eggs: [AquaEggSave]
 
     var pendingAwards: [UUID: Int] = [:]
+    var pendingStickerIDs: [String] = []
     var returnedFish: AquaFishSave?
     var returnedDecor: AquaDecorSave?
 
     private enum CodingKeys: String, CodingKey {
         case fish, decor, moss, algae, night, pump, eggs, pendingAwards, returnedFish, returnedDecor
+        case pendingStickerIDs
     }
 
     private struct RawDecorSave: Decodable {
@@ -519,6 +521,7 @@ struct AquaSave: Codable {
         pump = try c.decodeIfPresent(Bool.self, forKey: .pump) ?? true
         eggs = try c.decodeIfPresent([AquaEggSave].self, forKey: .eggs) ?? []
         pendingAwards = try c.decodeIfPresent([UUID: Int].self, forKey: .pendingAwards) ?? [:]
+        pendingStickerIDs = try c.decodeIfPresent([String].self, forKey: .pendingStickerIDs) ?? []
         returnedFish = try c.decodeIfPresent(AquaFishSave.self, forKey: .returnedFish)
         returnedDecor = try c.decodeIfPresent(AquaDecorSave.self, forKey: .returnedDecor)
     }
@@ -532,6 +535,7 @@ struct AquaSave: Codable {
         try c.encode(pump, forKey: .pump)
         try c.encode(eggs, forKey: .eggs)
         if !pendingAwards.isEmpty { try c.encode(pendingAwards, forKey: .pendingAwards) }
+        if !pendingStickerIDs.isEmpty { try c.encode(pendingStickerIDs, forKey: .pendingStickerIDs) }
         try c.encodeIfPresent(returnedFish, forKey: .returnedFish)
         try c.encodeIfPresent(returnedDecor, forKey: .returnedDecor)
     }

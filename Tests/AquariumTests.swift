@@ -110,6 +110,18 @@ final class AquariumTests: XCTestCase {
         XCTAssertFalse(reloaded.canUndoReturn)
     }
 
+    func testReefJournalRetainsUnacknowledgedStickerIDs() throws {
+        var save = freshSim().makeSave()
+        save.pendingStickerIDs = [AquaFind.pearl.rawValue]
+        let resumed = AquariumSim(save: try JSONDecoder().decode(AquaSave.self, from: JSONEncoder().encode(save)))
+        resumed.reconcileAwards(commit: { _ in false })
+        XCTAssertEqual(resumed.makeSave().pendingStickerIDs, save.pendingStickerIDs)
+        XCTAssertFalse(StickerBook.shared.has(game: AquariumSim.gameID, id: AquaFind.pearl.rawValue))
+        resumed.reconcileAwards(commit: { _ in true })
+        XCTAssertTrue(resumed.makeSave().pendingStickerIDs.isEmpty)
+        XCTAssertTrue(StickerBook.shared.has(game: AquariumSim.gameID, id: AquaFind.pearl.rawValue))
+    }
+
     private func freshSim() -> AquariumSim {
         let sim = AquariumSim(save: nil)
         sim.demo = true

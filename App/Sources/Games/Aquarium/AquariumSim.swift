@@ -252,6 +252,7 @@ final class AquariumSim {
     /// Deferred side-effects queued during `step()` and flushed after Canvas render so 60 FPS draws never trigger `@Published` or disk I/O.
     var pendingCoins: [(Int, CGPoint)] = []
     private var pendingAwards: [UUID: Int] = [:]
+    private var unacknowledgedStickers = Set<String>()
     var pendingStickers: [String] = []
     var needsSave = false
     var onUIStateChange: ((AquaUIState) -> Void)?
@@ -429,6 +430,7 @@ final class AquariumSim {
 
     private func restore(_ s: AquaSave) {
         pendingAwards = s.pendingAwards.filter { $0.value > 0 && $0.value <= 5 }
+        unacknowledgedStickers = Set(s.pendingStickerIDs.filter { AquaFind(rawValue: $0) != nil })
         let undoIDs = [s.returnedFish?.residentID, s.returnedDecor?.residentID].compactMap { $0 }
         let candidates = (s.fish.compactMap(\.residentID) + s.decor.compactMap(\.residentID) + undoIDs)
             .filter { (1...2_000_000_000).contains($0) }
@@ -503,6 +505,7 @@ final class AquariumSim {
             eggs: eggs.map { AquaEggSave(x: $0.x, taps: $0.taps, palette: $0.palette, species: $0.species) }
         )
         snapshot.pendingAwards = pendingAwards
+        snapshot.pendingStickerIDs = unacknowledgedStickers.union(pendingStickers).sorted()
         switch lastReturned {
         case .fish(let f):
             snapshot.returnedFish = AquaFishSave(kind: f.kind, variant: f.variant, growthStage: f.growthStage,
@@ -540,9 +543,12 @@ final class AquariumSim {
                          pay: (Int, UUID, CGPoint) -> Bool = {
                              Coins.shared.earnOnce($0, receipt: $1, game: AquariumSim.gameID, from: $2)
                          }, origin: CGPoint = CGPoint(x: 512, y: 380)) {
-        guard !demo, !pendingAwards.isEmpty, commit(makeSave()) else { return }
+        guard !demo, !pendingAwards.isEmpty || !unacknowledgedStickers.isEmpty, commit(makeSave()) else { return }
+        let stamps = Array(unacknowledgedStickers)
+        let stamped = !stamps.isEmpty && StickerBook.shared.checkpoint(game: AquariumSim.gameID, ids: stamps)
+        if stamped { unacknowledgedStickers.removeAll() }
         let paid = pendingAwards.compactMap { id, amount in pay(amount, id, origin) ? id : nil }
-        guard !paid.isEmpty else { return }
+        guard !paid.isEmpty || stamped else { return }
         for id in paid { pendingAwards.removeValue(forKey: id) }
         _ = commit(makeSave())
     }
@@ -556,6 +562,8 @@ final class AquariumSim {
     }
 
     func flushPendingRewards() {
+        let origin = pendingCoins.first?.1 ?? CGPoint(x: 512, y: 380)
+        let hasRewards = !pendingCoins.isEmpty || !pendingStickers.isEmpty
         if !pendingCoins.isEmpty {
             let coins = pendingCoins
             pendingCoins.removeAll(keepingCapacity: true)
@@ -565,16 +573,18 @@ final class AquariumSim {
                 }
             } else {
                 for (amount, _) in coins { pendingAwards[UUID()] = amount }
-                reconcileAwards(origin: coins[0].1)
             }
         }
         if !pendingStickers.isEmpty {
             let stickers = pendingStickers
             pendingStickers.removeAll(keepingCapacity: true)
-            for id in stickers where !demo || StickerBook.shared.demo {
-                _ = StickerBook.shared.find(game: AquariumSim.gameID, id: id)
+            if !demo {
+                unacknowledgedStickers.formUnion(stickers)
+            } else if StickerBook.shared.demo {
+                _ = StickerBook.shared.checkpoint(game: AquariumSim.gameID, ids: stickers)
             }
         }
+        if hasRewards && !demo { reconcileAwards(origin: origin) }
         if needsSave {
             needsSave = false
             saveAsync()
