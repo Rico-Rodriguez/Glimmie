@@ -217,6 +217,11 @@ final class SpaSound {
 // MARK: - Bottom dock item model
 
 enum SpaDockItem: Identifiable, Equatable {
+    var spokenLabel: String {
+        if case .mask(let kind) = self { return "\(String(describing: kind)) face mask" }
+        return AccessColor.words(id)
+    }
+
     case bomb(BombKind)
     case soap
     case sponge(FoamTint)
@@ -438,6 +443,20 @@ struct SpaView: View {
                 .frame(width: layout.width, height: GameChromeLayout.height)
                 .contentShape(Rectangle())
                 .gesture(sceneGesture)
+                .accessibilityChildren {
+                    Button("Toggle faucet") { sim.toggleTap() }
+                    Button("Toggle drain plug") { sim.togglePlug() }
+                    Button("Tickle nose") { sim.sneezeFoam() }
+                    Button("Wipe steamy mirror") {
+                        sim.clearMirrorFog(at: CGPoint(x: SGeo.mirror.midX, y: SGeo.mirror.midY), radius: 170)
+                    }
+                    Button("Pop a floating bubble") {
+                        if let bubble = sim.bubbles.last {
+                            sim.handBegan(bubble.p)
+                            sim.handEnded(bubble.p, tap: true)
+                        }
+                    }
+                }
 
                 stationRail(size: layout.tile)
                     .position(x: layout.railX, y: layout.railY)
@@ -508,6 +527,7 @@ struct SpaView: View {
             applyLaunchArguments()
         } else if let saved = SpaStorage.load() {
             sim.restore(saved)
+            if !saved.pendingBathCoins.isEmpty { sim.save() }
             category = sim.selectedCategory
         } else {
             sim.prepareWarmBath()
@@ -643,6 +663,7 @@ struct SpaView: View {
                     .accessibilityIdentifier("spa.station." + tab.rawValue)
                     .accessibilityLabel(tab.rawValue)
                     .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
         }
@@ -673,11 +694,12 @@ struct SpaView: View {
                 .allowsHitTesting(false)
             }
         }
-        .opacity(isHidden ? 0.35 : 1)
+        .accessibilityHidden(isHidden)
         .contentShape(Rectangle())
         .gesture(dockItemGesture(item))
         .accessibilityElement()
-        .accessibilityLabel(item.id.replacingOccurrences(of: "_", with: " "))
+        .accessibilityLabel(item.spokenLabel)
+        .accessibilityHint("Use this bath item without dragging")
         .accessibilityIdentifier("spa.tool." + item.id)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { performOneTap(item) }

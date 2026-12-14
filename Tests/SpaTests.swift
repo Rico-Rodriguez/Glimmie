@@ -2,6 +2,27 @@ import XCTest
 @testable import Glimmie
 
 final class SpaTests: XCTestCase {
+    func testEveryMaskHasANameNotAnOrdinal() {
+        for kind in MaskKind.allCases {
+            XCTAssertEqual(SpaDockItem.mask(kind).spokenLabel, "\(kind) face mask")
+        }
+    }
+
+    func testCommittedBathReceiptOnlyPaysOnceAfterRestore() throws {
+        var room = fresh().makeSave()
+        let receipt = UUID()
+        room.pendingBathCoins = [receipt]
+        let saved = try JSONDecoder().decode(SpaSave.self, from: JSONEncoder().encode(room))
+        let before = Coins.shared.balance
+        for _ in 0..<2 {
+            let sim = fresh()
+            sim.restore(saved)
+            sim.save()
+            XCTAssertTrue(sim.makeSave().pendingBathCoins.isEmpty)
+        }
+        XCTAssertEqual(Coins.shared.balance, before + 5)
+    }
+
     override func setUp() {
         super.setUp()
         Coins.shared.resetForTests()

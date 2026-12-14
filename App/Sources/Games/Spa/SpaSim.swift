@@ -288,6 +288,7 @@ struct SpaSave: Codable, Equatable {
     var maskKind: [Int]
     var activeWish: SpaWish
     var wishCompletedCount: Int
+    var pendingBathCoins: [UUID] = []
     var selectedCategory: SpaCategory
     var waterTintHex: [UInt32]?
     var waterTintAlpha: [Double]?
@@ -300,6 +301,7 @@ struct SpaSave: Codable, Equatable {
         case cucumbersOn, sheepTowelOn, sheepTowelTint
         case maskCov, maskKind
         case activeWish, wishCompletedCount, selectedCategory
+        case pendingBathCoins
         case waterTintHex, waterTintAlpha, foamTintHex, foamPuffs, starsPopped
     }
 
@@ -357,6 +359,7 @@ struct SpaSave: Codable, Equatable {
         maskKind = try c.decodeIfPresent([Int].self, forKey: .maskKind) ?? []
         activeWish = try c.decodeIfPresent(SpaWish.self, forKey: .activeWish) ?? .bathBomb
         wishCompletedCount = try c.decodeIfPresent(Int.self, forKey: .wishCompletedCount) ?? 0
+        pendingBathCoins = try c.decodeIfPresent([UUID].self, forKey: .pendingBathCoins) ?? []
         selectedCategory = try c.decodeIfPresent(SpaCategory.self, forKey: .selectedCategory) ?? .fizz
         waterTintHex = try c.decodeIfPresent([UInt32].self, forKey: .waterTintHex)
         waterTintAlpha = try c.decodeIfPresent([Double].self, forKey: .waterTintAlpha)
@@ -607,6 +610,7 @@ final class SpaSim {
     // Wishes, UI & stickers
     var activeWish: SpaWish = .bathBomb
     var wishCompletedCount = 0
+    private var pendingBathCoins: [UUID] = []
     var wishCelebrateUntil: Double = -10
     // Opt-in from the in-scene wish shelf; no change to persisted routine data.
     var guidedWishes = false
@@ -669,7 +673,7 @@ final class SpaSim {
         let savedPuffs: [SpaFoamPuffSave] = foamPuffs.filter { !$0.flung }.map {
             SpaFoamPuffSave(x: Double($0.anchor.x), y: Double($0.anchor.y), radius: Double($0.radius), color: SpaSave.packRGB($0.tint), seed: $0.seed)
         }
-        return SpaSave(
+        var room = SpaSave(
             vol: Double(vol),
             warm: Double(warm),
             soap: Double(soap),
@@ -689,6 +693,8 @@ final class SpaSim {
             foamPuffs: savedPuffs,
             starsPopped: starsPopped
         )
+        room.pendingBathCoins = pendingBathCoins
+        return room
     }
 
     func restore(_ s: SpaSave) {
@@ -738,6 +744,7 @@ final class SpaSim {
         starsPopped = max(0, min(Self.starGoal - 1, s.starsPopped ?? 0))
         activeWish = s.activeWish
         wishCompletedCount = max(0, s.wishCompletedCount)
+        for id in s.pendingBathCoins where !pendingBathCoins.contains(id) { pendingBathCoins.append(id) }
         selectedCategory = s.selectedCategory
         things.removeAll()
         for t in s.toys.prefix(8) {
@@ -752,8 +759,13 @@ final class SpaSim {
     }
 
     func save() {
-        guard !demo && !quiet else { return }
-        SpaStorage.save(makeSave())
+        guard !demo else { return }
+        // Quiet simulations use no device storage. Production must first commit
+        // both the advanced wish and its receipt, then settle the wallet.
+        guard quiet || GameStorage.save(makeSave(), game: Self.gameID, file: SpaStorage.file) else { return }
+        pendingBathCoins.removeAll { id in
+            Coins.shared.earnOnce(5, receipt: id, game: SpaSim.gameID, from: SGeo.wishBubbleCenter)
+        }
     }
 
     static func herLook() -> Look {
@@ -904,7 +916,7 @@ final class SpaSim {
             cleanBubbleUntil = time + 2
             triggerQuickShower()
             spawnHearts(at: SGeo.fromDoll(SGeo.nose), count: 14)
-            if !demo { Coins.shared.earn(5, game: SpaSim.gameID, from: origin) }
+            if !demo { pendingBathCoins.append(UUID()) }
         }
         activeWish = wish.next(after: wishCompletedCount)
         save()
