@@ -63,7 +63,8 @@ final class AquariumFlatTests: XCTestCase {
         XCTAssertEqual(m.geometry["stage"], [1024, 834])
         XCTAssertEqual(AGeo.tank, CGRect(x: 46, y: 122, width: 932, height: 574))
         XCTAssertEqual([AGeo.hoodTop, AGeo.rimY, AGeo.waterY, AGeo.bottomY, AGeo.drawerY], [96,122,158,696,656])
-        XCTAssertEqual(AquaSlot.allCases.map { $0.spot.x }, [314,406,498,590,682,774])
+        XCTAssertEqual(m.geometry["dock"], [314,406,498,590,682,774,740])
+        XCTAssertEqual(AquaSlot.allCases.map { $0.spot.x }, [262,387,512,637,762,887])
         XCTAssertTrue(AquaSlot.allCases.allSatisfy { $0.spot.y == 740 })
         XCTAssertEqual(m.geometry["tile"], [300,156,140,1.88])
         XCTAssertEqual(m.geometry["growth"], [0.55,0.78,1])
@@ -99,6 +100,7 @@ final class AquariumFlatTests: XCTestCase {
         reject { $0.coverage["fish"]?.removeLast() }
         reject { $0.plates["reef-tank-night"] = nil }
         reject { $0.plates["room-console"] = "missing.png" }
+        reject { $0.geometry["dock"] = AquaSlot.allCases.map { $0.spot.x } + [AGeo.dockY] }
         reject { $0.items["tools/net"] = nil }
         reject { $0.items["decor/ship"]?.anchor = [0.5,0.5] }
         reject { $0.items["fish/betta"]?.size = [100,50] }

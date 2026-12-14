@@ -2,6 +2,27 @@ import XCTest
 @testable import Glimmie
 
 final class SpaTests: XCTestCase {
+    func testEveryMaskHasANameNotAnOrdinal() {
+        for kind in MaskKind.allCases {
+            XCTAssertEqual(SpaDockItem.mask(kind).spokenLabel, "\(kind) face mask")
+        }
+    }
+
+    func testCommittedBathReceiptOnlyPaysOnceAfterRestore() throws {
+        var room = fresh().makeSave()
+        let receipt = UUID()
+        room.pendingBathCoins = [receipt]
+        let saved = try JSONDecoder().decode(SpaSave.self, from: JSONEncoder().encode(room))
+        let before = Coins.shared.balance
+        for _ in 0..<2 {
+            let sim = fresh()
+            sim.restore(saved)
+            sim.save()
+            XCTAssertNil(sim.makeSave().pendingBathCoins)
+        }
+        XCTAssertEqual(Coins.shared.balance, before + 5)
+    }
+
     override func setUp() {
         super.setUp()
         Coins.shared.resetForTests()
@@ -131,6 +152,36 @@ final class SpaTests: XCTestCase {
         sim.triggerQuickShower()
         run(sim, seconds: 1.5)
         XCTAssertLessThan(sim.maskCoverage, fullMask * 0.15)
+    }
+
+    func testCucumberTapMatchesSeatedGuestEvenDuringMotion() {
+        let sim = fresh()
+        sim.putCucumbersOn()
+        sim.bob = 12
+        let edge = CGPoint(x: SGeo.eyes[0].x + 44, y: SGeo.eyes[0].y + 14)
+        let anchor = SGeo.fromDoll(edge)
+        let touch = CGPoint(x: anchor.x, y: anchor.y + sim.bob)
+        XCTAssertTrue(SGeo.hitsCucumber(SGeo.toDoll(touch, bob: sim.bob)))
+        XCTAssertFalse(SGeo.hitsCucumber(SGeo.toDoll(touch)))
+        XCTAssertFalse(SGeo.hitsCucumber(SGeo.nose))
+        sim.handBegan(touch)
+        sim.handEnded(touch, tap: true)
+        XCTAssertFalse(sim.cucumbersOn)
+        XCTAssertTrue(SGeo.reachesHead(finger: touch, tip: .zero, bob: sim.bob))
+        XCTAssertFalse(SGeo.reachesHead(finger: SGeo.handle, tip: SGeo.spout, bob: sim.bob))
+    }
+
+    func testQuickTowelReleaseWrapsGuestButNotAtMirror() {
+        let sim = fresh()
+        sim.pickUp(.towel, finger: SGeo.mirror.origin, lifted: SGeo.mirror.origin)
+        sim.release()
+        XCTAssertFalse(sim.cozyActive)
+
+        let face = SGeo.fromDoll(SGeo.headC)
+        sim.pickUp(.towel, finger: face, lifted: face)
+        sim.release() // No intervening simulation frame.
+        XCTAssertTrue(sim.cozyActive)
+        XCTAssertNil(sim.tool)
     }
 
     func testPairedCucumbersToggleCleanlyWithoutFloorLitter() {

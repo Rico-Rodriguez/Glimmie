@@ -357,19 +357,23 @@ struct StorybookCharacterView: View {
     var accessibilityLabel: String = "Storybook friend"
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var blinkScaleY: Double = 1
 
-    private var motionOn: Bool { animated && !paused && !reduceMotion }
+    private var motionOn: Bool { animated && !paused && !reduceMotion && scenePhase == .active }
 
     var body: some View {
+        // Expression and hidden parts change at the view boundary, not on
+        // every sway tick. Keep the rendering order and motion timing intact.
+        let visible = manifest.visibleParts(expression: expression, hiddenPartIDs: hiddenPartIDs)
         Group {
             if motionOn {
                 TimelineView(.animation) { context in
                     let t = context.date.timeIntervalSinceReferenceDate
-                    content(swayDegrees: sin(t / 0.65) * 2.4)
+                    content(visible, swayDegrees: sin(t / 0.65) * 2.4)
                 }
             } else {
-                content(swayDegrees: 0)
+                content(visible, swayDegrees: 0)
             }
         }
         .task(id: motionOn) { await blinkLoop() }
@@ -377,11 +381,10 @@ struct StorybookCharacterView: View {
         .accessibilityLabel(accessibilityLabel)
     }
 
-    private func content(swayDegrees: Double) -> some View {
+    private func content(_ visible: [StorybookPart], swayDegrees: Double) -> some View {
         GeometryReader { geo in
             ZStack {
-                ForEach(manifest.visibleParts(expression: expression,
-                                              hiddenPartIDs: hiddenPartIDs)) { part in
+                ForEach(visible) { part in
                     partView(part, in: geo.size, swayDegrees: swayDegrees)
                 }
             }

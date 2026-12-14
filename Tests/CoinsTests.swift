@@ -7,6 +7,20 @@ final class CoinsTests: XCTestCase {
         Coins.shared.resetForTests()
     }
 
+    func testCollectionNamesAndReplayedFinds() {
+        XCTAssertEqual(CollectionSpeech.name("dressup/h_hanbokCrown"), "hanbok Crown")
+        XCTAssertEqual(CollectionSpeech.name("pizza/starCutter"), "star Cutter")
+        let book = StickerBook.shared
+        book.resetForTests()
+        defer { book.resetForTests() }
+        XCTAssertTrue(book.checkpoint(game: "pizza", ids: ["firstPizza", "firstPizza", "cheesePull"]))
+        XCTAssertEqual(book.count(game: "pizza"), 2)
+        XCTAssertEqual(book.consumeUnseen(game: "pizza").count, 2)
+        XCTAssertTrue(book.checkpoint(game: "pizza", ids: ["firstPizza", "cheesePull"]))
+        XCTAssertFalse(book.hasUnseen(game: "pizza"))
+        XCTAssertFalse(book.find(game: "pizza", id: "cheesePull"))
+    }
+
     func testEveryCustomerPaysAndHappierOnesPayMore() {
         XCTAssertEqual(Coins.reward(stars: 1), 3)
         XCTAssertEqual(Coins.reward(stars: 2), 4)

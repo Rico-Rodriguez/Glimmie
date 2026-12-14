@@ -156,6 +156,11 @@ final class TidyWorld: ObservableObject {
     private(set) var celebrateAt: Double?
     private(set) var finishedAt: Double?
     @Published private(set) var selectedBodyID: Int?
+    // A lift isn't a move until the child releases. Keep the last committed
+    // home across backgrounding, and publish actual input rather than frames.
+    private var liftedSlot: Int?
+    @Published private(set) var placementRevision = 0
+    var reduceMotion = false
 
     var size = CGSize(width: 1024, height: 834)
     private var lastDate: Date?
@@ -166,6 +171,8 @@ final class TidyWorld: ObservableObject {
     private var combo = 0
     private(set) var lastPlace: Double = -10
     private var zCounter = 0
+    // Keep paint order for the bounded pile; only launch and pickup change z.
+    private(set) var drawOrder: [TidyBody] = []
     private var heldVel = TVec.zero
     private var didReward = false
     private var launchRNG: TidySeededRNG?
@@ -196,11 +203,17 @@ final class TidyWorld: ObservableObject {
     var boxRect: CGRect { CGRect(x: 18, y: floorY - 118, width: 150, height: 118) }
     var placedCount: Int { filled.reduce(0) { $0 + ($1 == nil ? 0 : 1) } }
 
-    private let rewardReceipt: UUID?
+    private let rewardReceipt: UUID
+    private let submitReward: (Int, UUID) -> Bool
 
-    init(level: TidyLevel, prefill: Int = 0, rewardReceipt: UUID? = nil, alreadyEarned: Bool = false) {
+    init(level: TidyLevel, prefill: Int = 0, rewardReceipt: UUID? = nil, alreadyEarned: Bool = false,
+         submitReward: @escaping (Int, UUID) -> Bool = {
+             Coins.shared.earnOnce($0, receipt: $1, game: TidyGame.id)
+         }) {
         self.level = level
-        self.rewardReceipt = rewardReceipt
+        self.submitReward = submitReward
+        self.rewardReceipt = rewardReceipt ?? TidyLevels.all.firstIndex(where: { $0.id == level.id })
+            .map { Self.rewardReceipt(roomIndex: $0, seed: level.scatterSeed) } ?? UUID()
         didReward = alreadyEarned
         filled = Array(repeating: nil, count: level.slots.count)
         // One item per slot, shuffled so the pile comes out of the box mixed up.
@@ -333,6 +346,7 @@ final class TidyWorld: ObservableObject {
         body.state = .snapping
         body.slot = slot
         filled[slot] = body.id
+        placementRevision &+= 1
         body.vel = body.vel * 0.4
         selectedBodyID = nil
         hint = nil
@@ -386,6 +400,7 @@ final class TidyWorld: ObservableObject {
         hint = nil
         guard held == nil, let b = pick(v) else { return }
         selectedBodyID = nil
+        liftedSlot = b.slot
         if let s = b.slot {
             filled[s] = nil
             b.slot = nil
@@ -397,8 +412,7 @@ final class TidyWorld: ObservableObject {
         held = b.id
         grab = b.pos - carried(b, finger: v)
         heldVel = .zero
-        zCounter += 1
-        b.z = zCounter
+        raiseForDrawing(b)
         b.squashVel += 3
         TidySound.shared.play(.pickup, volume: 0.7, rate: Float(1.15 - min(0.3, b.size.height / 600)))
         TidySound.shared.haptic(.light)
@@ -413,6 +427,8 @@ final class TidyWorld: ObservableObject {
         finger = TVec(p)
         lastAction = time
         guard let h = held else { return }
+        if liftedSlot != nil { placementRevision &+= 1 }
+        liftedSlot = nil
         held = nil
         let b = bodies[h]
         // A quick swipe may finish between display ticks. Prefer the final
@@ -516,6 +532,13 @@ final class TidyWorld: ObservableObject {
         }
     }
 
+    private func raiseForDrawing(_ b: TidyBody) {
+        zCounter += 1
+        b.z = zCounter
+        if let i = drawOrder.firstIndex(where: { $0.id == b.id }) { drawOrder.remove(at: i) }
+        drawOrder.append(b)
+    }
+
     private func launch(_ b: TidyBody) {
         b.state = .loose
         let r = boxRect
@@ -536,8 +559,7 @@ final class TidyWorld: ObservableObject {
             b.angle = CGFloat.random(in: -0.6...0.6)
             b.spin = CGFloat.random(in: -7...7)
         }
-        zCounter += 1
-        b.z = zCounter
+        raiseForDrawing(b)
         boxKick = 1
         TidySound.shared.play(.pop, volume: 0.45, rate: Float.random(in: 0.9...1.25))
         for k in 0..<5 {
@@ -818,29 +840,31 @@ final class TidyWorld: ObservableObject {
         if !isDone && held == nil && selectedBodyID == nil && time - lastAction > 8 && (hint == nil || time - (hint?.at ?? 0) > 6) {
             if let b = bodies.filter({ $0.state == .loose && $0.onFloor }).randomElement(), let s = eligible(for: b).first {
                 hint = (b.id, s, time)
-                b.vel.y -= 520
-                b.spin += CGFloat.random(in: -3...3)
-                b.squashVel += 4
+                if !reduceMotion {
+                    b.vel.y -= 520
+                    b.spin += CGFloat.random(in: -3...3)
+                    b.squashVel += 4
+                }
                 TidySound.shared.play(.boop, volume: 0.5, rate: 1.2)
             }
         }
     }
 
     private func celebrate() {
+        // The saved, full layout is retryable. Do not publish completion,
+        // clear Shuffle's seed, or consume the replay until both writes land.
+        if !didReward {
+            let stamps = TidyFind.unlocks(for: level).map(\.rawValue)
+            guard submitReward(Self.completionRewardCoins, rewardReceipt),
+                  StickerBook.shared.checkpoint(game: TidyGame.id, ids: stamps) else {
+                celebrateAt = time + 3
+                return
+            }
+            didReward = true
+        }
         isDone = true
         celebrateAt = nil
         finishedAt = time
-        if !didReward {
-            if let rewardReceipt {
-                didReward = Coins.shared.earnOnce(Self.completionRewardCoins, receipt: rewardReceipt, game: TidyGame.id)
-            } else {
-                Coins.shared.earn(Self.completionRewardCoins, game: TidyGame.id, from: CGPoint(x: 512, y: 380))
-                didReward = true
-            }
-            for find in TidyFind.unlocks(for: level) {
-                StickerBook.shared.find(game: TidyGame.id, id: find.rawValue)
-            }
-        }
         DispatchQueue.main.async { [weak self] in self?.complete = self?.isDone ?? false }
         TidySound.shared.play(.chime, volume: 0.9)
         TidySound.shared.success()
@@ -891,6 +915,7 @@ final class TidyWorld: ObservableObject {
 
     var placedColors: [Int: Int] {
         var result = [Int: Int]()
+        if let held, let liftedSlot { result[liftedSlot] = bodies[held].color }
         for (slot, id) in filled.enumerated() {
             if let id { result[slot] = bodies[id].color }
         }

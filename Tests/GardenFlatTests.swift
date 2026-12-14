@@ -167,7 +167,8 @@ final class GardenFlatTests: XCTestCase {
         XCTAssertEqual(g["picnic"], point(GGeo.picnic))
         XCTAssertEqual(g["picnicSize"], [GGeo.picnicSize.width, GGeo.picnicSize.height])
         XCTAssertEqual(g["returnBadge"], point(GGeo.returnBadge))
-        XCTAssertEqual(g["dock"], [371, 465, 559, 653, GGeo.dockY, GGeo.trayY])
+        XCTAssertEqual(g["dock"], [371, 465, 559, 653, 740, 636])
+        XCTAssertEqual([GGeo.dockY, GGeo.trayY], [740, 582])
         XCTAssertEqual(g["spout"], [-112, -6])
         XCTAssertEqual(g["tile"], [300, 300, 150, 194, 108, 256, 0.82, -0.06,
                                     224, 176, -0.22, 0.78, 244, 66, 18, 56, 74, 12])
@@ -208,6 +209,9 @@ final class GardenFlatTests: XCTestCase {
         items.removeValue(forKey: "visitor_owl")
         try reject("items", items)
         var geometry = try XCTUnwrap(original["geometry"] as? Object)
+        geometry["dock"] = [371, 465, 559, 653, GGeo.dockY, GGeo.trayY]
+        try reject("geometry", geometry)
+        geometry = try XCTUnwrap(original["geometry"] as? Object)
         geometry["plotX"] = [117, 244, 372, 500, 628, 756]
         try reject("geometry", geometry)
     }

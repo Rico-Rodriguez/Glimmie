@@ -69,8 +69,7 @@ struct KitchenView: View {
                 ZStack {
                     stepView
                         .id(step)
-                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                                removal: .move(edge: .leading).combined(with: .opacity)))
+                        .transition(.identity)
                     topBar
                     OrderCard(order: order, treat: treat, known: known, part: steps[step].wishPart)
                         .position(x: 180, y: 168)
@@ -127,7 +126,9 @@ struct KitchenView: View {
             .accessibilityLabel(step == steps.count - 1 ? "Take treat to counter" : "Next station")
             .accessibilityIdentifier("bakery.kitchenNext")
             .accessibilityHidden(!canNext)
+            .disabled(!canNext)
             .opacity(canNext ? 1 : 0)
+            .transaction { $0.animation = nil }
             .scaleEffect(canNext ? 1 : 0.3)
             .animation(.spring(response: 0.4, dampingFraction: 0.55), value: canNext)
             .allowsHitTesting(canNext)
@@ -216,6 +217,7 @@ struct PickPlate<Content: View>: View {
                 .scaleEffect(selected ? 1.1 : 1)
         }
         .buttonStyle(Squish())
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: selected)
     }
 }
@@ -400,6 +402,19 @@ struct MixStepView: View {
                     .frame(width: MixStepView.handLayer.width, height: MixStepView.handLayer.height)
                     .contentShape(Rectangle())
                     .gesture(handGesture)
+                    .accessibilityChildren {
+                        ForEach(Array(Self.ingredients.enumerated()), id: \.offset) { i, key in
+                            if !added.contains(key), let ingredient = Ingredient(rawValue: key) {
+                                Button("Add " + key) {
+                                    guard frozenAt == nil, !hands.finished.contains(ingredient) else { return }
+                                    tapPour(ingredient, slotIndex: i)
+                                }
+                                .frame(width: 118, height: 118)
+                                .position(x: Self.slots[i].x, y: Self.slots[i].y - Self.handLayer.minY)
+                                .accessibilityIdentifier("bakery.ingredient." + key)
+                            }
+                        }
+                    }
                     .position(x: MixStepView.handLayer.midX, y: MixStepView.handLayer.midY)
             }
 
@@ -408,8 +423,7 @@ struct MixStepView: View {
                     .scaleEffect(0.88)
                     .offset(x: reduceMotion ? 0 : (hint ? 76 : -76), y: reduceMotion ? -95 : (hint ? -78 : -112))
                     .position(bowlCenter)
-                    .opacity(0.94)
-                    .transition(.opacity.animation(.easeInOut(duration: 0.18)))
+                    .transition(.identity)
                     .allowsHitTesting(false)
                     .onAppear {
                         if !reduceMotion {
@@ -424,9 +438,10 @@ struct MixStepView: View {
                     PickPlate(selected: picked && treat.flavor == i, size: 96, tap: { pick(i) }) {
                         FlavorJar(sprite: "bottle", flavor: i).padding(6)
                     }
+                    .accessibilityLabel(Text(BakeryPalette.flavorNames[i] + " batter"))
                     .wanted(!picked && !done && order?.flavor == i)
                     .position(flavorSpot(i))
-                    .transition(.scale.combined(with: .opacity))
+                    .transition(.identity)
                 }
             }
         }
@@ -448,6 +463,7 @@ struct MixStepView: View {
         let saved = resume
         added = Self.ingredients.filter { saved.added.contains($0) || (saved.pours[$0] ?? 0) >= 1 }
         progress = saved.pours.filter { Self.ingredients.contains($0.key) }
+        hands.restoreProgress(added: added, pours: progress)
         picked = saved.flavorChosen
         sim.prefill(added.compactMap { Ingredient(rawValue: $0) } + (picked ? [.flavor] : []), flavor: treat.flavor)
         if picked { sim.setTarget(TreatPainter.flavor(treat.flavor).color) }
@@ -482,7 +498,7 @@ struct MixStepView: View {
                     if holding != name {
                         Sprite(name, box: Box.thing)
                             .padding(10)
-                            .opacity(isIn ? 0.45 : 1)
+                            .scaleEffect(isIn ? 0.85 : 1)
                     }
                     if name == "eggs" && !isIn && holding != name {
                         HStack(spacing: 4) {
@@ -501,7 +517,7 @@ struct MixStepView: View {
                             .background(Circle().fill(Color(hex: 0x4FBF72)))
                             .overlay(Circle().stroke(.white, lineWidth: 4))
                             .offset(x: 38, y: 38)
-                            .transition(.scale(scale: 0.2).combined(with: .opacity))
+                            .transition(.identity)
                     }
                 }
                 .frame(width: 118, height: 118)
@@ -705,6 +721,7 @@ struct MixStepView: View {
 
     private func finishIngredient(_ w: Ingredient, delay: Double) {
         progress[w.rawValue] = 1
+        checkpointMix()
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard !added.contains(w.rawValue) else { return }
             Sound.shared.play(.ding, volume: 0.5)
@@ -884,6 +901,7 @@ enum KitchenDemo {
 // MARK: - Frost
 
 struct FrostStepView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var treat: Treat
     @Binding var done: Bool
     @Environment(\.bakeryOrder) private var order
@@ -913,6 +931,7 @@ struct FrostStepView: View {
     private static let brush = TreatPainter.spreadBrush
     private static let pipeTime = 0.8
     private static let maxSwooshNumbers = 2400
+    @State private var swooshNumberCount = 0
 
     private var usesSpatula: Bool { treat.kind == .cake || treat.kind == .bungeoppang }
 
@@ -936,6 +955,7 @@ struct FrostStepView: View {
             }
             if usesSpatula {
                 strokes = treat.swooshPoints
+                swooshNumberCount = treat.swoosh?.reduce(0) { $0 + $1.count } ?? 0
                 let marks = strokes.flatMap { $0 }
                 covered = Set(samples.indices.filter { i in
                     marks.contains { hypot(samples[i].x - $0.x, samples[i].y - $0.y) < Self.brush }
@@ -1018,7 +1038,7 @@ struct FrostStepView: View {
                 .position(x: top.x + 60, y: top.y - 70)
                 .opacity(0.92)
                 .allowsHitTesting(false)
-                .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { hint = true } }
+                .onAppear { guard !reduceMotion else { return }; withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { hint = true } }
         }
     }
 
@@ -1094,11 +1114,11 @@ struct FrostStepView: View {
 
     /// Keeps the spatula marks in the treat, so they stay on the treat after this step.
     private func record(_ p: CGPoint, newStroke: Bool) {
+        guard swooshNumberCount < FrostStepView.maxSwooshNumbers else { return }
         var sw = treat.swoosh ?? []
-        let used = sw.reduce(0) { $0 + $1.count }
-        guard used < FrostStepView.maxSwooshNumbers else { return }
         if newStroke || sw.isEmpty { sw.append([]) }
         sw[sw.count - 1] += [Int(p.x.rounded()), Int(p.y.rounded())]
+        swooshNumberCount += 2
         treat.swoosh = sw
     }
 
@@ -1189,7 +1209,7 @@ struct FrostStepView: View {
                         .position(x: KStage.center.x + 40, y: KStage.center.y - 190)
                         .opacity(0.9)
                         .allowsHitTesting(false)
-                        .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { hint = true } }
+                        .onAppear { guard !reduceMotion else { return }; withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { hint = true } }
                 }
             }
         }
@@ -1232,6 +1252,7 @@ struct FrostStepView: View {
                     TreatView(treat: { var t = treat; t.frostStyle = style; t.frostStage = 3; t.toppings = []; return t }(), plate: false)
                         .padding(8)
                 }
+                .accessibilityLabel(Text(style + " frosting"))
                 .position(x: 720 + CGFloat(i) * 122, y: 190)
             }
         } else if treat.kind == .cake {
@@ -1240,12 +1261,14 @@ struct FrostStepView: View {
                 TreatView(treat: { var t = treat; t.freshCreamCrown = false; t.frosting = treat.frosting ?? 2; t.toppings = []; return t }(), plate: false)
                     .padding(10)
             }
+            .accessibilityLabel("Classic drip cake")
             .position(x: 778, y: 186)
 
             PickPlate(selected: treat.freshCreamCrown == true, size: 110, tap: { pickCakeCrown(true) }) {
                 TreatView(treat: { var t = treat; t.freshCreamCrown = true; t.frosting = 0; t.toppings = []; return t }(), plate: false)
                     .padding(10)
             }
+            .accessibilityLabel("Strawberry fresh cream crown")
             .position(x: 906, y: 186)
         }
         let y0: CGFloat = (treat.kind == .cupcake || treat.kind == .cake) ? 330 : 240
@@ -1253,6 +1276,7 @@ struct FrostStepView: View {
             PickPlate(selected: treat.frosting == i, size: 92, tap: { pickColor(i) }) {
                 Sprite("top_cream", color: BakeryPalette.frostings[i], box: Box.topping).padding(10)
             }
+            .accessibilityLabel(Text(BakeryPalette.frostingNames[i] + " frosting"))
             .wanted(treat.frosting == nil && !done && order?.frosting == i)
             .position(gridSpot(i, cols: 3, x0: 720, y0: y0, dx: 122, dy: 112))
         }
@@ -1443,6 +1467,20 @@ struct DecorateStepView: View {
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged(dragChanged)
             .onEnded(dragEnded))
+        .accessibilityChildren {
+            ForEach(t.toppings) { piece in
+                Button("Move " + piece.sprite.replacingOccurrences(of: "top_", with: "")) {
+                    nudge(piece.id, dx: 0, dy: 0)
+                }
+                .accessibilityHint("Centers this topping. More actions move it in small steps.")
+                .accessibilityAction(named: "Move left") { nudge(piece.id, dx: -24, dy: 0) }
+                .accessibilityAction(named: "Move right") { nudge(piece.id, dx: 24, dy: 0) }
+                .accessibilityAction(named: "Move up") { nudge(piece.id, dx: 0, dy: -24) }
+                .accessibilityAction(named: "Move down") { nudge(piece.id, dx: 0, dy: 24) }
+                .frame(width: 72, height: 72)
+                .position(x: CGFloat(piece.x) * KStage.k, y: CGFloat(piece.y) * KStage.k)
+            }
+        }
         .scaleEffect(x: bounce ? 1.03 : 1, y: bounce ? 0.97 : 1, anchor: .bottom)
         .position(KStage.center)
     }
@@ -1460,6 +1498,14 @@ struct DecorateStepView: View {
     }
 
     private func stagePoint(_ loc: CGPoint) -> CGPoint { CGPoint(x: loc.x / KStage.k, y: loc.y / KStage.k) }
+
+    private func nudge(_ id: UUID, dx: Double, dy: Double) {
+        guard let i = treat.toppings.firstIndex(where: { $0.id == id }) else { return }
+        let center = dx == 0 && dy == 0
+        treat.toppings[i].x = center ? 300 : min(590, max(10, treat.toppings[i].x + dx))
+        treat.toppings[i].y = center ? 300 : min(590, max(10, treat.toppings[i].y + dy))
+        Sound.shared.tap()
+    }
 
     private func dragChanged(_ v: DragGesture.Value) {
         let p = stagePoint(v.location)
@@ -1630,6 +1676,8 @@ struct DecorateStepView: View {
                         .overlay(Circle().stroke(tray == i ? Theme.pink : .clear, lineWidth: 4))
                     }
                     .buttonStyle(Squish())
+                    .accessibilityLabel(Text(BakeryPalette.trayNames[i]))
+                    .accessibilityAddTraits(tray == i ? .isSelected : [])
                     .wanted(order.map { o in
                         i != tray && !treat.toppings.contains { $0.sprite == o.topping }
                             && t.items.contains { "top_" + $0 == o.topping }
@@ -1652,6 +1700,8 @@ struct DecorateStepView: View {
                                 .stroke(selected == sprite ? Theme.pink : Theme.blush, lineWidth: selected == sprite ? 5 : 3))
                         }
                         .buttonStyle(Squish())
+                        .accessibilityLabel(Text("Add " + item.replacingOccurrences(of: "*", with: "")))
+                        .accessibilityAddTraits(selected == sprite ? .isSelected : [])
                         .wanted(order?.topping == sprite && !treat.toppings.contains { $0.sprite == sprite }, size: 30, out: 0)
                         .simultaneousGesture(
                             DragGesture(minimumDistance: 12, coordinateSpace: .named("decorateRoot"))
@@ -1697,17 +1747,23 @@ struct DecorateStepView: View {
                             .frame(width: 42, height: 42)
                             .overlay(Circle().stroke(colorPick == nil ? Theme.ink : .white, lineWidth: 3))
                     }
+                    .accessibilityLabel("Surprise colors")
+                    .accessibilityAddTraits(colorPick == nil ? .isSelected : [])
                     ForEach(0..<min(11, BakeryPalette.candy.count), id: \.self) { i in
                         Button { Sound.shared.play(.tap); colorPick = i } label: {
                             Circle().fill(BakeryPalette.candy[i].color)
                                 .frame(width: 42, height: 42)
                                 .overlay(Circle().stroke(colorPick == i ? Theme.ink : Theme.blush, lineWidth: 3))
                         }
+                        .accessibilityLabel(Text(BakeryPalette.candyNames[i]))
+                        .accessibilityAddTraits(colorPick == i ? .isSelected : [])
                     }
                 }
             }
             HStack(spacing: 20) {
                 RoundButton(symbol: "arrow.uturn.backward", tint: Theme.lilac, size: 64) { undo() }
+                    .accessibilityLabel("Undo most recent topping")
+                    .disabled(history.isEmpty)
                 ProtectedResetButton(
                     symbol: "trash.fill",
                     tint: Theme.pink,

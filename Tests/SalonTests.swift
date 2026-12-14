@@ -2,6 +2,15 @@ import XCTest
 @testable import Glimmie
 
 final class SalonTests: XCTestCase {
+    func testAccessibleContactsAndWallCapacityProtectLastPortrait() {
+        XCTAssertEqual(SalonContact.allCases.count, 3)
+        XCTAssertLessThan(SalonContact.left.point.x, SalonContact.crown.point.x)
+        XCTAssertLessThan(SalonContact.crown.point.x, SalonContact.right.point.x)
+        XCTAssertTrue(SalonStore.wallHasSpace(SalonStore.maxPhotos - 1))
+        XCTAssertFalse(SalonStore.wallHasSpace(SalonStore.maxPhotos))
+        XCTAssertFalse(SalonStore.wallHasSpace(SalonStore.maxPhotos + 1))
+    }
+
     func testPendingStylingCreditRetainsTheSameVisitIdentity() throws {
         let world = SalonWorld(visit: nil)
         XCTAssertFalse(world.requestCredit())
@@ -144,6 +153,40 @@ final class SalonTests: XCTestCase {
             }
         }
         XCTAssertEqual(back.clips.count, 1)
+    }
+
+    func testAssistedClipsUseLiveHairAndKeepTheGripClose() throws {
+        let s = sim()
+        s.settle(seconds: 1)
+        let point = try XCTUnwrap(s.suggestedClipPoint())
+        XCTAssertTrue(s.attach(.bow, color: 4, at: point + HairV(8, -8)))
+        let clip = try XCTUnwrap(s.clips.last)
+        XCTAssertLessThanOrEqual(hypot(clip.dx, clip.dy), 5.001)
+        if let next = s.suggestedClipPoint() {
+            XCTAssertGreaterThanOrEqual(next.dist(try XCTUnwrap(s.clipPosition(clip))), 34)
+        }
+    }
+
+    func testMissesDoNotConsumeUndoOrDirtySalon() throws {
+        let world = SalonWorld(visit: nil)
+        world.sim.settle(seconds: 1)
+        let point = try XCTUnwrap(world.sim.suggestedClipPoint())
+        let initialClips = world.sim.clips.count
+        world.carry = .clip(.bow, 4)
+        world.dropCarry(at: SalonWorld.carrying(to: world.toDesign(point)))
+        XCTAssertTrue(world.canUndo)
+        XCTAssertEqual(world.sim.clips.count, initialClips + 1)
+        world.changed = false
+        let outside = HairV(300, 890)
+        for _ in 0..<20 {
+            world.carry = .clip(.bow, 4)
+            world.dropCarry(at: SalonWorld.carrying(to: world.toDesign(outside)))
+            XCTAssertFalse(world.tryTie(at: outside, color: 3))
+        }
+        XCTAssertFalse(world.changed)
+        XCTAssertTrue(world.undo())
+        XCTAssertFalse(world.canUndo)
+        XCTAssertEqual(world.sim.clips.count, initialClips)
     }
 
     /// A clip holds its bit of hair where it was clipped, even when the rest swings.

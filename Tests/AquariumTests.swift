@@ -52,10 +52,74 @@ final class AquariumTests: XCTestCase {
     }
 
     func testCatalogClearsDockAndToolOriginsMatchTheSevenSlots() {
-        XCTAssertLessThan(AquaSlot.catalogY + 54 + 5, AGeo.dockY - 51)
+        XCTAssertLessThan(AquaSlot.catalogY + 70 + 12, AGeo.dockY - 68)
         for (index, slot) in AquaSlot.allCases.enumerated() {
-            XCTAssertEqual(slot.spot.x, AquaSlot.dockCenterX + CGFloat(index - 2) * 92)
+            XCTAssertEqual(slot.spot.x, AquaSlot.dockCenterX + CGFloat(index - 2) * 125)
         }
+        XCTAssertGreaterThanOrEqual(115.0 * 320.0 / 834.0, 44)
+        XCTAssertGreaterThan(AquaSlot.dockCenterX - 3 * 125 - 58, 0)
+        XCTAssertLessThan(AquaSlot.drawer.spot.x + 58, 1024)
+    }
+
+    func testRecoveryDoesNotReissuePaidReceiptWhenJournalClearFails() throws {
+        let id = UUID()
+        var saved = freshSim().makeSave()
+        saved.pendingAwards = [id: 3]
+        let encoded = try JSONEncoder().encode(saved)
+        let first = AquariumSim(save: try JSONDecoder().decode(AquaSave.self, from: encoded))
+        first.reconcileAwards(commit: { _ in false })
+        XCTAssertEqual(Coins.shared.balance, 0)
+        XCTAssertEqual(first.makeSave().pendingAwards[id], 3)
+        first.reconcileAwards(commit: { !$0.pendingAwards.isEmpty })
+        XCTAssertEqual(Coins.shared.balance, 3)
+        let replay = AquariumSim(save: saved)
+        replay.reconcileAwards(commit: { _ in true })
+        XCTAssertTrue(replay.makeSave().pendingAwards.isEmpty)
+        XCTAssertEqual(Coins.shared.balance, 3)
+    }
+
+    func testNamedReturnByIDAndUndoSurviveReopening() throws {
+        let sim = freshSim()
+        let i = sim.spawn(.goldfish, variant: 0, growthStage: 1, growthBites: 2)
+        let id = sim.fish[i].id
+        let other = sim.spawn(.clownfish, variant: 0)
+        let otherID = sim.fish[other].id
+        XCTAssertTrue(sim.returnResident(id: id))
+        XCTAssertFalse(sim.returnResident(id: id))
+        let saved = try JSONDecoder().decode(AquaSave.self, from: JSONEncoder().encode(sim.makeSave()))
+        let resumed = AquariumSim(save: saved)
+        resumed.demo = true
+        XCTAssertEqual(resumed.fish.map(\.id), [otherID])
+        XCTAssertTrue(resumed.canUndoReturn)
+        resumed.undoReturn()
+        resumed.undoReturn()
+        XCTAssertEqual(resumed.fish.map(\.id), [otherID, id])
+        XCTAssertEqual(resumed.fish.last?.growthStage, 1)
+        XCTAssertEqual(resumed.fish.last?.growthBites, 2)
+        let d = resumed.addDecor(.castle, x: 440)
+        let decoration = resumed.decor[d].id
+        resumed.moveDecoration(id: decoration, by: 72)
+        let x = resumed.decor[d].x
+        XCTAssertEqual(x, 512, accuracy: 0.01)
+        XCTAssertTrue(resumed.returnResident(id: decoration))
+        let reloaded = AquariumSim(save: resumed.makeSave())
+        reloaded.demo = true
+        reloaded.undoReturn()
+        XCTAssertEqual(reloaded.decor.first?.x, x)
+        XCTAssertEqual(reloaded.decor.first?.id, decoration)
+        XCTAssertFalse(reloaded.canUndoReturn)
+    }
+
+    func testReefJournalRetainsUnacknowledgedStickerIDs() throws {
+        var save = freshSim().makeSave()
+        save.pendingStickerIDs = [AquaFind.pearl.rawValue]
+        let resumed = AquariumSim(save: try JSONDecoder().decode(AquaSave.self, from: JSONEncoder().encode(save)))
+        resumed.reconcileAwards(commit: { _ in false })
+        XCTAssertEqual(resumed.makeSave().pendingStickerIDs, save.pendingStickerIDs)
+        XCTAssertFalse(StickerBook.shared.has(game: AquariumSim.gameID, id: AquaFind.pearl.rawValue))
+        resumed.reconcileAwards(commit: { _ in true })
+        XCTAssertTrue(resumed.makeSave().pendingStickerIDs.isEmpty)
+        XCTAssertTrue(StickerBook.shared.has(game: AquariumSim.gameID, id: AquaFind.pearl.rawValue))
     }
 
     private func freshSim() -> AquariumSim {

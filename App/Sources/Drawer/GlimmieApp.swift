@@ -16,6 +16,8 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var saveNeedsAttention = false
+    @State private var explainingSave = false
+    @State private var returningTo: String?
     @State private var playing: String? = RootView.launchGame
 
     // Remove the previous room immediately. An opaque new sheet settles over
@@ -26,7 +28,7 @@ struct RootView: View {
 
     private func switchRoom(_ id: String?) {
         guard playing != id else { return }
-        if playing != nil { Sound.shared.endRoomFeedback() }
+        if let playing { returningTo = playing; Sound.shared.endRoomFeedback() }
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.19)) { playing = id }
     }
 
@@ -43,20 +45,36 @@ struct RootView: View {
                     .transition(reveal)
                     .zIndex(1)
             } else {
-                DrawerView { id in switchRoom(id) }
+                DrawerView(returningTo: returningTo) { id in switchRoom(id) }
                     .transition(reveal)
             }
         }
-        .overlay(alignment: .bottom) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if saveNeedsAttention {
-                Label("Grown-ups: a save needs attention. Your previous work was not replaced.", systemImage: "externaldrive.badge.exclamationmark")
-                    .font(.footnote.weight(.semibold))
-                    .padding(8)
-                    .background(.regularMaterial, in: Capsule())
-                    .padding(.bottom, 4)
-                    .allowsHitTesting(false)
-                    .accessibilityAddTraits(.updatesFrequently)
+                Button { explainingSave = true } label: {
+                    ViewThatFits {
+                        Label("Grown-ups: check saved work", systemImage: "externaldrive.badge.exclamationmark")
+                            .font(.body.weight(.semibold))
+                            .fixedSize()
+                        Image(systemName: "externaldrive.badge.exclamationmark").font(.system(size: 24))
+                    }
+                    .frame(minWidth: 48, minHeight: 48, maxHeight: 54)
+                    .padding(.horizontal, 12)
+                    .foregroundStyle(Theme.cream)
+                    .background(Theme.ink, in: Capsule())
+                }
+                .accessibilityLabel("Grown-ups: check saved work")
+                .accessibilityHint("Show storage help")
+                .accessibilityIdentifier("storage.warning")
             }
+        }
+        .alert("Check saved work", isPresented: $explainingSave) {
+            Button("Close", role: .cancel) {}
+        } message: {
+            Text("A save could not be read or written. Keep the app installed. Ask a grown-up to check free space and reopen the room before making more changes.")
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+            GameStorage.flushAsyncSaves()
         }
         .onReceive(NotificationCenter.default.publisher(for: GameStorage.issueChanged)) { _ in
             saveNeedsAttention = GameStorage.recoveryNeedsAttention
@@ -71,7 +89,7 @@ struct RootView: View {
                 Sound.shared.prepareForPlay()
             } else {
                 NotificationCenter.default.post(name: Sound.pauseLoopsNotification, object: nil)
-                GameStorage.flushAsyncSaves()
+                GameStorage.flushForSuspension()
             }
         }
     }
@@ -108,6 +126,7 @@ private struct NewTreasurePreview: View {
         }
         .padding(.top, 88)
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
         .task {
             treasures = Treasures.items(for: game).filter { Coins.shared.isUnseenTreasure($0.id) }
             guard !treasures.isEmpty else { return }

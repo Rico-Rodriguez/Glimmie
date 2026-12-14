@@ -49,9 +49,8 @@ enum PotionGeometry {
 
     /// Unified bottom ingredient dock.
     static let dockY: CGFloat = GameChromeLayout.dockY
-    static func dockSlotCenter(_ index: Int) -> CGPoint {
+    static func dockSlotCenter(_ index: Int, pitch: CGFloat = 94) -> CGPoint {
         let count = CGFloat(PIngredient.allCases.count)
-        let pitch: CGFloat = 94
         let startX = stageWidth / 2 - (count - 1) * pitch / 2
         return CGPoint(x: startX + CGFloat(index) * pitch, y: dockY)
     }
@@ -693,14 +692,17 @@ struct PotionBottle: Codable, Equatable, Identifiable {
 
 /// A recipe or wish may reach disk one transaction before the shared purse.
 /// Restrict the amount to the same two awards the room already grants.
-struct PotionPayout: Codable {
+struct PotionPayout: Codable, Equatable {
     enum Reason: Int, Codable { case wish = 3, discovery = 4 }
     let receipt: UUID
     let reason: Reason
 }
 
-struct PotionSave: Codable {
+struct PotionSave: Codable, Equatable {
     var pendingPayouts: [PotionPayout] = []
+    // Avoid adding keys to a legacy brew when no discovery is pending.
+    var pendingFinds: [String]? = nil
+    var discoveries: [String]? = nil
     var bottles: [PotionBottle] = []
     var nextID: Int = 1
     var volume: Double = 0
@@ -754,12 +756,15 @@ struct PotionSave: Codable {
     enum CodingKeys: String, CodingKey {
         case bottles, nextID, volume, pr, pg, pb, pa, doses, lightsOn, heat, made
         case ingredients, creature, moonlit, creatureWish, mixProgress, pendingPayouts, pinnedRecipe
+        case pendingFinds, discoveries
     }
 
     /// Decodes both redesigned saves and legacy `potionlab.json` saves cleanly.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         pendingPayouts = try c.decodeIfPresent([PotionPayout].self, forKey: .pendingPayouts) ?? []
+        pendingFinds = try c.decodeIfPresent([String].self, forKey: .pendingFinds)
+        discoveries = try c.decodeIfPresent([String].self, forKey: .discoveries)
         bottles = (try? c.decodeIfPresent([PotionBottle].self, forKey: .bottles)) ?? []
         nextID = (try? c.decodeIfPresent(Int.self, forKey: .nextID)) ?? 1
         volume = (try? c.decodeIfPresent(Double.self, forKey: .volume)) ?? 0

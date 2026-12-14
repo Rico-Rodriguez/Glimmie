@@ -2,6 +2,73 @@ import XCTest
 @testable import Glimmie
 
 final class IceCreamTests: XCTestCase {
+    func testParticleCompactionKeepsSurvivorsInOrderAndAgesRestingFood() {
+        let sim = freshSim()
+        sim.parts = [
+            ICPart(kind: .sprinkle, p: .zero, v: .zero, life: 0, size: 1, color: ICColor(0)),
+            ICPart(kind: .sprinkle, p: CGPoint(x: 200, y: 250), v: .zero, life: 1,
+                   size: 2, color: ICColor(0), resting: true),
+            ICPart(kind: .sparkle, p: CGPoint(x: 250, y: 250), v: .zero, life: 1,
+                   size: 3, color: ICColor(0))
+        ]
+        sim.step(dt: 1.0 / 60)
+        XCTAssertEqual(sim.parts.map(\.size), [2, 3])
+        XCTAssertEqual(sim.parts.first?.age, 1.0 / 60)
+        XCTAssertEqual(sim.parts.first?.p.y, 250)
+    }
+
+    func testAccessibleStationTargetsAndOrderWords() {
+        XCTAssertEqual(ICGeo.tubs.count, ICFlavor.allCases.count)
+        XCTAssertEqual(ICGeo.softButtons.count, ICSoft.allCases.count)
+        XCTAssertEqual(ICGeo.bins.count, ICFruit.allCases.count)
+        for kind in ICKind.allCases {
+            let order = ICOrder.random(customer: 0, seed: 13, kind: kind)
+            XCTAssertTrue(order.spokenWish.contains(order.topping.spokenName))
+            XCTAssertFalse(order.spokenWish.contains("Optional"))
+        }
+        for size in [CGSize(width: 667, height: 375), CGSize(width: 1024, height: 768)] {
+            let map = ICMap(size: size)
+            for point in ICGeo.tubs + ICGeo.bins + ICGeo.softButtons + [ICGeo.snowButton, ICGeo.milkHome, ICGeo.blendButton] {
+                let center = CGPoint(x: map.ox + point.x * map.s, y: map.oy + point.y * map.s)
+                XCTAssertTrue(CGRect(origin: .zero, size: size).insetBy(dx: 22, dy: 22).contains(center))
+            }
+        }
+    }
+
+    func testStationSwitchRestoresFallingFoodWithoutReplayingGesture() throws {
+        let sim = freshSim()
+        sim.placeBase(.waffle)
+        sim.dropScoop(flavor: .vanilla, swirl: nil, size: 1, dx: 0, fromY: 200)
+        run(sim, seconds: 1.5)
+        sim.autoTopping(.sprinkles)
+        sim.autoTopping(.chocoSauce)
+        let draft = ICWork(sim, order: ICOrder.random(customer: 0, kind: .scoops))
+        let data = try JSONEncoder().encode(draft)
+        let restored = try JSONDecoder().decode(ICWork.self, from: data)
+        sim.resume(nil, at: .soft)
+        XCTAssertTrue(sim.parts.isEmpty)
+        sim.resume(restored, at: .scoop)
+        XCTAssertTrue(sim.parts.contains { $0.kind == .sprinkle })
+        XCTAssertTrue(sim.parts.contains { $0.kind == .sauce })
+        XCTAssertNil(sim.held)
+        run(sim, seconds: 3)
+        XCTAssertTrue(sim.build.has(.sprinkles))
+        XCTAssertTrue(sim.build.has(.chocoSauce))
+    }
+
+    func testAirborneFruitRetainsVelocityOnResume() throws {
+        let sim = freshSim()
+        sim.resume(nil, at: .smoothie)
+        sim.tossFruit(.mango)
+        let first = try XCTUnwrap(sim.chunks.first)
+        let draft = ICWork(sim, order: ICOrder.random(customer: 0, kind: .smoothie))
+        sim.resume(draft, at: .smoothie)
+        let next = try XCTUnwrap(sim.chunks.first)
+        XCTAssertEqual(next.v.dx, first.v.dx)
+        XCTAssertEqual(next.v.dy, first.v.dy)
+        XCTAssertEqual(next.spin, first.spin)
+    }
+
     func testLiftUsesTravelNotFrameCountAndReturnIsNotATap() {
         let hand = IceHand()
         hand.begin(at: .zero)

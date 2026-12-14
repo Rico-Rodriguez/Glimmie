@@ -114,7 +114,7 @@ struct HomeButton: View {
     let action: () -> Void
     @Environment(\.playCanvasScale) private var canvasScale
     var body: some View {
-        let side = max(size, 48 / max(canvasScale, 0.1))
+        let side = GameChromeLayout.controlSide(size, scale: canvasScale, minimum: 48)
         Button {
             action()
             Sound.shared.play(.whoosh, volume: 0.6)
@@ -202,13 +202,17 @@ struct RoundButton: View {
     var tint: Color = Theme.pink
     var size: CGFloat = 72
     let action: () -> Void
+    @Environment(\.playCanvasScale) private var canvasScale
+    @Environment(\.colorSchemeContrast) private var contrast
     var body: some View {
+        let side = GameChromeLayout.controlSide(size, scale: canvasScale)
         Button(action: action) {
-            ChromeIcon(name: symbol, size: size * 0.46)
-                .foregroundStyle(tint)
-                .frame(width: size, height: size)
+            ChromeIcon(name: symbol, size: side * 0.46)
+                .accessibilityLabel(GameChromeLayout.spokenAction(symbol))
+                .foregroundStyle(Theme.ink)
+                .frame(width: side, height: side)
                 .background(Circle().fill(Theme.cream))
-                .overlay(Circle().stroke(Theme.blush, lineWidth: 3))
+                .overlay(Circle().strokeBorder(contrast == .increased ? Theme.ink : tint, lineWidth: 3))
                 .paperLedge()
         }
         .buttonStyle(Squish())

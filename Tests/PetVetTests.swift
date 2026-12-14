@@ -2,6 +2,23 @@ import XCTest
 @testable import Glimmie
 
 final class PetVetTests: XCTestCase {
+    func testPendingVisitRequiresDurableWriteAndReusesReceiptAfterInterruptedCleanup() throws {
+        let receipt = VetReward(id: UUID(), finds: [])
+        let clinic = VetClinic(save: VetClinicSave(pendingRewards: [receipt]))
+        var paid = Set<UUID>()
+        clinic.flush(write: { _ in false }, pay: { paid.insert($0.id); return true })
+        XCTAssertTrue(paid.isEmpty)
+        clinic.flush(write: { _ in true }, pay: { _ in false })
+        XCTAssertEqual(clinic.save.pendingRewards, [receipt])
+        clinic.flush(write: { $0.pendingRewards != nil }, pay: { paid.insert($0.id); return true })
+        XCTAssertEqual(clinic.save.pendingRewards, [receipt])
+        let data = try JSONEncoder().encode(clinic.save)
+        let restored = VetClinic(save: try JSONDecoder().decode(VetClinicSave.self, from: data))
+        restored.flush(write: { _ in true }, pay: { paid.insert($0.id); return true })
+        XCTAssertEqual(paid, Set([receipt.id]))
+        XCTAssertNil(restored.save.pendingRewards)
+    }
+
     let art = VetArt.shared
 
     override func setUp() {

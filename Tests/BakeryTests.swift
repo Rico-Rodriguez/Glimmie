@@ -3,6 +3,50 @@ import XCTest
 @testable import Glimmie
 
 final class BakeryTests: XCTestCase {
+    func testPickerNamesAndSpokenWish() {
+        XCTAssertEqual(BakeryPalette.flavorNames.count, BakeryPalette.flavors.count)
+        XCTAssertEqual(BakeryPalette.frostingNames.count, BakeryPalette.frostings.count)
+        XCTAssertEqual(BakeryPalette.candyNames.count, BakeryPalette.candy.count)
+        XCTAssertEqual(BakeryPalette.linerNames.count, BakeryPalette.liners.count)
+        XCTAssertEqual(BakeryPalette.trayNames.count, BakeryPalette.trays.count)
+        var order = BakeryOrder.random(customer: 0)
+        order.flavor = 2
+        order.topping = "top_cherry"
+        XCTAssertTrue(order.spokenWish.contains("strawberry"))
+        XCTAssertTrue(order.spokenWish.contains("cherry"))
+        XCTAssertEqual(order.spokenPart(.flavor), "strawberry")
+        XCTAssertEqual(order.spokenPart(.topping), "cherry")
+        order.frosting = -1
+        XCTAssertEqual(order.spokenPart(.color), "frosting")
+    }
+
+    func testPartialPoursRestoreInHandsNotOnlyInPlateRing() {
+        let hands = HandsOnBowl()
+        hands.restoreProgress(added: ["butter"], pours: ["milk": 0.625, "eggs": 0.5])
+        XCTAssertEqual(hands.progress(.milk), 0.625)
+        XCTAssertEqual(hands.eggsCracked, 1)
+        XCTAssertTrue(hands.finished.contains(.butter))
+    }
+
+    func testFreshSaleCountSurvivesDeletionAndGalleryDoesNotEvict() throws {
+        let cake = Treat(kind: .cake)
+        var save = BakerySave(served: Array(repeating: cake, count: 4))
+        let legacy = try JSONDecoder().decode(BakerySave.self, from: JSONEncoder().encode(save))
+        save.lifetimeServed = legacy.knownServes
+        save.served.removeLast()
+        let id = UUID()
+        save.completeSale(cake, stars: 2, receipt: id)
+        save.completeSale(cake, stars: 2, receipt: id)
+        XCTAssertEqual(save.pendingSales?.last?.totalServed, 5)
+        XCTAssertEqual(save.hearts, 2)
+        save.served = Array(repeating: cake, count: 60)
+        save.completeSale(Treat(kind: .cupcake), stars: 1)
+        let restored = try JSONDecoder().decode(BakerySave.self, from: JSONEncoder().encode(save))
+        XCTAssertEqual(restored.served.count, 61)
+        XCTAssertEqual(restored.served.last, cake)
+        XCTAssertEqual(restored.lifetimeServed, 61)
+    }
+
     func testKitchenPinsOnlyTheCurrentStationWish() {
         XCTAssertEqual([BakeStep.mix, .bake, .frost, .decorate].map(\.wishPart),
                        [.flavor, .kind, .color, .topping])

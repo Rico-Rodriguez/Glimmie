@@ -125,6 +125,7 @@ final class UnpackingWorld: ObservableObject {
     private var zCounter: Int = 1
     private var combo: Int = 0
     private var didReward: Bool = false
+    private let submitReward: (Int, UUID) -> Bool
     private var resetSnapshot: SavedUnpackingRoom?
     var canUndoReset: Bool { resetSnapshot != nil }
     private var musicNoteIndex: Int = 0
@@ -151,7 +152,11 @@ final class UnpackingWorld: ObservableObject {
         boxes.allSatisfy { $0.remaining.isEmpty }
     }
 
-    init(roomID: UnpackingRoomID, store: UnpackingStore? = nil) {
+    init(roomID: UnpackingRoomID, store: UnpackingStore? = nil,
+         submitReward: @escaping (Int, UUID) -> Bool = {
+             Coins.shared.earnOnce($0, receipt: $1, game: TidyGame.id)
+         }) {
+        self.submitReward = submitReward
         self.room = UnpackingRooms.spec(for: roomID)
         self.store = store
         self.boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
@@ -182,11 +187,21 @@ final class UnpackingWorld: ObservableObject {
 
     func makeRoomSave() -> SavedUnpackingRoom {
         let placedItems = items
-            .filter { $0.phase == .placed || ($0.phase == .settling && $0.surfaceID != nil) }
+            .filter {
+                $0.phase == .placed || ($0.phase == .settling && $0.surfaceID != nil)
+                    || ($0.phase == .held && wasPlacedBeforeGrab && $0.id == heldID)
+                    || ($0.phase == .bouncingBack && $0.bounceReturnsToPlaced)
+            }
             .sorted { $0.z < $1.z }
             .compactMap { item -> SavedUnpackingItem? in
                 guard let sid = item.surfaceID else { return nil }
-                let pos = item.phase == .settling ? item.targetPos : item.pos
+                let pos: CGPoint
+                switch item.phase {
+                case .held: pos = previousPlacedPos
+                case .bouncingBack: pos = item.bounceTarget
+                case .settling: pos = item.targetPos
+                default: pos = item.pos
+                }
                 return SavedUnpackingItem(
                     itemID: item.id,
                     kind: item.kind,
@@ -272,9 +287,11 @@ final class UnpackingWorld: ObservableObject {
             didReward = true
             shouldShowDoneButtons = false
             roomGlow = 1
-            for item in items where item.kind.isLighting {
-                item.isLit = true
-            }
+            // Preserve lamp switches as saved. Completion lit them once already.
+        } else {
+            // A process stop after the last placement but before the delayed
+            // celebration must resume the same receipt, not strand a full room.
+            checkCompletion()
         }
     }
 
@@ -635,6 +652,23 @@ final class UnpackingWorld: ObservableObject {
         _ = tapBox(box.id)
         return true
     }
+    /// A named action for Switch Control and VoiceOver, using the same seat
+    /// constraints as a drag. A blocked direction leaves the layout unchanged.
+    @discardableResult
+    func movePlaced(_ id: String, right: Bool) -> Bool {
+        guard heldID == nil, let item = items.first(where: { $0.id == id && $0.phase == .placed }),
+              let sid = item.surfaceID, let zone = room.surface(id: sid) else { return false }
+        let direction: CGFloat = right ? 1 : -1
+        for step in 1...8 {
+            let x = item.pos.x + direction * CGFloat(step) * 36
+            let aim = CGPoint(x: x, y: zone.rect.midY)
+            guard zone.rect.contains(aim), bestSurface(for: item, at: aim)?.id == sid else { continue }
+            let result = resolvedPoint(for: item, on: zone, near: aim)
+            if (result.x - item.pos.x) * direction > 4 { return dropItem(id, at: aim) }
+        }
+        return false
+    }
+
     /// Directly attempts to drop an item at `point` (used by unit tests and programmatic placement).
     @discardableResult
     func dropItem(_ itemID: String, at point: CGPoint) -> Bool {
@@ -771,6 +805,18 @@ final class UnpackingWorld: ObservableObject {
     }
 
     private func celebrate() {
+        // A lifted object is not a completed layout. A failed write leaves
+        // the saved full room pending; reopening retries this same receipt.
+        guard heldID == nil, items.allSatisfy({ $0.phase == .placed }) else { return }
+        if !didReward {
+            let index = UnpackingRoomID.allCases.firstIndex(of: room.id) ?? 0
+            let receipt = TidyWorld.rewardReceipt(roomIndex: index, unpacking: true)
+            guard submitReward(Self.completionRewardCoins, receipt), unlockStickersForRoom() else {
+                celebrateAt = time + 3
+                return
+            }
+            didReward = true
+        }
         isDone = true
         celebrateAt = nil
         complete = true
@@ -782,13 +828,7 @@ final class UnpackingWorld: ObservableObject {
             item.isLit = true
         }
 
-        if !didReward {
-            let index = UnpackingRoomID.allCases.firstIndex(of: room.id) ?? 0
-            let receipt = TidyWorld.rewardReceipt(roomIndex: index, unpacking: true)
-            didReward = Coins.shared.earnOnce(Self.completionRewardCoins, receipt: receipt, game: TidyGame.id)
-        }
         persistProgress()
-        unlockStickersForRoom()
 
         TidySound.shared.play(.chime, volume: 0.9)
         TidySound.shared.success()
@@ -815,19 +855,17 @@ final class UnpackingWorld: ObservableObject {
         }
     }
 
-    private func unlockStickersForRoom() {
-        StickerBook.shared.find(game: TidyGame.id, id: TidyFind.firstRoom.rawValue)
+    private func unlockStickersForRoom() -> Bool {
+        var finds: [TidyFind] = [.firstRoom]
         switch room.id {
-        case .koreanKitchen:
-            StickerBook.shared.find(game: TidyGame.id, id: TidyFind.kitchenWhiz.rawValue)
-        case .bedroom, .livingRoom:
-            StickerBook.shared.find(game: TidyGame.id, id: TidyFind.cozyCloset.rawValue)
-        case .fairyPlayroom, .artNook, .starlightBalcony:
-            StickerBook.shared.find(game: TidyGame.id, id: TidyFind.toyMaster.rawValue)
+        case .koreanKitchen: finds.append(.kitchenWhiz)
+        case .bedroom, .livingRoom: finds.append(.cozyCloset)
+        case .fairyPlayroom, .artNook, .starlightBalcony: finds.append(.toyMaster)
         }
-        if (store?.completedCount ?? 0) >= 6 {
-            StickerBook.shared.find(game: TidyGame.id, id: TidyFind.tidyChampion.rawValue)
+        if let store, store.completedCount + (store.isCompleted(room.id) ? 0 : 1) >= 6 {
+            finds.append(.tidyChampion)
         }
+        return StickerBook.shared.checkpoint(game: TidyGame.id, ids: finds.map(\.rawValue))
     }
 
     // MARK: - Simulation Step

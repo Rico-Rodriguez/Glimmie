@@ -8,6 +8,25 @@ final class TidyTests: XCTestCase {
         StickerBook.shared.demo = true
     }
 
+    func testCachedDrawOrderMatchesZAfterLaunchAndRepeatedPickup() throws {
+        let world = TidyWorld(level: TidyLevels.fridge1)
+        world.simulate(seconds: 4)
+        func checkOrder() {
+            XCTAssertEqual(world.drawOrder.lazy.filter { $0.state == .loose }.map(\.id),
+                           world.bodies.filter { $0.state == .loose }.sorted { $0.z < $1.z }.map(\.id))
+            XCTAssertEqual(Set(world.drawOrder.map(\.id)).count, world.drawOrder.count)
+        }
+        checkOrder()
+        for _ in 0..<4 {
+            let body = try XCTUnwrap(world.drawOrder.last { $0.state == .loose })
+            world.touchDown(body.pos.pt)
+            checkOrder()
+            world.touchUp(CGPoint(x: 90, y: 740))
+            world.simulate(seconds: 0.3)
+            checkOrder()
+        }
+    }
+
     func testLevels() {
         let all = TidyLevels.all
         XCTAssertEqual(all.count, 24)
@@ -245,6 +264,22 @@ final class TidyTests: XCTestCase {
         XCTAssertFalse(world.assistPlacement(itemID: item.id))
     }
 
+    func testInterruptedLiftRetainsCommittedHome() throws {
+        let world = TidyWorld(level: TidyLevels.fridge1)
+        world.simulate(seconds: 4)
+        XCTAssertTrue(world.assistPlacement())
+        world.simulate(seconds: 1)
+        let item = try XCTUnwrap(world.bodies.first { $0.state == .placed })
+        let before = world.placedColors
+        let revision = world.placementRevision
+        world.touchDown(item.pos.pt)
+        XCTAssertEqual(world.held, item.id)
+        XCTAssertEqual(world.placedColors, before)
+        world.touchUp(world.finger(toHold: item, at: item.pos.pt))
+        XCTAssertGreaterThan(world.placementRevision, revision)
+        XCTAssertEqual(world.placedColors, before)
+    }
+
     func testClassicCheckpointCanRestorePlacedItems() {
         let level = TidyLevels.all[0]
         let first = TidyWorld(level: level)
@@ -285,6 +320,31 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(TidyFind.stickers.count, 6)
         XCTAssertEqual(TidyGame.entry.stickers.count, 6)
         XCTAssertEqual(Set(TidyGame.entry.stickers.map(\.id)), Set(TidyFind.allCases.map(\.rawValue)))
+    }
+
+    func testPurseFailureKeepsClassicAndShuffleRetryable() {
+        for seed: UInt64? in [nil, 42] {
+            let receipt = TidyWorld.rewardReceipt(roomIndex: 0, seed: seed)
+            let level = seed.map { TidyLevels.shuffled(roomIndex: 0, seed: $0) } ?? TidyLevels.fridge1
+            var attempts: [UUID] = []
+            let failed = TidyWorld(level: level, rewardReceipt: receipt, submitReward: { _, id in
+                attempts.append(id)
+                return false
+            })
+            let all = Dictionary(uniqueKeysWithValues: level.slots.enumerated().map { ($0.offset, $0.element.color) })
+            failed.restorePlacements(all)
+            failed.simulate(seconds: 4)
+            XCTAssertFalse(failed.isDone)
+            XCTAssertEqual(attempts, [receipt, receipt])
+            let before = Coins.shared.balance
+            for _ in 0..<2 {
+                let resumed = TidyWorld(level: level, rewardReceipt: receipt)
+                resumed.restorePlacements(failed.placedColors)
+                resumed.simulate(seconds: 1)
+                XCTAssertTrue(resumed.isDone)
+            }
+            XCTAssertEqual(Coins.shared.balance, before + TidyWorld.completionRewardCoins)
+        }
     }
 
     func testCompletionAwardsFourCoinsAndUnlocksMatchingStickers() {
@@ -622,6 +682,14 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(riceCooker.pos.x, customLeftX, accuracy: 1.0)
         XCTAssertEqual(riceCooker.pos.y, counter.restY - riceCooker.size.height * 0.5, accuracy: 1.0)
 
+        XCTAssertTrue(world.movePlaced(riceCooker.id, right: true))
+        XCTAssertGreaterThan(riceCooker.pos.x, customLeftX)
+        XCTAssertFalse(world.movePlaced("missing", right: true))
+        let movedX = riceCooker.pos.x
+        XCTAssertFalse(world.dropItem(riceCooker.id, at: CGPoint(x: wall.rect.midX, y: wall.rect.midY)))
+        XCTAssertEqual(world.makeRoomSave().placed.first?.x, movedX)
+        world.simulate(seconds: 0.6)
+
         // Already-placed item can be picked up and moved to another spot on the same horizontal surface!
         let customRightX = counter.rect.maxX - 95
         let movedRight = world.dropItem(riceCooker.id, at: CGPoint(x: customRightX, y: counter.rect.midY))
@@ -720,6 +788,19 @@ final class TidyTests: XCTestCase {
             }
         }
 
+        // Reload the checkpoint from between the final drop and the delayed celebration.
+        let pendingStore = UnpackingStore(loadFromDisk: false)
+        pendingStore.data = try JSONDecoder().decode(UnpackingSave.self, from: JSONEncoder().encode(store.data))
+        let failed = UnpackingWorld(roomID: .bedroom, store: pendingStore, submitReward: { _, _ in false })
+        failed.simulate(seconds: 1.2)
+        XCTAssertFalse(failed.isDone)
+        XCTAssertFalse(failed.complete)
+        XCTAssertFalse(pendingStore.isCompleted(.bedroom))
+        XCTAssertEqual(Coins.shared.balance, 10)
+        let pending = UnpackingWorld(roomID: .bedroom, store: pendingStore)
+        pending.simulate(seconds: 1.2)
+        XCTAssertTrue(pending.isDone)
+        XCTAssertEqual(Coins.shared.balance, 15)
         world.simulate(seconds: 1.2)
 
         XCTAssertTrue(world.allBoxesEmpty)
@@ -734,6 +815,9 @@ final class TidyTests: XCTestCase {
             XCTAssertTrue(light.isLit, "warm lighting should turn on upon room completion")
         }
 
+        let lamp = try XCTUnwrap(world.items.first { $0.kind.isLighting })
+        world.triggerInteraction(for: lamp)
+        XCTAssertFalse(lamp.isLit)
         // JSON round-trip of UnpackingSave preserves exact custom item layout!
         let encoded = try JSONEncoder().encode(store.data)
         let decoded = try JSONDecoder().decode(UnpackingSave.self, from: encoded)
@@ -745,6 +829,7 @@ final class TidyTests: XCTestCase {
         let reloaded = UnpackingWorld(roomID: .bedroom, store: reloadedStore)
         XCTAssertTrue(reloaded.isDone)
         XCTAssertTrue(reloaded.boxes.allSatisfy(\.isGone))
+        XCTAssertEqual(reloaded.items.first { $0.id == lamp.id }?.isLit, false)
         XCTAssertEqual(reloaded.items.count, customPositions.count)
         for item in reloaded.items {
             guard let expected = customPositions[item.id] else {

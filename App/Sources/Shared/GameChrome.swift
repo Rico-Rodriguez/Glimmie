@@ -8,6 +8,41 @@ enum GameChromeLayout {
     static let stickerTarget = CGPoint(x: 132, y: 50)
     static let buttonSize: CGFloat = 64
     static let dockY: CGFloat = 740
+
+    /// Allocate the actual size in the stack; an enlarged hit shape alone
+    /// would steal touches from the next control on small landscape devices.
+    static func controlSide(_ authored: CGFloat, scale: CGFloat, minimum: CGFloat = 44) -> CGFloat {
+        max(authored, ceil(minimum / max(scale, 0.1)))
+    }
+
+    static func controlGap(scale: CGFloat) -> CGFloat {
+        max(14, ceil(7 / max(scale, 0.1)))
+    }
+
+    static func spokenAction(_ symbol: String) -> String {
+        switch symbol {
+        case "xmark": return "Close"
+        case "checkmark", "checkmark.circle.fill": return "Done"
+        case "arrow.uturn.backward": return "Undo"
+        case "trash.fill": return "Remove"
+        case "square.grid.2x2.fill": return "Choose a room"
+        case "arrow.left", "chevron.backward": return "Back"
+        case "bell.fill": return "Ring bell"
+        case "arrow.counterclockwise": return "Start over"
+        case "arrow.clockwise": return "Redo"
+        case "arrow.triangle.2.circlepath": return "Change"
+        case "arrow.left.and.right": return "Flip"
+        case "tshirt.fill": return "Choose outfit"
+        case "figure.walk": return "Walk"
+        case "camera.fill": return "Take picture"
+        case "play.fill": return "Play"
+        case "die.face.5.fill": return "Shuffle"
+        case "hand.thumbsup.fill": return "Keep"
+        case "music.note": return "Music"
+        case "speaker.slash.fill": return "Unmute"
+        default: return AccessColor.words(symbol.replacingOccurrences(of: ".fill", with: ""))
+        }
+    }
 }
 
 /// A flat, drawn chrome glyph in the storybook language: chunky rounded shapes, no gloss, no
@@ -616,6 +651,7 @@ struct GameStage<Background: View, Content: View>: View {
 }
 
 struct GameTopBar<Center: View, Trailing: View>: View {
+    @Environment(\.playCanvasScale) private var scale
     let gameID: String
     let showStickerBook: Bool
     let showCoins: Bool
@@ -643,7 +679,7 @@ struct GameTopBar<Center: View, Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: GameChromeLayout.controlGap(scale: scale)) {
             HomeButton(size: GameChromeLayout.buttonSize, action: onExit)
             if showStickerBook, let onStickerBook {
                 StickerBookButton(game: gameID, size: GameChromeLayout.buttonSize, action: onStickerBook)
@@ -797,6 +833,7 @@ struct RoomPictureShelf<Picture: View>: View {
         }
         .buttonStyle(Squish())
         .accessibilityLabel(label)
+        .accessibilityHint(isNext ? "Suggested next action" : "")
     }
 }
 
@@ -829,18 +866,18 @@ struct GameDockTile<Icon: View>: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !pulsing || reduceMotion)) { tl in
-            let emphasis = reduceMotion ? 0.95 : 0.77 + sin(tl.date.timeIntervalSinceReferenceDate * 4.5) * 0.18
-            let edge = selected && isEnabled ? Theme.skyShade : (pulsing && isEnabled ? Theme.lemonShade.opacity(emphasis) : Theme.blush)
+            let width: CGFloat = pulsing && !reduceMotion ? 4 + CGFloat(sin(tl.date.timeIntervalSinceReferenceDate * 4.5)) : 4
+            let edge = selected ? Theme.ink : Theme.cocoa
             ZStack {
                 shape.fill(isEnabled ? (selected ? Theme.skyWash : tint) : Theme.oat)
-                icon().opacity(isEnabled ? 1 : 0.48)
+                icon()
             }
             .frame(width: size, height: size)
             .clipShape(shape)
-            .overlay(shape.strokeBorder(isEnabled ? Theme.ink : Theme.blush, lineWidth: 2.5))
+            .overlay(shape.strokeBorder(isEnabled ? Theme.ink : Theme.cocoa, style: StrokeStyle(lineWidth: 2.5, dash: isEnabled ? [] : [5, 5])))
             .overlay {
                 if isEnabled && (selected || pulsing) {
-                    shape.strokeBorder(edge, lineWidth: 4)
+                    shape.strokeBorder(edge, lineWidth: width)
                         .padding(4)
                         .allowsHitTesting(false)
                 }
@@ -856,12 +893,14 @@ struct GameDockTile<Icon: View>: View {
                 }
             }
             .paperLedge(selected && isEnabled ? Theme.skyShade : Theme.ledge)
-            .animation(.spring(response: 0.28, dampingFraction: 0.65), value: selected)
+            .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.65), value: selected)
+            .accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
 }
 
 struct ReturnDropBadge: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let hovered: Bool
 
     init(hovered: Bool) {
@@ -878,8 +917,8 @@ struct ReturnDropBadge: View {
         .frame(width: 72, height: 72)
         .overlay(Circle().stroke(Theme.cream, lineWidth: 4))
         .paperLedge(hovered ? Theme.pinkShade : Theme.apricotShade, depth: 4)
-        .scaleEffect(hovered ? 1.16 : 1)
-        .animation(.spring(response: 0.26, dampingFraction: 0.65), value: hovered)
+        .scaleEffect(hovered && !reduceMotion ? 1.16 : 1)
+        .animation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.65), value: hovered)
     }
 }
 
@@ -887,6 +926,7 @@ struct PictorialWishBubble<Content: View>: View {
     var size: CGFloat = 86
     let content: () -> Content
     @State private var bob = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(size: CGFloat = 86, @ViewBuilder content: @escaping () -> Content) {
         self.size = size
@@ -919,8 +959,9 @@ struct PictorialWishBubble<Content: View>: View {
                 .paperLedge(depth: 1.5)
                 .offset(x: -size * 0.17)
         }
-        .offset(y: bob ? -4 : 3)
-        .onAppear {
+        .offset(y: reduceMotion ? 0 : (bob ? -4 : 3))
+        .task(id: reduceMotion) {
+            if reduceMotion { bob = false; return }
             withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
                 bob = true
             }
@@ -940,6 +981,7 @@ struct ProtectedResetButton: View {
     let action: () -> Void
 
     @State private var confirming = false
+    @AccessibilityFocusState private var keepFocused: Bool
 
     var body: some View {
         RoundButton(symbol: symbol, tint: tint, size: size) {
@@ -954,6 +996,7 @@ struct ProtectedResetButton: View {
                 }
                 .accessibilityLabel("Keep")
                 .accessibilityIdentifier("protectedReset.keep")
+                .accessibilityFocused($keepFocused)
                 RoundButton(symbol: confirmSymbol == "checkmark" ? symbol : confirmSymbol, tint: confirmTint, size: 74) {
                     confirming = false
                     Sound.shared.snap()
@@ -961,8 +1004,12 @@ struct ProtectedResetButton: View {
                 }
                 .accessibilityLabel("Confirm " + accessibilityLabel)
                 .accessibilityIdentifier("protectedReset.confirm")
+                .accessibilityHint("Replaces the current work")
             }
             .padding(24)
+            .environment(\.playCanvasScale, 1)
+            .accessibilityAction(.escape) { confirming = false }
+            .task { await Task.yield(); if !Task.isCancelled { keepFocused = true } }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(accessibilityLabel)
         }

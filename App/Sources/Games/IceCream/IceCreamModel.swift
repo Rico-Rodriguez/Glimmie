@@ -226,6 +226,18 @@ enum ICTopping: String, CaseIterable, Codable {
     case sprinkles, chocoSauce, berrySauce, whip, cherry, wafer, straw
     case redBean, mangoCubes, strawberries, injeolmi, condensedMilk
 
+    var spokenName: String {
+        switch self {
+        case .chocoSauce: return "chocolate sauce"
+        case .berrySauce: return "berry sauce"
+        case .redBean: return "red bean"
+        case .mangoCubes: return "mango cubes"
+        case .condensedMilk: return "condensed milk"
+        case .whip: return "whipped cream"
+        default: return rawValue
+        }
+    }
+
     static let parlor: [ICTopping] = [.sprinkles, .chocoSauce, .berrySauce, .whip, .cherry, .wafer, .straw]
     static let smoothie: [ICTopping] = [.whip, .cherry, .sprinkles, .straw]
     static let bingsu: [ICTopping] = [.redBean, .mangoCubes, .strawberries, .injeolmi, .condensedMilk]
@@ -259,6 +271,20 @@ struct ICOrder: Equatable, Codable {
     var topping: ICTopping
 
     enum Part: CaseIterable { case base, flavor, topping }
+
+    var spokenWish: String {
+        let ingredients: [String] = flavors.compactMap { index in
+            switch kind {
+            case .scoops: return ICFlavor(rawValue: index).map { String(describing: $0) }
+            case .soft: return ICSoft(rawValue: index).map { String(describing: $0) }
+            case .smoothie: return ICFruit(rawValue: index).map { String(describing: $0) }
+            case .bingsu: return ICBingsuHero(rawValue: index)?.topping.spokenName
+            }
+        }
+        let container = base == .choco ? "chocolate cone" : base == .waffle ? "waffle cone" : base.rawValue
+        let style = kind == .soft ? "soft serve" : kind.rawValue
+        return ([style, container] + ingredients + [topping.spokenName]).joined(separator: ", ")
+    }
 
     static func random(customer: Int, seed: Int = Int.random(in: 0..<1_000_000), kind requested: ICKind? = nil) -> ICOrder {
         var r = ICRandom(seed)

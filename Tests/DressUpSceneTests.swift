@@ -3,6 +3,18 @@ import XCTest
 @testable import Glimmie
 
 final class DressUpSceneTests: XCTestCase {
+    func testFlatPetFeetShareOneFloorThroughTheirOwnBaselines() throws {
+        let pets = try XCTUnwrap(DressUpFlatArt.shared).manifest.pets
+        let scale: CGFloat = 0.78
+        let floor: CGFloat = 732
+        XCTAssertEqual(pets.count, 20)
+        for (id, pet) in pets {
+            let baseline = FlatPetFit.baseline(pet)
+            let y = FlatPetFit.groundedOriginY(baseline: baseline, scale: scale, floor: floor)
+            XCTAssertEqual(y + baseline * scale, floor, accuracy: 0.001, id)
+        }
+    }
+
     func testAllFlatPetsHaveMeasuredWearLandmarks() throws {
         let pets = try XCTUnwrap(DressUpFlatArt.shared).manifest.pets
         XCTAssertEqual(Set(FlatPetFit.all.keys), Set(pets.keys))

@@ -22,7 +22,7 @@ enum SalonIllustrations {
     static func drawLayers(_ id: String, fitting rect: CGRect, in ctx: GraphicsContext,
                            tints: [String: GraphicsContext.Shading] = [:], maxPixelSize: Int = 480) -> Bool {
         guard let sprite = atlas.sprite(id), let canvas = canvasRect(sprite, fitting: rect) else { return false }
-        let layers = sprite.sortedLayers
+        let layers = atlas.layersInPaintOrder(id)
         guard Set(layers.map(\.role)).isSuperset(of: tints.keys) else { return false }
         let images = layers.compactMap { atlas.image($0.image, maxPixelSize: maxPixelSize) }
         guard images.count == layers.count else { return false }

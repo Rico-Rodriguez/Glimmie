@@ -17,6 +17,16 @@ struct Sticker: Identifiable {
     let draw: (GraphicsContext, CGFloat) -> Void
 }
 
+enum CollectionSpeech {
+    static func name(_ id: String) -> String {
+        var key = String(id.split(separator: "/").last ?? "")
+        if key.hasPrefix("h_") || key.hasPrefix("p_") { key.removeFirst(2) }
+        return key.replacingOccurrences(of: "([a-z0-9])([A-Z])", with: "$1 $2", options: .regularExpression)
+            .replacingOccurrences(of: "_", with: " ")
+            .replacingOccurrences(of: "-", with: " ")
+    }
+}
+
 final class StickerBook: ObservableObject {
     static let shared = StickerBook()
     static let folder = "stickers"
@@ -54,7 +64,7 @@ final class StickerBook: ObservableObject {
         let savedFound = Set(s?.found ?? [])
         let savedUnseen = Set(s?.unseen ?? [])
         found = savedFound.filter { !GameStorage.isRetiredGameRecord($0) }
-        unseen = savedUnseen.filter { !GameStorage.isRetiredGameRecord($0) }
+        unseen = savedUnseen.intersection(savedFound).filter { !GameStorage.isRetiredGameRecord($0) }
         if found != savedFound || unseen != savedUnseen { save() }
     }
 
@@ -65,16 +75,27 @@ final class StickerBook: ObservableObject {
     /// She found it. Returns true the first time (when the sticker pops up and flies into the book).
     @discardableResult
     func find(game: String, id: String) -> Bool {
-        let k = StickerBook.key(game, id)
-        guard !found.contains(k) else { return false }
-        found.insert(k)
-        unseen.insert(k)
-        if isToastActive {
-            toastQueue.append((game, id))
-        } else {
-            presentFind(game: game, id: id)
+        guard !has(game: game, id: id) else { return false }
+        return checkpoint(game: game, ids: [id])
+    }
+
+    /// Commit all finds before any toast. A replay must not re-mark viewed stickers.
+    @discardableResult
+    func checkpoint(game: String, ids: [String]) -> Bool {
+        var added = Set<String>()
+        let fresh = ids.filter { !has(game: game, id: $0) && added.insert($0).inserted }
+        guard !fresh.isEmpty else { return true }
+        let keys = fresh.map { Self.key(game, $0) }
+        let nextFound = found.union(keys)
+        let nextUnseen = unseen.union(keys)
+        let snapshot = Save(found: nextFound.sorted(), unseen: nextUnseen.sorted())
+        guard demo || GameStorage.save(snapshot, game: Self.folder, file: "stickers.json") else { return false }
+        found = nextFound
+        unseen = nextUnseen
+        for id in fresh {
+            if isToastActive { toastQueue.append((game, id)) }
+            else { presentFind(game: game, id: id) }
         }
-        save()
         return true
     }
 
@@ -177,7 +198,7 @@ final class StickerBook: ObservableObject {
     }
 
     /// Which games have stickers, in drawer order.
-    static var pages: [GameEntry] { GameRegistry.all.filter { !$0.stickers.isEmpty } }
+    static let pages: [GameEntry] = GameRegistry.all.filter { !$0.stickers.isEmpty }
 
     static func sticker(game: String, id: String) -> Sticker? {
         GameRegistry.all.first { $0.id == game }?.stickers.first { $0.id == id }
@@ -241,6 +262,8 @@ struct StickerArt: View {
 
 /// A round book button. It sparkles while there are new stickers to look at, and bounces when one flies in.
 struct StickerBookButton: View {
+    @Environment(\.playCanvasScale) private var canvasScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var game: String?
     var size: CGFloat = 72
     let action: () -> Void
@@ -253,9 +276,10 @@ struct StickerBookButton: View {
     }
 
     var body: some View {
+        let side = max(size, 44 / max(canvasScale, 0.1))
         let fresh = book.hasUnseen(game: game)
         let bumping = book.isLandingBumpActive(for: game)
-        let animating = fresh || bumping
+        let animating = !reduceMotion && (fresh || bumping)
         Button {
             Sound.shared.play(.flip, volume: 0.7)
             Sound.shared.tap()
@@ -271,7 +295,7 @@ struct StickerBookButton: View {
                 ZStack {
                     Circle().fill(Theme.lilac)
                     ChromeIcon(name: "book.closed.fill", size: size * 0.42)
-                        .foregroundStyle(Theme.cream)
+                        .foregroundStyle(Theme.ink)
                     if fresh {
                         ChromeIcon(name: "sparkle", size: size * 0.3)
                             .foregroundStyle(Theme.lemon)
@@ -280,14 +304,15 @@ struct StickerBookButton: View {
                             .offset(x: size * 0.36, y: -size * 0.36)
                     }
                 }
-                .frame(width: size, height: size)
+                .frame(width: side, height: side)
                 .overlay(Circle().stroke(Theme.cream, lineWidth: 4.5))
                 .paperLedge(Theme.lilacShade, depth: 4)
-                .scaleEffect(1 + bump)
+                .scaleEffect(reduceMotion ? 1 : 1 + bump)
             }
         }
         .buttonStyle(Squish())
         .accessibilityLabel("Sticker Book")
+        .accessibilityValue(fresh ? "New stickers" : "")
     }
 }
 
@@ -303,6 +328,7 @@ struct StickerToast: View {
     @ObservedObject private var book = StickerBook.shared
 
     static let flight = 1.7
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(game: String, target: CGPoint, center: CGPoint = CGPoint(x: 512, y: 330), arcHeight: CGFloat = 120) {
         self.game = game
@@ -317,7 +343,7 @@ struct StickerToast: View {
             if active, let f = book.lastFind, f.game == game, let s = StickerBook.sticker(game: f.game, id: f.id) {
                 let a = tl.date.timeIntervalSince(f.at)
                 if a >= 0 && a < StickerToast.flight {
-                    toast(s, CGFloat(a))
+                    toast(s, reduceMotion ? 1.05 : CGFloat(a))
                 }
             }
         }
@@ -447,6 +473,7 @@ private struct TabCompleteBadge: View {
 
 private struct NewStickerHalo: View {
     @State private var pulse = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -462,6 +489,7 @@ private struct NewStickerHalo: View {
         }
         .allowsHitTesting(false)
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 1.05).repeatForever(autoreverses: true)) {
                 pulse = true
             }
@@ -472,11 +500,14 @@ private struct NewStickerHalo: View {
 private struct NewStickerBadge: View {
     let key: String
     @State private var pulse = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            SparkleBurst(colors: [Theme.lemon, Theme.peach, Theme.cream], count: 8, radius: 66)
-                .id("new-\(key)")
+            if !reduceMotion {
+                SparkleBurst(colors: [Theme.lemon, Theme.peach, Theme.cream], count: 8, radius: 66)
+                    .id("new-\(key)")
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topTrailing) {
@@ -485,7 +516,7 @@ private struct NewStickerBadge: View {
                     .fill(Theme.lemon)
                     .overlay(Circle().stroke(Theme.cream, lineWidth: 2.5))
                 ChromeIcon(name: "star.fill", size: 13)
-                    .foregroundStyle(Theme.cream)
+                    .foregroundStyle(Theme.ink)
             }
             .frame(width: 28, height: 28)
             .scaleEffect(pulse ? 1.14 : 0.94)
@@ -494,6 +525,7 @@ private struct NewStickerBadge: View {
         }
         .allowsHitTesting(false)
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 1.05).repeatForever(autoreverses: true)) {
                 pulse = true
             }
@@ -539,6 +571,8 @@ struct StickerBookView: View {
     @State private var poke: [String: Date] = [:]
     @State private var clue: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var verticalSize
+    private var compact: Bool { verticalSize == .compact }
     @State private var highlighted: Set<String> = []
     @State private var shown = false
 
@@ -561,15 +595,15 @@ struct StickerBookView: View {
                         .frame(width: 940, height: 680)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     ribbonTabs
-                        .padding(.top, 64)
+                        .padding(.top, compact ? 90 : 64)
                         .padding(.bottom, 20)
                 }
                 .frame(width: 980, height: 680)
                 .overlay(alignment: .topTrailing) {
                     Button(action: shut) {
                         ChromeIcon(name: "xmark", size: 28)
-                            .foregroundStyle(Theme.cream)
-                            .frame(width: 66, height: 66)
+                            .foregroundStyle(Theme.ink)
+                            .frame(width: compact ? 100 : 66, height: compact ? 100 : 66)
                             .background(Circle().fill(Theme.pink))
                             .overlay(Circle().stroke(Theme.cream, lineWidth: 4.5))
                             .paperLedge(Theme.pinkShade, depth: 4)
@@ -581,6 +615,9 @@ struct StickerBookView: View {
                 .scaleEffect(shown || reduceMotion ? 1 : 0.975)
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { shut() }
         .onAppear {
             openPage(page, playSparkleIfComplete: true)
             withAnimation(.easeOut(duration: 0.18)) { shown = true }
@@ -589,6 +626,7 @@ struct StickerBookView: View {
 
     private func openPage(_ gameID: String, playSparkleIfComplete: Bool) {
         let newlySeen = book.consumeUnseen(game: gameID)
+        clue = nil
         if !newlySeen.isEmpty {
             highlighted.formUnion(newlySeen)
         }
@@ -645,12 +683,12 @@ struct StickerBookView: View {
                                 .padding(.leading, 5)
                                 // Both discovery and completion can be true on the last find.
                                 VStack(spacing: 4) {
-                                    if unseen { TabUnseenBadge(active: true) }
+                                    if unseen { TabUnseenBadge(active: !reduceMotion) }
                                     if complete { TabCompleteBadge() }
                                 }
                                 .padding(.leading, 51)
                             }
-                            .frame(width: selected ? 96 : 92, height: 64)
+                            .frame(width: selected ? 96 : 92, height: compact ? 100 : 64)
                             .overlay(alignment: .leading) {
                                 if selected {
                                     Capsule().fill(Theme.skyShade).frame(width: 4, height: 48)
@@ -659,6 +697,8 @@ struct StickerBookView: View {
                         }
                         .buttonStyle(Squish())
                         .accessibilityLabel(g.title)
+                        .accessibilityValue([unseen ? "New stickers" : "", complete ? "Complete" : ""].filter { !$0.isEmpty }.joined(separator: ", "))
+                        .accessibilityAddTraits(selected ? .isSelected : [])
                         .id(g.id)
                         .frame(width: 96, alignment: .leading)
                         .zIndex(unseen || complete ? 1 : 0)
@@ -793,10 +833,13 @@ struct StickerBookView: View {
             Text(g.title)
                 .font(.storyDisplay(34))
                 .foregroundStyle(Theme.ink)
-                .lineLimit(1)
+                .lineLimit(2)
                 .minimumScaleFactor(0.65)
             Text("\(progress.found) / \(progress.total)")
                 .font(.storyAccent(21))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .accessibilityLabel("\(progress.found) of \(progress.total) stickers collected")
                 .foregroundStyle(Theme.cocoa)
             if complete {
                 completionHeader(for: stickers, gameID: g.id)
@@ -924,7 +967,9 @@ struct StickerBookView: View {
             }
         }
         .buttonStyle(Squish())
-        .accessibilityLabel(found ? "Collected sticker" : (clue == key && onOpenGame != nil ? "Play \(game.id)" : "Show a clue for this sticker"))
+        .accessibilityLabel(found ? CollectionSpeech.name(s.id) : (clue == key && onOpenGame != nil ? "Play \(game.title)" : "Show a clue for \(CollectionSpeech.name(s.id))"))
+        .accessibilityValue(found ? (isNew ? "New sticker" : "Collected") : (clue == key ? "Find in \(game.title)" : "Not collected"))
+        .accessibilityIdentifier("sticker.\(key)")
     }
 }
 

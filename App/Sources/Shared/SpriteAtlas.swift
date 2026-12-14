@@ -116,6 +116,47 @@ struct SpriteAtlasFile: Decodable {
 // MARK: - Sprite atlas loader & image cache
 
 /// Loads layered character rigs (`glimmie.sprite-atlas.v1`) and caches decoded PNGs for SwiftUI `Canvas` rendering.
+/// A cache per consumer. Full-resolution and explicitly requested thumbnail variants
+/// never alias, and the cost reflects decoded pixel storage rather than PNG bytes.
+final class ArtworkImageCache {
+    private let images = NSCache<NSString, UIImage>()
+    private let byteLimit: Int
+
+    init(countLimit: Int, byteLimit: Int) {
+        self.byteLimit = byteLimit
+        images.countLimit = countLimit
+        images.totalCostLimit = byteLimit
+    }
+
+    /// The identifier is local to this cache; resolve its bundle URL only on a miss.
+    func image(_ id: String, maxPixelSize: Int? = nil, resolve: () -> URL?) -> UIImage? {
+        if let size = maxPixelSize, size <= 0 || size > 16384 { return nil }
+        let variant = maxPixelSize.map { "thumb:\($0)" } ?? "full"
+        let key = "\(variant)|\(id)" as NSString
+        if let cached = images.object(forKey: key) { return cached }
+        guard let url = resolve() else { return nil }
+        let image: UIImage?
+        if let size = maxPixelSize {
+            let readOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: size,
+                kCGImageSourceShouldCacheImmediately: true,
+            ]
+            image = CGImageSourceCreateWithURL(url as CFURL, readOptions)
+                .flatMap { CGImageSourceCreateThumbnailAtIndex($0, 0, options as CFDictionary) }
+                .map { UIImage(cgImage: $0) }
+        } else {
+            image = UIImage(contentsOfFile: url.path)
+        }
+        guard let image else { return nil }
+        let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? (1200 * 1200 * 4)
+        if cost <= byteLimit { images.setObject(image, forKey: key, cost: cost) }
+        return image
+    }
+}
+
 final class SpriteAtlas {
     static let petVet = SpriteAtlas(game: "PetVet")
     static let bakery = SpriteAtlas(game: "Bakery")
@@ -130,13 +171,9 @@ final class SpriteAtlas {
     let artBox: CGSize
     let canvas: CGSize
     let spritesByID: [String: SpriteEntry]
+    private let orderedLayers: [String: [SpriteLayer]]
 
-    private let cache: NSCache<NSString, UIImage> = {
-        let c = NSCache<NSString, UIImage>()
-        c.countLimit = 80
-        c.totalCostLimit = 128 * 1024 * 1024
-        return c
-    }()
+    private let cache = ArtworkImageCache(countLimit: 80, byteLimit: 128 * 1024 * 1024)
 
     private init(game: String) {
         let sub = "Games/\(game)/sprites"
@@ -149,41 +186,30 @@ final class SpriteAtlas {
             self.artBox = CGSize(width: 600, height: 660)
             self.canvas = CGSize(width: 1200, height: 1200)
             self.spritesByID = [:]
+            self.orderedLayers = [:]
             return
         }
         self.rootURL = url.deletingLastPathComponent()
         self.artBox = CGSize(width: file.artBox.w, height: file.artBox.h)
         self.canvas = CGSize(width: file.canvas.w, height: file.canvas.h)
-        self.spritesByID = Dictionary(file.sprites.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let sprites = Dictionary(file.sprites.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        self.spritesByID = sprites
+        self.orderedLayers = sprites.mapValues(\.sortedLayers)
     }
 
     func sprite(_ id: String) -> SpriteEntry? {
         spritesByID[id]
     }
 
+    func layersInPaintOrder(_ id: String) -> [SpriteLayer] {
+        orderedLayers[id] ?? []
+    }
+
     func image(_ relativePath: String, maxPixelSize: Int? = nil) -> UIImage? {
-        let key = (maxPixelSize.map { "\(relativePath)@\($0)" } ?? relativePath) as NSString
-        if let cached = cache.object(forKey: key) {
-            return cached
-        }
         guard let root = rootURL else { return nil }
-        let url = root.appendingPathComponent(relativePath)
-        let decoded: UIImage?
-        if let maxPixelSize {
-            let options: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
-            ]
-            decoded = CGImageSourceCreateWithURL(url as CFURL, nil)
-                .flatMap { CGImageSourceCreateThumbnailAtIndex($0, 0, options as CFDictionary) }
-                .map { UIImage(cgImage: $0) }
-        } else {
-            decoded = UIImage(contentsOfFile: url.path)
+        return cache.image(relativePath, maxPixelSize: maxPixelSize) {
+            root.appendingPathComponent(relativePath)
         }
-        guard let img = decoded else { return nil }
-        let cost = img.cgImage.map { $0.bytesPerRow * $0.height } ?? (1200 * 1200 * 4)
-        cache.setObject(img, forKey: key, cost: cost)
-        return img
     }
 
     func draw(_ relativePath: String, in rect: CGRect, ctx: GraphicsContext) {

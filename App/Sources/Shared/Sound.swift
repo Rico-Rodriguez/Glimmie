@@ -74,6 +74,9 @@ final class Sound: ObservableObject {
     private let queue = DispatchQueue(label: "glimmie.sound", qos: .userInitiated)
     private var players: [SFX: [AVAudioPlayer]] = [:]
     private var missing: Set<SFX> = []
+    // Access only on queue. SwiftUI appearance and active notifications can
+    // both request preparation during the same launch.
+    private var warming = false
     private var haptics: UIImpactFeedbackGenerator?
     private var lightHaptics: UIImpactFeedbackGenerator?
     private var rigidHaptics: UIImpactFeedbackGenerator?
@@ -176,17 +179,28 @@ final class Sound: ObservableObject {
             if self.haptics == nil { self.haptics = UIImpactFeedbackGenerator(style: .soft) }
             self.haptics?.prepare()
         }
-        warm([.pop, .tap, .whoosh, .coin])
+        queue.async {
+            guard self.allowsSound, !self.warming else { return }
+            self.warming = true
+            self.warmNext([.pop, .tap, .whoosh, .coin][...])
+        }
     }
 
-    private func warm(_ remaining: [SFX]) {
-        guard let sound = remaining.first else { return }
+    private func warmNext(_ remaining: ArraySlice<SFX>) {
+        guard let sound = remaining.first, allowsSound else {
+            warming = false
+            return
+        }
         queue.async {
-            guard self.allowsSound else { return }
-            if self.players[sound] == nil, let player = self.makePlayer(for: sound) {
+            guard self.allowsSound else {
+                self.warming = false
+                return
+            }
+            if self.players[sound] == nil, !self.missing.contains(sound),
+               let player = self.makePlayer(for: sound) {
                 self.players[sound] = [player]
             }
-            self.warm(Array(remaining.dropFirst()))
+            self.warmNext(remaining.dropFirst())
         }
     }
 

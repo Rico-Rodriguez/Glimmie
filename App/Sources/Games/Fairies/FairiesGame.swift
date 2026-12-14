@@ -90,6 +90,7 @@ struct FairiesView: View {
     let exit: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var holder = FairiesSimHolder()
     @State private var uiState: FairiesUIState?
     @State private var showBook = false
@@ -122,6 +123,7 @@ struct FairiesView: View {
                     room(current, layout: layout, paused: paused)
                 }
             }
+            .accessibilityHidden(showBook)
 
             if showBook {
                 StickerBookView(game: FairiesSim.gameID) {
@@ -129,13 +131,17 @@ struct FairiesView: View {
                         showBook = false
                     }
                 }
-                .transition(.opacity)
+                .transition(.identity)
                 .zIndex(5)
             }
         }
         .ignoresSafeArea(.container, edges: .vertical)
         .defersSystemGestures(on: .bottom)
+        .transaction { if reduceMotion { $0.animation = nil; $0.disablesAnimations = true } }
+        .onChange(of: reduceMotion) { sim.reduceMotion = $0 }
         .onAppear {
+            sim.reduceMotion = reduceMotion
+            sim.recoverWingCoins()
             sim.onUIStateChange = { next in
                 uiState = next
             }
@@ -172,12 +178,35 @@ struct FairiesView: View {
             .frame(width: layout.width, height: GameChromeLayout.height)
             .contentShape(Rectangle())
             .gesture(sceneGesture)
+            .accessibilityChildren {
+                switch current.station {
+                case .stage:
+                    ForEach(CompactSpot.allCases) { spot in
+                        Button("Move \(current.selectedFairy.rawValue) to \(AccessColor.words(spot.rawValue))") {
+                            _ = sim.placeFairy(current.selectedFairy, at: spot)
+                        }
+                    }
+                    if sim.hasChandelier { Button("Toggle night lights") { sim.toggleNightMode() } }
+                    if sim.hasCarousel { Button("Spin carousel") { _ = sim.spinCompactCarousel() } }
+                    Button("Pop a fairy bubble") {
+                        if let bubble = sim.compactBubbles.last { _ = sim.popCompactBubble(id: bubble.id) }
+                    }
+                case .salon:
+                    if current.salonTool == .wandBuilder {
+                        Button("Wave the new wand") { sim.waveCustomWand() }
+                    } else {
+                        Button("Apply selected tool to wings") { sim.tapSalonQuickApply() }
+                    }
+                case .teaTable:
+                    EmptyView()
+                }
+            }
 
             if current.station == .stage, current.draggingCompactFairy != nil, current.compactDragStartedInRoom {
                 ReturnDropBadge(hovered: current.compactReturnHovered)
                     .position(FGeo.returnBadgeCenter.applying(FairyRoomFraming.stage))
                     .allowsHitTesting(false)
-                    .transition(.scale.combined(with: .opacity))
+                    .transition(.identity)
             }
 
             if current.station != .stage {
@@ -387,6 +416,7 @@ struct FairiesView: View {
                     }
                     .buttonStyle(Squish())
                     .accessibilityLabel(fairy.rawValue)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
             .padding(.vertical, 10)
@@ -474,7 +504,14 @@ struct FairiesView: View {
                 .allowsHitTesting(false)
             }
         }
-        .opacity(isDraggingThis ? 0.35 : 1)
+        .overlay {
+            if isDraggingThis {
+                RoundedRectangle(cornerRadius: 20)
+                    .strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
         .overlay(alignment: .topTrailing) {
             if isPinned {
                 pinCornerBadge
@@ -495,6 +532,13 @@ struct FairiesView: View {
             sim.selectFairy(fairy, readyToPlace: true)
         }
         .simultaneousGesture(compactTrayFairyGesture(fairy))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(AccessColor.words(fairy.rawValue))
+        .accessibilityValue(isInRoom ? "On stage" : "In tray")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAction { sim.selectFairy(fairy, readyToPlace: true) }
+        .accessibilityAction(named: "Return to tray") { sim.removeFairyFromCompact(fairy) }
     }
 
     private func accessoryTile(_ accessory: FairyAccessory, current: FairiesUIState) -> some View {
@@ -518,6 +562,7 @@ struct FairiesView: View {
         }
         .buttonStyle(Squish())
         .accessibilityLabel(accessory.rawValue)
+        .accessibilityAddTraits(worn ? .isSelected : [])
     }
 
     // MARK: - Salon Dock
@@ -627,6 +672,7 @@ struct FairiesView: View {
                     }
                     .buttonStyle(Squish())
                     .accessibilityLabel(swatch.rawValue)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
 
@@ -653,7 +699,8 @@ struct FairiesView: View {
                         .scaleEffect(selected ? 1.1 : 0.96)
                     }
                     .buttonStyle(Squish())
-                    .accessibilityLabel("Glitter")
+                    .accessibilityLabel("\(AccessColor.name(hex: String(format: "#%06X", hex))) glitter")
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
 
@@ -676,6 +723,7 @@ struct FairiesView: View {
                     }
                     .buttonStyle(Squish())
                     .accessibilityLabel(kind.rawValue)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
 
@@ -719,6 +767,7 @@ struct FairiesView: View {
                         }
                         .buttonStyle(Squish())
                         .accessibilityLabel(topper.rawValue)
+                        .accessibilityAddTraits(wand.topper == topper ? .isSelected : [])
                     }
                 }
 
@@ -740,6 +789,7 @@ struct FairiesView: View {
                         }
                         .buttonStyle(Squish())
                         .accessibilityLabel(shaft.rawValue)
+                        .accessibilityAddTraits(wand.shaft == shaft ? .isSelected : [])
                     }
                 }
 
@@ -761,6 +811,7 @@ struct FairiesView: View {
                         }
                         .buttonStyle(Squish())
                         .accessibilityLabel(ribbon.rawValue)
+                        .accessibilityAddTraits(wand.ribbon == ribbon ? .isSelected : [])
                     }
                 }
 
@@ -790,6 +841,7 @@ struct FairiesView: View {
         }
         .buttonStyle(Squish())
         .accessibilityLabel(label)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     // MARK: - Pixie Tea Table Dock
@@ -850,11 +902,13 @@ struct FairiesView: View {
                     }
                 }
                 .buttonStyle(Squish())
-                .opacity(canTapServe ? 1 : 0.48)
                 .accessibilityLabel(isTransformed ? "Next tea guest" : "Serve Tea")
+                .accessibilityValue("Ready")
                 }
 
                 starPinButton(current, size: 58)
+                    .accessibilityHint(busy ? "Wait for the tea" : canTapServe ? "Tea is ready to serve" :
+                        (!current.tea.cupFilled ? "Pour tea first" : current.tea.sugarCount == 0 ? "Add a sugar star" : "Add a treat"))
             }
         }
     }
@@ -930,7 +984,8 @@ struct FairiesView: View {
             .shadow(color: pinned ? Color(hex: 0xD9AE3B) : Theme.ledge, radius: 0, y: 4)
         }
         .buttonStyle(Squish())
-        .accessibilityLabel("Pin Fairy Companion")
+        .accessibilityLabel(pinned ? "Unpin fairy companion" : "Pin fairy companion")
+        .accessibilityAddTraits(pinned ? .isSelected : [])
     }
 
     private var pinCornerBadge: some View {

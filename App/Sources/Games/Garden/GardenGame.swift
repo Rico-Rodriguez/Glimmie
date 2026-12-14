@@ -172,10 +172,10 @@ private enum DockSlot: String, CaseIterable {
 
     var homePoint: CGPoint {
         switch self {
-        case .shovel: return CGPoint(x: 371, y: GGeo.dockY)
-        case .can: return CGPoint(x: 465, y: GGeo.dockY)
-        case .seeds: return CGPoint(x: 559, y: GGeo.dockY)
-        case .decor: return CGPoint(x: 653, y: GGeo.dockY)
+        case .shovel: return CGPoint(x: 321.5, y: GGeo.dockY)
+        case .can: return CGPoint(x: 448.5, y: GGeo.dockY)
+        case .seeds: return CGPoint(x: 575.5, y: GGeo.dockY)
+        case .decor: return CGPoint(x: 702.5, y: GGeo.dockY)
         }
     }
 
@@ -291,6 +291,7 @@ struct GardenView: View {
                         if !canvasPaused { sim.step(tl.date) }
                         GardenPainter.drawScene(ctx, sim: sim)
                     }
+                    .accessibilityChildren { gardenActions }
                 }
                 .contentShape(Rectangle())
                 .gesture(handGesture)
@@ -319,16 +320,17 @@ struct GardenView: View {
                     trailing: { weatherBar }
                 )
 
+                hybridAlmanacButton.position(x: 910, y: 210)
                 if let order = ui.activeOrder {
                     orderPreviewPill(order)
-                        .position(x: 512, y: 166)
+                        .position(x: 512, y: 202)
                 }
 
                 if ui.station == .bed {
                     if carrying == nil && ui.stockFull {
-                        marketCue.position(x: 112, y: 155)
+                        marketCue.position(x: 112, y: 210)
                     } else if let hint = ui.suggestedHint, let slot = DockSlot.allCases.first(where: { $0.hint == hint }), carrying == nil {
-                        gardenTaskShelf(slot).position(x: 106, y: 158)
+                        gardenTaskShelf(slot).position(x: 106, y: 210)
                     } else if carrying == nil, let pair = sim.assistedParents() {
                         RoomPictureShelf(label: "Help the bee cross-pollinate", width: 148, height: 82, isNext: true, action: {
                             _ = sim.crossBreed(fromPlot: pair.0, ontoPlot: pair.1)
@@ -339,11 +341,11 @@ struct GardenView: View {
                                 cropPrompt(sim.plots[pair.1].plant?.kind)
                             }
                         }
-                        .position(x: 112, y: 155)
+                        .position(x: 112, y: 210)
                     } else if carrying == nil, ui.orderReadyInInventory {
-                        marketCue.position(x: 112, y: 155)
+                        marketCue.position(x: 112, y: 210)
                     } else if carrying == nil, let i = ui.ripePlot {
-                        harvestCue(i).position(x: 112, y: 155)
+                        harvestCue(i).position(x: 112, y: 210)
                     }
                     if case .tray(let activeTray) = dockMode {
                         trayBar(activeTray)
@@ -371,6 +373,8 @@ struct GardenView: View {
             .coordinateSpace(name: "garden")
             .coinPurse(game: GardenSim.gameID)
         }
+        .accessibilityHidden(showBook || showAlmanac)
+        .transaction { if reduceMotion { $0.disablesAnimations = true } }
         .ignoresSafeArea()
         .defersSystemGestures(on: .bottom)
         .overlay {
@@ -468,11 +472,119 @@ struct GardenView: View {
 
     // MARK: Top Bar Cluster (Station Toggle, Pictorial Order Pill, Hybrid Almanac)
 
-    private var topCenterCluster: some View {
-        HStack(spacing: 8) {
-            stationTogglePill
-            hybridAlmanacButton
+    private var topCenterCluster: some View { stationTogglePill }
+
+    @ViewBuilder private var gardenActions: some View {
+        if ui.station == .bed {
+            ZStack {
+                bedActions
+                gardenFriends
+            }
+        } else if let order = ui.activeOrder, let draft = sim.activeDraft {
+            ZStack {
+                if order.kind == .bouquet {
+                    Button("Spray dew on the bouquet") { sim.spritzBouquetDew() }
+                        .accessibilityValue(draft.dewSpritzed ? "Sprayed" : "Dry")
+                        .frame(width: 110, height: 110).position(GGeo.Farmstand.spritzHome)
+                    ForEach(WrapPaperStyle.allCases.indices, id: \.self) { i in
+                        let style = WrapPaperStyle.allCases[i]
+                        Button("Wrapping paper " + style.rawValue) { sim.selectWrap(style) }
+                            .accessibilityAddTraits(draft.wrap == style ? .isSelected : [])
+                            .position(GGeo.Farmstand.wrapSwatchCenters[i])
+                    }
+                    ForEach(BouquetRibbonColor.allCases.indices, id: \.self) { i in
+                        let ribbon = BouquetRibbonColor.allCases[i]
+                        Button("Ribbon " + ribbon.rawValue) { sim.selectRibbon(ribbon) }
+                            .accessibilityAddTraits(draft.ribbon == ribbon ? .isSelected : [])
+                            .position(GGeo.Farmstand.ribbonSwatchCenters[i])
+                    }
+                } else if order.kind == .jamJar {
+                    Button("Press jam") { sim.pressJamPlunger() }
+                        .accessibilityValue("\(Int(draft.pressProgress * 100)) percent pressed")
+                        .disabled(draft.items.isEmpty || draft.pressProgress >= 1)
+                        .frame(width: 118, height: 118)
+                        .position(x: GGeo.Farmstand.craftCenter.x, y: GGeo.Farmstand.plungerTopY)
+                    ForEach(JamLidColor.allCases.indices, id: \.self) { i in
+                        let lid = JamLidColor.allCases[i]
+                        Button("Jar lid " + lid.rawValue) { sim.selectLid(lid) }
+                            .accessibilityAddTraits(draft.lid == lid ? .isSelected : [])
+                            .position(GGeo.Farmstand.lidSwatchCenters[i])
+                    }
+                }
+                if !draft.items.isEmpty {
+                    Button("Ring bell and serve current order") { _ = sim.serveFarmstandOrder() }
+                        .frame(width: 115, height: 115).position(GGeo.Farmstand.serveBell)
+                }
+            }
         }
+    }
+
+    @ViewBuilder private var bedActions: some View {
+        ForEach(sim.plots.indices, id: \.self) { i in
+            if let plant = sim.plots[i].plant {
+                let ripe = plant.growth >= 1
+                let name = plant.hybrid?.rawValue ?? plant.kind.rawValue
+                Button((ripe ? "Pick " : "Water ") + name + ", plot \(i + 1)") {
+                    if ripe && sim.stockFull { sim.setStation(.farmstand) }
+                    else { sim.tendPlot(i) }
+                }
+                .accessibilityValue(ripe && ui.stockFull ? "Basket full. Visit the farmstand." : "")
+                .accessibilityActions {
+                    ForEach(sim.plots.indices.filter { sim.canCross(from: i, to: $0) }, id: \.self) { j in
+                        Button("Pollinate plot \(j + 1)") { _ = sim.crossBreed(fromPlot: i, ontoPlot: j) }
+                    }
+                }
+                .frame(width: 114, height: 116)
+                .position(x: GGeo.plotX[i], y: sim.surface(GGeo.plotX[i]) - 44)
+            }
+        }
+        ForEach(sim.decor, id: \.id) { d in
+            Button("Play with " + d.kind.rawValue) {
+                if let i = sim.decor.firstIndex(where: { $0.id == d.id }) { sim.pokeDecor(i) }
+            }
+            .accessibilityValue(d.kind == .lantern ? (d.lit ? "On" : "Off") : "")
+            .accessibilityAction(named: Text("Move left")) { sim.moveDecoration(id: d.id, by: -70) }
+            .accessibilityAction(named: Text("Move right")) { sim.moveDecoration(id: d.id, by: 70) }
+            .accessibilityAction(named: Text("Return to tray")) {
+                if let i = sim.decor.firstIndex(where: { $0.id == d.id && !$0.held }) { sim.removeDecor(i) }
+            }
+            .frame(width: 98, height: 98).position(x: d.x, y: d.y - d.kind.size.height * 0.5)
+        }
+        if !sim.weeds.isEmpty {
+            Button("Pull a weed") { sim.pullFirstWeed() }
+                .frame(width: 115, height: 115).position(x: sim.weeds.first?.x ?? 512, y: GGeo.soilY)
+        }
+    }
+
+    @ViewBuilder private var gardenFriends: some View {
+        ForEach(sim.visitors.filter { !$0.moving }, id: \.kind) { visitor in
+            Button("Visit " + visitor.kind.rawValue) {
+                if let current = sim.visitors.first(where: { $0.kind == visitor.kind && !$0.moving }) {
+                    _ = sim.tapVisitor(current.bubbleCenter(time: CGFloat(sim.time)))
+                }
+            }
+            .frame(width: 110, height: 110).position(visitor.pos)
+        }
+        if sim.hasCraftedCrown {
+            Button("Give crown to a friend") { _ = sim.placeCrownOnNearestCritter() }
+                .position(GGeo.flowerCrownSpot)
+        } else if sim.inventory.lazy.filter({ $0.isFlower }).prefix(3).count == 3 {
+            Button("Weave a flower crown") { _ = sim.weaveFlowerCrown() }
+                .position(GGeo.vase)
+        }
+        if sim.inventory.contains(where: { $0.isEdibleProduce && !sim.sharedProduce.contains($0.id) }) {
+            Button("Share a picnic snack") { _ = sim.servePicnicSnack() }.position(GGeo.picnic)
+        }
+        if let firefly = sim.fireflies.first {
+            Button("Catch a firefly") {
+                if let p = sim.fireflies.first?.p { _ = sim.catchFirefly(at: p) }
+            }.position(firefly.p)
+        }
+        if sim.caughtFireflies > 0 {
+            Button("Release fireflies") { _ = sim.releaseFireflyJar() }
+                .accessibilityValue("\(sim.caughtFireflies) in jar").position(GGeo.fireflyJar)
+        }
+        Button("Visit the treehouse") { sim.pokeTreehouse() }.position(GGeo.treehouse)
     }
 
     private var stationTogglePill: some View {
@@ -503,7 +615,7 @@ struct GardenView: View {
                 StationIconView(station: target, active: active)
                     .frame(width: 66, height: 66)
             }
-            .frame(width: 88, height: 88)
+            .frame(width: 115, height: 115)
             .overlay(Circle().strokeBorder(active ? Theme.skyShade : Theme.blush, lineWidth: active ? 5 : 2))
             .contentShape(Rectangle())
             .overlay(alignment: .topTrailing) {
@@ -599,7 +711,18 @@ struct GardenView: View {
             }
         }
         .buttonStyle(Squish())
-        .accessibilityLabel("Farmstand Order")
+        .accessibilityLabel("Farmstand order for " + order.customer.rawValue)
+        .accessibilityValue(order.requirements.enumerated().map { index, requirement in
+            let request: String
+            switch requirement {
+            case .species(let kind): request = kind.rawValue
+            case .anyFlower: request = "a flower"
+            case .anyFruitOrVeggie: request = "fruit or vegetable"
+            case .anyHybrid: request = "a hybrid"
+            }
+            return request + (activeMatches.indices.contains(index) && activeMatches[index] ? ", ready" : ", needed")
+        }.joined(separator: ". "))
+        .accessibilityHint(ui.station == .bed ? "Go to the farmstand." : "Hear the customer.")
     }
 
     private var marketCue: some View {
@@ -678,7 +801,7 @@ struct GardenView: View {
                 }
                 .allowsHitTesting(false)
             }
-            .frame(width: 76, height: 76)
+            .frame(width: 115, height: 115)
             .overlay(
                 Circle()
                     .stroke(recent ? Theme.lemon : Theme.blush, lineWidth: recent ? 4 : 3)
@@ -701,7 +824,7 @@ struct GardenView: View {
     }
 
     private var weatherBar: some View {
-        let btnSize: CGFloat = 66
+        let btnSize: CGFloat = 115
         return HStack(spacing: 6) {
             Button {
                 Sound.shared.tap()
@@ -718,7 +841,8 @@ struct GardenView: View {
                 .paperLedge()
             }
             .buttonStyle(Squish())
-            .accessibilityLabel(ui.season.rawValue.capitalized)
+            .accessibilityLabel("Change season")
+            .accessibilityValue(ui.season.rawValue.capitalized)
 
             RoundButton(symbol: ui.weather.symbol, tint: ui.weather.tint, size: btnSize) {
                 let weather = Weather.allCases
@@ -758,7 +882,7 @@ struct GardenView: View {
                     let selected = (dockMode == .tray(.seeds) && slot == .seeds)
                         || (dockMode == .tray(.decor) && slot == .decor)
                     GameDockTile(
-                        size: 82,
+                        size: 115,
                         selected: selected
                     ) {
                         GardenDockIcon(slot: slot, hidden: hidden == slot.rawValue)
@@ -766,7 +890,22 @@ struct GardenView: View {
                     .opacity(hidden == slot.rawValue ? 0.35 : 1)
                     .contentShape(Rectangle())
                     .gesture(dockGesture(slot))
-                    .accessibilityLabel(slot.rawValue.capitalized)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(slot == .can ? "Watering can" : slot.rawValue.capitalized)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityHint(slot == .can || slot == .shovel ? "Use on the garden without dragging." : "Show or close the tray.")
+                    .accessibilityAction {
+                        cancelAutoTool()
+                        switch slot {
+                        case .can, .shovel:
+                            dockMode = .hand
+                            runAutoTool(slot)
+                        case .seeds, .decor:
+                            let tray: GardenTray = slot == .seeds ? .seeds : .decor
+                            dockMode = dockMode == .tray(tray) ? .hand : .tray(tray)
+                        }
+                    }
                 }
             }
         }
@@ -875,7 +1014,7 @@ struct GardenView: View {
 
     private func trayBar(_ t: GardenTray) -> some View {
         let count = t == .seeds ? PlantKind.allCases.count : DecorKind.available.count
-        let maxScrollWidth: CGFloat = t == .seeds ? 656 : 736
+        let maxScrollWidth: CGFloat = 520
         return GameTrayCard(cornerRadius: 28, paddingH: 12, paddingV: 8) {
             HStack(spacing: 10) {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -886,8 +1025,8 @@ struct GardenView: View {
                     }
                     .padding(.horizontal, 2)
                 }
-                .frame(maxWidth: min(maxScrollWidth, CGFloat(count) * 82))
-                .frame(height: 76)
+                .frame(maxWidth: min(maxScrollWidth, CGFloat(count) * 125))
+                .frame(height: 119)
                 .scrollDisabled(carrying != nil)
 
                 Button {
@@ -899,7 +1038,7 @@ struct GardenView: View {
                 } label: {
                     ChromeIcon(name: "xmark", size: 18)
                         .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
+                        .frame(width: 115, height: 115)
                         .background(Circle().fill(Theme.pink))
                         .overlay(Circle().stroke(.white, lineWidth: 3))
                         .paperLedge(Theme.pinkShade)
@@ -932,15 +1071,35 @@ struct GardenView: View {
             }
             .allowsHitTesting(false)
         }
-        .frame(width: 72, height: 74)
+        .frame(width: 115, height: 115)
         .clipShape(shape)
         .overlay(shape.stroke(Theme.blush, lineWidth: 2))
         .opacity(hidden == key ? 0.25 : 1)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(t == .seeds ? "Plant " + PlantKind.allCases[i].rawValue : "Place " + DecorKind.available[i].rawValue)
+        .accessibilityValue(t != .seeds && ui.decorFull ? "Garden full. Return a decoration first." : "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction {
+            if t == .seeds {
+                _ = sim.tossSeed(PlantKind.allCases[i], from: CGPoint(x: 512, y: GGeo.trayY))
+            } else {
+                sim.placeDecorOnFreeSpot(DecorKind.available[i])
+            }
+        }
+        .accessibilityActions {
+            if t == .seeds {
+                ForEach(sim.plots.indices.filter { sim.plots[$0].isEmpty }, id: \.self) { plot in
+                    Button("Plant in plot \(plot + 1)") {
+                        sim.plant(PlantKind.allCases[i], plot: plot)
+                    }
+                }
+            }
+        }
         .onTapGesture {
             if t == .seeds {
                 let kind = PlantKind.allCases[i]
-                let approxX = 512 + (CGFloat(i) - CGFloat(count - 1) / 2) * 82
+                let approxX = 512 + (CGFloat(i) - CGFloat(count - 1) / 2) * 125
                 sim.tossSeed(kind, from: CGPoint(x: max(180, min(840, approxX)), y: GGeo.trayY - 24))
             } else {
                 let kind = DecorKind.available[i]
@@ -1018,8 +1177,8 @@ struct GardenView: View {
                         }
                         .padding(.horizontal, 2)
                     }
-                    .frame(maxWidth: 620)
-                    .frame(height: 82)
+                    .frame(maxWidth: 460)
+                    .frame(height: 119)
                     .scrollDisabled(draggedStockID != nil)
                 }
 
@@ -1031,8 +1190,8 @@ struct GardenView: View {
                         sim.clearDraft()
                     } label: {
                         ChromeIcon(name: "arrow.uturn.backward", size: 22)
-                            .foregroundStyle(.white)
-                            .frame(width: 52, height: 52)
+                            .foregroundStyle(Theme.ink)
+                            .frame(width: 115, height: 115)
                             .background(Circle().fill(Theme.peach))
                             .overlay(Circle().stroke(.white, lineWidth: 3))
                             .paperLedge(Theme.peachShade)
@@ -1042,7 +1201,7 @@ struct GardenView: View {
                 }
 
                 if ui.draftCanServe, let kind = order?.kind, !ui.isCelebrating {
-                    RoomPictureShelf(label: "Pack and serve", width: 88, height: 78,
+                    RoomPictureShelf(label: "Pack and serve", width: 115, height: 115,
                                      isNext: ui.draftMatchedSlots.allSatisfy { $0 }, action: {
                         cancelActiveStockDrag()
                         _ = sim.packageAndServeFarmstandOrder()
@@ -1100,7 +1259,7 @@ struct GardenView: View {
                         .allowsHitTesting(false)
                 }
             }
-            .frame(width: 76, height: 78)
+            .frame(width: 115, height: 115)
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color(hex: GardenFlat.isAvailable ? 0x8CB88E : 0x7ED87E), lineWidth: 3))
             .paperLedge()
         }
@@ -1127,7 +1286,7 @@ struct GardenView: View {
             }
             .allowsHitTesting(false)
         }
-        .frame(width: 76, height: 78)
+        .frame(width: 115, height: 115)
         .clipShape(shape)
         .overlay(
             shape.stroke(
@@ -1168,7 +1327,9 @@ struct GardenView: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(packed ? "Return packed item" : (accepted ? "Pack item" : "Not for this order"))
+        .accessibilityValue(item.spokenName)
         .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(packed ? .isSelected : [])
         .accessibilityAction { togglePacked() }
     }
 
@@ -1357,6 +1518,7 @@ private struct HybridAlmanacView: View {
     let discovered: [HybridKind]
     let close: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
     @State private var pokedHybrid: HybridKind?
 
@@ -1377,6 +1539,8 @@ private struct HybridAlmanacView: View {
                         }
                     }
                     .padding(.top, 24)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(foundSet.count) of \(HybridKind.allCases.count) hybrids discovered")
 
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
                         ForEach(HybridKind.allCases, id: \.self) { h in
@@ -1395,17 +1559,17 @@ private struct HybridAlmanacView: View {
                     Button(action: shut) {
                         ChromeIcon(name: "xmark", size: 26)
                             .foregroundStyle(.white)
-                            .frame(width: 62, height: 62)
+                            .frame(width: 115, height: 115)
                             .background(Circle().fill(Theme.pink))
                             .overlay(Circle().stroke(.white, lineWidth: 5))
                             .paperLedge(Theme.pinkShade)
                     }
                     .buttonStyle(Squish())
                     .accessibilityLabel("Close")
-                    .offset(x: 16, y: -16)
+                    .offset(x: 70, y: -44)
                 }
-                .scaleEffect(shown ? 1 : 0.86)
-                .opacity(shown ? 1 : 0)
+                .scaleEffect(reduceMotion || shown ? 1 : 0.86)
+                .opacity(reduceMotion || shown ? 1 : 0)
             }
         }
         .onAppear {
@@ -1456,7 +1620,7 @@ private struct HybridAlmanacView: View {
                     .allowsHitTesting(false)
                 }
                 .frame(width: 86, height: 86)
-                .scaleEffect(active ? 1.12 : 1.0)
+                .scaleEffect(active && !reduceMotion ? 1.12 : 1.0)
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 14)
@@ -1472,6 +1636,8 @@ private struct HybridAlmanacView: View {
             .paperLedge()
         }
         .buttonStyle(Squish())
+        .accessibilityLabel(parentA.rawValue + " and " + parentB.rawValue)
+        .accessibilityValue(found ? h.rawValue : "Not discovered yet")
     }
 
     private func parentIcon(_ kind: PlantKind) -> some View {

@@ -33,6 +33,21 @@ struct PhotoSticker: Codable, Equatable, Identifiable {
     }
 
     static let sizes = [0.14, 0.2, 0.28, 0.36]
+    static func canAdd(to count: Int) -> Bool { count < Look.maxStickers }
+
+    mutating func moveInside(dx: Double = 0, dy: Double = 0) {
+        let inset = min(0.48, max(0.06, size / 2))
+        x = min(1 - inset, max(inset, x + dx))
+        y = min(1 - inset, max(inset, y + dy))
+    }
+
+    var spokenName: String {
+        if kind == "mypet" { return "My pet" }
+        return AccessColor.words(kind.replacingOccurrences(of: "item:", with: "")
+            .replacingOccurrences(of: "pet:", with: "").replacingOccurrences(of: ".fill", with: "")
+            .replacingOccurrences(of: ".", with: " "))
+    }
+
 }
 
 enum Stickers {
@@ -245,6 +260,8 @@ struct PhotoStudio: View {
     @State private var stickerLift = CGSize.zero
     @State private var overBin = false
     @State private var placementIndex = 0
+    @State private var full = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let photoHeight: CGFloat = 760
     private var photoSize: CGSize { CGSize(width: Self.photoHeight * PhotoBase.aspect, height: Self.photoHeight) }
@@ -264,6 +281,12 @@ struct PhotoStudio: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .transaction { if reduceMotion { $0.animation = nil } }
+        .alert("This picture is full", isPresented: $full) {
+            Button("Keep my stickers", role: .cancel) {}
+        } message: {
+            Text("Move a sticker to the bin or use Remove sticker before adding another.")
+        }
     }
 
     // MARK: The photo she decorates
@@ -271,59 +294,100 @@ struct PhotoStudio: View {
     private var photo: some View {
         let size = photoSize
         return ZStack {
-            PhotoBase(look: look)
+            PhotoBase(look: look).accessibilityHidden(true)
             ForEach(look.stickers) { s in sticker(s, in: size) }
-            if let f = look.frame { PhotoFrameView(frame: f) }
+            if let f = look.frame { PhotoFrameView(frame: f).accessibilityHidden(true) }
             if moving != nil {
-                ChromeIcon(name: overBin ? "trash.fill" : "trash", size: overBin ? 40 : 32)
-                    .foregroundStyle(.white)
-                    .frame(width: 86, height: 86)
-                    .background(Circle().fill(overBin ? Color(hex: 0xE8475A) : Theme.ink.opacity(0.45)))
-                    .overlay(Circle().stroke(.white, lineWidth: 4))
-                    .position(x: size.width - 62, y: size.height - 62)
-                    .allowsHitTesting(false)
-                    .transition(.scale.combined(with: .opacity))
+                binIndicator(in: size)
             }
         }
         .frame(width: size.width, height: size.height)
+        .coordinateSpace(name: "portrait-page")
         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 30, style: .continuous).stroke(.white, lineWidth: 8))
         .shadow(color: Theme.ink.opacity(0.22), radius: 14, y: 8)
     }
 
+    private func binIndicator(in size: CGSize) -> some View {
+        let tint: Color = overBin ? Color(hex: 0xE8475A) : Theme.ink
+        return ChromeIcon(name: overBin ? "trash.fill" : "trash", size: overBin ? 40 : 32)
+            .foregroundStyle(.white)
+            .frame(width: 86, height: 86)
+            .background(Circle().fill(tint))
+            .overlay(Circle().stroke(.white, lineWidth: 4))
+            .position(x: size.width - 62, y: size.height - 62)
+            .allowsHitTesting(false)
+            .transition(.scale)
+    }
+
     private func sticker(_ s: PhotoSticker, in size: CGSize) -> some View {
-        StickerView(kind: s.kind, look: look)
-            .frame(width: size.width * s.size, height: size.width * s.size)
+        let side = size.width * CGFloat(s.size)
+        let x = size.width * CGFloat(s.x)
+        let y = size.height * CGFloat(s.y)
+        let base = StickerView(kind: s.kind, look: look)
+            .frame(width: side, height: side)
             .rotationEffect(.degrees(s.turn))
             .scaleEffect(moving?.id == s.id ? 1.12 : 1)
             .contentShape(Rectangle())
             .onTapGesture { grow(s.id) }
-            .gesture(
-                DragGesture(minimumDistance: 4)
-                    .onChanged { v in
-                        guard let i = index(s.id) else { return }
-                        if moving?.id != s.id {
-                            moving = (s.id, look.stickers[i].x, look.stickers[i].y)
-                            // bring it to the front
-                            let st = look.stickers.remove(at: i)
-                            look.stickers.append(st)
-                            stickerLift = .zero
-                            Sound.shared.play(.tap, volume: 0.6)
-                        }
-                        guard let m = moving, let j = index(s.id) else { return }
-                        // it floats up above her finger so she can see where it goes
-                        let under = CGPoint(x: CGFloat(m.x) * size.width + v.translation.width,
-                                            y: CGFloat(m.y) * size.height + v.translation.height)
-                        let high = max(FingerLift.item, size.width * CGFloat(s.size) * 0.5 + 30)
-                        stickerLift = FingerLift.ease(stickerLift, toward: FingerLift.offset(under, lift: high, top: 0, bottom: size.height, width: size.width))
-                        look.stickers[j].x = Double((under.x + stickerLift.width) / size.width)
-                        look.stickers[j].y = Double((under.y + stickerLift.height) / size.height)
-                        let bin = inBin(look.stickers[j], size)
-                        if bin != overBin { withAnimation(.spring(response: 0.25)) { overBin = bin } }
-                    }
-                    .onEnded { _ in drop(s.id, size) }
-            )
-            .position(x: size.width * s.x, y: size.height * s.y)
+            .gesture(stickerDrag(s, in: size))
+        let described = describeSticker(base, sticker: s)
+        return stickerActions(described, id: s.id)
+            .position(x: x, y: y)
+    }
+
+    private func stickerDrag(_ s: PhotoSticker, in size: CGSize) -> some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named("portrait-page"))
+            .onChanged { v in
+                guard let i = index(s.id) else { return }
+                if moving?.id != s.id {
+                    moving = (s.id, look.stickers[i].x, look.stickers[i].y)
+                    // bring it to the front
+                    let st = look.stickers.remove(at: i)
+                    look.stickers.append(st)
+                    stickerLift = .zero
+                    Sound.shared.play(.tap, volume: 0.6)
+                }
+                guard let m = moving, let j = index(s.id) else { return }
+                // it floats up above her finger so she can see where it goes
+                let under = CGPoint(x: CGFloat(m.x) * size.width + v.translation.width,
+                                    y: CGFloat(m.y) * size.height + v.translation.height)
+                let high = max(FingerLift.item, size.width * CGFloat(s.size) * 0.5 + 30)
+                stickerLift = FingerLift.ease(stickerLift, toward: FingerLift.offset(under, lift: high, top: 0, bottom: size.height, width: size.width))
+                look.stickers[j].x = Double((under.x + stickerLift.width) / size.width)
+                look.stickers[j].y = Double((under.y + stickerLift.height) / size.height)
+                let bin = inBin(look.stickers[j], size)
+                if bin != overBin { withAnimation(.spring(response: 0.25)) { overBin = bin } }
+            }
+            .onEnded { _ in drop(s.id, size) }
+    }
+
+    private func describeSticker<Content: View>(_ content: Content, sticker s: PhotoSticker) -> some View {
+        let label: LocalizedStringKey = "\(s.spokenName) sticker \((index(s.id) ?? 0) + 1)"
+        let value: LocalizedStringKey = "Across \(Int(s.x * 100)) percent, down \(Int(s.y * 100)) percent"
+        return content
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityValue(value)
+            .accessibilityHint("Activate to change size. More actions move or remove this sticker.")
+            .accessibilityAddTraits(.isButton)
+    }
+
+    private func stickerActions<Content: View>(_ content: Content, id: UUID) -> some View {
+        let move = content
+            .accessibilityAction { grow(id) }
+            .accessibilityAction(named: "Move left") { nudge(id, -0.08, 0) }
+            .accessibilityAction(named: "Move right") { nudge(id, 0.08, 0) }
+        return move
+            .accessibilityAction(named: "Move up") { nudge(id, 0, -0.06) }
+            .accessibilityAction(named: "Move down") { nudge(id, 0, 0.06) }
+            .accessibilityAction(named: "Remove sticker") { look.stickers.removeAll { $0.id == id } }
+    }
+
+    private func nudge(_ id: UUID, _ dx: Double, _ dy: Double) {
+        guard let i = index(id) else { return }
+        look.stickers[i].moveInside(dx: dx, dy: dy)
+        Sound.shared.tap()
     }
 
     private func index(_ id: UUID) -> Int? { look.stickers.firstIndex { $0.id == id } }
@@ -337,11 +401,11 @@ struct PhotoStudio: View {
         defer { withAnimation(.spring(response: 0.3)) { moving = nil; overBin = false } }
         guard let i = index(id) else { return }
         let s = look.stickers[i]
-        let off = s.x < -0.02 || s.x > 1.02 || s.y < -0.02 || s.y > 1.02
-        if inBin(s, size) || off {
+        if inBin(s, size) {
             Sound.shared.play(.whoosh, volume: 0.7)
             _ = withAnimation(.spring(response: 0.3)) { look.stickers.remove(at: i) }
         } else {
+            look.stickers[i].moveInside()
             Sound.shared.play(.pop, volume: 0.6)
         }
     }
@@ -354,10 +418,12 @@ struct PhotoStudio: View {
         let k = sizes.firstIndex { $0 > look.stickers[i].size + 0.001 } ?? 0
         withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) {
             look.stickers[i].size = sizes[k]
+            look.stickers[i].moveInside()
         }
     }
 
     private func add(_ kind: String) {
+        guard PhotoSticker.canAdd(to: look.stickers.count) else { full = true; return }
         Sound.shared.play(.sparkle, volume: 0.7)
         Sound.shared.tap()
         let n = placementIndex
@@ -371,7 +437,7 @@ struct PhotoStudio: View {
                              size: kind.hasPrefix("pet:") || kind == "mypet" ? 0.28 : 0.2, turn: turn)
         withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) {
             look.stickers.append(s)
-            if look.stickers.count > Look.maxStickers { look.stickers.removeFirst(look.stickers.count - Look.maxStickers) }
+
         }
     }
 
@@ -388,6 +454,7 @@ struct PhotoStudio: View {
                         Sound.shared.play(.whoosh, volume: 0.6)
                         cancel()
                     }
+                    .accessibilityLabel("Cancel sticker edits")
                 }
                 RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: 60) {
                     Sound.shared.play(.fanfare, volume: 0.7)
@@ -397,13 +464,14 @@ struct PhotoStudio: View {
                     }
                     done(saved)
                 }
+                .accessibilityLabel("Save picture in Glimmie")
             }
             ScrollView(showsIndicators: false) {
                 if tab == 0 { stickerGrid } else { frameGrid }
             }
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream.opacity(0.96)))
+        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream))
         .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.blush, lineWidth: 4))
         .shadow(color: Theme.ink.opacity(0.18), radius: 16, y: 8)
     }
@@ -418,9 +486,10 @@ struct PhotoStudio: View {
                 .foregroundStyle(tab == i ? .white : tint)
                 .frame(width: 82, height: 64)
                 .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(tab == i ? Theme.pink.opacity(0.9) : Theme.blush.opacity(0.7)))
+                    .fill(tab == i ? Theme.berry : Theme.cream))
         }
         .buttonStyle(Squish())
+        .accessibilityAddTraits(tab == i ? .isSelected : [])
     }
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
@@ -437,6 +506,7 @@ struct PhotoStudio: View {
                         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Color(hex: 0xF5DDE8), lineWidth: 3))
                 }
                 .buttonStyle(Squish())
+                .accessibilityLabel("Add \(PhotoSticker(kind: kind, x: 0.5, y: 0.5).spokenName) sticker")
             }
         }
         .padding(4)
@@ -469,5 +539,7 @@ struct PhotoStudio: View {
             .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(on ? Theme.pink : .white, lineWidth: on ? 6 : 3))
         }
         .buttonStyle(Squish())
+        .accessibilityLabel(f.map { AccessColor.words($0) + " frame" } ?? "Remove frame")
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

@@ -322,7 +322,14 @@ struct VetVisit: Codable, Equatable {
 }
 
 /// What she has done in the clinic. Saved in Application Support/Games/petvet/clinic.json.
+struct VetReward: Codable, Equatable {
+    let id: UUID
+    let finds: [String]
+}
+
 struct VetClinicSave: Codable, Equatable {
+    /// Legacy clinics never re-award already healed visits.
+    var pendingRewards: [VetReward]? = nil
     var healed: [String: Int] = [:]
     var stickers: [String: [VetSticker]] = [:]
     var visits: [String: VetVisit] = [:]

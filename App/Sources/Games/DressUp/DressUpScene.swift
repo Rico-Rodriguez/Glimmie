@@ -55,6 +55,10 @@ struct FlatPetFit {
         return CGFloat(pet.bbox[1] + pet.bbox[3])
     }
 
+    static func groundedOriginY(baseline: CGFloat, scale: CGFloat, floor: CGFloat) -> CGFloat {
+        floor - baseline * scale
+    }
+
     func place(_ slot: String, baseline: CGFloat, flap: CGFloat, in w: inout GraphicsContext) {
         switch slot {
         case "hat":

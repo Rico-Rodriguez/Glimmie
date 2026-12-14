@@ -29,6 +29,7 @@ enum SalonGame {
 
 final class SalonStore: ObservableObject {
     static let maxPhotos = 30
+    static func wallHasSpace(_ count: Int) -> Bool { count >= 0 && count < maxPhotos }
     @Published private(set) var photos: [SalonVisit]
 
     init() {
@@ -52,16 +53,20 @@ final class SalonStore: ObservableObject {
         p.id = UUID()
         p.pendingCredit = nil
         p.saved = Date()
-        let next = Array(([p] + photos).prefix(Self.maxPhotos))
+        guard Self.wallHasSpace(photos.count) else { return false }
+        let next = [p] + photos
         guard GameStorage.save(next, game: SalonGame.id, file: "photos.json") else { return false }
         photos = next
         return true
     }
 
-    func deletePhoto(id: UUID) {
-        photos.removeAll { $0.id == id }
+    @discardableResult
+    func deletePhoto(id: UUID) -> Bool {
+        let next = photos.filter { $0.id != id }
+        guard GameStorage.save(next, game: SalonGame.id, file: "photos.json") else { return false }
+        photos = next
         SalonPortrait.evict(id: id)
-        GameStorage.save(photos, game: SalonGame.id, file: "photos.json")
+        return true
     }
 }
 
@@ -228,6 +233,17 @@ struct SalonLayout {
     var wishSize: CGFloat { max(98, toolSize) }
 }
 
+enum SalonContact: String, CaseIterable {
+    case left = "left side", crown = "crown", right = "right side"
+    var point: HairV {
+        switch self {
+        case .left: return HairV(187, 226)
+        case .crown: return HairV(300, 146)
+        case .right: return HairV(413, 226)
+        }
+    }
+}
+
 struct SalonView: View {
     let exit: () -> Void
     @StateObject private var store = SalonStore()
@@ -251,6 +267,8 @@ struct SalonView: View {
     /// A quick tap on her hair with a tool picked: the tool does that spot by itself (see `ToolTap`).
     @State private var auto = AutoTool()
     @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var saveNotice: String?
 
     private let autosave = Timer.publish(every: 8, on: .main, in: .common).autoconnect()
 
@@ -280,14 +298,14 @@ struct SalonView: View {
             GeometryReader { viewport in
                 salon(SalonLayout(viewport: viewport.size))
             }
+            .accessibilityHidden(showBook || showPhotos)
 
             if showPhotos {
                 SalonPhotoWall(
                     store: store,
                     onPick: { v in
+                        guard backupStyledClientIfNeeded() else { return }
                         SalonSound.shared.play(.chime, volume: 0.6)
-                        backupStyledClientIfNeeded()
-                        saveCurrent()
                         select(nil)
                         world.load(v)
                         hat = world.hat
@@ -298,7 +316,9 @@ struct SalonView: View {
                         Sound.shared.play(.whoosh, volume: 0.45)
                         Sound.shared.tap()
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
-                            store.deletePhoto(id: id)
+                            if !store.deletePhoto(id: id) {
+                                saveNotice = "The picture is still on the wall. Check free space and try again."
+                            }
                         }
                     },
                     onClose: {
@@ -320,6 +340,12 @@ struct SalonView: View {
             }
         }
         .ignoresSafeArea(.container, edges: .vertical)
+        .transaction { if reduceMotion { $0.animation = nil } }
+        .alert("Salon save needs attention", isPresented: Binding(
+            get: { saveNotice != nil }, set: { if !$0 { saveNotice = nil } }
+        )) { Button("Keep playing", role: .cancel) { saveNotice = nil } } message: {
+            Text(saveNotice ?? "")
+        }
         .onAppear {
             if world.hasPendingCredit { creditStyledVisit() }
         }
@@ -330,8 +356,7 @@ struct SalonView: View {
         }
         .onReceive(autosave) { _ in
             if world.changed {
-                world.changed = false
-                saveCurrent()
+                world.changed = !saveCurrent()
             }
         }
         .onChange(of: phase) { p in
@@ -381,8 +406,8 @@ struct SalonView: View {
                     onExit: {
                         auto.cancel()
                         SalonSound.shared.stopAll()
-                        saveCurrent()
-                        exit()
+                        if saveCurrent() { exit() }
+                        else { saveNotice = "Keep the salon open and check free space before leaving." }
                     },
                     onStickerBook: {
                         auto.cancel()
@@ -402,7 +427,7 @@ struct SalonView: View {
                                 _ = world.undo()
                                 syncUI()
                             }
-                            .opacity(canUndo ? 1 : 0.4)
+
                             .disabled(!canUndo)
                             .accessibilityLabel("Undo")
 
@@ -457,9 +482,10 @@ struct SalonView: View {
                     }
                 )
                 .frame(width: layout.width / layout.headerScale)
+                .environment(\.playCanvasScale, 0.75) // Header already scales its 64-point buttons to at least 48 screen points.
                 .scaleEffect(layout.headerScale, anchor: .top)
 
-                if burstID > 0 {
+                if burstID > 0 && !reduceMotion {
                     SparkleBurst(colors: [.white, Theme.lemon, Theme.pink, Theme.lilac], count: 16, radius: 240)
                         .id(burstID)
                         .position(world.toDesign(HairV(300, 300)))
@@ -483,14 +509,27 @@ struct SalonView: View {
         }
     }
 
-    private func saveCurrent() {
+    @discardableResult
+    private func saveCurrent() -> Bool {
         SalonStore.saveCurrent(world.visit(positions: true))
+    }
+
+    private func storePortrait() -> Bool {
+        guard SalonStore.wallHasSpace(store.photos.count) else {
+            saveNotice = "The wall is full. Open the photo wall and choose a picture to remove before saving another."
+            return false
+        }
+        guard store.addPhoto(world.visit(positions: true)) else {
+            saveNotice = "Your hairstyle is still in the chair. Check free space and try again."
+            return false
+        }
+        return true
     }
 
     /// Auto-saves an edited client to the photo wall before switching away so no hairstyle is ever lost.
     private func backupStyledClientIfNeeded() -> Bool {
         if world.hasBeenStyled && !world.savedSinceStyle {
-            guard store.addPhoto(world.visit(positions: true)) else { return false }
+            guard storePortrait() else { return false }
             world.markSavedToWall()
         }
         return creditStyledVisit()
@@ -502,6 +541,7 @@ struct SalonView: View {
         let visit = world.visit(positions: true)
         guard SalonStore.saveCurrent(visit),
               Coins.shared.earnOnce(4, receipt: visit.id, game: SalonGame.id, from: CGPoint(x: 512, y: 360)) else {
+            saveNotice = "Your hairstyle is still here. Try saving again to collect the coins."
             return false
         }
         _ = world.consumeCoinReward()
@@ -510,12 +550,12 @@ struct SalonView: View {
     }
 
     private func switchToNewClient() {
+        guard backupStyledClientIfNeeded() else { return }
         auto.cancel()
         select(nil)
         SalonSound.shared.play(.chime, volume: 0.6)
         Sound.shared.play(.whoosh, volume: 0.5)
         Sound.shared.tap()
-        guard backupStyledClientIfNeeded() else { return }
         saveCurrent()
         world.newClient()
         hat = nil
@@ -524,12 +564,12 @@ struct SalonView: View {
     }
 
     private func switchToMyDoll() {
+        guard backupStyledClientIfNeeded() else { return }
         auto.cancel()
         select(nil)
         SalonSound.shared.play(.chime, volume: 0.65)
         Sound.shared.play(.sparkle, volume: 0.55)
         Sound.shared.tap()
-        guard backupStyledClientIfNeeded() else { return }
         saveCurrent()
         world.loadMyDoll()
         hat = nil
@@ -562,6 +602,19 @@ struct SalonView: View {
             }
         }
         .frame(width: layout.width, height: GameChromeLayout.height)
+        .accessibilityChildren {
+            if let t = tool, t != .clips {
+                ForEach(SalonContact.allCases, id: \.rawValue) { spot in
+                    Button(AccessColor.words(t.rawValue) + " " + spot.rawValue) {
+                        guard !auto.running, world.finger == nil else { return }
+                        let p = world.toDesign(spot.point)
+                        if t == .scissors { world.tapSnip(at: p); syncUI() }
+                        else { autoDo(at: p) }
+                    }
+                    .accessibilityIdentifier("salon.contact." + spot.rawValue)
+                }
+            }
+        }
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0, coordinateSpace: .named("salon"))
@@ -622,6 +675,7 @@ struct SalonView: View {
                 syncUI()
             }
             .position(x: world.centerX - 200, y: y)
+            .accessibilityLabel("Turn chair left")
             if isTurned {
                 RoundButton(symbol: "face.smiling.inverse", tint: Theme.pink, size: size) {
                     Sound.shared.tap()
@@ -638,22 +692,24 @@ struct SalonView: View {
                 syncUI()
             }
             .position(x: world.centerX + 200, y: y)
+            .accessibilityLabel("Turn chair right")
         }
     }
 
     // MARK: Camera snap
 
     private func snap() {
+        guard storePortrait() else { return }
         SalonSound.shared.play(.shutter, volume: 0.8)
         Sound.shared.play(.sparkle, volume: 0.6)
         Sound.shared.tap()
         world.cheer()
-        guard store.addPhoto(world.visit(positions: true)) else { return }
+
         world.markSavedToWall()
         SalonFind.salonStar.unlock()
         _ = creditStyledVisit()
         burstID += 1
-        flash = 0.9
+        flash = reduceMotion ? 0 : 0.9
         withAnimation(.easeOut(duration: 0.5)) { flash = 0 }
     }
 
@@ -769,7 +825,9 @@ struct SalonView: View {
         .accessibilityLabel(t.rawValue)
         .accessibilityIdentifier("salon.tool." + t.rawValue)
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { select(t) }
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityHint(t == .clips ? "Choose an accessory to put it in the hair." : "Choose a hair area to use this tool.")
+        .accessibilityAction { select(on ? nil : t) }
         .gesture(
             DragGesture(minimumDistance: 0, coordinateSpace: .named("salon"))
                 .onChanged { v in
@@ -843,6 +901,9 @@ struct SalonView: View {
                         .frame(width: 68, height: 68)
                 }
                 .buttonStyle(Squish())
+                .accessibilityLabel(i == SalonWorld.rainbowIndex ? "Rainbow dye" :
+                                    (i == SalonWorld.naturalIndex ? "Natural hair" : AccessColor.name(rgb: SalonView.swatch(i)) + " dye, shade " + String(i + 1)))
+                .accessibilityAddTraits(dye == i ? .isSelected : [])
             }
         }
     }
@@ -861,6 +922,8 @@ struct SalonView: View {
                         .frame(width: 96, height: 96)
                 }
                 .buttonStyle(Squish())
+                .accessibilityLabel(AccessColor.name(rgb: SalonWorld.glitterColors[i]) + " glitter, shade " + String(i + 1))
+                .accessibilityAddTraits(glitter == i ? .isSelected : [])
             }
         }
     }
@@ -919,6 +982,8 @@ struct SalonView: View {
                                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(hat == h ? Theme.pink : Theme.blush, lineWidth: hat == h ? 4 : 2.2))
                         }
                         .buttonStyle(Squish())
+                        .accessibilityLabel(DressingRoom.itemLabel(h, category: "hat"))
+                        .accessibilityAddTraits(hat == h ? .isSelected : [])
                     }
                 }
             }
@@ -942,6 +1007,17 @@ struct SalonView: View {
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(active ? Theme.pink : tint.opacity(0.65), lineWidth: active ? 4 : 2.5))
         }
         .buttonStyle(Squish())
+        .accessibilityLabel(AccessColor.words(style.rawValue))
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    private func clipName(_ c: SalonCarry) -> String {
+        switch c {
+        case .clip(let kind, let color):
+            return AccessColor.name(rgb: ClipPainter.clipColor(color)) + " " + AccessColor.words(kind.rawValue) + " clip"
+        case .scrunchie(let color):
+            return AccessColor.name(rgb: ClipPainter.clipColor(color)) + " scrunchie"
+        }
     }
 
     private func clipChoice(_ c: SalonCarry, layout: SalonLayout) -> some View {
@@ -977,6 +1053,8 @@ struct SalonView: View {
             )
         }
         .buttonStyle(Squish())
+        .accessibilityLabel(clipName(c))
+        .accessibilityHint("Adds this accessory to the hair.")
         .simultaneousGesture(
             DragGesture(minimumDistance: 10, coordinateSpace: .named("salon"))
                 .onChanged { v in
@@ -996,7 +1074,6 @@ struct SalonView: View {
                     carryingFromTray = false
                     suppressClipTapUntil = Date().addingTimeInterval(0.18)
                     if v.location.x < layout.trayLeft {
-                        world.pushUndo()
                         world.dropCarry(at: v.location)
                         syncUI()
                     } else {
@@ -1008,28 +1085,22 @@ struct SalonView: View {
 
     /// A tap on a clip puts it somewhere pretty by itself.
     private func placeForHer(_ c: SalonCarry) {
-        world.pushUndo()
         switch c {
         case .clip:
-            let spots: [HairV] = [HairV(392, 196), HairV(208, 196), HairV(300, 160), HairV(432, 290), HairV(168, 290),
-                                  HairV(350, 170), HairV(250, 170), HairV(440, 360), HairV(160, 360)]
-            for s in spots.shuffled() {
-                let taken = world.sim.clips.contains { cl in world.sim.clipPosition(cl).map { $0.dist(s) < 30 } ?? false }
-                if taken { continue }
-                world.carry = c
-                world.carryPoint = nil
-                world.dropCarry(at: SalonWorld.carrying(to: world.toDesign(s)))
-                return
-            }
+            guard let point = world.sim.suggestedClipPoint() else { return }
             world.carry = c
             world.carryPoint = nil
-            world.dropCarry(at: SalonWorld.carrying(to: world.toDesign(HairV(300, 170))))
+            world.dropCarry(at: SalonWorld.carrying(to: world.toDesign(point)))
         case .scrunchie(let color):
-            sideTie += 1
-            let left = sideTie % 2 == 1
+            let left = (sideTie + 1) % 2 == 1
             let ys: [CGFloat] = [400, 440, 360, 480, 520]
-            for y in ys where world.tryTie(at: HairV(left ? 168 : 432, y), color: color) { return }
-            for y in ys where world.tryTie(at: HairV(left ? 432 : 168, y), color: color) { return }
+            let sides: [CGFloat] = left ? [168, 432] : [432, 168]
+            for x in sides {
+                for y in ys where world.tryTie(at: HairV(x, y), color: color) {
+                    sideTie += 1
+                    return
+                }
+            }
         }
     }
 
@@ -1274,7 +1345,7 @@ private struct SalonPhotoWall: View {
     let onDelete: (UUID) -> Void
     let onClose: () -> Void
     @State private var exportRequest: CaregiverPhotoGate.Request?
-    @State private var exportResult: Bool?
+    @State private var exportResult: PhotoExportResult?
     @State private var exporting: Set<UUID> = []
     @State private var savedToPhotos: Set<UUID> = []
 
@@ -1296,12 +1367,12 @@ private struct SalonPhotoWall: View {
             }
         let renderer = ImageRenderer(content: view)
         renderer.scale = 1
-        guard let img = renderer.uiImage else { exportResult = false; return }
+        guard let img = renderer.uiImage else { exportResult = .failed; return }
         exporting.insert(visit.id)
         PhotoSaver.save(image: img, authorization: authorization) { ok in
             exporting.remove(visit.id)
             exportResult = ok
-            if ok {
+            if ok == .saved {
                 savedToPhotos.insert(visit.id)
                 Sound.shared.play(.cheer, volume: 0.7)
             }
@@ -1312,7 +1383,7 @@ private struct SalonPhotoWall: View {
         ZStack {
             Theme.ink.opacity(0.35).ignoresSafeArea()
                 .onTapGesture(perform: onClose)
-            DesignCanvas {
+            Group {
                 VStack(spacing: 16) {
                     HStack {
                         Spacer()
@@ -1336,7 +1407,7 @@ private struct SalonPhotoWall: View {
                         Spacer()
                     } else {
                         ScrollView(.vertical, showsIndicators: false) {
-                            LazyVGrid(columns: Array(repeating: GridItem(.fixed(150), spacing: 18), count: 5), spacing: 20) {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 180), spacing: 18)], spacing: 20) {
                                 ForEach(store.photos) { v in
                                     ZStack(alignment: .topTrailing) {
                                         Button {
@@ -1351,6 +1422,8 @@ private struct SalonPhotoWall: View {
                                                 .shadow(color: Theme.ink.opacity(0.2), radius: SalonFlat.isAvailable ? 0 : 6, y: 4)
                                         }
                                         .buttonStyle(Squish())
+                                        .accessibilityLabel("Bring this hairstyle back to the chair")
+                                        .accessibilityValue(v.saved.formatted(date: .abbreviated, time: .shortened))
 
                                         Button {
                                             Sound.shared.tap()
@@ -1365,7 +1438,9 @@ private struct SalonPhotoWall: View {
                                         }
                                         .buttonStyle(Squish())
                                         .offset(x: -70, y: -8)
-                                        .accessibilityLabel("Grown-ups: save a copy to Photos")
+                                        .accessibilityLabel(savedToPhotos.contains(v.id) ? "Copy already saved to Photos" :
+                                                            (exporting.contains(v.id) ? "Saving a copy" : "Grown-ups: save a copy to Photos"))
+                                        .disabled(exporting.contains(v.id) || savedToPhotos.contains(v.id))
 
                                         ProtectedResetButton(
                                             symbol: "trash.fill",
@@ -1386,12 +1461,11 @@ private struct SalonPhotoWall: View {
                     }
                 }
                 .padding(26)
-                .frame(width: 900, height: 700)
+                .frame(maxWidth: 900, maxHeight: 700)
                 .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream))
                 .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(.white, lineWidth: 8))
             }
         }
-        .sheet(item: $exportRequest) { CaregiverPhotoGate(request: $0) }
-        .photoExportFeedback($exportResult)
+        .photoExportSheet($exportRequest, result: $exportResult)
     }
 }

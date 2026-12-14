@@ -57,6 +57,7 @@ struct UnpackingRoomCard: View {
     let glow: Bool
     let tap: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bob = false
 
     var body: some View {
@@ -104,11 +105,13 @@ struct UnpackingRoomCard: View {
                         .offset(x: 9, y: -9)
                 }
             }
-            .scaleEffect(glow && bob ? 1.035 : 1)
+            .scaleEffect(!reduceMotion && glow && bob ? 1.035 : 1)
         }
         .buttonStyle(Squish())
+        .accessibilityLabel("Unpack " + roomID.rawValue)
+        .accessibilityValue(done ? "Completed" : (glow ? "Next room" : "Not completed"))
         .onAppear {
-            if glow {
+            if glow && !reduceMotion {
                 withAnimation(.easeInOut(duration: 0.95).repeatForever(autoreverses: true)) {
                     bob = true
                 }
@@ -188,6 +191,9 @@ struct UnpackingPlayView: View {
                     )
 
                     nextAction
+                    progressTray
+                        .position(x: 512, y: 197)
+                        .allowsHitTesting(false)
 
                     GameTopBar(
                         gameID: TidyGame.id,
@@ -199,15 +205,13 @@ struct UnpackingPlayView: View {
                                 showBook = true
                             }
                         },
-                        center: {
-                            progressTray
-                        },
                         trailing: {
                             HStack(spacing: 12) {
                                 RoundButton(symbol: "square.grid.2x2.fill", tint: Theme.lilac, size: GameChromeLayout.buttonSize) {
                                     Sound.shared.tap()
                                     levels()
                                 }
+                                .accessibilityLabel("Choose a room")
                                 if world.canUndoReset {
                                     RoundButton(symbol: "arrow.uturn.backward", tint: Theme.eucalyptusShade) {
                                         world.undoReset()
@@ -228,6 +232,7 @@ struct UnpackingPlayView: View {
                     }
                 }
                 .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
+                .accessibilityHidden(showBook)
                 .coinPurse(game: TidyGame.id)
             }
 
@@ -271,14 +276,14 @@ struct UnpackingPlayView: View {
                 } picture: {
                     ChromeIcon(name: "tray.and.arrow.down.fill", size: 44).foregroundStyle(Theme.ink)
                 }
-                .position(x: 98, y: 153)
+                .position(x: 98, y: 209)
             case .box(let id, let opened):
                 RoomPictureShelf(label: opened ? "Take the next item from the box" : "Open the first box",
                                  width: 106, height: 92, isNext: true, action: { _ = world.tapBox(id) }) {
                     ChromeIcon(name: opened ? "shippingbox.and.arrow.backward.fill" : "shippingbox.fill", size: 48)
                         .foregroundStyle(Theme.ink)
                 }
-                .position(x: 98, y: 153)
+                .position(x: 98, y: 209)
                 .accessibilityIdentifier("tidy.unpackBox")
             case .waiting:
                 EmptyView()
@@ -316,17 +321,36 @@ struct UnpackingPlayView: View {
                 .background(Capsule().fill(.white.opacity(0.88)))
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Room progress")
+        .accessibilityValue("\(world.placedCount) of \(world.totalItemCount) placed")
     }
 
     private var stageActions: some View {
-        VStack {
+        ZStack {
             ForEach(world.boxes.filter { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }) { box in
-                Button("Unpack a thing") { _ = world.tapBox(box.id) }
+                Button(box.isOpened ? "Unpack the next item" : "Open box") { _ = world.tapBox(box.id) }
+                    .accessibilityValue("\(box.remaining.count) items left")
                     .accessibilityIdentifier("unpacking.box." + box.id)
+                    .frame(width: 100, height: 88)
+                    .position(x: box.spec.rect.midX, y: box.spec.rect.midY)
             }
-            ForEach(world.items.filter { $0.phase == .staged }) { item in
-                Button("Place " + item.kind.rawValue) { _ = world.assistPlacement(itemID: item.id) }
-                    .accessibilityIdentifier("unpacking.item." + item.id)
+            ForEach(world.items.filter { $0.phase == .staged || $0.phase == .placed }) { item in
+                let staged = item.phase == .staged
+                Button((staged ? "Place " : "Play with ") + item.kind.rawValue) {
+                    if item.phase == .staged { _ = world.assistPlacement(itemID: item.id) }
+                    else if item.phase == .placed { world.triggerInteraction(for: item) }
+                }
+                .accessibilityValue(item.kind.isLighting && !staged ? (item.isLit ? "On" : "Off") : "")
+                .accessibilityActions {
+                    if !staged {
+                        Button("Move left") { _ = world.movePlaced(item.id, right: false) }
+                        Button("Move right") { _ = world.movePlaced(item.id, right: true) }
+                    }
+                }
+                .accessibilityIdentifier("unpacking.item." + item.id)
+                .frame(width: 100, height: 88)
+                .position(item.pos)
             }
         }
     }

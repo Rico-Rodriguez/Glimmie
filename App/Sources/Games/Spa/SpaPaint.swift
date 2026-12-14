@@ -612,8 +612,8 @@ enum SpaPainter {
         if sim.cucumbersOn {
             for eye in SGeo.eyes {
                 var c = g
-                c.translateBy(x: eye.x, y: eye.y + 4)
-                ToolPainter.cucumber(c, r: 44)
+                c.translateBy(x: eye.x, y: eye.y)
+                ToolPainter.cucumber(c, r: SGeo.cucumberRadius)
             }
         }
 
@@ -627,7 +627,7 @@ enum SpaPainter {
 
         // Cozy pink spa-towel wrap glow around her shoulders
         if sim.cozyActive {
-            drawCozyTowelWrap(g, time: sim.time)
+            drawCozyTowelWrap(g)
         }
 
         // Shoulder suds
@@ -701,17 +701,7 @@ enum SpaPainter {
         }
     }
 
-    private static func drawCozyTowelWrap(_ g: GraphicsContext, time: Double) {
-        let pulse = 0.85 + 0.15 * sin(time * 4)
-        g.fill(
-            Path(ellipseIn: CGRect(x: 168, y: 398, width: 264, height: 112)),
-            with: .radialGradient(
-                Gradient(colors: [Theme.pink.opacity(0.32 * pulse), Theme.pink.opacity(0)]),
-                center: CGPoint(x: 300, y: 454),
-                startRadius: 20,
-                endRadius: 132
-            )
-        )
+    private static func drawCozyTowelWrap(_ g: GraphicsContext) {
         var wrap = Path()
         wrap.move(to: CGPoint(x: 198, y: 438))
         wrap.addQuadCurve(to: CGPoint(x: 300, y: 462), control: CGPoint(x: 246, y: 464))
@@ -1284,7 +1274,7 @@ enum ThingPainter {
     ) -> Bool {
         let atlas = SpriteAtlas.spa
         guard let sprite = atlas.sprite(id), !sprite.layers.isEmpty else { return false }
-        let layers = sprite.sortedLayers
+        let layers = atlas.layersInPaintOrder(id)
         let images = layers.compactMap { atlas.image($0.image) }
         guard images.count == layers.count else { return false }
 

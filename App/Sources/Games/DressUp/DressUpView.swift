@@ -58,6 +58,12 @@ enum DressingRoom {
         max(98, ceil(50 / GameStageMap(size: viewport).scale))
     }
 
+    static func itemLabel(_ id: String, category: String) -> String {
+        let item = id.split(separator: "_", maxSplits: 1).last.map(String.init) ?? id
+        let group = category == "bg" ? "Scene" : AccessColor.words(category)
+        return AccessColor.words(item) + " " + group
+    }
+
     static func nextDress(after current: String?, available: [String]) -> String? {
         guard let current, let index = available.firstIndex(of: current) else { return available.first }
         return available[(index + 1) % available.count]
@@ -72,6 +78,7 @@ enum DressingRoom {
 
 struct DressUpView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let exit: () -> Void
     @StateObject private var store = LookStore()
     @State private var group = "me"
@@ -86,6 +93,7 @@ struct DressUpView: View {
     @State private var studio: Look?
     @State private var recentSnap: Look?
     @State private var recentSnapToken = UUID()
+    @State private var albumFailure = false
     @State private var galleryBounce = false
     @State private var showPets = false
     @State private var showStory = false
@@ -123,7 +131,7 @@ struct DressUpView: View {
                 .ignoresSafeArea()
                 .id(store.current.bg)
                 .transition(.opacity)
-            SceneLife(bg: store.current.bg, paused: isStageCovered)
+            SceneLife(bg: store.current.bg, paused: isStageCovered || reduceMotion)
                 .ignoresSafeArea()
                 .id("life." + store.current.bg)
             GeometryReader { viewport in
@@ -139,7 +147,8 @@ struct DressUpView: View {
                     .coinPurse(game: LookStore.game)
                 }
             }
-            if flash {
+            .accessibilityHidden(isStageCovered)
+            if flash && !reduceMotion {
                 Color.white.ignoresSafeArea().transition(.opacity)
             }
             if showGallery {
@@ -159,7 +168,7 @@ struct DressUpView: View {
                         withAnimation(.spring(response: 0.4)) { studio = nil }
                     },
                     done: { look in
-                        store.update(look)
+                        guard store.update(look) else { albumFailure = true; return }
                         withAnimation(.spring(response: 0.4)) { studio = nil }
                         galleryBounce = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
@@ -241,7 +250,8 @@ struct DressUpView: View {
             }
         }
         .defersSystemGestures(on: .bottom)
-        .animation(.easeInOut(duration: 0.35), value: store.current.bg)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: store.current.bg)
+        .transaction { if reduceMotion { $0.animation = nil } }
         .task { await blinkLoop() }
         .onAppear {
             let shelf = DressingRoom.wardrobeShelf(lastWardrobeShelf, in: art)
@@ -256,6 +266,11 @@ struct DressUpView: View {
         .onChange(of: isStageCovered) { if $0 { stopDance() } }
         .onChange(of: scenePhase) { if $0 != .active { stopDance(); store.flush() } }
         .onDisappear { stopDance(); store.flush() }
+        .alert("Picture not saved", isPresented: $albumFailure) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your work is still here. Check space on this device. If the album is full, remove a picture you no longer want before taking another.")
+        }
     }
 
     private func stage(doorSize: CGFloat) -> some View {
@@ -272,7 +287,7 @@ struct DressUpView: View {
                 // Frame her from hat tip to shoe soles above the lifted bottom bar without clipping into the tray.
                 LiveDollView(look: store.current, expression: expression, box: Self.stageBox, motion: motion,
                              windy: ["bg_park", "bg_beach", "bg_garden", "bg_snow", "bg_sunset", "bg_forest", "bg_rainbow"].contains(store.current.bg),
-                             paused: isStageCovered)
+                             paused: isStageCovered || reduceMotion)
                     .frame(width: dollSize.width, height: dollSize.height)
                     .offset(y: hop ? -26 : 0)
                     .contentShape(Rectangle())
@@ -283,20 +298,22 @@ struct DressUpView: View {
                             .onEnded { _ in motion.endDrag() }
                     )
                     .accessibilityLabel("Dance")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { tapDoll() }
                 if let resolved = PinnedFairySpec.resolve(fairyID: pinnedFairyID, lookData: pinnedFairyLookData) {
-                    PinnedFairyCompanionView(spec: resolved.spec, look: resolved.look, paused: isStageCovered)
+                    PinnedFairyCompanionView(spec: resolved.spec, look: resolved.look, paused: isStageCovered || reduceMotion)
                         .frame(width: 112, height: 112)
                         .position(
                             x: min(geo.size.width - 66, geo.size.width * 0.5 + dollSize.width * 0.36),
                             y: max(156, geo.size.height - dollSize.height * 0.72)
                         )
                 }
-                if burst > 0 {
+                if burst > 0 && !reduceMotion {
                     TwinkleBurst()
                         .id(burst)
                         .offset(y: -380)
                 }
-                if danceID > 0 {
+                if danceID > 0 && !reduceMotion {
                     MusicNotes().id(danceID).offset(y: -350)
                 }
             }
@@ -480,7 +497,7 @@ struct DressUpView: View {
             showStory = true
         }
         if args.contains("-demoStudio") {
-            var photo = store.saveToGallery()
+            guard var photo = store.saveToGallery() else { return }
             photo.stickers = Self.demoStickers + [PhotoSticker(kind: "pet:bunny", x: 0.2, y: 0.62, size: 0.28, turn: -6)]
             photo.frame = "stars"
             store.update(photo)
@@ -520,6 +537,7 @@ struct DressUpView: View {
 
     private func celebrate() {
         burst += 1
+        guard !reduceMotion else { return }
         let event = burst
         motion.hop()
         withAnimation(.spring(response: 0.22, dampingFraction: 0.5)) { hop = true }
@@ -554,7 +572,7 @@ struct DressUpView: View {
         guard !isStageCovered, scenePhase == .active else { return }
         musicTask?.cancel()
         Sound.shared.tap()
-        motion.startDance(at: Date().timeIntervalSinceReferenceDate)
+        if !reduceMotion { motion.startDance(at: Date().timeIntervalSinceReferenceDate) }
         danceID += 1
         let id = danceID
         let tune: [SFX] = [.note1, .note3, .note2, .note4, .note1, .note3, .note4, .note2,
@@ -610,10 +628,9 @@ struct DressUpView: View {
 
 
     private func snap() {
+        guard let photo = store.saveToGallery(reward: true) else { albumFailure = true; return }
         Sound.shared.play(.fanfare, volume: 0.8)
         Sound.shared.tap()
-        let photo = store.saveToGallery()
-        _ = store.awardGallerySaveCoins(for: photo, from: CGPoint(x: 260, y: 420))
         withAnimation(.easeOut(duration: 0.08)) { flash = true }
         let token = UUID()
         recentSnapToken = token
@@ -697,6 +714,7 @@ private struct Tray: View {
         .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.oat))
         .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.blush, lineWidth: 4))
         .shadow(color: Theme.ledge, radius: 0, y: 4)
+        .accessibilityHidden(mixing)
         .overlay {
             if mixing {
                 let mixerCat = effectiveSwatchCategory ?? cat
@@ -800,6 +818,7 @@ private struct Tray: View {
                         }
                         .buttonStyle(Squish())
                         .accessibilityLabel(categoryLabel(for: c.id))
+                        .accessibilityAddTraits(cat == c.id ? .isSelected : [])
                     }
                 }
                 .padding(.horizontal, 2)
@@ -821,6 +840,7 @@ private struct Tray: View {
                             }
                             .buttonStyle(Squish())
                             .accessibilityLabel(categoryLabel(for: c.id))
+                            .accessibilityAddTraits(cat == c.id ? .isSelected : [])
                         }
                     }
                     .padding(.horizontal, 4)
@@ -927,7 +947,7 @@ private struct Tray: View {
                         store.current.takeOff(categoryID)
                     }
                 }
-                .accessibilityLabel("None")
+                .accessibilityLabel("Remove " + AccessColor.words(categoryLabel(for: categoryID)))
             }
             ForEach(c?.availableItems ?? [], id: \.self) { id in
                 cell(selected: selected == id, scene: categoryID == "bg", pale: id == "w_angel") {
@@ -946,6 +966,7 @@ private struct Tray: View {
                     store.current.wear(id, in: categoryID)
                     onPick()
                 }
+                .accessibilityLabel(DressingRoom.itemLabel(id, category: categoryID))
             }
         }
         .padding(4)
@@ -972,7 +993,7 @@ private struct Tray: View {
                     DressUpFind.outfitSet.unlock()
                     onPick()
                 }
-                .accessibilityLabel(set.id)
+                .accessibilityLabel(AccessColor.words(set.id))
             }
         }
         .padding(4)
@@ -995,6 +1016,7 @@ private struct Tray: View {
                     }
                     onPick()
                 }
+                .accessibilityLabel("Skin tone \(i + 1), \(AccessColor.name(rgb: art.skin[i]))")
             }
         }
         .padding(4)
@@ -1022,6 +1044,7 @@ private struct Tray: View {
                 .paperLedge(selected ? Theme.skyShade : Theme.ledge, depth: 2.5)
         }
         .buttonStyle(Squish())
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     // MARK: Colors and patterns
@@ -1110,6 +1133,8 @@ private struct Tray: View {
                                     }
                             }
                             .buttonStyle(Squish())
+                            .accessibilityLabel("My mix, " + AccessColor.name(hex: hex))
+                            .accessibilityAddTraits(mine == hex ? .isSelected : [])
                         }
                         ForEach(palette.indices, id: \.self) { i in
                             Button {
@@ -1123,6 +1148,8 @@ private struct Tray: View {
                                 swatch(palette[i], on: selected == i)
                             }
                             .buttonStyle(Squish())
+                            .accessibilityLabel("\(AccessColor.name(rgb: palette[i])), shade \(i + 1)")
+                            .accessibilityAddTraits(selected == i ? .isSelected : [])
                             .id(i)
                         }
                     }
@@ -1165,6 +1192,8 @@ private struct Tray: View {
                             .padding(4)
                     }
                     .buttonStyle(Squish())
+                    .accessibilityLabel(name == "none" ? "Plain fabric" : AccessColor.words(name))
+                    .accessibilityAddTraits(name == current ? .isSelected : [])
                 }
             }
             .padding(.horizontal, 4)

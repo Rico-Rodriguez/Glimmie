@@ -28,6 +28,7 @@ struct GardenUIState: Equatable {
     var season: GardenSeason
     var discoveredHybrids: [HybridKind]
     var hasRecentHybridDiscovery: Bool
+    var decorFull: Bool
     var suggestedHint: GardenDockHint?
     var ripePlot: Int?
     var stockFull: Bool
@@ -284,6 +285,8 @@ struct GFirefly {
 
 final class GardenSim {
     static let gameID = "garden"
+    private var liftedDecor: (id: Int, x: CGFloat)?
+    var decorFull: Bool { decor.count >= 14 }
     static let gravity: CGFloat = 1700
     static let maxBouquet = 6
     static let maxInventory = 60
@@ -398,7 +401,7 @@ final class GardenSim {
     var jarBounce: CGFloat = 0
     var jarBounceV: CGFloat = 0
 
-    private var sharedProduce = Set<UUID>()
+    private(set) var sharedProduce = Set<UUID>()
     var craftedCrownColors: [GRGB] = []
     var hasCraftedCrown: Bool { !craftedCrownColors.isEmpty }
     var crownBounce: CGFloat = 0
@@ -598,6 +601,7 @@ final class GardenSim {
         for d in s.decor {
             let idx = addDecor(d.kind, x: CGFloat(d.x), falling: false)
             decor[idx].water = CGFloat(d.water)
+            decor[idx].lit = d.lit ?? true
         }
         inventory = s.resolvedInventory(maxCount: GardenSim.maxInventory)
         craftedCrownColors = s.crownColors ?? []
@@ -605,7 +609,8 @@ final class GardenSim {
         discoveredHybrids = s.discoveredHybrids ?? []
         picnicFeedCount = max(0, s.picnicFeedCount ?? 0)
         farmstandServedCount = max(0, s.farmstandServedCount ?? 0)
-        pendingFarmstandAwards = s.pendingFarmstandAwards ?? [:]
+        pendingFarmstandAwards = (s.pendingFarmstandAwards ?? [:]).filter { (1...5).contains($0.value) }
+        queuedStickers = Set((s.pendingStickerIDs ?? []).compactMap(GardenFind.init(rawValue:)))
         let computedStage = (farmstandServedCount + picnicFeedCount) / 2
         treehouseStage = max(0, min(GardenSim.maxTreehouseStage, max(s.treehouseStage ?? 0, computedStage)))
         season = s.season ?? .spring
@@ -640,12 +645,23 @@ final class GardenSim {
         if let dragged = draggedStockItem {
             persistedInventory.append(dragged)
         }
+        // A tap already committed the seed. Don't drop it if suspended
+        // during the short flight to the reserved empty plot.
+        var beds = plots.map { $0.plant }
+        for flyer in flyers {
+            if case .flyingSeed(let kind, let i) = flyer.kind, beds.indices.contains(i), beds[i] == nil {
+                beds[i] = Plant(kind: kind, growth: 0.08)
+            }
+        }
         var snapshot = GardenSave(
-            plots: plots.map { $0.plant },
+            plots: beds,
             soil: h.map { Double($0) },
             wet: wet.map { Double($0) },
             weeds: weeds.map { WeedSave(x: Double($0.x), growth: Double($0.growth), seed: $0.seed) },
-            decor: decor.map { DecorSave(kind: $0.kind, x: Double($0.x), water: Double($0.water)) },
+            decor: decor.map { d in
+                let x = d.held && liftedDecor?.id == d.id ? (liftedDecor?.x ?? d.x) : d.x
+                return DecorSave(kind: d.kind, x: Double(x), water: Double(d.water), lit: d.lit)
+            },
             basket: GardenSave.encodeLegacyBasket(persistedInventory),
             weather: weather,
             bouquet: GardenSave.encodeLegacyBouquet(persistedInventory, maxCount: GardenSim.maxBouquet),
@@ -660,6 +676,7 @@ final class GardenSim {
         )
         snapshot.savedDraft = activeDraft
         snapshot.pendingFarmstandAwards = pendingFarmstandAwards.isEmpty ? nil : pendingFarmstandAwards
+        snapshot.pendingStickerIDs = queuedStickers.isEmpty ? nil : queuedStickers.map(\.rawValue).sorted()
         if station == .farmstand, activeDraft?.items.isEmpty == false {
             snapshot.savedStation = .farmstand
         }
@@ -669,6 +686,7 @@ final class GardenSim {
     }
 
     func save() {
+        flushPendingEffects()
         guard !demo else { return }
         GameStorage.flushAsyncSaves()
         _ = GardenStorage.save(makeSave())
@@ -682,6 +700,9 @@ final class GardenSim {
     // MARK: Post-Frame Outbox & UI Snapshot
 
     func enqueueEffect(_ effect: GardenEffect) {
+        if case .earnCoins(let amount, _) = effect, !demo, amount > 0 {
+            pendingFarmstandAwards[UUID()] = amount
+        }
         outbox.append(effect)
         schedulePostFrameFlush()
     }
@@ -699,22 +720,28 @@ final class GardenSim {
         }
     }
 
-    func flushPendingEffects() {
+    func flushPendingEffects(commit: (GardenSave) -> Bool = GardenStorage.save) {
         flushScheduled = false
         if !outbox.isEmpty {
             let pending = outbox
             outbox.removeAll(keepingCapacity: true)
             var shouldSave = false
+            var journalOrigin: CGPoint?
             var shouldHaptic = false
             for effect in pending {
                 switch effect {
                 case .earnCoins(let amount, let from):
-                    if !demo || Coins.shared.demo {
+                    if demo && Coins.shared.demo {
                         Coins.shared.earn(amount, game: GardenSim.gameID, from: from)
+                    } else if !demo {
+                        journalOrigin = from
                     }
-                case .discoverSticker(let find, _):
-                    if !demo || StickerBook.shared.demo {
+                case .discoverSticker(let find, let position):
+                    if demo && StickerBook.shared.demo {
                         _ = StickerBook.shared.find(game: GardenSim.gameID, id: find.rawValue)
+                    } else if !demo {
+                        queuedStickers.insert(find)
+                        if journalOrigin == nil { journalOrigin = position }
                     }
                 case .haptic:
                     shouldHaptic = true
@@ -725,7 +752,11 @@ final class GardenSim {
             if shouldHaptic {
                 Sound.shared.tap()
             }
-            if shouldSave {
+            if let journalOrigin {
+                // Commit consumed produce, growth and receipts before paying.
+                GameStorage.flushAsyncSaves()
+                if commit(makeSave()) { reconcileFarmstandPayouts(origin: journalOrigin, commit: commit) }
+            } else if shouldSave {
                 saveAsync()
             }
         }
@@ -787,6 +818,7 @@ final class GardenSim {
             season: season,
             discoveredHybrids: discoveredHybrids,
             hasRecentHybridDiscovery: hasRecentHybridDiscovery,
+            decorFull: decorFull,
             suggestedHint: tool == nil ? suggestedDockHint() : nil,
             ripePlot: plots.firstIndex { if case .ripe(let r) = $0.stage { return r.yieldLeft > 0 }; return false },
             stockFull: stockFull,
@@ -1016,6 +1048,7 @@ final class GardenSim {
         }
         farmstandPhase = .crafting(order: order, draft: draft)
         farmstandCraftBounceV += 11
+        enqueueEffect(.save)
         let burst = CGPoint(x: GGeo.Farmstand.craftCenter.x, y: GGeo.Farmstand.craftCenter.y - 44)
         spawnFarmstandSparkles(at: burst, count: 10, color: item.source.displayColor)
         Sound.shared.play(.pop, volume: 0.65)
@@ -1043,6 +1076,7 @@ final class GardenSim {
         farmstandPhase = .crafting(order: order, draft: draft)
         farmstandCraftBounceV += 7
         Sound.shared.play(.whoosh, volume: 0.45)
+        enqueueEffect(.save)
         enqueueEffect(.haptic)
         markUIStateDirty()
         return true
@@ -1057,6 +1091,7 @@ final class GardenSim {
         draft.pressProgress = 0
         lastJamPressMilestone = 0
         farmstandPhase = .crafting(order: order, draft: draft)
+        enqueueEffect(.save)
         markUIStateDirty()
     }
 
@@ -1064,6 +1099,7 @@ final class GardenSim {
         guard case .crafting(let order, var draft) = farmstandPhase, order.kind == .bouquet else { return }
         draft.wrap = wrap
         farmstandPhase = .crafting(order: order, draft: draft)
+        enqueueEffect(.save)
         farmstandCraftBounceV += 8
         Sound.shared.play(.pop, volume: 0.55)
         enqueueEffect(.haptic)
@@ -1074,6 +1110,7 @@ final class GardenSim {
         guard case .crafting(let order, var draft) = farmstandPhase, order.kind == .bouquet else { return }
         draft.ribbon = ribbon
         farmstandPhase = .crafting(order: order, draft: draft)
+        enqueueEffect(.save)
         farmstandCraftBounceV += 8
         Sound.shared.play(.pop, volume: 0.55)
         enqueueEffect(.haptic)
@@ -1084,6 +1121,7 @@ final class GardenSim {
         guard case .crafting(let order, var draft) = farmstandPhase, order.kind == .jamJar else { return }
         draft.lid = lid
         farmstandPhase = .crafting(order: order, draft: draft)
+        enqueueEffect(.save)
         farmstandCraftBounceV += 8
         Sound.shared.play(.pop, volume: 0.55)
         enqueueEffect(.haptic)
@@ -1092,6 +1130,7 @@ final class GardenSim {
 
     func spritzBouquetDew(at point: CGPoint? = nil) {
         guard case .crafting(let order, var draft) = farmstandPhase, order.kind == .bouquet else { return }
+        if !draft.dewSpritzed { enqueueEffect(.save) }
         draft.dewSpritzed = true
         farmstandPhase = .crafting(order: order, draft: draft)
         farmstandCraftBounceV += 9
@@ -1146,6 +1185,7 @@ final class GardenSim {
         let milestone = updated.pressProgress >= 0.99 ? 4 : Int(floor(updated.pressProgress * 4))
         guard milestone > lastJamPressMilestone else { return }
         lastJamPressMilestone = milestone
+        enqueueEffect(.save)
 
         farmstandCraftBounceV += 10
         let col = updated.jamColor
@@ -1187,13 +1227,16 @@ final class GardenSim {
 
     private var pendingFarmstandAwards: [UUID: Int] = [:]
 
-    func reconcileFarmstandPayouts(commit: (GardenSave) -> Bool = GardenStorage.save) {
-        guard !demo, !pendingFarmstandAwards.isEmpty else { return }
-        let origin = CGPoint(x: GGeo.Farmstand.customerSeat.x, y: GGeo.Farmstand.customerSeat.y - 68)
+    func reconcileFarmstandPayouts(origin requestedOrigin: CGPoint? = nil, commit: (GardenSave) -> Bool = GardenStorage.save) {
+        guard !demo, !pendingFarmstandAwards.isEmpty || !queuedStickers.isEmpty else { return }
+        let stamps = queuedStickers.map(\.rawValue)
+        let stamped = !stamps.isEmpty && StickerBook.shared.checkpoint(game: GardenSim.gameID, ids: stamps)
+        if stamped { queuedStickers.removeAll() }
+        let origin = requestedOrigin ?? CGPoint(x: GGeo.Farmstand.customerSeat.x, y: GGeo.Farmstand.customerSeat.y - 68)
         let paid = pendingFarmstandAwards.compactMap { id, amount in
             Coins.shared.earnOnce(amount, receipt: id, game: GardenSim.gameID, from: origin) ? id : nil
         }
-        guard !paid.isEmpty else { return }
+        guard !paid.isEmpty || stamped else { return }
         for id in paid { pendingFarmstandAwards.removeValue(forKey: id) }
         // If clearing the journal is interrupted, the purse already remembers the receipts.
         _ = commit(makeSave())
@@ -1332,6 +1375,7 @@ final class GardenSim {
             }
             farmstandPhase = .crafting(order: order, draft: draft)
             farmstandCraftBounceV += 11
+            enqueueEffect(.save)
             spawnFarmstandSparkles(at: drop, count: 10, color: item.source.displayColor)
             Sound.shared.play(.pop, volume: 0.65)
             enqueueEffect(.haptic)
@@ -1393,6 +1437,7 @@ final class GardenSim {
         farmstandSpritzPos = GGeo.Farmstand.spritzHome
         farmstandSpritzTilt = 0
         farmstandPlungerHeld = false
+        if wasPlunger { enqueueEffect(.save) }
 
         guard case .crafting(let order, let draft) = farmstandPhase else { return }
 
@@ -1640,6 +1685,7 @@ final class GardenSim {
         }
         weather = w
         if w == .rain { fulfillRainVisitors() }
+        enqueueEffect(.save)
         markUIStateDirty()
     }
 
@@ -1799,6 +1845,8 @@ final class GardenSim {
         case .decor(let k):
             if isOverReturnBadge(hold) || isOverReturnBadge(toolP) {
                 Sound.shared.play(.whoosh, volume: 0.5)
+            } else if decorFull {
+                Sound.shared.play(.boing, volume: 0.35)
             } else {
                 let d = addDecor(k, x: toolP.x, falling: true)
                 decor[d].y = min(toolP.y + k.size.height * 0.45, decor[d].baseY)
@@ -2134,6 +2182,30 @@ final class GardenSim {
 
     // MARK: Zero-Friction Planting & Watering
 
+    func tendPlot(_ i: Int) {
+        guard plots.indices.contains(i) else { return }
+        switch plots[i].stage {
+        case .empty: return
+        case .growing:
+            let x = GGeo.plotX[i]
+            waterPlant(at: CGPoint(x: x, y: surface(x)))
+            enqueueEffect(.save)
+        case .ripe: _ = harvest(i)
+        }
+    }
+
+    func canCross(from a: Int, to b: Int) -> Bool {
+        guard a != b, pollinatable(a), pollinatable(b),
+              case .ripe(let donor) = plots[a].stage, case .ripe(let target) = plots[b].stage else { return false }
+        return HybridKind.cross(from: donor.kind, onto: target.kind) != nil
+    }
+
+    func pullFirstWeed() {
+        guard !handDown, let i = weeds.firstIndex(where: { !$0.held }) else { return }
+        popWeed(i, v: CGVector(dx: 90, dy: -350))
+        enqueueEffect(.save)
+    }
+
     func plant(_ kind: PlantKind, plot i: Int, forcedVariant: Int? = nil) {
         guard plots.indices.contains(i), plots[i].isEmpty else { return }
         let growing = GrowingPlant(kind: kind, growth: 0.08, variant: forcedVariant ?? GardenSim.rollVariant())
@@ -2153,6 +2225,7 @@ final class GardenSim {
         }
         sparkle(at: CGPoint(x: x, y: surface(x) - 20), count: 7)
         markUIStateDirty()
+        enqueueEffect(.save)
     }
 
     @discardableResult
@@ -2176,6 +2249,7 @@ final class GardenSim {
                              start: time, dur: dur, spin: 8, toBasket: false))
         GardenSound.shared.play(.seeds, volume: 0.7)
         enqueueEffect(.haptic)
+        enqueueEffect(.save)
         return targetIdx
     }
 
@@ -3410,6 +3484,7 @@ final class GardenSim {
         if let d = decorHit(p) {
             grab = .decor(d)
             decor[d].held = true
+            liftedDecor = (decor[d].id, decor[d].x)
             decor[d].poke = time
             overReturnBadge = isOverReturnBadge(p)
             GardenSound.shared.play(.plunk, volume: 0.4)
@@ -3516,6 +3591,8 @@ final class GardenSim {
                     decor[d].y = min(decor[d].y, decor[d].baseY)
                 }
             }
+            liftedDecor = nil
+            enqueueEffect(.save)
             overReturnBadge = false
             markUIStateDirty()
         case .pollen(let fromPlot, let kind)?:
@@ -3820,6 +3897,10 @@ final class GardenSim {
 
     @discardableResult
     func placeDecorOnFreeSpot(_ k: DecorKind) -> Int {
+        guard !decorFull else {
+            Sound.shared.play(.boing, volume: 0.35)
+            return -1
+        }
         let candidates: [CGFloat] = [180, 308, 436, 564, 692, 856, 928, 72, 212, 340, 468, 596, 724, 892]
         let bestX = candidates.max { a, b in
             scoreDecorSpot(a, for: k) < scoreDecorSpot(b, for: k)
@@ -3847,18 +3928,23 @@ final class GardenSim {
 
     @discardableResult
     func addDecor(_ k: DecorKind, x: CGFloat, falling: Bool) -> Int {
-        if decor.count >= 14 { removeDecor(0) }
         var d = GDecor(id: nextDecorID, kind: k, x: max(GGeo.yardMinX, min(GGeo.yardMaxX, x)), y: GGeo.yardY)
         nextDecorID += 1
         d.baseY = GGeo.yardY + CGFloat(nextDecorID % 3) * 4 - 4
         d.y = falling ? d.baseY - 110 : d.baseY
         decor.append(d)
+        if falling {
+            markUIStateDirty()
+            enqueueEffect(.save)
+        }
         return decor.count - 1
     }
 
     func removeDecor(_ i: Int) {
         guard decor.indices.contains(i) else { return }
         let d = decor.remove(at: i)
+        enqueueEffect(.save)
+        markUIStateDirty()
         for _ in 0..<10 {
             particles.append(GParticle(kind: .dust, p: CGPoint(x: d.x + CGFloat.random(in: -30...30), y: d.y - CGFloat.random(in: 0...60)),
                                        v: CGVector(dx: CGFloat.random(in: -60...60), dy: CGFloat.random(in: -60...0)), life: 0.6,
@@ -3876,7 +3962,14 @@ final class GardenSim {
         return nil
     }
 
-    private func pokeDecor(_ i: Int) {
+    func moveDecoration(id: Int, by distance: CGFloat) {
+        guard let i = decor.firstIndex(where: { $0.id == id }), !decor[i].held, distance.isFinite else { return }
+        let x = decor[i].x + distance
+        decor[i].x = max(GGeo.yardMinX, min(GGeo.yardMaxX, x))
+        enqueueEffect(.save)
+    }
+
+    func pokeDecor(_ i: Int) {
         decor[i].poke = time
         decor[i].squashV -= 6
         switch decor[i].kind {
@@ -3885,6 +3978,7 @@ final class GardenSim {
             Sound.shared.play(.whoosh, volume: 0.4)
         case .lantern:
             decor[i].lit.toggle()
+            enqueueEffect(.save)
             Sound.shared.play(.sparkle, volume: 0.4)
         case .birdhouse:
             GardenSound.shared.play(.chirp, volume: 0.9)
@@ -3967,16 +4061,20 @@ final class GardenSim {
         GardenSound.shared.play(.flutter, volume: 0.5)
     }
 
+    private var bloomScratch: [Int] = []
+
     private func stepCritters(_ dt: CGFloat) {
         let t = CGFloat(time)
         let outside = rain < 0.35 && night < 0.5
-        let blooms = plots.indices.filter { bloomed($0) }
+        bloomScratch.removeAll(keepingCapacity: true)
+        for i in plots.indices where bloomed(i) { bloomScratch.append(i) }
 
-        let want = outside ? 2 + min(2, blooms.count) : 0
-        if butterflies.filter({ !$0.leaving }).count < want && Int.random(in: 0..<200) == 0 {
-            spawnButterfly(butterflies.count, fromEdge: true)
-        }
+        let want = outside ? 2 + min(2, bloomScratch.count) : 0
         var live = butterflies.reduce(0) { $0 + ($1.leaving ? 0 : 1) }
+        if live < want && Int.random(in: 0..<200) == 0 {
+            spawnButterfly(butterflies.count, fromEdge: true)
+            live += 1
+        }
         for i in butterflies.indices where live > want && !butterflies[i].leaving {
             butterflies[i].leaving = true
             butterflies[i].perch = nil
@@ -3998,7 +4096,7 @@ final class GardenSim {
                 b.phase += dt * 21
                 if !b.leaving && time > b.nextThink {
                     b.nextThink = time + Double.random(in: 2...4)
-                    let free = blooms.filter { pi in !butterflies.contains { $0.perch == pi } }
+                    let free = bloomScratch.filter { pi in !butterflies.contains { $0.perch == pi } }
                     if let pi = free.randomElement(), Int.random(in: 0..<10) < 6, let hd = head(plot: pi) {
                         b.target = hd
                         b.perch = nil
@@ -4035,10 +4133,10 @@ final class GardenSim {
         }
         butterflies.removeAll { $0.leaving && ($0.p.x < -100 || $0.p.x > 1124) }
 
-        if outside && !blooms.isEmpty && weather != .rain {
+        if outside && !bloomScratch.isEmpty && weather != .rain {
             if bee == nil && time >= nextBeeSpawn {
                 nextBeeSpawn = time + 3.5
-                let firstTargetIdx = blooms.first
+                let firstTargetIdx = bloomScratch.first
                 let tgt = firstTargetIdx.flatMap { pollenAnchor(plot: $0) } ?? CGPoint(x: 680, y: 250)
                 let fromLeft = tgt.x < 512
                 let start = CGPoint(x: fromLeft ? -40 : 1060, y: max(150, tgt.y - 70))
@@ -4066,7 +4164,7 @@ final class GardenSim {
             } else {
                 if !b.leaving && time > b.nextThink && time > b.flourishUntil {
                     b.nextThink = time + Double.random(in: 1.5...2.8)
-                    if let pi = blooms.randomElement(), let hd = pollenAnchor(plot: pi) {
+                    if let pi = bloomScratch.randomElement(), let hd = pollenAnchor(plot: pi) {
                         b.target = hd
                         b.perchUntil = -Double(pi) - 1
                     } else {

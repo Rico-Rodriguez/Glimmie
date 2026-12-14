@@ -4,16 +4,15 @@ struct GalleryView: View {
     @ObservedObject var store: LookStore
     let close: () -> Void
     let open: (Look) -> Void
-    @State private var confirming: UUID?
-    @State private var confirmToken = UUID()
     @State private var exportRequest: CaregiverPhotoGate.Request?
-    @State private var exportResult: Bool?
+    @State private var exportResult: PhotoExportResult?
     @State private var savedToPhotos: Set<UUID> = []
     @State private var savingToPhotos: Set<UUID> = []
     @State private var decorating: Look?
     @State private var viewingScene: PlayhousePhoto?
+    @State private var albumFailure = false
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 22), count: 4)
+    private let columns = [GridItem(.adaptive(minimum: 172, maximum: 255), spacing: 22)]
 
     private enum Entry: Identifiable {
         case portrait(Look)
@@ -43,13 +42,14 @@ struct GalleryView: View {
         ZStack {
             Color(hex: 0xFFF1F6).ignoresSafeArea()
             DrawerBackground().opacity(0.6)
-            DesignCanvas {
+            Group {
                 VStack(spacing: 18) {
                     HStack {
                         RoundButton(symbol: "chevron.down", tint: Theme.pink, size: GameChromeLayout.buttonSize) {
                             Sound.shared.play(.whoosh, volume: 0.6)
                             close()
                         }
+                        .accessibilityLabel("Close gallery")
                         Spacer()
                         ChromeIcon(name: "photo.on.rectangle.angled", size: 44)
                             .foregroundStyle(Color(hex: 0x46B7B0))
@@ -100,6 +100,7 @@ struct GalleryView: View {
                     }
                 }
             }
+            .accessibilityHidden(decorating != nil || viewingScene != nil)
             if let d = decorating {
                 PhotoStudio(
                     look: d,
@@ -107,7 +108,7 @@ struct GalleryView: View {
                         withAnimation(.spring(response: 0.4)) { decorating = nil }
                     },
                     done: { look in
-                        store.update(look)
+                        guard store.update(look) else { albumFailure = true; return }
                         savedToPhotos.remove(look.id)
                         withAnimation(.spring(response: 0.4)) { decorating = nil }
                     }
@@ -121,19 +122,23 @@ struct GalleryView: View {
                     .zIndex(2)
             }
         }
-        .sheet(item: $exportRequest) { CaregiverPhotoGate(request: $0) }
-        .photoExportFeedback($exportResult)
+        .photoExportSheet($exportRequest, result: $exportResult)
+        .alert("Gallery not updated", isPresented: $albumFailure) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Check free space on this device and try again. Your previous picture is safe.")
+        }
     }
 
     private func askToExport(_ id: UUID, image: @escaping @MainActor () -> UIImage?) {
         guard !savingToPhotos.contains(id), !savedToPhotos.contains(id) else { return }
         exportRequest = CaregiverPhotoGate.Request { authorization in
-            guard let rendered = image() else { exportResult = false; return }
+            guard let rendered = image() else { exportResult = .failed; return }
             savingToPhotos.insert(id)
             PhotoSaver.save(image: rendered, authorization: authorization) { ok in
                 savingToPhotos.remove(id)
                 exportResult = ok
-                if ok {
+                if ok == .saved {
                     Sound.shared.play(.sparkle)
                     savedToPhotos.insert(id)
                 }
@@ -141,14 +146,10 @@ struct GalleryView: View {
         }
     }
 
-    private func armDelete(_ id: UUID) {
-        let token = UUID()
-        confirmToken = token
-        withAnimation(.spring(response: 0.3)) { confirming = id }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-            guard confirmToken == token, confirming == id else { return }
-            withAnimation(.spring(response: 0.3)) { confirming = nil }
-        }
+    private func copyLabel(_ id: UUID) -> String {
+        if savedToPhotos.contains(id) { return "Copy already saved to Photos" }
+        if savingToPhotos.contains(id) { return "Saving a copy to Photos" }
+        return "Grown-ups: save a copy to Photos"
     }
 
     private func card(_ look: Look) -> some View {
@@ -165,9 +166,11 @@ struct GalleryView: View {
                     .shadow(color: Theme.ink.opacity(0.2), radius: 10, y: 6)
             }
             .buttonStyle(Squish())
+            .accessibilityLabel("Wear this saved outfit")
+            .accessibilityValue(look.saved.formatted(date: .abbreviated, time: .shortened))
 
             deleteButton(id: look.id) {
-                store.delete(look)
+                if !store.delete(look) { albumFailure = true }
             }
         }
         .overlay(alignment: .bottomLeading) {
@@ -176,7 +179,8 @@ struct GalleryView: View {
             } label: {
                 saveBadge(id: look.id)
             }
-            .accessibilityLabel("Grown-ups: save a copy to Photos")
+            .accessibilityLabel(copyLabel(look.id))
+            .disabled(savingToPhotos.contains(look.id) || savedToPhotos.contains(look.id))
             .buttonStyle(Squish())
             .offset(x: -6, y: 8)
         }
@@ -192,6 +196,7 @@ struct GalleryView: View {
                     .overlay(Circle().stroke(.white, lineWidth: 3))
             }
             .buttonStyle(Squish())
+            .accessibilityLabel("Edit stickers and frame")
             .offset(x: 6, y: 8)
         }
     }
@@ -220,8 +225,10 @@ struct GalleryView: View {
                 .shadow(color: Theme.ink.opacity(0.2), radius: 10, y: 6)
             }
             .buttonStyle(Squish())
+            .accessibilityLabel("Open playhouse picture")
+            .accessibilityValue(photo.saved.formatted(date: .abbreviated, time: .shortened))
 
-            Button { store.togglePlayhouseFavorite(photo.id) } label: {
+                Button { if !store.togglePlayhouseFavorite(photo.id) { albumFailure = true } } label: {
                 ChromeIcon(name: photo.favorite == true ? "heart.fill" : "heart", size: 24)
                     .foregroundStyle(.white)
                     .frame(width: 56, height: 56)
@@ -232,7 +239,7 @@ struct GalleryView: View {
             .padding(.trailing, 56)
 
             deleteButton(id: photo.id) {
-                store.deletePlayhousePhoto(photo)
+                if !store.deletePlayhousePhoto(photo) { albumFailure = true }
             }
         }
         .overlay(alignment: .bottomLeading) {
@@ -241,7 +248,8 @@ struct GalleryView: View {
             } label: {
                 saveBadge(id: photo.id)
             }
-            .accessibilityLabel("Grown-ups: save a copy to Photos")
+            .accessibilityLabel(copyLabel(photo.id))
+            .disabled(savingToPhotos.contains(photo.id) || savedToPhotos.contains(photo.id))
             .buttonStyle(Squish())
             .offset(x: -6, y: 8)
         }
@@ -264,13 +272,14 @@ struct GalleryView: View {
                     Sound.shared.play(.whoosh, volume: 0.5)
                     withAnimation(.spring(response: 0.35)) { viewingScene = nil }
                 }
-            DesignCanvas {
+            Group {
                 VStack(spacing: 18) {
                     HStack {
                         RoundButton(symbol: "xmark", tint: Theme.pink, size: GameChromeLayout.buttonSize) {
                             Sound.shared.play(.whoosh, volume: 0.5)
                             withAnimation(.spring(response: 0.35)) { viewingScene = nil }
                         }
+                        .accessibilityLabel("Close playhouse picture")
                         Spacer()
                         RoundButton(
                             symbol: savedToPhotos.contains(photo.id) ? "checkmark" : "lock.fill",
@@ -279,6 +288,8 @@ struct GalleryView: View {
                         ) {
                             askToExport(photo.id) { photo.loadImage() }
                         }
+                        .accessibilityLabel(copyLabel(photo.id))
+                        .disabled(savingToPhotos.contains(photo.id) || savedToPhotos.contains(photo.id))
                     }
                     .padding(.horizontal, 28)
                     .padding(.top, 20)
@@ -300,26 +311,11 @@ struct GalleryView: View {
     }
 
     private func deleteButton(id: UUID, performDelete: @escaping () -> Void) -> some View {
-        Button {
-            if confirming == id {
-                Sound.shared.play(.whoosh, volume: 0.6)
-                confirmToken = UUID()
-                withAnimation(.spring(response: 0.35)) {
-                    confirming = nil
-                    performDelete()
-                }
-            } else {
-                Sound.shared.play(.tap)
-                armDelete(id)
-            }
-        } label: {
-            ChromeIcon(name: confirming == id ? "trash.fill" : "xmark", size: confirming == id ? 24 : 18)
-                .foregroundStyle(.white)
-                .frame(width: confirming == id ? 58 : 42, height: confirming == id ? 58 : 42)
-                .background(Circle().fill(confirming == id ? Color(hex: 0xE8475A) : Theme.ink.opacity(0.35)))
-                .overlay(Circle().stroke(.white, lineWidth: 3))
+        ProtectedResetButton(symbol: "trash.fill", tint: Theme.berry, size: 50,
+                             requiresConfirm: true, accessibilityLabel: "Delete picture") {
+            performDelete()
         }
-        .buttonStyle(Squish())
+        .disabled(savingToPhotos.contains(id))
         .offset(x: 8, y: -8)
     }
 
@@ -329,6 +325,5 @@ struct GalleryView: View {
             .frame(width: 50, height: 50)
             .background(Circle().fill(savedToPhotos.contains(id) ? Color(hex: 0x6CCB8B) : Color(hex: 0x46B7B0)))
             .overlay(Circle().stroke(.white, lineWidth: 3))
-            .opacity(savingToPhotos.contains(id) ? 0.65 : 1)
     }
 }

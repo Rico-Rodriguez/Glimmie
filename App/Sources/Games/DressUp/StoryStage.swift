@@ -80,6 +80,11 @@ struct PlayhouseActor: Identifiable, Equatable {
 
     var isLiving: Bool { look != nil || pet != nil }
     var isFrozen: Bool { freezePose != nil }
+
+    mutating func nudge(dx: Double, dy: Double) {
+        x = min(0.95, max(0.05, x + dx))
+        y = min(0.98, max(0.32, y + dy))
+    }
 }
 
 struct KeepyUppyBalloon: Equatable {
@@ -141,6 +146,13 @@ struct PlayhouseStepEvents: Equatable {
 struct PlayhouseState {
     var bg: String = PlayhouseBackdrop.porch
     var actors: [PlayhouseActor] = []
+    static let castCapacity = 16
+
+    mutating func addActor(_ actor: PlayhouseActor) -> Bool {
+        guard actors.count < Self.castCapacity else { return false }
+        actors.append(actor)
+        return true
+    }
     var balloon: KeepyUppyBalloon?
     var treats: [PlayhouseTreat] = []
     var particles: [PlayhouseParticle] = []
@@ -585,9 +597,11 @@ struct StoryStage: View {
     @State private var movingActor: (id: UUID, x: Double, y: Double)?
     @State private var movingTreat: (id: UUID, x: Double, y: Double)?
     @State private var overBin = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var flash = false
     @State private var snapBurst = 0
     @State private var photoNeedsRetry = false
+    @State private var stageIsFull = false
     @State private var lastSnapPreview: UIImage?
     @State private var lastTickDate: Date?
     @State private var currentStageSize = CGSize(width: 1024, height: 606)
@@ -628,7 +642,7 @@ struct StoryStage: View {
                 .id(playhouse.bg)
                 .transition(.opacity)
             if !PlayhouseBackdrop.isCustom(playhouse.bg) {
-                SceneLife(bg: playhouse.bg)
+                SceneLife(bg: playhouse.bg, paused: reduceMotion)
                     .ignoresSafeArea()
                     .id("life." + playhouse.bg)
             }
@@ -649,12 +663,13 @@ struct StoryStage: View {
                 .overlay(alignment: .top) { topBar }
                 .coinPurse(game: LookStore.game)
             }
-            if flash {
+            if flash && !reduceMotion {
                 Color.white.ignoresSafeArea().transition(.opacity)
             }
         }
         .defersSystemGestures(on: .bottom)
-        .animation(.easeInOut(duration: 0.35), value: playhouse.bg)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: playhouse.bg)
+        .transaction { if reduceMotion { $0.animation = nil } }
     }
 
     // MARK: Top bar & toy dock
@@ -680,6 +695,7 @@ struct StoryStage: View {
                 }
             }
             .buttonStyle(Squish())
+            .accessibilityLabel(playhouse.balloon == nil ? "Bring out balloon" : "Bounce balloon")
             .overlay(alignment: .topTrailing) {
                 if playhouse.balloon != nil {
                     Button {
@@ -716,6 +732,7 @@ struct StoryStage: View {
                 }
             }
             .buttonStyle(Squish())
+            .accessibilityLabel("Set out tea party")
 
             Spacer()
 
@@ -750,7 +767,12 @@ struct StoryStage: View {
         .alert("Picture not saved", isPresented: $photoNeedsRetry) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("Your playhouse is still here. You can take another picture.")
+                Text("Your playhouse is still here. Check device space. If the album is full, remove a picture you no longer want before trying again.")
+        }
+        .alert("🎭 The stage is full", isPresented: $stageIsFull) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Everyone stays where they are. Move someone to the bin to make room.")
         }
     }
 
@@ -774,7 +796,7 @@ struct StoryStage: View {
                     if let b = playhouse.balloon {
                         PlayhouseBalloonPainter.draw(balloon: b, scale: 1, in: ctx)
                     }
-                    PlayhouseParticlePainter.draw(playhouse.particles, in: ctx, size: canvasSize)
+                    if !reduceMotion { PlayhouseParticlePainter.draw(playhouse.particles, in: ctx, size: canvasSize) }
                 }
                 .onChange(of: tl.date) { now in
                     advancePhysics(to: now, size: size)
@@ -809,7 +831,7 @@ struct StoryStage: View {
             magicXylophone(in: size)
                 .position(x: 162, y: size.height - 52)
 
-            if snapBurst > 0 {
+            if snapBurst > 0 && !reduceMotion {
                 TwinkleBurst(colors: [.white, Theme.lemon, Theme.pink, Theme.mint], count: 16, radius: 220)
                     .id(snapBurst)
                     .position(x: size.width / 2, y: size.height * 0.45)
@@ -899,6 +921,7 @@ struct StoryStage: View {
                         }
                     }
                     .buttonStyle(Squish())
+                    .accessibilityLabel("Xylophone note \(i + 1)")
                 }
             }
             .padding(.horizontal, 12)
@@ -998,7 +1021,23 @@ struct StoryStage: View {
                     dropActor(a.id, size)
                 }
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(AccessColor.words(a.thing ?? a.pet?.kind ?? "Friend")) \((index(a.id) ?? 0) + 1)")
+        .accessibilityValue("Across \(Int(a.x * 100)) percent, down \(Int(a.y * 100)) percent")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { poke(a.id) }
+        .accessibilityAction(named: "Turn around") { flip(a.id) }
+        .accessibilityAction(named: "Move left") { nudge(a.id, -0.1, 0) }
+        .accessibilityAction(named: "Move right") { nudge(a.id, 0.1, 0) }
+        .accessibilityAction(named: "Move up") { nudge(a.id, 0, -0.1) }
+        .accessibilityAction(named: "Move down") { nudge(a.id, 0, 0.1) }
         .position(x: size.width * a.x, y: size.height * a.y - h / 2)
+    }
+
+    private func nudge(_ id: UUID, _ dx: Double, _ dy: Double) {
+        guard let i = index(id), movingActor == nil else { return }
+        selectedActor = id
+        playhouse.actors[i].nudge(dx: dx, dy: dy)
     }
 
     private func treatView(_ treat: PlayhouseTreat, in size: CGSize) -> some View {
@@ -1027,6 +1066,11 @@ struct StoryStage: View {
                         dropTreat(treat.id, in: size)
                     }
             )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Feed \(AccessColor.words(treat.kind.rawValue))")
+            .accessibilityValue("\(treat.bitesLeft) bites left")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { feedNearestActor(treatID: treat.id, preferredActor: selectedActor, in: size) }
             .position(x: size.width * treat.x, y: size.height * treat.y - itemSize * 0.35)
     }
 
@@ -1201,12 +1245,7 @@ struct StoryStage: View {
     /// Renders the live Backyard Playhouse scene into a real UIImage and saves it into Dress Up's gallery.
     @MainActor
     private func snapStage() {
-        Sound.shared.play(.fanfare, volume: 0.8)
-        Sound.shared.tap()
-        snapBurst += 1
-        playhouse.emitConfetti(in: currentStageSize)
-        lastTickDate = Date()
-        DressUpFind.storyDirector.unlock()
+
 
         if let image = PlayhouseSnapshotRenderer.render(
             bg: playhouse.bg,
@@ -1217,19 +1256,30 @@ struct StoryStage: View {
             sourceStageSize: currentStageSize
         ) {
             let album = store ?? LookStore()
-            guard album.savePlayhouseSnapshot(image) != nil else {
+            guard album.savePlayhouseSnapshot(image, signature: playhouse.sceneSignature) != nil else {
                 photoNeedsRetry = true
                 return
             }
-            album.awardPlayhouseSnapCoins(signature: playhouse.sceneSignature, from: CGPoint(x: 512, y: 360))
+            Sound.shared.play(.fanfare, volume: 0.8)
+            Sound.shared.tap()
+            if !reduceMotion {
+                snapBurst += 1
+                playhouse.emitConfetti(in: currentStageSize)
+            }
+            lastTickDate = Date()
+            DressUpFind.storyDirector.unlock()
             withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) {
                 lastSnapPreview = image
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
                 withAnimation(.easeOut(duration: 0.35)) { lastSnapPreview = nil }
             }
+        } else {
+            photoNeedsRetry = true
+            return
         }
 
+        guard !reduceMotion else { return }
         withAnimation(.easeOut(duration: 0.08)) { flash = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             withAnimation(.easeIn(duration: 0.35)) { flash = false }
@@ -1240,8 +1290,6 @@ struct StoryStage: View {
     }
 
     private func bringOn(look: Look? = nil, pet: PetLook? = nil, thing: String? = nil) {
-        Sound.shared.play(.sparkle, volume: 0.7)
-        Sound.shared.tap()
         let yRange: ClosedRange<Double> = look != nil ? 0.84...0.95 : (pet != nil ? 0.86...0.96 : 0.45...0.92)
         var a = PlayhouseActor(
             look: look,
@@ -1251,14 +1299,13 @@ struct StoryStage: View {
             y: .random(in: yRange)
         )
         a.flip = a.x > 0.5
-        selectedActor = a.id
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.65)) {
-            playhouse.actors.append(a)
-            while playhouse.actors.count > 16 {
-                // Keep the primary doll (index 0) anchored on stage instead of evicting her at capacity.
-                playhouse.actors.remove(at: playhouse.actors.count > 1 ? 1 : 0)
-            }
+        let added = withAnimation(.spring(response: 0.4, dampingFraction: 0.65)) {
+            playhouse.addActor(a)
         }
+        guard added else { stageIsFull = true; return }
+        selectedActor = a.id
+        Sound.shared.play(.sparkle, volume: 0.7)
+        Sound.shared.tap()
     }
 
     // MARK: Bottom Tray (Backdrops, Saved Dolls, PetCorner Pets, Props)
@@ -1331,6 +1378,8 @@ struct StoryStage: View {
                 Sound.shared.play(.ding, volume: 0.7)
                 playhouse.bg = id
             }
+            .accessibilityLabel(AccessColor.words(id))
+            .accessibilityAddTraits(playhouse.bg == id ? .isSelected : [])
         }
     }
 
@@ -1340,6 +1389,7 @@ struct StoryStage: View {
                 DollView(look: l, box: CGRect(x: 110, y: 30, width: 380, height: 540))
                     .padding(6)
             } action: { bringOn(look: l) }
+            .accessibilityLabel(l.id == me.id ? "Add me" : "Add friend \((friends.firstIndex { $0.id == l.id } ?? 0) + 1)")
         }
     }
 
@@ -1350,6 +1400,7 @@ struct StoryStage: View {
                 PetThumb(pet: dressed)
                     .padding(8)
             } action: { bringOn(pet: dressed) }
+            .accessibilityLabel("Add \(AccessColor.words(kind))")
         }
     }
 
@@ -1358,6 +1409,7 @@ struct StoryStage: View {
             card(width: 110) {
                 StickerView(kind: kind, look: me).padding(18)
             } action: { bringOn(thing: kind) }
+            .accessibilityLabel("Add \(AccessColor.words(kind))")
         }
     }
 }

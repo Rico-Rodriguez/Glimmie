@@ -2,6 +2,36 @@ import XCTest
 @testable import Glimmie
 
 final class FairiesTests: XCTestCase {
+    func testReducedMotionSuppressesBurstsButKeepsFinds() {
+        let sim = FairiesSim(persist: false, userDefaults: defaults)
+        sim.reduceMotion = true
+        sim.discover(.firstFairy, at: .zero)
+        XCTAssertTrue(sim.particles.isEmpty)
+        XCTAssertTrue(sim.unlockedFinds.contains(.firstFairy))
+        sim.flushPendingEffects()
+        XCTAssertTrue(StickerBook.shared.has(game: FairiesSim.gameID, id: FairiesFind.firstFairy.rawValue))
+    }
+
+    func testRecoveredTeaReceiptIsNotPaidTwice() throws {
+        let game = "fairy-recovery-\(UUID().uuidString)"
+        var room = FairiesSave.starter
+        room.pendingWingCoins = [UUID(): 5]
+        room.pendingFairyFinds = [FairiesFind.silkFairy.rawValue]
+        room.teasServed = 1
+        defer { try? FileManager.default.removeItem(at: GameStorage.folder(game)) }
+        XCTAssertTrue(GameStorage.save(room, game: game, file: FairiesSim.saveFile))
+        let before = Coins.shared.balance
+        for _ in 0..<2 {
+            let sim = FairiesSim(storageGameID: game, userDefaults: defaults)
+            sim.recoverWingCoins()
+            XCTAssertEqual(sim.currentSave().teasServed, 1)
+            XCTAssertTrue(sim.currentSave().pendingWingCoins.isEmpty)
+            XCTAssertTrue(sim.currentSave().pendingFairyFinds.isEmpty)
+            XCTAssertTrue(StickerBook.shared.has(game: FairiesSim.gameID, id: FairiesFind.silkFairy.rawValue))
+        }
+        XCTAssertEqual(Coins.shared.balance, before + 5)
+    }
+
     func testUnfinishedTeaRoundTripsWithoutPayingItOut() throws {
         let wish = PixieTeaWish(nectar: TeaNectar.allCases[0], sugarStar: SugarStarKind.allCases[0],
                                treat: FairyTeaTreatKind.allCases[0])
@@ -379,6 +409,7 @@ final class FairiesTests: XCTestCase {
         XCTAssertTrue(sim.placeFairy(.star, at: .cloudBed))
         sim.beginCompactDrag(fairy: .heart, fromSpot: .danceStage, at: CompactSpot.danceStage.center, fromRoom: true)
         sim.updateCompactDrag(to: CompactSpot.cloudBed.center)
+        XCTAssertEqual(sim.compactHoverSpot, .cloudBed)
         sim.endCompactDrag(at: CompactSpot.cloudBed.center)
         XCTAssertEqual(sim.spotOccupants[.cloudBed], .heart)
         XCTAssertEqual(sim.spotOccupants[.danceStage], .star)
@@ -662,6 +693,7 @@ final class FairiesTests: XCTestCase {
         let firstFour: [FairyKind] = [.heart, .star, .berry, .cloud]
         for fairy in firstFour {
             sim.beginCompactDrag(fairy: fairy, fromSpot: nil, at: FGeo.carouselCenter, fromRoom: false)
+            XCTAssertNil(sim.compactHoverSpot, "a carousel drop must not highlight a competing toy")
             sim.endCompactDrag(at: FGeo.carouselCenter)
         }
         let riders = sim.compactActors.filter(\.ridingCarousel)
@@ -678,6 +710,15 @@ final class FairiesTests: XCTestCase {
         XCTAssertEqual(sim.compactActor(for: .ribbon)?.carouselSeatIndex, 0)
         if let evicted = originalSeatZero {
             XCTAssertFalse(sim.compactActor(for: evicted)?.ridingCarousel ?? true)
+        }
+        // A missed pickup put straight back shouldn't move to a newly vacant seat.
+        sim.removeFairyFromCompact(.ribbon)
+        if let rider = updatedRiders.first(where: { $0.carouselSeatIndex == 3 }) {
+            sim.beginCompactDrag(fairy: rider.kind, fromSpot: nil, at: FGeo.carouselCenter, fromRoom: true)
+            sim.endCompactDrag(at: FGeo.carouselCenter)
+            XCTAssertEqual(sim.compactActor(for: rider.kind)?.carouselSeatIndex, 3)
+        } else {
+            XCTFail("Missing occupied seat 3")
         }
     }
 }

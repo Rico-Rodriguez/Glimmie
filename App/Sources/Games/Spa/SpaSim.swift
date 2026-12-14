@@ -41,8 +41,18 @@ enum SGeo {
     static func colX(_ i: Int) -> CGFloat { tubL + (CGFloat(i) + 0.5) * colW }
     static func col(_ x: CGFloat) -> Int { max(0, min(columns - 1, Int((x - tubL) / colW))) }
 
-    static func toDoll(_ p: CGPoint) -> CGPoint {
-        CGPoint(x: (p.x - dollOrigin.x) / dollScale, y: (p.y - dollOrigin.y) / dollScale)
+    static let cucumberRadius: CGFloat = 40.3
+
+    static func toDoll(_ p: CGPoint, bob: CGFloat = 0) -> CGPoint {
+        CGPoint(x: (p.x - dollOrigin.x) / dollScale, y: (p.y - dollOrigin.y - bob) / dollScale)
+    }
+
+    static func hitsCucumber(_ d: CGPoint) -> Bool {
+        eyes.contains { hypot($0.x - d.x, $0.y - d.y) <= cucumberRadius + 8 }
+    }
+
+    static func reachesHead(finger: CGPoint, tip: CGPoint, bob: CGFloat) -> Bool {
+        inHead(toDoll(tip, bob: bob), pad: 52) || inHead(toDoll(finger, bob: bob), pad: 44)
     }
 
     static func fromDoll(_ d: CGPoint) -> CGPoint {
@@ -288,6 +298,7 @@ struct SpaSave: Codable, Equatable {
     var maskKind: [Int]
     var activeWish: SpaWish
     var wishCompletedCount: Int
+    var pendingBathCoins: [UUID]?
     var selectedCategory: SpaCategory
     var waterTintHex: [UInt32]?
     var waterTintAlpha: [Double]?
@@ -300,6 +311,7 @@ struct SpaSave: Codable, Equatable {
         case cucumbersOn, sheepTowelOn, sheepTowelTint
         case maskCov, maskKind
         case activeWish, wishCompletedCount, selectedCategory
+        case pendingBathCoins
         case waterTintHex, waterTintAlpha, foamTintHex, foamPuffs, starsPopped
     }
 
@@ -357,6 +369,7 @@ struct SpaSave: Codable, Equatable {
         maskKind = try c.decodeIfPresent([Int].self, forKey: .maskKind) ?? []
         activeWish = try c.decodeIfPresent(SpaWish.self, forKey: .activeWish) ?? .bathBomb
         wishCompletedCount = try c.decodeIfPresent(Int.self, forKey: .wishCompletedCount) ?? 0
+        pendingBathCoins = try c.decodeIfPresent([UUID].self, forKey: .pendingBathCoins)
         selectedCategory = try c.decodeIfPresent(SpaCategory.self, forKey: .selectedCategory) ?? .fizz
         waterTintHex = try c.decodeIfPresent([UInt32].self, forKey: .waterTintHex)
         waterTintAlpha = try c.decodeIfPresent([Double].self, forKey: .waterTintAlpha)
@@ -607,6 +620,7 @@ final class SpaSim {
     // Wishes, UI & stickers
     var activeWish: SpaWish = .bathBomb
     var wishCompletedCount = 0
+    private var pendingBathCoins: [UUID] = []
     var wishCelebrateUntil: Double = -10
     // Opt-in from the in-scene wish shelf; no change to persisted routine data.
     var guidedWishes = false
@@ -669,7 +683,7 @@ final class SpaSim {
         let savedPuffs: [SpaFoamPuffSave] = foamPuffs.filter { !$0.flung }.map {
             SpaFoamPuffSave(x: Double($0.anchor.x), y: Double($0.anchor.y), radius: Double($0.radius), color: SpaSave.packRGB($0.tint), seed: $0.seed)
         }
-        return SpaSave(
+        var room = SpaSave(
             vol: Double(vol),
             warm: Double(warm),
             soap: Double(soap),
@@ -689,6 +703,8 @@ final class SpaSim {
             foamPuffs: savedPuffs,
             starsPopped: starsPopped
         )
+        room.pendingBathCoins = pendingBathCoins.isEmpty ? nil : pendingBathCoins
+        return room
     }
 
     func restore(_ s: SpaSave) {
@@ -738,6 +754,7 @@ final class SpaSim {
         starsPopped = max(0, min(Self.starGoal - 1, s.starsPopped ?? 0))
         activeWish = s.activeWish
         wishCompletedCount = max(0, s.wishCompletedCount)
+        for id in s.pendingBathCoins ?? [] where !pendingBathCoins.contains(id) { pendingBathCoins.append(id) }
         selectedCategory = s.selectedCategory
         things.removeAll()
         for t in s.toys.prefix(8) {
@@ -752,8 +769,13 @@ final class SpaSim {
     }
 
     func save() {
-        guard !demo && !quiet else { return }
-        SpaStorage.save(makeSave())
+        guard !demo else { return }
+        // Quiet simulations use no device storage. Production must first commit
+        // both the advanced wish and its receipt, then settle the wallet.
+        guard quiet || GameStorage.save(makeSave(), game: Self.gameID, file: SpaStorage.file) else { return }
+        pendingBathCoins.removeAll { id in
+            Coins.shared.earnOnce(5, receipt: id, game: SpaSim.gameID, from: SGeo.wishBubbleCenter)
+        }
     }
 
     static func herLook() -> Look {
@@ -904,7 +926,7 @@ final class SpaSim {
             cleanBubbleUntil = time + 2
             triggerQuickShower()
             spawnHearts(at: SGeo.fromDoll(SGeo.nose), count: 14)
-            if !demo { Coins.shared.earn(5, game: SpaSim.gameID, from: origin) }
+            if !demo { pendingBathCoins.append(UUID()) }
         }
         activeWish = wish.next(after: wishCompletedCount)
         save()
@@ -2035,6 +2057,10 @@ final class SpaSim {
 
     /// 1-tap or drag puts BOTH paired cucumber slices neatly over her eyes at once (zero floor clutter!).
     func putCucumbersOn() {
+        if cucumbersOn {
+            fulfillWish(.cucumbers)
+            return
+        }
         cucumbersOn = true
         let p = SGeo.fromDoll(CGPoint(x: 300, y: 270))
         pops.append(SPop(p: p, r: 34, sparkle: true))
@@ -2193,23 +2219,17 @@ final class SpaSim {
             togglePlug()
             return
         }
+        let dd = SGeo.toDoll(p, bob: bob)
 
-        let dd = SGeo.toDoll(p)
-
-        // 5. Always-active nose tap -> cartoon ACHOO! sneeze
+        // On-mask hits take precedence, but the visible nose between the slices still sneezes.
+        if cucumbersOn && SGeo.hitsCucumber(dd) {
+            removeCucumbers()
+            return
+        }
         if hypot(dd.x - SGeo.nose.x, dd.y - SGeo.nose.y) < 42 {
             sneezeFoam()
             return
         }
-
-        // 6. Tap either paired cucumber slice to pop both off cleanly
-        if cucumbersOn {
-            for eye in SGeo.eyes where hypot(eye.x - dd.x, eye.y - dd.y) < 68 {
-                removeCucumbers()
-                return
-            }
-        }
-
         // 6b. Tap either sheep-horn towel bun to cycle pastel terry colors
         if sheepTowelOn {
             for bun in [CGPoint(x: 156, y: 214), CGPoint(x: 444, y: 214)] {
@@ -2505,15 +2525,17 @@ final class SpaSim {
 
     func release() {
         if tool == .cucumbers {
-            let d = SGeo.toDoll(toolP)
-            if SGeo.inHead(d, pad: 65) {
-                putCucumbersOn()
-            }
+            if SGeo.reachesHead(finger: toolFinger, tip: toolP, bob: bob) { putCucumbersOn() }
         } else if tool == .sheepTowel {
-            let d = SGeo.toDoll(toolP)
-            if SGeo.inHead(d, pad: 75) {
-                putSheepTowelOn()
-            }
+            if SGeo.reachesHead(finger: toolFinger, tip: toolP, bob: bob) { putSheepTowelOn() }
+        } else if tool == .towel {
+            // A quick, well-aimed pat can end before the simulation's next frame.
+            // Keep a mirror wipe distinct; it must not also wrap the guest.
+            let finger = SGeo.toDoll(toolFinger, bob: bob)
+            let tip = SGeo.toDoll(toolP, bob: bob)
+            let onGuest = SGeo.onHer(tip, pad: 24) || SGeo.onHer(finger, pad: 18)
+            let onMirror = SGeo.mirror.insetBy(dx: -34, dy: -34).contains(toolP)
+            if onGuest && !onMirror && (!cozyActive || !beads.isEmpty) { applyCozyTowel() }
         }
         tool = nil
     }

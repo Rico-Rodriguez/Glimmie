@@ -12,6 +12,14 @@ struct Flavor {
 }
 
 enum BakeryPalette {
+    static let flavorNames = ["vanilla", "chocolate", "strawberry", "blueberry", "banana", "mint chip",
+                              "orange", "grape", "bubblegum", "red velvet", "pistachio", "cookies and cream"]
+    static let frostingNames = ["white", "cream", "blush", "rose", "lavender", "purple",
+                                "pale blue", "sky blue", "mint", "yellow", "peach", "chocolate"]
+    static let linerNames = ["peach", "sky blue", "yellow", "mint", "purple", "orange", "rose", "blue", "green", "cream"]
+    static let candyNames = ["rose", "pink", "red", "orange", "yellow", "mint", "green", "sky blue", "blue", "purple", "violet", "cream"]
+    static let trayNames = ["fruit", "candy", "cookies and sweets", "decorations", "sprinkles"]
+
     static let flavors: [Flavor] = [
         Flavor(color: RGB(hex: "#FFF0C8"), chips: 0, icon: "top_flower"),      // vanilla
         Flavor(color: RGB(hex: "#9B6146"), chips: 0, icon: "top_chocolate"),   // chocolate
@@ -234,19 +242,26 @@ struct BakerySave: Codable {
     var served: [Treat] = []
     var importedIceCreamHearts: Bool?
     var pendingSales: [BakerySale]? = nil
+    var lifetimeServed: Int? = nil
+    var knownServes: Int {
+        max(lifetimeServed ?? 0, served.count, pendingSales?.map(\.totalServed).max() ?? 0)
+    }
 
     mutating func completeSale(_ treat: Treat, stars: Int, receipt: UUID = UUID()) {
         guard pendingSales?.contains(where: { $0.id == receipt }) != true else { return }
         draft = nil
         hearts += max(1, stars)
-        served = Array(([treat] + served).prefix(BakeryStore.maxServed))
-        pendingSales = (pendingSales ?? []) + [BakerySale(id: receipt, treat: treat, stars: stars, totalServed: served.count)]
+        let total = knownServes
+        let next = total == Int.max ? total : total + 1
+        lifetimeServed = next
+        served.insert(treat, at: 0)
+        pendingSales = (pendingSales ?? []) + [BakerySale(id: receipt, treat: treat, stars: stars, totalServed: next)]
     }
 }
 
 final class BakeryStore: ObservableObject {
     static let game = "bakery"
-    static let maxServed = 60
+    private var lifetimeServed: Int
 
     var draft: BakeryDraft?
     private var pendingSales: [BakerySale]
@@ -257,6 +272,7 @@ final class BakeryStore: ObservableObject {
         let s = GameStorage.load(BakerySave.self, game: BakeryStore.game, file: "bakery.json") ?? BakerySave()
         hearts = s.hearts
         served = s.served
+        lifetimeServed = s.knownServes
         draft = s.draft
         pendingSales = s.pendingSales ?? []
     }
@@ -265,14 +281,16 @@ final class BakeryStore: ObservableObject {
     func serve(_ t: Treat, hearts earned: Int = 1) {
         hearts += max(1, earned)
         served.insert(t, at: 0)
-        if served.count > BakeryStore.maxServed { served.removeLast(served.count - BakeryStore.maxServed) }
+        if lifetimeServed < Int.max { lifetimeServed += 1 }
         save()
     }
 
     func removeServed(at index: Int) {
         guard served.indices.contains(index) else { return }
-        served.remove(at: index)
-        save()
+        var next = snapshot()
+        next.served.remove(at: index)
+        guard write(next) else { return }
+        served = next.served
     }
 
     func earnHearts(_ earned: Int) {
@@ -287,6 +305,7 @@ final class BakeryStore: ObservableObject {
         draft = next.draft
         hearts = next.hearts
         served = next.served
+        lifetimeServed = next.knownServes
         pendingSales = next.pendingSales ?? []
         reconcileSales()
         return true
@@ -305,7 +324,7 @@ final class BakeryStore: ObservableObject {
     }
 
     private func snapshot() -> BakerySave {
-        BakerySave(draft: draft, hearts: hearts, served: served, importedIceCreamHearts: true, pendingSales: pendingSales)
+        BakerySave(draft: draft, hearts: hearts, served: served, importedIceCreamHearts: true, pendingSales: pendingSales, lifetimeServed: lifetimeServed)
     }
 
     private func write(_ snapshot: BakerySave) -> Bool {

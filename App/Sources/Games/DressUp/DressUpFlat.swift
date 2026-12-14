@@ -136,7 +136,7 @@ final class DressUpFlatArt {
     private var itemPaths: [String: [Path]] = [:]
     private var petPaths: [String: [Path]] = [:]
     private var bodyPaths: [Path] = []
-    private var backgroundImages: [String: UIImage] = [:]
+    private let backgroundImages = ArtworkImageCache(countLimit: 4, byteLimit: 32 * 1024 * 1024)
 
     private init(manifest: FlatManifest) {
         self.manifest = manifest
@@ -168,13 +168,11 @@ final class DressUpFlatArt {
     func bodyPath(_ index: Int) -> Path { bodyPaths[safe: index] ?? Path() }
 
     func backgroundImage(_ bg: String) -> UIImage? {
-        if let cached = backgroundImages[bg] { return cached }
-        guard let entry = manifest.backgrounds[bg] else { return nil }
-        let name = (entry.file as NSString).deletingPathExtension
-        guard let url = GameFiles.url(name, "png", game: "Storybook"),
-              let image = UIImage(contentsOfFile: url.path) else { return nil }
-        backgroundImages[bg] = image
-        return image
+        backgroundImages.image(bg) {
+            guard let entry = manifest.backgrounds[bg] else { return nil }
+            let name = (entry.file as NSString).deletingPathExtension
+            return GameFiles.url(name, "png", game: "Storybook")
+        }
     }
 }
 
@@ -700,7 +698,8 @@ enum DressUpFlatPainter {
               let flat = art.manifest.pets[pet.kind],
               let animal = PetArt.shared.animals[pet.kind] else { return false }
         var g = ctx
-        let feet = CGPoint(x: 300, y: PetArt.feetY)
+        let baseline = FlatPetFit.baseline(flat)
+        let feet = CGPoint(x: 300, y: baseline)
         g.translateBy(x: feet.x, y: feet.y)
         if pose.tilt != 0 { g.rotate(by: .degrees(pose.tilt)) }
         if pose.squash != 1 { g.scaleBy(x: 1 / sqrt(pose.squash), y: pose.squash) }
@@ -711,7 +710,7 @@ enum DressUpFlatPainter {
             guard let id = pet.wear[slot], let item = PetArt.shared.wear[id] else { return }
             var w = g
             guard let fit else { return }
-            fit.place(slot, baseline: FlatPetFit.baseline(flat), flap: pose.flap, in: &w)
+            fit.place(slot, baseline: baseline, flap: pose.flap, in: &w)
             _ = animal
             ArtPainter.draw(item.shapes, pet.paints(for: item), in: w)
         }

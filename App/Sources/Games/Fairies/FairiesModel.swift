@@ -531,6 +531,8 @@ struct FairiesSave: Equatable {
     // One turn drives both the guest and wish. Leave the key absent for a
     // fresh room, including documents written before guided visits.
     var visitorTurn: Int = 0
+    var pendingWingCoins: [UUID: Int] = [:]
+    var pendingFairyFinds: [String] = []
 
     init(
         befriended: [FairyKind] = FairyKind.allCases,
@@ -607,6 +609,8 @@ extension FairiesSave: Codable {
         case teasServed
         case teaProgress
         case visitorTurn
+        case pendingWingCoins
+        case pendingFairyFinds
     }
 
     init(from decoder: Decoder) throws {
@@ -638,6 +642,8 @@ extension FairiesSave: Codable {
         self.teasServed = max(0, (try? c.decodeIfPresent(Int.self, forKey: .teasServed)) ?? 0)
         self.teaProgress = try? c.decodeIfPresent(FairyTeaProgress.self, forKey: .teaProgress)
         self.visitorTurn = max(0, (try? c.decode(Int.self, forKey: .visitorTurn)) ?? 0) % 840
+        self.pendingWingCoins = try c.decodeIfPresent([UUID: Int].self, forKey: .pendingWingCoins) ?? [:]
+        self.pendingFairyFinds = try c.decodeIfPresent([String].self, forKey: .pendingFairyFinds) ?? []
 
         let rawDesigns = (try? c.decodeIfPresent([String: FairyWingDesign].self, forKey: .wingDesigns)) ?? [:]
         var decodedDesigns: [FairyKind: FairyWingDesign] = [:]
@@ -709,6 +715,8 @@ extension FairiesSave: Codable {
         try c.encode(teasServed, forKey: .teasServed)
         try c.encodeIfPresent(teaProgress, forKey: .teaProgress)
         if visitorTurn != 0 { try c.encode(visitorTurn, forKey: .visitorTurn) }
+        if !pendingWingCoins.isEmpty { try c.encode(pendingWingCoins, forKey: .pendingWingCoins) }
+        if !pendingFairyFinds.isEmpty { try c.encode(pendingFairyFinds, forKey: .pendingFairyFinds) }
     }
 }
 
