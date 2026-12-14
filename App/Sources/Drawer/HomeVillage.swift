@@ -88,9 +88,10 @@ struct HomeVillage: View {
     }
 
     private func hero(_ layout: HomeVillageLayout) -> some View {
-        TimelineView(.periodic(from: .now, by: reduced ? 60 : 0.12)) { sample in
+        TimelineView(.animation(minimumInterval: 1.0 / 12, paused: reduced)) { sample in
             let t = sample.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 4)
             Canvas { context, size in VillageHomeArt.hero(context, size: size, blink: !reduced && t < 0.15) }
+                .scaleEffect(x: 1, y: reduced ? 1 : 1 + 0.016 * sin(t * .pi / 2), anchor: .bottom)
         }
         .frame(width: layout.heroSide, height: layout.heroSide)
         .position(layout.heroCenter)
