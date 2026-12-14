@@ -70,6 +70,7 @@ struct VetExamView: View {
     @State private var tool: VetTool?
     @State private var finger: CGPoint = .zero
     @State private var lastTip: CGPoint?
+    @State private var strokeDistance: CGFloat = 0
     @State private var consumed = false
     /// A tool tapped on a tray: tapping the patient runs it on that spot, tapping elsewhere puts it down.
     @State private var picked: VetTool?
@@ -627,10 +628,9 @@ struct VetExamView: View {
         return VetToolPicture(tool: t)
             .frame(width: side, height: side)
             .rotationEffect(.radians(turn))
-            .opacity(over ? FingerLift.seeThrough : 1)
             .shadow(color: Theme.ink.opacity(over ? 0.12 : 0.25), radius: 8, y: 8)
-            .animation(.easeOut(duration: 0.15), value: over)
             .position(x: tip.x + dx * c - dy * sn, y: tip.y + dx * sn + dy * c)
+            .transaction { $0.animation = nil }
             .allowsHitTesting(false)
     }
 
@@ -654,10 +654,24 @@ struct VetExamView: View {
             tool = t
             usedThisDrag = false
             lastTip = nil
+            strokeDistance = 0
             Sound.shared.play(.tap, volume: 0.6)
             Sound.shared.tap()
+        } else if tool == t {
+            sampleStroke(p)
         }
         finger = p
+    }
+
+    // Count short reversals between 30 Hz effects ticks, not just the endpoint chord.
+    private func sampleStroke(_ p: CGPoint) {
+        if let start = dragFrom, !ToolTap.isTap(CGSize(width: p.x - start.x, height: p.y - start.y)) {
+            dragFrom = nil
+        }
+        let previous = layout.toPatient(tipRoom)
+        finger = p
+        let current = layout.toPatient(tipRoom)
+        strokeDistance = min(60, strokeDistance + min(40, hypot(current.x - previous.x, current.y - previous.y)))
     }
 
     private func shelfEnd(_ t: VetTool, _ p: CGPoint) {
@@ -752,8 +766,10 @@ struct VetExamView: View {
             effects.endDrag()
         }
         guard !consumed, tool == t else { return }
-        finger = p
+        sampleStroke(p)
         let tip = layout.toPatient(tipRoom)
+        // A fast drop can land before the first tick. Never grant extra hold time.
+        applyCare(t, tip: tip, moved: strokeDistance, dt: 0, now: Date(), allowPlay: false)
         let onHead = hypot(tip.x - 300, tip.y - 250) < 175
         let onBody = onHead || (abs(tip.x - 300) < 140 && tip.y > 330 && tip.y < 640)
         if t == .bow && onHead {
@@ -774,7 +790,7 @@ struct VetExamView: View {
                 addSticker(VetSticker(prop: "bandage", x: tip.x, y: tip.y, scale: 0.7, rotation: Double.random(in: -30...30)))
                 react(.giggle, 0.8)
             }
-        } else {
+        } else if !usedThisDrag {
             Sound.shared.play(.flip, volume: 0.4)
         }
     }
@@ -843,10 +859,15 @@ struct VetExamView: View {
         )
 
         let effectiveDT = auto.running ? (1.0 / 30) * Self.autoHoldBoost : (1.0 / 30)
-        let effectiveMoved = auto.running ? rawMoved * Self.autoRubBoost : rawMoved
-        let events = visit.use(t, at: tip, moved: effectiveMoved, dt: effectiveDT)
+        let effectiveMoved = auto.running ? rawMoved * Self.autoRubBoost : strokeDistance
+        strokeDistance = 0
+        applyCare(t, tip: tip, moved: effectiveMoved, dt: effectiveDT, now: now, allowPlay: true)
+    }
+
+    private func applyCare(_ t: VetTool, tip: CGPoint, moved: CGFloat, dt: Double, now: Date, allowPlay: Bool) {
+        let events = visit.use(t, at: tip, moved: moved, dt: dt)
         if events.isEmpty {
-            play(t, tip: tip, moved: rawMoved, now: now)
+            if allowPlay { play(t, tip: tip, moved: moved, now: now) }
         } else {
             usedThisDrag = true
             for e in events { handle(e, tool: t, tip: tip, now: now) }
@@ -895,6 +916,7 @@ struct VetExamView: View {
             let at = layout.toRoom(ailment.steps[step].anchor.map(VetAnchors.point) ?? s.point)
             bounce(0.06)
             burst(at: at, count: 8)
+            if !visit.healed && fx("careSnap", 0.14) { Sound.shared.tap() }
             switch t {
             case .tweezers:
                 VetSound.shared.play(.pluck)
@@ -943,7 +965,7 @@ struct VetExamView: View {
                           vel: CGVector(dx: Double(i - 1) * 60, dy: -150 - Double(i) * 30), life: 1.1, scale: 0.9)
                 }
             }
-            Sound.shared.play(.sparkle, volume: 0.6)
+            if !visit.healed { Sound.shared.play(.sparkle, volume: 0.6) }
             if reaction != .yum { react(.giggle, 0.9) }
             switch ailment {
             case .mud: clinic.unlock(.sparkleBath)
@@ -962,7 +984,6 @@ struct VetExamView: View {
             react(.wow, 2.6)
             bounce(0.1)
             VetSound.shared.play(.healed)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { Sound.shared.play(.fanfare, volume: 0.7) }
             confetti()
         }
     }
@@ -1469,7 +1490,6 @@ private struct VetToolTile: View {
                 }
             }
         }
-        .opacity(lifted ? 0.35 : 1)
         .scaleEffect(lifted ? 0.92 : 1)
         .contentShape(Rectangle())
         .gesture(
