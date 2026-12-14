@@ -20,7 +20,7 @@ final class TidyFlatTests: XCTestCase {
         XCTAssertEqual(manifest.validationErrors(), [])
 
         let expectedKinds = Set(TidyKind.allCases.map(\.rawValue))
-            .union(UnpackingItemKind.allCases.map(\.rawValue))
+            .union(UnpackingItemKind.allCases.filter { !UnpackingItemKind.authoredItems.contains($0) }.map(\.rawValue))
         XCTAssertEqual(expectedKinds.count, 65)
         let coverage = manifest.items.filter { $0.value.coverage }
         XCTAssertEqual(Set(coverage.keys), expectedKinds)
@@ -50,13 +50,39 @@ final class TidyFlatTests: XCTestCase {
         }
 
         XCTAssertEqual(Set(manifest.rooms.keys),
-                       Set(UnpackingRoomID.allCases.map(\.rawValue)))
+                       Set(UnpackingRoomID.allCases.filter { !UnpackingRoomID.authoredRooms.contains($0) }.map(\.rawValue)))
         XCTAssertEqual(manifest.rooms.count, 6)
-        for roomID in UnpackingRoomID.allCases {
+        for roomID in UnpackingRoomID.allCases where !UnpackingRoomID.authoredRooms.contains(roomID) {
             let entry = try XCTUnwrap(manifest.rooms[roomID.rawValue])
             XCTAssertEqual(entry.design, [1024, 834], roomID.rawValue)
             XCTAssertNotNil(try flat().plateImage(entry.file), entry.file)
         }
+    }
+
+    func testAuthoredRoomBoxesAndNewItemsFitTheirSeatedSurfaces() {
+        var kinds = Set<UnpackingItemKind>()
+        let stage = CGRect(x: 0, y: 0, width: 1024, height: 834)
+        for id in UnpackingRoomID.authoredRooms {
+            let room = UnpackingRooms.spec(for: id)
+            XCTAssertEqual(room.id, id)
+            XCTAssertEqual(room.boxes.count, 2)
+            let items = room.boxes.flatMap(\.items)
+            XCTAssertEqual(items.count, 8)
+            XCTAssertEqual(Set(items.map(\.id)).count, items.count)
+            for box in room.boxes {
+                XCTAssertTrue(stage.contains(box.rect))
+                XCTAssertEqual(box.rect.maxY, room.floorY)
+            }
+            for item in items {
+                kinds.insert(item.kind)
+                XCTAssertTrue(room.surfaces.contains { zone in
+                    item.kind.allowedSurfaces.contains(zone.kind)
+                        && zone.rect.width >= item.kind.size.width
+                        && zone.restY - zone.rect.minY >= item.kind.size.height
+                }, item.id)
+            }
+        }
+        XCTAssertTrue(kinds.isSuperset(of: UnpackingItemKind.authoredItems))
     }
 
     func testNoNearBlackAndEveryPathParses() throws {
@@ -79,7 +105,7 @@ final class TidyFlatTests: XCTestCase {
                            [Double(kind.size.width), Double(kind.size.height)],
                            kind.rawValue)
         }
-        for kind in UnpackingItemKind.allCases where kind.tidyKind == nil {
+        for kind in UnpackingItemKind.allCases where kind.tidyKind == nil && !UnpackingItemKind.authoredItems.contains(kind) {
             XCTAssertEqual(manifest.items[kind.rawValue]?.repo,
                            [Double(kind.size.width), Double(kind.size.height)],
                            kind.rawValue)
@@ -88,7 +114,7 @@ final class TidyFlatTests: XCTestCase {
         XCTAssertEqual(manifest.items["book"]?.repo, [34, 140])
         XCTAssertEqual(manifest.items["book"]?.fit, "fill")
 
-        for roomID in UnpackingRoomID.allCases {
+        for roomID in UnpackingRoomID.allCases where !UnpackingRoomID.authoredRooms.contains(roomID) {
             let entry = try XCTUnwrap(manifest.rooms[roomID.rawValue])
             let spec = UnpackingRooms.spec(for: roomID)
             XCTAssertEqual(entry.floorY, Double(spec.floorY), roomID.rawValue)

@@ -131,8 +131,67 @@ enum UnpackingItemArt {
             drawPlushCat(ctx, r, c, interactPhase: interactPhase, time: time)
         case .musicBox:
             drawMusicBox(ctx, r, c, interactPhase: interactPhase, time: time)
+        case .foldedTowel, .soapPump, .bathSponge, .wateringCan, .seedPacket, .handTrowel:
+            drawAuthoredItem(kind, in: ctx, rect: r)
         default:
             break
+        }
+    }
+
+    private static func drawAuthoredItem(_ kind: UnpackingItemKind, in ctx: GraphicsContext, rect: CGRect) {
+        var g = ctx
+        g.translateBy(x: rect.minX, y: rect.minY)
+        g.scaleBy(x: rect.width / 100, y: rect.height / 100)
+        func panel(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ radius: CGFloat, _ ink: UInt32) {
+            let p = Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: radius)
+            g.fill(p, with: .color(Color(hex: ink)))
+            g.stroke(p, with: .color(Color(hex: 0x805A59)), lineWidth: 2.5)
+        }
+        func dot(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat, _ color: UInt32) {
+            TPaint.dot(g, x, y, radius, Color(hex: color))
+        }
+        switch kind {
+        case .foldedTowel:
+            panel(4, 10, 92, 42, 13, 0xEAA0AA)
+            panel(2, 46, 96, 53, 14, 0xF6BBC1)
+            panel(13, 63, 60, 8, 3, 0xFFF1E3)
+            panel(13, 78, 60, 8, 3, 0xFFF1E3)
+        case .soapPump:
+            panel(35, 4, 42, 11, 4, 0xC78E77)
+            panel(40, 14, 22, 22, 3, 0xF0CDAB)
+            panel(12, 33, 76, 66, 17, 0x95C9BF)
+            panel(25, 51, 50, 28, 6, 0xFFF0CB)
+            dot(49, 65, 7, 0x83AD9D)
+        case .bathSponge:
+            panel(3, 13, 94, 86, 25, 0xF4CB7A)
+            for (x, y) in [(22, 36), (48, 57), (72, 34), (29, 78), (70, 78)] {
+                dot(CGFloat(x), CGFloat(y), 4.5, 0xC79559)
+            }
+        case .wateringCan:
+            panel(6, 8, 40, 58, 19, 0x79B2A0)
+            panel(14, 16, 25, 44, 11, 0xFFF1D8)
+            let spout = TPaint.poly([CGPoint(x: 65, y: 80), CGPoint(x: 92, y: 28),
+                                    CGPoint(x: 98, y: 41), CGPoint(x: 82, y: 86)])
+            g.fill(spout, with: .color(Color(hex: 0x6BAE9C)))
+            g.stroke(spout, with: .color(Color(hex: 0x805A59)), lineWidth: 2.5)
+            panel(21, 37, 60, 62, 17, 0x96C9AF)
+            panel(30, 31, 43, 12, 5, 0xC4E3C7)
+            dot(48, 69, 9, 0xEDF4D0)
+        case .seedPacket:
+            panel(4, 4, 92, 95, 9, 0xF2CC8F)
+            panel(13, 24, 74, 58, 6, 0xFFF1D6)
+            let stem = TPaint.poly([CGPoint(x: 47, y: 72), CGPoint(x: 47, y: 51), CGPoint(x: 55, y: 51), CGPoint(x: 55, y: 72)])
+            g.fill(stem, with: .color(Color(hex: 0x65967A)))
+            for x in [38, 62] as [CGFloat] { dot(x, 48, 11, 0x93B982) }
+        case .handTrowel:
+            panel(28, 4, 44, 41, 16, 0xD99474)
+            dot(50, 16, 6, 0xF8D9B2)
+            panel(41, 43, 18, 21, 4, 0x879FAB)
+            let blade = TPaint.poly([CGPoint(x: 11, y: 61), CGPoint(x: 89, y: 61), CGPoint(x: 71, y: 85),
+                                    CGPoint(x: 50, y: 99), CGPoint(x: 29, y: 85)])
+            g.fill(blade, with: .color(Color(hex: 0xAEC8CA)))
+            g.stroke(blade, with: .color(Color(hex: 0x805A59)), lineWidth: 2.5)
+        default: break
         }
     }
 

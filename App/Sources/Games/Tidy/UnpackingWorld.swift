@@ -126,7 +126,7 @@ final class UnpackingWorld: ObservableObject {
     private var combo: Int = 0
     private var didReward: Bool = false
     private let submitReward: (Int, UUID) -> Bool
-    private var resetSnapshot: SavedUnpackingRoom?
+    @Published private var resetSnapshot: SavedUnpackingRoom?
     var canUndoReset: Bool { resetSnapshot != nil }
     private var musicNoteIndex: Int = 0
     private var celebrateAt: Double?
@@ -140,6 +140,7 @@ final class UnpackingWorld: ObservableObject {
     private var wasPlacedBeforeGrab: Bool = false
     private var previousPlacedPos: CGPoint = .zero
     private var previousSurfaceID: String?
+    private var previousGrabZ = 0
     private var heldVel: TVec = .zero
 
     var totalItemCount: Int { room.allItems.count }
@@ -160,6 +161,7 @@ final class UnpackingWorld: ObservableObject {
         self.room = UnpackingRooms.spec(for: roomID)
         self.store = store
         self.boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
+        self.resetSnapshot = store?.suspendedLayout(for: roomID)
         if let saved = store?.roomSave(for: roomID) {
             restore(from: saved)
         }
@@ -296,19 +298,33 @@ final class UnpackingWorld: ObservableObject {
     }
 
     func undoReset() {
-        guard let snapshot = resetSnapshot else { return }
-        resetSnapshot = nil
+        guard heldID == nil, let snapshot = resetSnapshot else { return }
+        let current = hasLayout ? makeRoomSave() : nil
+        guard store?.switchLayout(room: room.id, to: snapshot, parking: current) != false else { return }
+        resetSnapshot = current
+        celebrateAt = nil
+        finishedAt = nil
+        isDone = false
+        complete = false
+        shouldShowDoneButtons = false
+        roomGlow = 0
+        touchedPlacedItem = nil
+        draggedFromBoxID = nil
         boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
         heldID = nil
         hoverSurfaceID = nil
         hoverPreviewPos = nil
         restore(from: snapshot)
-        persistProgress()
+        refreshNextAction()
     }
 
+    private var hasLayout: Bool { !items.isEmpty || boxes.contains(where: \.isOpened) }
+
     func resetRoom() {
-        if placedCount > 0 || boxes.contains(where: \.isOpened) { resetSnapshot = makeRoomSave() }
-        store?.clear(room: room.id, persist: true)
+        guard heldID == nil, hasLayout, resetSnapshot == nil else { return }
+        let current = makeRoomSave()
+        guard store?.switchLayout(room: room.id, to: nil, parking: current) != false else { return }
+        resetSnapshot = current
         boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
         items.removeAll()
         particles.removeAll()
@@ -325,6 +341,9 @@ final class UnpackingWorld: ObservableObject {
         roomGlow = 0
         placedCount = 0
         zCounter = 1
+        touchedPlacedItem = nil
+        draggedFromBoxID = nil
+        refreshNextAction()
         TidySound.shared.play(.whoosh, volume: 0.5)
     }
 
@@ -530,7 +549,9 @@ final class UnpackingWorld: ObservableObject {
     }
 
     func finger(toHold item: UnpackingItemState, at target: CGPoint) -> CGPoint {
-        FingerLift.finger(for: target, lift: lift(for: item), top: 96, bottom: Self.stageSize.height, width: Self.stageSize.width)
+        let offset = heldID == item.id ? grabOffset : .zero
+        let centered = CGPoint(x: target.x - offset.x, y: target.y - offset.y)
+        return FingerLift.finger(for: centered, lift: lift(for: item), top: 96, bottom: Self.stageSize.height, width: Self.stageSize.width)
     }
 
     // MARK: - Touch Handling
@@ -580,6 +601,39 @@ final class UnpackingWorld: ObservableObject {
                 popNextItem(from: box, immediatelyHeld: true, fingerPoint: p)
             }
         }
+        if let id = heldID, let item = items.first(where: { $0.id == id }) {
+            let aim = carriedPoint(for: item, finger: p)
+            let position = CGPoint(x: aim.x + grabOffset.x, y: aim.y + grabOffset.y)
+            let delta = TVec((position.x - item.pos.x) * 60, (position.y - item.pos.y) * 60)
+            heldVel = heldVel * 0.84 + delta * 0.16
+            item.pos = position
+            let zone = bestSurface(for: item, at: position)
+            hoverSurfaceID = zone?.id
+            hoverPreviewPos = zone.map { resolvedPoint(for: item, on: $0, near: position) }
+        }
+    }
+
+    // A cancelled contact cannot place, trigger, or pay out an item.
+    func cancelTouch() {
+        touchedPlacedItem = nil
+        draggedFromBoxID = nil
+        hoverSurfaceID = nil
+        hoverPreviewPos = nil
+        defer { heldID = nil }
+        guard let id = heldID, let item = items.first(where: { $0.id == id }) else { return }
+        if wasPlacedBeforeGrab, let surface = previousSurfaceID {
+            item.pos = previousPlacedPos
+            item.surfaceID = surface
+            item.z = previousGrabZ
+            item.phase = .placed
+        } else {
+            item.pos = item.homeStagedPos
+            item.surfaceID = nil
+            item.phase = .staged
+        }
+        item.lift = 0
+        item.tilt = 0
+        heldVel = .zero
     }
 
     func touchUp(_ p: CGPoint) {
@@ -603,15 +657,17 @@ final class UnpackingWorld: ObservableObject {
         hoverSurfaceID = nil
         hoverPreviewPos = nil
 
-        // Respect the visible preview. If the spring hasn't reached a ledge
-        // yet, test the release sample against the very same footprint rules.
-        let aim = carriedPoint(for: item, finger: p)
-        let shown = bestSurface(for: item, at: item.pos)
-        if let zone = shown ?? bestSurface(for: item, at: aim) {
-            let dest = resolvedPoint(for: item, on: zone, near: shown == nil ? aim : item.pos)
+        // Honor the final ledge even if the rendered preview is a frame late;
+        // keep the visible ledge as a forgiving fallback on a near miss.
+        let lifted = carriedPoint(for: item, finger: p)
+        let aim = CGPoint(x: lifted.x + grabOffset.x, y: lifted.y + grabOffset.y)
+        let aimed = bestSurface(for: item, at: aim)
+        if let zone = aimed ?? bestSurface(for: item, at: item.pos) {
+            let dest = resolvedPoint(for: item, on: zone, near: aimed == nil ? item.pos : aim)
             item.surfaceID = zone.id
             item.targetPos = dest
             item.phase = .settling
+            persistProgress()
             TidySound.shared.play(.whoosh, volume: 0.25, rate: 1.25)
         } else {
             bounceBack(item)
@@ -622,6 +678,7 @@ final class UnpackingWorld: ObservableObject {
         wasPlacedBeforeGrab = (item.phase == .placed)
         previousPlacedPos = item.pos
         previousSurfaceID = item.surfaceID
+        previousGrabZ = item.z
         item.phase = .held
         heldID = item.id
         zCounter += 1
@@ -861,6 +918,7 @@ final class UnpackingWorld: ObservableObject {
         case .koreanKitchen: finds.append(.kitchenWhiz)
         case .bedroom, .livingRoom: finds.append(.cozyCloset)
         case .fairyPlayroom, .artNook, .starlightBalcony: finds.append(.toyMaster)
+        case .bathroom, .gardenShed: break
         }
         if let store, store.completedCount + (store.isCompleted(room.id) ? 0 : 1) >= 6 {
             finds.append(.tidyChampion)
@@ -953,16 +1011,7 @@ final class UnpackingWorld: ObservableObject {
                 item.tilt *= (1 - min(1, fdt * 10))
 
             case .held:
-                grabOffset = CGPoint(x: grabOffset.x * (1 - min(1, fdt * 11)), y: grabOffset.y * (1 - min(1, fdt * 11)))
-                let carried = carriedPoint(for: item, finger: finger)
-                let goal = CGPoint(x: carried.x + grabOffset.x, y: carried.y + grabOffset.y)
-                let prev = item.pos
-                item.pos = CGPoint(
-                    x: item.pos.x + (goal.x - item.pos.x) * min(1, fdt * 41),
-                    y: item.pos.y + (goal.y - item.pos.y) * min(1, fdt * 41)
-                )
-                let inst = TVec((item.pos.x - prev.x) / max(0.001, fdt), (item.pos.y - prev.y) / max(0.001, fdt))
-                heldVel = heldVel * 0.84 + inst * 0.16
+                heldVel = heldVel * 0.84
                 let targetTilt = max(-0.32, min(0.32, heldVel.x * 0.00038))
                 item.tilt += (targetTilt - item.tilt) * min(1, fdt * 14)
                 item.lift = min(1, item.lift + fdt * 9)

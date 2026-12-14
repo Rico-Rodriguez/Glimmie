@@ -515,15 +515,17 @@ struct TidyLevelPicker: View {
         VStack(spacing: 0) {
             Spacer(minLength: 160)
             LazyVGrid(
-                columns: Array(repeating: GridItem(.fixed(294), spacing: 26), count: 3),
-                spacing: 26
+                columns: Array(repeating: GridItem(.fixed(218), spacing: 18), count: 4),
+                spacing: 22
             ) {
                 ForEach(UnpackingRoomID.allCases) { roomID in
                     UnpackingRoomCard(
                         roomID: roomID,
                         saved: unpackingStore.roomSave(for: roomID),
                         done: unpackingStore.isCompleted(roomID),
-                        glow: roomID == nextUpUnpacking
+                        glow: roomID == nextUpUnpacking,
+                        cardWidth: 218,
+                        cardHeight: 188
                     ) {
                         Sound.shared.tap()
                         openUnpacking(roomID)
@@ -1096,6 +1098,8 @@ struct TidyRoomReaction {
         case .fairyPlayroom: return Self(prop: "fairyLights", symbol: "sparkles")
         case .livingRoom: return Self(prop: "plushCat", symbol: "heart.fill")
         case .starlightBalcony: return Self(prop: "plant", symbol: "moon.stars.fill")
+        case .bathroom: return Self(prop: "mug", symbol: "bathtub.fill")
+        case .gardenShed: return Self(prop: "plant", symbol: "leaf.fill")
         }
     }
 

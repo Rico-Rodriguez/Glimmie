@@ -10,6 +10,10 @@ enum UnpackingRoomID: String, CaseIterable, Identifiable, Codable {
     case fairyPlayroom
     case livingRoom
     case starlightBalcony
+    case bathroom
+    case gardenShed
+
+    static let authoredRooms: Set<Self> = [.bathroom, .gardenShed]
 
     var id: String { rawValue }
 
@@ -21,6 +25,8 @@ enum UnpackingRoomID: String, CaseIterable, Identifiable, Codable {
         case .fairyPlayroom: return 0xC6A8FF
         case .livingRoom: return 0x9AD1A8
         case .starlightBalcony: return 0x8DB8FF
+        case .bathroom: return 0x83C5C3
+        case .gardenShed: return 0xE8AB69
         }
     }
 
@@ -32,6 +38,8 @@ enum UnpackingRoomID: String, CaseIterable, Identifiable, Codable {
         case .fairyPlayroom: return "sparkles"
         case .livingRoom: return "sofa.fill"
         case .starlightBalcony: return "moon.stars.fill"
+        case .bathroom: return "bathtub.fill"
+        case .gardenShed: return "leaf.fill"
         }
     }
 
@@ -78,6 +86,12 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
     case flowerVase
     case plushCat
     case musicBox
+    case foldedTowel
+    case soapPump
+    case bathSponge
+    case wateringCan
+    case seedPacket
+    case handTrowel
 
     // 18 classic Tidy items adapted to cozy room scale
     case book
@@ -143,6 +157,12 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
         case .flowerVase: return CGSize(width: 58, height: 88)
         case .plushCat: return CGSize(width: 74, height: 66)
         case .musicBox: return CGSize(width: 64, height: 74)
+        case .foldedTowel: return CGSize(width: 78, height: 34)
+        case .soapPump: return CGSize(width: 48, height: 76)
+        case .bathSponge: return CGSize(width: 56, height: 49)
+        case .wateringCan: return CGSize(width: 88, height: 65)
+        case .seedPacket: return CGSize(width: 55, height: 69)
+        case .handTrowel: return CGSize(width: 39, height: 86)
         // Reused classic items scaled naturally for full rooms
         case .book: return CGSize(width: 24, height: 84)
         case .teddy: return CGSize(width: 68, height: 76)
@@ -175,6 +195,10 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
         case .piggyBank, .succulentPot, .teapot: return .ceramic
         case .flowerVase, .fairyLights: return .glass
         case .musicBox: return .wood
+        case .foldedTowel, .bathSponge: return .plush
+        case .soapPump, .wateringCan: return .plastic
+        case .seedPacket: return .paper
+        case .handTrowel: return .metal
         default: return .plastic
         }
     }
@@ -221,7 +245,10 @@ enum UnpackingItemKind: String, CaseIterable, Codable {
         }
     }
 
+    static let authoredItems: Set<Self> = [.foldedTowel, .soapPump, .bathSponge, .wateringCan, .seedPacket, .handTrowel]
+
     static let newUnpackingItems: [UnpackingItemKind] = [
+        .foldedTowel, .soapPump, .bathSponge, .wateringCan, .seedPacket, .handTrowel,
         .deskLamp, .hanbokDoll, .jewelCompact, .familyPhoto, .piggyBank, .succulentPot,
         .alarmClock, .diaryBook, .plushBunny, .fairyLights, .riceCooker, .kettle,
         .teapot, .slippers, .artPoster, .flowerVase, .plushCat, .musicBox
@@ -277,14 +304,17 @@ struct SavedUnpackingRoom: Codable, Equatable {
 struct UnpackingSave: Codable, Equatable {
     var rooms: [String: SavedUnpackingRoom] = [:]
     var earnedRooms: Set<String>? = nil
+    var suspendedLayouts: [String: SavedUnpackingRoom]? = nil
 }
 
 final class UnpackingStore: ObservableObject {
     static let fileName = "unpacking.json"
 
     @Published var data: UnpackingSave
+    private let commitsToDisk: Bool
 
     init(loadFromDisk: Bool = true) {
+        commitsToDisk = loadFromDisk
         if loadFromDisk,
            let saved = GameStorage.load(UnpackingSave.self, game: TidyGame.id, file: Self.fileName) {
             data = saved
@@ -295,6 +325,25 @@ final class UnpackingStore: ObservableObject {
 
     func roomSave(for id: UnpackingRoomID) -> SavedUnpackingRoom? {
         data.rooms[id.rawValue]
+    }
+
+    func suspendedLayout(for id: UnpackingRoomID) -> SavedUnpackingRoom? {
+        data.suspendedLayouts?[id.rawValue]
+    }
+
+    func switchLayout(room id: UnpackingRoomID, to layout: SavedUnpackingRoom?,
+                      parking previous: SavedUnpackingRoom?) -> Bool {
+        var next = data
+        if isCompleted(id) || previous?.completed == true || layout?.completed == true {
+            next.earnedRooms = (next.earnedRooms ?? []).union([id.rawValue])
+        }
+        next.rooms[id.rawValue] = layout
+        var parked = next.suspendedLayouts ?? [:]
+        parked[id.rawValue] = previous
+        next.suspendedLayouts = parked.isEmpty ? nil : parked
+        guard !commitsToDisk || GameStorage.save(next, game: TidyGame.id, file: Self.fileName) else { return false }
+        data = next
+        return true
     }
 
     func isCompleted(_ id: UnpackingRoomID) -> Bool {
@@ -308,7 +357,7 @@ final class UnpackingStore: ObservableObject {
     func update(room id: UnpackingRoomID, save roomSave: SavedUnpackingRoom, persist: Bool = true) {
         if roomSave.completed { rememberCompletion(id) }
         data.rooms[id.rawValue] = roomSave
-        if persist {
+        if persist && commitsToDisk {
             GameStorage.saveAsync(data, game: TidyGame.id, file: Self.fileName)
         }
     }
@@ -322,12 +371,13 @@ final class UnpackingStore: ObservableObject {
     func clear(room id: UnpackingRoomID, persist: Bool = true) {
         if isCompleted(id) { rememberCompletion(id) }
         data.rooms.removeValue(forKey: id.rawValue)
-        if persist {
+        if persist && commitsToDisk {
             GameStorage.saveAsync(data, game: TidyGame.id, file: Self.fileName)
         }
     }
 
     func saveSync() {
+        guard commitsToDisk else { return }
         GameStorage.save(data, game: TidyGame.id, file: Self.fileName)
     }
 }

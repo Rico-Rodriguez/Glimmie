@@ -103,7 +103,7 @@ struct TidyFlatManifest: Decodable, Equatable {
         let coverage = items.filter { $0.value.coverage }
         let fillers = items.filter { !$0.value.coverage }
         let expectedKinds = Set(TidyKind.allCases.map(\.rawValue))
-            .union(UnpackingItemKind.allCases.map(\.rawValue))
+            .union(UnpackingItemKind.allCases.filter { !UnpackingItemKind.authoredItems.contains($0) }.map(\.rawValue))
         if Set(coverage.keys) != expectedKinds {
             errors.append("coverage kinds \(Set(coverage.keys).symmetricDifference(expectedKinds))")
         }
@@ -132,7 +132,7 @@ struct TidyFlatManifest: Decodable, Equatable {
                 errors.append("\(kind.rawValue): repo size \(String(describing: repo))")
             }
         }
-        for kind in UnpackingItemKind.allCases where kind.tidyKind == nil {
+        for kind in UnpackingItemKind.allCases where kind.tidyKind == nil && !UnpackingItemKind.authoredItems.contains(kind) {
             let repo = items[kind.rawValue]?.repo
             if repo != [Double(kind.size.width), Double(kind.size.height)] {
                 errors.append("\(kind.rawValue): repo size \(String(describing: repo))")
@@ -155,7 +155,7 @@ struct TidyFlatManifest: Decodable, Equatable {
             }
         }
 
-        if Set(rooms.keys) != Set(UnpackingRoomID.allCases.map(\.rawValue)) {
+        if Set(rooms.keys) != Set(UnpackingRoomID.allCases.filter { !UnpackingRoomID.authoredRooms.contains($0) }.map(\.rawValue)) {
             errors.append("room ids \(Set(rooms.keys))")
         }
         for roomID in UnpackingRoomID.allCases {

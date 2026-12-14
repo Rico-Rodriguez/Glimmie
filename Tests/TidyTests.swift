@@ -292,6 +292,27 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(resumed.placedCount, 1)
     }
 
+    func testUnpackingKeepsBothLayoutsWhenUndoingAfterColdResume() throws {
+        let store = UnpackingStore(loadFromDisk: false)
+        let first = UnpackingWorld(roomID: .bedroom, store: store)
+        let box = try XCTUnwrap(first.boxes.first)
+        first.tapBox(box.id)
+        first.resetRoom()
+        let different = try XCTUnwrap(first.boxes.last)
+        first.tapBox(different.id)
+        first.resetRoom() // do not discard either existing layout
+        let reopened = UnpackingStore(loadFromDisk: false)
+        reopened.data = try JSONDecoder().decode(UnpackingSave.self, from: JSONEncoder().encode(store.data))
+        let world = UnpackingWorld(roomID: .bedroom, store: reopened)
+        XCTAssertTrue(world.canUndoReset)
+        XCTAssertEqual(world.makeRoomSave().openedBoxes, [different.id])
+        world.undoReset()
+        XCTAssertEqual(world.makeRoomSave().openedBoxes, [box.id])
+        XCTAssertEqual(reopened.suspendedLayout(for: .bedroom)?.openedBoxes, [different.id])
+        world.undoReset()
+        XCTAssertEqual(world.makeRoomSave().openedBoxes, [different.id])
+    }
+
     func testReUnpackPreservesEarnedStampAndSupportsUndo() {
         let saves = UnpackingStore(loadFromDisk: false)
         saves.update(room: .bedroom, save: SavedUnpackingRoom(completed: true, placed: [], openedBoxes: []), persist: false)
@@ -572,10 +593,10 @@ final class TidyTests: XCTestCase {
     // MARK: - Unpacking Mode Tests
 
     func testUnpackingRoomsAndItemQueuesAreValid() {
-        XCTAssertEqual(UnpackingRoomID.allCases.count, 6)
-        XCTAssertEqual(UnpackingRooms.all.count, 6)
+        XCTAssertEqual(UnpackingRoomID.allCases.count, 8)
+        XCTAssertEqual(UnpackingRooms.all.count, 8)
         XCTAssertEqual(Set(UnpackingRooms.all.map(\.id)), Set(UnpackingRoomID.allCases))
-        XCTAssertEqual(UnpackingItemKind.newUnpackingItems.count, 18)
+        XCTAssertEqual(UnpackingItemKind.newUnpackingItems.count, 24)
 
         for kind in UnpackingItemKind.allCases {
             XCTAssertGreaterThan(kind.size.width, 14, kind.rawValue)
@@ -590,8 +611,12 @@ final class TidyTests: XCTestCase {
             XCTAssertLessThanOrEqual(room.floorY, 760, "\(room.id.rawValue) floor must stay clear of Home Indicator")
 
             let items = room.allItems
-            XCTAssertGreaterThanOrEqual(items.count, 10, room.id.rawValue)
-            XCTAssertLessThanOrEqual(items.count, 15, room.id.rawValue)
+            if UnpackingRoomID.authoredRooms.contains(room.id) {
+                XCTAssertEqual(items.count, 8, room.id.rawValue)
+            } else {
+                XCTAssertGreaterThanOrEqual(items.count, 10, room.id.rawValue)
+                XCTAssertLessThanOrEqual(items.count, 15, room.id.rawValue)
+            }
             XCTAssertEqual(Set(items.map(\.id)).count, items.count, "duplicate item IDs in \(room.id.rawValue)")
 
             for surface in room.surfaces {
@@ -684,6 +709,26 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(riceCooker.surfaceID, counter.id)
         XCTAssertEqual(riceCooker.pos.x, customLeftX, accuracy: 1.0)
         XCTAssertEqual(riceCooker.pos.y, counter.restY - riceCooker.size.height * 0.5, accuracy: 1.0)
+
+        let quickX = counter.rect.maxX - 110
+        let quickAim = CGPoint(x: quickX, y: counter.rect.midY)
+        world.touchDown(riceCooker.pos)
+        world.touchMoved(CGPoint(x: riceCooker.pos.x + 18, y: riceCooker.pos.y))
+        let destinationFinger = world.finger(toHold: riceCooker, at: quickAim)
+        world.touchMoved(destinationFinger)
+        XCTAssertEqual(riceCooker.pos.x, quickAim.x, accuracy: 1.0, "no animation tick required")
+        world.cancelTouch()
+        XCTAssertEqual(riceCooker.phase, .placed)
+        XCTAssertEqual(riceCooker.pos.x, customLeftX, accuracy: 1.0)
+        world.touchDown(riceCooker.pos)
+        world.touchMoved(CGPoint(x: riceCooker.pos.x + 18, y: riceCooker.pos.y))
+        world.touchMoved(destinationFinger)
+        world.touchUp(destinationFinger)
+        let parked = try? XCTUnwrap(store.roomSave(for: .koreanKitchen)?.placed.first { $0.itemID == riceCooker.id })
+        XCTAssertEqual(parked?.surfaceID, counter.id)
+        XCTAssertEqual(parked?.x ?? 0, quickX, accuracy: 1.0, "checkpoint uses the final finger, not the old preview")
+        world.simulate(seconds: 0.6)
+        XCTAssertTrue(world.dropItem(riceCooker.id, at: CGPoint(x: customLeftX, y: counter.rect.midY)))
 
         XCTAssertTrue(world.movePlaced(riceCooker.id, right: true))
         XCTAssertGreaterThan(riceCooker.pos.x, customLeftX)
