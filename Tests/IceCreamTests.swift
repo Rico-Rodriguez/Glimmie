@@ -448,6 +448,22 @@ final class IceCreamTests: XCTestCase {
         for s in IceSFX.allCases { XCTAssertNotNil(IceSound.url(for: s), s.rawValue) }
     }
 
+    func testFullBingsuRetainsFirstDecorationsAndPartiallyFitsLastPour() {
+        let sim = freshSim()
+        sim.setStation(.bingsu)
+        sim.dropBingsuPieces(.redBean, at: nil)
+        for _ in 0..<11 { sim.dropBingsuPieces(.mangoCubes, at: nil) }
+        let original = sim.build.bingsuPieces
+        XCTAssertEqual(original.count, 45)
+        sim.dropBingsuPieces(.injeolmi, at: nil)
+        let full = sim.build.bingsuPieces
+        XCTAssertEqual(full.count, IceSim.bingsuPieceCapacity)
+        XCTAssertEqual(Array(full.prefix(original.count)), original)
+        XCTAssertEqual(full.first?.topping, .redBean)
+        sim.dropBingsuPieces(.strawberries, at: nil)
+        XCTAssertEqual(sim.build.bingsuPieces, full)
+    }
+
     func testBingsuShavesSnowTopsAndScoresThreeStars() {
         let sim = freshSim()
         sim.setStation(.bingsu)
