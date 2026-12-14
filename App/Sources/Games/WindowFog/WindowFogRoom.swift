@@ -264,8 +264,12 @@ private struct WindowFogRoom: View {
     }
 
     private func add(_ point: CGPoint, size: CGSize) {
-        guard phase == .active, !choosing, size.width > 0, size.height > 0,
-              CGRect(origin: .zero, size: size).contains(point) else { return }
+        guard phase == .active, !choosing, size.width > 0, size.height > 0 else { return }
+        guard CGRect(origin: .zero, size: size).contains(point) else {
+            // An off-pane excursion isn't a stroke across the visible glass.
+            wipe?.last = nil
+            return
+        }
         let normalized = CGPoint(x: point.x / size.width, y: point.y / size.height)
         let cellPoint = WindowFogPoint(x: Double(normalized.x), y: Double(normalized.y))
         if wipe == nil {
