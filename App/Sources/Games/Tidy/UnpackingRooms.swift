@@ -14,7 +14,7 @@ enum UnpackingRooms {
         gardenShed,
     ]
 
-    static let bathroom = UnpackingRoomSpec(
+    static let bathroom: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .bathroom, floorY: 748,
         surfaces: [
             SurfaceZone(id: "bath-upper", kind: .shelf, rect: CGRect(x: 582, y: 174, width: 313, height: 106), restY: 280),
@@ -38,7 +38,7 @@ enum UnpackingRooms {
         ]
     )
 
-    static let gardenShed = UnpackingRoomSpec(
+    static let gardenShed: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .gardenShed, floorY: 748,
         surfaces: [
             SurfaceZone(id: "shed-upper", kind: .shelf, rect: CGRect(x: 582, y: 174, width: 313, height: 106), restY: 280),
@@ -68,7 +68,7 @@ enum UnpackingRooms {
 
     // MARK: 1. Storybook Bedroom (3 boxes, 12 items)
 
-    static let bedroom = UnpackingRoomSpec(
+    static let bedroom: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .bedroom,
         floorY: 748,
         surfaces: [
@@ -116,7 +116,7 @@ enum UnpackingRooms {
 
     // MARK: 2. Sunny Art Nook (3 boxes, 12 items)
 
-    static let artNook = UnpackingRoomSpec(
+    static let artNook: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .artNook,
         floorY: 748,
         surfaces: [
@@ -164,7 +164,7 @@ enum UnpackingRooms {
 
     // MARK: 3. Warm Korean Kitchen (3 boxes, 13 items)
 
-    static let koreanKitchen = UnpackingRoomSpec(
+    static let koreanKitchen: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .koreanKitchen,
         floorY: 748,
         surfaces: [
@@ -212,7 +212,7 @@ enum UnpackingRooms {
 
     // MARK: 4. Whimsical Fairy Playroom (3 boxes, 14 items)
 
-    static let fairyPlayroom = UnpackingRoomSpec(
+    static let fairyPlayroom: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .fairyPlayroom,
         floorY: 748,
         surfaces: [
@@ -263,7 +263,7 @@ enum UnpackingRooms {
 
     // MARK: 5. Cozy Pastel Living Room (2 boxes, 12 items)
 
-    static let livingRoom = UnpackingRoomSpec(
+    static let livingRoom: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .livingRoom,
         floorY: 748,
         surfaces: [
@@ -305,7 +305,7 @@ enum UnpackingRooms {
 
     // MARK: 6. Dreamy Starlight Balcony (2 boxes, 11 items)
 
-    static let starlightBalcony = UnpackingRoomSpec(
+    static let starlightBalcony: UnpackingRoomSpec = UnpackingRoomSpec(
         id: .starlightBalcony,
         floorY: 748,
         surfaces: [
