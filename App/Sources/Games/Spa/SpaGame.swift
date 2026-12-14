@@ -419,14 +419,23 @@ struct SpaView: View {
         .onAppear(perform: start)
         .onChange(of: scenePhase) { phase in
             if phase != .active {
+                cancelContact()
                 sim.save()
                 SpaSound.shared.stopLoops()
             }
         }
         .onDisappear {
+            cancelContact()
             sim.save()
             SpaSound.shared.stopLoops()
         }
+    }
+
+    private func cancelContact() {
+        carryingID = nil
+        hand.active = false
+        hand.strayed = false
+        sim.cancelContact()
     }
 
     private func bath(_ layout: SpaLayout) -> some View {
@@ -473,6 +482,7 @@ struct SpaView: View {
                         exit()
                     },
                     onStickerBook: {
+                        cancelContact()
                         SpaSound.shared.stopLoops()
                         withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                             showBook = true

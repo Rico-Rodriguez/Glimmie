@@ -660,6 +660,7 @@ final class SpaSim {
 
     // Bare finger gesture
     var hand: HandMode = .none
+    private var heldThingOrigin: CGPoint?
     var handP: CGPoint = .zero
     var handV: CGVector = .zero
     private var swishSound: Double = 0
@@ -2204,6 +2205,7 @@ final class SpaSim {
         }) {
             things[i].held = true
             things[i].previousHeldPoint = things[i].p
+            heldThingOrigin = things[i].p
             hand = .thing(things[i].id)
             Sound.shared.tap()
             return
@@ -2423,7 +2425,26 @@ final class SpaSim {
         }
     }
 
+    /// Suspension is not a drop: do not splash, apply a held tool, or
+    /// finish a wish on behalf of a finger that is no longer present.
+    func cancelContact() {
+        if case .thing(let id) = hand, let i = thingIndex(id) {
+            if let origin = heldThingOrigin { things[i].p = origin }
+            things[i].held = false
+            things[i].v = .zero
+        }
+        heldThingOrigin = nil
+        hand = .none
+        handV = .zero
+        tool = nil
+        toolV = .zero
+        rubbing = 0
+        emitCarry = 0
+        last = nil
+    }
+
     func handEnded(_ p: CGPoint, tap: Bool) {
+        defer { heldThingOrigin = nil }
         switch hand {
         case .thing(let id):
             if let i = thingIndex(id) {

@@ -2,6 +2,29 @@ import XCTest
 @testable import Glimmie
 
 final class SpaTests: XCTestCase {
+    func testInterruptedContactDoesNotPutOnHeldCucumbers() {
+        let sim = fresh()
+        let face = SGeo.fromDoll(SGeo.headC)
+        sim.pickUp(.cucumbers, finger: face, lifted: face)
+        sim.cancelContact()
+        sim.release()
+        XCTAssertNil(sim.tool)
+        XCTAssertFalse(sim.cucumbersOn)
+    }
+
+    func testInterruptedToyDragRestoresOriginalPosition() throws {
+        let sim = fresh()
+        let start = CGPoint(x: 610, y: 450)
+        let id = sim.spawnThing(.toy(.duck), at: start, held: false)
+        let i = try XCTUnwrap(sim.thingIndex(id))
+        let original = sim.things[i].p
+        sim.handBegan(original)
+        sim.things[i].p.x += 40
+        sim.cancelContact()
+        XCTAssertEqual(sim.things[i].p, original)
+        XCTAssertFalse(sim.things[i].held)
+    }
+
     func testCompletingWrapWishDoesNotRinseAwayTheMask() {
         let sim = fresh()
         sim.activeWish = .cozyTowel
