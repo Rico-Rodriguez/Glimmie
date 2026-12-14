@@ -126,7 +126,7 @@ final class UnpackingWorld: ObservableObject {
     private var combo: Int = 0
     private var didReward: Bool = false
     private let submitReward: (Int, UUID) -> Bool
-    private var resetSnapshot: SavedUnpackingRoom?
+    @Published private var resetSnapshot: SavedUnpackingRoom?
     var canUndoReset: Bool { resetSnapshot != nil }
     private var musicNoteIndex: Int = 0
     private var celebrateAt: Double?
@@ -160,6 +160,7 @@ final class UnpackingWorld: ObservableObject {
         self.room = UnpackingRooms.spec(for: roomID)
         self.store = store
         self.boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
+        self.resetSnapshot = store?.suspendedLayout(for: roomID)
         if let saved = store?.roomSave(for: roomID) {
             restore(from: saved)
         }
@@ -296,19 +297,33 @@ final class UnpackingWorld: ObservableObject {
     }
 
     func undoReset() {
-        guard let snapshot = resetSnapshot else { return }
-        resetSnapshot = nil
+        guard heldID == nil, let snapshot = resetSnapshot else { return }
+        let current = hasLayout ? makeRoomSave() : nil
+        guard store?.switchLayout(room: room.id, to: snapshot, parking: current) != false else { return }
+        resetSnapshot = current
+        celebrateAt = nil
+        finishedAt = nil
+        isDone = false
+        complete = false
+        shouldShowDoneButtons = false
+        roomGlow = 0
+        touchedPlacedItem = nil
+        draggedFromBoxID = nil
         boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
         heldID = nil
         hoverSurfaceID = nil
         hoverPreviewPos = nil
         restore(from: snapshot)
-        persistProgress()
+        refreshNextAction()
     }
 
+    private var hasLayout: Bool { !items.isEmpty || boxes.contains(where: \.isOpened) }
+
     func resetRoom() {
-        if placedCount > 0 || boxes.contains(where: \.isOpened) { resetSnapshot = makeRoomSave() }
-        store?.clear(room: room.id, persist: true)
+        guard heldID == nil, hasLayout, resetSnapshot == nil else { return }
+        let current = makeRoomSave()
+        guard store?.switchLayout(room: room.id, to: nil, parking: current) != false else { return }
+        resetSnapshot = current
         boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
         items.removeAll()
         particles.removeAll()
@@ -325,6 +340,9 @@ final class UnpackingWorld: ObservableObject {
         roomGlow = 0
         placedCount = 0
         zCounter = 1
+        touchedPlacedItem = nil
+        draggedFromBoxID = nil
+        refreshNextAction()
         TidySound.shared.play(.whoosh, volume: 0.5)
     }
 
@@ -603,15 +621,16 @@ final class UnpackingWorld: ObservableObject {
         hoverSurfaceID = nil
         hoverPreviewPos = nil
 
-        // Respect the visible preview. If the spring hasn't reached a ledge
-        // yet, test the release sample against the very same footprint rules.
+        // Honor the final ledge even if the rendered preview is a frame late;
+        // keep the visible ledge as a forgiving fallback on a near miss.
         let aim = carriedPoint(for: item, finger: p)
-        let shown = bestSurface(for: item, at: item.pos)
-        if let zone = shown ?? bestSurface(for: item, at: aim) {
-            let dest = resolvedPoint(for: item, on: zone, near: shown == nil ? aim : item.pos)
+        let aimed = bestSurface(for: item, at: aim)
+        if let zone = aimed ?? bestSurface(for: item, at: item.pos) {
+            let dest = resolvedPoint(for: item, on: zone, near: aimed == nil ? item.pos : aim)
             item.surfaceID = zone.id
             item.targetPos = dest
             item.phase = .settling
+            persistProgress()
             TidySound.shared.play(.whoosh, volume: 0.25, rate: 1.25)
         } else {
             bounceBack(item)
@@ -861,6 +880,7 @@ final class UnpackingWorld: ObservableObject {
         case .koreanKitchen: finds.append(.kitchenWhiz)
         case .bedroom, .livingRoom: finds.append(.cozyCloset)
         case .fairyPlayroom, .artNook, .starlightBalcony: finds.append(.toyMaster)
+        case .bathroom, .gardenShed: break
         }
         if let store, store.completedCount + (store.isCompleted(room.id) ? 0 : 1) >= 6 {
             finds.append(.tidyChampion)

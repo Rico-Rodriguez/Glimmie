@@ -12,6 +12,7 @@ struct UnpackingViewportMap {
     }
 
     var controlScale: CGFloat { min(sx, sy) }
+    var propAspect: CGSize { CGSize(width: controlScale / sx, height: controlScale / sy) }
 
     func screen(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * sx, y: p.y * sy) }
     func room(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x / sx, y: p.y / sy) }
@@ -89,6 +90,8 @@ struct UnpackingRoomCard: View {
     let saved: SavedUnpackingRoom?
     let done: Bool
     let glow: Bool
+    var cardWidth: CGFloat = 294
+    var cardHeight: CGFloat = 238
     let tap: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -104,7 +107,7 @@ struct UnpackingRoomCard: View {
                     c.scaleBy(x: sx, y: sy)
                     UnpackingRenderer.thumbnail(roomID: roomID, saved: saved, in: c)
                 }
-                .frame(width: 294, height: 238)
+                .frame(width: cardWidth, height: cardHeight)
                 .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 28, style: .continuous)
@@ -127,7 +130,7 @@ struct UnpackingRoomCard: View {
                     }
                 }
                 .padding(12)
-                .frame(width: 294, height: 238)
+                .frame(width: cardWidth, height: cardHeight)
 
                 if done {
                     ChromeIcon(name: "star.fill", size: 24)
@@ -196,7 +199,7 @@ struct UnpackingPlayView: View {
                     TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showBook || scenePhase != .active)) { tl in
                         Canvas { ctx, _ in
                             let _ = tl.date
-                            UnpackingRenderer.draw(world, ctx, reduceMotion: reduceMotion)
+                            UnpackingRenderer.draw(world, ctx, reduceMotion: reduceMotion, propAspect: viewport.propAspect)
                         }
                         .accessibilityChildren { stageActions }
                         .onChange(of: tl.date) { date in
@@ -261,7 +264,7 @@ struct UnpackingPlayView: View {
 
                     if showDone {
                         doneButtons
-                            .transition(.scale(scale: 0.35).combined(with: .opacity))
+                            .transition(reduceMotion ? .identity : .scale(scale: 0.94))
                     }
                 }
                 .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
@@ -279,7 +282,14 @@ struct UnpackingPlayView: View {
                 .zIndex(5)
             }
         }
-        .ignoresSafeArea()
+        .background {
+            // Only the paper bleed reaches the sensor inset. The playable
+            // projection fills the unobstructed area and keeps chrome reachable.
+            UnpackingRoomBackdrop(roomID: roomID)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .onChange(of: world.shouldShowDoneButtons) { ready in
             if ready {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
@@ -388,11 +398,13 @@ struct UnpackingPlayView: View {
         }
     }
 
-    private var protectedReUnpackButton: some View {
-        ProtectedResetButton(tint: Theme.mintShade, accessibilityLabel: "Re-Unpack Room") {
-            showDone = false
-            stayed = false
-            world.resetRoom()
+    @ViewBuilder private var protectedReUnpackButton: some View {
+        if !world.canUndoReset {
+            ProtectedResetButton(tint: Theme.mintShade, accessibilityLabel: "Re-Unpack Room") {
+                showDone = false
+                stayed = false
+                world.resetRoom()
+            }
         }
     }
 
@@ -444,7 +456,8 @@ struct UnpackingPlayView: View {
 // MARK: - Unpacking Canvas Renderer
 
 enum UnpackingRenderer {
-    static func draw(_ w: UnpackingWorld, _ ctx: GraphicsContext, reduceMotion: Bool = false) {
+    static func draw(_ w: UnpackingWorld, _ ctx: GraphicsContext, reduceMotion: Bool = false,
+                     propAspect: CGSize = CGSize(width: 1, height: 1)) {
         // 1. Cozy full-room backdrop & furniture
         UnpackingRoomArt.drawRoom(w.room.id, in: ctx, time: w.time, warmGlow: w.roomGlow)
 
@@ -479,7 +492,7 @@ enum UnpackingRenderer {
                     alpha: 0.22
                 )
             }
-            drawItem(ctx, item, time: w.time, floatingGlow: false)
+            drawItem(ctx, item, time: w.time, floatingGlow: false, reduceMotion: reduceMotion, propAspect: propAspect)
         }
 
         // 4. Cheering Hanbok plush bear treasure in bottom-right corner if owned
@@ -555,12 +568,12 @@ enum UnpackingRenderer {
             .filter { $0.phase != .placed && $0.phase != .held }
             .sorted { $0.z < $1.z }
         for item in activeItems {
-            drawItem(ctx, item, time: w.time, floatingGlow: item.phase == .staged)
+            drawItem(ctx, item, time: w.time, floatingGlow: item.phase == .staged, reduceMotion: reduceMotion, propAspect: propAspect)
         }
 
         // 9. Held item on very top with lifted shadow
         if let held = heldItem {
-            drawItem(ctx, held, time: w.time, floatingGlow: false)
+            drawItem(ctx, held, time: w.time, floatingGlow: false, reduceMotion: reduceMotion, propAspect: propAspect)
         }
 
         // 10. Sparkles, puffs, confetti, hearts, steam
@@ -617,7 +630,8 @@ enum UnpackingRenderer {
         }
     }
 
-    private static func drawItem(_ ctx: GraphicsContext, _ item: UnpackingItemState, time: Double, floatingGlow: Bool) {
+    private static func drawItem(_ ctx: GraphicsContext, _ item: UnpackingItemState, time: Double,
+                                 floatingGlow: Bool, reduceMotion: Bool, propAspect: CGSize) {
         let bobY: CGFloat = floatingGlow ? CGFloat(sin(time * 4.2 + Double(item.z)) * 4.5) : 0
 
         if floatingGlow {
@@ -646,13 +660,14 @@ enum UnpackingRenderer {
 
         c.drawLayer { l in
             l.translateBy(x: item.pos.x, y: item.pos.y + bobY)
-            l.rotate(by: .radians(Double(item.tilt)))
-            let grow = 1 + 0.1 * item.lift
-            let sq = max(-0.32, min(0.32, item.squash))
             let half = item.size.height * 0.5
-            l.translateBy(x: 0, y: half)
-            l.scaleBy(x: (1 - sq * 0.55) * grow, y: (1 + sq) * grow)
-            l.translateBy(x: 0, y: -half)
+            // Keep the silhouette isotropic without moving its seated support edge.
+            l.translateBy(x: 0, y: half * (1 - propAspect.height))
+            l.scaleBy(x: propAspect.width, y: propAspect.height)
+            l.rotate(by: .radians(Double(item.tilt)))
+            let pose = UnpackingSeatFeedback.pose(squash: item.squash, lift: item.lift, footY: half, reduceMotion: reduceMotion)
+            l.translateBy(x: 0, y: pose.offsetY)
+            l.scaleBy(x: pose.scale.width, y: pose.scale.height)
             UnpackingItemArt.draw(
                 item.kind,
                 color: item.color,

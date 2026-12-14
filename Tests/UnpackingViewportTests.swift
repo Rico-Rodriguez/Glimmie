@@ -6,6 +6,7 @@ final class UnpackingViewportTests: XCTestCase {
         for size in [CGSize(width: 1194, height: 834), CGSize(width: 1024, height: 768),
                      CGSize(width: 724, height: 354), CGSize(width: 568, height: 320)] {
             let map = UnpackingViewportMap(size: size)
+            XCTAssertEqual(map.sx * map.propAspect.width, map.sy * map.propAspect.height, accuracy: 0.001)
             XCTAssertEqual(map.screen(.zero), .zero)
             let corner = map.screen(CGPoint(x: 1024, y: 834))
             XCTAssertEqual(corner.x, size.width, accuracy: 0.001)

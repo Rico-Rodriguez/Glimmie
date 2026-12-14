@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - 6 Cozy Unpacking Room Specs
+// MARK: - Cozy Unpacking Room Specs
 
 enum UnpackingRooms {
     static let all: [UnpackingRoomSpec] = [
@@ -10,7 +10,57 @@ enum UnpackingRooms {
         fairyPlayroom,
         livingRoom,
         starlightBalcony,
+        bathroom,
+        gardenShed,
     ]
+
+    static let bathroom = UnpackingRoomSpec(
+        id: .bathroom, floorY: 748,
+        surfaces: [
+            SurfaceZone(id: "bath-upper", kind: .shelf, rect: CGRect(x: 582, y: 174, width: 313, height: 106), restY: 280),
+            SurfaceZone(id: "bath-lower", kind: .shelf, rect: CGRect(x: 582, y: 298, width: 313, height: 106), restY: 404),
+            SurfaceZone(id: "bath-worktop", kind: .desk, rect: CGRect(x: 104, y: 357, width: 388, height: 115), restY: 472),
+            SurfaceZone(id: "bath-floor", kind: .floor, rect: CGRect(x: 65, y: 636, width: 894, height: 112), restY: 748),
+        ],
+        boxes: [
+            UnpackingBoxSpec(id: "bath-box-1", rect: CGRect(x: 154, y: 642, width: 126, height: 106), items: [
+                UnpackingItemSpec(id: "bath-0", kind: .foldedTowel, color: 5),
+                UnpackingItemSpec(id: "bath-1", kind: .soapPump, color: 7),
+                UnpackingItemSpec(id: "bath-2", kind: .bathSponge, color: 2),
+                UnpackingItemSpec(id: "bath-3", kind: .duck, color: 3)
+            ]),
+            UnpackingBoxSpec(id: "bath-box-2", rect: CGRect(x: 742, y: 642, width: 126, height: 106), items: [
+                UnpackingItemSpec(id: "bath-4", kind: .plant, color: 5),
+                UnpackingItemSpec(id: "bath-5", kind: .jar, color: 7),
+                UnpackingItemSpec(id: "bath-6", kind: .slippers, color: 2),
+                UnpackingItemSpec(id: "bath-7", kind: .foldedTowel, color: 3)
+            ])
+        ]
+    )
+
+    static let gardenShed = UnpackingRoomSpec(
+        id: .gardenShed, floorY: 748,
+        surfaces: [
+            SurfaceZone(id: "shed-upper", kind: .shelf, rect: CGRect(x: 582, y: 174, width: 313, height: 106), restY: 280),
+            SurfaceZone(id: "shed-lower", kind: .shelf, rect: CGRect(x: 582, y: 298, width: 313, height: 106), restY: 404),
+            SurfaceZone(id: "shed-worktop", kind: .desk, rect: CGRect(x: 104, y: 357, width: 388, height: 115), restY: 472),
+            SurfaceZone(id: "shed-floor", kind: .floor, rect: CGRect(x: 65, y: 636, width: 894, height: 112), restY: 748),
+        ],
+        boxes: [
+            UnpackingBoxSpec(id: "shed-box-1", rect: CGRect(x: 154, y: 642, width: 126, height: 106), items: [
+                UnpackingItemSpec(id: "shed-0", kind: .wateringCan, color: 5),
+                UnpackingItemSpec(id: "shed-1", kind: .seedPacket, color: 7),
+                UnpackingItemSpec(id: "shed-2", kind: .handTrowel, color: 2),
+                UnpackingItemSpec(id: "shed-3", kind: .plant, color: 3)
+            ]),
+            UnpackingBoxSpec(id: "shed-box-2", rect: CGRect(x: 742, y: 642, width: 126, height: 106), items: [
+                UnpackingItemSpec(id: "shed-4", kind: .jar, color: 5),
+                UnpackingItemSpec(id: "shed-5", kind: .succulentPot, color: 7),
+                UnpackingItemSpec(id: "shed-6", kind: .wateringCan, color: 2),
+                UnpackingItemSpec(id: "shed-7", kind: .seedPacket, color: 3)
+            ])
+        ]
+    )
 
     static func spec(for id: UnpackingRoomID) -> UnpackingRoomSpec {
         all.first { $0.id == id } ?? bedroom
@@ -305,6 +355,8 @@ enum UnpackingRoomArt {
         case .fairyPlayroom: return (Color(hex: 0xF7EEFF), Color(hex: 0xEAD9FF))
         case .livingRoom: return (Color(hex: 0xF2F9F2), Color(hex: 0xDFEFE4))
         case .starlightBalcony: return (Color(hex: 0xE6E9FF), Color(hex: 0xD2C8F8))
+        case .bathroom: return (Color(hex: 0xECF7ED), Color(hex: 0xD9EFEB))
+        case .gardenShed: return (Color(hex: 0xF9ECD1), Color(hex: 0xF0D9B6))
         }
     }
 
@@ -390,6 +442,7 @@ enum UnpackingRoomArt {
         case .fairyPlayroom: drawFairyPlayroomFurniture(ctx)
         case .livingRoom: drawLivingRoomFurniture(ctx)
         case .starlightBalcony: drawStarlightBalconyFurniture(ctx, time: time)
+        case .bathroom, .gardenShed: drawAuthoredRoom(room, ctx)
         }
 
         // 3. Soft golden sunset / lamp ambiance when room is completed & lit
@@ -741,6 +794,57 @@ enum UnpackingRoomArt {
         TPaint.body(ctx, foot, TRGB(0xFFF7F0), foot.boundingRect, line: 2.2)
         let top = Path(roundedRect: CGRect(x: 586, y: 498, width: 346, height: 22), cornerRadius: 11)
         TPaint.body(ctx, top, TRGB(0xFFF9F4), top.boundingRect, line: 2.5)
+    }
+
+    /// Both vessel feet and deck edges reference the interactive surfaces, not magic offsets.
+    private static func drawAuthoredRoom(_ room: UnpackingRoomID, _ ctx: GraphicsContext) {
+        let bath = room == .bathroom
+        let wood = TRGB(bath ? 0x9CCFC2 : 0xCEA77C)
+        let trim = TRGB(bath ? 0xFFF6EB : 0xE6BB8D)
+        let zones = UnpackingRooms.spec(for: room).surfaces
+        let window = CGRect(x: 126, y: 137, width: 321, height: 187)
+        TidySceneArt.box(ctx, window, trim, radius: 24)
+        TidySceneArt.inside(ctx, window.insetBy(dx: 12, dy: 12), TRGB(bath ? 0xB9E2DE : 0xAFD7B7), radius: 16)
+        if bath {
+            let glint = CGRect(x: 193, y: 168, width: 182, height: 116)
+            ctx.fill(Path(ellipseIn: glint), with: .color(Color(hex: 0xD9F0EA)))
+        } else {
+            let sun = CGRect(x: 348, y: 163, width: 49, height: 49)
+            ctx.fill(Path(ellipseIn: sun), with: .color(Color(hex: 0xF9DC8C)))
+            TidySceneArt.plank(ctx, window.midX - 4, window.minY + 12, 8, window.height - 24, wood)
+        }
+        TidySceneArt.box(ctx, CGRect(x: 560, y: 149, width: 357, height: 297), trim, radius: 16)
+        TidySceneArt.inside(ctx, CGRect(x: 580, y: 169, width: 317, height: 257), TRGB(bath ? 0xEDF8F1 : 0xF8E8CD), radius: 9)
+        for zone in zones where zone.kind == .shelf {
+            TidySceneArt.plank(ctx, zone.rect.minX, zone.restY, zone.rect.width, 14, wood)
+        }
+        if let counter = zones.first(where: { $0.kind == .desk }) {
+            TidySceneArt.box(ctx, CGRect(x: 123, y: counter.restY + 10, width: 350, height: 108), wood, radius: 16)
+            for x in [157, 317] as [CGFloat] {
+                TidySceneArt.inside(ctx, CGRect(x: x, y: counter.restY + 36, width: 115, height: 56), trim, radius: 10)
+                TPaint.dot(ctx, x + 57, counter.restY + 52, 5, Color(hex: 0x866458))
+            }
+            TidySceneArt.plank(ctx, counter.rect.minX, counter.restY, counter.rect.width, 17, trim)
+        }
+        if bath {
+            TidySceneArt.plank(ctx, 614, 592, 17, 27, wood)
+            TidySceneArt.plank(ctx, 863, 592, 17, 27, wood)
+            TidySceneArt.box(ctx, CGRect(x: 589, y: 521, width: 321, height: 85), trim, radius: 32)
+            TidySceneArt.inside(ctx, CGRect(x: 603, y: 524, width: 293, height: 26), TRGB(0xAAD9D0), radius: 12)
+            TidySceneArt.plank(ctx, 857, 504, 9, 28, TRGB(0xC28F70))
+            TidySceneArt.plank(ctx, 835, 501, 31, 9, TRGB(0xC28F70))
+        } else {
+            TidySceneArt.box(ctx, CGRect(x: 615, y: 542, width: 255, height: 75), wood, radius: 12)
+            for x in [675, 741, 807] as [CGFloat] {
+                TPaint.stroke(ctx, [CGPoint(x: x, y: 574), CGPoint(x: x, y: 520)], Color(hex: 0x698F77), 5)
+                let leaf = CGRect(x: x - 23, y: 514, width: 26, height: 15)
+                ctx.fill(Path(ellipseIn: leaf), with: .color(Color(hex: 0x91B18B)))
+                ctx.fill(Path(ellipseIn: leaf.offsetBy(dx: 21, dy: -12)), with: .color(Color(hex: 0x9ABF85)))
+            }
+            TidySceneArt.plank(ctx, 603, 563, 279, 13, trim)
+        }
+        drawOvalRug(ctx, rect: CGRect(x: 316, y: 660, width: 392, height: 92),
+                    fill: TRGB(bath ? 0xBDE0D1 : 0xE6D4AB), border: Color(hex: 0xFFF4DB))
     }
 
     // MARK: Shared Furniture Helpers
