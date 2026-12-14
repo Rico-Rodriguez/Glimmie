@@ -27,6 +27,7 @@ private struct WindowFogRoom: View {
     @State private var choosing = false
     @State private var wipe: Wipe?
     @State private var mark: Mark?
+    @State private var breath: Breath?
     @State private var remistSince: Date?
     @State private var remistAtRest = false
     @State private var notice = false
@@ -46,6 +47,12 @@ private struct WindowFogRoom: View {
     private struct Mark {
         let point: CGPoint
         let time: Date
+    }
+
+    private struct Breath {
+        let token = UUID()
+        let time = Date()
+        let previous: Set<Int>
     }
 
     var body: some View {
@@ -120,12 +127,28 @@ private struct WindowFogRoom: View {
                     history(store.restore(scene: page))
                 }
             } else if saved.canRefog {
-                tool("cloud.fill", title: "Fog a new pane and keep this pattern") {
+                tool("wind", title: "Breathe on the glass and keep this pattern") {
                     guard wipe == nil else { return }
-                    history(store.refog(scene: page))
+                    breatheOnGlass()
                 }
             }
             tool("hand.draw.fill", title: "Wipe one more patch") { assist() }
+        }
+    }
+
+    private func breatheOnGlass() {
+        let previous = Set(store.board.canvas(for: page).revealed)
+        let saved = store.refog(scene: page)
+        report(saved)
+        guard saved else { return }
+        mark = nil
+        clearRemist()
+        WindowFogFeedback.refog()
+        guard !reduceMotion else { return }
+        let puff = Breath(previous: previous)
+        breath = puff
+        DispatchQueue.main.asyncAfter(deadline: .now() + WindowFogDetails.breathDuration) {
+            if breath?.token == puff.token { breath = nil }
         }
     }
 
@@ -188,8 +211,19 @@ private struct WindowFogRoom: View {
         let saved = Set(store.board.canvas(for: page).revealed)
         let cleared = saved.union(wipe?.cells ?? [])
         return ZStack {
-            Canvas { ctx, dimensions in
-                drawGlass(ctx, rect: CGRect(origin: .zero, size: dimensions), cleared: cleared)
+            if let breath, !reduceMotion {
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { frame in
+                    Canvas { ctx, dimensions in
+                        let rect = CGRect(origin: .zero, size: dimensions)
+                        let elapsed = frame.date.timeIntervalSince(breath.time)
+                        drawGlass(ctx, rect: rect, cleared: breath.previous,
+                                  cloud: WindowFogDetails.breathCloud(in: rect, elapsed: elapsed))
+                    }
+                }
+            } else {
+                Canvas { ctx, dimensions in
+                    drawGlass(ctx, rect: CGRect(origin: .zero, size: dimensions), cleared: cleared)
+                }
             }
             if !reduceMotion {
                 if let remistSince { remist(date: remistSince, cleared: cleared) }
@@ -212,18 +246,33 @@ private struct WindowFogRoom: View {
         .accessibilityHidden(true)
     }
 
-    private func drawGlass(_ ctx: GraphicsContext, rect: CGRect, cleared: Set<Int>) {
+    private func drawGlass(_ ctx: GraphicsContext, rect: CGRect, cleared: Set<Int>, cloud: CGRect = .null) {
         WindowFogArt.draw(page.rawValue, in: rect, ctx: ctx)
         drawReflection(ctx, rect: rect)
         let fog = fogPath(in: rect, cleared: cleared)
         let inverse = FillStyle(eoFill: true)
+        drawCondensation(ctx, fog: fog, rect: rect, style: inverse)
+        if !cloud.isNull {
+            let inner = Path(ellipseIn: cloud)
+            let outer = Path(ellipseIn: cloud.insetBy(dx: -cloud.width * 0.04, dy: -cloud.height * 0.04))
+            var bloom = ctx
+            bloom.clip(to: wipePath(in: rect, cleared: cleared))
+            var rim = outer
+            rim.addPath(inner)
+            bloom.fill(rim, with: .color(Color(hex: 0xDAE9EB).opacity(0.29)), style: inverse)
+            bloom.clip(to: inner)
+            drawCondensation(bloom, fog: Path(rect), rect: rect, style: FillStyle())
+        }
+        ctx.stroke(Path(rect.insetBy(dx: 1, dy: 1)), with: .color(Color(hex: 0x8F6453)), lineWidth: 2)
+    }
+
+    private func drawCondensation(_ ctx: GraphicsContext, fog: Path, rect: CGRect, style: FillStyle) {
         ctx.fill(fog, with: .linearGradient(Gradient(colors: [
             Color(hex: 0xDDECEB).opacity(0.83), Color(hex: 0xAFCED5).opacity(0.94)
-        ]), startPoint: rect.origin, endPoint: CGPoint(x: rect.midX, y: rect.maxY)), style: inverse)
+        ]), startPoint: rect.origin, endPoint: CGPoint(x: rect.midX, y: rect.maxY)), style: style)
         var wet = ctx
-        wet.clip(to: fog, style: inverse)
+        wet.clip(to: fog, style: style)
         drawBeads(wet, rect: rect)
-        ctx.stroke(Path(rect.insetBy(dx: 1, dy: 1)), with: .color(Color(hex: 0x8F6453)), lineWidth: 2)
     }
 
     private func drawReflection(_ ctx: GraphicsContext, rect: CGRect) {
@@ -302,6 +351,7 @@ private struct WindowFogRoom: View {
     }
 
     private func clearRemist() {
+        breath = nil
         remistSince = nil
         remistAtRest = false
     }
