@@ -215,8 +215,12 @@ final class UnpackingWorld: ObservableObject {
             placedItems.append(saved)
         }
         placedItems.sort { $0.z < $1.z }
+        let seated = Set(placedItems.map(\.itemID))
+        let staged = items.filter { !seated.contains($0.id) }.sorted { $0.z < $1.z }
+            .map { SavedUnpackingStagedItem(itemID: $0.id, x: $0.homeStagedPos.x, y: $0.homeStagedPos.y, z: $0.z) }
         let opened = boxes.filter { $0.isOpened }.map(\.id)
-        return SavedUnpackingRoom(completed: isDone, placed: placedItems, openedBoxes: opened)
+        return SavedUnpackingRoom(completed: isDone, placed: placedItems, openedBoxes: opened,
+                                 staged: staged.isEmpty ? nil : staged)
     }
 
     private func persistProgress() {
@@ -225,6 +229,7 @@ final class UnpackingWorld: ObservableObject {
 
     private func restore(from saved: SavedUnpackingRoom) {
         let placedByID = Dictionary(saved.placed.map { ($0.itemID, $0) }, uniquingKeysWith: { first, _ in first })
+        let stagedByID = Dictionary((saved.staged ?? []).map { ($0.itemID, $0) }, uniquingKeysWith: { first, _ in first })
         let openedSet = Set(saved.openedBoxes)
 
         items.removeAll()
@@ -243,6 +248,17 @@ final class UnpackingWorld: ObservableObject {
                     state.z = savedItem.z
                     state.isLit = savedItem.isLit
                     maxZ = max(maxZ, savedItem.z)
+                    items.append(state)
+                } else if let stagedItem = stagedByID[spec.id] {
+                    let state = UnpackingItemState(spec: spec)
+                    state.phase = .staged
+                    let inset = state.size.width / 2 + 14
+                    state.pos = CGPoint(x: min(Self.stageSize.width - inset, max(inset, stagedItem.x)),
+                                        y: min(room.floorY - 36, max(180, stagedItem.y)))
+                    state.homeStagedPos = state.pos
+                    state.targetPos = state.pos
+                    state.z = stagedItem.z
+                    maxZ = max(maxZ, stagedItem.z)
                     items.append(state)
                 } else {
                     stillInside.append(spec)
@@ -412,6 +428,8 @@ final class UnpackingWorld: ObservableObject {
         if box.remaining.isEmpty {
             startBoxCollapse(box)
         }
+        // Ownership changed now, not at the end of the emergence animation.
+        persistProgress()
         return item
     }
 
@@ -832,22 +850,29 @@ final class UnpackingWorld: ObservableObject {
         item.pos = item.targetPos
         item.lift = 0
         item.tilt = 0
-        item.squashVel -= 5.6
-
         if item.kind.isLighting && !item.isLit {
             item.isLit = true
         }
 
         combo = (time - lastPlace < 5) ? (combo + 1) : 0
         lastPlace = time
-        let pitchStep = Float(min(combo, 9))
-        let rate: Float = 0.92 + 0.045 * pitchStep
-        TidySound.shared.place(item.kind.material, rate: rate)
-        TidySound.shared.haptic(item.kind.material == .plush ? .soft : .rigid)
+        let material = item.kind.material
+        let surface: UnpackingSeatFeedback.Surface
+        switch material {
+        case .plush: surface = .cloth
+        case .paper: surface = .paper
+        case .wood: surface = .wood
+        default: surface = .hard
+        }
+        let cue = UnpackingSeatFeedback.contact(surface, combo: combo)
+        item.squashVel = cue.impulse
+        TidySound.shared.place(material, volume: cue.volume, rate: cue.rate)
+        TidySound.shared.haptic(cue.soft ? .soft : .light)
 
         let c = TidyPalette.c(item.color)
-        rings.append(TidyRing(pos: TVec(item.pos), born: time, color: c.light, size: max(item.size.width, item.size.height)))
-        spawnSparkles(at: item.pos, count: 9, color: c.light)
+        let side = max(item.size.width, item.size.height)
+        rings.append(TidyRing(pos: TVec(item.pos), born: time, color: c.light, size: side * 0.75))
+        spawnSparkles(at: item.pos, count: cue.glints, color: c.light)
 
         if TidyWorld.hasStarBroom {
             rings.append(TidyRing(pos: TVec(item.pos), born: time, color: TRGB(0xFFD559), size: max(item.size.width, item.size.height) * 1.25))

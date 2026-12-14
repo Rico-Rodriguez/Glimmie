@@ -2,6 +2,17 @@ import XCTest
 @testable import Glimmie
 
 final class UnpackingSeatFeedbackTests: XCTestCase {
+    func testSeatContactVariesByMaterialWithoutLoudEscalation() {
+        let cloth = UnpackingSeatFeedback.contact(.cloth, combo: 0)
+        let hard = UnpackingSeatFeedback.contact(.hard, combo: .max)
+        XCTAssertTrue(cloth.soft)
+        XCTAssertFalse(hard.soft)
+        XCTAssertLessThan(cloth.impulse, hard.impulse)
+        XCTAssertLessThan(hard.volume, 0.55)
+        XCTAssertLessThanOrEqual(hard.glints, 4)
+        XCTAssertEqual(hard.rate, UnpackingSeatFeedback.contact(.hard, combo: 4).rate)
+    }
+
     func testContactSquashesWithoutLiftingFoot() {
         let pose = UnpackingSeatFeedback.pose(squash: -0.18, lift: 0, footY: 36, reduceMotion: false)
         XCTAssertGreaterThan(pose.scale.width, 1)
