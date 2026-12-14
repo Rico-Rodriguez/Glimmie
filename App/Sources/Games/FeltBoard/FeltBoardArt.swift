@@ -1,0 +1,437 @@
+import SwiftUI
+
+/// Original cut-felt scenes and reusable pieces; no raster textures or
+/// gloss. R/E/P are rectangles, ellipses and absolute SVG paths. The S
+/// prefix adds a light, clipped stitched edge to an outer felt layer.
+enum FeltBoardArt {
+    static let sceneIDs = ["princess", "unicorn", "mermaid", "fairy", "bakery", "aquarium"]
+
+    static func catalog(_ scene: String) -> [String] { inventory[scene] ?? [] }
+
+    private static let inventory: [String: [String]] = [
+        "princess": ["princess", "crown", "carriage", "rose"],
+        "unicorn": ["unicorn", "rainbow", "star", "foal"],
+        "mermaid": ["mermaid", "seahorse", "shell", "kelp"],
+        "fairy": ["fairy", "bunny", "mushroom", "butterfly"],
+        "bakery": ["bear", "cupcake", "cake", "whisk"],
+        "aquarium": ["clownfish", "octopus", "turtle", "coral"]
+    ]
+
+    private struct Piece {
+        let path: Path
+        let fill: Color
+        let stitched: Bool
+    }
+
+    static func drawScene(_ id: String, in rect: CGRect, ctx: GraphicsContext) {
+        draw(scenes[id], in: rect, size: CGSize(width: 400, height: 300), cover: true, ctx: ctx)
+    }
+
+    static func drawPiece(_ id: String, in rect: CGRect, ctx: GraphicsContext) {
+        draw(pieces[id], in: rect, size: CGSize(width: 100, height: 100), cover: false, ctx: ctx)
+    }
+
+    private static func draw(_ layers: [Piece]?, in rect: CGRect, size: CGSize,
+                             cover: Bool, ctx: GraphicsContext) {
+        guard rect.width.isFinite, rect.height.isFinite, rect.width > 0, rect.height > 0,
+              let layers else { return }
+        let sx = rect.width / size.width, sy = rect.height / size.height
+        let scale = cover ? max(sx, sy) : min(sx, sy)
+        var g = ctx
+        g.clip(to: Path(rect))
+        g.translateBy(x: rect.midX - size.width * scale / 2, y: rect.midY - size.height * scale / 2)
+        g.scaleBy(x: scale, y: scale)
+        for layer in layers {
+            g.fill(layer.path, with: .color(layer.fill))
+            if layer.stitched {
+                var thread = g
+                thread.clip(to: layer.path)
+                thread.stroke(layer.path, with: .color(Color(hex: 0xFFF1D8)),
+                              style: StrokeStyle(lineWidth: 2.2, lineCap: .round, dash: [1.8, 3.6]))
+            }
+        }
+    }
+
+    private static func parse(_ row: Substring) -> Piece? {
+        let fields = row.split(separator: " ", maxSplits: 2)
+        guard fields.count == 3, let hex = UInt32(fields[1], radix: 16) else { return nil }
+        let kind = fields[0]
+        let path: Path
+        switch kind {
+        case "P", "SP":
+            guard let parsed = StorybookPathParser.path(String(fields[2])) else { return nil }
+            path = parsed
+        case "R", "E", "SR", "SE":
+            let dims = fields[2].split(separator: " ").compactMap { Double($0) }
+            guard dims.count == 4, dims.allSatisfy(\.isFinite), dims[2] > 0, dims[3] > 0 else { return nil }
+            let bounds = CGRect(x: dims[0], y: dims[1], width: dims[2], height: dims[3])
+            path = kind.hasSuffix("R") ? Path(bounds) : Path(ellipseIn: bounds)
+        default: return nil
+        }
+        return Piece(path: path, fill: Color(hex: hex), stitched: kind.hasPrefix("S"))
+    }
+
+    private static let scenes = sceneSource.mapValues { $0.split(separator: "\n").compactMap(parse) }
+    private static let pieces = pieceSource.mapValues { $0.split(separator: "\n").compactMap(parse) }
+
+    static func hasCompleteArtwork(_ id: String, scene: Bool) -> Bool {
+        let source = scene ? sceneSource : pieceSource
+        let art = scene ? scenes : pieces
+        guard let rows = source[id]?.split(separator: "\n"), let layers = art[id] else { return false }
+        return rows.count >= 3 && rows.count == layers.count && (scene || layers.contains(where: \.stitched))
+    }
+
+    private static let sceneSource: [String: String] = [
+        "princess": """
+        R F2CABD 0 0 400 300
+        R E9B5A9 0 208 400 92
+        E F5D9AB 66 238 268 50
+        P D8928F M17 202 L17 76 C17 9 114 9 114 76 L114 202 Z
+        P B6D9CF M24 195 L24 76 C24 22 107 22 107 76 L107 195 Z
+        E D7EDD9 28 87 73 63
+        E EBCF92 54 49 20 20
+        R D6A0A0 16 185 99 14
+        P D8928F M286 202 L286 76 C286 9 383 9 383 76 L383 202 Z
+        P B6D9CF M293 195 L293 76 C293 22 376 22 376 76 L376 195 Z
+        E D7EDD9 297 87 72 63
+        R D6A0A0 286 185 99 14
+        R EAB69A 124 9 15 205
+        R EAB69A 260 9 15 205
+        R C48D85 117 199 29 16
+        R C48D85 253 199 29 16
+        P E4A2AD M142 13 C173 48 228 48 258 13 L258 35 C224 68 176 68 142 35 Z
+        E F8D48A 190 52 20 20
+        R D2A095 0 206 400 6
+        E EABBA9 120 250 160 25
+        """,
+        "unicorn": """
+        R D2DDE2 0 0 400 300
+        E F3DE9D 270 22 58 58
+        E E9EAD4 49 52 80 27
+        E E9EAD4 65 38 45 39
+        E A3BEA2 -47 97 331 210
+        E 93B39D 136 101 307 215
+        E BACB96 -54 143 508 185
+        R BACB96 0 234 400 66
+        P F2D5A5 M175 186 L213 186 L304 300 L99 300 Z
+        R A78263 38 105 17 112
+        E 739D81 4 63 88 85
+        E 8AB18C 11 51 72 68
+        R A78263 354 108 16 108
+        E 739D81 321 70 76 82
+        E 8AB18C 322 59 66 67
+        E D8D6A6 19 240 65 14
+        E EAA29D 47 234 11 9
+        E F6D794 66 256 11 8
+        E D8D6A6 313 240 65 14
+        E EAA29D 338 234 9 8
+        """,
+        "mermaid": """
+        R B1D9CE 0 0 400 300
+        E DAF0DA -53 -129 519 239
+        E 94C7B6 -48 113 365 207
+        E 85B9AA 163 104 307 218
+        P E2C9A5 M0 244 C84 230 132 252 197 251 C280 251 310 230 400 245 L400 300 L0 300 Z
+        P C7B2A7 M16 240 C23 208 64 193 116 209 L133 242 Z
+        P C7B2A7 M296 240 C313 210 355 201 382 218 L400 246 Z
+        P 6BA28D M40 260 C21 235 48 207 29 158 C62 184 58 215 54 257 Z
+        P 7AAB87 M44 259 C62 243 52 221 82 201 C72 228 71 254 55 263 Z
+        P 6BA28D M356 259 C338 230 368 205 354 166 C388 201 370 224 374 259 Z
+        P 7AAB87 M351 252 C324 242 347 223 320 206 C348 212 356 230 366 252 Z
+        E CDE5D4 91 67 18 18
+        E CDE5D4 117 41 10 10
+        E CDE5D4 292 108 16 16
+        E CDE5D4 314 77 9 9
+        E CDB39F 120 274 84 12
+        E CDB39F 224 267 55 10
+        """,
+        "fairy": """
+        R E8DABD 0 0 400 300
+        E F3D394 237 34 59 59
+        E 9FB69B -40 108 324 198
+        E 89AA91 138 127 314 209
+        R AEC395 0 220 400 80
+        E D6CB95 91 211 240 59
+        P 9B7A61 M0 52 L33 47 C54 132 50 191 77 230 L0 249 Z
+        E 70917C -32 24 132 89
+        E 86A581 18 38 90 78
+        P 96715F M400 42 L370 54 C349 125 363 190 318 226 L400 254 Z
+        E 70917C 321 25 110 103
+        E 86A581 299 42 79 70
+        E F0C78E 106 92 10 9
+        E F0C78E 124 111 8 8
+        E F0C78E 277 115 8 8
+        E F0C78E 298 94 10 10
+        E C97E85 61 245 24 14
+        R ECD8AE 67 244 9 20
+        E DC9393 57 232 33 18
+        E E4D6A5 314 269 50 10
+        """,
+        "bakery": """
+        R F5DBBE 0 0 400 300
+        R D9B69F 0 216 400 84
+        R BE9791 0 207 400 9
+        P BD9387 M27 187 L27 84 C27 31 138 31 138 84 L138 187 Z
+        P B0D4C8 M35 179 L35 85 C35 41 130 41 130 85 L130 179 Z
+        R F6C1AB 26 55 113 23
+        R F8DDAD 47 55 15 23
+        R F8DDAD 85 55 15 23
+        R F8DDAD 123 55 12 23
+        R D4A184 25 178 116 15
+        R A78573 273 93 104 12
+        R A78573 273 149 104 12
+        E E7BC77 279 66 33 27
+        E E0A789 330 65 36 28
+        E E8CA93 284 124 30 24
+        E E0A789 333 125 25 23
+        R BE8C77 76 228 249 37
+        R EBB78F 58 213 285 22
+        E E3C5A1 109 270 178 21
+        """,
+        "aquarium": """
+        R BAD8D6 0 0 400 300
+        E D4E7DB -46 -135 500 245
+        E 97C6BF -42 116 355 249
+        E 8CBDB6 156 122 309 211
+        P E6CCAA M0 247 C102 233 156 258 228 250 C309 241 344 250 400 245 L400 300 L0 300 Z
+        E D1B5AB 24 260 61 18
+        E D1B5AB 309 265 72 16
+        P 6FA695 M34 263 C11 231 48 199 28 162 C65 187 59 230 52 264 Z
+        P 88B49F M51 264 C41 245 69 219 64 201 C85 229 70 249 66 266 Z
+        P 6FA695 M356 266 C333 220 363 206 352 155 C379 184 380 232 373 266 Z
+        P 88B49F M344 265 C335 249 331 225 313 200 C346 206 354 232 360 267 Z
+        E DFEBDD 72 91 15 15
+        E DFEBDD 93 72 9 9
+        E DFEBDD 309 95 13 13
+        E DFEBDD 324 67 8 8
+        E D5C7A5 130 268 39 9
+        E D5C7A5 241 278 48 8
+        """
+    ]
+
+    private static let pieceSource: [String: String] = [
+        "princess": """
+        SE 8D6255 26 18 49 42
+        SE 8D6255 18 14 25 25
+        SP B99ACE M39 47 L61 47 L70 63 L85 90 C67 99 35 99 16 90 L30 63 Z
+        P EDB9C6 M45 55 L56 55 L68 90 L33 90 Z
+        E E2A986 33 26 34 28
+        P 8D6255 M33 32 C35 18 58 17 67 34 L57 32 L47 26 L40 33 Z
+        SP E7BA66 M32 25 L33 11 L42 17 L50 7 L59 17 L68 11 L67 25 Z
+        E 61485A 40 36 5 6
+        E 61485A 55 36 5 6
+        E BD777E 47 46 7 4
+        E F9E4A0 47 61 8 8
+        """,
+        "crown": """
+        SP EABC68 M12 32 L34 48 L50 21 L67 48 L88 32 L80 76 L20 76 Z
+        P CE9164 M21 63 L79 63 L77 72 L23 72 Z
+        E E9A0AE 43 51 14 14
+        E F8DB8D 28 55 7 7
+        E F8DB8D 65 55 7 7
+        """,
+        "carriage": """
+        SE D48AA7 16 24 68 50
+        SP 9D799E M35 68 L35 44 C35 25 65 25 65 44 L65 68 Z
+        P F1C8D0 M42 64 L42 44 C42 34 58 34 58 44 L58 64 Z
+        SE DCAC68 14 65 25 25
+        SE DCAC68 60 65 25 25
+        E 926A70 22 73 9 9
+        E 926A70 68 73 9 9
+        """,
+        "rose": """
+        SP 82AB83 M45 92 L45 36 L55 36 L54 92 Z
+        SE A5BF89 25 61 28 13
+        SE 8FB080 52 66 22 16
+        SE CE8397 19 16 62 49
+        E EBA5AA 28 24 43 32
+        E B86984 39 30 23 19
+        E F5B9B7 45 34 13 8
+        """,
+        "unicorn": """
+        SP C996BE M55 51 C86 40 98 50 88 71 C79 85 74 79 65 79 L60 64 Z
+        SE F3E2C5 20 48 57 36
+        SR F3E2C5 27 69 10 22
+        SR F3E2C5 60 70 10 21
+        R C698AC 27 85 10 6
+        R C698AC 60 85 10 6
+        SE B59BC6 19 24 33 43
+        SE F8E9D1 10 33 42 31
+        E E7BAC3 10 48 26 16
+        SP F8E9D1 M23 38 L19 20 C32 22 36 28 36 38 Z
+        SP E6BE6E M34 34 L33 11 L45 30 Z
+        E 624956 35 42 6 7
+        E C07D91 15 53 4 4
+        """,
+        "rainbow": """
+        SP D6919B M12 77 L12 53 C12 5 88 5 88 53 L88 77 L76 77 L76 53 C76 23 24 23 24 53 L24 77 Z
+        P E6BA74 M23 77 L23 53 C23 20 77 20 77 53 L77 77 L65 77 L65 53 C65 36 35 36 35 53 L35 77 Z
+        P 89B59B M34 77 L34 53 C34 33 66 33 66 53 L66 77 L54 77 L54 54 C54 48 46 48 46 54 L46 77 Z
+        SE EEE3CA 8 67 34 15
+        SE EEE3CA 59 67 33 15
+        """,
+        "star": """
+        SP EABE6F M50 10 L61 35 L87 38 L69 57 L73 85 L50 72 L27 85 L31 57 L13 38 L39 35 Z
+        E 985F6A 40 46 5 7
+        E 985F6A 55 46 5 7
+        E D58B84 46 58 9 4
+        E F7D992 33 41 7 4
+        E F7D992 61 41 7 4
+        """,
+        "foal": """
+        SP CB9473 M28 41 C25 32 19 22 21 15 C31 16 39 24 40 35 L57 34 C61 22 66 17 76 15 L74 45 Z
+        SE DCA881 22 28 56 45
+        SE EAC5A0 24 51 52 28
+        P 9B6E73 M24 46 C18 31 40 24 59 29 C54 42 41 48 24 46 Z
+        E 634956 39 47 6 7
+        E 634956 59 47 6 7
+        E AB746F 38 62 6 5
+        E AB746F 59 62 6 5
+        E ECDCBB 44 50 8 7
+        """,
+        "mermaid": """
+        SE B47265 23 12 55 59
+        SP 85B6A6 M35 52 C47 47 63 48 66 64 C69 73 74 75 81 68 C85 87 72 93 59 87 C47 82 42 68 35 52 Z
+        SP 96C2AB M77 75 C72 63 79 52 91 54 C89 66 85 71 82 75 C89 70 96 72 98 79 C91 89 80 86 77 75 Z
+        SE E5AC89 32 20 38 38
+        P B47265 M32 37 C26 16 54 10 69 28 C58 27 52 24 48 21 C45 30 39 35 32 37 Z
+        SP C59AB7 M36 49 L62 48 L66 63 C55 70 45 64 35 63 Z
+        SP E5AC89 M62 52 L77 43 L80 48 L67 60 Z
+        E 644853 40 37 5 5
+        E 644853 57 37 5 5
+        E BD7680 46 46 8 4
+        E F0D6A1 31 24 11 8
+        """,
+        "seahorse": """
+        SP D7AB72 M42 13 C65 8 77 28 70 43 L53 50 C51 59 62 66 66 73 C76 93 45 100 37 84 C33 76 37 70 45 71 C41 83 51 87 56 81 C60 75 41 71 35 59 C30 47 39 40 47 35 L26 37 L21 30 Z
+        E E7C58A 32 46 26 24
+        E 654F58 54 24 7 8
+        E D6938A 45 39 9 6
+        """,
+        "shell": """
+        SP CD93A8 M49 81 C26 78 12 65 14 43 C15 24 33 18 48 23 C67 16 85 26 86 45 C88 64 70 78 49 81 Z
+        P E8B6BE M49 74 L29 31 L36 27 L50 69 L56 26 L64 26 L53 74 Z
+        E F5D5BA 39 57 21 16
+        E FCE6C3 42 58 9 7
+        """,
+        "kelp": """
+        SP 7DAE91 M46 91 C35 67 58 44 42 12 C68 29 64 66 56 91 Z
+        SP 8BBB9A M38 91 C23 71 30 57 19 31 C45 50 41 72 47 91 Z
+        SP 73A494 M53 91 C60 65 82 63 76 32 C95 61 73 77 62 91 Z
+        E CBAE8D 28 89 45 7
+        """,
+        "fairy": """
+        SP A7C9C7 M43 51 C14 58 2 31 21 23 C32 18 42 28 47 42 Z
+        SP B3D2C8 M53 51 C79 56 98 31 78 24 C65 18 56 29 50 43 Z
+        SE 987470 26 13 49 48
+        SE E7B795 32 24 36 33
+        P 987470 M31 32 C29 16 50 12 68 23 L68 32 C56 31 51 23 45 22 C43 28 37 32 31 32 Z
+        SP D693A7 M41 51 L58 51 L72 76 C61 87 38 87 26 76 Z
+        SR BB8290 42 80 7 12
+        SR BB8290 54 80 7 12
+        E 64495A 40 36 5 6
+        E 64495A 56 36 5 6
+        E C48686 47 45 7 4
+        E F1CE84 34 19 11 9
+        """,
+        "bunny": """
+        SE E7D3B8 25 10 19 47
+        SE E7D3B8 54 10 20 47
+        E DEA3A8 31 17 8 28
+        E DEA3A8 61 16 8 29
+        SE E5D0B9 26 55 49 36
+        SE F1DFC0 18 36 64 42
+        SE F0DDBE 19 73 24 18
+        SE F0DDBE 58 73 24 18
+        E 674B56 34 51 6 7
+        E 674B56 59 51 6 7
+        E C48995 46 63 9 6
+        """,
+        "mushroom": """
+        SR E4CBAB 38 45 25 44
+        SP D58889 M12 55 C13 28 29 13 50 13 C71 13 88 31 88 55 C67 68 33 68 12 55 Z
+        E F3D6B5 24 38 12 10
+        E F3D6B5 42 28 16 12
+        E F3D6B5 66 39 10 10
+        """,
+        "butterfly": """
+        SE B292C5 10 20 40 41
+        SE B292C5 51 20 40 41
+        SE D6A0B9 18 51 31 29
+        SE D6A0B9 51 51 31 29
+        E EED1A5 24 31 13 12
+        E EED1A5 64 31 13 12
+        E 6F5260 44 30 13 46
+        P 6F5260 M47 32 L35 16 L38 13 L51 27 L61 13 L65 15 L54 33 Z
+        """,
+        "bear": """
+        SE B68367 20 21 22 24
+        SE B68367 59 21 22 24
+        SE C49270 19 29 62 53
+        E E7BC91 33 54 35 21
+        E 634B56 33 49 7 8
+        E 634B56 60 49 7 8
+        E 745363 44 56 12 8
+        SE F4DEBD 26 11 23 24
+        SE F4DEBD 40 7 23 26
+        SE F4DEBD 55 11 22 24
+        SR F4DEBD 30 23 43 16
+        """,
+        "cupcake": """
+        SP CC9B77 M20 52 L80 52 L70 86 L32 86 Z
+        P E8B09A M31 56 L38 56 L44 81 L37 81 Z
+        P E8B09A M58 57 L66 56 L61 81 L54 81 Z
+        SP D992AC M17 55 C12 43 32 38 35 30 C37 20 48 19 56 21 C65 25 62 32 70 35 C85 40 91 49 82 56 C63 65 34 64 17 55 Z
+        E C96C82 43 13 17 16
+        P 87A781 M50 17 C51 5 64 5 66 8 L55 18 Z
+        """,
+        "cake": """
+        SR D8A378 13 53 74 32
+        SR E6B7A5 19 36 62 25
+        E EBBCA9 20 46 60 13
+        R F5D8AA 33 25 7 13
+        R E7A1B5 61 25 7 13
+        E EAC071 33 16 7 10
+        E EAC071 61 16 7 10
+        R EFC7A7 16 68 68 6
+        """,
+        "whisk": """
+        SP B595A4 M43 61 C19 49 16 20 32 13 C51 4 81 18 75 40 C70 52 61 63 52 69 Z
+        P E8CED1 M43 59 C25 42 24 21 34 19 C45 23 50 46 49 60 L56 60 C55 42 50 24 46 18 C64 16 72 30 67 41 C63 51 55 59 49 64 Z
+        SR D6A984 40 58 16 33
+        E F0CE9F 45 79 6 6
+        """,
+        "clownfish": """
+        SP CF8B67 M68 44 L87 30 C90 42 86 49 82 52 C89 60 90 67 88 74 L68 61 Z
+        SE E7A574 12 29 66 45
+        P F5DFB5 M37 30 C30 41 31 60 42 72 L52 72 C41 60 40 44 48 30 Z
+        P F5DFB5 M60 32 C55 41 56 55 65 66 C68 64 70 62 72 60 C67 49 66 40 68 37 Z
+        E 614A54 23 44 7 8
+        E D78C83 25 55 10 6
+        """,
+        "octopus": """
+        SE BC92BA 21 18 58 54
+        SP B584AF M28 58 C23 64 20 77 9 74 C9 89 32 88 38 73 C34 89 47 93 50 76 C56 94 68 87 66 73 C72 88 93 88 91 74 C81 77 78 63 72 58 Z
+        E 654C60 35 44 7 8
+        E 654C60 57 44 7 8
+        E D8A6BC 44 56 11 5
+        E E4B6C4 24 56 7 6
+        E E4B6C4 68 55 7 6
+        """,
+        "turtle": """
+        SE 88AB90 13 54 29 20
+        SE 88AB90 55 56 27 20
+        SE 8BB29B 68 35 22 22
+        SE 7CA790 16 26 59 43
+        P A4C19C M46 29 C26 30 24 43 22 55 L49 58 L69 49 C67 38 59 30 46 29 Z
+        P 8BAC93 M45 33 L49 33 L50 55 L45 55 Z
+        E 644D56 78 41 5 5
+        """,
+        "coral": """
+        SP D69091 M45 91 L45 67 L25 56 L19 35 L26 31 L34 47 L45 51 L44 26 L55 12 L64 17 L55 30 L56 53 L68 42 L74 25 L82 31 L79 50 L58 69 L58 91 Z
+        P E9ACAA M47 83 L51 52 L46 33 L50 26 L55 49 L54 73 L52 86 Z
+        E C0A893 27 86 49 10
+        """
+    ]
+
+}
