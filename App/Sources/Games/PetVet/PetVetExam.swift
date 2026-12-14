@@ -1,6 +1,24 @@
 import Combine
 import SwiftUI
 
+/// The lifted picture can disappear when a treat is eaten; the same
+/// shelf contact still owns that drag until it ends or cancels.
+struct VetShelfContact {
+    private(set) var owner: VetTool?
+
+    mutating func accept(_ tool: VetTool) -> Bool {
+        guard owner == nil || owner == tool else { return false }
+        owner = tool
+        return true
+    }
+
+    mutating func finish(_ tool: VetTool) -> Bool {
+        guard owner == tool else { return false }
+        owner = nil
+        return true
+    }
+}
+
 // MARK: - Exam room
 
 /// Match DesignCanvas horizontally while keeping the patient and table centered.
@@ -78,6 +96,7 @@ struct VetExamView: View {
     @State private var pickedDragging = false
     @State private var auto = AutoTool()
     @State private var dragFrom: CGPoint?
+    @State private var shelfContact = VetShelfContact()
     @State private var usedThisDrag = false
     @State private var reaction: VetFace?
     @State private var reactionUntil = Date.distantPast
@@ -223,6 +242,8 @@ struct VetExamView: View {
         .onChange(of: scenePhase) { phase in
             if phase != .active {
                 if auto.running { auto.cancel() }
+                shelfContact = VetShelfContact()
+                dragFrom = nil
                 tool = nil
                 consumed = false
                 pickedDragging = false
@@ -247,6 +268,7 @@ struct VetExamView: View {
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .named("exam"))
                     .onChanged { v in
+                        guard shelfContact.owner == nil else { return }
                         if !pickedDragging && !ToolTap.isTap(v.translation) {
                             pickedDragging = true
                         }
@@ -256,6 +278,7 @@ struct VetExamView: View {
                         }
                     }
                     .onEnded { v in
+                        guard shelfContact.owner == nil else { return }
                         if pickedDragging {
                             drop(pk, v.location)
                         } else {
@@ -360,6 +383,8 @@ struct VetExamView: View {
 
     private func startNewCheckup() {
         if auto.running { auto.cancel() }
+        shelfContact = VetShelfContact()
+        dragFrom = nil
         tool = nil
         picked = nil
         pickedDragging = false
@@ -632,13 +657,16 @@ struct VetExamView: View {
                             lifted: tool == t,
                             picked: picked == t,
                             onDrag: { p in
+                                guard !pickedDragging, scenePhase == .active, !showBook,
+                                      shelfContact.accept(t) else { return }
                                 if auto.running { auto.cancel() }
-                                if tool == nil { dragFrom = p }
+                                if tool == nil && !consumed { dragFrom = p }
                                 drag(t, p)
                             },
                             onEnd: { shelfEnd(t, $0) },
+                            onCancel: { cancelShelfContact(t) },
                             onActivate: {
-                                guard tool == nil, !auto.running else { return }
+                                guard shelfContact.owner == nil, tool == nil, !auto.running else { return }
                                 if t.isPamper { comfort(t) }
                                 else if let spot = visit.spots.first(where: { $0.step?.tool == t }) {
                                     assistTreatment(spot)
@@ -716,6 +744,8 @@ struct VetExamView: View {
     }
 
     private func shelfEnd(_ t: VetTool, _ p: CGPoint) {
+        guard scenePhase == .active, !showBook else { cancelShelfContact(t); return }
+        guard shelfContact.finish(t) else { return }
         let tap = dragFrom.map { ToolTap.isTap(CGSize(width: p.x - $0.x, height: p.y - $0.y)) } ?? false
         dragFrom = nil
         guard tap, tool == t else { drop(t, p); return }
@@ -726,6 +756,18 @@ struct VetExamView: View {
         if t.isPamper { comfort(t); return }
         picked = picked == t ? nil : t
         Sound.shared.play(.pop, volume: 0.6)
+    }
+
+    private func cancelShelfContact(_ t: VetTool) {
+        guard shelfContact.finish(t) else { return }
+        tool = nil
+        dragFrom = nil
+        lastTip = nil
+        consumed = false
+        effects.endDrag()
+        if !visit.healed { VetSound.shared.stopAll() }
+        if usedThisDrag && !visit.healed { save() }
+        usedThisDrag = false
     }
 
     // Heart → one comfort tap. Dragging still gives precise positioning.
@@ -1533,7 +1575,9 @@ private struct VetToolTile: View {
     let picked: Bool
     let onDrag: (CGPoint) -> Void
     let onEnd: (CGPoint) -> Void
+    let onCancel: () -> Void
     let onActivate: () -> Void
+    @GestureState private var shelfTouch = false
 
     var body: some View {
         let highlighted = (picked || needed || hinted) && !lifted
@@ -1567,9 +1611,15 @@ private struct VetToolTile: View {
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0, coordinateSpace: .named("exam"))
+                .updating($shelfTouch) { _, active, _ in active = true }
                 .onChanged { onDrag($0.location) }
                 .onEnded { onEnd($0.location) }
         )
+        .onChange(of: shelfTouch) { active in
+            guard !active else { return }
+            DispatchQueue.main.async { if !shelfTouch { onCancel() } }
+        }
+        .onDisappear { onCancel() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(tool.rawValue))
         .accessibilityHint(tool.isPamper ? "Comforts the patient." : "Uses this tool on a matching spot or selects it.")

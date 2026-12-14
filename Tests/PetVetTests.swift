@@ -2,6 +2,20 @@ import XCTest
 @testable import Glimmie
 
 final class PetVetTests: XCTestCase {
+    func testSecondShelfTouchCannotMoveOrReleaseTheFirstTool() {
+        var contact = VetShelfContact()
+        XCTAssertTrue(contact.accept(.swab))
+        XCTAssertFalse(contact.accept(.bandage))
+        XCTAssertFalse(contact.finish(.bandage))
+        XCTAssertEqual(contact.owner, .swab)
+        XCTAssertTrue(contact.accept(.swab))
+        XCTAssertTrue(contact.finish(.swab))
+        XCTAssertNil(contact.owner)
+        XCTAssertTrue(contact.accept(.bandage))
+        XCTAssertFalse(contact.finish(.swab))
+        XCTAssertTrue(contact.finish(.bandage))
+    }
+
     func testDirectFingerLandingAssistsContactButNotRubs() {
         let thorn = VetSpot(id: 0, ailment: .thorns, anchor: "pawL")
         let scrape = VetSpot(id: 1, ailment: .scrape, anchor: "pawR")
