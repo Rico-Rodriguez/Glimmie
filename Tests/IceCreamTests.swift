@@ -2,6 +2,19 @@ import XCTest
 @testable import Glimmie
 
 final class IceCreamTests: XCTestCase {
+    func testTicketGuidesSnowHeroBeforeSauce() {
+        let order = ICOrder(customer: 0, kind: .bingsu, base: .bowl,
+                            flavors: [ICBingsuHero.mango.rawValue], topping: .condensedMilk)
+        let sim = freshSim()
+        sim.resume(nil, at: .bingsu)
+        XCTAssertNil(order.guidedDecoration(at: .bingsu, build: sim.build))
+        sim.build.snowLevel = 0.75
+        XCTAssertEqual(order.guidedDecoration(at: .bingsu, build: sim.build), .mangoCubes)
+        sim.autoTopping(.mangoCubes)
+        XCTAssertEqual(order.guidedDecoration(at: .bingsu, build: sim.build), .condensedMilk)
+        XCTAssertEqual(sim.build.base, .bowl)
+    }
+
     func testParticleCompactionKeepsSurvivorsInOrderAndAgesRestingFood() {
         let sim = freshSim()
         sim.parts = [

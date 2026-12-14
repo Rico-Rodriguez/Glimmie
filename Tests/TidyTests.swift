@@ -400,13 +400,16 @@ final class TidyTests: XCTestCase {
         let wrong = try XCTUnwrap(world.level.slots.indices.max {
             (world.slotPos($0) - world.slotPos(right)).len < (world.slotPos($1) - world.slotPos(right)).len
         })
-        next.pos = TVec(140, 260)
+        next.pos = TVec(850, 450)
         world.touchDown(next.pos.pt)
         XCTAssertEqual(world.held, next.id)
         // Outside the correct book's generous reach, still inside the rejected one's.
         let outward: CGFloat = world.slotPos(wrong).x > world.slotPos(right).x ? 70 : -70
-        next.pos = world.slotPos(wrong) + TVec(outward, 0)
-        world.touchUp(world.finger(toHold: next, at: next.pos.pt))
+        let aim = world.slotPos(wrong) + TVec(outward, 0)
+        let finalTouch = world.finger(toHold: next, at: aim.pt)
+        // Deliver the last gesture sample without advancing the visual spring.
+        world.touchMoved(finalTouch)
+        world.touchUp(finalTouch)
         XCTAssertEqual(world.hint?.body, next.id)
         XCTAssertEqual(world.placementTarget()?.body.id, next.id)
         XCTAssertEqual(world.placementTarget()?.slot, right)

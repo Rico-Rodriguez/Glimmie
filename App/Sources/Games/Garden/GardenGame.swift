@@ -887,7 +887,13 @@ struct GardenView: View {
                     ) {
                         GardenDockIcon(slot: slot, hidden: hidden == slot.rawValue)
                     }
-                    .opacity(hidden == slot.rawValue ? 0.35 : 1)
+                    .overlay {
+                        if hidden == slot.rawValue {
+                            RoundedRectangle(cornerRadius: 22)
+                                .strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .contentShape(Rectangle())
                     .gesture(dockGesture(slot))
                     .accessibilityElement(children: .ignore)
@@ -1047,12 +1053,50 @@ struct GardenView: View {
                 .accessibilityLabel("Close")
             }
         }
-        .opacity(carrying?.hasPrefix("tray") == true ? 0.25 : 1)
     }
 
     private func trayTile(_ t: GardenTray, index i: Int, count: Int) -> some View {
         let key = "tray\(t == .seeds ? "S" : "D")\(i)"
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let face = trayStockFace(t, index: i, shape: shape, isHidden: hidden == key)
+        let label: String = t == .seeds ? "Plant " + PlantKind.allCases[i].rawValue : "Place " + DecorKind.available[i].rawValue
+        let value: LocalizedStringKey = t != .seeds && ui.decorFull ? "Garden full. Return a decoration first." : ""
+        let accessible = face
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction {
+            if t == .seeds {
+                _ = sim.tossSeed(PlantKind.allCases[i], from: CGPoint(x: 512, y: GGeo.trayY))
+            } else {
+                sim.placeDecorOnFreeSpot(DecorKind.available[i])
+            }
+        }
+        .accessibilityActions {
+            if t == .seeds {
+                ForEach(sim.plots.indices.filter { sim.plots[$0].isEmpty }, id: \.self) { plot in
+                    Button("Plant in plot \(plot + 1)") {
+                        sim.plant(PlantKind.allCases[i], plot: plot)
+                    }
+                }
+            }
+        }
+        return accessible.onTapGesture {
+            if t == .seeds {
+                let kind = PlantKind.allCases[i]
+                let approxX = 512 + (CGFloat(i) - CGFloat(count - 1) / 2) * 125
+                sim.tossSeed(kind, from: CGPoint(x: max(180, min(840, approxX)), y: GGeo.trayY - 24))
+            } else {
+                let kind = DecorKind.available[i]
+                sim.placeDecorOnFreeSpot(kind)
+            }
+        }
+        .simultaneousGesture(trayStockDrag(t, index: i, key: key))
+    }
+
+    private func trayStockFace(_ t: GardenTray, index i: Int, shape: RoundedRectangle, isHidden: Bool) -> some View {
         return ZStack {
             shape.fill(.white)
             Canvas { ctx, size in
@@ -1074,65 +1118,40 @@ struct GardenView: View {
         .frame(width: 115, height: 115)
         .clipShape(shape)
         .overlay(shape.stroke(Theme.blush, lineWidth: 2))
-        .opacity(hidden == key ? 0.25 : 1)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(t == .seeds ? "Plant " + PlantKind.allCases[i].rawValue : "Place " + DecorKind.available[i].rawValue)
-        .accessibilityValue(t != .seeds && ui.decorFull ? "Garden full. Return a decoration first." : "")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction {
-            if t == .seeds {
-                _ = sim.tossSeed(PlantKind.allCases[i], from: CGPoint(x: 512, y: GGeo.trayY))
-            } else {
-                sim.placeDecorOnFreeSpot(DecorKind.available[i])
+        .overlay {
+            if isHidden {
+                shape.strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
+                    .allowsHitTesting(false)
             }
         }
-        .accessibilityActions {
-            if t == .seeds {
-                ForEach(sim.plots.indices.filter { sim.plots[$0].isEmpty }, id: \.self) { plot in
-                    Button("Plant in plot \(plot + 1)") {
-                        sim.plant(PlantKind.allCases[i], plot: plot)
-                    }
-                }
+    }
+
+    private func trayStockDrag(_ t: GardenTray, index i: Int, key: String) -> some Gesture {
+    DragGesture(minimumDistance: 10, coordinateSpace: .named("garden"))
+        .onChanged { v in
+            let pullOut = v.translation.height < -12 && abs(v.translation.height) >= abs(v.translation.width) * 0.55
+            guard carrying != nil || pullOut else { return }
+            let p = v.location
+            let tool: GardenTool = t == .seeds ? .seeds(PlantKind.allCases[i]) : .decor(DecorKind.available[i])
+            if carrying == nil {
+                carrying = key
+                hidden = key
+                Sound.shared.tap()
+            }
+            sim.handleDockToolDragChanged(tool, finger: p)
+        }
+        .onEnded { v in
+            guard carrying == key else { return }
+            if let tool = sim.tool {
+                sim.handleDockToolDragChanged(tool, finger: v.location)
+            }
+            sim.handleDockToolDragEnded(home: t == .seeds ? DockSlot.seeds.homePoint : DockSlot.decor.homePoint)
+            carrying = nil
+            hidden = nil
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.8)) {
+                dockMode = .hand
             }
         }
-        .onTapGesture {
-            if t == .seeds {
-                let kind = PlantKind.allCases[i]
-                let approxX = 512 + (CGFloat(i) - CGFloat(count - 1) / 2) * 125
-                sim.tossSeed(kind, from: CGPoint(x: max(180, min(840, approxX)), y: GGeo.trayY - 24))
-            } else {
-                let kind = DecorKind.available[i]
-                sim.placeDecorOnFreeSpot(kind)
-            }
-        }
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 10, coordinateSpace: .named("garden"))
-                .onChanged { v in
-                    let pullOut = v.translation.height < -12 && abs(v.translation.height) >= abs(v.translation.width) * 0.55
-                    guard carrying != nil || pullOut else { return }
-                    let p = v.location
-                    let tool: GardenTool = t == .seeds ? .seeds(PlantKind.allCases[i]) : .decor(DecorKind.available[i])
-                    if carrying == nil {
-                        carrying = key
-                        hidden = key
-                        Sound.shared.tap()
-                    }
-                    sim.handleDockToolDragChanged(tool, finger: p)
-                }
-                .onEnded { v in
-                    guard carrying == key else { return }
-                    if let tool = sim.tool {
-                        sim.handleDockToolDragChanged(tool, finger: v.location)
-                    }
-                    sim.handleDockToolDragEnded(home: t == .seeds ? DockSlot.seeds.homePoint : DockSlot.decor.homePoint)
-                    carrying = nil
-                    hidden = nil
-                    withAnimation(.spring(response: 0.34, dampingFraction: 0.8)) {
-                        dockMode = .hand
-                    }
-                }
-        )
     }
 
     // MARK: Farmstand Stock Shelf
@@ -1294,12 +1313,23 @@ struct GardenView: View {
                 lineWidth: item.isGiant ? 3.5 : 2.5
             )
         )
-        .opacity(isDragging ? 0.28 : (accepted ? 1.0 : 0.42))
+        .overlay {
+            if isDragging {
+                shape.strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
+                    .allowsHitTesting(false)
+            }
+        }
         .overlay(alignment: .bottomTrailing) {
             if packed {
                 ChromeIcon(name: "checkmark.circle.fill", size: 21)
                     .foregroundStyle(Theme.eucalyptusShade)
                     .background(Circle().fill(Theme.cream))
+                    .allowsHitTesting(false)
+            } else if !accepted {
+                ChromeIcon(name: "minus.circle.fill", size: 21)
+                    .foregroundStyle(Theme.ink)
+                    .background(Circle().fill(Theme.cream))
+                    .accessibilityHidden(true)
                     .allowsHitTesting(false)
             }
         }

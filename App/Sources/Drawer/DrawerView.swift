@@ -50,6 +50,7 @@ struct DrawerView: View {
                                     ) {
                                         playTile(game.id)
                                     }
+                                    .id(game.id)
                                     .accessibilityFocused($selection, equals: .chapter(game.id))
                                 }
                             }
@@ -59,7 +60,16 @@ struct DrawerView: View {
                     .frame(width: geo.size.width)
                     .frame(minHeight: geo.size.height)
                     if layout.needsScroll {
-                        ScrollView(.vertical) { grid }
+                        ScrollViewReader { proxy in
+                            ScrollView(.vertical) { grid }
+                                .task(id: returningTo) {
+                                    guard let chapter = DrawerLayout.stationReturnTarget(returningTo) else { return }
+                                    await Task.yield()
+                                    guard !Task.isCancelled, !shop, !bookOpen else { return }
+                                    proxy.scrollTo(chapter, anchor: .center)
+                                    selection = .chapter(chapter)
+                                }
+                        }
                     } else {
                         grid
                     }
@@ -146,6 +156,16 @@ struct DrawerView: View {
 /// show them all without scrolling. Only when there are so many games that the tiles would get too
 /// small to tap does the grid scroll up and down.
 struct DrawerLayout: Equatable {
+    static func stationReturnTarget(_ chapter: String?) -> String? {
+        guard let chapter else { return nil }
+        switch chapter {
+        case "petvet", "bakery", "tidy", "garden", "aquarium", "icecream", "pizza", "potionlab":
+            return chapter
+        default:
+            return nil
+        }
+    }
+
     let columns: Int
     let tile: CGFloat
 

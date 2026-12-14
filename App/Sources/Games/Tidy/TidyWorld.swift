@@ -367,12 +367,12 @@ final class TidyWorld: ObservableObject {
 
     /// Detects a near-miss drop on a wrong-color `strict` slot or a locked upper `stack` slot,
     /// returning the open slot that `b` actually belongs in so we can highlight it.
-    private func rejectedHintSlot(for b: TidyBody, within r: CGFloat) -> Int? {
+    private func rejectedHintSlot(for b: TidyBody, within r: CGFloat, at point: TVec? = nil) -> Int? {
         var nearWrong: Int?
         var bestD = r
         for i in level.slots.indices where filled[i] == nil && level.slots[i].kind == b.kind {
             if isOpen(i) && fits(b, i) { continue }
-            let d = (slotPos(i) - b.pos).len
+            let d = (slotPos(i) - (point ?? b.pos)).len
             if d < bestD {
                 bestD = d
                 nearWrong = i
@@ -447,7 +447,12 @@ final class TidyWorld: ObservableObject {
             if sp > 2600 { v = v * (2600 / sp) }
             b.vel = v
             b.spin += v.x * 0.002
-            if let guideSlot = rejectedHintSlot(for: b, within: Self.snapRadius) {
+            if let guideSlot = rejectedHintSlot(for: b, within: Self.snapRadius, at: aim)
+                ?? rejectedHintSlot(for: b, within: Self.snapRadius) {
+                // Keep the correction legible instead of flinging the item out
+                // from under its own dotted guide after a quick wrong drop.
+                b.vel = b.vel * 0.25
+                b.spin *= 0.5
                 hint = (b.id, guideSlot, time)
                 b.squashVel += 2.6
                 TidySound.shared.play(.boop, volume: 0.45, rate: 0.92)

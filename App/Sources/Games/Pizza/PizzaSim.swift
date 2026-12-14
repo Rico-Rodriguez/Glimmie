@@ -1209,6 +1209,8 @@ final class PizzaSim {
     }
 
     func place(_ k: ToppingKind, at p: CGPoint, from: CGPoint?) {
+        let requested = order.wants.contains(k)
+        let alreadyMet = requested && orderHas(k)
         if toppings.count >= 90 { toppings.removeFirst() }
         let seed = rng.int(10_000)
         let rot = rng.unit() * 360
@@ -1219,7 +1221,7 @@ final class PizzaSim {
         } else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { PizzaSound.shared.play(.plop, volume: 0.7) }
         }
-        if order.wants.contains(k) { happyUntil = time + 1.2 }
+        if requested && !alreadyMet && orderHas(k) { happyUntil = time + 1.2 }
         notifyStateChange()
     }
 

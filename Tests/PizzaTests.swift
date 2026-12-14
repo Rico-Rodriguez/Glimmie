@@ -2,6 +2,22 @@ import XCTest
 @testable import Glimmie
 
 final class PizzaTests: XCTestCase {
+    func testCustomerReactsWhenRequestedToppingBecomesComplete() {
+        let sim = freshSim()
+        sim.demoDisc(216)
+        sim.go(.prep)
+        sim.happyUntil = 0
+        sim.addAccessibleTopping(.olive)
+        XCTAssertFalse(sim.orderHas(.olive))
+        XCTAssertEqual(sim.happyUntil, 0)
+        sim.addAccessibleTopping(.olive)
+        XCTAssertTrue(sim.orderHas(.olive))
+        XCTAssertGreaterThan(sim.happyUntil, 0)
+        sim.happyUntil = 0
+        sim.addAccessibleTopping(.olive)
+        XCTAssertEqual(sim.happyUntil, 0)
+    }
+
     func testAccessibleToppingAddsExactlyOneAndHonorsStage() {
         let sim = freshSim()
         sim.addAccessibleTopping(.olive)

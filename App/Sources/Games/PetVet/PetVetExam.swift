@@ -823,6 +823,9 @@ struct VetExamView: View {
         let tip = layout.toPatient(tipRoom)
         // A fast drop can land before the first tick. Never grant extra hold time.
         applyCare(t, tip: tip, moved: strokeDistance, dt: 0, now: Date(), allowPlay: false)
+        if !usedThisDrag, let exact = visit.directTouchTarget(t, finger: layout.toPatient(p)) {
+            applyCare(t, tip: exact, moved: 0, dt: 0, now: Date(), allowPlay: false)
+        }
         let onHead = hypot(tip.x - 300, tip.y - 250) < 175
         let onBody = onHead || (abs(tip.x - 300) < 140 && tip.y > 330 && tip.y < 640)
         if t == .bow && onHead {

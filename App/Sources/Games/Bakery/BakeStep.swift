@@ -91,6 +91,8 @@ struct BakeStepView: View {
     @State private var phase: Phase = .choose
     @State private var flow = PourFlow()
     @State private var pourToken = 0
+    @GestureState private var pourTouchDown = false
+    @State private var startedTouchPour = false
     @State private var everPressed = false
     @State private var bowlInAt = Date.distantPast
     @State private var bowlOutAt: Date?
@@ -360,8 +362,16 @@ struct BakeStepView: View {
                 .frame(width: 440, height: 560)
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { _ in startPour() }
-                    .onEnded { _ in endPour() })
+                    .updating($pourTouchDown) { _, active, _ in active = true }
+                    .onChanged { _ in
+                        guard !startedTouchPour else { return }
+                        startedTouchPour = true
+                        startPour()
+                    }
+                    .onEnded { _ in finishTouchPour() })
+                .onChange(of: pourTouchDown) { active in
+                    if !active { finishTouchPour() }
+                }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Pour batter")
                 .accessibilityHint("Fills the pan without holding.")
@@ -470,6 +480,12 @@ struct BakeStepView: View {
             tg.opacity = alpha * Double(min(1, (tilt - 0.4) / 0.4))
             tg.fill(tongue, with: .color(col.color))
         }
+    }
+
+    private func finishTouchPour() {
+        guard startedTouchPour else { return }
+        startedTouchPour = false
+        endPour()
     }
 
     private func startPour() {

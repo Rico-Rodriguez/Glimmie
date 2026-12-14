@@ -2,6 +2,15 @@ import XCTest
 @testable import Glimmie
 
 final class PetVetTests: XCTestCase {
+    func testDirectFingerLandingAssistsContactButNotRubs() {
+        let thorn = VetSpot(id: 0, ailment: .thorns, anchor: "pawL")
+        let scrape = VetSpot(id: 1, ailment: .scrape, anchor: "pawR")
+        let visit = VetVisit(animal: "puppy", spots: [thorn, scrape])
+        XCTAssertEqual(visit.directTouchTarget(.tweezers, finger: thorn.target), thorn.target)
+        XCTAssertNil(visit.directTouchTarget(.tweezers, finger: .zero))
+        XCTAssertNil(visit.directTouchTarget(.swab, finger: scrape.target))
+    }
+
     func testPendingVisitRequiresDurableWriteAndReusesReceiptAfterInterruptedCleanup() throws {
         let receipt = VetReward(id: UUID(), finds: [])
         let clinic = VetClinic(save: VetClinicSave(pendingRewards: [receipt]))

@@ -385,6 +385,24 @@ final class PotionLabTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(CGFloat(104) * 354 / 834, 44)
     }
 
+    func testReusablePotionReturnsAndCannotBeTappedWhileInFlight() throws {
+        let sim = freshSim()
+        sim.addIngredient(.fairyRose)
+        sim.stir()
+        let bottle = try XCTUnwrap(sim.bottleCurrentBrew())
+        run(sim, seconds: 1)
+        XCTAssertTrue(sim.tasteFromStand(slot: 0, expectedID: bottle.id))
+        XCTAssertTrue(sim.hiddenStandIndices.contains(0))
+        XCTAssertFalse(sim.tasteFromStand(slot: 0, expectedID: bottle.id))
+        run(sim, seconds: 0.7)
+        XCTAssertTrue(sim.flyers.contains { $0.bottle.id == bottle.id && $0.returnsToStand && !$0.pouringOnCreature })
+        XCTAssertTrue(sim.hiddenStandIndices.contains(0))
+        run(sim, seconds: 0.7)
+        XCTAssertFalse(sim.hiddenStandIndices.contains(0))
+        XCTAssertEqual(sim.stand, [bottle])
+        XCTAssertEqual(Coins.shared.balance, 0)
+    }
+
     func testAccessibleStandRejectsInFlightAndStaleBottleActions() throws {
         let sim = freshSim()
         sim.addIngredient(.fairyRose)
