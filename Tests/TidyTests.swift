@@ -152,6 +152,35 @@ final class TidyTests: XCTestCase {
         }
     }
 
+    func testDropOntoCorrectHomeBeforeNextDisplayTick() throws {
+        let world = TidyWorld(level: TidyLevels.fridge1)
+        world.simulate(seconds: 4)
+        let body = try XCTUnwrap(world.bodies.first { $0.kind == .cheese })
+        body.pos = TVec(140, 260)
+        let home = try XCTUnwrap(world.eligible(for: body).first)
+        let finger = world.finger(toHold: body, at: world.slotPos(home).pt)
+        world.touchDown(body.pos.pt)
+        world.touchMoved(finger)
+        world.touchUp(finger)
+        XCTAssertEqual(body.slot, home)
+        XCTAssertEqual(body.state, .snapping)
+    }
+
+    func testContactBasisTracksRotationAndTranslation() throws {
+        let world = TidyWorld(level: TidyLevels.drawer1)
+        let body = try XCTUnwrap(world.bodies.first)
+        for angle: CGFloat in [0, .pi / 3, -.pi / 2, .pi, 0] {
+            body.angle = angle
+            body.pos += TVec(8, 16)
+            for circle in body.circles {
+                let expected = body.pos + circle.c.rotated(angle)
+                let actual = body.world(circle)
+                XCTAssertEqual(actual.x, expected.x, accuracy: 0.0001)
+                XCTAssertEqual(actual.y, expected.y, accuracy: 0.0001)
+            }
+        }
+    }
+
     /// Dragging every item to its spot finishes the level.
     func testDraggingEverythingFinishesTheLevel() {
         for l in [TidyLevels.fridge1, TidyLevels.cupboard2, TidyLevels.socks2, TidyLevels.pantry2] {
@@ -298,6 +327,28 @@ final class TidyTests: XCTestCase {
         w.touchUp(w.finger(toHold: b, at: b.pos.pt))
         XCTAssertEqual(b.state, .snapping)
         XCTAssertEqual(b.slot, slot)
+    }
+
+    func testWrongSecondItemKeepsCorrectionAndAssistTogether() throws {
+        let world = TidyWorld(level: TidyLevels.bookshelf1)
+        world.simulate(seconds: 4)
+        let first = try XCTUnwrap(world.bodies.first { $0.state == .loose })
+        let next = try XCTUnwrap(world.bodies.first { $0.state == .loose && $0.id != first.id })
+        let right = try XCTUnwrap(world.eligible(for: next).first)
+        let wrong = try XCTUnwrap(world.level.slots.indices.max {
+            (world.slotPos($0) - world.slotPos(right)).len < (world.slotPos($1) - world.slotPos(right)).len
+        })
+        next.pos = TVec(140, 260)
+        world.touchDown(next.pos.pt)
+        XCTAssertEqual(world.held, next.id)
+        next.pos = world.slotPos(wrong)
+        world.touchUp(world.finger(toHold: next, at: next.pos.pt))
+        XCTAssertEqual(world.hint?.body, next.id)
+        XCTAssertEqual(world.placementTarget()?.body.id, next.id)
+        XCTAssertEqual(world.placementTarget()?.slot, right)
+        XCTAssertTrue(world.assistPlacement())
+        XCTAssertEqual(next.slot, right)
+        XCTAssertEqual(first.state, .loose)
     }
 
     func testWrongColorAndLockedStackDropSetsHintToOpenSlot() {

@@ -850,6 +850,9 @@ struct TidyPlayView: View {
                         Canvas { ctx, _ in
                             let _ = tl.date
                             TidyRenderer.draw(world, ctx, reduceMotion: reduceMotion)
+                            if showPlacementHint && world.selectedBodyID == nil && !showDone && !world.complete {
+                                drawPlacementCue(ctx)
+                            }
                         }
                         .accessibilityChildren { stageActions }
                         .onChange(of: tl.date) { date in
@@ -875,7 +878,6 @@ struct TidyPlayView: View {
                     })
 
                     if !showDone, !world.complete {
-                        if showPlacementHint && world.selectedBodyID == nil { placementCue }
                         RoomPictureShelf(label: "Place one thing", width: 106, height: 92, isNext: world.selectedBodyID == nil, action: {
                             Sound.shared.tap()
                             if !world.assistPlacement() { showPlacementHint = true }
@@ -1042,26 +1044,21 @@ struct TidyPlayView: View {
     }
 
     /// Match the next real loose object and a reachable slot without moving either.
-    private var placementCue: some View {
-        Canvas { ctx, _ in
-            guard let pair = world.bodies.lazy.compactMap({ body -> (CGPoint, CGPoint)? in
-                guard body.state == .loose, let slot = world.eligible(for: body).first else { return nil }
-                return (body.pos.pt, world.slotPos(slot).pt)
-            }).first else { return }
-            var dottedPath = Path()
-            dottedPath.move(to: pair.0)
-            dottedPath.addLine(to: pair.1)
-            ctx.stroke(dottedPath, with: .color(Theme.cream), lineWidth: 7)
-            ctx.stroke(dottedPath, with: .color(Theme.ink), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [7, 11]))
-            for (p, color) in [(pair.0, Theme.lemonShade), (pair.1, Theme.eucalyptusShade)] {
-                let outline = Path(ellipseIn: CGRect(x: p.x - 34, y: p.y - 25, width: 68, height: 50))
-                ctx.stroke(outline, with: .color(Theme.cream), lineWidth: 8)
-                ctx.stroke(outline, with: .color(Theme.ink), lineWidth: 4)
-                ctx.stroke(outline, with: .color(color), style: StrokeStyle(lineWidth: 2, dash: [4, 7]))
-            }
+    private func drawPlacementCue(_ context: GraphicsContext) {
+        guard let target = world.placementTarget() else { return }
+        var ctx = context
+        let pair = (target.body.pos.pt, world.slotPos(target.slot).pt)
+        var dottedPath = Path()
+        dottedPath.move(to: pair.0)
+        dottedPath.addLine(to: pair.1)
+        ctx.stroke(dottedPath, with: .color(Theme.cream), lineWidth: 7)
+        ctx.stroke(dottedPath, with: .color(Theme.ink), style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [7, 11]))
+        for (p, color) in [(pair.0, Theme.lemonShade), (pair.1, Theme.eucalyptusShade)] {
+            let outline = Path(ellipseIn: CGRect(x: p.x - 34, y: p.y - 25, width: 68, height: 50))
+            ctx.stroke(outline, with: .color(Theme.cream), lineWidth: 8)
+            ctx.stroke(outline, with: .color(Theme.ink), lineWidth: 4)
+            ctx.stroke(outline, with: .color(color), style: StrokeStyle(lineWidth: 2, dash: [4, 7]))
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     /// -tidyHold: after the pile lands, lift one item and hold it next to its slot (screenshots).
@@ -1158,31 +1155,33 @@ enum TidyRenderer {
         // Ghosts of the empty slots.
         let heldBody = w.held.map { w.bodies[$0] }
         let selected = w.selectedBodyID.map { w.bodies[$0] }
-        let wanted = (heldBody ?? selected).map { Set(w.eligible(for: $0)) } ?? []
+        let pulse = reduceMotion ? 0.65 : 0.5 + 0.5 * sin(w.time * 5)
         for i in w.level.slots.indices where w.filled[i] == nil {
             let s = w.level.slots[i]
             let open = w.isOpen(i)
-            let pulse = reduceMotion ? 0.65 : 0.5 + 0.5 * sin(w.time * 5)
+            let wanted = open && ((heldBody ?? selected).map { w.fits($0, i) } ?? false)
             var alpha = s.strict ? 0.55 : 0.31
             var scale: CGFloat = 1
             var glow = false
-            if wanted.contains(i) { alpha += 0.18 * pulse; scale = 1 + 0.03 * CGFloat(pulse) }
+            if wanted { alpha += 0.18 * pulse; scale = 1 + 0.03 * CGFloat(pulse) }
             if w.hover == i { alpha = 0.75; scale = 1.06; glow = true }
             if let h = w.hint, h.slot == i, w.time - h.at < 2.5 { alpha += 0.35 * pulse; scale = 1 + 0.08 * CGFloat(pulse); glow = pulse > 0.5 }
             if !open { alpha *= 0.42 }
             ghost(sc, s, alpha: alpha, scale: scale, glow: glow, lockedStack: !open && s.stack != nil)
-            if selected != nil, wanted.contains(i) {
+            if selected != nil, wanted {
                 focusOutline(ctx, center: w.slotPos(i).pt, size: s.kind.size)
             }
             if w.isActiveStackBase(i) {
-                drawStackBaseCue(sc, slot: s, time: reduceMotion ? 0 : w.time, highlighted: wanted.contains(i) || w.hover == i)
+                drawStackBaseCue(sc, slot: s, time: reduceMotion ? 0 : w.time, highlighted: wanted || w.hover == i)
             }
         }
         // Things already put away (and things about to land), then the furniture's front.
-        let inPlace = w.bodies.filter { b in
-            b.state == .placed || (b.state == .snapping && b.slot.map { (w.slotPos($0) - b.pos).len < 36 } == true)
-        }.sorted { ($0.slot ?? 0) < ($1.slot ?? 0) }
-        for b in inPlace {
+        var firstInPlace: TidyBody?
+        for (slot, id) in w.filled.enumerated() {
+            guard let id else { continue }
+            let b = w.bodies[id]
+            guard b.state == .placed || (b.state == .snapping && (w.slotPos(slot) - b.pos).len < 36) else { continue }
+            if firstInPlace == nil { firstInPlace = b }
             if !scene.topDown, let s = b.slot {
                 let sl = w.level.slots[s]
                 let ext = abs(sin(sl.rot)) * b.size.width + abs(cos(sl.rot)) * b.size.height
@@ -1207,7 +1206,8 @@ enum TidyRenderer {
             softShadow(ctx, CGPoint(x: b.pos.x, y: w.floorY - 2), width: b.bound * 1.7 * (1 - hf * 0.45), height: 14, alpha: 0.26 * Double(1 - hf * 0.8))
         }
         for b in loose { item(ctx, b, topDown: false, mark: w.mark(for: b)) }
-        for b in w.bodies where b.state == .snapping && !inPlace.contains(where: { $0.id == b.id }) {
+        for b in w.bodies where b.state == .snapping {
+            if let slot = b.slot, (w.slotPos(slot) - b.pos).len < 36 { continue }
             item(ctx, b, topDown: false, mark: w.mark(for: b))
         }
         if let h = heldBody { item(ctx, h, topDown: false, mark: w.mark(for: h)) }
@@ -1215,7 +1215,7 @@ enum TidyRenderer {
         if !reduceMotion { particles(w, ctx) }
         if let finishedAt = w.finishedAt {
             let reaction = TidyRoomReaction.classic(scene)
-            if let hero = w.bodies.first(where: { $0.kind.rawValue == reaction.prop }) ?? inPlace.first {
+            if let hero = w.bodies.first(where: { $0.kind.rawValue == reaction.prop }) ?? firstInPlace {
                 reaction.draw(ctx, at: hero.pos.pt, elapsed: w.time - finishedAt, reduceMotion: reduceMotion)
             }
         }

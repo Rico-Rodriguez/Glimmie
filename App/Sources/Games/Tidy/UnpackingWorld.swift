@@ -408,7 +408,7 @@ final class UnpackingWorld: ObservableObject {
         // Standing items naturally aim with their lower body / base; wall items aim with their center.
         let probe = kind.prefersWall ? point : CGPoint(x: point.x, y: point.y + halfH * 0.35)
 
-        var candidates: [(zone: SurfaceZone, score: CGFloat)] = []
+        var best: (zone: SurfaceZone, score: CGFloat)?
         for zone in room.surfaces where allowed.contains(zone.kind) {
             let expanded = zone.rect.insetBy(dx: -24, dy: zone.kind == .wall ? -18 : -32)
             let hit = expanded.contains(point) || expanded.contains(probe)
@@ -427,22 +427,26 @@ final class UnpackingWorld: ObservableObject {
             } else if !kind.prefersWall && zone.kind != .wall {
                 dist *= 0.85
             }
-            candidates.append((zone, dist))
+            if dist < (best?.score ?? .greatestFiniteMagnitude) { best = (zone, dist) }
         }
-
-        return candidates.min(by: { $0.score < $1.score })?.zone
+        return best?.zone
     }
 
     /// Computes the free-form grounded center point along `zone` clamped safely within its bounds.
     func resolvedPoint(for item: UnpackingItemState, on zone: SurfaceZone, near point: CGPoint) -> CGPoint {
         let base = resolvedPoint(for: item.kind, on: zone, near: point)
         guard zone.kind != .wall else { return base }
-        let neighbors = items.filter {
+        let neighbors = items.lazy.filter {
             $0.id != item.id && $0.surfaceID == zone.id && ($0.phase == .placed || $0.phase == .settling)
         }
         if item.kind == .plate || item.kind == .block {
-            let stack = neighbors.filter { $0.kind == item.kind && abs($0.targetPos.x - base.x) < item.size.width * 0.40 }
-            if let top = stack.min(by: { $0.targetPos.y < $1.targetPos.y }), stack.count < 4 {
+            var count = 0
+            var top: UnpackingItemState?
+            for other in neighbors where other.kind == item.kind && abs(other.targetPos.x - base.x) < item.size.width * 0.40 {
+                count += 1
+                if other.targetPos.y < (top?.targetPos.y ?? .greatestFiniteMagnitude) { top = other }
+            }
+            if count < 4, let top {
                 return CGPoint(x: top.targetPos.x, y: top.targetPos.y - item.size.height * (item.kind == .plate ? 0.40 : 0.95))
             }
         }
@@ -455,13 +459,21 @@ final class UnpackingWorld: ObservableObject {
             return neighbors.allSatisfy { abs($0.targetPos.x - center.x) >= ($0.size.width + item.size.width) * 0.42 }
         }
         if clear(base) { return base }
-        let alternatives = neighbors.flatMap { other -> [CGPoint] in
+        var nearest: CGPoint?
+        var best = CGFloat.greatestFiniteMagnitude
+        for other in neighbors {
             let gap = (other.size.width + item.size.width) * 0.43
-            return [other.targetPos.x - gap, other.targetPos.x + gap].map { x in
-                resolvedPoint(for: item.kind, on: zone, near: CGPoint(x: x, y: point.y))
+            for direction in 0..<2 {
+                let x = other.targetPos.x + (direction == 0 ? -gap : gap)
+                let candidate = resolvedPoint(for: item.kind, on: zone, near: CGPoint(x: x, y: point.y))
+                let distance = abs(candidate.x - base.x)
+                if distance < best && clear(candidate) {
+                    nearest = candidate
+                    best = distance
+                }
             }
         }
-        return alternatives.filter(clear).min { abs($0.x - base.x) < abs($1.x - base.x) } ?? base
+        return nearest ?? base
     }
 
     func resolvedPoint(for kind: UnpackingItemKind, on zone: SurfaceZone, near point: CGPoint) -> CGPoint {
@@ -515,8 +527,8 @@ final class UnpackingWorld: ObservableObject {
         guard heldID == nil else { return }
 
         // 1. Check active unplaced items (staged / emerging) first so they're effortless to grab.
-        let unplaced = items.filter { $0.phase == .staged || $0.phase == .emerging }.sorted { $0.z > $1.z }
-        if let hit = unplaced.first(where: { $0.contains(p) }) {
+        if let hit = items.lazy.filter({ ($0.phase == .staged || $0.phase == .emerging) && $0.contains(p) })
+            .max(by: { $0.z < $1.z }) {
             beginHolding(hit, at: p)
             return
         }
@@ -532,8 +544,7 @@ final class UnpackingWorld: ObservableObject {
         }
 
         // 3. Check already-placed items (top-most `z` first so overlapping decor lifts cleanly).
-        let placed = items.filter { $0.phase == .placed }.sorted { $0.z > $1.z }
-        touchedPlacedItem = placed.first(where: { $0.contains(p) })
+        touchedPlacedItem = items.lazy.filter { $0.phase == .placed && $0.contains(p) }.max { $0.z < $1.z }
     }
 
     func touchMoved(_ p: CGPoint) {
@@ -575,8 +586,12 @@ final class UnpackingWorld: ObservableObject {
         hoverSurfaceID = nil
         hoverPreviewPos = nil
 
-        if let zone = bestSurface(for: item, at: item.pos) {
-            let dest = resolvedPoint(for: item, on: zone, near: item.pos)
+        // Respect the visible preview. If the spring hasn't reached a ledge
+        // yet, test the release sample against the very same footprint rules.
+        let aim = carriedPoint(for: item, finger: p)
+        let shown = bestSurface(for: item, at: item.pos)
+        if let zone = shown ?? bestSurface(for: item, at: aim) {
+            let dest = resolvedPoint(for: item, on: zone, near: shown == nil ? aim : item.pos)
             item.surfaceID = zone.id
             item.targetPos = dest
             item.phase = .settling
@@ -900,13 +915,13 @@ final class UnpackingWorld: ObservableObject {
                 item.tilt *= (1 - min(1, fdt * 10))
 
             case .held:
-                grabOffset = CGPoint(x: grabOffset.x * (1 - min(1, fdt * 8)), y: grabOffset.y * (1 - min(1, fdt * 8)))
+                grabOffset = CGPoint(x: grabOffset.x * (1 - min(1, fdt * 11)), y: grabOffset.y * (1 - min(1, fdt * 11)))
                 let carried = carriedPoint(for: item, finger: finger)
                 let goal = CGPoint(x: carried.x + grabOffset.x, y: carried.y + grabOffset.y)
                 let prev = item.pos
                 item.pos = CGPoint(
-                    x: item.pos.x + (goal.x - item.pos.x) * min(1, fdt * 28),
-                    y: item.pos.y + (goal.y - item.pos.y) * min(1, fdt * 28)
+                    x: item.pos.x + (goal.x - item.pos.x) * min(1, fdt * 41),
+                    y: item.pos.y + (goal.y - item.pos.y) * min(1, fdt * 41)
                 )
                 let inst = TVec((item.pos.x - prev.x) / max(0.001, fdt), (item.pos.y - prev.y) / max(0.001, fdt))
                 heldVel = heldVel * 0.84 + inst * 0.16
