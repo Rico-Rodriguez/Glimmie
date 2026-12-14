@@ -292,7 +292,7 @@ final class PotionSim: ObservableObject {
 
         if let sv = save {
             pendingPayouts = sv.pendingPayouts
-            pendingFinds = Set(sv.pendingFinds)
+            pendingFinds = Set(sv.pendingFinds ?? [])
             stand = Array(sv.bottles.suffix(PotionGeometry.standCapacity))
             nextID = max(1, sv.nextID)
             made = max(0, sv.made)
@@ -318,7 +318,7 @@ final class PotionSim: ObservableObject {
             }
             ingredients = restored
             if !restored.isEmpty {
-                discoveredInBrew = Set(sv.discoveries.compactMap(PotionKind.init(rawValue:)))
+                discoveredInBrew = Set((sv.discoveries ?? []).compactMap(PotionKind.init(rawValue:)))
             }
             creatureWish = sv.creatureWish ?? .love
             pinnedBenchRecipe = sv.pinnedRecipe
@@ -388,8 +388,8 @@ final class PotionSim: ObservableObject {
             moonlit: moonlit
         )
         snapshot.pendingPayouts = pendingPayouts
-        snapshot.pendingFinds = pendingFinds.sorted()
-        snapshot.discoveries = discoveredInBrew.map(\.rawValue).sorted()
+        snapshot.pendingFinds = pendingFinds.isEmpty ? nil : pendingFinds.sorted()
+        snapshot.discoveries = discoveredInBrew.isEmpty ? nil : discoveredInBrew.map(\.rawValue).sorted()
         snapshot.creatureWish = creatureWish
         snapshot.pinnedRecipe = pinnedBenchRecipe
         snapshot.mixProgress = mixProgress

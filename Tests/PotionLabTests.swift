@@ -415,13 +415,17 @@ final class PotionLabTests: XCTestCase {
             sim.reconcilePayouts()
             XCTAssertEqual(Coins.shared.balance, 7)
             XCTAssertTrue(sim.makeSave().pendingPayouts.isEmpty)
-            XCTAssertTrue(sim.makeSave().pendingFinds.isEmpty)
+            XCTAssertNil(sim.makeSave().pendingFinds)
             XCTAssertTrue(StickerBook.shared.has(game: PotionSim.gameID, id: PotionKind.love.rawValue))
         }
         let legacy = try JSONDecoder().decode(PotionSave.self, from: Data("{}".utf8))
         XCTAssertTrue(legacy.pendingPayouts.isEmpty)
-        XCTAssertTrue(legacy.pendingFinds.isEmpty)
-        XCTAssertTrue(legacy.discoveries.isEmpty)
+        XCTAssertNil(legacy.pendingFinds)
+        XCTAssertNil(legacy.discoveries)
+        let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(legacy))
+        let root = try XCTUnwrap(json as? [String: Any])
+        XCTAssertNil(root["pendingFinds"])
+        XCTAssertNil(root["discoveries"])
     }
 
     func testSaveLoadRoundTripAndLegacySaveCompatibility() throws {

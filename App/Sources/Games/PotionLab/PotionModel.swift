@@ -700,8 +700,9 @@ struct PotionPayout: Codable {
 
 struct PotionSave: Codable {
     var pendingPayouts: [PotionPayout] = []
-    var pendingFinds: [String] = []
-    var discoveries: [String] = []
+    // Avoid adding keys to a legacy brew when no discovery is pending.
+    var pendingFinds: [String]? = nil
+    var discoveries: [String]? = nil
     var bottles: [PotionBottle] = []
     var nextID: Int = 1
     var volume: Double = 0
@@ -762,8 +763,8 @@ struct PotionSave: Codable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         pendingPayouts = try c.decodeIfPresent([PotionPayout].self, forKey: .pendingPayouts) ?? []
-        pendingFinds = try c.decodeIfPresent([String].self, forKey: .pendingFinds) ?? []
-        discoveries = try c.decodeIfPresent([String].self, forKey: .discoveries) ?? []
+        pendingFinds = try c.decodeIfPresent([String].self, forKey: .pendingFinds)
+        discoveries = try c.decodeIfPresent([String].self, forKey: .discoveries)
         bottles = (try? c.decodeIfPresent([PotionBottle].self, forKey: .bottles)) ?? []
         nextID = (try? c.decodeIfPresent(Int.self, forKey: .nextID)) ?? 1
         volume = (try? c.decodeIfPresent(Double.self, forKey: .volume)) ?? 0
