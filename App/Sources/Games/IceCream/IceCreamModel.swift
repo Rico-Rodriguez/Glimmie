@@ -536,6 +536,13 @@ final class IceCreamStore: ObservableObject {
 
 // MARK: - Sounds
 
+/// Deliberate quiet space between the served dish, the last taste and the
+/// completion chord. Timing uses the shipped local cue lengths at 1×.
+enum IceServeTiming {
+    static let servesAfter: [TimeInterval] = [1.05, 1.65, 2.25]
+    static func finish(smoothie: Bool) -> TimeInterval { smoothie ? 2.92 : 2.60 }
+}
+
 enum IceSFX: String, CaseIterable {
     case scrape, plop, clink, lever, soft, blend, chop, plunk, pour, shake, sauce, whip, boing, crunch,
          bell, nom, yay, slurp, drip, tub, glass, door

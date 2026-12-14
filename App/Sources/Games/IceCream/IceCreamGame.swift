@@ -1326,13 +1326,14 @@ struct IceCreamView: View {
             }
             shelf = store.shelf ?? shelf
         }
-        IceSound.shared.play(.bell, volume: 0.8)
+        IceSound.shared.play(.clink, volume: 0.56)
         Sound.shared.tap()
         phase = .eating
         eyes = "happy"
         mouth = "open"
-        for k in 1...3 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45 + Double(k) * 0.6) {
+        for (index, delay) in IceServeTiming.servesAfter.enumerated() {
+            let k = index + 1
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                 guard roomVisible, phase == .eating else { return }
                 if scenePhase == .active && !showStickers {
                     IceSound.shared.play(b.kind == .smoothie ? .slurp : .nom)
@@ -1345,7 +1346,7 @@ struct IceCreamView: View {
                 }
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + IceServeTiming.finish(smoothie: b.kind == .smoothie)) {
             guard roomVisible, phase == .eating else { return }
             sim.served = nil
             withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
@@ -1355,7 +1356,7 @@ struct IceCreamView: View {
             eyes = s == 3 ? "star" : "happy"
             mouth = "open"
             if scenePhase == .active && !showStickers {
-                IceSound.shared.play(.yay)
+                IceSound.shared.play(.yay, volume: 0.72)
                 Sound.shared.tap()
             }
             floating = reduceMotion ? 0 : 2 + s * 2

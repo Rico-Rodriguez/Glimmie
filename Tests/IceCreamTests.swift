@@ -464,6 +464,15 @@ final class IceCreamTests: XCTestCase {
         XCTAssertEqual(sim.build.bingsuPieces, full)
     }
 
+    func testServeTimingSeparatesLocalDishAndTasteFromCompletion() {
+        XCTAssertEqual(IceServeTiming.servesAfter.count, 3)
+        let first = IceServeTiming.servesAfter.first ?? 0
+        let last = IceServeTiming.servesAfter.last ?? 0
+        XCTAssertGreaterThan(first, 0.450, "the dish clink ends before the first taste")
+        XCTAssertGreaterThan(IceServeTiming.finish(smoothie: false), last + 0.220)
+        XCTAssertGreaterThan(IceServeTiming.finish(smoothie: true), last + 0.600)
+    }
+
     func testBingsuShavesSnowTopsAndScoresThreeStars() {
         let sim = freshSim()
         sim.setStation(.bingsu)
