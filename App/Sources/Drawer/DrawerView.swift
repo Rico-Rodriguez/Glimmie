@@ -118,8 +118,12 @@ struct DrawerView: View {
                 Title().accessibilityAddTraits(.isHeader)
             }
             if let recent = GameRegistry.drawerEntries.first(where: { $0.id == recentChapter }) {
-                GameTile(game: recent, size: compact ? 48 : 60, hasNewSticker: false, hasNewTreasure: false,
+                let size = DrawerLayout.replayTileSize(compact: compact)
+                GameTile(game: recent, size: size, hasNewSticker: false, hasNewTreasure: false,
                          isStickerComplete: false) { playTile(recent.id) }
+                    .overlay(alignment: .bottomTrailing) {
+                        DrawerReplayBadge(diameter: DrawerLayout.replayBadgeDiameter(for: size))
+                    }
                     .accessibilityLabel("Play " + recent.title + " again")
                     .accessibilityIdentifier("drawer.recentChapter")
             }
@@ -183,6 +187,12 @@ struct DrawerLayout: Equatable {
     static let minFitTile: CGFloat = 140
     /// Tile size to aim for once the grid has to scroll.
     static let scrollTile: CGFloat = 160
+
+    static func replayTileSize(compact: Bool) -> CGFloat { compact ? 48 : 60 }
+
+    static func replayBadgeDiameter(for tile: CGFloat) -> CGFloat {
+        min(23, max(17, (tile * 0.37).rounded(.down)))
+    }
 
     static func purseLabel(_ balance: Int, affordable: Bool) -> String {
         let amount = balance == 1 ? "1 coin" : "\(balance) coins"
@@ -496,5 +506,21 @@ struct DrawerBackground: View {
             }
         }
         .ignoresSafeArea()
+    }
+}
+
+/// A duplicate picture in the toolbar is a replay shortcut, not a second game.
+/// The mark stays inside the picture without adding a target or making it smaller.
+private struct DrawerReplayBadge: View {
+    let diameter: CGFloat
+
+    var body: some View {
+        Circle().fill(Theme.cream)
+            .overlay { ChromeIcon(name: "arrow.clockwise", size: diameter * 0.63).foregroundStyle(Theme.ink) }
+            .overlay { Circle().strokeBorder(Theme.ink, lineWidth: 1.6) }
+            .frame(width: diameter, height: diameter)
+            .padding(2)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
