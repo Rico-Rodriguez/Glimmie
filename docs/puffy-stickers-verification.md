@@ -1,60 +1,55 @@
-# Puffy Stickers • verification and handoff
+# Puffy Stickers v2 • device review
 
-Branch `astra/native-aaa-puffy-stickers` continues `b98ca0c` and `b722146` from `dd4c656`. The fetched main reference at handover was `2a4904d`. This branch has not been merged or tested together with main.
+The v2 branch is `astra/native-aaa-puffy-v2`, starting from `7bc9cf4`. Rico rejected v1.0.475 on device. The next acceptance step is a new iOS build and playtest.
 
-## What a child can do
+## What changed
 
-Open the bunny book in the drawer. The fox, crown and comb tabs lead to independent forest, palace and salon spreads. Eight reusable pieces live on each sheet. Drag a piece by any part of its target, or tap it to send it to a suggested spot. A near miss within 22 book units snaps to that spot. Other drops keep the chosen position subject to edge clearance. Twist or pinch with two fingers, or tap a placed piece for turn, size and return controls. Dragging onto the sheet returns that piece to its own outline. There is no erase or clear-all control.
+The previous room scaled a fixed book into the middle of a landscape canvas. V2 lays out contacts in device points and extends the art behind the safe margins. The board and dock occupy the full height. On the modeled 844 × 390 phone, a 47-point inset on each side and a 21-point bottom inset leave about 710 points of scenery across the physical display. The four dock targets are about 74 points each. On the modeled 1194 × 834 tablet, scenery uses 1026 points and the dock uses 168.
 
-The board remains unchanged until a valid edit succeeds. Only the open tab is a preference. Coordinates, transform and paint order use the existing version 1 board and synchronous GameStorage commit, with its previous copy and damaged-copy protection. No writes run during a drag. An interrupted contact should leave the last committed board intact. The synchronous save can still affect release latency and needs device profiling.
+The princess castle, unicorn meadow, fairy forest, mermaid lagoon, salon, bakery, forest, aquarium, garden and spa each have 20 reusable pieces. The 200 slots use 94 distinct designs, some shared across settings. The dock advances in groups of four so the stickers stay large. The character tab opens the illustrated scene grid. The right arrow advances to the next setting. Tapping a sticker places it or selects it. Turning, resizing and returning also have one-finger controls.
 
-## Evidence on the Windows host
+The edge under the finger determines the curl direction. Holding for 160 ms starts a partial peel. A moving cylinder projects the face and underside in 22 strips, with the trailing edge pinned until release. The transient lift has its own observation path. The shape animates separately from the finger position. A two-finger transform follows the midpoint. Pressing a piece triggers a squash, spring, ring and nine glints. Reduce Motion keeps the physical placement and removes the visual flourish.
 
-Run `wsl.exe -e python3 tools/puffy_stickers/verify.py --docker` at the worktree root with the local Swift 6.0 Docker image. On Linux with Swift installed, use `python3 tools/puffy_stickers/verify.py`. The container mounts the checkout read-only and runs without network access.
+Foley is synthesized once per clip off the gesture thread. The lift combines uneven adhesive grains with paper friction, the release a short hollow snap, and the press a lower cushion with a quiet bell tail. Audio honors the shared mute and interruption policy. Haptics use the app's rate-limited soft and light impacts.
 
-| Check | Result |
+## Host viewport previews
+
+| Sample | Viewport |
 | --- | --- |
-| Swift frontend parse | 9 mode sources and 6 test files passed |
-| Contact, peel, snap, overlap, pinch and handoff | 8 passed |
-| Contact feedback ordering and cancellation | 3 passed |
-| Peel and settle math | 3 passed |
-| Sheet spacing and edge clearance | 1 passed |
-| Waveform bounds and PCM headers | 2 passed |
-| Board validation, failed writes, recovery and reopening | 5 passed |
-| Portable XCTest total | **22 passed, 0 failures** |
-| Native drawer route | 1 pending on iOS, 23 sticker tests in the target |
+| [Castle and first dock](art/proof/puffy-v2-castle-phone.svg) | 844 × 390 |
+| [Unicorn meadow](art/proof/puffy-v2-unicorn-ipad.svg) | 1194 × 834 |
+| [Mermaid mid-peel](art/proof/puffy-v2-mermaid-peel-ipad.svg) | 1194 × 834 |
+| [Fairy forest with nine pieces](art/proof/puffy-v2-fairy-phone.svg) | 932 × 430 |
 
-The runner extracts the production Foundation logic and the XCTest methods. It strips Combine publication, supplies a two-scalar UnitPoint, and uses injected feedback without the player. It excludes the SwiftUI drawer test. The full-book fixture writes all 24 pieces using GameStorage, reopens from disk during an uncommitted peel, commits a return and reads the other pages back. This exercises persistence without killing an iOS process.
+A temporary Swift path recorder executed the production illustration functions for all ten backgrounds and all 94 faces and silhouettes. The samples reconstruct the viewport, dock, artwork positions, button glyphs, shadows and crease in SVG. They are static host mockups. They do not measure native rendering, touch latency, sound or animation. The older v1 proof files describe the rejected layout.
 
-The parser does not resolve Apple SDK types. This host has no Xcode, simulator or physical iOS device. No claim of native build success, measured frame rate, haptic quality or child usability follows from these checks.
+## Host checks
 
-## Art review
+Run `wsl.exe -e python3 tools/puffy_stickers/verify.py --docker` at the worktree root, or `python3 tools/puffy_stickers/verify.py` on Linux with Swift installed. The Swift 6.0 container mounts the checkout read-only. The runner parses the 11 mode files and 6 test files, then executes the Foundation portions of the XCTest sources with publication attributes removed and playback injected.
 
-- [Forest sheet, mid-peel and finished spread](art/proof/puffy-forest.svg)
-- [Finished palace spread](art/proof/puffy-princess.svg)
-- [Finished salon spread](art/proof/puffy-salon.svg)
+| XCTest group | Passed |
+| --- | ---: |
+| Contacts, overlap, pinch and handoff | 8 |
+| Feedback ordering and cancellation | 3 |
+| Curl, grip, reduced motion and landing | 6 |
+| Viewport, paging and all 200 returns | 3 |
+| Audio envelopes and PCM data | 3 |
+| Save, recovery, validation and v1 migration | 7 |
+| **Total** | **30** |
 
-These five host frames use the Swift artwork functions with a temporary SVG path recorder and the book's slot and suggested coordinates. The book surround, crease, half-peel transform, shadows and compositing were reconstructed for the study. The controls, selection ring and transient effects are outside the study. These are static artwork samples. Capture actual iOS frames for comparison.
+Zero portable failures. One additional drawer-route test needs the native app, for 31 sticker tests in the target. Swift parsing and the host recorder cannot type-check the real Apple frameworks. No Xcode, simulator, Instruments or device was available on the Windows host.
 
-## Open gates for Muse and Rico
+## Save compatibility
 
-1. Build and run the full native scheme in CI. Include the drawer-route test, check the drawer with 14 tiles, recent chapter, focus return and the unchanged 13-entry collectible catalog. Open Drawing and return home.
-2. On a small landscape iPhone and iPad, have a nonreader find the book and switch spreads. Watch the first peel and the first attempt to return a piece without coaching. Check that controls stay outside the art and that silhouettes read as vacant.
-3. Catch an ear, peel slowly, flick quickly, cross the center fold and release near every page edge. Try a symmetric pinch, a twist across 180 degrees, either finger lifting first, adjacent pieces and exact overlaps. Try taps and the tray return. Verify no accidental return in the gutter.
-4. Force-quit after a placement, after a return and while a piece is lifted. Reopen all spreads and compare positions, scale, angle, stacking order and sheet vacancies. Interrupt a peel with backgrounding and a tab change. Verify no stale sound, delayed placement or lost piece.
-5. Check VoiceOver actions, Reduce Motion, mute, audio interruption, repeated presses and haptics on supported hardware. Listen for an adhesive pull, small release, low cushioned press and quiet restock. Check timing during short and long moves.
-6. Profile cold entry, first lift and sustained full-page drag in Instruments. Check for missed 16.7 ms frames at 60 Hz, first-use audio stalls and save latency on release. The floating sticker observes per-frame motion separately. Static art uses equatable vector views. Measure before judging feel or quality.
+The three v1 pages retain their first eight IDs and normalized placements. The v2 reader validates legacy boards before upgrading in memory. The next successful edit writes version 2 using the existing atomic primary and previous copy. A failed edit leaves the last settled board intact. V2 starts on the princess page and remembers subsequent page choices separately. The dock display order can change without changing IDs. The older app cannot read v2 records. Preserve a copy before any downgrade testing.
 
-## File inventory
+The host test fills all 200 slots on disk, starts a peel, reopens the store before release, restocks one piece and reopens again. This checks the persistence boundary. It does not reproduce a hard kill on iOS. The full board is saved synchronously when an edit commits. Check release latency with a populated book.
 
-The continuation from `b722146` changes 18 files. The complete lane from `dd4c656` changes 23. No shared files changed during this continuation.
+## Native acceptance checks for Muse and Rico
 
-| Directory | Files changed since handover |
-| --- | --- |
-| `App/Sources/Games/PuffyStickers/` | `PuffyStickerArt.swift`, `PuffyStickerContact.swift`, `PuffyStickerFeedback.swift`, `PuffyStickerGame.swift`, `PuffyStickerMotion.swift`, `PuffyStickerRoom.swift`, `PuffyStickerSound.swift`, `PuffyStickerTouch.swift` |
-| `Tests/` | `PuffyContactTests.swift`, `PuffyStickerFeedbackTests.swift`, `PuffyStickerRoomTests.swift`, `PuffyStickerSoundTests.swift`, `PuffyStickerStoreTests.swift` |
-| `docs/art/proof/` | `puffy-forest.svg`, `puffy-princess.svg`, `puffy-salon.svg` |
-| `tools/puffy_stickers/` | `verify.py` |
-| `docs/` | `puffy-stickers-verification.md` |
-
-The other five files were inherited unchanged from the checkpoints. They are `App/Sources/Games/PuffyStickers/PuffyStickerStore.swift`, `Tests/PuffyStickerMotionTests.swift` and the three shared routing files `App/Sources/Drawer/DrawerView.swift`, `App/Sources/Drawer/GameRegistry.swift` and `App/Sources/Drawer/GlimmieApp.swift`. Drawing, shared sound and storage, the web tree, project configuration and CI are unchanged.
+1. Build the app and run the native suite. Check the drawer route, recent game, VoiceOver, Reduce Motion, and return to Drawing. No changes to shared code, Drawing, coloring, CI or project configuration are part of this branch.
+2. Install over v1.0.475 with a populated board. Find the original three pages, inspect paint order, and verify transformations after changing devices or orientation. Kill after a release, during a peel and after a return. Reopen each time.
+3. On an iPhone with a cutout and on iPad, compare the viewport with the rejected screenshot. Verify no blank margins or clipping, safe controls, all five dock groups, and access to every scene without reading.
+4. Have a child pick up a character by its edge, hold, drag, release, peel it again and put it back. Try a fast flick, pinch, twist, handoff, stacked stickers, sheet changes and interrupted gestures. Confirm the return selects its original group and slot.
+5. Listen for adhesive texture, the snap and a gentle landing on device speakers. Check mute, interruptions, rapid repeated pickups and supported haptics. Judge the curl and VFX in motion.
+6. Profile cold entry, first pickup, sustained dragging, the bend, and commit with Instruments. Check 16.7 ms frame pacing at 60 Hz and compare real finger position with the sticker. Device results and Rico's acceptance remain open.

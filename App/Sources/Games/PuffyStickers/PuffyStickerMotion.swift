@@ -26,18 +26,18 @@ struct PuffyStickerMotion {
     /// Let go progressively so that the last strip stretches, then snaps free.
     func attachment(_ x: CGFloat) -> CGFloat {
         guard !reduceMotion, phase == .peeling else { return 0 }
-        let behind = Self.unit((0.52 - 0.80 * reveal - x) / 0.36)
+        let behind = Self.unit((0.48 - 0.88 * reveal - x) / 0.36)
         return behind * (1 - Self.unit((progress - 0.55) / 0.40))
     }
 
     /// Coordinates along the outward normal to the edge under the finger.
     /// Flat backing, circular bend and the turned-over lip meet tangentially.
     func projected(_ x: CGFloat) -> CGFloat {
-        let front = 0.52 - 0.80 * reveal
+        let front = 0.48 - 0.88 * reveal
         let distance = x - front
         let angle = height * 2.68
         guard distance > 0, angle > 0.001 else { return x }
-        let roll: CGFloat = 0.29
+        let roll: CGFloat = 0.23
         let arc = min(distance, roll)
         return front + sin(angle * arc / roll) * roll / angle
             + max(0, distance - roll) * cos(angle)

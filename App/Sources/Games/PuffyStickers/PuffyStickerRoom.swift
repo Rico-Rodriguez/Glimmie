@@ -93,6 +93,7 @@ private struct PuffyWorkspace: View {
                 let onSheet = store.placement(page: page, stickerID: id) == nil
                 if !onSheet || (drag?.id == id && drag?.lifted == true) {
                     stickerFace(id, silhouette: true)
+                        .opacity(0.56)
                         .position(point)
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
