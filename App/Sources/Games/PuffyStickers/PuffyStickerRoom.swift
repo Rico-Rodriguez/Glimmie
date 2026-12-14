@@ -18,7 +18,7 @@ struct PuffyStickerRoom: View {
     var body: some View {
         DesignCanvas {
             ZStack(alignment: .topLeading) {
-                Color(hex: 0xEACAA5)
+                Color(hex: 0xF5DEB8)
                 spread
                 sheet
                 ForEach(store.board.placements(on: page)) { p in
@@ -32,7 +32,7 @@ struct PuffyStickerRoom: View {
                     stickerFace(drag.id)
                         .rotationEffect(.degrees(drag.rotation))
                         .scaleEffect(CGFloat(drag.scale))
-                        .shadow(color: Color.black.opacity(0.28), radius: 9, x: 2, y: 13)
+                        .shadow(color: Theme.ink.opacity(0.28), radius: 9, x: 2, y: 13)
                         .position(drag.point)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -41,8 +41,8 @@ struct PuffyStickerRoom: View {
                 chrome.zIndex(6)
             }
             .frame(width: 1024, height: 834)
-
         }
+        .background(Color(hex: 0xF5DEB8).ignoresSafeArea())
         .onDisappear { cancelDrag() }
         .onChange(of: page) { _ in selected = nil; settling = nil; sparkle = nil; cancelDrag() }
         .onChange(of: scenePhase) { phase in if phase != .active { cancelDrag() } }
@@ -52,9 +52,7 @@ struct PuffyStickerRoom: View {
         let r = PuffyBookLayout.spread
         return ZStack {
             RoundedRectangle(cornerRadius: 24).fill(Color(hex: 0x9C654C)).offset(y: 7)
-            Canvas { ctx, size in
-                PuffyStickerArt.scene(page.rawValue, in: CGRect(origin: .zero, size: size), ctx: ctx)
-            }
+            PuffyScenery(page: page).equatable()
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.cream, lineWidth: 4))
             Capsule().fill(Color(hex: 0xB58A69)).frame(width: 4, height: r.height - 14)
@@ -71,7 +69,15 @@ struct PuffyStickerRoom: View {
         return ZStack {
             RoundedRectangle(cornerRadius: 26).fill(Color(hex: 0xAC865F)).frame(width: r.width, height: r.height)
                 .position(x: r.midX, y: r.midY + 6)
-            RoundedRectangle(cornerRadius: 26).fill(Theme.cream).frame(width: r.width, height: r.height)
+            RoundedRectangle(cornerRadius: 26)
+                .fill(Color(hex: page == .forest ? 0x42968C : page == .princess ? 0x9766A0 : 0xCA577B))
+                .overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(Theme.cream, lineWidth: 5))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18)
+                        .strokeBorder(Theme.cream.opacity(0.65), style: StrokeStyle(lineWidth: 2, dash: [5, 6]))
+                        .padding(10)
+                }
+                .frame(width: r.width, height: r.height)
                 .position(x: r.midX, y: r.midY)
             ForEach(Array(PuffyStickerArt.catalog(page.rawValue).indices), id: \.self) { id in
                 let point = PuffyBookLayout.slot(id)
@@ -92,9 +98,9 @@ struct PuffyStickerRoom: View {
             HStack(spacing: 14) {
                 HomeButton(size: 84, action: exit)
                 Spacer(minLength: 0)
-                pageButton(.forest, icon: "leaf.fill", title: "Forest")
-                pageButton(.princess, icon: "crown.fill", title: "Princess")
-                pageButton(.salon, icon: "comb.fill", title: "Salon")
+                pageButton(.forest, icon: "fox", title: "Forest")
+                pageButton(.princess, icon: "crown", title: "Princess")
+                pageButton(.salon, icon: "comb", title: "Salon")
                 Spacer(minLength: 0)
                 HStack(spacing: 14) {
                     if let selected, store.placement(page: page, stickerID: selected) != nil {
@@ -122,8 +128,8 @@ struct PuffyStickerRoom: View {
             cancelDrag()
             page = value
         } label: {
-            Image(systemName: icon).font(.system(size: 32, weight: .semibold))
-                .foregroundStyle(Theme.ink)
+            PuffyFace(key: icon)
+                .frame(width: 90, height: 90)
                 .frame(width: PuffyBookLayout.targetSide, height: PuffyBookLayout.targetSide)
                 .background(page == value ? Color(hex: 0xFFDD98) : Theme.cream, in: RoundedRectangle(cornerRadius: 22))
                 .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.ink, lineWidth: page == value ? 4 : 2))
@@ -135,10 +141,8 @@ struct PuffyStickerRoom: View {
 
     private func stickerFace(_ id: Int, silhouette: Bool = false) -> some View {
         let key = PuffyStickerArt.catalog(page.rawValue)[id]
-        return Canvas { ctx, size in
-            PuffyStickerArt.sticker(key, in: CGRect(origin: .zero, size: size), ctx: ctx, silhouette: silhouette)
-        }
-        .frame(width: PuffyBookLayout.stickerSide, height: PuffyBookLayout.stickerSide)
+        return PuffyFace(key: key, silhouette: silhouette).equatable()
+            .frame(width: PuffyBookLayout.stickerSide, height: PuffyBookLayout.stickerSide)
     }
 
     private func piece(_ id: Int, point: CGPoint, scale: Double = 1, rotation: Double = 0, placed: Bool) -> some View {
@@ -153,7 +157,7 @@ struct PuffyStickerRoom: View {
         let active = drag?.id == id && drag?.lifted == true
         let pull = active ? drag?.translation ?? .zero : .zero
         let control = face
-            .shadow(color: .black.opacity(0.17 + 0.09 * Double(progress)), radius: 1.8 + 6 * progress, y: 3 + 9 * progress)
+            .shadow(color: Theme.ink.opacity(0.17 + 0.09 * Double(progress)), radius: 1.8 + 6 * progress, y: 3 + 9 * progress)
             .overlay {
                 if selected == id && placed && drag == nil {
                     Circle().strokeBorder(Theme.cream, lineWidth: 3)

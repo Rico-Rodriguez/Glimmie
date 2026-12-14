@@ -1,0 +1,422 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1008" height="648" viewBox="0 0 1008 648">
+<title>Glimmie • salon • host study of book artwork, not an iOS capture</title>
+<defs>
+<clipPath id="paper"><rect x="48" y="176" width="696" height="534" rx="20"/></clipPath>
+<clipPath id="flat"><path d="M0 0H100L0 100Z"/></clipPath>
+<clipPath id="curl"><path d="M100 0V100H0Z"/></clipPath>
+<linearGradient id="vinyl" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#f5d9b8"/><stop offset="1" stop-color="#fff"/></linearGradient>
+<filter id="rest" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="b"/><feOffset dy="3" in="b" result="o"/><feFlood flood-color="#2E4057" flood-opacity="0.17"/><feComposite in2="o" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="lift" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b"/><feOffset dy="8" in="b" result="o"/><feFlood flood-color="#2E4057" flood-opacity="0.26"/><feComposite in2="o" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<g id='scene'>
+<clipPath id='c1'><rect x='0.00' y='0.00' width='400.00' height='300.00' rx='0.00'/></clipPath>
+<rect x='0.00' y='0.00' width='400.00' height='300.00' rx='0.00' fill='#E4D6F0' clip-path='url(#c1)'/>
+<rect x='0.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M6.00 27.00 L10.00 33.00 L6.00 39.00 L2.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='32.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M38.00 27.00 L42.00 33.00 L38.00 39.00 L34.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='64.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M70.00 27.00 L74.00 33.00 L70.00 39.00 L66.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='96.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M102.00 27.00 L106.00 33.00 L102.00 39.00 L98.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='128.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M134.00 27.00 L138.00 33.00 L134.00 39.00 L130.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='160.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M166.00 27.00 L170.00 33.00 L166.00 39.00 L162.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='192.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M198.00 27.00 L202.00 33.00 L198.00 39.00 L194.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='224.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M230.00 27.00 L234.00 33.00 L230.00 39.00 L226.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='256.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M262.00 27.00 L266.00 33.00 L262.00 39.00 L258.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='288.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M294.00 27.00 L298.00 33.00 L294.00 39.00 L290.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='320.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M326.00 27.00 L330.00 33.00 L326.00 39.00 L322.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='352.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M358.00 27.00 L362.00 33.00 L358.00 39.00 L354.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='384.00' y='0.00' width='12.00' height='204.00' rx='0.00' fill='#D9C7E8' clip-path='url(#c1)'/>
+<path d='M390.00 27.00 L394.00 33.00 L390.00 39.00 L386.00 33.00 Z' fill='#FFF0D1' clip-path='url(#c1)'/>
+<rect x='0.00' y='202.00' width='400.00' height='98.00' rx='0.00' fill='#F1B67D' clip-path='url(#c1)'/>
+<rect x='0.00' y='221.00' width='400.00' height='2.00' rx='0.00' fill='#DA9367' clip-path='url(#c1)'/>
+<rect x='0.00' y='246.00' width='400.00' height='2.00' rx='0.00' fill='#DA9367' clip-path='url(#c1)'/>
+<rect x='0.00' y='276.00' width='400.00' height='2.00' rx='0.00' fill='#DA9367' clip-path='url(#c1)'/>
+<rect x='0.00' y='193.00' width='400.00' height='10.00' rx='0.00' fill='#985C73' clip-path='url(#c1)'/>
+<path d='M30.00 151.00 L30.00 73.00 Q30.00 27.00 76.00 27.00 Q122.00 27.00 122.00 73.00 L122.00 151.00 Z' fill='#A35474' clip-path='url(#c1)'/>
+<path d='M34.00 148.00 L34.00 72.00 Q34.00 30.00 76.00 30.00 Q118.00 30.00 118.00 72.00 L118.00 148.00 Z' fill='#E97892' clip-path='url(#c1)'/>
+<path d='M40.00 143.00 L40.00 73.00 Q40.00 37.00 76.00 37.00 Q112.00 37.00 112.00 73.00 L112.00 143.00 Z' fill='#A6DFE5' clip-path='url(#c1)'/>
+<path d='M40.00 95.00 L88.00 47.00 L95.00 54.00 L40.00 109.00 Z' fill='#DAF7F3' clip-path='url(#c1)'/>
+<ellipse cx='36.50' cy='75.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='115.50' cy='75.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='36.50' cy='96.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='115.50' cy='96.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='36.50' cy='117.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='115.50' cy='117.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='36.50' cy='138.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='115.50' cy='138.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<rect x='23.00' y='145.00' width='106.00' height='15.00' rx='6.00' fill='#964E76' clip-path='url(#c1)'/>
+<rect x='23.00' y='143.00' width='106.00' height='9.00' rx='4.00' fill='#F8919A' clip-path='url(#c1)'/>
+<rect x='30.00' y='160.00' width='92.00' height='34.00' rx='6.00' fill='#E58A9D' clip-path='url(#c1)'/>
+<rect x='63.00' y='173.00' width='24.00' height='5.00' rx='2.00' fill='#964E76' clip-path='url(#c1)'/>
+<path d='M279.00 151.00 L279.00 73.00 Q279.00 27.00 325.00 27.00 Q371.00 27.00 371.00 73.00 L371.00 151.00 Z' fill='#A35474' clip-path='url(#c1)'/>
+<path d='M283.00 148.00 L283.00 72.00 Q283.00 30.00 325.00 30.00 Q367.00 30.00 367.00 72.00 L367.00 148.00 Z' fill='#E97892' clip-path='url(#c1)'/>
+<path d='M289.00 143.00 L289.00 73.00 Q289.00 37.00 325.00 37.00 Q361.00 37.00 361.00 73.00 L361.00 143.00 Z' fill='#A6DFE5' clip-path='url(#c1)'/>
+<path d='M289.00 95.00 L337.00 47.00 L344.00 54.00 L289.00 109.00 Z' fill='#DAF7F3' clip-path='url(#c1)'/>
+<ellipse cx='285.50' cy='75.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='364.50' cy='75.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='285.50' cy='96.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='364.50' cy='96.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='285.50' cy='117.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='364.50' cy='117.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='285.50' cy='138.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<ellipse cx='364.50' cy='138.50' rx='4.50' ry='4.50' fill='#FFF2BD' clip-path='url(#c1)'/>
+<rect x='272.00' y='145.00' width='106.00' height='15.00' rx='6.00' fill='#964E76' clip-path='url(#c1)'/>
+<rect x='272.00' y='143.00' width='106.00' height='9.00' rx='4.00' fill='#F8919A' clip-path='url(#c1)'/>
+<rect x='279.00' y='160.00' width='92.00' height='34.00' rx='6.00' fill='#E58A9D' clip-path='url(#c1)'/>
+<rect x='312.00' y='173.00' width='24.00' height='5.00' rx='2.00' fill='#964E76' clip-path='url(#c1)'/>
+<ellipse cx='200.00' cy='246.50' rx='110.00' ry='28.50' fill='#6AB6AD' clip-path='url(#c1)'/>
+<ellipse cx='200.00' cy='246.00' rx='98.00' ry='23.00' fill='none' stroke='#C1F3D5' stroke-width='3.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)' clip-path='url(#c1)'/>
+<path d='M161.00 147.00 L161.00 75.00 Q161.00 36.00 200.00 36.00 Q239.00 36.00 239.00 75.00 L239.00 147.00 Z' fill='#FFFAE8' clip-path='url(#c1)'/>
+<path d='M167.00 141.00 L167.00 76.00 Q167.00 43.00 200.00 43.00 Q233.00 43.00 233.00 76.00 L233.00 141.00 Z' fill='#81C4EA' clip-path='url(#c1)'/>
+<rect x='174.00' y='89.00' width='54.00' height='10.00' rx='5.00' fill='#FFFAE9' clip-path='url(#c1)'/>
+<ellipse cx='192.00' cy='90.00' rx='10.00' ry='8.00' fill='#FFFAE9' clip-path='url(#c1)'/>
+<ellipse cx='207.50' cy='87.00' rx='11.50' ry='11.00' fill='#FFFAE9' clip-path='url(#c1)'/>
+<rect x='198.00' y='42.00' width='4.00' height='100.00' rx='0.00' fill='#FFFAE8' clip-path='url(#c1)'/>
+<rect x='165.00' y='100.00' width='70.00' height='4.00' rx='0.00' fill='#FFFAE8' clip-path='url(#c1)'/>
+<ellipse cx='115.00' cy='251.50' rx='39.00' ry='6.50' fill='#A36F78' clip-path='url(#c1)'/>
+<rect x='107.00' y='206.00' width='16.00' height='44.00' rx='5.00' fill='#735D86' clip-path='url(#c1)'/>
+<rect x='84.00' y='240.00' width='62.00' height='10.00' rx='5.00' fill='#FBDB9B' clip-path='url(#c1)'/>
+<rect x='81.00' y='144.00' width='68.00' height='73.00' rx='22.00' fill='#A34272' clip-path='url(#c1)'/>
+<rect x='85.00' y='146.00' width='60.00' height='61.00' rx='18.00' fill='#F17696' clip-path='url(#c1)'/>
+<rect x='74.00' y='196.00' width='82.00' height='22.00' rx='11.00' fill='#BA4D7E' clip-path='url(#c1)'/>
+<rect x='74.00' y='190.00' width='82.00' height='19.00' rx='9.00' fill='#FF9D9F' clip-path='url(#c1)'/>
+<rect x='70.00' y='177.00' width='16.00' height='28.00' rx='8.00' fill='#DF6886' clip-path='url(#c1)'/>
+<rect x='144.00' y='177.00' width='16.00' height='28.00' rx='8.00' fill='#DF6886' clip-path='url(#c1)'/>
+<ellipse cx='285.00' cy='251.50' rx='39.00' ry='6.50' fill='#A36F78' clip-path='url(#c1)'/>
+<rect x='277.00' y='206.00' width='16.00' height='44.00' rx='5.00' fill='#735D86' clip-path='url(#c1)'/>
+<rect x='254.00' y='240.00' width='62.00' height='10.00' rx='5.00' fill='#FBDB9B' clip-path='url(#c1)'/>
+<rect x='251.00' y='144.00' width='68.00' height='73.00' rx='22.00' fill='#A34272' clip-path='url(#c1)'/>
+<rect x='255.00' y='146.00' width='60.00' height='61.00' rx='18.00' fill='#F17696' clip-path='url(#c1)'/>
+<rect x='244.00' y='196.00' width='82.00' height='22.00' rx='11.00' fill='#BA4D7E' clip-path='url(#c1)'/>
+<rect x='244.00' y='190.00' width='82.00' height='19.00' rx='9.00' fill='#FF9D9F' clip-path='url(#c1)'/>
+<rect x='240.00' y='177.00' width='16.00' height='28.00' rx='8.00' fill='#DF6886' clip-path='url(#c1)'/>
+<rect x='314.00' y='177.00' width='16.00' height='28.00' rx='8.00' fill='#DF6886' clip-path='url(#c1)'/>
+<path d='M89.00 135.00 L89.00 105.00 L108.00 118.00 L123.00 118.00 L141.00 105.00 L141.00 137.00 Z' fill='#B66B49' clip-path='url(#c1)'/>
+<ellipse cx='115.00' cy='135.50' rx='28.00' ry='20.50' fill='#F6AE62' clip-path='url(#c1)'/>
+<ellipse cx='115.00' cy='143.50' rx='15.00' ry='9.50' fill='#FFF3D1' clip-path='url(#c1)'/>
+<ellipse cx='101.50' cy='131.50' rx='2.50' ry='3.50' fill='#394358' clip-path='url(#c1)'/>
+<ellipse cx='128.50' cy='131.50' rx='2.50' ry='3.50' fill='#394358' clip-path='url(#c1)'/>
+<ellipse cx='109.50' cy='143.00' rx='5.50' ry='3.00' fill='#D78B70' clip-path='url(#c1)'/>
+<ellipse cx='120.50' cy='143.00' rx='5.50' ry='3.00' fill='#D78B70' clip-path='url(#c1)'/>
+<ellipse cx='109.50' cy='141.00' rx='5.50' ry='3.00' fill='#FFF3D1' clip-path='url(#c1)'/>
+<ellipse cx='120.50' cy='141.00' rx='5.50' ry='3.00' fill='#FFF3D1' clip-path='url(#c1)'/>
+<ellipse cx='115.00' cy='138.50' rx='4.00' ry='2.50' fill='#9F534A' clip-path='url(#c1)'/>
+<ellipse cx='102.50' cy='155.50' rx='6.50' ry='4.50' fill='#FFF3D1' clip-path='url(#c1)'/>
+<ellipse cx='127.50' cy='155.50' rx='6.50' ry='4.50' fill='#FFF3D1' clip-path='url(#c1)'/>
+<ellipse cx='141.00' cy='117.00' rx='3.00' ry='3.00' fill='#F57389' clip-path='url(#c1)'/>
+<ellipse cx='138.24' cy='120.80' rx='3.00' ry='3.00' fill='#F57389' clip-path='url(#c1)'/>
+<ellipse cx='133.76' cy='119.35' rx='3.00' ry='3.00' fill='#F57389' clip-path='url(#c1)'/>
+<ellipse cx='133.76' cy='114.65' rx='3.00' ry='3.00' fill='#F57389' clip-path='url(#c1)'/>
+<ellipse cx='138.24' cy='113.20' rx='3.00' ry='3.00' fill='#F57389' clip-path='url(#c1)'/>
+<ellipse cx='137.00' cy='117.00' rx='2.70' ry='2.70' fill='#F6BB48' clip-path='url(#c1)'/>
+<rect x='53.00' y='119.00' width='6.00' height='11.00' rx='2.00' fill='#87577C' clip-path='url(#c1)'/>
+<rect x='50.00' y='126.00' width='12.00' height='17.00' rx='4.00' fill='#419F9A' clip-path='url(#c1)'/>
+<rect x='328.00' y='119.00' width='6.00' height='11.00' rx='2.00' fill='#87577C' clip-path='url(#c1)'/>
+<rect x='325.00' y='126.00' width='12.00' height='17.00' rx='4.00' fill='#E76D87' clip-path='url(#c1)'/>
+<rect x='345.00' y='119.00' width='6.00' height='11.00' rx='2.00' fill='#87577C' clip-path='url(#c1)'/>
+<rect x='342.00' y='126.00' width='12.00' height='17.00' rx='4.00' fill='#419F9A' clip-path='url(#c1)'/>
+</g>
+<!--spot 173.28 459.02000000000004 813.0 269.0-->
+<g id='art0'>
+<rect x='15.00' y='25.00' width='70.00' height='20.00' rx='8.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='19.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='30.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='41.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='52.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='63.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='74.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='15.00' y='25.00' width='70.00' height='20.00' rx='8.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='19.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='30.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='41.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='52.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='63.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='74.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='15.00' y='25.00' width='70.00' height='20.00' rx='8.00' fill='#9D88D7'/>
+<clipPath id='c2'><rect x='15.00' y='25.00' width='70.00' height='20.00' rx='8.00'/></clipPath>
+<ellipse cx='50.00' cy='45.10' rx='49.00' ry='4.50' fill='#742E62' opacity='0.14' clip-path='url(#c2)'/>
+<ellipse cx='40.55' cy='28.60' rx='13.65' ry='1.60' fill='#FFFFFF' opacity='0.48' clip-path='url(#c2)'/>
+<ellipse cx='57.80' cy='28.90' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c2)'/>
+<rect x='15.00' y='25.00' width='70.00' height='20.00' rx='8.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='19.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='#9D88D7'/>
+<rect x='19.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='30.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='#9D88D7'/>
+<rect x='30.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='41.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='#9D88D7'/>
+<rect x='41.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='52.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='#9D88D7'/>
+<rect x='52.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='63.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='#9D88D7'/>
+<rect x='63.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='74.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='#9D88D7'/>
+<rect x='74.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='23.00' y='30.00' width='51.00' height='5.00' rx='2.00' fill='#FFF0D8'/>
+</g>
+<g id='slot0'>
+<rect x='15.00' y='25.00' width='70.00' height='20.00' rx='8.00' fill='#FFEAC9'/>
+<rect x='15.00' y='25.00' width='70.00' height='20.00' rx='8.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='19.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='#FFEAC9'/>
+<rect x='19.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='30.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='#FFEAC9'/>
+<rect x='30.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='41.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='#FFEAC9'/>
+<rect x='41.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='52.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='#FFEAC9'/>
+<rect x='52.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='63.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='#FFEAC9'/>
+<rect x='63.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='74.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='#FFEAC9'/>
+<rect x='74.00' y='38.00' width='7.00' height='37.00' rx='3.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+</g>
+<!--spot 256.79999999999995 341.53999999999996 929.0 269.0-->
+<g id='art1'>
+<path d='M15.00 22.00 L46.00 39.00 L54.00 39.00 L85.00 22.00 L85.00 70.00 L54.00 56.00 L46.00 56.00 L15.00 70.00 Z' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<path d='M46.00 49.00 L32.00 83.00 L52.00 71.00 L65.00 83.00 L55.00 50.00 Z' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='41.00' y='36.00' width='18.00' height='24.00' rx='8.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<path d='M15.00 22.00 L46.00 39.00 L54.00 39.00 L85.00 22.00 L85.00 70.00 L54.00 56.00 L46.00 56.00 L15.00 70.00 Z' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<path d='M46.00 49.00 L32.00 83.00 L52.00 71.00 L65.00 83.00 L55.00 50.00 Z' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='41.00' y='36.00' width='18.00' height='24.00' rx='8.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<path d='M15.00 22.00 L46.00 39.00 L54.00 39.00 L85.00 22.00 L85.00 70.00 L54.00 56.00 L46.00 56.00 L15.00 70.00 Z' fill='#F2748B'/>
+<clipPath id='c3'><path d='M15.00 22.00 L46.00 39.00 L54.00 39.00 L85.00 22.00 L85.00 70.00 L54.00 56.00 L46.00 56.00 L15.00 70.00 Z'/></clipPath>
+<ellipse cx='50.00' cy='70.24' rx='49.00' ry='10.80' fill='#742E62' opacity='0.14' clip-path='url(#c3)'/>
+<ellipse cx='40.55' cy='29.80' rx='13.65' ry='3.00' fill='#FFFFFF' opacity='0.48' clip-path='url(#c3)'/>
+<ellipse cx='57.80' cy='29.26' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c3)'/>
+<path d='M15.00 22.00 L46.00 39.00 L54.00 39.00 L85.00 22.00 L85.00 70.00 L54.00 56.00 L46.00 56.00 L15.00 70.00 Z' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<path d='M46.00 49.00 L32.00 83.00 L52.00 71.00 L65.00 83.00 L55.00 50.00 Z' fill='#B96581'/>
+<clipPath id='c4'><path d='M46.00 49.00 L32.00 83.00 L52.00 71.00 L65.00 83.00 L55.00 50.00 Z'/></clipPath>
+<ellipse cx='48.50' cy='83.17' rx='23.10' ry='7.65' fill='#742E62' opacity='0.14' clip-path='url(#c4)'/>
+<ellipse cx='44.05' cy='55.12' rx='6.44' ry='2.72' fill='#FFFFFF' opacity='0.48' clip-path='url(#c4)'/>
+<ellipse cx='52.97' cy='54.58' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c4)'/>
+<path d='M46.00 49.00 L32.00 83.00 L52.00 71.00 L65.00 83.00 L55.00 50.00 Z' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='41.00' y='36.00' width='18.00' height='24.00' rx='8.00' fill='#FFC745'/>
+<clipPath id='c5'><rect x='41.00' y='36.00' width='18.00' height='24.00' rx='8.00'/></clipPath>
+<ellipse cx='50.00' cy='60.12' rx='12.60' ry='5.40' fill='#742E62' opacity='0.14' clip-path='url(#c5)'/>
+<ellipse cx='47.57' cy='40.32' rx='3.51' ry='1.92' fill='#FFFFFF' opacity='0.48' clip-path='url(#c5)'/>
+<ellipse cx='53.12' cy='40.38' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c5)'/>
+<rect x='41.00' y='36.00' width='18.00' height='24.00' rx='8.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+</g>
+<g id='slot1'>
+<path d='M15.00 22.00 L46.00 39.00 L54.00 39.00 L85.00 22.00 L85.00 70.00 L54.00 56.00 L46.00 56.00 L15.00 70.00 Z' fill='#FFEAC9'/>
+<path d='M15.00 22.00 L46.00 39.00 L54.00 39.00 L85.00 22.00 L85.00 70.00 L54.00 56.00 L46.00 56.00 L15.00 70.00 Z' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<path d='M46.00 49.00 L32.00 83.00 L52.00 71.00 L65.00 83.00 L55.00 50.00 Z' fill='#FFEAC9'/>
+<path d='M46.00 49.00 L32.00 83.00 L52.00 71.00 L65.00 83.00 L55.00 50.00 Z' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='41.00' y='36.00' width='18.00' height='24.00' rx='8.00' fill='#FFEAC9'/>
+<rect x='41.00' y='36.00' width='18.00' height='24.00' rx='8.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+</g>
+<!--spot 486.48 448.34000000000003 813.0 385.0-->
+<g id='art2'>
+<rect x='38.00' y='12.00' width='24.00' height='34.00' rx='5.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='25.00' y='40.00' width='50.00' height='46.00' rx='12.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='38.00' y='12.00' width='24.00' height='34.00' rx='5.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='25.00' y='40.00' width='50.00' height='46.00' rx='12.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='38.00' y='12.00' width='24.00' height='34.00' rx='5.00' fill='#9D88D7'/>
+<clipPath id='c6'><rect x='38.00' y='12.00' width='24.00' height='34.00' rx='5.00'/></clipPath>
+<ellipse cx='50.00' cy='46.17' rx='16.80' ry='7.65' fill='#742E62' opacity='0.14' clip-path='url(#c6)'/>
+<ellipse cx='46.76' cy='18.12' rx='4.68' ry='2.72' fill='#FFFFFF' opacity='0.48' clip-path='url(#c6)'/>
+<ellipse cx='53.66' cy='17.58' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c6)'/>
+<rect x='38.00' y='12.00' width='24.00' height='34.00' rx='5.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='25.00' y='40.00' width='50.00' height='46.00' rx='12.00' fill='#F2748B'/>
+<clipPath id='c7'><rect x='25.00' y='40.00' width='50.00' height='46.00' rx='12.00'/></clipPath>
+<ellipse cx='50.00' cy='86.23' rx='35.00' ry='10.35' fill='#742E62' opacity='0.14' clip-path='url(#c7)'/>
+<ellipse cx='43.25' cy='47.60' rx='9.75' ry='3.00' fill='#FFFFFF' opacity='0.48' clip-path='url(#c7)'/>
+<ellipse cx='56.00' cy='47.02' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c7)'/>
+<rect x='25.00' y='40.00' width='50.00' height='46.00' rx='12.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='34.00' y='54.00' width='32.00' height='17.00' rx='5.00' fill='#FFF0D8'/>
+<ellipse cx='50.50' cy='61.50' rx='3.50' ry='3.50' fill='#A85771'/>
+</g>
+<g id='slot2'>
+<rect x='38.00' y='12.00' width='24.00' height='34.00' rx='5.00' fill='#FFEAC9'/>
+<rect x='38.00' y='12.00' width='24.00' height='34.00' rx='5.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='25.00' y='40.00' width='50.00' height='46.00' rx='12.00' fill='#FFEAC9'/>
+<rect x='25.00' y='40.00' width='50.00' height='46.00' rx='12.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+</g>
+<!--spot 611.76 336.2 929.0 385.0-->
+<g id='art3'>
+<rect x='42.00' y='54.00' width='16.00' height='34.00' rx='7.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<ellipse cx='50.00' cy='41.00' rx='27.00' ry='29.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='42.00' y='54.00' width='16.00' height='34.00' rx='7.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='50.00' cy='41.00' rx='27.00' ry='29.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='42.00' y='54.00' width='16.00' height='34.00' rx='7.00' fill='#FFC745'/>
+<rect x='42.00' y='54.00' width='16.00' height='34.00' rx='7.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='50.00' cy='41.00' rx='27.00' ry='29.00' fill='#FFC745'/>
+<clipPath id='c8'><ellipse cx='50.00' cy='41.00' rx='27.00' ry='29.00'/></clipPath>
+<ellipse cx='50.00' cy='70.29' rx='37.80' ry='13.05' fill='#742E62' opacity='0.14' clip-path='url(#c8)'/>
+<ellipse cx='42.71' cy='20.80' rx='10.53' ry='3.00' fill='#FFFFFF' opacity='0.48' clip-path='url(#c8)'/>
+<ellipse cx='56.36' cy='20.46' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c8)'/>
+<ellipse cx='50.00' cy='41.00' rx='27.00' ry='29.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='50.00' cy='41.50' rx='19.00' ry='21.50' fill='#B4D9D0'/>
+<path d='M36.00 46.00 L55.00 26.00 L59.00 29.00 L39.00 49.00 Z' fill='#F5FCF0'/>
+</g>
+<g id='slot3'>
+<rect x='42.00' y='54.00' width='16.00' height='34.00' rx='7.00' fill='#FFEAC9'/>
+<rect x='42.00' y='54.00' width='16.00' height='34.00' rx='7.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='50.00' cy='41.00' rx='27.00' ry='29.00' fill='#FFEAC9'/>
+<ellipse cx='50.00' cy='41.00' rx='27.00' ry='29.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+</g>
+<!--spot 242.88000000000002 581.84 813.0 501.0-->
+<g id='art4'>
+<path d='M47.00 43.00 L64.00 46.00 L54.00 84.00 L39.00 79.00 Z' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='29.00' y='21.00' width='57.00' height='33.00' rx='13.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='13.00' y='27.00' width='30.00' height='19.00' rx='5.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<path d='M47.00 43.00 L64.00 46.00 L54.00 84.00 L39.00 79.00 Z' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='29.00' y='21.00' width='57.00' height='33.00' rx='13.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='13.00' y='27.00' width='30.00' height='19.00' rx='5.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<path d='M47.00 43.00 L64.00 46.00 L54.00 84.00 L39.00 79.00 Z' fill='#9D88D7'/>
+<clipPath id='c9'><path d='M47.00 43.00 L64.00 46.00 L54.00 84.00 L39.00 79.00 Z'/></clipPath>
+<ellipse cx='51.50' cy='84.21' rx='17.50' ry='9.22' fill='#742E62' opacity='0.14' clip-path='url(#c9)'/>
+<ellipse cx='48.12' cy='50.10' rx='4.88' ry='3.00' fill='#FFFFFF' opacity='0.48' clip-path='url(#c9)'/>
+<ellipse cx='55.25' cy='49.42' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c9)'/>
+<path d='M47.00 43.00 L64.00 46.00 L54.00 84.00 L39.00 79.00 Z' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='29.00' y='21.00' width='57.00' height='33.00' rx='13.00' fill='#F2748B'/>
+<clipPath id='c10'><rect x='29.00' y='21.00' width='57.00' height='33.00' rx='13.00'/></clipPath>
+<ellipse cx='57.50' cy='54.17' rx='39.90' ry='7.42' fill='#742E62' opacity='0.14' clip-path='url(#c10)'/>
+<ellipse cx='49.80' cy='26.94' rx='11.12' ry='2.64' fill='#FFFFFF' opacity='0.48' clip-path='url(#c10)'/>
+<ellipse cx='64.13' cy='26.46' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c10)'/>
+<rect x='29.00' y='21.00' width='57.00' height='33.00' rx='13.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='13.00' y='27.00' width='30.00' height='19.00' rx='5.00' fill='#9D88D7'/>
+<clipPath id='c11'><rect x='13.00' y='27.00' width='30.00' height='19.00' rx='5.00'/></clipPath>
+<ellipse cx='28.00' cy='46.09' rx='21.00' ry='4.28' fill='#742E62' opacity='0.14' clip-path='url(#c11)'/>
+<ellipse cx='23.95' cy='30.42' rx='5.85' ry='1.52' fill='#FFFFFF' opacity='0.48' clip-path='url(#c11)'/>
+<ellipse cx='32.20' cy='30.78' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c11)'/>
+<rect x='13.00' y='27.00' width='30.00' height='19.00' rx='5.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='70.50' cy='37.00' rx='11.50' ry='12.00' fill='#AC5075'/>
+<rect x='64.00' y='30.00' width='2.00' height='14.00' rx='1.00' fill='#FFF0D8'/>
+<rect x='70.00' y='30.00' width='2.00' height='14.00' rx='1.00' fill='#FFF0D8'/>
+<rect x='76.00' y='30.00' width='2.00' height='14.00' rx='1.00' fill='#FFF0D8'/>
+<ellipse cx='50.00' cy='63.00' rx='3.00' ry='3.00' fill='#F2748B'/>
+</g>
+<g id='slot4'>
+<path d='M47.00 43.00 L64.00 46.00 L54.00 84.00 L39.00 79.00 Z' fill='#FFEAC9'/>
+<path d='M47.00 43.00 L64.00 46.00 L54.00 84.00 L39.00 79.00 Z' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='29.00' y='21.00' width='57.00' height='33.00' rx='13.00' fill='#FFEAC9'/>
+<rect x='29.00' y='21.00' width='57.00' height='33.00' rx='13.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='13.00' y='27.00' width='30.00' height='19.00' rx='5.00' fill='#FFEAC9'/>
+<rect x='13.00' y='27.00' width='30.00' height='19.00' rx='5.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+</g>
+<!--spot 563.04 587.1800000000001 929.0 501.0-->
+<g id='art5'>
+<rect x='42.00' y='48.00' width='16.00' height='40.00' rx='8.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<ellipse cx='50.00' cy='38.00' rx='26.00' ry='26.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='42.00' y='48.00' width='16.00' height='40.00' rx='8.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='50.00' cy='38.00' rx='26.00' ry='26.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='42.00' y='48.00' width='16.00' height='40.00' rx='8.00' fill='#9D88D7'/>
+<rect x='42.00' y='48.00' width='16.00' height='40.00' rx='8.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='50.00' cy='38.00' rx='26.00' ry='26.00' fill='#F2748B'/>
+<clipPath id='c12'><ellipse cx='50.00' cy='38.00' rx='26.00' ry='26.00'/></clipPath>
+<ellipse cx='50.00' cy='64.26' rx='36.40' ry='11.70' fill='#742E62' opacity='0.14' clip-path='url(#c12)'/>
+<ellipse cx='42.98' cy='20.20' rx='10.14' ry='3.00' fill='#FFFFFF' opacity='0.48' clip-path='url(#c12)'/>
+<ellipse cx='56.18' cy='19.74' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c12)'/>
+<ellipse cx='50.00' cy='38.00' rx='26.00' ry='26.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='38.00' cy='25.00' rx='3.00' ry='3.00' fill='#39415C'/>
+<ellipse cx='50.00' cy='25.00' rx='3.00' ry='3.00' fill='#39415C'/>
+<ellipse cx='62.00' cy='25.00' rx='3.00' ry='3.00' fill='#39415C'/>
+<ellipse cx='38.00' cy='37.00' rx='3.00' ry='3.00' fill='#39415C'/>
+<ellipse cx='50.00' cy='37.00' rx='3.00' ry='3.00' fill='#39415C'/>
+<ellipse cx='62.00' cy='37.00' rx='3.00' ry='3.00' fill='#39415C'/>
+<ellipse cx='38.00' cy='49.00' rx='3.00' ry='3.00' fill='#39415C'/>
+<ellipse cx='50.00' cy='49.00' rx='3.00' ry='3.00' fill='#39415C'/>
+<ellipse cx='62.00' cy='49.00' rx='3.00' ry='3.00' fill='#39415C'/>
+</g>
+<g id='slot5'>
+<rect x='42.00' y='48.00' width='16.00' height='40.00' rx='8.00' fill='#FFEAC9'/>
+<rect x='42.00' y='48.00' width='16.00' height='40.00' rx='8.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='50.00' cy='38.00' rx='26.00' ry='26.00' fill='#FFEAC9'/>
+<ellipse cx='50.00' cy='38.00' rx='26.00' ry='26.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+</g>
+<!--spot 437.76000000000005 298.82 813.0 617.0-->
+<g id='art6'>
+<rect x='13.00' y='33.00' width='74.00' height='31.00' rx='15.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<ellipse cx='41.00' cy='47.00' rx='12.00' ry='21.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='13.00' y='33.00' width='74.00' height='31.00' rx='15.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='41.00' cy='47.00' rx='12.00' ry='21.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='13.00' y='33.00' width='74.00' height='31.00' rx='15.00' fill='#67BE97'/>
+<clipPath id='c13'><rect x='13.00' y='33.00' width='74.00' height='31.00' rx='15.00'/></clipPath>
+<ellipse cx='50.00' cy='64.16' rx='51.80' ry='6.98' fill='#742E62' opacity='0.14' clip-path='url(#c13)'/>
+<ellipse cx='40.01' cy='38.58' rx='14.43' ry='2.48' fill='#FFFFFF' opacity='0.48' clip-path='url(#c13)'/>
+<ellipse cx='58.16' cy='38.22' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c13)'/>
+<rect x='13.00' y='33.00' width='74.00' height='31.00' rx='15.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='21.00' y='41.00' width='57.00' height='14.00' rx='7.00' fill='#FFF0D8'/>
+<ellipse cx='41.00' cy='47.00' rx='12.00' ry='21.00' fill='#F2748B'/>
+<clipPath id='c14'><ellipse cx='41.00' cy='47.00' rx='12.00' ry='21.00'/></clipPath>
+<ellipse cx='41.00' cy='68.21' rx='16.80' ry='9.45' fill='#742E62' opacity='0.14' clip-path='url(#c14)'/>
+<ellipse cx='37.76' cy='33.20' rx='4.68' ry='3.00' fill='#FFFFFF' opacity='0.48' clip-path='url(#c14)'/>
+<ellipse cx='44.66' cy='32.54' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c14)'/>
+<ellipse cx='41.00' cy='47.00' rx='12.00' ry='21.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='41.00' cy='46.00' rx='5.00' ry='5.00' fill='#FFC745'/>
+</g>
+<g id='slot6'>
+<rect x='13.00' y='33.00' width='74.00' height='31.00' rx='15.00' fill='#FFEAC9'/>
+<rect x='13.00' y='33.00' width='74.00' height='31.00' rx='15.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='41.00' cy='47.00' rx='12.00' ry='21.00' fill='#FFEAC9'/>
+<ellipse cx='41.00' cy='47.00' rx='12.00' ry='21.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+</g>
+<!--spot 347.28 528.44 929.0 617.0-->
+<g id='art7'>
+<rect x='37.00' y='15.00' width='26.00' height='18.00' rx='6.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='40.00' y='28.00' width='20.00' height='22.00' rx='5.00' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<ellipse cx='50.00' cy='62.50' rx='29.00' ry='23.50' fill='none' stroke='#BA9B9B' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 3.0)'/>
+<rect x='37.00' y='15.00' width='26.00' height='18.00' rx='6.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='40.00' y='28.00' width='20.00' height='22.00' rx='5.00' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='50.00' cy='62.50' rx='29.00' ry='23.50' fill='none' stroke='#FFFDF5' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='37.00' y='15.00' width='26.00' height='18.00' rx='6.00' fill='#FFC745'/>
+<clipPath id='c15'><rect x='37.00' y='15.00' width='26.00' height='18.00' rx='6.00'/></clipPath>
+<ellipse cx='50.00' cy='33.09' rx='18.20' ry='4.05' fill='#742E62' opacity='0.14' clip-path='url(#c15)'/>
+<ellipse cx='46.49' cy='18.24' rx='5.07' ry='1.44' fill='#FFFFFF' opacity='0.48' clip-path='url(#c15)'/>
+<ellipse cx='53.84' cy='18.66' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c15)'/>
+<rect x='37.00' y='15.00' width='26.00' height='18.00' rx='6.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='40.00' y='28.00' width='20.00' height='22.00' rx='5.00' fill='#67BE97'/>
+<clipPath id='c16'><rect x='40.00' y='28.00' width='20.00' height='22.00' rx='5.00'/></clipPath>
+<ellipse cx='50.00' cy='50.11' rx='14.00' ry='4.95' fill='#742E62' opacity='0.14' clip-path='url(#c16)'/>
+<ellipse cx='47.30' cy='31.96' rx='3.90' ry='1.76' fill='#FFFFFF' opacity='0.48' clip-path='url(#c16)'/>
+<ellipse cx='53.30' cy='32.14' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c16)'/>
+<rect x='40.00' y='28.00' width='20.00' height='22.00' rx='5.00' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='50.00' cy='62.50' rx='29.00' ry='23.50' fill='#9D88D7'/>
+<clipPath id='c17'><ellipse cx='50.00' cy='62.50' rx='29.00' ry='23.50'/></clipPath>
+<ellipse cx='50.00' cy='86.23' rx='40.60' ry='10.58' fill='#742E62' opacity='0.14' clip-path='url(#c17)'/>
+<ellipse cx='42.17' cy='46.70' rx='11.31' ry='3.00' fill='#FFFFFF' opacity='0.48' clip-path='url(#c17)'/>
+<ellipse cx='56.72' cy='46.14' rx='1.50' ry='1.50' fill='#FFFFFF' opacity='0.72' clip-path='url(#c17)'/>
+<ellipse cx='50.00' cy='62.50' rx='29.00' ry='23.50' fill='none' stroke='#39415C' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='50.00' cy='63.00' rx='16.00' ry='11.00' fill='#FFF0D8'/>
+<ellipse cx='50.50' cy='63.50' rx='4.50' ry='4.50' fill='#F2748B'/>
+</g>
+<g id='slot7'>
+<rect x='37.00' y='15.00' width='26.00' height='18.00' rx='6.00' fill='#FFEAC9'/>
+<rect x='37.00' y='15.00' width='26.00' height='18.00' rx='6.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<rect x='40.00' y='28.00' width='20.00' height='22.00' rx='5.00' fill='#FFEAC9'/>
+<rect x='40.00' y='28.00' width='20.00' height='22.00' rx='5.00' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+<ellipse cx='50.00' cy='62.50' rx='29.00' ry='23.50' fill='#FFEAC9'/>
+<ellipse cx='50.00' cy='62.50' rx='29.00' ry='23.50' fill='none' stroke='#FFEAC9' stroke-width='12.0' stroke-linecap='round' stroke-linejoin='round' transform='translate(0.0 0.0)'/>
+</g>
+
+
+</defs>
+<rect width="100%" height="100%" fill="#F5DEB8"/>
+<g transform="translate(-12 -105)">
+<text x="48" y="147" fill="#2E4057" font-size="21" font-family="sans-serif" font-weight="bold">05    A day at the salon</text>
+<text x="984" y="147" text-anchor="end" fill="#5B534C" font-size="15" font-family="sans-serif">HOST VECTOR STUDY   /   SALON</text>
+<rect x="48" y="183" rx="24" width="696" height="534" fill="#9C654C"/>
+<g clip-path="url(#paper)"><use transform="translate(48 176) scale(1.74 1.78)" xlink:href="#scene"/></g>
+<rect x="50" y="178" rx="18" width="692" height="530" stroke="#FDF8EE" stroke-width="4" fill="none"/>
+<rect x="394" y="183" rx="2" width="4" height="520" fill="#B58A69"/>
+<rect x="398" y="185" rx="1" width="2" height="516" fill="#FDF8EE"/>
+<rect x="758" y="175" rx="26" width="226" height="548" fill="#AC865F"/>
+<rect x="760.5" y="171.5" rx="23.5" width="221" height="543" fill="#CA577B" stroke="#FDF8EE" stroke-width="5"/>
+<rect x="769" y="180" rx="17" width="204" height="526" fill="none" stroke="#FDF8EE" stroke-width="2" stroke-opacity=".65" stroke-dasharray="5 6"/>
+<g transform="translate(813 269) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#slot0"/></g><g filter="url(#rest)"><g transform="translate(173.28 459.02000000000004) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#art0"/></g></g>
+<g transform="translate(929 269) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#slot1"/></g><g filter="url(#rest)"><g transform="translate(256.79999999999995 341.53999999999996) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#art1"/></g></g>
+<g transform="translate(813 385) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#slot2"/></g><g filter="url(#rest)"><g transform="translate(486.48 448.34000000000003) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#art2"/></g></g>
+<g transform="translate(929 385) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#slot3"/></g><g filter="url(#rest)"><g transform="translate(611.76 336.2) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#art3"/></g></g>
+<g transform="translate(813 501) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#slot4"/></g><g filter="url(#rest)"><g transform="translate(242.88000000000002 581.84) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#art4"/></g></g>
+<g transform="translate(929 501) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#slot5"/></g><g filter="url(#rest)"><g transform="translate(563.04 587.1800000000001) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#art5"/></g></g>
+<g transform="translate(813 617) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#slot6"/></g><g filter="url(#rest)"><g transform="translate(437.76000000000005 298.82) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#art6"/></g></g>
+<g transform="translate(929 617) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#slot7"/></g><g filter="url(#rest)"><g transform="translate(347.28 528.44) rotate(0) scale(0.92) translate(-50 -50)"><use xlink:href="#art7"/></g></g></g>
+</svg>

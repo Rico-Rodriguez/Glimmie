@@ -21,7 +21,7 @@ enum PuffyBookLayout {
 
     static func slot(_ id: Int) -> CGPoint {
         CGPoint(x: sheet.minX + (id.isMultiple(of: 2) ? 55 : 171),
-                y: sheet.minY + 82 + CGFloat(id / 2) * 116)
+                y: sheet.minY + 100 + CGFloat(id / 2) * 116)
     }
 }
 
@@ -102,13 +102,13 @@ extension PuffyBookLayout {
         let spots: [(Double, Double)]
         switch page {
         case .forest:
-            spots = [(0.37,0.72),(0.65,0.69),(0.16,0.83),(0.79,0.83),
+            spots = [(0.34,0.68),(0.65,0.69),(0.16,0.83),(0.79,0.83),
                      (0.42,0.28),(0.83,0.51),(0.18,0.36),(0.56,0.85)]
         case .princess:
-            spots = [(0.39,0.41),(0.58,0.83),(0.79,0.74),(0.17,0.70),
+            spots = [(0.39,0.48),(0.58,0.83),(0.79,0.74),(0.17,0.70),
                      (0.20,0.31),(0.59,0.54),(0.79,0.31),(0.39,0.65)]
         case .salon:
-            spots = [(0.18,0.53),(0.36,0.28),(0.63,0.51),(0.81,0.30),
+            spots = [(0.18,0.53),(0.30,0.31),(0.63,0.51),(0.81,0.30),
                      (0.28,0.76),(0.74,0.77),(0.56,0.23),(0.43,0.66)]
         }
         let spot = spots[id]
