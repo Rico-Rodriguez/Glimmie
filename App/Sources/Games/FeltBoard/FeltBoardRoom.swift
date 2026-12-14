@@ -76,6 +76,7 @@ private struct FeltBoardRoom: View {
         let start: CGPoint
         var motion: FeltBoardMotion
         var center: CGPoint
+        var finger: CGPoint
         var movesPiece = false
         var rubbed = false
     }
@@ -196,7 +197,15 @@ private struct FeltBoardRoom: View {
                 let active = contact?.id == piece.id ? contact : nil
                 let point = active?.center ?? layout.position(x: piece.x, y: piece.y)
                 restingPiece(piece.materialID, id: piece.id, layout: layout)
-                    .scaleEffect(active != nil && !reduced ? 0.97 : 1)
+                    .overlay {
+                        if let active, !active.movesPiece,
+                           let uv = FeltBoardMotion.napPoint(finger: active.finger, center: point, side: layout.pieceSide) {
+                            napMark(at: uv, active.rubbed)
+                                .mask { pieceArt(piece.materialID, side: layout.pieceSide) }
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                    }
                     .position(point)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(AccessColor.words(scene.pieceKeys[piece.materialID]) + " felt piece")
@@ -285,6 +294,29 @@ private struct FeltBoardRoom: View {
         .frame(width: side, height: side)
     }
 
+    private func napMark(at uv: CGPoint, _ rubbed: Bool) -> some View {
+        Canvas { ctx, size in
+            let unit = min(size.width, size.height)
+            let center = CGPoint(x: uv.x * size.width, y: uv.y * size.height)
+            let radius = unit * (rubbed ? 0.23 : 0.16)
+            let tuft = Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius * 0.72,
+                                             width: radius * 2, height: radius * 1.44))
+            ctx.fill(tuft, with: .color(Color(hex: 0x453B39).opacity(0.19)))
+            // Uneven, blunt little strands, not a glossy highlight or sparkle.
+            for row in -2...2 {
+                let y = center.y + CGFloat(row) * radius * 0.22
+                let length = radius * (row.isMultiple(of: 2) ? 0.95 : 1.30)
+                var threads = Path()
+                threads.move(to: CGPoint(x: center.x - length / 2, y: y))
+                threads.addQuadCurve(to: CGPoint(x: center.x + length / 2, y: y - unit * 0.028),
+                                     control: CGPoint(x: center.x, y: y + unit * 0.014))
+                ctx.stroke(threads, with: .color(Theme.cream.opacity(0.78)),
+                           style: StrokeStyle(lineWidth: max(1, unit * 0.018), lineCap: .round,
+                                              dash: [unit * 0.046, unit * 0.023]))
+            }
+        }
+    }
+
     private func restingPiece(_ material: Int, id: Int, layout: FeltBoardLayout) -> some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: landing?.piece != id || reduced)) { frame in
             let elapsed = landing?.piece == id ? frame.date.timeIntervalSince(landing?.time ?? frame.date) : 2
@@ -303,20 +335,22 @@ private struct FeltBoardRoom: View {
         guard item != nil || store.board.hasRoom(on: scene) else { return }
         let center = item.map { layout.position(x: $0.x, y: $0.y) } ?? start
         let next = Contact(id: item?.id, material: item?.materialID ?? material, page: scene, start: start,
-                           motion: FeltBoardMotion(contact: start, center: center), center: center)
+                           motion: FeltBoardMotion(contact: start, center: center), center: center, finger: start)
         contact = next
         feedback.begin(id: next.token)
     }
 
     private func follow(_ point: CGPoint, layout: FeltBoardLayout, finished: Bool = false) {
         guard var current = contact, current.page == scene else { return }
+        current.finger = point
         let distance = hypot(point.x - current.start.x, point.y - current.start.y)
         if current.id != nil && distance > layout.pieceSide * 0.46 { current.movesPiece = true }
         if let center = current.motion.follow(point, in: layout.board, radius: layout.pieceSide / 2),
            current.id == nil || current.movesPiece {
             current.center = center
         }
-        if !finished && layout.board.contains(point) && !current.movesPiece
+        if !finished && current.id != nil && !current.movesPiece
+            && FeltBoardMotion.napPoint(finger: point, center: current.center, side: layout.pieceSide) != nil
             && distance >= 7 && !current.rubbed {
             current.rubbed = true
             feedback.rub(id: current.token)
