@@ -35,8 +35,8 @@ struct DrawerView: View {
                 }
 
                 GeometryReader { geo in
-                    let layout = DrawerLayout.best(count: GameRegistry.all.count, in: geo.size)
-                    let gameRows = DrawerLayout.split(GameRegistry.all, columns: layout.columns)
+                    let layout = DrawerLayout.best(count: GameRegistry.drawerEntries.count, in: geo.size)
+                    let gameRows = DrawerLayout.split(GameRegistry.drawerEntries, columns: layout.columns)
                     let grid = VStack(spacing: layout.rowGap) {
                         ForEach(Array(gameRows.enumerated()), id: \.offset) { _, row in
                             HStack(spacing: layout.columnGap) {
@@ -85,7 +85,7 @@ struct DrawerView: View {
             if !visible { restoreControl(.shop) }
         }
         .task {
-            guard let returningTo, GameRegistry.all.contains(where: { $0.id == returningTo }) else { return }
+            guard let returningTo, GameRegistry.drawerEntries.contains(where: { $0.id == returningTo }) else { return }
             await Task.yield()
             guard !Task.isCancelled, !shop, !bookOpen else { return }
             selection = .chapter(returningTo)
@@ -106,7 +106,7 @@ struct DrawerView: View {
             if !compact {
                 Title().accessibilityAddTraits(.isHeader)
             }
-            if let recent = GameRegistry.all.first(where: { $0.id == recentChapter }) {
+            if let recent = GameRegistry.drawerEntries.first(where: { $0.id == recentChapter }) {
                 GameTile(game: recent, size: compact ? 48 : 60, hasNewSticker: false, hasNewTreasure: false,
                          isStickerComplete: false) { playTile(recent.id) }
                     .accessibilityLabel("Play " + recent.title + " again")

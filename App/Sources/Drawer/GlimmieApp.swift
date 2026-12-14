@@ -35,7 +35,7 @@ struct RootView: View {
     var body: some View {
         ZStack {
             Theme.cream.ignoresSafeArea()
-            if let id = playing, let game = GameRegistry.all.first(where: { $0.id == id }) {
+            if let id = playing, let game = GameRegistry.drawerEntries.first(where: { $0.id == id }) {
                 game.play {
                     switchRoom(nil)
                 }
