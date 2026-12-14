@@ -48,4 +48,5 @@ enum GameRegistry {
     static let drawerEntries = all + [PuffyStickerGame.entry]
         + [WaterPaintGame.entry]
         + [WindowFogGame.entry]
+        + [BubbleGardenGame.entry]
 }
