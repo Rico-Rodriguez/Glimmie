@@ -101,6 +101,7 @@ final class PotionSim: ObservableObject {
 
     /// Published discrete state for declarative SwiftUI controls (never mutated per-frame).
     @Published private(set) var creatureWish: PotionKind = .love
+    @Published var servingSaveFailed = false
     @Published private(set) var benchDelight: PotionKind?
     @Published private(set) var pinnedBenchRecipe: PotionKind?
     var benchRecipe: PotionKind { benchDelight ?? pinnedBenchRecipe ?? creatureWish }
@@ -801,11 +802,41 @@ final class PotionSim: ObservableObject {
     }
 
     @discardableResult
-    func serveBottle(at index: Int, from origin: CGPoint? = nil) -> TransformationEffect? {
+    func serveBottle(at index: Int, from origin: CGPoint? = nil, write: (PotionSave) -> Bool = {
+        GameStorage.save($0, game: PotionSim.gameID, file: "potionlab.json")
+    }) -> TransformationEffect? {
         guard let bottle = stand[safe: index],
               !flyers.contains(where: { $0.bottle.id == bottle.id && ($0.pouringOnCreature || $0.returnsToStand) })
         else { return nil }
-        let reusable = bottle.potion != creatureWish
+        let previousWish = creatureWish
+        let reusable = bottle.potion != previousWish
+        if !reusable {
+            var checkpoint = makeSave()
+            checkpoint.bottles.remove(at: index)
+            let recipes = PotionKind.allCases
+            let current = recipes.firstIndex(of: previousWish) ?? 0
+            let next = recipes[(current + 1) % recipes.count]
+            checkpoint.creatureWish = next
+            var finds = pendingFinds
+            if trackRewards, let find = bottle.effect.unlocksStickerID(for: creature) {
+                finds.insert(find)
+            }
+            checkpoint.pendingFinds = finds.isEmpty ? nil : finds.sorted()
+            if trackRewards {
+                checkpoint.pendingPayouts.append(PotionPayout(receipt: UUID(), reason: .wish))
+            }
+            // Store the jar's consumption and its unique award before any cue,
+            // transformation, or visible stand change can imply it succeeded.
+            if !demo {
+                guard write(checkpoint) else { servingSaveFailed = true; return nil }
+                lastWrittenSnapshot = checkpoint
+            }
+            stand = checkpoint.bottles
+            creatureWish = next
+            pendingFinds = finds
+            pendingPayouts = checkpoint.pendingPayouts
+            reconcilePayouts()
+        }
         // Scene/demo callers can taste a bottle immediately after it was made.
         // Remove its incoming flight so there still is only one visible copy.
         flyers.removeAll { $0.bottle.id == bottle.id }
@@ -820,19 +851,8 @@ final class PotionSim: ObservableObject {
             pouringOnCreature: true,
             returnsToStand: reusable
         ))
-        if let kind = bottle.potion, kind == (pinnedBenchRecipe ?? creatureWish) {
+        if let kind = bottle.potion, kind == (pinnedBenchRecipe ?? previousWish) {
             benchDelight = kind
-        }
-        if bottle.potion == creatureWish {
-            if trackRewards, let find = bottle.effect.unlocksStickerID(for: creature) {
-                pendingFinds.insert(find)
-            }
-            stand.remove(at: index)
-            let recipes = PotionKind.allCases
-            let current = recipes.firstIndex(of: creatureWish) ?? 0
-            creatureWish = recipes[(current + 1) % recipes.count]
-            if trackRewards { pendingPayouts.append(PotionPayout(receipt: UUID(), reason: .wish)) }
-            save()
         }
         return applyToCreature(bottle)
     }

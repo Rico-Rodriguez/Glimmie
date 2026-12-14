@@ -391,6 +391,11 @@ struct PotionLabView: View {
         } message: {
             Text("Your brew and bottles are still here. Check free space and try again.")
         }
+        .alert("Could not save the wish", isPresented: $sim.servingSaveFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your potion is still on the stand. Check free space and try again.")
+        }
         .onReceive(NotificationCenter.default.publisher(for: Sound.pauseLoopsNotification)) { _ in
             PotionSound.shared.stopLoops()
         }

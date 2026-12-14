@@ -438,6 +438,41 @@ final class PotionLabTests: XCTestCase {
         XCTAssertEqual(Coins.shared.balance, 0)
     }
 
+    func testWishServeWriteFailureKeepsBottleAndRetryCommitsOneWish() throws {
+        Coins.shared.resetForTests(balance: 0)
+        let sim = freshSim()
+        sim.trackRewards = false
+        sim.addIngredient(.fairyRose)
+        sim.addIngredient(.starGlitter)
+        sim.stir()
+        let bottle = try XCTUnwrap(sim.bottleCurrentBrew())
+        run(sim, seconds: 1)
+        sim.demo = false
+        sim.trackRewards = true
+        let before = sim.makeSave()
+        let cues = sim.cues.count
+        XCTAssertNil(sim.serveBottle(at: 0, write: { _ in false }))
+        XCTAssertTrue(sim.servingSaveFailed)
+        XCTAssertEqual(sim.makeSave(), before)
+        XCTAssertEqual(sim.stand, [bottle])
+        XCTAssertTrue(sim.flyers.isEmpty)
+        XCTAssertEqual(sim.cues.count, cues)
+        XCTAssertEqual(Coins.shared.balance, 0)
+        let effect = sim.serveBottle(at: 0, write: { candidate in
+            XCTAssertTrue(candidate.bottles.isEmpty)
+            XCTAssertNotEqual(candidate.creatureWish, before.creatureWish)
+            XCTAssertEqual(candidate.pendingPayouts.map(\.reason), [.wish])
+            return true
+        })
+        XCTAssertNotNil(effect)
+        XCTAssertTrue(sim.stand.isEmpty)
+        XCTAssertEqual(Coins.shared.balance, 3)
+        XCTAssertNil(sim.serveBottle(at: 0, write: { _ in
+            XCTFail("Consumed bottle cannot pay again")
+            return true
+        }))
+    }
+
     func testAccessibleStandRejectsInFlightAndStaleBottleActions() throws {
         let sim = freshSim()
         sim.addIngredient(.fairyRose)
