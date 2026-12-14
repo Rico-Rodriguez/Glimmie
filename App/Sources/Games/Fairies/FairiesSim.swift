@@ -2230,12 +2230,13 @@ final class FairiesSim {
     }
 
     @discardableResult
-    func inviteFairyToCompact(_ fairy: FairyKind, at position: CGPoint? = nil) -> Bool {
+    func inviteFairyToCompact(_ fairy: FairyKind, at position: CGPoint? = nil, commitArrival: Bool = true) -> Bool {
         if let idx = compactActors.firstIndex(where: { $0.kind == fairy }) {
             if let position {
                 let clamped = FGeo.clampToCompactInterior(position)
                 compactActors[idx].position = clamped
                 compactActors[idx].target = clamped
+                compactActors[idx].velocity = .zero
                 compactActors[idx].currentSpot = nil
                 compactActors[idx].ridingCarousel = false
             }
@@ -2243,8 +2244,10 @@ final class FairiesSim {
             compactActors[idx].mood = .giggle
             selectedFairy = fairy
             syncSpotOccupantsFromActors()
-            enqueue(.save)
-            finishDirectInteraction()
+            if commitArrival {
+                enqueue(.save)
+                finishDirectInteraction()
+            }
             return true
         }
 
@@ -2263,15 +2266,19 @@ final class FairiesSim {
         activeCompactFairies = compactActors.map(\.kind)
         syncSpotOccupantsFromActors()
 
-        play(.sparkle, volume: 0.7)
-        hapticTap()
-        emitBurst(.heart, at: spawnPos, count: 8, colorHex: fairy.palette.emblem)
+        if commitArrival {
+            play(.sparkle, volume: 0.7)
+            hapticTap()
+            emitBurst(.heart, at: spawnPos, count: 8, colorHex: fairy.palette.emblem)
+        }
 
         if compactActors.count >= 3 {
             discover(.compactParty, at: spawnPos)
         }
-        enqueue(.save)
-        finishDirectInteraction()
+        if commitArrival {
+            enqueue(.save)
+            finishDirectInteraction()
+        }
         return true
     }
 
@@ -2336,6 +2343,7 @@ final class FairiesSim {
                 compactActors[displacedIdx].currentSpot = old
                 compactActors[displacedIdx].position = oldPos
                 compactActors[displacedIdx].target = oldPos
+                compactActors[displacedIdx].velocity = .zero
                 compactActors[displacedIdx].mood = old.mood
             } else {
                 compactActors[displacedIdx].currentSpot = nil
@@ -2781,7 +2789,7 @@ final class FairiesSim {
         compactDragStartedInRoom = startedInRoom
         compactDragPos = liftedPoint
         compactReturnHovered = startedInRoom && isReturnDropTarget(liftedPoint: liftedPoint, finger: finger)
-        compactHoverSpot = compactReturnHovered ? nil : nearestCompactSpot(to: liftedPoint, maxRadius: 108)
+        compactHoverSpot = compactReturnHovered ? nil : nearestCompactDropSpot(to: liftedPoint)
         selectedFairy = fairy
         pendingPlacementFairy = nil
         play(.pop, volume: 0.5)
@@ -2795,10 +2803,18 @@ final class FairiesSim {
         let nextHoverReturn = compactDragStartedInRoom && isReturnDropTarget(liftedPoint: liftedPoint, finger: finger)
         let returnChanged = nextHoverReturn != compactReturnHovered
         compactReturnHovered = nextHoverReturn
-        compactHoverSpot = compactReturnHovered ? nil : nearestCompactSpot(to: liftedPoint, maxRadius: 108)
+        compactHoverSpot = compactReturnHovered ? nil : nearestCompactDropSpot(to: liftedPoint)
         if returnChanged {
             finishDirectInteraction()
         }
+    }
+
+    private func isCarouselDrop(_ point: CGPoint) -> Bool {
+        hasCarousel && hypot(point.x - FGeo.carouselCenter.x, point.y - FGeo.carouselCenter.y + 20) <= 68
+    }
+
+    func nearestCompactDropSpot(to point: CGPoint) -> CompactSpot? {
+        isCarouselDrop(point) ? nil : nearestCompactSpot(to: point, maxRadius: 112)
     }
 
     func endCompactDrag(at liftedPoint: CGPoint, finger: CGPoint? = nil) {
@@ -2816,8 +2832,8 @@ final class FairiesSim {
             return
         }
 
-        if hasCarousel && hypot(liftedPoint.x - FGeo.carouselCenter.x, liftedPoint.y - FGeo.carouselCenter.y + 20) <= 68 {
-            _ = inviteFairyToCompact(fairy, at: FGeo.carouselCenter)
+        if isCarouselDrop(liftedPoint) {
+            _ = inviteFairyToCompact(fairy, at: FGeo.carouselCenter, commitArrival: false)
             if let idx = compactActors.firstIndex(where: { $0.kind == fairy }) {
                 let takenSeats = Set(compactActors.filter { $0.ridingCarousel && $0.kind != fairy }.map(\.carouselSeatIndex))
                 let chosenSeat: Int
@@ -2841,11 +2857,13 @@ final class FairiesSim {
             }
             carouselBoostTimer = max(carouselBoostTimer, 3.0)
             play(.note3, volume: 0.7)
+            hapticTap()
+            enqueue(.save)
             finishDirectInteraction()
             return
         }
 
-        if let target = nearestCompactSpot(to: liftedPoint, maxRadius: 112) {
+        if let target = nearestCompactDropSpot(to: liftedPoint) {
             _ = placeFairy(fairy, at: target)
             return
         }

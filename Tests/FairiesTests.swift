@@ -409,6 +409,7 @@ final class FairiesTests: XCTestCase {
         XCTAssertTrue(sim.placeFairy(.star, at: .cloudBed))
         sim.beginCompactDrag(fairy: .heart, fromSpot: .danceStage, at: CompactSpot.danceStage.center, fromRoom: true)
         sim.updateCompactDrag(to: CompactSpot.cloudBed.center)
+        XCTAssertEqual(sim.compactHoverSpot, .cloudBed)
         sim.endCompactDrag(at: CompactSpot.cloudBed.center)
         XCTAssertEqual(sim.spotOccupants[.cloudBed], .heart)
         XCTAssertEqual(sim.spotOccupants[.danceStage], .star)
@@ -692,6 +693,7 @@ final class FairiesTests: XCTestCase {
         let firstFour: [FairyKind] = [.heart, .star, .berry, .cloud]
         for fairy in firstFour {
             sim.beginCompactDrag(fairy: fairy, fromSpot: nil, at: FGeo.carouselCenter, fromRoom: false)
+            XCTAssertNil(sim.compactHoverSpot, "a carousel drop must not highlight a competing toy")
             sim.endCompactDrag(at: FGeo.carouselCenter)
         }
         let riders = sim.compactActors.filter(\.ridingCarousel)
