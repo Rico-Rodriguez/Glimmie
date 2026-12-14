@@ -40,6 +40,10 @@ struct DrawerView: View {
                 .padding(.horizontal, DrawerLayout.sidePadding)
                 .padding(.top, 12)
                 .padding(.bottom, 6)
+                .background(Theme.cream)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Theme.blush).frame(height: 2).allowsHitTesting(false)
+                }
 
                 GeometryReader { geo in
                     let layout = DrawerLayout.best(count: GameRegistry.all.count, in: geo.size)
