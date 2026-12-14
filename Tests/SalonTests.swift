@@ -2,22 +2,6 @@ import XCTest
 @testable import Glimmie
 
 final class SalonTests: XCTestCase {
-    func testQuickShampooStrokeFinishesOnHairWithoutATick() throws {
-        let world = SalonWorld(visit: nil)
-        world.sim.settle(seconds: 1)
-        let point = try XCTUnwrap(world.sim.suggestedClipPoint())
-        world.tool = .shampoo
-        let end = world.fingerFor(tip: world.toDesign(point))
-        let start = CGPoint(x: end.x + 26, y: end.y)
-        world.press(start)
-        let initialFoam = world.sim.foam.count
-        world.finishGesture(at: end)
-        XCTAssertGreaterThan(world.sim.foam.count, initialFoam)
-        let finished = world.sim.foam.count
-        world.finishGesture(at: end)
-        XCTAssertEqual(world.sim.foam.count, finished)
-    }
-
     func testAccessibleContactsAndWallCapacityProtectLastPortrait() {
         XCTAssertEqual(SalonContact.allCases.count, 3)
         XCTAssertLessThan(SalonContact.left.point.x, SalonContact.crown.point.x)
@@ -575,5 +559,21 @@ final class SalonTests: XCTestCase {
         XCTAssertTrue(world.canUndo)
         XCTAssertTrue(world.undo())
         XCTAssertEqual(world.sim.clips.count, clipsBefore)
+    }
+
+    func testQuickShampooStrokeFinishesOnHairWithoutATick() throws {
+        let world = SalonWorld(visit: nil)
+        world.sim.settle(seconds: 1)
+        let point = try XCTUnwrap(world.sim.suggestedClipPoint())
+        world.tool = .shampoo
+        let end = world.fingerFor(tip: world.toDesign(point))
+        let start = CGPoint(x: end.x + 26, y: end.y)
+        world.press(start)
+        let initialFoam = world.sim.foam.count
+        world.finishGesture(at: end)
+        XCTAssertGreaterThan(world.sim.foam.count, initialFoam)
+        let finished = world.sim.foam.count
+        world.finishGesture(at: end)
+        XCTAssertEqual(world.sim.foam.count, finished)
     }
 }
