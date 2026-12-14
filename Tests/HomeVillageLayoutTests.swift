@@ -29,6 +29,11 @@ final class HomeVillageLayoutTests: XCTestCase {
                               layout.arrowCenter(next: true).x - HomeVillageLayout.arrowSide / 2)
             XCTAssertLessThanOrEqual(layout.doorFoot, layout.heroCenter.y - layout.heroSide / 2)
             XCTAssertGreaterThan(layout.doorCenter(0).y - layout.doorHeight / 2, 0)
+            let sign = layout.doorSignRect
+            XCTAssertGreaterThanOrEqual(sign.width, 44)
+            XCTAssertEqual(sign.midX, layout.doorWidth / 2, accuracy: 0.001)
+            XCTAssertEqual(sign.midY, layout.doorHeight * 0.66, accuracy: 0.001)
+            XCTAssertTrue(CGRect(x: 0, y: 0, width: layout.doorWidth, height: layout.doorHeight).contains(sign))
         }
     }
 }

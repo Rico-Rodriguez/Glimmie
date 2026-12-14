@@ -55,7 +55,6 @@ struct HomeVillage: View {
 
     private func door(_ entry: GameEntry, index: Int, layout: HomeVillageLayout) -> some View {
         let trims: [VillageHomeArt.Door] = [.puffy, .dressUp, .play]
-        let pane = layout.doorWidth * 0.46
         let rewards = rewardState(entry)
         return Button {
             guard !departing else { return }
@@ -63,12 +62,10 @@ struct HomeVillage: View {
             open(entry.id)
         } label: {
             ZStack {
-                Canvas { context, size in VillageHomeArt.door(context, size: size, kind: trims[index]) }
-                entry.icon()
-                    .frame(width: 300, height: 300)
-                    .scaleEffect(pane / 300)
-                    .frame(width: pane, height: pane)
-                    .position(x: layout.doorWidth / 2, y: layout.doorHeight * 0.66)
+                Canvas { context, size in
+                    VillageHomeArt.door(context, size: size, kind: trims[index])
+                    VillageDoorIcons.draw(entry.id, in: layout.doorSignRect, ctx: context)
+                }
                 if !rewards.isEmpty {
                     ChromeIcon(name: "sparkle", size: 15)
                         .foregroundStyle(Theme.ink)

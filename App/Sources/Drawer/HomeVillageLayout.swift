@@ -14,6 +14,12 @@ struct HomeVillageLayout {
     var heroSide: CGFloat { min(106, size.height * 0.22) }
     var heroCenter: CGPoint { CGPoint(x: size.width / 2, y: size.height - heroSide / 2 - 2) }
 
+    var doorSignRect: CGRect {
+        let side = doorWidth * 0.46
+        return CGRect(x: (doorWidth - side) / 2, y: doorHeight * 0.66 - side / 2,
+                      width: side, height: side)
+    }
+
     func doorCenter(_ index: Int) -> CGPoint {
         CGPoint(x: size.width / 2 + CGFloat(index - 1) * doorWidth * 1.17,
                 y: doorFoot - doorHeight / 2)
