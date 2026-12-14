@@ -573,6 +573,13 @@ final class UnpackingWorld: ObservableObject {
 
     // MARK: - Touch Handling
 
+    /// UIKit may deliver a first update that has already moved off the piece.
+    /// Acquire the grab at the original contact before applying the latest sample.
+    func beginContact(at start: CGPoint, latest: CGPoint) {
+        touchDown(start)
+        if start != latest { touchMoved(latest) }
+    }
+
     func touchDown(_ p: CGPoint) {
         finger = p
         touchedPlacedItem = nil

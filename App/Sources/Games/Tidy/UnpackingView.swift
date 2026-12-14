@@ -252,13 +252,13 @@ struct UnpackingPlayView: View {
                         DragGesture(minimumDistance: 0, coordinateSpace: .named("unpacking-viewport"))
                             .updating($contactActive) { _, active, _ in active = true }
                             .onChanged { v in
-                                guard scenePhase == .active, viewport.acceptsFieldContact(v.location) else { return }
+                                guard scenePhase == .active, !showBook, viewport.acceptsFieldContact(v.location) else { return }
                                 let point = viewport.fieldPoint(v.location)
                                 if !touching {
                                     guard viewport.acceptsFieldContact(v.startLocation) else { return }
                                     touching = true
                                     showDone = false
-                                    world.touchDown(point)
+                                    world.beginContact(at: viewport.fieldPoint(v.startLocation), latest: point)
                                 } else {
                                     world.touchMoved(point)
                                 }
@@ -353,6 +353,8 @@ struct UnpackingPlayView: View {
         HStack(spacing: 8) {
             HomeButton(size: side, action: exit)
             StickerBookButton(game: TidyGame.id, size: side) {
+                touching = false
+                world.cancelTouch()
                 withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
                     showBook = true
                 }

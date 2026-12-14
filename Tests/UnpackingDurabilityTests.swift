@@ -3,6 +3,22 @@ import XCTest
 @testable import Glimmie
 
 final class UnpackingDurabilityTests: XCTestCase {
+    func testCoalescedFirstContactStillGrabsTheOriginalPiece() throws {
+        let world = UnpackingWorld(roomID: .bedroom, store: UnpackingStore(loadFromDisk: false))
+        let box = try XCTUnwrap(world.boxes.first)
+        world.tapBox(box.id)
+        let item = try XCTUnwrap(world.tapBox(box.id))
+        world.simulate(seconds: 0.5)
+        let start = item.pos
+        let latest = CGPoint(x: start.x, y: start.y - 120)
+        world.beginContact(at: start, latest: latest)
+        XCTAssertEqual(item.phase, .held)
+        XCTAssertLessThan(item.pos.y, start.y - 60)
+        world.cancelTouch()
+        XCTAssertEqual(item.phase, .staged)
+        XCTAssertEqual(world.makeRoomSave().staged?.map(\.itemID), [item.id])
+    }
+
     func testInterruptedPopAndRejectedDropRetainExactlyOneStagedPiece() throws {
         let store = UnpackingStore(loadFromDisk: false)
         let world = UnpackingWorld(roomID: .koreanKitchen, store: store)
