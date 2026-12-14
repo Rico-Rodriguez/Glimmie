@@ -2317,7 +2317,7 @@ final class PizzaSim {
             let matchesOrder = order.wants.isEmpty ? toppings.count >= 3 : order.wants.allSatisfy { orderHas($0) }
             return hasBase && matchesOrder
         case .bake:
-            return bake >= 1.0
+            return canPullFromOven
         case .slice:
             return stars != nil
         }

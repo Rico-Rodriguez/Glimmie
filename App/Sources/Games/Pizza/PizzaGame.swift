@@ -282,7 +282,7 @@ final class PizzaSound {
 
 final class PizzaHand {
     var lastAt = Date()
-    var startAt = Date()
+    var leftTapRadius = false
     var active = false
     var idleSince = Date()
     var dockStart = Date()
@@ -729,13 +729,16 @@ struct PizzaView: View {
                 hand.idleSince = now
                 if !hand.active {
                     hand.active = true
-                    hand.startAt = now
+                    hand.leftTapRadius = false
                     hand.lastAt = now
                     sim.handBegan(p)
                     syncUIState()
                 } else {
                     let dt = CGFloat(max(1.0 / 120, now.timeIntervalSince(hand.lastAt)))
                     hand.lastAt = now
+                    if hypot(v.translation.width, v.translation.height) >= 20 * map.s {
+                        hand.leftTapRadius = true
+                    }
                     sim.handMoved(p, dt: dt)
                 }
             }
@@ -745,7 +748,7 @@ struct PizzaView: View {
                 let p = map.design(v.location)
                 let moved = hypot(v.location.x - v.startLocation.x, v.location.y - v.startLocation.y) / map.s
                 // A careful hold is still a tap. Distance, not speed, separates a swipe.
-                let tap = moved < 20
+                let tap = !hand.leftTapRadius && moved < 20
                 sim.handEnded(p, tap: tap)
                 hand.active = false
                 hand.idleSince = Date()

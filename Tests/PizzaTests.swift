@@ -350,6 +350,7 @@ final class PizzaTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(early.bake, 0.45)
         XCTAssertLessThan(early.bake, 0.95)
         XCTAssertTrue(early.canPullFromOven)
+        XCTAssertTrue(early.ready(.bake), "Browning past the pull cue is optional")
         early.handBegan(PGeo.ovenCenter)
         XCTAssertEqual(early.stage, .bake, "tapping oven directly below 95% stokes instead of pulling prematurely")
         early.pullFromOven()
