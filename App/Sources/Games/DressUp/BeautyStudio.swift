@@ -166,6 +166,19 @@ final class BeautyWorld {
             return FingerLift.finger(for: stage, lift: lift, bottom: size.height, width: size.width)
         }
         if tool == .polish && load < 0.05 { dip() }
+        if tool == .glitter {
+            // A switch activation has no held frames for pourGlitter to run.
+            // Deposit the same face-clipped flecks in one undoable stroke.
+            let face = BeautyPainter.faceClip(look)
+            let dots = [-9.0, 0.0, 9.0].map { CGPoint(x: art.x + CGFloat($0), y: art.y) }.filter { face.contains($0) }
+            guard !dots.isEmpty else { return }
+            saveUndo()
+            let points = dots.flatMap { [Float($0.x), Float($0.y)] }
+            look.makeup.append(BeautyStroke(tool: tool.rawValue, color: color, pts: points))
+            trimMakeup()
+            BeautySound.shared.play(.tinkle, volume: 0.55)
+            return
+        }
         if tool == .dryer {
             if let index = CloseHand.nail(at: art, slack: 0.4) {
                 saveUndo()
@@ -1065,6 +1078,7 @@ struct BeautyStudio: View {
     @State private var world: BeautyWorld
     @State private var mode: BeautyWorld.Mode
     @State private var tick = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(look: Look, mode: BeautyWorld.Mode, cancel: @escaping () -> Void = {}, done: @escaping (Look) -> Void) {
         self.initialMode = mode
@@ -1095,6 +1109,7 @@ struct BeautyStudio: View {
             }
         }
         .defersSystemGestures(on: .bottom)
+        .transaction { if reduceMotion { $0.animation = nil } }
     }
 
     // MARK: Stage
@@ -1105,7 +1120,7 @@ struct BeautyStudio: View {
                 let t = tl.date.timeIntervalSinceReferenceDate
                 world.size = size
                 world.step(to: t)
-                drawBackdrop(in: ctx, size: size, t: t)
+                drawBackdrop(in: ctx, size: size, t: reduceMotion ? 0 : t)
                 var c = ctx
                 world.draw(in: &c)
             }
@@ -1284,7 +1299,7 @@ struct BeautyStudio: View {
                 RoundButton(symbol: "arrow.uturn.backward", tint: Theme.lilac, size: button) {
                     world.undo(); tick += 1
                 }
-                .opacity(world.canUndo ? 1 : 0.4)
+                .disabled(!world.canUndo)
                 .accessibilityLabel("Undo")
                 RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: button) {
                     Sound.shared.play(.fanfare, volume: 0.7)
@@ -1329,10 +1344,10 @@ struct BeautyStudio: View {
 
     private var dipButton: some View {
         let isDry = world.load < 0.05
-        return TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !isDry)) { tl in
+        return TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !isDry || reduceMotion)) { tl in
             let dry = world.load < 0.05
             let t = tl.date.timeIntervalSinceReferenceDate
-            let pulse: CGFloat = dry ? 1 + 0.13 * CGFloat(sin(t * 7)) : 1
+            let pulse: CGFloat = dry && !reduceMotion ? 1 + 0.13 * CGFloat(sin(t * 7)) : 1
             let activeColor = BeautyColors.rgb(world.color == "glitter" ? "#C9B6FF" : world.color).color
             Button {
                 world.dip()
@@ -1342,7 +1357,7 @@ struct BeautyStudio: View {
                 ZStack {
                     if dry {
                         Capsule()
-                            .fill(Theme.lemon.opacity(0.45 + 0.35 * sin(t * 7)))
+                            .fill(Theme.lemon)
                             .frame(width: 84, height: 68)
                     }
                     HStack(spacing: 5) {
@@ -1361,6 +1376,8 @@ struct BeautyStudio: View {
                 .scaleEffect(pulse)
             }
             .buttonStyle(Squish())
+            .accessibilityLabel("Dip polish brush")
+            .accessibilityValue(dry ? "Dry" : "Loaded")
         }
     }
 
@@ -1429,6 +1446,9 @@ struct BeautyStudio: View {
                             .stroke(world.tool == t ? Theme.pink : Color(hex: 0xF5DDE8), lineWidth: world.tool == t ? 5 : 3))
                 }
                 .buttonStyle(Squish())
+                .accessibilityLabel(AccessColor.words(t.rawValue))
+                .accessibilityHint("Choose a spot to apply this tool.")
+                .accessibilityAddTraits(world.tool == t ? .isSelected : [])
             }
         }
     }
@@ -1456,6 +1476,8 @@ struct BeautyStudio: View {
                             .stroke(world.gemKind == choice.kind && world.gemColor == choice.color ? Theme.pink : Color(hex: 0xF5DDE8), lineWidth: 3))
                     }
                     .buttonStyle(Squish())
+                    .accessibilityLabel(AccessColor.words(choice.kind) + ", " + AccessColor.name(hex: choice.color))
+                    .accessibilityAddTraits(world.gemKind == choice.kind && world.gemColor == choice.color ? .isSelected : [])
                 }
             }
         } else if !colors(for: world.tool).isEmpty {
@@ -1475,6 +1497,9 @@ struct BeautyStudio: View {
                         swatch(hex, on: world.color == hex)
                     }
                     .buttonStyle(Squish())
+                    .accessibilityLabel(hex == "glitter" ? "Glitter polish" : AccessColor.name(hex: hex))
+                    .accessibilityValue("Shade \((colors(for: world.tool).firstIndex(of: hex) ?? 0) + 1)")
+                    .accessibilityAddTraits(world.color == hex ? .isSelected : [])
                 }
             }
         }

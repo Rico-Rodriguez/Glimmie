@@ -2,6 +2,34 @@ import XCTest
 @testable import Glimmie
 
 final class DressUpTests: XCTestCase {
+    func testAccessibleWardrobeNamesAndGlitterWithoutAnimationFrames() {
+        XCTAssertEqual(DressingRoom.itemLabel("bg_park", category: "bg"), "park Scene")
+        XCTAssertNotEqual(DressingRoom.itemLabel("h_heart", category: "hat"), DressingRoom.itemLabel("g_heart", category: "glasses"))
+        let world = BeautyWorld(look: .starter, mode: .makeup)
+        world.size = CGSize(width: 600, height: 790)
+        world.tool = .glitter
+        world.color = "#FF88AB"
+        let old = world.look.makeup
+        world.assist(at: CGPoint(x: 300, y: 340))
+        XCTAssertGreaterThan(world.look.makeup.count, old.count)
+        XCTAssertEqual(world.look.makeup.last?.tool, "glitter")
+        world.undo()
+        XCTAssertEqual(world.look.makeup, old)
+    }
+
+    func testPhotoStickerAccessMovesAreBoundedAndFullPicturesKeepAllWork() {
+        var mark = PhotoSticker(kind: "heart.fill", x: 1.3, y: -0.2, size: 0.36)
+        mark.moveInside()
+        XCTAssertEqual(mark.x, 0.82, accuracy: 0.0001)
+        XCTAssertEqual(mark.y, 0.18, accuracy: 0.0001)
+        mark.moveInside(dx: -0.08, dy: 0.06)
+        XCTAssertEqual(mark.x, 0.74, accuracy: 0.0001)
+        XCTAssertEqual(mark.y, 0.24, accuracy: 0.0001)
+        XCTAssertFalse(mark.spokenName.isEmpty)
+        XCTAssertTrue(PhotoSticker.canAdd(to: Look.maxStickers - 1))
+        XCTAssertFalse(PhotoSticker.canAdd(to: Look.maxStickers))
+    }
+
     let art = DressUpArt.shared
 
     func testWardrobeShelfRestoresPictorialLandmarkAndHandlesStalePreferences() {
