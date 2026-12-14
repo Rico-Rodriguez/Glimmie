@@ -630,6 +630,321 @@
           "side": 0.18
         }
       ]
+    },
+    {
+      "id": "salon",
+      "title": "Bow Salon",
+      "sheetColor": "F6DEE6",
+      "columns": 2,
+      "scene": "salon/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Mint comb",
+          "image": "salon/tool-comb.png",
+          "x": 0.17,
+          "y": 0.29,
+          "side": 0.22
+        },
+        {
+          "id": 1,
+          "label": "Ruby bow",
+          "image": "salon/clip-bow.png",
+          "x": 0.5,
+          "y": 0.18,
+          "side": 0.19
+        },
+        {
+          "id": 2,
+          "label": "Heart nail polish",
+          "image": "salon/polish.png",
+          "x": 0.13,
+          "y": 0.51,
+          "side": 0.19
+        },
+        {
+          "id": 3,
+          "label": "Hand mirror",
+          "image": "salon/mirror.png",
+          "x": 0.75,
+          "y": 0.32,
+          "side": 0.24
+        },
+        {
+          "id": 4,
+          "label": "Hair dryer",
+          "image": "salon/tool-dryer.png",
+          "x": 0.85,
+          "y": 0.65,
+          "side": 0.25
+        },
+        {
+          "id": 5,
+          "label": "Hairbrush",
+          "image": "salon/hairbrush.png",
+          "x": 0.33,
+          "y": 0.77,
+          "side": 0.23
+        },
+        {
+          "id": 6,
+          "label": "Butterfly clip",
+          "image": "salon/clip-butterfly.png",
+          "x": 0.86,
+          "y": 0.11,
+          "side": 0.18
+        },
+        {
+          "id": 7,
+          "label": "Flower perfume",
+          "image": "salon/perfume.png",
+          "x": 0.66,
+          "y": 0.82,
+          "side": 0.19
+        },
+        {
+          "id": 8,
+          "label": "Shampoo",
+          "image": "salon/tool-shampoo.png",
+          "x": 0.3,
+          "y": 0.47,
+          "side": 0.2
+        },
+        {
+          "id": 9,
+          "label": "Daisy pin",
+          "image": "salon/clip-daisy.png",
+          "x": 0.12,
+          "y": 0.85,
+          "side": 0.17
+        },
+        {
+          "id": 10,
+          "label": "Peach fairy",
+          "image": "salon/fairy-peach.png",
+          "x": 0.5,
+          "y": 0.48,
+          "side": 0.3
+        },
+        {
+          "id": 11,
+          "label": "Folded towels",
+          "image": "salon/tool-towel.png",
+          "x": 0.88,
+          "y": 0.89,
+          "side": 0.19
+        }
+      ]
+    },
+    {
+      "id": "bakery",
+      "title": "Little Bakery",
+      "sheetColor": "FDF2CC",
+      "columns": 2,
+      "scene": "bakery/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Bear baker",
+          "image": "bakery/cust_bear.png",
+          "x": 0.23,
+          "y": 0.37,
+          "side": 0.27
+        },
+        {
+          "id": 1,
+          "label": "Bunny baker",
+          "image": "bakery/cust_bunny.png",
+          "x": 0.81,
+          "y": 0.38,
+          "side": 0.26
+        },
+        {
+          "id": 2,
+          "label": "Heart layer cake",
+          "image": "bakery/cake.png",
+          "x": 0.52,
+          "y": 0.41,
+          "side": 0.28
+        },
+        {
+          "id": 3,
+          "label": "Cherry cupcake",
+          "image": "bakery/cupcake.png",
+          "x": 0.19,
+          "y": 0.81,
+          "side": 0.19
+        },
+        {
+          "id": 4,
+          "label": "Sprinkle doughnut",
+          "image": "bakery/top_donut.png",
+          "x": 0.4,
+          "y": 0.81,
+          "side": 0.18
+        },
+        {
+          "id": 5,
+          "label": "Chocolate chip cookie",
+          "image": "bakery/top_cookie.png",
+          "x": 0.58,
+          "y": 0.81,
+          "side": 0.17
+        },
+        {
+          "id": 6,
+          "label": "Berry macaron",
+          "image": "bakery/top_macaron.png",
+          "x": 0.79,
+          "y": 0.82,
+          "side": 0.18
+        },
+        {
+          "id": 7,
+          "label": "Golden bell",
+          "image": "bakery/bell.png",
+          "x": 0.12,
+          "y": 0.57,
+          "side": 0.17
+        },
+        {
+          "id": 8,
+          "label": "Cherries",
+          "image": "bakery/top_cherries.png",
+          "x": 0.35,
+          "y": 0.18,
+          "side": 0.17
+        },
+        {
+          "id": 9,
+          "label": "Swirl lollipop",
+          "image": "bakery/top_lollipop.png",
+          "x": 0.66,
+          "y": 0.16,
+          "side": 0.21
+        },
+        {
+          "id": 10,
+          "label": "Heart cookie jar",
+          "image": "bakery/heartjar.png",
+          "x": 0.87,
+          "y": 0.6,
+          "side": 0.18
+        },
+        {
+          "id": 11,
+          "label": "Strawberry",
+          "image": "bakery/top_strawberry.png",
+          "x": 0.34,
+          "y": 0.58,
+          "side": 0.16
+        }
+      ]
+    },
+    {
+      "id": "spa",
+      "title": "Bubble Spa",
+      "sheetColor": "D5F0F1",
+      "columns": 2,
+      "scene": "spa/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Rubber duck",
+          "image": "spa/toy-duck.png",
+          "x": 0.34,
+          "y": 0.49,
+          "side": 0.23
+        },
+        {
+          "id": 1,
+          "label": "Whale",
+          "image": "spa/toy-whale.png",
+          "x": 0.7,
+          "y": 0.52,
+          "side": 0.24
+        },
+        {
+          "id": 2,
+          "label": "Sailboat",
+          "image": "spa/toy-boat.png",
+          "x": 0.52,
+          "y": 0.34,
+          "side": 0.2
+        },
+        {
+          "id": 3,
+          "label": "Turtle",
+          "image": "spa/toy-turtle.png",
+          "x": 0.49,
+          "y": 0.79,
+          "side": 0.21
+        },
+        {
+          "id": 4,
+          "label": "Cucumber slices",
+          "image": "spa/tool-cucumbers.png",
+          "x": 0.69,
+          "y": 0.15,
+          "side": 0.19
+        },
+        {
+          "id": 5,
+          "label": "Soapy sponge",
+          "image": "spa/tool-sponge.png",
+          "x": 0.25,
+          "y": 0.75,
+          "side": 0.2
+        },
+        {
+          "id": 6,
+          "label": "Bubble wand",
+          "image": "spa/tool-wand.png",
+          "x": 0.89,
+          "y": 0.34,
+          "side": 0.2
+        },
+        {
+          "id": 7,
+          "label": "Mist bottle",
+          "image": "spa/tool-mist.png",
+          "x": 0.12,
+          "y": 0.45,
+          "side": 0.2
+        },
+        {
+          "id": 8,
+          "label": "Rainbow bath bomb",
+          "image": "spa/bathbomb.png",
+          "x": 0.74,
+          "y": 0.8,
+          "side": 0.2
+        },
+        {
+          "id": 9,
+          "label": "Bubble friends",
+          "image": "spa/bubbles.png",
+          "x": 0.37,
+          "y": 0.17,
+          "side": 0.24
+        },
+        {
+          "id": 10,
+          "label": "Heart soap",
+          "image": "spa/tool-soap.png",
+          "x": 0.12,
+          "y": 0.2,
+          "side": 0.18
+        },
+        {
+          "id": 11,
+          "label": "Lamb towel",
+          "image": "spa/tool-sheepTowel.png",
+          "x": 0.89,
+          "y": 0.63,
+          "side": 0.18
+        }
+      ]
     }
   ]
 }

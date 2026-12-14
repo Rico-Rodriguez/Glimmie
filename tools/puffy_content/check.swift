@@ -4,7 +4,7 @@ guard let resources = Bundle(path: FileManager.default.currentDirectoryPath) els
     fatalError("Run in App/Resources")
 }
 let content = try PuffyContentCatalog.load(in: resources)
-precondition(content.boards.count == 6)
+precondition(content.boards.count == 9)
 for board in content.boards {
     precondition(board.stickers.map(\.id) == Array(0..<12))
     for path in [board.scene] + board.stickers.map(\.image) {

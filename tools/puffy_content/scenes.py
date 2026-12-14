@@ -1,5 +1,5 @@
 """Full-bleed scenery. Keep landmarks inside the center crop of a 1200 by 900 plate."""
-from math import sin, tau
+from math import cos, sin, tau
 
 from art import (
     at, box, cloud, dot, flower, heart, line, oval, shape, star,
@@ -231,7 +231,129 @@ def reef(royal):
     return d
 
 
+def panel_window(x, y, s):
+    d = box(-142, -168, 284, 334, wood, 132) + box(-142, -22, 284, 188, wood)
+    d += box(-126, -150, 252, 304, "A0D5F0", 122) + box(-126, -22, 252, 176, "A0D5F0")
+    d += cloud(-43, -24, 1.08) + dot(52, -68, 31, gold)
+    d += shape("M-126 78 Q-24 38 126 116 V154 H-126Z", mint)
+    d += shape("M-126 141 Q25 81 126 78 V154 H-126Z", grass)
+    d += line("M0 -151 V155 M-126 18 H126", paper, 13)
+    d += box(-163, 150, 326, 24, toast, 10) + box(-166, 144, 332, 15, wood, 7)
+    return at(d, x, y, s)
+
+
+def plant(x, y, s):
+    d = ""
+    for i in range(-2, 3):
+        d += at(oval(0, -115, 22, 83-i*i*6, leaf if i%2 else teal)
+                + line("M0 -38 v-86", mint, 4), 0, -26, 1, i*28)
+    d += shape("M-65 -85 H65 L50 0 H-50Z", rose) + box(-73, -94, 146, 20, red, 10)
+    d += flower(0, -40, 24, paper)
+    return at(d, x, y, s)
+
+
+def vanity():
+    d = box(368, 83, 464, 470, ochre, 220) + box(368, 299, 464, 271, ochre)
+    d += box(381, 96, 438, 457, gold, 211) + box(381, 303, 438, 260, gold)
+    d += box(411, 126, 378, 421, "BBDEEB", 185) + box(411, 307, 378, 239, "BBDEEB")
+    d += shape("M412 393 L663 138 Q697 148 723 174 L412 498Z M447 546 L766 222 L774 243 L475 546", "D8F0F6")
+    for i in range(11):
+        a = i*tau/20
+        d += dot(600+204*cos(a), 317-204*sin(a), 13, paper)
+    for x in (397, 803):
+        for y in (378, 439, 500):
+            d += dot(x, y, 13, paper)
+    d += box(242, 545, 716, 212, rose, 16)
+    for x in (261, 758):
+        for y in (569, 661):
+            d += box(x, y, 179, 78, "F5B7AB", 12) + dot(x+89, y+39, 14, ochre)
+    d += box(458, 551, 282, 221, berry)
+    d += box(203, 515, 794, 40, toast, 15) + box(193, 506, 814, 30, wood, 15)
+    d += oval(600, 816, 259, 41, "D29581") + oval(600, 807, 159, 28, plum)
+    d += box(566, 704, 68, 104, iris, 18)
+    d += box(457, 407, 286, 302, berry, 105) + box(480, 427, 240, 271, rose, 87)
+    d += heart(600, 482, 2.3, pink)
+    d += box(418, 628, 364, 104, berry, 50) + box(428, 618, 344, 76, pink, 38)
+    for x in (431, 769):
+        d += box(x-37, 566, 74, 134, red, 37) + dot(x, 601, 38, rose)
+    return d + plant(189, 732, 1.27) + plant(993, 509, .73)
+
+
+def bath():
+    d = panel_window(812, 241, .97)
+    d += box(141, 285, 335, 21, toast, 9) + box(153, 274, 320, 17, wood, 7)
+    d += plant(243, 274, .64)
+    for i, c in enumerate((rose, mint, iris)):
+        d += box(346+i*40, 211-i*14, 22, 56, ochre, 5)
+        d += box(336+i*40, 224-i*14, 42, 51+i*14, c, 11) + heart(357+i*40, 248, .65, paper)
+    d += oval(599, 791, 511, 71, "E8BA8A") + oval(599, 773, 479, 62, mint)
+    d += line("M303 485 V370 Q303 307 350 309 Q406 309 406 364", ochre, 40)
+    d += line("M299 476 V370 Q299 307 350 309 Q406 309 402 360", gold, 22)
+    d += box(373, 345, 68, 27, honey, 13)
+    d += oval(600, 491, 414, 109, "FFF9EE") + oval(600, 493, 383, 87, "87CDE0")
+    for x in (374, 826):
+        d += box(x-24, 676, 48, 110, ochre, 23) + dot(x, 766, 30, gold)
+    d += shape("M185 478 Q232 716 384 725 Q600 747 824 725 Q970 713 1016 478 Q609 621 185 478", "FDF9EA")
+    d += shape("M227 583 Q612 713 969 589 Q896 745 797 723 Q400 776 310 683Z", "DAE9EE")
+    d += line("M186 478 Q568 644 1018 478", paper, 44)
+    for i in range(19):
+        x = 191+i*44
+        y = 491+75*sin(i*tau/36)
+        d += dot(x, y, 31+i%4*5, "E6F6F8") + dot(x, y-13, 26+i%4*4, "FFFDF3")
+    for i in range(11):
+        x, y = 220+i*80, 80+(81*i)%360
+        r = 12+i%3*14
+        d += dot(x, y, r, paper) + dot(x, y, r-4, "BBDCE9") + dot(x-r*.3, y-r*.4, r*.19, paper)
+    return d + plant(1017, 749, 1.1)
+
+
+def bakery():
+    d = panel_window(316, 307, .98)
+    d += box(651, 214, 358, 271, toast, 26) + box(665, 229, 330, 241, "F3C48F", 15)
+    for i in range(2):
+        y = 326+111*i
+        for j in range(4):
+            x = 678+j*80
+            d += box(x, y-71, 62, 73, paper, 16)
+            d += box(x+4, y-50, 54, 48, (mint, pink, gold, rose)[(i+j)%4], 15)
+            d += box(x, y-79, 62, 20, brown, 8) + heart(x+31, y-28, .91, paper)
+        d += box(636, y, 385, 20, toast, 8)
+    d += box(0, 529, 1200, 371, "DDA971")
+    for x in range(0, 1200, 76):
+        d += box(x, 542, 65, 364, "E8B984", 8)
+    d += box(0, 472, 1200, 105, toast) + box(0, 464, 1200, 91, "FBD498")
+    d += box(0, 534, 1200, 63, rose)
+    for i in range(16):
+        d += dot(i*80, 595, 40, rose) + dot(i*80, 606, 7, paper)
+        d += dot(i*80, 141, 43, berry if i%2 else oat)
+        d += dot(i*80, 133, 40, rose if i%2 else paper)
+        d += box(i*80-40, 0, 80, 134, rose if i%2 else paper)
+    d += box(205, 659, 790, 220, wood, 35) + box(218, 671, 764, 194, "8FBABD", 24)
+    d += box(238, 802, 724, 24, oat, 10) + box(252, 815, 696, 12, wood, 5)
+    d += box(572, 665, 23, 201, wood) + box(770, 665, 23, 201, wood) + box(413, 665, 23, 201, wood)
+    return d
+
+
+def room(name):
+    wall, motif = {"salon": ("F6D3D3", "EFC2CB"), "spa": ("C4E3E4", "ADD8D7"),
+                   "bakery": ("FFE7C2", "F6DCBA")}[name]
+    d = box(0, 0, 1200, 900, wall)
+    for i in range(16):
+        d += box(i*80, 0, 4, 700, motif)
+        for j in range(7):
+            if name == "spa":
+                d += box(i*80, j*80, 80, 4, motif)
+            else:
+                d += flower(i*80+40, j*102+46, 14, motif, wall)
+    d += box(0, 665, 1200, 235, "F1C898") + box(0, 644, 1200, 25, paper)
+    for j in range(5):
+        d += box(0, 687+j*55, 1200, 3, "E4B68D")
+    return d + {"salon": vanity, "spa": bath, "bakery": bakery}[name]()
+
+
 def scene(name):
+    if name in ("salon", "spa", "bakery"):
+        return room(name)
     if name in ("forest", "fairy"):
         return woods(name == "fairy")
     if name in ("mermaid", "aquarium"):

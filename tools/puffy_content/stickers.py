@@ -57,4 +57,49 @@ def sticker(key):
                 + "".join(dot(14+9*i, 26+39*(1-((i-4)/4)**2), 8, pink) for i in range(9))
                 + "".join(dot(14+9*i, 24+39*(1-((i-4)/4)**2), 6, paper) for i in range(9))
                 + star(50, 66, 25, gold) + dot(50, 66, 8, rose))
+    if key == "polish":
+        return (box(38, 6, 24, 45, plum, 7) + box(41, 9, 6, 25, iris, 3)
+                + box(23, 41, 54, 52, red, 14) + box(23, 40, 54, 45, rose, 14)
+                + heart(50, 64, 1.35, pink) + dot(34, 49, 3, paper))
+    if key == "mirror":
+        return (line("M19 86 L49 47", ochre, 15) + line("M17 84 L47 45", gold, 10)
+                + oval(59, 37, 30, 35, gold, 32) + oval(59, 37, 24, 29, sky, 32)
+                + line("M43 39 L63 22 M52 47 L69 32", "BEE6F3", 5)
+                + flower(39, 60, 12, rose, paper))
+    if key == "perfume":
+        return (box(41, 23, 18, 22, ochre, 4) + box(30, 9, 40, 18, iris, 8)
+                + oval(50, 64, 38, 30, plum) + oval(48, 61, 35, 27, iris)
+                + flower(50, 62, 16, paper, rose) + box(36, 31, 28, 7, gold, 3))
+    if key == "hairbrush":
+        return (line("M21 84 L64 36", red, 18) + line("M19 82 L62 34", rose, 13)
+                + oval(63, 35, 22, 36, rose, 39) + oval(63, 35, 17, 29, oat, 39)
+                + at("".join(dot(i*9, j*9, 2.8, toast) for i in (-1,0,1)
+                             for j in range(-2,3)), 63, 35, 1, 39))
+    if key == "cupcake":
+        d = shape("M14 51 H86 L77 90 Q52 96 23 90Z", plum)
+        for i in range(5):
+            d += line(f"M{26+i*12} 56 L{32+i*9} 85", iris, 7)
+        d += box(9, 35, 82, 25, rose, 12) + box(17, 24, 66, 24, pink, 12)
+        d += box(32, 15, 36, 21, pink, 10) + dot(49, 15, 10, red)
+        d += oval(59, 8, 8, 4, leaf, -32) + face(50, 44, 1)
+        return d
+    if key == "cake":
+        d = oval(50, 84, 47, 8, teal) + oval(50, 81, 47, 7, mint)
+        for i in range(2):
+            x, y, w = 11+i*12, 53-i*29, 78-i*24
+            d += box(x, y, w, 29, honey, 5) + box(x, y+15, w, 7, paper)
+            d += box(x-1, y-2, w+2, 12, rose, 5)
+            for j in range(5):
+                d += dot(x+(j+.5)*w/5, y+8, w/10, rose)
+        d += heart(50, 13, 1.1, red)
+        return d
+    if key == "bubbles":
+        d = ""
+        for x, y, r, c in [(29, 68, 23, sky), (74, 66, 20, iris), (52, 33, 29, mint)]:
+            d += dot(x, y, r, c) + dot(x-7, y-10, 4, paper)
+        return d + face(52, 35, .94) + star(83, 15, 10, gold, 4)
+    if key == "bathbomb":
+        return (dot(50, 50, 42, rose) + shape("M9 43 Q50 77 90 39 Q96 63 74 84 Q23 89 9 43", iris)
+                + shape("M9 53 Q56 92 91 45 Q90 60 85 70 Q51 94 14 70Z", mint)
+                + star(40, 36, 17, gold) + star(65, 24, 8, paper, 4) + dot(65, 42, 4, pink))
     raise KeyError(key)
