@@ -262,6 +262,41 @@ final class PotionLabTests: XCTestCase {
         XCTAssertEqual(PotionKind.match(ingredients: scoops, heat: .off, moonlit: false, pinned: .dragon), .golden)
     }
 
+    func testFailedBottleReplacementKeepsBrewAndRackUntilRetryCommits() throws {
+        let sim = freshSim()
+        sim.trackRewards = false
+        for _ in 0..<PotionGeometry.standCapacity {
+            sim.addIngredient(.fairyRose)
+            sim.stir()
+            XCTAssertNotNil(sim.bottleCurrentBrew())
+        }
+        sim.addIngredient(.dragonChili)
+        sim.stir()
+        sim.demo = false
+        let before = sim.makeSave()
+        let oldest = try XCTUnwrap(before.bottles.first)
+        let flightCount = sim.flyers.count
+        let cueCount = sim.cues.count
+        var proposed: PotionSave?
+        XCTAssertNil(sim.bottleCurrentBrew(replacingOldest: oldest.id, write: {
+            proposed = $0
+            return false
+        }))
+        XCTAssertEqual(sim.makeSave(), before)
+        XCTAssertEqual(sim.flyers.count, flightCount)
+        XCTAssertEqual(sim.cues.count, cueCount)
+        XCTAssertTrue(sim.canBottle)
+        let saved = try XCTUnwrap(proposed)
+        let result = try XCTUnwrap(sim.bottleCurrentBrew(replacingOldest: oldest.id, write: {
+            XCTAssertEqual($0, saved)
+            return true
+        }))
+        XCTAssertEqual(saved.bottles, Array(before.bottles.dropFirst()) + [result])
+        XCTAssertEqual(PotionSim(save: saved).stand, sim.stand)
+        XCTAssertTrue(PotionSim(save: saved).ingredients.isEmpty)
+        XCTAssertTrue(sim.ingredients.isEmpty)
+    }
+
     func testCustomBrewBottlingAndFiveSlotTastingStandCap() {
         let sim = freshSim()
         sim.addIngredient(.fairyRose)

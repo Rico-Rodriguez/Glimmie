@@ -244,6 +244,7 @@ struct PotionLabView: View {
     @State private var showStickerBook = false
     @State private var showSpellbook = false
     @State private var replacement: PotionBottle?
+    @State private var bottlingFailed = false
     @State private var draggedDockKind: PIngredient? = nil
 
     var body: some View {
@@ -385,6 +386,11 @@ struct PotionLabView: View {
         }
         .ignoresSafeArea()
         .onAppear(perform: start)
+        .alert("Could not save the bottle", isPresented: $bottlingFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Your brew and bottles are still here. Check free space and try again.")
+        }
         .onReceive(NotificationCenter.default.publisher(for: Sound.pauseLoopsNotification)) { _ in
             PotionSound.shared.stopLoops()
         }
@@ -428,7 +434,7 @@ struct PotionLabView: View {
             PotionSound.shared.stopLoops()
             replacement = sim.stand.first
         } else {
-            sim.bottleCurrentBrew()
+            if sim.bottleCurrentBrew() == nil { bottlingFailed = true }
         }
     }
 
@@ -447,9 +453,9 @@ struct PotionLabView: View {
                         angle: 0, scale: 0.65, time: 0)
                 }.frame(width: 98, height: 126)
                 RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Theme.pink, size: 76) {
-                    guard replacement?.id == bottle.id else { return }
+                    guard replacement?.id == bottle.id, sim.stand.first?.id == bottle.id, sim.canBottle else { return }
                     replacement = nil
-                    sim.bottleCurrentBrew(replacingOldest: bottle.id)
+                    if sim.bottleCurrentBrew(replacingOldest: bottle.id) == nil { bottlingFailed = true }
                 }
                 .accessibilityLabel("Replace the oldest bottle with the new brew")
                 .accessibilityValue(bottle.potion?.rawValue.capitalized ?? "Custom potion")

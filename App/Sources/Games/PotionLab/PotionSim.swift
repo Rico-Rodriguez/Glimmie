@@ -680,7 +680,9 @@ final class PotionSim: ObservableObject {
     }
 
     @discardableResult
-    func bottleCurrentBrew(replacingOldest expectedID: Int? = nil) -> PotionBottle? {
+    func bottleCurrentBrew(replacingOldest expectedID: Int? = nil, write: (PotionSave) -> Bool = {
+        GameStorage.save($0, game: PotionSim.gameID, file: "potionlab.json")
+    }) -> PotionBottle? {
         guard canBottle else { return nil }
         if stand.count >= PotionGeometry.standCapacity {
             guard let expectedID, stand.first?.id == expectedID else { return nil }
@@ -689,11 +691,30 @@ final class PotionSim: ObservableObject {
         }
         let kind = rare
 
-        let bottle = makeBottleFromCurrentBrew(forcedKind: kind)
-        if stand.count >= PotionGeometry.standCapacity {
-            stand.removeFirst()
+        let bottle = makeBottleFromCurrentBrew(forcedKind: kind, advance: false)
+        var updatedStand = stand
+        if updatedStand.count >= PotionGeometry.standCapacity {
+            updatedStand.removeFirst()
         }
-        stand.append(bottle)
+        updatedStand.append(bottle)
+        if !demo {
+            // A failed replacement keeps the old rack and the full brew intact.
+            var snapshot = makeSave()
+            snapshot.bottles = updatedStand
+            snapshot.nextID = nextID + 1
+            snapshot.made = made + 1
+            snapshot.volume = Double(PotionGeometry.baseVolume)
+            snapshot.pr = 0; snapshot.pg = 0; snapshot.pb = 0; snapshot.pa = 0
+            snapshot.doses = [:]
+            snapshot.ingredients = [:]
+            snapshot.discoveries = nil
+            snapshot.mixProgress = 1
+            guard write(snapshot) else { return nil }
+            lastWrittenSnapshot = snapshot
+        }
+        nextID += 1
+        made += 1
+        stand = updatedStand
         let slotIndex = stand.count - 1
         let target = PotionGeometry.standSlots[min(slotIndex, PotionGeometry.standSlots.count - 1)]
         flyers.append(PFlyer(
@@ -711,11 +732,11 @@ final class PotionSim: ObservableObject {
         level = PotionGeometry.level(for: volume)
         pourArcs.removeAll()
         updateLiquid()
-        save()
+        reconcilePayouts()
         return bottle
     }
 
-    private func makeBottleFromCurrentBrew(forcedKind: PotionKind?) -> PotionBottle {
+    private func makeBottleFromCurrentBrew(forcedKind: PotionKind?, advance: Bool = true) -> PotionBottle {
         var mag: [String: Double] = [:]
         var total = 0
         for (ing, count) in ingredients where count > 0 {
@@ -756,8 +777,10 @@ final class PotionSim: ObservableObject {
             glow: glow,
             sparkle: sparkle
         )
-        nextID += 1
-        made += 1
+        if advance {
+            nextID += 1
+            made += 1
+        }
         return bottle
     }
 
