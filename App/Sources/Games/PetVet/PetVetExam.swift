@@ -934,7 +934,18 @@ struct VetExamView: View {
             if allowPlay { play(t, tip: tip, moved: moved, now: now) }
         } else {
             usedThisDrag = true
-            for e in events { handle(e, tool: t, tip: tip, now: now) }
+            let treatment = VetVisit.treatmentCue(in: events)
+            for (index, event) in events.enumerated() {
+                switch event {
+                case .working where events.count > 1:
+                    // The finishing touch does not also play the in-progress loop.
+                    continue
+                case .stepDone:
+                    handle(event, tool: t, tip: tip, now: now, cueTreatment: index == treatment)
+                default:
+                    handle(event, tool: t, tip: tip, now: now, cueTreatment: false)
+                }
+            }
             // Continuous progress lives in this exam; avoid publishing the whole
             // clinic to its parent every tick. Completed steps still checkpoint.
             if events.count > 1 && !visit.healed {
@@ -944,7 +955,7 @@ struct VetExamView: View {
         }
     }
 
-    private func handle(_ e: VetVisit.Event, tool t: VetTool, tip: CGPoint, now: Date) {
+    private func handle(_ e: VetVisit.Event, tool t: VetTool, tip: CGPoint, now: Date, cueTreatment: Bool) {
         let room = layout.toRoom(tip)
         switch e {
         case .working(let id, _):
@@ -982,9 +993,16 @@ struct VetExamView: View {
         case .stepDone(let id, let ailment, let step):
             guard let s = visit.spots.first(where: { $0.id == id }) else { break }
             let at = layout.toRoom(ailment.steps[step].anchor.map(VetAnchors.point) ?? s.point)
+            if picked == t && !t.isPamper && !visit.neededTools.contains(t) {
+                picked = nil
+            }
+            // Keep the actual contact imprint even when the visit cue replaces
+            // this treatment's sound and generic particles.
+            if t == .bandage { effects.pressSticker(at: s.point) }
+            if t == .wrap { effects.wrap(id) }
+            guard cueTreatment else { break }
             bounce(0.06)
-            burst(at: at, count: 8)
-            if !visit.healed && fx("careSnap", 0.14) { Sound.shared.tap() }
+            if fx("careSnap", 0.14) { Sound.shared.tap() }
             switch t {
             case .tweezers:
                 VetSound.shared.play(.pluck)
@@ -992,12 +1010,10 @@ struct VetExamView: View {
                 react(.blinkSmile, 0.4)
             case .bandage:
                 VetSound.shared.play(.sticker)
-                effects.pressSticker(at: s.point)
             case .thermometer:
                 VetSound.shared.play(.beep)
             case .icepack:
                 VetSound.shared.play(.brr, volume: 0.7)
-                Sound.shared.play(.sparkle, volume: 0.6)
             case .syrup:
                 VetSound.shared.play(.nom)
                 react(.yum, 1.0)
@@ -1005,7 +1021,6 @@ struct VetExamView: View {
                 VetSound.shared.play(.splash)
             case .wrap:
                 VetSound.shared.play(.zip)
-                effects.wrap(id)
             case .stethoscope:
                 VetSound.shared.play(.heartbeat)
                 if VetDraw.hasHeartScope { emitHeartbeat(at: at) }
@@ -1022,18 +1037,14 @@ struct VetExamView: View {
             default:
                 Sound.shared.play(.ding, volume: 0.5)
             }
-            if picked == t && !t.isPamper && !visit.neededTools.contains(t) {
-                picked = nil
-            }
         case .spotHealed(let id, let ailment):
-            if let s = visit.spots.first(where: { $0.id == id }) {
+            if !visit.healed, let s = visit.spots.first(where: { $0.id == id }) {
                 let at = layout.toRoom(s.point)
                 for i in 0..<3 {
                     spawn(.heart([Theme.pink, VetDraw.accent(Theme.berry, legacy: 0xFF6F96), Theme.lilac][i]), at: at,
                           vel: CGVector(dx: Double(i - 1) * 60, dy: -150 - Double(i) * 30), life: 1.1, scale: 0.9)
                 }
             }
-            if !visit.healed { Sound.shared.play(.sparkle, volume: 0.6) }
             if reaction != .yum { react(.giggle, 0.9) }
             switch ailment {
             case .mud: clinic.unlock(.sparkleBath)
@@ -1046,7 +1057,7 @@ struct VetExamView: View {
             healedAt = now
             picked = nil
             clinic.completeVisit(for: animal, visit: visit, coinOrigin: CGPoint(x: stageSize.width / 2, y: 360))
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75)) {
                 rightTab = .pamper
             }
             react(.wow, 2.6)
@@ -1313,9 +1324,9 @@ struct VetExamView: View {
 
         if let h = healedAt, now.timeIntervalSince(h) < 3.5 {
             let dh = now.timeIntervalSince(h)
-            let s = CGFloat(min(1, dh * 3)) * (1 + 0.05 * CGFloat(sin(dh * 6)))
+            let s = reduceMotion ? 1 : CGFloat(min(1, dh * 3)) * (1 + 0.05 * CGFloat(sin(dh * 6)))
             VetDraw.prop("medal", at: L.toRoom(CGPoint(x: 470, y: 120)), scale: 1.3 * s,
-                         rotation: 8 * sin(dh * 3), opacity: min(1, (3.5 - dh) * 2), in: ctx)
+                         rotation: reduceMotion ? 0 : 8 * sin(dh * 3), in: ctx)
         }
 
         drawParticles(ctx, now: now)

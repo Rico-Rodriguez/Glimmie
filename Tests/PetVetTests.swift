@@ -2,6 +2,18 @@ import XCTest
 @testable import Glimmie
 
 final class PetVetTests: XCTestCase {
+    func testOneTreatmentCuePerContactAndVisitCompletionTakesPriority() {
+        let working = VetVisit.Event.working(spot: 0, tool: .syrup)
+        let syrup = VetVisit.Event.stepDone(spot: 0, ailment: .cold, step: 1)
+        let earlyWipe = VetVisit.Event.stepDone(spot: 0, ailment: .cold, step: 2)
+        let cured = VetVisit.Event.spotHealed(spot: 0, ailment: .cold)
+        XCTAssertNil(VetVisit.treatmentCue(in: []))
+        XCTAssertNil(VetVisit.treatmentCue(in: [working]))
+        XCTAssertEqual(VetVisit.treatmentCue(in: [working, syrup]), 1)
+        XCTAssertEqual(VetVisit.treatmentCue(in: [working, syrup, earlyWipe, cured]), 1)
+        XCTAssertNil(VetVisit.treatmentCue(in: [working, syrup, earlyWipe, cured, .allHealed]))
+    }
+
     func testDirectFingerLandingAssistsContactButNotRubs() {
         let thorn = VetSpot(id: 0, ailment: .thorns, anchor: "pawL")
         let scrape = VetSpot(id: 1, ailment: .scrape, anchor: "pawR")

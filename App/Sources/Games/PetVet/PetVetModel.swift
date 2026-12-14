@@ -252,6 +252,13 @@ struct VetVisit: Codable, Equatable {
         case allHealed
     }
 
+    /// A single contact can finish multiple model steps (e.g. syrup after
+    /// an early nose wipe), but it still feels like just one physical action.
+    static func treatmentCue(in events: [Event]) -> Int? {
+        guard !events.contains(.allHealed) else { return nil }
+        return events.firstIndex { if case .stepDone = $0 { return true }; return false }
+    }
+
     /// How close (in art points) the tool tip must be to a spot: well past her fingertip (`FingerLift.spread`).
     static let reach: CGFloat = 78 * FingerLift.spread
 
