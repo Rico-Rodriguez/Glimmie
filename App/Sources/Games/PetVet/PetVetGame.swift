@@ -244,6 +244,11 @@ final class VetClinic: ObservableObject {
     }
 
     func recordHealed(_ animal: String) {
+        markHealed(animal)
+        store()
+    }
+
+    private func markHealed(_ animal: String) {
         var portraits = save.patientCards ?? [:]
         if portraits[animal] == nil {
             portraits[animal] = stickers(animal)
@@ -251,7 +256,6 @@ final class VetClinic: ObservableObject {
         }
         save.lastPatient = animal
         save.healed[animal, default: 0] += 1
-        store()
     }
 
     @discardableResult
@@ -259,27 +263,46 @@ final class VetClinic: ObservableObject {
         guard visit.animal == animal, !visit.spots.isEmpty, visit.healed,
               save.visits[animal]?.healed != true else { return 0 }
         update(visit)
-        recordHealed(animal)
-        let reward = PetVetGame.healRewardCoins
-        Coins.shared.earn(reward, game: PetVetGame.id, from: coinOrigin)
+        markHealed(animal)
         let finds = PetVetFind.visitUnlocks(
             for: visit,
             totalHealed: totalHealed,
             uniqueHealed: save.healed.count
         )
-        for find in finds {
-            unlock(find)
-        }
-        return reward
+        let receipt = VetReward(id: UUID(), finds: finds.map(\.rawValue))
+        save.pendingRewards = (save.pendingRewards ?? []) + [receipt]
+        store(coinOrigin: coinOrigin)
+        return save.pendingRewards?.contains(receipt) == true ? 0 : PetVetGame.healRewardCoins
     }
 
     func unlock(_ find: PetVetFind) {
         StickerBook.shared.find(game: PetVetGame.id, id: find.rawValue)
     }
 
-    func store() {
-        guard persist else { return }
-        GameStorage.save(save, game: PetVetGame.id, file: "clinic.json")
+    func store(coinOrigin: CGPoint = CGPoint(x: 512, y: 360)) {
+        flush(write: { state in
+            !self.persist || GameStorage.save(state, game: PetVetGame.id, file: "clinic.json")
+        }, pay: { receipt in
+            Coins.shared.earnOnce(PetVetGame.healRewardCoins, receipt: receipt.id,
+                                  game: PetVetGame.id, from: coinOrigin)
+        })
+    }
+
+    // Persist completion AND receipt before touching the purse. If interrupted
+    // during cleanup the same receipt replays, never a second coin grant.
+    func flush(write: (VetClinicSave) -> Bool, pay: (VetReward) -> Bool) {
+        guard write(save) else { return }
+        for receipt in save.pendingRewards ?? [] {
+            guard pay(receipt) else { break }
+            for key in receipt.finds {
+                if let find = PetVetFind(rawValue: key) { unlock(find) }
+            }
+            var clean = save
+            clean.pendingRewards?.removeAll { $0.id == receipt.id }
+            if clean.pendingRewards?.isEmpty == true { clean.pendingRewards = nil }
+            guard write(clean) else { break }
+            save = clean
+        }
     }
 }
 
@@ -305,10 +328,10 @@ struct PetVetView: View {
                         onNextSick: { go(clinic.nextSickAnimal(after: p)) }
                     )
                     .id(p)
-                    .transition(.opacity)
+                    .transition(.identity)
                 } else {
                     VetLobbyView(clinic: clinic, stageWidth: width, onExit: exit, onPick: { go($0) })
-                        .transition(.opacity)
+                        .transition(.identity)
                 }
             }
         }
@@ -316,6 +339,7 @@ struct PetVetView: View {
         .background(Color(hex: 0xE7F7F1).ignoresSafeArea())
         .onAppear {
             _ = VetSound.shared
+            clinic.store()
             if let p = patient { clinic.checkIn(p) }
         }
         .onChange(of: phase) { p in if p != .active { clinic.store() } }
@@ -323,7 +347,7 @@ struct PetVetView: View {
 
     private func go(_ p: String?) {
         if let p { clinic.checkIn(p) } else { clinic.store() }
-        withAnimation(.easeInOut(duration: 0.35)) { patient = p }
+        patient = p
     }
 
     /// `-vetPatient <animal>` opens that patient straight away (used for simulator screenshots).

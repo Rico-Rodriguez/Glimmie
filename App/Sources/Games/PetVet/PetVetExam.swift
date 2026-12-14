@@ -43,6 +43,7 @@ private struct VetParticle: Identifiable {
 
 struct VetExamView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject var clinic: VetClinic
     let animal: String
     let onExit: () -> Void
@@ -194,6 +195,7 @@ struct VetExamView: View {
                 .frame(width: stageSize.width, height: GameChromeLayout.height)
                 .coordinateSpace(name: "exam")
                 .coinPurse(game: PetVetGame.id)
+                .accessibilityHidden(showBook)
             }
 
             if showBook {
@@ -202,7 +204,7 @@ struct VetExamView: View {
                         showBook = false
                     }
                 }
-                .transition(.opacity)
+                .transition(.identity)
                 .zIndex(5)
             }
         }
@@ -221,6 +223,13 @@ struct VetExamView: View {
         .onChange(of: scenePhase) { phase in
             if phase != .active {
                 if auto.running { auto.cancel() }
+                tool = nil
+                consumed = false
+                pickedDragging = false
+                bareTouchActive = false
+                peelingIndex = nil
+                peelingOffset = .zero
+                effects.endDrag()
                 VetSound.shared.stopAll()
                 save()
             }
@@ -390,12 +399,24 @@ struct VetExamView: View {
                     .frame(width: 108, height: 108)
                     .position(layout.toRoom(spot.target))
                     .accessibilityIdentifier("petvet.patient.target.\(spot.id)")
+                    .accessibilityHint("Treats this spot without dragging.")
                 }
             }
             Button("Pat " + animal) { tickle() }
                 .frame(width: 100, height: 100)
                 .position(layout.toRoom(CGPoint(x: 300, y: 256)))
                 .accessibilityIdentifier("petvet.patient.pat")
+            ForEach(Array(stickers.indices), id: \.self) { i in
+                let sticker = stickers[i]
+                let kind = sticker.prop.hasPrefix("bow") ? "bow" : "bandage"
+                Button("Peel \(kind) \(i + 1)") {
+                    guard tool == nil, !auto.running, stickers.indices.contains(i), stickers[i] == sticker else { return }
+                    peelSticker(at: i, dragTranslation: .zero)
+                }
+                .frame(width: 100, height: 100)
+                .position(layout.toRoom(sticker.point))
+                .accessibilityIdentifier("petvet.peel.\(i)")
+            }
         }
     }
 
@@ -430,6 +451,8 @@ struct VetExamView: View {
             }
             .disabled(tool != nil || auto.running)
             .accessibilityIdentifier("petvet.nextTreatment")
+            .accessibilityValue(Text(spot.ailment.rawValue))
+            .accessibilityHint("Applies the pictured tool to the next spot.")
         }
     }
 
@@ -454,7 +477,7 @@ struct VetExamView: View {
                 if isHealed {
                     ChromeIcon(name: "heart.fill", size: 26)
                         .foregroundStyle(Theme.pink)
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(.identity)
                 } else {
                     VetPropPicture(prop: ailment.icon)
                         .frame(width: 28, height: 28)
@@ -790,6 +813,7 @@ struct VetExamView: View {
             lastTip = nil
             consumed = false
             effects.endDrag()
+            if usedThisDrag && !visit.healed { clinic.store() }
         }
         guard !consumed, tool == t else { return }
         sampleStroke(p)
@@ -906,6 +930,7 @@ struct VetExamView: View {
             usedThisDrag = true
             for e in events { handle(e, tool: t, tip: tip, now: now) }
             clinic.update(visit)
+            if events.count > 1 && !visit.healed { clinic.store() }
         }
     }
 
@@ -1132,6 +1157,7 @@ struct VetExamView: View {
     }
 
     private func bounce(_ amp: CGFloat) {
+        guard !reduceMotion else { return }
         bounceAt = Date()
         bounceAmp = amp
     }
@@ -1145,6 +1171,7 @@ struct VetExamView: View {
 
     private func spawn(_ k: VetParticle.Kind, at p: CGPoint, vel: CGVector, life: Double, gravity: CGFloat = 0,
                        spin: Double = 0, scale: CGFloat = 1) {
+        guard !reduceMotion else { return }
         particles.append(VetParticle(kind: k, pos: p, vel: vel, born: Date(), life: life, gravity: gravity, spin: spin, scale: scale))
         if particles.count > 160 { particles.removeFirst(particles.count - 160) }
     }
@@ -1228,6 +1255,7 @@ struct VetExamView: View {
             let dh = now.timeIntervalSince(h)
             if dh < 2.6 { dy = -CGFloat(abs(sin(dh * 7.4)) * 60 * exp(-dh * 1.1)) }
         }
+        if reduceMotion { sx = 1; sy = 1; dx = 0; dy = 0 }
 
         var g = ctx
         g.translateBy(x: L.origin.x, y: L.origin.y)
@@ -1533,6 +1561,8 @@ private struct VetToolTile: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(tool.rawValue))
+        .accessibilityHint(tool.isPamper ? "Comforts the patient." : "Uses this tool on a matching spot or selects it.")
+        .accessibilityAddTraits(picked ? .isSelected : [])
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onActivate() }
     }

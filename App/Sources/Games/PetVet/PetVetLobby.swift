@@ -74,6 +74,7 @@ struct VetLobbyView: View {
                 }
                 .frame(width: stageWidth, height: GameChromeLayout.height)
                 .coinPurse(game: PetVetGame.id)
+                .accessibilityHidden(showBook)
             }
 
             if showBook {
@@ -82,7 +83,7 @@ struct VetLobbyView: View {
                         showBook = false
                     }
                 }
-                .transition(.opacity)
+                .transition(.identity)
                 .zIndex(5)
             }
         }
@@ -154,7 +155,9 @@ struct VetSeat: View {
         .buttonStyle(Squish())
         .accessibilityLabel(animal)
         .accessibilityValue(clinic.patientCard(animal) != nil ? "Care card collected" : "")
+        .accessibilityHint("Opens this patient for a checkup.")
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(
                 .easeInOut(duration: 1.2 + Double(index % 4) * 0.15)
                     .repeatForever(autoreverses: true)
