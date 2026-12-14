@@ -2,17 +2,6 @@ import XCTest
 @testable import Glimmie
 
 final class DrawerLayoutTests: XCTestCase {
-    func testReplayBadgeLeavesThePictureAndTouchTargetIntact() {
-        for compact in [false, true] {
-            let tile = DrawerLayout.replayTileSize(compact: compact)
-            let badge = DrawerLayout.replayBadgeDiameter(for: tile)
-            XCTAssertGreaterThanOrEqual(tile, 44)
-            XCTAssertGreaterThanOrEqual(badge, 17)
-            XCTAssertLessThanOrEqual(badge + 2, tile * 0.42)
-            XCTAssertGreaterThan(tile - badge - 2, tile * 0.56)
-        }
-    }
-
     func testCompactReturnCoversDirectStationRoutes() {
         for id in ["tidy", "puffy-stickers", "water-paint", "window-fog", "bubble-garden", "felt-board"] {
             XCTAssertEqual(GameRegistry.drawerEntries.filter { $0.id == id }.count, 1)
@@ -145,6 +134,17 @@ final class DrawerLayoutTests: XCTestCase {
                     + CGFloat(rows.count - 1) * DrawerLayout.rowSpacing + DrawerLayout.verticalPadding * 2
                 XCTAssertLessThanOrEqual(height, size.height, "\(count) in \(size)")
             }
+        }
+    }
+
+    func testReplayBadgeLeavesThePictureAndTouchTargetIntact() {
+        for compact in [false, true] {
+            let tile = DrawerLayout.replayTileSize(compact: compact)
+            let badge = DrawerLayout.replayBadgeDiameter(for: tile)
+            XCTAssertGreaterThanOrEqual(tile, 44)
+            XCTAssertGreaterThanOrEqual(badge, 17)
+            XCTAssertLessThanOrEqual(badge + 2, tile * 0.42)
+            XCTAssertGreaterThan(tile - badge - 2, tile * 0.56)
         }
     }
 }
