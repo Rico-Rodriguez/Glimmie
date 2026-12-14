@@ -325,7 +325,7 @@ struct SalonView: View {
                         withAnimation(.easeInOut(duration: 0.3)) { showPhotos = false }
                     }
                 )
-                .transition(.opacity)
+                .transition(.identity)
                 .zIndex(4)
             }
 
@@ -700,8 +700,7 @@ struct SalonView: View {
 
     private func snap() {
         guard storePortrait() else { return }
-        SalonSound.shared.play(.shutter, volume: 0.8)
-        Sound.shared.play(.sparkle, volume: 0.6)
+        SalonSound.shared.play(.shutter, volume: 0.62)
         Sound.shared.tap()
         world.cheer()
 

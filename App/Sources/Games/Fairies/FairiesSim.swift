@@ -1772,19 +1772,17 @@ final class FairiesSim {
         )
         teaSession = .transformed(fairy: fairy, wish: wish, transform: transform, remaining: 3.2)
 
-        play(.fanfare, volume: 0.72)
-        play(.cheer, volume: 0.5)
+        play(.note2, volume: 0.55)
         hapticTap()
 
-        emitBurst(.star, at: FGeo.teaFairyCenter, count: 16, colorHex: transform.accentHex)
-        emitBurst(.heart, at: FGeo.teaFairyCenter, count: 12, colorHex: fairy.palette.emblem)
-        emitBurst(.confetti, at: FGeo.teaCupCenter, count: 14, colorHex: 0xFFB8DC)
+        emitBurst(.star, at: FGeo.teaFairyCenter, count: 7, colorHex: transform.accentHex)
+        emitBurst(.heart, at: FGeo.teaFairyCenter, count: 4, colorHex: fairy.palette.emblem)
 
         if fairy == .silk {
             discover(.silkFairy, at: FGeo.teaFairyCenter)
         }
         if let idx = compactActors.firstIndex(where: { $0.kind == fairy && $0.wish == .pixieTea }) {
-            let fulfilled = fulfillWish(for: compactActors[idx].kind, awardCoins: false)
+            let fulfilled = fulfillWish(for: compactActors[idx].kind, awardCoins: false, celebrate: false)
             if fulfilled && time - lastWishCoinTime >= Self.wishCoinCooldown {
                 lastWishCoinTime = time
                 totalReward += Self.wishCoinReward
@@ -2177,7 +2175,7 @@ final class FairiesSim {
     }
 
     @discardableResult
-    func fulfillWish(for kind: FairyKind, awardCoins: Bool = true) -> Bool {
+    func fulfillWish(for kind: FairyKind, awardCoins: Bool = true, celebrate: Bool = true) -> Bool {
         guard let idx = compactActors.firstIndex(where: { $0.kind == kind }),
               compactActors[idx].wish != nil else { return false }
 
@@ -2192,11 +2190,12 @@ final class FairiesSim {
         compactActors[idx].reactionUntil = time + 2.4
         nextWishTimer = Double.random(in: 8.0...12.0)
 
-        play(.cheer, volume: 0.5)
-        play(.sparkle, volume: 0.8)
-        hapticTap()
-        emitBurst(.heart, at: pos, count: 14, colorHex: kind.palette.emblem)
-        emitBurst(.star, at: pos, count: 12, colorHex: 0xFFE38A)
+        if celebrate {
+            play(.sparkle, volume: 0.48)
+            hapticTap()
+            emitBurst(.heart, at: pos, count: 5, colorHex: kind.palette.emblem)
+            emitBurst(.star, at: pos, count: 4, colorHex: 0xFFE38A)
+        }
 
         if awardCoins && time - lastWishCoinTime >= Self.wishCoinCooldown {
             lastWishCoinTime = time
