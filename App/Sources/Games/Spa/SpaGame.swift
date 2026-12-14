@@ -540,6 +540,10 @@ struct SpaView: View {
             let needsWater = !celebrating && sim.needsWaterForWish
             let waitingForWater = needsWater && sim.tapOn
             Button {
+                // The periodic shelf may still be showing the previous frame.
+                // A second quick touch must not perform a wish it hasn't shown.
+                guard celebrating == sim.awaitingNextWish, wish == sim.activeWish,
+                      needsWater == (!sim.awaitingNextWish && sim.needsWaterForWish) else { return }
                 Sound.shared.play(.pop, volume: 0.55)
                 Sound.shared.tap()
                 if celebrating || sim.needsWaterForWish {
@@ -556,8 +560,10 @@ struct SpaView: View {
                     if celebrating {
                         ChromeIcon(name: wish.routineStep == 0 ? "arrow.counterclockwise" : "arrow.right", size: 34)
                             .foregroundStyle(Theme.eucalyptusShade)
-                    }
-                    if needsWater {
+                        ChromeIcon(name: "checkmark.circle.fill", size: 48)
+                            .foregroundStyle(Theme.eucalyptusShade)
+                            .frame(width: 76, height: 76)
+                    } else if needsWater {
                         ChromeIcon(name: "drop.fill", size: 42)
                             .foregroundStyle(Theme.ink)
                             .frame(width: 76, height: 76)
@@ -597,7 +603,7 @@ struct SpaView: View {
                 HStack(spacing: 4) {
                     ForEach(0..<3, id: \.self) { step in
                         Circle().fill(celebrating && (wish.routineStep == 0 || step < wish.routineStep)
-                                          ? Theme.eucalyptusShade : (step == wish.routineStep ? Theme.pink : .white))
+                                          ? Theme.eucalyptusShade : (!celebrating && step == wish.routineStep ? Theme.pink : .white))
                             .frame(width: 10, height: 10)
                             .overlay(Circle().stroke(Theme.ink.opacity(0.4), lineWidth: 1))
                     }
