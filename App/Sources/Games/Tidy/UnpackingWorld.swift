@@ -663,6 +663,13 @@ final class UnpackingWorld: ObservableObject {
     func touchUp(_ p: CGPoint) {
         finger = p
 
+        // A fast swipe can arrive as down + up without an intermediate
+        // changed sample. Honor the actual displacement before treating the
+        // contact as a tap on a lamp, toy, or other already-seated item.
+        if touchedPlacedItem != nil, hypot(p.x - touchDownPos.x, p.y - touchDownPos.y) >= 14 {
+            touchMoved(p)
+        }
+
         if let item = touchedPlacedItem {
             touchedPlacedItem = nil
             triggerInteraction(for: item)

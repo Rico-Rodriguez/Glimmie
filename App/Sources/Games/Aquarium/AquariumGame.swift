@@ -340,6 +340,7 @@ struct AquariumView: View {
     @State private var carrying: String?
     @State private var hidden: String?
     @State private var hand = AquaHandState()
+    @GestureState private var directContact = false
     @State private var started = false
     @State private var book = false
     @State private var hasHungryFish = false
@@ -421,21 +422,39 @@ struct AquariumView: View {
         .ignoresSafeArea()
         .defersSystemGestures(on: .bottom)
         .onAppear(perform: start)
+        .onChange(of: directContact) { active in
+            guard !active, hand.active else { return }
+            let started = hand.startAt
+            // Let a normal onEnded finish first. Ignore stale cancellation
+            // callbacks if a new contact has already started.
+            DispatchQueue.main.async {
+                if !directContact && hand.startAt == started { cancelDirectContact() }
+            }
+        }
+        .onChange(of: book) { open in if open { cancelDirectContact() } }
         .onChange(of: calmTank || reduceMotion) { sim.calmTank = $0 }
         .onReceive(NotificationCenter.default.publisher(for: Sound.pauseLoopsNotification)) { _ in
             AquaSound.shared.stopLoops()
         }
         .onChange(of: scenePhase) { phase in
             if phase != .active {
+                cancelDirectContact()
                 sim.checkpoint()
                 AquaSound.shared.stopLoops()
             }
         }
         .onDisappear {
             sim.onUIStateChange = nil
+            cancelDirectContact()
             sim.checkpoint()
             AquaSound.shared.stopLoops()
         }
+    }
+
+    private func cancelDirectContact() {
+        guard hand.active else { return }
+        hand.active = false
+        sim.cancelDirectHand()
     }
 
     private func start() {
@@ -1151,7 +1170,9 @@ struct AquariumView: View {
 
     private var handGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named("aquarium"))
+            .updating($directContact) { _, active, _ in active = true }
             .onChanged { v in
+                guard !book, scenePhase == .active else { return }
                 let p = v.location
                 let now = Date()
                 if !hand.active {
@@ -1169,6 +1190,7 @@ struct AquariumView: View {
                 }
             }
             .onEnded { v in
+                guard hand.active else { return }
                 let p = v.location
                 let moved = hypot(v.location.x - v.startLocation.x, v.location.y - v.startLocation.y)
                 let tap = moved < 14 && Date().timeIntervalSince(hand.startAt) < 0.45
