@@ -2,6 +2,17 @@ import XCTest
 @testable import Glimmie
 
 final class DressUpTests: XCTestCase {
+    func testPlayhouseBinMatchesVisibleBadgeAndDoesNotRemoveAtOldHalo() {
+        for size in [CGSize(width: 1024, height: 606), CGSize(width: 1421, height: 606)] {
+            let c = PlayhouseDropZone.center(in: size)
+            XCTAssertTrue(PlayhouseDropZone.contains(c, in: size))
+            XCTAssertTrue(PlayhouseDropZone.contains(CGPoint(x: c.x - 52, y: c.y), in: size))
+            XCTAssertFalse(PlayhouseDropZone.contains(CGPoint(x: c.x - 65, y: c.y), in: size))
+            XCTAssertFalse(PlayhouseDropZone.contains(CGPoint(x: c.x + 40, y: c.y + 40), in: size))
+            XCTAssertFalse(PlayhouseDropZone.contains(CGPoint(x: c.x, y: size.height + 1), in: size))
+        }
+    }
+
     func testFullPlayhousePreservesCastUntilExplicitRemoval() {
         var scene = PlayhouseState()
         for i in 0..<PlayhouseState.castCapacity {

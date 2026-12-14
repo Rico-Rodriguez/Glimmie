@@ -3,6 +3,22 @@ import UIKit
 
 // MARK: - Backyard Playhouse domain model
 
+enum PlayhouseDropZone {
+    static let diameter: CGFloat = 88
+    static let touchPadding: CGFloat = 8
+
+    static func center(in size: CGSize) -> CGPoint {
+        CGPoint(x: size.width - 78, y: size.height - 64)
+    }
+
+    static func contains(_ contact: CGPoint, in size: CGSize) -> Bool {
+        guard size.width > 0, size.height > 0,
+              CGRect(origin: .zero, size: size).contains(contact) else { return false }
+        let bin = center(in: size)
+        return hypot(contact.x - bin.x, contact.y - bin.y) <= diameter / 2 + touchPadding
+    }
+}
+
 enum PlayhouseBackdrop {
     static let porch = "playhouse_porch"
     static let livingRoom = "playhouse_living"
@@ -840,7 +856,7 @@ struct StoryStage: View {
             if movingActor != nil || movingTreat != nil {
                 ChromeIcon(name: overBin ? "trash.fill" : "trash", size: overBin ? 40 : 32)
                     .foregroundStyle(.white)
-                    .frame(width: 88, height: 88)
+                    .frame(width: PlayhouseDropZone.diameter, height: PlayhouseDropZone.diameter)
                     .background(Circle().fill(overBin ? Color(hex: 0xE8475A) : Theme.ink))
                     .overlay(Circle().stroke(.white, lineWidth: 4))
                     .position(binCenter(size))
@@ -866,7 +882,7 @@ struct StoryStage: View {
     }
 
     private func binCenter(_ size: CGSize) -> CGPoint {
-        CGPoint(x: size.width - 78, y: size.height - 64)
+        PlayhouseDropZone.center(in: size)
     }
 
     // MARK: Magic Xylophone Toy
@@ -1015,10 +1031,12 @@ struct StoryStage: View {
                         Sound.shared.play(.tap, volume: 0.6)
                     }
                     placeActor(a.id, translation: v.translation, in: size)
+                    updateBinHover(contact: v.location, size: size)
                 }
                 .onEnded { v in
+                    guard movingActor?.id == a.id else { return }
                     placeActor(a.id, translation: v.translation, in: size)
-                    dropActor(a.id, size)
+                    dropActor(a.id, releasedAt: v.location, in: size)
                 }
         )
         .accessibilityElement(children: .ignore)
@@ -1060,10 +1078,12 @@ struct StoryStage: View {
                             Sound.shared.play(.tap, volume: 0.5)
                         }
                         placeTreat(treat.id, translation: v.translation, in: size)
+                        updateBinHover(contact: v.location, size: size)
                     }
                     .onEnded { v in
+                        guard movingTreat?.id == treat.id else { return }
                         placeTreat(treat.id, translation: v.translation, in: size)
-                        dropTreat(treat.id, in: size)
+                        dropTreat(treat.id, releasedAt: v.location, in: size)
                     }
             )
             .accessibilityElement(children: .ignore)
@@ -1091,7 +1111,6 @@ struct StoryStage: View {
         let x = Double(p.x / size.width), y = Double(p.y / size.height)
         playhouse.actors[i].x = x
         playhouse.actors[i].y = y
-        updateBinHover(x: x, y: y, size: size)
     }
 
     private func placeTreat(_ id: UUID, translation: CGSize, in size: CGSize) {
@@ -1101,11 +1120,10 @@ struct StoryStage: View {
         let x = Double(p.x / size.width), y = Double(p.y / size.height)
         playhouse.treats[i].x = x
         playhouse.treats[i].y = y
-        updateBinHover(x: x, y: y, size: size)
     }
 
-    private func updateBinHover(x: Double, y: Double, size: CGSize) {
-        let bin = inBin(x: x, y: y, size: size)
+    private func updateBinHover(contact: CGPoint, size: CGSize) {
+        let bin = PlayhouseDropZone.contains(contact, in: size)
         if bin != overBin { withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) { overBin = bin } }
     }
 
@@ -1113,18 +1131,11 @@ struct StoryStage: View {
 
     private func index(_ id: UUID) -> Int? { playhouse.actors.firstIndex { $0.id == id } }
 
-    private func inBin(x: Double, y: Double, size: CGSize) -> Bool {
-        let c = binCenter(size)
-        let dx = x * size.width - c.x
-        let dy = y * size.height - c.y
-        return dx * dx + dy * dy < 88 * 88
-    }
-
-    private func dropActor(_ id: UUID, _ size: CGSize) {
+    private func dropActor(_ id: UUID, releasedAt contact: CGPoint, in size: CGSize) {
         defer { withAnimation(.spring(response: 0.3)) { movingActor = nil; overBin = false } }
         guard let i = index(id) else { return }
         // Dropping past the edge is a miss, not a request to remove a friend.
-        if inBin(x: playhouse.actors[i].x, y: playhouse.actors[i].y, size: size) {
+        if PlayhouseDropZone.contains(contact, in: size) {
             Sound.shared.play(.whoosh, volume: 0.7)
             withAnimation(.spring(response: 0.3)) {
                 playhouse.actors.remove(at: i)
@@ -1139,11 +1150,11 @@ struct StoryStage: View {
         }
     }
 
-    private func dropTreat(_ treatID: UUID, in size: CGSize) {
+    private func dropTreat(_ treatID: UUID, releasedAt contact: CGPoint, in size: CGSize) {
         defer { withAnimation(.spring(response: 0.3)) { movingTreat = nil; overBin = false } }
         guard let ti = playhouse.treats.firstIndex(where: { $0.id == treatID }) else { return }
         let treat = playhouse.treats[ti]
-        if inBin(x: treat.x, y: treat.y, size: size) {
+        if PlayhouseDropZone.contains(contact, in: size) {
             Sound.shared.play(.whoosh, volume: 0.6)
             withAnimation(.spring(response: 0.3)) { playhouse.treats.remove(at: ti) }
             return
