@@ -321,7 +321,7 @@ struct UnpackingPlayView: View {
                 .background(Capsule().fill(.white.opacity(0.88)))
             }
         }
-    .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("Room progress")
         .accessibilityValue("\(world.placedCount) of \(world.totalItemCount) placed")
     }

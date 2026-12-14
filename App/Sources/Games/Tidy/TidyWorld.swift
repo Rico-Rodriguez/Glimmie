@@ -201,11 +201,17 @@ final class TidyWorld: ObservableObject {
     var boxRect: CGRect { CGRect(x: 18, y: floorY - 118, width: 150, height: 118) }
     var placedCount: Int { filled.reduce(0) { $0 + ($1 == nil ? 0 : 1) } }
 
-    private let rewardReceipt: UUID?
+    private let rewardReceipt: UUID
+    private let submitReward: (Int, UUID) -> Bool
 
-    init(level: TidyLevel, prefill: Int = 0, rewardReceipt: UUID? = nil, alreadyEarned: Bool = false) {
+    init(level: TidyLevel, prefill: Int = 0, rewardReceipt: UUID? = nil, alreadyEarned: Bool = false,
+         submitReward: @escaping (Int, UUID) -> Bool = {
+             Coins.shared.earnOnce($0, receipt: $1, game: TidyGame.id)
+         }) {
         self.level = level
-        self.rewardReceipt = rewardReceipt
+        self.submitReward = submitReward
+        self.rewardReceipt = rewardReceipt ?? TidyLevels.all.firstIndex(where: { $0.id == level.id })
+            .map { Self.rewardReceipt(roomIndex: $0, seed: level.scatterSeed) } ?? UUID()
         didReward = alreadyEarned
         filled = Array(repeating: nil, count: level.slots.count)
         // One item per slot, shuffled so the pile comes out of the box mixed up.
@@ -838,20 +844,20 @@ final class TidyWorld: ObservableObject {
     }
 
     private func celebrate() {
+        // The saved, full layout is retryable. Do not publish completion,
+        // clear Shuffle's seed, or consume the replay until both writes land.
+        if !didReward {
+            let stamps = TidyFind.unlocks(for: level).map(\.rawValue)
+            guard submitReward(Self.completionRewardCoins, rewardReceipt),
+                  StickerBook.shared.checkpoint(game: TidyGame.id, ids: stamps) else {
+                celebrateAt = time + 3
+                return
+            }
+            didReward = true
+        }
         isDone = true
         celebrateAt = nil
         finishedAt = time
-        if !didReward {
-            if let rewardReceipt {
-                didReward = Coins.shared.earnOnce(Self.completionRewardCoins, receipt: rewardReceipt, game: TidyGame.id)
-            } else {
-                Coins.shared.earn(Self.completionRewardCoins, game: TidyGame.id, from: CGPoint(x: 512, y: 380))
-                didReward = true
-            }
-            for find in TidyFind.unlocks(for: level) {
-                StickerBook.shared.find(game: TidyGame.id, id: find.rawValue)
-            }
-        }
         DispatchQueue.main.async { [weak self] in self?.complete = self?.isDone ?? false }
         TidySound.shared.play(.chime, volume: 0.9)
         TidySound.shared.success()

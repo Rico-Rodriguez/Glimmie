@@ -303,6 +303,31 @@ final class TidyTests: XCTestCase {
         XCTAssertEqual(Set(TidyGame.entry.stickers.map(\.id)), Set(TidyFind.allCases.map(\.rawValue)))
     }
 
+    func testPurseFailureKeepsClassicAndShuffleRetryable() {
+        for seed: UInt64? in [nil, 42] {
+            let receipt = TidyWorld.rewardReceipt(roomIndex: 0, seed: seed)
+            let level = seed.map { TidyLevels.shuffled(roomIndex: 0, seed: $0) } ?? TidyLevels.fridge1
+            var attempts: [UUID] = []
+            let failed = TidyWorld(level: level, rewardReceipt: receipt, submitReward: { _, id in
+                attempts.append(id)
+                return false
+            })
+            let all = Dictionary(uniqueKeysWithValues: level.slots.enumerated().map { ($0.offset, $0.element.color) })
+            failed.restorePlacements(all)
+            failed.simulate(seconds: 4)
+            XCTAssertFalse(failed.isDone)
+            XCTAssertEqual(attempts, [receipt, receipt])
+            let before = Coins.shared.balance
+            for _ in 0..<2 {
+                let resumed = TidyWorld(level: level, rewardReceipt: receipt)
+                resumed.restorePlacements(failed.placedColors)
+                resumed.simulate(seconds: 1)
+                XCTAssertTrue(resumed.isDone)
+            }
+            XCTAssertEqual(Coins.shared.balance, before + TidyWorld.completionRewardCoins)
+        }
+    }
+
     func testCompletionAwardsFourCoinsAndUnlocksMatchingStickers() {
         let w = TidyWorld(level: TidyLevels.bookshelf1)
         w.simulate(seconds: 4)
@@ -747,6 +772,12 @@ final class TidyTests: XCTestCase {
         // Reload the checkpoint from between the final drop and the delayed celebration.
         let pendingStore = UnpackingStore(loadFromDisk: false)
         pendingStore.data = try JSONDecoder().decode(UnpackingSave.self, from: JSONEncoder().encode(store.data))
+        let failed = UnpackingWorld(roomID: .bedroom, store: pendingStore, submitReward: { _, _ in false })
+        failed.simulate(seconds: 1.2)
+        XCTAssertFalse(failed.isDone)
+        XCTAssertFalse(failed.complete)
+        XCTAssertFalse(pendingStore.isCompleted(.bedroom))
+        XCTAssertEqual(Coins.shared.balance, 10)
         let pending = UnpackingWorld(roomID: .bedroom, store: pendingStore)
         pending.simulate(seconds: 1.2)
         XCTAssertTrue(pending.isDone)

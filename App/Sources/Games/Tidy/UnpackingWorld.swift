@@ -125,6 +125,7 @@ final class UnpackingWorld: ObservableObject {
     private var zCounter: Int = 1
     private var combo: Int = 0
     private var didReward: Bool = false
+    private let submitReward: (Int, UUID) -> Bool
     private var resetSnapshot: SavedUnpackingRoom?
     var canUndoReset: Bool { resetSnapshot != nil }
     private var musicNoteIndex: Int = 0
@@ -151,7 +152,11 @@ final class UnpackingWorld: ObservableObject {
         boxes.allSatisfy { $0.remaining.isEmpty }
     }
 
-    init(roomID: UnpackingRoomID, store: UnpackingStore? = nil) {
+    init(roomID: UnpackingRoomID, store: UnpackingStore? = nil,
+         submitReward: @escaping (Int, UUID) -> Bool = {
+             Coins.shared.earnOnce($0, receipt: $1, game: TidyGame.id)
+         }) {
+        self.submitReward = submitReward
         self.room = UnpackingRooms.spec(for: roomID)
         self.store = store
         self.boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
@@ -800,6 +805,18 @@ final class UnpackingWorld: ObservableObject {
     }
 
     private func celebrate() {
+        // A lifted object is not a completed layout. A failed write leaves
+        // the saved full room pending; reopening retries this same receipt.
+        guard heldID == nil, items.allSatisfy({ $0.phase == .placed }) else { return }
+        if !didReward {
+            let index = UnpackingRoomID.allCases.firstIndex(of: room.id) ?? 0
+            let receipt = TidyWorld.rewardReceipt(roomIndex: index, unpacking: true)
+            guard submitReward(Self.completionRewardCoins, receipt), unlockStickersForRoom() else {
+                celebrateAt = time + 3
+                return
+            }
+            didReward = true
+        }
         isDone = true
         celebrateAt = nil
         complete = true
@@ -811,13 +828,7 @@ final class UnpackingWorld: ObservableObject {
             item.isLit = true
         }
 
-        if !didReward {
-            let index = UnpackingRoomID.allCases.firstIndex(of: room.id) ?? 0
-            let receipt = TidyWorld.rewardReceipt(roomIndex: index, unpacking: true)
-            didReward = Coins.shared.earnOnce(Self.completionRewardCoins, receipt: receipt, game: TidyGame.id)
-        }
         persistProgress()
-        unlockStickersForRoom()
 
         TidySound.shared.play(.chime, volume: 0.9)
         TidySound.shared.success()
@@ -844,19 +855,17 @@ final class UnpackingWorld: ObservableObject {
         }
     }
 
-    private func unlockStickersForRoom() {
-        StickerBook.shared.find(game: TidyGame.id, id: TidyFind.firstRoom.rawValue)
+    private func unlockStickersForRoom() -> Bool {
+        var finds: [TidyFind] = [.firstRoom]
         switch room.id {
-        case .koreanKitchen:
-            StickerBook.shared.find(game: TidyGame.id, id: TidyFind.kitchenWhiz.rawValue)
-        case .bedroom, .livingRoom:
-            StickerBook.shared.find(game: TidyGame.id, id: TidyFind.cozyCloset.rawValue)
-        case .fairyPlayroom, .artNook, .starlightBalcony:
-            StickerBook.shared.find(game: TidyGame.id, id: TidyFind.toyMaster.rawValue)
+        case .koreanKitchen: finds.append(.kitchenWhiz)
+        case .bedroom, .livingRoom: finds.append(.cozyCloset)
+        case .fairyPlayroom, .artNook, .starlightBalcony: finds.append(.toyMaster)
         }
-        if (store?.completedCount ?? 0) >= 6 {
-            StickerBook.shared.find(game: TidyGame.id, id: TidyFind.tidyChampion.rawValue)
+        if let store, store.completedCount + (store.isCompleted(room.id) ? 0 : 1) >= 6 {
+            finds.append(.tidyChampion)
         }
+        return StickerBook.shared.checkpoint(game: TidyGame.id, ids: finds.map(\.rawValue))
     }
 
     // MARK: - Simulation Step
