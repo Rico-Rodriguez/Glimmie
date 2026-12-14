@@ -255,6 +255,7 @@ struct GardenView: View {
     @State private var hidden: String?
     @State private var draggedStockID: UUID?
     @State private var hand = GardenHandState()
+    @GestureState private var directSceneContact = false
     @State private var started = false
     @State private var auto = AutoTool()
     @State private var showBook = false
@@ -392,8 +393,19 @@ struct GardenView: View {
             }
         }
         .onAppear(perform: start)
+        .onChange(of: directSceneContact) { active in
+            guard !active, hand.active else { return }
+            let started = hand.startAt
+            // Normal completion gets its release first; an interrupted
+            // contact gets cleanup instead, unless a fresh one has begun.
+            DispatchQueue.main.async {
+                if !directSceneContact && hand.startAt == started { cancelDirectSceneContact() }
+            }
+        }
+        .onChange(of: ui.station) { _ in cancelDirectSceneContact() }
         .onChange(of: canvasPaused) { paused in
             sim.resetFrameClock()
+            if paused { cancelDirectSceneContact() }
             if paused && scenePhase == .active { sim.saveAsync() }
         }
         .onReceive(NotificationCenter.default.publisher(for: Sound.pauseLoopsNotification)) { _ in
@@ -401,6 +413,7 @@ struct GardenView: View {
         }
         .onChange(of: scenePhase) { phase in
             if phase != .active {
+                cancelDirectSceneContact()
                 cancelAutoTool()
                 cancelActiveStockDrag()
                 sim.save()
@@ -408,6 +421,7 @@ struct GardenView: View {
             }
         }
         .onDisappear {
+            cancelDirectSceneContact()
             cancelAutoTool()
             cancelActiveStockDrag()
             sim.onUIStateChange = nil
@@ -441,11 +455,19 @@ struct GardenView: View {
         draggedStockID = nil
     }
 
+    private func cancelDirectSceneContact() {
+        guard hand.active else { return }
+        hand.active = false
+        sim.cancelSceneDrag()
+    }
+
     // MARK: Direct World Hand Gesture
 
     private var handGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named("garden"))
+            .updating($directSceneContact) { _, active, _ in active = true }
             .onChanged { v in
+                guard !canvasPaused else { return }
                 let p = v.location
                 let now = Date()
                 if !hand.active {
@@ -466,6 +488,7 @@ struct GardenView: View {
                 }
             }
             .onEnded { v in
+                guard hand.active, !canvasPaused else { return }
                 let dur = Date().timeIntervalSince(hand.startAt)
                 sim.handleSceneDragEnded(v.location, startLocation: v.startLocation, duration: dur)
                 hand.active = false
