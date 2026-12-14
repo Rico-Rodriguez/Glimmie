@@ -2,6 +2,21 @@ import XCTest
 @testable import Glimmie
 
 final class IceCreamTests: XCTestCase {
+    func testParticleCompactionKeepsSurvivorsInOrderAndAgesRestingFood() {
+        let sim = freshSim()
+        sim.parts = [
+            ICPart(kind: .sprinkle, p: .zero, v: .zero, life: 0, size: 1, color: ICColor(0)),
+            ICPart(kind: .sprinkle, p: CGPoint(x: 200, y: 250), v: .zero, life: 1,
+                   size: 2, color: ICColor(0), resting: true),
+            ICPart(kind: .sparkle, p: CGPoint(x: 250, y: 250), v: .zero, life: 1,
+                   size: 3, color: ICColor(0))
+        ]
+        sim.step(dt: 1.0 / 60)
+        XCTAssertEqual(sim.parts.map(\.size), [2, 3])
+        XCTAssertEqual(sim.parts.first?.age, 1.0 / 60)
+        XCTAssertEqual(sim.parts.first?.p.y, 250)
+    }
+
     func testAccessibleStationTargetsAndOrderWords() {
         XCTAssertEqual(ICGeo.tubs.count, ICFlavor.allCases.count)
         XCTAssertEqual(ICGeo.softButtons.count, ICSoft.allCases.count)

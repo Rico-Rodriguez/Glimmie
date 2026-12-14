@@ -1149,12 +1149,17 @@ final class IceSim {
 
     private func stepParticles(_ dt: CGFloat) {
         guard !parts.isEmpty else { return }
-        var keep: [ICPart] = []
-        keep.reserveCapacity(parts.count)
-        for var q in parts {
+        // Stable compaction: retain the same draw/collision order without a fresh frame buffer.
+        var kept = 0
+        for index in parts.indices {
+            var q = parts[index]
             q.age += dt
             if q.age > q.life { continue }
-            if q.resting { keep.append(q); continue }
+            if q.resting {
+                parts[kept] = q
+                kept += 1
+                continue
+            }
             let gScale: CGFloat = q.kind == .steam ? -0.05 : (q.kind == .snow ? 0.16 : 1)
             q.v.dy += IceSim.gravity * gScale * dt
             if q.kind == .snow {
@@ -1208,9 +1213,10 @@ final class IceSim {
             default:
                 if q.p.y > ICGeo.counterY + 14 && q.kind != .steam { continue }
             }
-            keep.append(q)
+            parts[kept] = q
+            kept += 1
         }
-        parts = keep
+        if kept < parts.count { parts.removeLast(parts.count - kept) }
     }
 
     func mergeSpills() {
