@@ -887,7 +887,13 @@ struct GardenView: View {
                     ) {
                         GardenDockIcon(slot: slot, hidden: hidden == slot.rawValue)
                     }
-                    .opacity(hidden == slot.rawValue ? 0.35 : 1)
+                    .overlay {
+                        if hidden == slot.rawValue {
+                            RoundedRectangle(cornerRadius: 22)
+                                .strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
+                                .allowsHitTesting(false)
+                        }
+                    }
                     .contentShape(Rectangle())
                     .gesture(dockGesture(slot))
                     .accessibilityElement(children: .ignore)
@@ -1047,7 +1053,6 @@ struct GardenView: View {
                 .accessibilityLabel("Close")
             }
         }
-        .opacity(carrying?.hasPrefix("tray") == true ? 0.25 : 1)
     }
 
     private func trayTile(_ t: GardenTray, index i: Int, count: Int) -> some View {
@@ -1074,7 +1079,12 @@ struct GardenView: View {
         .frame(width: 115, height: 115)
         .clipShape(shape)
         .overlay(shape.stroke(Theme.blush, lineWidth: 2))
-        .opacity(hidden == key ? 0.25 : 1)
+        .overlay {
+            if hidden == key {
+                shape.strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
+                    .allowsHitTesting(false)
+            }
+        }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(t == .seeds ? "Plant " + PlantKind.allCases[i].rawValue : "Place " + DecorKind.available[i].rawValue)
@@ -1294,12 +1304,23 @@ struct GardenView: View {
                 lineWidth: item.isGiant ? 3.5 : 2.5
             )
         )
-        .opacity(isDragging ? 0.28 : (accepted ? 1.0 : 0.42))
+        .overlay {
+            if isDragging {
+                shape.strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
+                    .allowsHitTesting(false)
+            }
+        }
         .overlay(alignment: .bottomTrailing) {
             if packed {
                 ChromeIcon(name: "checkmark.circle.fill", size: 21)
                     .foregroundStyle(Theme.eucalyptusShade)
                     .background(Circle().fill(Theme.cream))
+                    .allowsHitTesting(false)
+            } else if !accepted {
+                ChromeIcon(name: "minus.circle.fill", size: 21)
+                    .foregroundStyle(Theme.ink)
+                    .background(Circle().fill(Theme.cream))
+                    .accessibilityHidden(true)
                     .allowsHitTesting(false)
             }
         }
