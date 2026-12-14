@@ -285,7 +285,7 @@ struct GFirefly {
 
 final class GardenSim {
     static let gameID = "garden"
-    private var liftedDecor: (id: Int, x: CGFloat)?
+    private var liftedDecor: (id: Int, x: CGFloat, y: CGFloat)?
     var decorFull: Bool { decor.count >= 14 }
     static let gravity: CGFloat = 1700
     static let maxBouquet = 6
@@ -902,6 +902,45 @@ final class GardenSim {
         }
     }
 
+    /// Cancel only reversible hand state. Harvests and craft progress that
+    /// already happened remain; interruption is never a drop or a tap.
+    func cancelSceneDrag() {
+        switch grab {
+        case .weed(let index)? where weeds.indices.contains(index):
+            weeds[index].held = false
+            weeds[index].pull = 0
+            weeds[index].bend = 0
+        case .carrot(let index)? where plots.indices.contains(index):
+            plots[index].held = false
+            plots[index].pull = 0
+            plots[index].bend = 0
+        case .decor?:
+            if let original = liftedDecor, let i = decor.firstIndex(where: { $0.id == original.id }) {
+                decor[i].x = original.x
+                decor[i].y = original.y
+                decor[i].vy = 0
+                decor[i].held = false
+            }
+        case .pollen?:
+            if case .carrying(_, _, _, false) = pollination { pollination = .idle }
+        default: break
+        }
+        if farmstandPlungerHeld { enqueueEffect(.save) }
+        farmstandSpritzHeld = false
+        farmstandSpritzPos = GGeo.Farmstand.spritzHome
+        farmstandSpritzTilt = 0
+        farmstandPlungerHeld = false
+        spritzEmitAcc = 0
+        liftedDecor = nil
+        overReturnBadge = false
+        handDown = false
+        handV = .zero
+        sceneDragActive = false
+        grab = nil
+        pickedThisStroke.removeAll(keepingCapacity: true)
+        markUIStateDirty()
+    }
+
     func handleSceneDragEnded(_ location: CGPoint, startLocation: CGPoint, duration: Double) {
         let moved = hypot(location.x - startLocation.x, location.y - startLocation.y)
         let isTap = moved < 14 && duration < 0.45
@@ -1012,14 +1051,8 @@ final class GardenSim {
     func setStation(_ next: GardenStation) {
         guard next != station else { return }
         cancelStockItemDrag()
-        farmstandSpritzHeld = false
-        farmstandSpritzPos = GGeo.Farmstand.spritzHome
-        farmstandSpritzTilt = 0
-        farmstandPlungerHeld = false
+        cancelSceneDrag()
         pollination = .idle
-        grab = nil
-        handDown = false
-        sceneDragActive = false
         station = next
         Sound.shared.play(.flip, volume: 0.65)
         enqueueEffect(.haptic)
@@ -3484,7 +3517,7 @@ final class GardenSim {
         if let d = decorHit(p) {
             grab = .decor(d)
             decor[d].held = true
-            liftedDecor = (decor[d].id, decor[d].x)
+            liftedDecor = (decor[d].id, decor[d].x, decor[d].y)
             decor[d].poke = time
             overReturnBadge = isOverReturnBadge(p)
             GardenSound.shared.play(.plunk, volume: 0.4)

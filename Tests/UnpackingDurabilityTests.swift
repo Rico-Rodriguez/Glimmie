@@ -90,4 +90,27 @@ final class UnpackingDurabilityTests: XCTestCase {
         let invalid = Data(#"{"rooms":{"bedroom":{"completed":false,"placed":[],"openedBoxes":[],"staged":[{"itemID":"a","x":10,"y":10,"z":1},{"itemID":"a","x":10,"y":10,"z":2}]}}}"#.utf8)
         XCTAssertThrowsError(try JSONDecoder().decode(UnpackingSave.self, from: invalid))
     }
+
+    func testSlippersNudgePastBoxEdgeButDoNotSeatThroughTheBox() throws {
+        let world = UnpackingWorld(roomID: .bedroom, store: UnpackingStore(loadFromDisk: false))
+        let source = try XCTUnwrap(world.boxes.first)
+        let obstruction = try XCTUnwrap(world.boxes.dropFirst().first)
+        world.tapBox(source.id)
+        var slippers: UnpackingItemState?
+        while !source.remaining.isEmpty {
+            guard let item = world.tapBox(source.id) else { break }
+            if item.kind == .slippers { slippers = item; break }
+        }
+        let pair = try XCTUnwrap(slippers)
+        let floor = try XCTUnwrap(world.room.surface(id: "bed-floor"))
+        let box = obstruction.spec.rect
+        let nearEdge = CGPoint(x: box.maxX + pair.size.width / 2 - 8, y: floor.rect.midY)
+        XCTAssertNil(world.bestSurface(for: pair, at: CGPoint(x: box.midX, y: nearEdge.y)))
+        XCTAssertEqual(world.bestSurface(for: pair, at: nearEdge)?.id, floor.id)
+        let target = world.resolvedPoint(for: pair, on: floor, near: nearEdge)
+        XCTAssertTrue(world.dropItem(pair.id, at: nearEdge))
+        XCTAssertEqual(pair.pos, target)
+        XCTAssertEqual(pair.pos.x, box.maxX + pair.size.width / 2 + 1, accuracy: 0.01)
+        XCTAssertEqual(pair.pos.y + pair.size.height / 2, floor.restY, accuracy: 0.01)
+    }
 }

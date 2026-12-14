@@ -1286,6 +1286,7 @@ private struct DressUpDoorway: View {
 private struct WardrobeRunway: View {
     let look: Look
     let close: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var choice: String?
     @State private var walked = false
@@ -1308,7 +1309,17 @@ private struct WardrobeRunway: View {
             runway(button: DressingRoom.doorSize(in: viewport.size))
         }
         .ignoresSafeArea()
-        .onDisappear { finishTask?.cancel() }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { cancelWalk() }
+        }
+        .onDisappear { cancelWalk() }
+    }
+
+    private func cancelWalk() {
+        finishTask?.cancel()
+        finishTask = nil
+        replayPending = false
+        if !pose { walked = false }
     }
 
     private func runway(button: CGFloat) -> some View {
@@ -1343,10 +1354,12 @@ private struct WardrobeRunway: View {
                     .position(x: GameChromeLayout.width * 0.76, y: GameChromeLayout.height * 0.60)
                     .accessibilityLabel("The audience loves your outfit")
                     .allowsHitTesting(false)
-                    SparkleBurst(colors: [Theme.lemon, Theme.berry, Theme.cream], count: 14, radius: 156)
-                        .id(burst)
-                        .position(x: GameChromeLayout.width * 0.53, y: GameChromeLayout.height * 0.36)
-                        .allowsHitTesting(false)
+                    if !reduceMotion {
+                        SparkleBurst(colors: [Theme.lemon, Theme.berry, Theme.cream], count: 9, radius: 156)
+                            .id(burst)
+                            .position(x: GameChromeLayout.width * 0.53, y: GameChromeLayout.height * 0.36)
+                            .allowsHitTesting(false)
+                    }
                 }
                 VStack {
                     HStack {
@@ -1365,7 +1378,7 @@ private struct WardrobeRunway: View {
                                     replayPending = true
                                     finishTask = Task { @MainActor in
                                         if !reduceMotion { try? await Task.sleep(nanoseconds: 100_000_000) }
-                                        guard !Task.isCancelled else { return }
+                                        guard !Task.isCancelled, scenePhase == .active else { return }
                                         replayPending = false
                                         walk()
                                     }
@@ -1405,11 +1418,11 @@ private struct WardrobeRunway: View {
     }
 
     private func walk() {
-        guard !walked else { return }
+        guard !walked, scenePhase == .active else { return }
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.65)) { walked = true }
         finishTask = Task { @MainActor in
             if !reduceMotion { try? await Task.sleep(nanoseconds: 650_000_000) }
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, scenePhase == .active else { return }
             Sound.shared.play(.note4, volume: 0.55)
             Sound.shared.tap()
             DressUpFind.runwayStar.unlock()

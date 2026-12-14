@@ -1071,6 +1071,43 @@ final class GardenTests: XCTestCase {
         XCTAssertTrue(sim.decor.isEmpty)
     }
 
+    func testCancelledGardenDragDoesNotReturnDecorAndNextContactWorks() {
+        let sim = freshSim()
+        sim.decor = []
+        sim.addDecor(.birdhouse, x: 448, falling: false)
+        let original = sim.decor[0]
+        let anchor = CGPoint(x: original.x, y: original.y - 60)
+        sim.handleSceneDragChanged(anchor, startLocation: anchor, dt: 1 / 60)
+        sim.handleSceneDragChanged(GGeo.returnBadge, startLocation: anchor, dt: 1 / 60)
+        XCTAssertTrue(sim.overReturnBadge)
+        sim.cancelSceneDrag()
+        XCTAssertEqual(sim.decor.map(\.id), [original.id])
+        XCTAssertEqual(sim.decor[0].x, original.x)
+        XCTAssertEqual(sim.decor[0].y, original.y)
+        XCTAssertFalse(sim.decor[0].held)
+        XCTAssertFalse(sim.overReturnBadge)
+        sim.handleSceneDragChanged(anchor, startLocation: anchor, dt: 1 / 60)
+        XCTAssertTrue(sim.isDraggingDecor)
+    }
+
+    func testCancelledJamPressKeepsProgressWithoutFinishingThePress() {
+        let sim = freshSim()
+        sim.setStation(.farmstand)
+        let order = FarmstandOrder(customer: .bunny, kind: .jamJar, requirements: [.species(.strawberry)])
+        let strawberry = HarvestItem(source: .plant(kind: .strawberry, variant: 0, isGiant: false))
+        sim.farmstandPhase = .crafting(order: order, draft: FarmstandDraft(items: [strawberry]))
+        let top = CGPoint(x: GGeo.Farmstand.craftCenter.x, y: GGeo.Farmstand.plungerTopY)
+        let midpoint = CGPoint(x: top.x, y: top.y + GGeo.Farmstand.plungerTravelY / 2)
+        sim.handleSceneDragChanged(top, startLocation: top, dt: 1 / 60)
+        sim.handleSceneDragChanged(midpoint, startLocation: top, dt: 1 / 60)
+        XCTAssertTrue(sim.farmstandPlungerHeld)
+        XCTAssertEqual(sim.activeDraft?.pressProgress, 0.5)
+        sim.cancelSceneDrag()
+        XCTAssertFalse(sim.farmstandPlungerHeld)
+        XCTAssertEqual(sim.activeDraft?.pressProgress, 0.5)
+        XCTAssertEqual(sim.activeDraft?.items.map(\.id), [strawberry.id])
+    }
+
     func testShortDecorPlacedClearOfTallPlantsAndReachable() {
         let sim = freshSim()
         sim.decor = []

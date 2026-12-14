@@ -578,8 +578,11 @@ final class IceSim {
         }
     }
 
+    static let bingsuPieceCapacity = 48
+
     func dropBingsuPieces(_ t: ICTopping, at point: CGPoint?) {
-        guard t.isBingsuChunk else { return }
+        let room = max(0, Self.bingsuPieceCapacity - build.bingsuPieces.count)
+        guard t.isBingsuChunk, room > 0 else { return }
         if build.base == nil { placeBase(.bowl) }
         if profileDirty {
             build.rebuildProfile()
@@ -596,7 +599,7 @@ final class IceSim {
         default: count = 1
         }
 
-        for k in 0..<count {
+        for k in 0..<min(count, room) {
             bingsuSeed += 1
             let s = bingsuSeed
             let dx: CGFloat
@@ -626,7 +629,6 @@ final class IceSim {
             let rot: CGFloat = t == .redBean ? 0 : (icRand(s, 9) - 0.5) * 0.85
             let scale: CGFloat = t == .redBean ? (abs(dx) < 8 ? 1.05 : 0.84) : (0.88 + icRand(s, 11) * 0.24)
             build.bingsuPieces.append(ICBingsuPiece(topping: t, dx: dx, h: h, rot: rot, scale: scale, seed: s))
-            if build.bingsuPieces.count > 48 { build.bingsuPieces.removeFirst() }
         }
         IceSound.shared.play(.plop, volume: 0.65)
         Sound.shared.tap()
