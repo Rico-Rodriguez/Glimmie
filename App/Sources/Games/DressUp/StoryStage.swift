@@ -146,6 +146,13 @@ struct PlayhouseStepEvents: Equatable {
 struct PlayhouseState {
     var bg: String = PlayhouseBackdrop.porch
     var actors: [PlayhouseActor] = []
+    static let castCapacity = 16
+
+    mutating func addActor(_ actor: PlayhouseActor) -> Bool {
+        guard actors.count < Self.castCapacity else { return false }
+        actors.append(actor)
+        return true
+    }
     var balloon: KeepyUppyBalloon?
     var treats: [PlayhouseTreat] = []
     var particles: [PlayhouseParticle] = []
@@ -594,6 +601,7 @@ struct StoryStage: View {
     @State private var flash = false
     @State private var snapBurst = 0
     @State private var photoNeedsRetry = false
+    @State private var stageIsFull = false
     @State private var lastSnapPreview: UIImage?
     @State private var lastTickDate: Date?
     @State private var currentStageSize = CGSize(width: 1024, height: 606)
@@ -760,6 +768,11 @@ struct StoryStage: View {
             Button("OK", role: .cancel) {}
         } message: {
                 Text("Your playhouse is still here. Check device space. If the album is full, remove a picture you no longer want before trying again.")
+        }
+        .alert("🎭 The stage is full", isPresented: $stageIsFull) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Everyone stays where they are. Move someone to the bin to make room.")
         }
     }
 
@@ -1277,8 +1290,6 @@ struct StoryStage: View {
     }
 
     private func bringOn(look: Look? = nil, pet: PetLook? = nil, thing: String? = nil) {
-        Sound.shared.play(.sparkle, volume: 0.7)
-        Sound.shared.tap()
         let yRange: ClosedRange<Double> = look != nil ? 0.84...0.95 : (pet != nil ? 0.86...0.96 : 0.45...0.92)
         var a = PlayhouseActor(
             look: look,
@@ -1288,14 +1299,13 @@ struct StoryStage: View {
             y: .random(in: yRange)
         )
         a.flip = a.x > 0.5
-        selectedActor = a.id
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.65)) {
-            playhouse.actors.append(a)
-            while playhouse.actors.count > 16 {
-                // Keep the primary doll (index 0) anchored on stage instead of evicting her at capacity.
-                playhouse.actors.remove(at: playhouse.actors.count > 1 ? 1 : 0)
-            }
+        let added = withAnimation(.spring(response: 0.4, dampingFraction: 0.65)) {
+            playhouse.addActor(a)
         }
+        guard added else { stageIsFull = true; return }
+        selectedActor = a.id
+        Sound.shared.play(.sparkle, volume: 0.7)
+        Sound.shared.tap()
     }
 
     // MARK: Bottom Tray (Backdrops, Saved Dolls, PetCorner Pets, Props)

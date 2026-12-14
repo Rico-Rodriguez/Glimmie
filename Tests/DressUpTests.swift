@@ -2,6 +2,24 @@ import XCTest
 @testable import Glimmie
 
 final class DressUpTests: XCTestCase {
+    func testFullPlayhousePreservesCastUntilExplicitRemoval() {
+        var scene = PlayhouseState()
+        for i in 0..<PlayhouseState.castCapacity {
+            var actor = PlayhouseActor(thing: "heart", x: Double(i) / 20, y: 0.72, flip: i % 2 == 0)
+            actor.freezePose = .oneLegTilt
+            XCTAssertTrue(scene.addActor(actor))
+        }
+        let original = scene.actors
+        let backdrop = scene.bg
+        let guest = PlayhouseActor(thing: "star", x: 0.8, y: 0.9)
+        XCTAssertFalse(scene.addActor(guest))
+        XCTAssertEqual(scene.actors, original)
+        XCTAssertEqual(scene.bg, backdrop)
+        scene.actors.remove(at: 1)
+        XCTAssertTrue(scene.addActor(guest))
+        XCTAssertEqual(scene.actors, [original[0]] + Array(original.dropFirst(2)) + [guest])
+    }
+
     func testPlayhouseDirectionalActionsKeepActorAwayFromDeletion() {
         var friend = PlayhouseActor(thing: "heart", x: 0.5, y: 0.5)
         friend.nudge(dx: -1, dy: 1)
