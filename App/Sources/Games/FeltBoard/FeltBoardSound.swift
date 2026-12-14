@@ -11,9 +11,8 @@ enum FeltBoardSound {
         let level: Double
         let cutoff: Double
         switch phase {
-        case .peel: (duration, level, cutoff) = (0.19, 0.16, 820)
-        case .rub: (duration, level, cutoff) = (0.12, 0.095, 550)
-        case .press: (duration, level, cutoff) = (0.105, 0.19, 330)
+        case .rub: (duration, level, cutoff) = (0.14, 0.095, 540)
+        case .press: (duration, level, cutoff) = (0.095, 0.15, 290)
         }
         let count = Int(duration * Double(rate))
         let alpha = 1 - exp(-2 * Double.pi * cutoff / Double(rate))
@@ -27,7 +26,6 @@ enum FeltBoardSound {
             let fade = min(1, t / 0.009) * min(1, Double(count - 1 - i) / 280)
             let envelope: Double
             switch phase {
-            case .peel: envelope = (0.62 + 0.38 * sin(t * 211) * sin(t * 211)) * exp(-5 * t)
             case .rub: envelope = sin(Double.pi * t / duration)
             case .press: envelope = exp(-33 * t)
             }
@@ -55,7 +53,7 @@ enum FeltBoardSound {
     }
 }
 
-// Platform playback; one active voice for all three contact sounds.
+// Platform playback; one active voice for both contact sounds.
 final class FeltBoardAudio {
     static let shared = FeltBoardAudio()
     private let queue = DispatchQueue(label: "glimmie.felt.contact", qos: .userInitiated)

@@ -59,7 +59,7 @@ private struct FeltBoardRoom: View {
     @StateObject private var store = FeltBoardStore()
     @State private var scene: FeltBoardScene = .princess
     @State private var chooser = false
-    @State private var selected: Int?
+    @State private var material = 0
     @State private var contact: Contact?
     @State private var landing: Landing?
     @State private var saveNotice = false
@@ -70,11 +70,14 @@ private struct FeltBoardRoom: View {
 
     private struct Contact {
         let token = UUID()
-        let id: Int
+        let id: Int?
+        let material: Int
         let page: FeltBoardScene
-        let placed: Bool
+        let start: CGPoint
         var motion: FeltBoardMotion
         var center: CGPoint
+        var movesPiece = false
+        var rubbed = false
     }
 
     private struct Landing: Identifiable {
@@ -126,13 +129,10 @@ private struct FeltBoardRoom: View {
                     control("arrow.uturn.left", label: "Undo felt piece change") {
                         guard contact == nil else { return }
                         let saved = store.undo(scene: scene)
-                        if saved { selected = nil; landing = nil }
+                        if saved { landing = nil }
                         PlayControlFeedback.history(saved: saved)
                         report(saved)
                     }
-                }
-                if let selected, store.placement(scene: scene, pieceID: selected) != nil {
-                    control("tray.and.arrow.down.fill", label: "Return selected piece to tray") { returnPiece(selected) }
                 }
             }
         }
@@ -162,7 +162,7 @@ private struct FeltBoardRoom: View {
                 Button {
                     cancel()
                     landing = nil
-                    selected = nil
+                    material = 0
                     PlayControlFeedback.turn()
                     scene = value
                     chooser = false
@@ -180,203 +180,171 @@ private struct FeltBoardRoom: View {
     }
 
     private func stage(_ layout: FeltBoardLayout) -> some View {
-        let placements = store.board.placements(on: scene)
-        return ZStack {
-            FeltBackdrop(scene: scene)
-                .frame(width: layout.board.width, height: layout.board.height)
-                .position(x: layout.board.midX, y: layout.board.midY)
-            traySurface(layout)
-            ForEach(0..<4, id: \.self) { id in
-                let slot = layout.slot(id)
-                if placements.contains(where: { $0.id == id }) || contact?.id == id && contact?.motion.didDrag == true {
-                    Color(hex: 0xA38273)
-                        .frame(width: layout.pieceSide, height: layout.pieceSide)
-                        .mask { pieceArt(id, side: layout.pieceSide) }
-                        .position(slot)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-                if !placements.contains(where: { $0.id == id }) {
-                    pieceControl(id, center: slot, placed: false, layout: layout).position(slot)
-                }
-            }
-            ForEach(placements) { placed in
-                let center = layout.position(x: placed.x, y: placed.y)
-                pieceControl(placed.id, center: center, placed: true, layout: layout).position(center)
-            }
-            if let current = contact, current.motion.didDrag {
-                liftedPiece(current, layout: layout)
-                    .position(current.center)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                    .zIndex(2)
-            }
+        HStack(spacing: 0) {
+            board(layout)
+            palette(layout)
         }
         .frame(width: layout.size.width, height: layout.size.height)
+    }
+
+    private func board(_ layout: FeltBoardLayout) -> some View {
+        let pieces = store.board.placements(on: scene)
+        let source = scene
+        return ZStack {
+            FeltBackdrop(scene: scene)
+            ForEach(pieces) { piece in
+                let active = contact?.id == piece.id ? contact : nil
+                let point = active?.center ?? layout.position(x: piece.x, y: piece.y)
+                restingPiece(piece.materialID, id: piece.id, layout: layout)
+                    .scaleEffect(active != nil && !reduced ? 0.97 : 1)
+                    .position(point)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(AccessColor.words(scene.pieceKeys[piece.materialID]) + " felt piece")
+                    .accessibilityAction { contactCue(nil); settle(piece.id) }
+                    .accessibilityAction(named: Text("Move left")) { nudge(piece, dx: -0.10, dy: 0, layout: layout) }
+                    .accessibilityAction(named: Text("Move right")) { nudge(piece, dx: 0.10, dy: 0, layout: layout) }
+                    .accessibilityAction(named: Text("Move up")) { nudge(piece, dx: 0, dy: -0.10, layout: layout) }
+                    .accessibilityAction(named: Text("Move down")) { nudge(piece, dx: 0, dy: 0.10, layout: layout) }
+            }
+            if let contact, contact.id == nil {
+                pieceArt(contact.material, side: layout.pieceSide)
+                    .scaleEffect(reduced ? 1 : 0.96)
+                    .position(contact.center).allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        .frame(width: layout.board.width, height: layout.board.height)
+        .clipped()
+        .contentShape(Rectangle())
         .coordinateSpace(name: "felt-board")
+        .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("felt-board"))
+            .updating($touchActive) { _, active, _ in active = true }
+            .onChanged { sample in
+                guard source == scene, phase == .active, !chooser else { return }
+                if contact == nil { begin(at: sample.startLocation, layout: layout) }
+                follow(sample.location, layout: layout)
+            }
+            .onEnded { sample in
+                guard let active = contact, active.page == source, source == scene,
+                      phase == .active, !chooser else { cancel(); return }
+                follow(sample.location, layout: layout, finished: true)
+                guard let current = contact else { return }
+                defer { cancel() }
+                guard layout.board.insetBy(dx: -12, dy: -12).contains(sample.location) else { return }
+                if let id = current.id {
+                    if current.movesPiece {
+                        move(id, to: current.center, layout: layout, token: current.token)
+                    } else {
+                        if !current.rubbed { contactCue(current.token) }
+                        settle(id)
+                    }
+                } else {
+                    add(at: current.center, layout: layout, token: current.token)
+                }
+            })
+        .accessibilityAction(named: Text("Press chosen felt onto the board")) {
+            add(at: layout.suggestion(material), layout: layout)
+        }
     }
 
-    private func traySurface(_ layout: FeltBoardLayout) -> some View {
-        RoundedRectangle(cornerRadius: 17)
-            .fill(Color(hex: 0xDBB89E))
-            .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
-            .frame(width: layout.tray.width - 8, height: layout.tray.height - 8)
-            .position(x: layout.tray.midX, y: layout.tray.midY)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+    private func palette(_ layout: FeltBoardLayout) -> some View {
+        ZStack {
+            Rectangle().fill(Color(hex: 0xD7B7A2))
+            Rectangle().fill(Theme.ink).frame(width: 2).frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(0..<4, id: \.self) { index in
+                Button { cancel(); material = index } label: {
+                    pieceArt(index, side: layout.pieceSide)
+                        .background(
+                            RoundedRectangle(cornerRadius: 13)
+                                .fill(index == material ? Theme.cream : Color(hex: 0xE5C8B2))
+                        )
+                        .overlay {
+                            if index == material {
+                                RoundedRectangle(cornerRadius: 13).strokeBorder(Theme.ink, lineWidth: 3)
+                            }
+                        }
+                }
+                .buttonStyle(Squish())
+                .accessibilityLabel(AccessColor.words(scene.pieceKeys[index]) + " felt")
+                .accessibilityAddTraits(index == material ? .isSelected : [])
+                .accessibilityAction(named: Text("Press onto the board")) {
+                    guard contact == nil else { return }
+                    material = index
+                    add(at: layout.suggestion(index), layout: layout)
+                }
+                .position(x: layout.trayWidth / 2, y: layout.slot(index).y)
+            }
+        }
+        .frame(width: layout.trayWidth, height: layout.size.height)
     }
 
-    private func pieceArt(_ id: Int, side: CGFloat) -> some View {
-        let key = scene.pieceKeys[id]
+    private func pieceArt(_ material: Int, side: CGFloat) -> some View {
+        let key = scene.pieceKeys[material]
         return Canvas { ctx, size in
             FeltBoardArt.drawPiece(key, in: CGRect(origin: .zero, size: size), ctx: ctx)
         }
         .frame(width: side, height: side)
     }
 
-    private func pieceControl(_ id: Int, center: CGPoint, placed: Bool, layout: FeltBoardLayout) -> some View {
-        let art = restingPiece(id, layout: layout)
-            .overlay {
-                if placed, selected == id, contact == nil {
-                    RoundedRectangle(cornerRadius: 13)
-                        .strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
-            .opacity(contact?.id == id && contact?.motion.didDrag == true ? 0 : 1)
-            .frame(width: max(48, layout.pieceSide), height: max(48, layout.pieceSide))
-            .contentShape(Rectangle())
-            .gesture(pieceContact(id, scene: scene, center: center, placed: placed, layout: layout))
-        let labeled = art.accessibilityElement(children: .ignore)
-            .accessibilityLabel(AccessColor.words(scene.pieceKeys[id]) + " felt piece")
-            .accessibilityValue(placed ? "On the board" : "On the tray")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { tap(id, placed: placed, layout: layout) }
-        return pieceActions(labeled, id: id, placed: placed, layout: layout)
-    }
-
-    private func restingPiece(_ id: Int, layout: FeltBoardLayout) -> some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: landing?.piece != id || reduced)) { context in
-            let elapsed = landing?.piece == id ? context.date.timeIntervalSince(landing?.time ?? context.date) : 2
+    private func restingPiece(_ material: Int, id: Int, layout: FeltBoardLayout) -> some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: landing?.piece != id || reduced)) { frame in
+            let elapsed = landing?.piece == id ? frame.date.timeIntervalSince(landing?.time ?? frame.date) : 2
             let scale = FeltBoardMotion.settle(elapsed: elapsed, reduceMotion: reduced)
-            pieceArt(id, side: layout.pieceSide)
+            pieceArt(material, side: layout.pieceSide)
                 .scaleEffect(x: scale.width, y: scale.height, anchor: .bottom)
-                .overlay {
-                    if !reduced, (0..<0.28).contains(elapsed) {
-                        contactStitches(side: layout.pieceSide, elapsed: elapsed)
-                    }
-                }
         }
     }
 
-    private func contactStitches(side: CGFloat, elapsed: Double) -> some View {
-        Canvas { ctx, size in
-            let step = CGFloat(elapsed / 0.28)
-            let center = CGPoint(x: size.width / 2, y: size.height * 0.9)
-            for index in [-1, 1] {
-                let x = center.x + CGFloat(index) * side * (0.37 + 0.11 * step)
-                let y = center.y - 7 * step
-                let length = 6 * (1 - step)
-                var stitch = Path()
-                stitch.move(to: CGPoint(x: x, y: y))
-                stitch.addLine(to: CGPoint(x: x + CGFloat(index) * length, y: y - length))
-                ctx.stroke(stitch, with: .color(Theme.cream), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-            }
+    private func begin(at start: CGPoint, layout: FeltBoardLayout) {
+        guard layout.board.contains(start) else { return }
+        let item = store.board.placements(on: scene).reversed().first {
+            let center = layout.position(x: $0.x, y: $0.y)
+            return hypot(start.x - center.x, start.y - center.y) <= layout.pieceSide * 0.45
         }
-        .frame(width: side, height: side)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        guard item != nil || store.board.hasRoom(on: scene) else { return }
+        let center = item.map { layout.position(x: $0.x, y: $0.y) } ?? start
+        let next = Contact(id: item?.id, material: item?.materialID ?? material, page: scene, start: start,
+                           motion: FeltBoardMotion(contact: start, center: center), center: center)
+        contact = next
+        feedback.begin(id: next.token)
     }
 
-    private func liftedPiece(_ current: Contact, layout: FeltBoardLayout) -> some View {
-        let pose = FeltBoardMotion.flex(progress: current.motion.liftProgress, reduceMotion: reduced)
-        return pieceArt(current.id, side: layout.pieceSide)
-            .scaleEffect(x: pose.scale.width, y: pose.scale.height, anchor: .bottom)
-            .rotationEffect(.degrees(pose.angleDegrees))
-            .shadow(color: Theme.ink.opacity(0.23), radius: 2, x: 1, y: 4)
-    }
-
-    @ViewBuilder
-    private func pieceActions<V: View>(_ content: V, id: Int, placed: Bool, layout: FeltBoardLayout) -> some View {
-        if placed {
-            let nudges = content
-                .accessibilityAction(named: Text("Move left")) { nudge(id, dx: -0.10, dy: 0, layout: layout) }
-                .accessibilityAction(named: Text("Move right")) { nudge(id, dx: 0.10, dy: 0, layout: layout) }
-            nudges
-                .accessibilityAction(named: Text("Move up")) { nudge(id, dx: 0, dy: -0.12, layout: layout) }
-                .accessibilityAction(named: Text("Move down")) { nudge(id, dx: 0, dy: 0.12, layout: layout) }
-                .accessibilityAction(named: Text("Return to tray")) { returnPiece(id) }
-        } else { content }
-    }
-
-    private func pieceContact(_ id: Int, scene source: FeltBoardScene, center: CGPoint, placed: Bool, layout: FeltBoardLayout) -> some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .named("felt-board"))
-            .updating($touchActive) { _, active, _ in active = true }
-            .onChanged { sample in
-                guard scene == source, phase == .active, contact == nil || contact?.id == id else { return }
-                if contact == nil {
-                    let created = Contact(id: id, page: source, placed: placed,
-                                          motion: FeltBoardMotion(contact: sample.startLocation, center: center), center: center)
-                    contact = created
-                    feedback.begin(id: created.token)
-                }
-                follow(sample.location, layout: layout)
-            }
-            .onEnded { sample in
-                guard let old = contact, old.id == id, old.page == source, source == scene else { return }
-                follow(sample.location, layout: layout, final: true)
-                guard let current = contact else { return }
-                defer { cancel() }
-                if !current.motion.didDrag {
-                    tap(id, placed: placed, layout: layout, token: current.token)
-                } else if placed, layout.tray.insetBy(dx: -10, dy: 0).contains(sample.location) {
-                    returnPiece(id, token: current.token)
-                } else if layout.board.insetBy(dx: -16, dy: -16).contains(sample.location) {
-                    place(id, at: current.center, layout: layout, token: current.token)
-                }
-            }
-    }
-
-    private func follow(_ point: CGPoint, layout: FeltBoardLayout, final: Bool = false) {
-        guard var current = contact else { return }
-        let lifted = current.motion.didDrag
-        guard let center = current.motion.follow(point, in: CGRect(origin: .zero, size: layout.size), radius: layout.pieceSide / 2) else { return }
-        current.center = center
+    private func follow(_ point: CGPoint, layout: FeltBoardLayout, finished: Bool = false) {
+        guard var current = contact, current.page == scene else { return }
+        let distance = hypot(point.x - current.start.x, point.y - current.start.y)
+        if current.id != nil && distance > layout.pieceSide * 0.46 { current.movesPiece = true }
+        if let center = current.motion.follow(point, in: layout.board, radius: layout.pieceSide / 2),
+           current.id == nil || current.movesPiece {
+            current.center = center
+        }
+        if !finished && layout.board.contains(point) && !current.movesPiece
+            && distance >= 7 && !current.rubbed {
+            current.rubbed = true
+            feedback.rub(id: current.token)
+        }
         contact = current
-        if !final && current.motion.didDrag {
-            if !lifted { feedback.peel(id: current.token) }
-            else { feedback.rub(id: current.token) }
-        }
     }
 
-    private func tap(_ id: Int, placed: Bool, layout: FeltBoardLayout, token: UUID? = nil) {
+    private func nudge(_ item: FeltBoardPlacement, dx: Double, dy: Double, layout: FeltBoardLayout) {
+        guard contact == nil else { return }
+        move(item.id, to: layout.position(x: item.x + dx, y: item.y + dy), layout: layout)
+    }
+
+    private func add(at point: CGPoint, layout: FeltBoardLayout, token: UUID? = nil) {
         guard token != nil || contact == nil else { return }
-        if placed { selected = id; contactCue(token) }
-        else { place(id, at: layout.suggestion(id), layout: layout, token: token) }
-    }
-
-    private func nudge(_ id: Int, dx: Double, dy: Double, layout: FeltBoardLayout) {
-        guard contact == nil, let item = store.placement(scene: scene, pieceID: id) else { return }
-        place(id, at: layout.position(x: item.x + dx, y: item.y + dy), layout: layout)
-    }
-
-    private func place(_ id: Int, at point: CGPoint, layout: FeltBoardLayout, token: UUID? = nil) {
         let pin = layout.normalized(point)
-        let saved = store.place(scene: scene, pieceID: id, x: Double(pin.x), y: Double(pin.y))
-        report(saved)
-        guard saved else { return }
-        selected = id
+        guard let id = store.add(scene: scene, materialID: material, x: Double(pin.x), y: Double(pin.y)) else {
+            report(false)
+            return
+        }
         contactCue(token)
         settle(id)
     }
 
-    private func returnPiece(_ id: Int, token: UUID? = nil) {
-        guard token != nil || contact == nil else { return }
-        let saved = store.returnToTray(scene: scene, pieceID: id)
+    private func move(_ id: Int, to point: CGPoint, layout: FeltBoardLayout, token: UUID? = nil) {
+        let pin = layout.normalized(point)
+        let saved = store.move(scene: scene, pieceID: id, x: Double(pin.x), y: Double(pin.y))
         report(saved)
         guard saved else { return }
-        selected = nil
         contactCue(token)
         settle(id)
     }

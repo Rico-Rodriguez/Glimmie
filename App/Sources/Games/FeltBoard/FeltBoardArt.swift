@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Original cut-felt scenes and reusable pieces; no raster textures or
-/// gloss. R/E/P are rectangles, ellipses and absolute SVG paths. The S
-/// prefix adds a light, clipped stitched edge to an outer felt layer.
+/// Original matte cut-felt scenes and reusable pieces. R/E/P describe
+/// rectangles, ellipses and absolute SVG paths. The S prefix designates
+/// an outer felt layer with a short fiber nap and a tonal stitched edge.
 enum FeltBoardArt {
     static let sceneIDs = ["princess", "unicorn", "mermaid", "fairy", "bakery", "aquarium"]
 
@@ -20,8 +20,38 @@ enum FeltBoardArt {
     private struct Piece {
         let path: Path
         let fill: Color
+        let fiber: Color
+        let thread: Color
         let stitched: Bool
     }
+
+    private struct Weave {
+        var light = Path()
+        var dark = Path()
+
+        init(width: Int, height: Int) {
+            for (row, y) in stride(from: 1, to: height, by: 5).enumerated() {
+                for x in stride(from: row.isMultiple(of: 2) ? 5 : 2, to: width, by: 8) {
+                    let px = CGFloat(x), py = CGFloat(y)
+                    light.move(to: CGPoint(x: px, y: py))
+                    light.addLine(to: CGPoint(x: px + 4, y: py - 0.7))
+                    dark.move(to: CGPoint(x: px + 2, y: py + 2))
+                    dark.addLine(to: CGPoint(x: px + 2.5, y: py + 4))
+                }
+            }
+        }
+
+        func draw(in ctx: GraphicsContext, board: Bool) {
+            let pen = StrokeStyle(lineWidth: 0.85, lineCap: .round)
+            ctx.stroke(light, with: .color(Color(hex: 0xFFF2D5).opacity(board ? 0.34 : 0.28)), style: pen)
+            ctx.stroke(dark, with: .color(Color(hex: 0x7E6254).opacity(board ? 0.20 : 0.23)), style: pen)
+        }
+    }
+
+    private static let boardWeave = Weave(width: 400, height: 300)
+    private static let pieceWeave = Weave(width: 100, height: 100)
+    private static let nap = StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round,
+                                         dash: [0.4, 2.3, 1.4, 4.1, 0.7, 3.4])
 
     static func drawScene(_ id: String, in rect: CGRect, ctx: GraphicsContext) {
         draw(scenes[id], in: rect, size: CGSize(width: 400, height: 300), cover: true, ctx: ctx)
@@ -41,12 +71,30 @@ enum FeltBoardArt {
         g.clip(to: Path(rect))
         g.translateBy(x: rect.midX - size.width * scale / 2, y: rect.midY - size.height * scale / 2)
         g.scaleBy(x: scale, y: scale)
+        if cover {
+            drawLayers(layers, in: g)
+            boardWeave.draw(in: g, board: true)
+        } else {
+            // Two cached weave paths and one composited cutout. Source-atop
+            // keeps all threads inside the cloth silhouette, including gaps.
+            g.drawLayer { fabric in
+                drawLayers(layers, in: fabric)
+                fabric.blendMode = .sourceAtop
+                pieceWeave.draw(in: fabric, board: false)
+            }
+        }
+    }
+
+    private static func drawLayers(_ layers: [Piece], in g: GraphicsContext) {
         for layer in layers {
+            if layer.stitched {
+                g.stroke(layer.path, with: .color(layer.fiber), style: nap)
+            }
             g.fill(layer.path, with: .color(layer.fill))
             if layer.stitched {
                 var thread = g
                 thread.clip(to: layer.path)
-                thread.stroke(layer.path, with: .color(Color(hex: 0xFFF1D8)),
+                thread.stroke(layer.path, with: .color(layer.thread),
                               style: StrokeStyle(lineWidth: 2.2, lineCap: .round, dash: [1.8, 3.6]))
             }
         }
@@ -68,7 +116,19 @@ enum FeltBoardArt {
             path = kind.hasSuffix("R") ? Path(bounds) : Path(ellipseIn: bounds)
         default: return nil
         }
-        return Piece(path: path, fill: Color(hex: hex), stitched: kind.hasPrefix("S"))
+        return Piece(path: path, fill: Color(hex: hex),
+                     fiber: materialColor(hex, mixedWith: 0xE4C9A6, amount: 0.17),
+                     thread: materialColor(hex, mixedWith: 0xFFF1D8, amount: 0.50),
+                     stitched: kind.hasPrefix("S"))
+    }
+
+    private static func materialColor(_ base: UInt32, mixedWith tint: UInt32, amount: Double) -> Color {
+        func channel(_ shift: UInt32) -> Double {
+            let a = Double((base >> shift) & 255)
+            let b = Double((tint >> shift) & 255)
+            return (a + (b - a) * amount) / 255
+        }
+        return Color(red: channel(16), green: channel(8), blue: channel(0))
     }
 
     private static let scenes = sceneSource.mapValues { $0.split(separator: "\n").compactMap(parse) }
