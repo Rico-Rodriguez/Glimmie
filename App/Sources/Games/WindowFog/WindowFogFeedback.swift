@@ -69,7 +69,7 @@ final class WindowFogFeedback {
         switch cue {
         case .firstClear: Sound.shared.tap()
         case .dab: AquaSound.shared.play(.blub, volume: 0.11)
-        case .wipe: AquaSound.shared.play(.swish, volume: 0.15)
+        case .wipe: AquaSound.shared.play(.squeak, volume: 0.14)
         case .drip: AquaSound.shared.play(.splish, volume: 0.12)
         }
     }

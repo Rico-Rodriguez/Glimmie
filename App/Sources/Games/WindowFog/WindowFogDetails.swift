@@ -4,6 +4,16 @@ import SwiftUI
 enum WindowFogDetails {
     static let maxMarks = 16
 
+    /// The touch canvas uses this same opening, so wiping the wood cannot
+    /// modify a saved pane. Keep the sill distinct without losing play space.
+    static func pane(in size: CGSize) -> CGRect {
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return .zero }
+        let side = min(12, max(6, size.width * 0.014), size.width / 4)
+        let top = min(7, size.height / 4)
+        let sill = min(17, size.height / 4)
+        return CGRect(x: side, y: top, width: size.width - 2 * side, height: size.height - top - sill)
+    }
+
     /// Downsample committed or live touch coordinates uniformly. Endpoints are preserved.
     static func samples(_ points: [CGPoint]) -> [CGPoint] {
         guard !points.isEmpty else { return [] }
