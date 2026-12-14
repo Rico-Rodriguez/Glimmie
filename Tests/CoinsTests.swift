@@ -26,6 +26,19 @@ final class CoinsTests: XCTestCase {
         XCTAssertEqual(c.balance, 9)
     }
 
+    func testEveryLandingPreservesPendingCountWithoutMutatingTheWallet() throws {
+        let c = Coins.shared
+        c.earn(8, game: "bakery")
+        let start = try XCTUnwrap(c.lastPay?.at)
+        for i in 0..<8 {
+            let t = start.addingTimeInterval(Coins.land(i))
+            XCTAssertEqual(c.flying(game: "bakery", at: t.addingTimeInterval(-0.001)), 8 - i)
+            XCTAssertEqual(c.flying(game: "bakery", at: t.addingTimeInterval(0.001)), 7 - i)
+        }
+        XCTAssertEqual(c.balance, 8)
+        XCTAssertEqual(c.earned, 8)
+    }
+
     func testCoinsCountOnlyOnceTheyLand() {
         let c = Coins.shared
         c.earn(3, game: "icecream")
