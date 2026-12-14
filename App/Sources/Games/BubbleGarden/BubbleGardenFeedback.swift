@@ -57,7 +57,7 @@ final class BubbleGardenFeedback {
             Sound.shared.tap()
         case .pop:
             AquaSound.shared.play(.pop, volume: 0.19)
-            Sound.shared.tap()
+            Sound.shared.pop()
         }
     }
 }

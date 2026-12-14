@@ -3,6 +3,21 @@ import XCTest
 @testable import Glimmie
 
 final class BubbleGardenMotionTests: XCTestCase {
+    func testMembraneRespondsToLatestPullWithoutChangingTheGestureTarget() {
+        var drag = BubbleGardenMotion(start: CGPoint(x: 60, y: 60))
+        let bounds = CGRect(x: 0, y: 0, width: 270, height: 180)
+        XCTAssertEqual(drag.membrane(reduceMotion: false).axial, 0.94)
+        XCTAssertEqual(drag.follow(CGPoint(x: 140, y: 60), in: bounds, radius: 25), CGPoint(x: 140, y: 60))
+        let pull = drag.membrane(reduceMotion: false)
+        XCTAssertEqual(pull.axial, 1.17, accuracy: 0.0001)
+        XCTAssertEqual(pull.across, 0.90, accuracy: 0.0001)
+        XCTAssertEqual(pull.angle, 0)
+        _ = drag.follow(CGPoint(x: 60, y: 60), in: bounds, radius: 25)
+        XCTAssertTrue(drag.didDrag)
+        XCTAssertEqual(drag.membrane(reduceMotion: false).axial, 1)
+        XCTAssertEqual(drag.membrane(reduceMotion: true).across, 1)
+    }
+
     func testInflationReachesFullSizeWithoutOvershoot() {
         let start = BubbleGardenMotion.inflation(elapsed: 0, reduceMotion: false)
         let mid = BubbleGardenMotion.inflation(elapsed: 0.11, reduceMotion: false)
