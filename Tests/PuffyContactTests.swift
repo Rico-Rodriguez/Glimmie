@@ -25,6 +25,19 @@ final class PuffyContactTests: XCTestCase {
         XCTAssertEqual(drag.destination(placed: false, in: book), .cancel)
     }
 
+    func testEndOnlyLiftNeedsOneReplayUnlessAlreadyVisibleOrMotionReduced() {
+        var drag = contact()
+        XCTAssertFalse(drag.needsReleaseReplay(wasLifted: false, reduceMotion: false))
+        drag.follow(CGSize(width: -200, height: 70))
+        XCTAssertTrue(drag.detached)
+        guard case .page = drag.destination(placed: false, in: book) else {
+            return XCTFail("A coalesced release should still land on the page")
+        }
+        XCTAssertTrue(drag.needsReleaseReplay(wasLifted: false, reduceMotion: false))
+        XCTAssertFalse(drag.needsReleaseReplay(wasLifted: true, reduceMotion: false))
+        XCTAssertFalse(drag.needsReleaseReplay(wasLifted: false, reduceMotion: true))
+    }
+
     func testGrowthKeepsOffCenterGrabUnderFingerThroughRelease() throws {
         let start = book.slot(0)
         let touch = CGPoint(x: start.x - 45, y: start.y + 12)
