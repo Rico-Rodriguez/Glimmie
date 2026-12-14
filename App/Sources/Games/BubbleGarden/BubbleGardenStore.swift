@@ -38,9 +38,11 @@ struct BubbleGardenPlot: Codable, Equatable {
         func valid(_ pieces: [BubbleGardenCreation]) -> Bool {
             pieces.count <= Self.capacity && pieces.allSatisfy(\.valid) && Set(pieces.map(\.id)).count == pieces.count
         }
-        return valid(creations)
-            && (parked.map { !$0.isEmpty && valid($0) && Set($0.map(\.id)).isDisjoint(with: creations.map(\.id)) } ?? true)
-            && (undoID == nil || creations.last?.id == undoID)
+        guard valid(creations), undoID == nil || creations.last?.id == undoID else { return false }
+        guard let parked else { return true }
+        guard !parked.isEmpty, valid(parked) else { return false }
+        let activeIDs = Set(creations.map(\.id))
+        return parked.allSatisfy { !activeIDs.contains($0.id) }
     }
 }
 

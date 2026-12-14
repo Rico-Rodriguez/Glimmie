@@ -307,6 +307,31 @@ struct UnpackingSave: Codable, Equatable {
     var suspendedLayouts: [String: SavedUnpackingRoom]? = nil
 }
 
+// A syntactically valid but damaged snapshot must reach GameStorage's
+// recovery path before restoration can discard duplicates or overflow zCounter.
+extension UnpackingSave {
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        rooms = try fields.decode([String: SavedUnpackingRoom].self, forKey: .rooms)
+        earnedRooms = try fields.decodeIfPresent(Set<String>.self, forKey: .earnedRooms)
+        suspendedLayouts = try fields.decodeIfPresent([String: SavedUnpackingRoom].self, forKey: .suspendedLayouts)
+        func validate(_ room: SavedUnpackingRoom, key: CodingKeys) throws {
+            var ids = Set<String>()
+            for item in room.placed {
+                guard !item.itemID.isEmpty, ids.insert(item.itemID).inserted,
+                      (0...Int(Int32.max)).contains(item.z), item.x.isFinite, item.y.isFinite else {
+                    throw DecodingError.dataCorruptedError(forKey: key, in: fields,
+                                                           debugDescription: "Invalid unpacking placement")
+                }
+            }
+        }
+        for room in rooms.values { try validate(room, key: .rooms) }
+        if let suspendedLayouts {
+            for room in suspendedLayouts.values { try validate(room, key: .suspendedLayouts) }
+        }
+    }
+}
+
 final class UnpackingStore: ObservableObject {
     static let fileName = "unpacking.json"
 

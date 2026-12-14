@@ -89,7 +89,9 @@ final class FeltBoardStoreTests: XCTestCase {
         XCTAssertEqual(recovered.status, .recovered)
         XCTAssertEqual(recovered.board.placements(on: .unicorn).map(\.id), [2])
         XCTAssertTrue(recovered.place(scene: .unicorn, pieceID: 0, x: 0.6, y: 0.7))
-        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: folder.path).contains { $0.hasPrefix(file + ".damaged-") })
+        let files = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        let archive = file + ".damaged-"
+        XCTAssertTrue(files.contains { $0.hasPrefix(archive) })
         try invalid.write(to: primary, options: .atomic)
         try invalid.write(to: backup, options: .atomic)
         let protected = FeltBoardStore(read: GameStorage.read(FeltBoardSave.self, game: game, file: file), write: write)

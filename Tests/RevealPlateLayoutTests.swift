@@ -7,7 +7,9 @@ final class RevealPlateLayoutTests: XCTestCase {
                          CGSize(width: 1024, height: 748), CGSize(width: 1194, height: 790)] {
             let paint = WaterPaintLayout.surface(in: viewport)
             XCTAssertEqual(paint.width + WaterPaintLayout.rail, viewport.width)
-            XCTAssertGreaterThanOrEqual(paint.height, 5 * 48 + 4 * 7 + 12)
+            let controls: CGFloat = 240 // Five 48-point buttons.
+            let spacing: CGFloat = 5 * 7 + 12 // Include the spacer and vertical padding.
+            XCTAssertGreaterThanOrEqual(paint.height, controls + spacing)
             let glass = CGSize(width: viewport.width, height: viewport.height - 59)
             for size in [paint, glass] {
                 let pane = CGRect(origin: .zero, size: size)

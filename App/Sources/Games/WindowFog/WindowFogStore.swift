@@ -67,8 +67,10 @@ struct WindowFogCanvas: Codable, Equatable {
                 && indices.allSatisfy { (0..<WindowFogMask.count).contains($0) }
                 && zip(indices, indices.dropFirst()).allSatisfy { $0.0 < $0.1 }
         }
-        return isMask(revealed) && (parked.map { !$0.isEmpty && isMask($0) } ?? true)
-            && (lastStroke.map { !$0.isEmpty && isMask($0) && Set(revealed).isSuperset(of: $0) } ?? true)
+        guard isMask(revealed) else { return false }
+        if let parked, parked.isEmpty || !isMask(parked) { return false }
+        guard let lastStroke else { return true }
+        return !lastStroke.isEmpty && isMask(lastStroke) && Set(revealed).isSuperset(of: lastStroke)
     }
 }
 
