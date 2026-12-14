@@ -2,6 +2,15 @@ import XCTest
 @testable import Glimmie
 
 final class SalonTests: XCTestCase {
+    func testAccessibleContactsAndWallCapacityProtectLastPortrait() {
+        XCTAssertEqual(SalonContact.allCases.count, 3)
+        XCTAssertLessThan(SalonContact.left.point.x, SalonContact.crown.point.x)
+        XCTAssertLessThan(SalonContact.crown.point.x, SalonContact.right.point.x)
+        XCTAssertTrue(SalonStore.wallHasSpace(SalonStore.maxPhotos - 1))
+        XCTAssertFalse(SalonStore.wallHasSpace(SalonStore.maxPhotos))
+        XCTAssertFalse(SalonStore.wallHasSpace(SalonStore.maxPhotos + 1))
+    }
+
     func testPendingStylingCreditRetainsTheSameVisitIdentity() throws {
         let world = SalonWorld(visit: nil)
         XCTAssertFalse(world.requestCredit())
