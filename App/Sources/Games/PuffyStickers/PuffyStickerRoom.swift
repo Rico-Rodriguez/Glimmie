@@ -168,7 +168,12 @@ private struct PuffyWorkspace: View {
     private var chrome: some View {
         ZStack(alignment: .topLeading) {
             VStack(spacing: book.gap) {
-                tool("house.fill", "Home") { exit(); Sound.shared.play(.flip, volume: 0.18) }
+                tool("house.fill", "Home") {
+                    cancelDrag()
+                    clearEffects()
+                    exit()
+                    Sound.shared.play(.flip, volume: 0.18)
+                }
                 Button {
                     cancelDrag()
                     clearEffects()
@@ -192,6 +197,8 @@ private struct PuffyWorkspace: View {
                     tool("chevron.right", "Next scene") {
                         let pages = PuffyStickerPage.allCases
                         let index = pages.firstIndex(of: page) ?? 0
+                        cancelDrag()
+                        clearEffects()
                         Sound.shared.play(.flip, volume: 0.18)
                         page = pages[(index + 1) % pages.count]
                     }
@@ -251,6 +258,8 @@ private struct PuffyWorkspace: View {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: 10), count: columns), spacing: 10) {
                 ForEach(pages) { value in
                     Button {
+                        cancelDrag()
+                        clearEffects()
                         Sound.shared.play(.flip, volume: 0.18)
                         page = value
                         atlas = false

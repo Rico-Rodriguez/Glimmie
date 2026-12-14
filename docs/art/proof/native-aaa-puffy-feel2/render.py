@@ -42,7 +42,7 @@ func sample(_ page: PuffyStickerPage, _ size: CGSize, _ left: CGFloat, _ top: CG
     let b = PuffyBookLayout(size: size, left: left, right: left, top: top, bottom: bottom)
     func printPoint(_ x: CGFloat, _ y: CGFloat) { print(x + left, y + top, terminator: " ") }
     print(page.rawValue, b.scenery.width, b.scenery.height, b.stickerSide, b.button, b.gap,
-          b.sheet.minX + left, page.sheet!.bankCount, left, top, bottom)
+          b.sheet.minX + left, page.sheet!.bankCount, left, top, bottom, b.dotSide)
     for id in page.order.prefix(4) {
         let center = b.slot(page.order.firstIndex(of: id)!)
         printPoint(center.x, center.y)
@@ -138,7 +138,7 @@ def paste(board, img, x, y, rise=None):
 
 def render(lines, filename):
     name, *values = next(lines).split()
-    sw, h, side, button, gap, sheet, banks, left, top, bottom = [float(v)*2 for v in values]
+    sw, h, side, button, gap, sheet, banks, left, top, bottom, dot = [float(v)*2 for v in values]
     slots = [tuple(float(v)*2 for v in next(lines).split()) for _ in range(4)]
     homes = [tuple(float(v)*2 for v in next(lines).split()) for _ in range(12)]
     squash = list(map(float, next(lines).split()))
@@ -200,10 +200,16 @@ def render(lines, filename):
     x, y = slots[0][0], h-bottom-8-button/2
     glyph(draw, x, y-8, button*.55, "⌄" if phone else "⇣")
     for i in range(int(banks/2)):
-        dx = x+(i-(banks/2-1)/2)*20
+        dx = x+(i-(banks/2-1)/2)*(dot+8)
         dy = y+button*.29
-        draw.ellipse((dx-6, dy-6, dx+6, dy+6), INK if not i else "#A7ABBE")
-    board.convert("RGB").save(OUT/filename, quality=91, subsampling=0, optimize=True)
+        draw.ellipse((dx-dot/2, dy-dot/2, dx+dot/2, dy+dot/2), INK if not i else "#A7ABBE")
+    frame = Image.new("RGB", (board.width, board.height + 60), CREAM)
+    frame.paste(board.convert("RGB"))
+    moment = "Unicorn / landing press" if phone else "Princess / mid-peel"
+    label = f"{moment}  •  Source replay, not an iOS screenshot"
+    ImageDraw.Draw(frame).text((24, board.height+17), label, fill=INK,
+                              font=ImageFont.truetype("DejaVuSans-Bold.ttf", 23))
+    frame.save(OUT/filename, quality=91, subsampling=0, optimize=True)
     print(filename, board.size, name, "sheet target", side/1.94)
 
 
