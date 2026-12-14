@@ -4061,16 +4061,20 @@ final class GardenSim {
         GardenSound.shared.play(.flutter, volume: 0.5)
     }
 
+    private var bloomScratch: [Int] = []
+
     private func stepCritters(_ dt: CGFloat) {
         let t = CGFloat(time)
         let outside = rain < 0.35 && night < 0.5
-        let blooms = plots.indices.filter { bloomed($0) }
+        bloomScratch.removeAll(keepingCapacity: true)
+        for i in plots.indices where bloomed(i) { bloomScratch.append(i) }
 
-        let want = outside ? 2 + min(2, blooms.count) : 0
-        if butterflies.filter({ !$0.leaving }).count < want && Int.random(in: 0..<200) == 0 {
-            spawnButterfly(butterflies.count, fromEdge: true)
-        }
+        let want = outside ? 2 + min(2, bloomScratch.count) : 0
         var live = butterflies.reduce(0) { $0 + ($1.leaving ? 0 : 1) }
+        if live < want && Int.random(in: 0..<200) == 0 {
+            spawnButterfly(butterflies.count, fromEdge: true)
+            live += 1
+        }
         for i in butterflies.indices where live > want && !butterflies[i].leaving {
             butterflies[i].leaving = true
             butterflies[i].perch = nil
@@ -4092,7 +4096,7 @@ final class GardenSim {
                 b.phase += dt * 21
                 if !b.leaving && time > b.nextThink {
                     b.nextThink = time + Double.random(in: 2...4)
-                    let free = blooms.filter { pi in !butterflies.contains { $0.perch == pi } }
+                    let free = bloomScratch.filter { pi in !butterflies.contains { $0.perch == pi } }
                     if let pi = free.randomElement(), Int.random(in: 0..<10) < 6, let hd = head(plot: pi) {
                         b.target = hd
                         b.perch = nil
@@ -4129,10 +4133,10 @@ final class GardenSim {
         }
         butterflies.removeAll { $0.leaving && ($0.p.x < -100 || $0.p.x > 1124) }
 
-        if outside && !blooms.isEmpty && weather != .rain {
+        if outside && !bloomScratch.isEmpty && weather != .rain {
             if bee == nil && time >= nextBeeSpawn {
                 nextBeeSpawn = time + 3.5
-                let firstTargetIdx = blooms.first
+                let firstTargetIdx = bloomScratch.first
                 let tgt = firstTargetIdx.flatMap { pollenAnchor(plot: $0) } ?? CGPoint(x: 680, y: 250)
                 let fromLeft = tgt.x < 512
                 let start = CGPoint(x: fromLeft ? -40 : 1060, y: max(150, tgt.y - 70))
@@ -4160,7 +4164,7 @@ final class GardenSim {
             } else {
                 if !b.leaving && time > b.nextThink && time > b.flourishUntil {
                     b.nextThink = time + Double.random(in: 1.5...2.8)
-                    if let pi = blooms.randomElement(), let hd = pollenAnchor(plot: pi) {
+                    if let pi = bloomScratch.randomElement(), let hd = pollenAnchor(plot: pi) {
                         b.target = hd
                         b.perchUntil = -Double(pi) - 1
                     } else {
