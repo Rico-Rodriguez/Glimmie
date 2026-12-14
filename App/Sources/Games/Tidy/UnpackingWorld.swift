@@ -904,16 +904,15 @@ final class UnpackingWorld: ObservableObject {
 
         persistProgress()
 
-        TidySound.shared.play(.chime, volume: 0.9)
-        TidySound.shared.success()
+        TidySound.shared.play(.chime, volume: 0.42)
 
-        // Joyful celebration bounce & sparkle wave across her decorated room!
-        for item in items where item.phase == .placed {
-            item.squashVel += 5.5
-            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - item.size.height * 0.4), count: 3, color: TRGB(0xFFE38A))
+        // A light room-wide finish, not a second contact or a particle burst per prop.
+        for item in items.lazy.filter({ $0.phase == .placed }).prefix(6) {
+            item.squashVel += 2.2
+            spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - item.size.height * 0.4), count: 1, color: TRGB(0xFFE38A))
         }
         let colors = TidyPalette.colors
-        for k in 0..<96 {
+        for k in 0..<18 {
             let x = CGFloat.random(in: 24...(Self.stageSize.width - 24))
             particles.append(UnpackingEffectParticle(
                 kind: .confetti,
