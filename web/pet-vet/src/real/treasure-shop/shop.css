@@ -29,3 +29,15 @@
 .ts-wares button{width:92%;height:96%}.ts-shop header{padding:0 1.2%}.ts-shop output{padding:.5em}
 }
 @media(prefers-reduced-motion:reduce){.ts-shop *{animation:none!important}}
+.ts-shop h1{flex:none;margin:0 auto;background:#fff6de;border:3px solid #fffaf2;padding:.28em .7em;border-radius:1em;box-shadow:0 .45vmin #b87856}
+.ts-wares .ts-empty{width:min(80%,340px);height:auto;grid-column:1/-1;border-radius:25px;padding:1em;background:#fff7de;font-size:clamp(18px,3vmin,28px)}
+@media(orientation:landscape) and (max-height:460px){
+ .ts-shop{grid-template-rows:56px 54px minmax(0,1fr) 60px}
+ .ts-wares{height:94%}
+ .ts-wares small{margin:0}
+ .ts-wares img{min-height:0}
+ .ts-shop dialog{padding:10px}
+ .ts-shop dialog h2{margin:6px 0}
+ .ts-shop dialog p{margin:8px}
+}
+@media(max-width:440px){.ts-shop h1{font-size:clamp(14px,4.3vw,18px);padding:.4em;flex:0 1 auto}}

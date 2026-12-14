@@ -57,12 +57,12 @@ export async function mount(root:HTMLElement,api:RealApi){
     const customer='/room/bakery-real/cust_'+person+'-';
     const plate=dough&&s.roll===0?use('doughBall',0,0,264):food();
     const star=api.owns('pizza/starCutter'),gold=api.owns('pizza/goldOven');
-    const overlay=pose==='roll'?use('rollingPin',0,-22,357,100):pose==='cut'?use(star?'starCutter':'cutter',0,-10,94,238):'';
+    const overlay=dough&&pose==='roll'?use('rollingPin',0,-22,357,100):pose==='cut'?use(star?'starCutter':'cutter',0,-10,94,238):'';
     const guest=`<div class="pz-guest"><img src="${customer}base.webp" alt="${person}"><img src="${customer}face_${face}.webp" alt=""></div>`;
     const ticket=`<aside class="pz-ticket" aria-label="Order">${s.wants.map(t=>`<span>${icon(t)}<b>${has(s,t)?'✓':s.dabs.filter(d=>d.kind==='top'&&d.item===t).length+'/2'}</b></span>`).join('')}</aside>`;
     const stage=`<svg class="pz-board" viewBox="-255 -255 510 510" role="img" aria-label="Pizza board">
       ${bake?'':'<circle r="249" fill="#c57b4f"/><circle cy="-6" r="243" fill="#f1bd81"/><circle cy="-6" r="225" stroke="#df9e5e" stroke-width="4" fill="#f9d69c"/>'}
-      <g class="pz-food ${pose==='toss'?'pz-toss':''}" transform="scale(${dough&&s.roll?(.54+s.roll*.15):1})">${plate}</g>
+      <g class="pz-food ${dough&&pose==='toss'?'pz-toss':''}" transform="scale(${dough&&s.roll?(.54+s.roll*.15):1})">${plate}</g>
       <g class="pz-move">${overlay}</g>
       ${pose==='pull'?'<g class="pz-lift">'+use('firstPizza',0,0,180)+'</g><path class="pz-pull" d="M-20 14Q60 140 178 -138 M10 5Q70 89 198 -136" fill="none" stroke="#ffd779" stroke-width="10"/>':''}
       ${bake?use('steam',-85,-120,88)+use('steam',78,-155,78):''}
@@ -78,7 +78,7 @@ export async function mount(root:HTMLElement,api:RealApi){
     const primary=dough?button('roll','Roll dough',icon('rollingPin'),'go')+button('toss','Toss dough',icon('doughTosser')):
       prep?button('oven','Bake pizza',icon('woodFiredChef'),'go'):
       bake&&s.heat===4?button('pull','Take out pizza',icon('peel'),'go'):eating?`<div class="pz-rating" aria-label="${s.stars} stars">${toast(s.stars)}</div>`:'';
-    inner.innerHTML=`<div class="pz-back ${bake?'oven':''}"><svg viewBox="0 0 1024 834" preserveAspectRatio="none">${use(bake?'oven':'counter',512,417,1024,834)}</svg></div>
+    inner.innerHTML=`<div class="pz-back ${bake?'oven':''}">${bake?'<svg viewBox="0 0 1024 834" preserveAspectRatio="none">'+use('oven',512,417,1024,834)+'</svg>':''}</div>
       ${bake?'<div class="pz-fire '+(gold?'gold':'')+'">'+icon('flame')+icon('flame')+icon('flame')+'</div>':''}
       <nav>${button('home','Home','⌂')}${button('mute','Sound',api.muted()?'♩̸':'♫')}<output data-testid="pizza-coins">★ ${api.coins()}</output>${!eating&&!bake?button('undo','Undo','↶'):''}</nav>
       ${!bake?guest+ticket:''}

@@ -32,3 +32,17 @@
 }
 @media(max-width:325px){.at-room .at-next-items,.at-room .at-next-tools{width:40px;height:40px;left:calc(100% - 41px)}}
 @media(max-height:510px){.at-room .at-next-tools{top:calc(2% + 228px)}}
+.at-room .at-badge{font:600 clamp(16px,2.8vmin,24px) Fredoka,system-ui;color:#754b32;border:3px solid #fff9ea}
+.at-room .at-next{display:flex;align-items:center;justify-content:center;padding:0}
+.at-room .at-next-tools::before{content:'›';transform:rotate(90deg)}
+@media(orientation:portrait){
+ .at-room .at-next-tools::before{transform:none}
+ .at-room .at-badge{top:2%;right:2%;left:auto;max-width:23%;overflow-wrap:anywhere}
+ .at-room .at-tools{bottom:calc(5% + var(--at) + 20px)}
+ .at-room .at-next-tools{bottom:calc(5% + var(--at)*1.5 + 7px)}
+}
+@media(max-width:370px){.at-room .at-badge{top:15%}}
+@media(max-height:510px) and (orientation:landscape){
+ .at-room .at-next-nav{left:calc(2% + 224px)}
+ .at-room .at-next-items{left:calc(50% + 115px)}
+}

@@ -1,4 +1,4 @@
-.bk{position:absolute;inset:0;overflow:hidden;color:#543932;background:#f8e4bf;font:800 clamp(15px,2.5vmin,23px)/1.2 "Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none;--pad:max(9px,1.7vmin);--btn:clamp(46px,8.5vmin,76px);--head:calc(var(--btn) + 2 * var(--pad) + 8px);--ledge:#bd795b;--paper:#fffaec;--mint:#207563;isolation:isolate;container-type:size}
+.bk{position:absolute;inset:0;overflow:hidden;color:#543932;background:#f8e4bf;font:800 clamp(15px,2.5vmin,23px)/1.2 Fredoka,"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none;--pad:max(9px,1.7vmin);--btn:clamp(46px,8.5vmin,76px);--head:calc(var(--btn) + 2 * var(--pad) + 8px);--ledge:#bd795b;--paper:#fffaec;--mint:#207563;isolation:isolate;container-type:size}
 .bk *{box-sizing:border-box}
 .bk-scene,.bk-panel,.bk-shop,.bk-kitchen{position:absolute;inset:0}
 .bk-scene{background:#f2dfc4 url(/room/bakery-real/backdrop.webp) center/100% 100% no-repeat}
@@ -140,3 +140,19 @@
 @keyframes bk-giggle{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(-3%)}}
 @keyframes bk-gulp{50%{transform:scale(1.05,.94)}}
 @keyframes bk-exit{to{transform:translateX(-140vw)}}
+/* Reserve a second row for the station strip instead of pushing Home off-screen. */
+@container (max-width:440px){
+ .bk-scene:has(.bk-stations){--head:124px}
+ .bk-head:has(.bk-stations){display:grid;grid-template-columns:auto auto 1fr auto}
+ .bk-stations{grid-row:2;grid-column:1/-1}
+ .bk-small-wish{justify-self:center}
+ .bk-head .bk-totals>span{padding:.25em .35em;font-size:14px}
+ .bk-zone{height:calc(54% - var(--head))}
+ .bk-scene{background-size:cover;background-position:24% center}
+ .bk .bk-guest{bottom:28%}
+}
+@container (max-width:360px){
+ .bk-head{gap:3px}
+ .bk-head .bk-totals{gap:3px}
+ .bk-head .bk-totals svg{width:18px}
+}

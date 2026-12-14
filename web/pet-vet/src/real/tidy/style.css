@@ -7,3 +7,14 @@
 .sn[data-room=tidy] .td-zone{border:3px dashed #26715f;border-radius:14px;pointer-events:none}
 .sn[data-room=tidy] .td-lit{box-shadow:0 0 0 6px #ffd75c}
 @media(max-aspect-ratio:1/1){.sn[data-room=tidy] .td-room{width:min(94%,55dvh);left:50%;transform:translate(-50%,-50%)}}
+.sn[data-room=tidy] .sn-cards:has([data-do=classic]){grid-template-columns:repeat(3,minmax(0,1fr))}
+.sn[data-room=tidy] .sn-cards:has([data-do=classic]) button{height:clamp(100px,22vmin,195px)}
+.sn[data-room=tidy] .sn-cards [data-do=unpacking]{background:#e1f2ed}
+.sn[data-room=tidy] .sn-cards [data-do=shuffle]{background:#ffe6d6}
+.sn[data-room=tidy] .sn-menu strong{font-size:clamp(21px,3.5vmin,36px)}
+.sn[data-room=tidy] .sn-menu [data-do^="level:"] span{padding:.24em .6em}
+@media(orientation:portrait){
+ .sn[data-room=tidy] .sn-menu:has([data-do=classic]){top:50%}
+ .sn[data-room=tidy] .sn-cards:has([data-do=classic]){grid-template-columns:1fr}
+ .sn[data-room=tidy] .sn-cards:has([data-do=classic]) button{height:clamp(80px,17dvh,170px)}
+}

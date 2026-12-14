@@ -44,8 +44,9 @@ export async function room<T>(host:HTMLElement,api:RealApi,id:string,fresh:()=>T
     return {x:100*(x-r.left)/r.width,y:100*(y-r.top)/r.height,drag:false,distance:0,hold:0,target:''};
   };
   function dispatch(k:string,p:Hit){
-    if(closed||busy)return;
+    if(closed)return;
     if(k==='home'){api.home();return;}
+    if(busy)return;
     if(k==='mute'){api.toggleMute();render();return;}
     if(k==='retry'){fault=false;render();return;}
     if(!fault)action(k,structuredClone(s),p);
@@ -73,7 +74,10 @@ export async function room<T>(host:HTMLElement,api:RealApi,id:string,fresh:()=>T
   };
   root.onclick=e=>{
     const a=el(e);if(!a||(e.detail&&a.classList.contains('sn-touch')))return;
-    const box=a.getBoundingClientRect();dispatch(a.dataset.do!,hit(box.x+box.width/2,box.y+box.height/2));
+    // Mouse/touch can target any point on the board. Keyboard activation
+    // has no pointer coordinates, so use the control centre only then.
+    const box=a.getBoundingClientRect();
+    dispatch(a.dataset.do!,e.detail?hit(e.clientX,e.clientY):hit(box.x+box.width/2,box.y+box.height/2));
   };
   const off=api.onChange(data=>{if(!busy&&valid(data)){s=data;render();}});
   return {info,root,pic,plate,save,render,state:()=>s,idle:()=>!busy&&!fault&&!drag&&!closed,

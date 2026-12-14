@@ -58,7 +58,7 @@ export async function mount(root:HTMLElement,api:RealApi){
     sheet.dataset.testid='album-sheet';sheet.dataset.chapter=p.id;
     const chapterIcon=p.id==='pet-vet'?'/room/pet-vet/patient-puppy-happy.webp':p.id==='bakery'?'/room/bakery-real/cust_bear-base.webp':'/room/'+p.id+'/icon.webp';
     const launch=press('album-source','Play '+label(p.id),icon(chapterIcon),()=>{location.hash='/'+p.id;});
-    launch.className='sb-arch';
+    launch.className='sb-arch';launch.append(el('play','▶ Play'));
     const stars=el('stars');
     p.ids.forEach(k=>stars.append(el(got.has(k)?'gold':'hollow',got.has(k)?'★':'☆')));
     stars.setAttribute('aria-hidden','true');

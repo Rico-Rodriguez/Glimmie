@@ -103,3 +103,8 @@
 
 .v-clinic .v-undo{position:absolute;bottom:12px;right:12px;gap:6px;padding:6px;border-radius:50px}
 .v-undo img,.v-remove img{width:46px;height:46px}
+@media(max-aspect-ratio:3/5){
+ .v-wait{bottom:14%;gap:3dvh 3vw}
+ .v-clinic .v-seat{height:min(32dvh,60vw);max-height:none}
+ .v-seat>.v-portrait{height:55%;bottom:19%}
+}
