@@ -859,11 +859,14 @@ final class UnpackingWorld: ObservableObject {
         TidySound.shared.place(material, volume: cue.volume, rate: cue.rate)
         TidySound.shared.haptic(cue.soft ? .soft : .light)
 
-        let ownedBroom = TidyWorld.hasStarBroom
-        let tint = ownedBroom ? TRGB(0xFFD559) : TidyPalette.c(item.color).light
+        let tint = TidyPalette.c(item.color).light
         let side = max(item.size.width, item.size.height)
         rings.append(TidyRing(pos: TVec(item.pos), born: time, color: tint, size: side * 0.75))
         spawnSparkles(at: item.pos, count: cue.glints, color: tint)
+        if TidyWorld.hasStarBroom {
+            rings.append(TidyRing(pos: TVec(item.pos), born: time, color: TRGB(0xFFD559), size: side * 0.95))
+            spawnSparkles(at: item.pos, count: 10, color: TRGB(0xFFCF4A))
+        }
 
         placedCount = items.filter { $0.phase == .placed }.count
         persistProgress()
