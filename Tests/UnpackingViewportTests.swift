@@ -2,6 +2,18 @@ import XCTest
 @testable import Glimmie
 
 final class UnpackingViewportTests: XCTestCase {
+    func testChromeAndOffscreenPointsCannotReleaseAPropIntoTheRoom() {
+        for size in [CGSize(width: 667, height: 375), CGSize(width: 1024, height: 768)] {
+            let map = UnpackingViewportMap(size: size)
+            XCTAssertFalse(map.acceptsFieldContact(CGPoint(x: size.width / 2, y: map.railHeight - 0.1)))
+            XCTAssertTrue(map.acceptsFieldContact(CGPoint(x: size.width / 2, y: map.railHeight)))
+            XCTAssertFalse(map.acceptsFieldContact(CGPoint(x: -0.1, y: size.height / 2)))
+            XCTAssertFalse(map.acceptsFieldContact(CGPoint(x: size.width, y: size.height / 2)))
+            XCTAssertFalse(map.acceptsFieldContact(CGPoint(x: size.width / 2, y: size.height)))
+            let safeRoom = CGPoint(x: 512, y: 380)
+            XCTAssertTrue(map.acceptsFieldContact(map.fieldScreen(safeRoom)))
+        }
+    }
     func testControlRowClearsEveryDropSurfaceAndContactsStillRoundTrip() {
         for size in [CGSize(width: 568, height: 320), CGSize(width: 724, height: 354),
                      CGSize(width: 1024, height: 748), CGSize(width: 1194, height: 790)] {

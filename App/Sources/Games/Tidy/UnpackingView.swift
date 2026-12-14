@@ -34,6 +34,15 @@ struct UnpackingViewportMap {
         return screen(CGPoint(x: point.x, y: y))
     }
 
+    /// The pinned rail and system-adjacent edges are not drop surfaces.
+    /// Measure this in the outer gesture space before converting to room units.
+    func acceptsFieldContact(_ screenPoint: CGPoint) -> Bool {
+        let width = GameChromeLayout.width * sx
+        let height = GameChromeLayout.height * sy
+        return screenPoint.x >= 0 && screenPoint.x < width
+            && screenPoint.y >= railHeight && screenPoint.y < height
+    }
+
     init(size: CGSize) {
         controlSide = size.width >= 900 && size.height >= 560 ? 64 : 48
         sx = max(0.01, size.width / GameChromeLayout.width)
@@ -243,8 +252,10 @@ struct UnpackingPlayView: View {
                         DragGesture(minimumDistance: 0, coordinateSpace: .named("unpacking-viewport"))
                             .updating($contactActive) { _, active, _ in active = true }
                             .onChanged { v in
+                                guard scenePhase == .active, viewport.acceptsFieldContact(v.location) else { return }
                                 let point = viewport.fieldPoint(v.location)
                                 if !touching {
+                                    guard viewport.acceptsFieldContact(v.startLocation) else { return }
                                     touching = true
                                     showDone = false
                                     world.touchDown(point)
@@ -253,8 +264,13 @@ struct UnpackingPlayView: View {
                                 }
                             }
                             .onEnded { v in
+                                guard touching else { return }
                                 touching = false
-                                world.touchUp(viewport.fieldPoint(v.location))
+                                if scenePhase == .active && viewport.acceptsFieldContact(v.location) {
+                                    world.touchUp(viewport.fieldPoint(v.location))
+                                } else {
+                                    world.cancelTouch()
+                                }
                             }
                     )
                     .scaleEffect(x: 1, y: viewport.fieldScale, anchor: .bottom)
