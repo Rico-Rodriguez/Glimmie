@@ -50,11 +50,14 @@ final class PuffyStickerFeedback {
     }
 
     // Sound owns haptic throttling, foreground policy and interruptions.
-    convenience init() {
-        self.init(stickyImpact: { Sound.shared.pop() }, play: PuffyStickerFeedback.playContact)
-    }
     private static func playContact(_ phase: Phase) {
         PuffyStickerPlayer.shared.play(phase)
         if phase.hasImpact { Sound.shared.tap() }
+    }
+}
+
+extension PuffyStickerFeedback {
+    convenience init() {
+        self.init(stickyImpact: { Sound.shared.pop() }, play: PuffyStickerFeedback.playContact)
     }
 }
