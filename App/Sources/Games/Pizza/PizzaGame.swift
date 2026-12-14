@@ -346,15 +346,6 @@ private struct PizzaStationIcon: View, Equatable {
 }
 
 
-private struct PizzaDynamicHeartsBadge: View {
-    let sim: PizzaSim
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-            PizzaHeartsBadge(hearts: sim.save.hearts)
-        }
-    }
-}
 
 private struct PizzaHeartsBadge: View {
     let hearts: Int
@@ -631,6 +622,7 @@ struct PizzaView: View {
     @State private var uiTopping: ToppingKind = .pepperoni
     @State private var uiSliceMode: SliceMode = .cut
     @State private var uiHasCuts = false
+    @State private var uiHearts = 0
     @State private var toppingPage = 0
     private var toppingsPerPage: Int { compact ? 3 : 4 }
     @State private var draggingTopping: ToppingKind?
@@ -726,6 +718,7 @@ struct PizzaView: View {
         uiTopping = sim.selectedTopping
         uiSliceMode = sim.sliceMode
         uiHasCuts = !sim.cuts.isEmpty
+        uiHearts = sim.save.hearts
     }
 
     // MARK: Direct Canvas Hand Gesture
@@ -781,7 +774,7 @@ struct PizzaView: View {
                     withAnimation(.spring(response: 0.35)) { showStickers = true }
                 },
                 trailing: {
-                    PizzaDynamicHeartsBadge(sim: sim)
+                    PizzaHeartsBadge(hearts: uiHearts)
                 }
             )
 
@@ -1275,6 +1268,7 @@ extension PizzaView {
         _uiTopping = State(initialValue: sim.selectedTopping)
         _uiSliceMode = State(initialValue: sim.sliceMode)
         _uiHasCuts = State(initialValue: !sim.cuts.isEmpty)
+        _uiHearts = State(initialValue: sim.save.hearts)
     }
 
     var snapshotAction: some View {

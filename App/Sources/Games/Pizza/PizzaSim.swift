@@ -2150,7 +2150,7 @@ final class PizzaSim {
             if allEaten {
                 PizzaSound.shared.play(.yay)
                 Sound.shared.play(.fanfare, volume: 0.5)
-                if !paidThisPizza {
+                if demo && !paidThisPizza {
                     paidThisPizza = true
                     Coins.shared.earn(Coins.reward(stars: stars ?? 1), game: PizzaSim.gameID,
                                       from: CGPoint(x: PGeo.customer.x, y: PGeo.customer.y + 40))
