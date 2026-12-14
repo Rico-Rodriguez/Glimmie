@@ -172,13 +172,14 @@ extension SpaFlat {
             wrap.fill(fold, with: .color(Color(hex: 0x66A395)))
         }
         if sim.cucumbersOn {
-            for eye in SGeo.eyes { cucumber(in: g, center: eye, radius: 40.3) }
+            for eye in SGeo.eyes { cucumber(in: g, center: eye, radius: SGeo.cucumberRadius) }
         }
         for puff in sim.foamPuffs {
             var pg = g
-            if puff.flung { pg.opacity *= Double(max(0, 1-puff.age/0.9)) }
+            let scale = puff.flung ? CGFloat(max(0, 1 - puff.age / 0.9)) : 1
+            guard scale > 0.02 else { continue }
             for eye in SGeo.eyes { pg.clip(to: Path(ellipseIn: box(eye, 92, 82)), options: .inverse) }
-            draw("foam-cluster", pg, box(puff.position, puff.radius*3, puff.radius*2.4), tint: puff.tint.color)
+            draw("foam-cluster", pg, box(puff.position, puff.radius * 3 * scale, puff.radius * 2.4 * scale), tint: puff.tint.color)
         }
         if sim.sheepTowelOn {
             draw("tool-sheepTowel", g, CGRect(x: 103, y: 85, width: 394, height: 214),

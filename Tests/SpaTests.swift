@@ -154,6 +154,22 @@ final class SpaTests: XCTestCase {
         XCTAssertLessThan(sim.maskCoverage, fullMask * 0.15)
     }
 
+    func testCucumberTapMatchesSeatedGuestEvenDuringMotion() {
+        let sim = fresh()
+        sim.putCucumbersOn()
+        sim.bob = 12
+        let edge = CGPoint(x: SGeo.eyes[0].x + 36, y: SGeo.eyes[0].y + 12)
+        let anchor = SGeo.fromDoll(edge)
+        let touch = CGPoint(x: anchor.x, y: anchor.y + sim.bob)
+        XCTAssertTrue(SGeo.hitsCucumber(SGeo.toDoll(touch, bob: sim.bob)))
+        XCTAssertFalse(SGeo.hitsCucumber(SGeo.nose))
+        sim.handBegan(touch)
+        sim.handEnded(touch, tap: true)
+        XCTAssertFalse(sim.cucumbersOn)
+        XCTAssertTrue(SGeo.reachesHead(finger: touch, tip: .zero, bob: sim.bob))
+        XCTAssertFalse(SGeo.reachesHead(finger: SGeo.handle, tip: SGeo.spout, bob: sim.bob))
+    }
+
     func testPairedCucumbersToggleCleanlyWithoutFloorLitter() {
         let sim = fresh()
         XCTAssertFalse(sim.cucumbersOn)

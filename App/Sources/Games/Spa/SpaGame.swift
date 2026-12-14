@@ -411,7 +411,7 @@ struct SpaView: View {
                         showBook = false
                     }
                 }
-                .transition(.opacity)
+                .transition(.identity)
                 .zIndex(5)
             }
         }
@@ -584,7 +584,7 @@ struct SpaView: View {
                             .foregroundStyle(Theme.eucalyptusShade)
                             .frame(width: 76, height: 76)
                     } else if needsWater {
-                        ChromeIcon(name: "drop.fill", size: 42)
+                        ChromeIcon(name: waitingForWater ? "hourglass" : "drop.fill", size: 42)
                             .foregroundStyle(Theme.ink)
                             .frame(width: 76, height: 76)
                     } else {
@@ -663,7 +663,6 @@ struct SpaView: View {
                     .accessibilityIdentifier("spa.station." + tab.rawValue)
                     .accessibilityLabel(tab.rawValue)
                     .accessibilityAddTraits(selected ? .isSelected : [])
-                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
         }
@@ -702,7 +701,11 @@ struct SpaView: View {
         .accessibilityHint("Use this bath item without dragging")
         .accessibilityIdentifier("spa.tool." + item.id)
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { performOneTap(item) }
+        .accessibilityAction {
+            guard carryingID == nil, !hand.active else { return }
+            performOneTap(item)
+            Sound.shared.tap()
+        }
     }
 
     // MARK: - Gestures (Both Drag AND 1-Tap on Every Item!)
