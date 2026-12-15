@@ -1579,7 +1579,7 @@
     {
       "id": "sun-court",
       "title": "Sun Court Dressing Room",
-      "sheetColor": "F0D5CA",
+      "sheetColor": "D1438B",
       "columns": 4,
       "scene": "sun-court/scene.png",
       "stickers": [
@@ -1748,7 +1748,7 @@
     {
       "id": "moon-court",
       "title": "Moon Court Dressing Room",
-      "sheetColor": "DED2E7",
+      "sheetColor": "6B44A8",
       "columns": 4,
       "scene": "moon-court/scene.png",
       "stickers": [
@@ -1917,7 +1917,7 @@
     {
       "id": "fern-brook",
       "title": "Fern Brook Forest",
-      "sheetColor": "DED8B8",
+      "sheetColor": "6F46A8",
       "columns": 4,
       "scene": "fern-brook/scene.png",
       "stickers": [
@@ -2086,7 +2086,7 @@
     {
       "id": "bonbon-salon",
       "title": "Bonbon Salon",
-      "sheetColor": "F1D3C8",
+      "sheetColor": "D9468F",
       "columns": 4,
       "scene": "bonbon-salon/scene.png",
       "stickers": [

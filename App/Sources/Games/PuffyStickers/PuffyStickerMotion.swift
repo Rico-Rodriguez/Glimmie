@@ -141,7 +141,17 @@ struct PuffyRoll: View, Animatable {
                 strip.translateBy(x: a - slope * u, y: start.y * side - shear * u)
                 strip.concatenate(CGAffineTransform(a: slope, b: shear, c: 0, d: 1, tx: 0, ty: 0))
                 strip.rotate(by: .radians(-axis))
-                let light = slope < 0 ? 0.08 + 0.19 * abs(slope) : max(-0.08, 0.31 * (1 - slope))
+                let creaseGlow = slope >= 0 ? max(0, 1 - slope) : 0
+                let light: CGFloat
+                if slope < 0 {
+                    // Bright glossy pearl-vinyl adhesive underside with soft shadow near the fold
+                    light = 0.24 + 0.16 * abs(slope)
+                } else if creaseGlow > 0.35 {
+                    // Gleaming studio specular highlight right along the curved vinyl bend ridge
+                    light = 0.42 * creaseGlow
+                } else {
+                    light = max(-0.08, 0.24 * creaseGlow)
+                }
                 if abs(light) > 0.01 { strip.addFilter(.brightness(Double(light))) }
                 strip.draw(slope < 0 ? back : face, at: .zero)
             }

@@ -2,6 +2,9 @@ import UIKit
 
 /// The registered wardrobe and the loose puffy use the same transparent bitmap.
 /// No scenery, chrome, live gesture pose, or mutable view state enters this image.
+/// When `dieCut` is true, a unified thick crisp white vinyl die-cut rim, 3D foam
+/// thickness lip, and curved glossy specular highlight wrap the entire dressed
+/// princess so she peels and places as ONE cohesive IRL puffy vinyl sticker.
 @MainActor
 enum PuffyPrincessComposite {
     static let designSize = CGSize(width: 1200, height: 900)
@@ -11,12 +14,12 @@ enum PuffyPrincessComposite {
     private struct Key: Equatable {
         let studio: PuffyStickerPage
         let outfit: [Int]
+        let dieCut: Bool
     }
 
-    // Bounded and keyed by art identity, not design UUID or placement. Eight
-    // 960-square RGBA outputs cost approximately 28 MiB total.
+    // Bounded and keyed by art identity, not design UUID or placement.
     private static var recent: [(key: Key, image: UIImage)] = []
-    private static let limit = 8
+    private static let limit = 12
     // Physical stack: hair, dress, shoes, wand, necklace, crown.
     private static let layerSlots = [2, 0, 3, 4, 5, 1]
 
@@ -50,7 +53,7 @@ enum PuffyPrincessComposite {
         return catalogStudio.sheet?.sticker(id)?.label
     }
 
-    static func image(studio: PuffyStickerPage, wearing outfit: [Int]) -> UIImage? {
+    static func image(studio: PuffyStickerPage, wearing outfit: [Int], dieCut: Bool = true) -> UIImage? {
         guard supports(studio) else { return nil }
         var bySlot: [Int: Int] = [:]
         for id in outfit {
@@ -58,7 +61,7 @@ enum PuffyPrincessComposite {
                   bySlot.updateValue(id, forKey: slot) == nil else { return nil }
         }
         let ordered = layerSlots.compactMap { bySlot[$0] }
-        let key = Key(studio: studio, outfit: ordered)
+        let key = Key(studio: studio, outfit: ordered, dieCut: dieCut)
         if let entry = recent.firstIndex(where: { $0.key == key }) {
             let hit = recent.remove(at: entry)
             recent.append(hit)
@@ -82,15 +85,74 @@ enum PuffyPrincessComposite {
         format.opaque = false
         format.scale = pixelScale
         format.preferredRange = .standard
-        let image = UIGraphicsImageRenderer(size: crop.size, format: format).image { context in
+        let raw = UIGraphicsImageRenderer(size: crop.size, format: format).image { context in
             context.cgContext.interpolationQuality = .high
             context.cgContext.translateBy(x: -crop.minX, y: -crop.minY)
             for (part, frame) in art {
                 part.draw(in: frame)
             }
         }
+        let image = dieCut ? vinylDieCut(raw, format: format) : raw
         recent.append((key, image))
         if recent.count > limit { recent.removeFirst() }
         return image
+    }
+
+    /// Wrap the entire dressed princess silhouette in one thick crisp white vinyl
+    /// die-cut border, a 3D puffy foam side lip, and a glossy dome highlight.
+    private static func vinylDieCut(_ raw: UIImage, format: UIGraphicsImageRendererFormat) -> UIImage {
+        let size = raw.size
+        let rect = CGRect(origin: .zero, size: size)
+        func tinted(_ color: UIColor) -> UIImage {
+            UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+                raw.draw(in: rect)
+                color.setFill()
+                ctx.fill(rect, blendMode: .sourceIn)
+            }
+        }
+        let white = tinted(.white)
+        let lip = tinted(UIColor(red: 0.72, green: 0.58, blue: 0.76, alpha: 1))
+        let radius: CGFloat = 14
+        let steps = 16
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let g = ctx.cgContext
+            g.interpolationQuality = .high
+            // 1. Subtle 3D puffy vinyl thickness lip offset down-right
+            for i in 0..<steps {
+                let a = CGFloat(i) * 2 * .pi / CGFloat(steps)
+                lip.draw(in: rect.offsetBy(dx: cos(a) * radius + 3.0, dy: sin(a) * radius + 5.5))
+            }
+            // 2. Crisp continuous pure-white vinyl die-cut rim
+            for i in 0..<steps {
+                let a = CGFloat(i) * 2 * .pi / CGFloat(steps)
+                white.draw(in: rect.offsetBy(dx: cos(a) * radius, dy: sin(a) * radius))
+            }
+            // 3. Unified dressed princess artwork
+            raw.draw(in: rect)
+            // 4. Glossy curved vinyl dome sheen clipped to the composite alpha
+            if let cg = raw.cgImage {
+                g.saveGState()
+                g.translateBy(x: 0, y: size.height)
+                g.scaleBy(x: 1, y: -1)
+                g.clip(to: rect, mask: cg)
+                g.translateBy(x: 0, y: size.height)
+                g.scaleBy(x: 1, y: -1)
+                let colors = [
+                    UIColor.white.withAlphaComponent(0.28).cgColor,
+                    UIColor.white.withAlphaComponent(0.06).cgColor,
+                    UIColor.clear.cgColor
+                ] as CFArray
+                if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                             colors: colors, locations: [0, 0.34, 0.72]) {
+                    g.drawRadialGradient(gradient,
+                                         startCenter: CGPoint(x: size.width * 0.36, y: size.height * 0.16),
+                                         startRadius: 12,
+                                         endCenter: CGPoint(x: size.width * 0.45, y: size.height * 0.42),
+                                         endRadius: size.width * 0.48,
+                                         options: [])
+                }
+                g.restoreGState()
+            }
+        }
     }
 }

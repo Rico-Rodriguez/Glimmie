@@ -22,6 +22,9 @@ struct PuffyPrincessStudio: View {
     @State private var replaySide: CGFloat = 0
     @State private var impact: UUID?
     @State private var impactKey = UUID()
+    @State private var sparklePoint: CGPoint?
+    @State private var sparkleSide: CGFloat = 120
+    @State private var sparkleKey = UUID()
     @State private var feedback = PuffyStickerFeedback()
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var phase
@@ -55,17 +58,32 @@ struct PuffyPrincessStudio: View {
         return design
     }
 
+    private var sheetPalette: (top: Color, bottom: Color, edge: Color) {
+        switch dressing {
+        case .moonCourt:
+            return (Color(hex: 0x6B3FA8), Color(hex: 0x4E2B85), Color(hex: 0xFFD96B))
+        case .roseCourt:
+            return (Color(hex: 0xD83E92), Color(hex: 0xA82674), Color(hex: 0xFFD96B))
+        default:
+            return (Color(hex: 0xDF488E), Color(hex: 0xB42B71), Color(hex: 0xFFD96B))
+        }
+    }
+
     var body: some View {
         GeometryReader { geo in
             let safe = geo.safeAreaInsets
-            let layout = PuffyPrincessPlayLayout(size: geo.size, left: safe.leading, right: safe.trailing,
-                                                  top: safe.top, bottom: safe.bottom)
+            let layout = PuffyPrincessPlayLayout(
+                size: geo.size,
+                left: safe.leading, right: safe.trailing,
+                top: safe.top, bottom: safe.bottom,
+                hasStock: stock != nil
+            )
             workspace(layout)
                 .allowsHitTesting(picker == nil)
                 .accessibilityHidden(picker != nil)
                 .overlay { if let picker { selection(picker, layout: layout) } }
-            .frame(width: geo.size.width, height: geo.size.height)
-            .onChange(of: geo.size) { _ in stopContact() }
+                .frame(width: geo.size.width, height: geo.size.height)
+                .onChange(of: geo.size) { _ in stopContact() }
         }
         .onAppear {
             PuffyStickerPlayer.shared.prepare()
@@ -85,9 +103,16 @@ struct PuffyPrincessStudio: View {
 
     private func workspace(_ layout: PuffyPrincessPlayLayout) -> some View {
         ZStack(alignment: .topLeading) {
-            Color(hex: dressing.dock).ignoresSafeArea()
+            sheetPalette.bottom.ignoresSafeArea()
             plate(layout)
             if scene != nil { playScene(layout) } else { dress(layout) }
+            if let sparklePoint, !reduced {
+                PuffyGlints(side: sparkleSide)
+                    .id(sparkleKey)
+                    .position(sparklePoint)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             commands(layout)
         }
     }
@@ -101,36 +126,88 @@ struct PuffyPrincessStudio: View {
     @ViewBuilder private func plate(_ layout: PuffyPrincessPlayLayout) -> some View {
         let theme = scene ?? dressing
         if let path = artPath(theme, mannequin: scene == nil), let image = PuffyRasterArt.boardImage(path) {
-            let frame = scene == nil ? layout.panel : layout.stageBackdrop
-            Image(uiImage: image).resizable()
-                .frame(width: frame.width, height: frame.height)
-                .position(x: frame.midX, y: frame.midY)
+            if scene == nil {
+                // Full-height zero-letterbox royal dressing chamber clipped cleanly to the play column.
+                let clip = layout.dressingRegion
+                ZStack(alignment: .topLeading) {
+                    Image(uiImage: image).resizable()
+                        .frame(width: layout.panel.width, height: layout.panel.height)
+                        .position(x: layout.panel.midX - clip.minX, y: layout.panel.midY - clip.minY)
+                }
+                .frame(width: clip.width, height: clip.height, alignment: .topLeading)
+                .clipped()
+                .position(x: clip.midX, y: clip.midY)
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
+            } else {
+                let frame = layout.stageBackdrop
+                Image(uiImage: image).resizable()
+                    .frame(width: frame.width, height: frame.height)
+                    .position(x: frame.midX, y: frame.midY)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
         }
+    }
+
+    /// Glossy laminated vinyl sticker-book backing card with diagonal studio sheen & spiral spine.
+    private func glossyStickerBacking(in rect: CGRect, rightBleed: CGFloat, verticalBleed: CGFloat) -> some View {
+        let colors = sheetPalette
+        return ZStack(alignment: .leading) {
+            LinearGradient(colors: [colors.top, colors.bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+            // Subtle glossy laminate studio shine sweeping diagonally across the sticker sheet
+            LinearGradient(
+                stops: [
+                    .init(color: .white.opacity(0.24), location: 0.0),
+                    .init(color: .white.opacity(0.06), location: 0.24),
+                    .init(color: .clear, location: 0.44),
+                    .init(color: .white.opacity(0.14), location: 0.62),
+                    .init(color: .clear, location: 0.78)
+                ],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+            // Crisp white vinyl sheet seam & subtle storybook spiral rings on the left spine
+            Rectangle().fill(Color.white.opacity(0.92)).frame(width: 4)
+            VStack(spacing: max(18, rect.height / 16)) {
+                ForEach(0..<12, id: \.self) { _ in
+                    Capsule()
+                        .fill(Color.white)
+                        .overlay(Capsule().strokeBorder(colors.bottom.opacity(0.65), lineWidth: 1.5))
+                        .frame(width: 14, height: 6)
+                        .offset(x: -5)
+                }
+            }
+        }
+        .frame(width: rect.width + rightBleed, height: rect.height + verticalBleed * 2)
+        .position(x: rect.minX + (rect.width + rightBleed) / 2, y: rect.midY)
+        .shadow(color: Color.black.opacity(0.24), radius: 8, x: -3, y: 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder private func dress(_ layout: PuffyPrincessPlayLayout) -> some View {
         let artwork = layout.project(PuffyPrincessComposite.crop)
-        if let image = PuffyPrincessComposite.image(studio: dressing, wearing: visibleOutfit) {
+        if let image = PuffyPrincessComposite.image(studio: dressing, wearing: visibleOutfit, dieCut: false) {
             Image(uiImage: image).resizable()
                 .frame(width: artwork.width, height: artwork.height)
-                .scaleEffect(impact == selected && impact != nil && !reduced ? 0.986 : 1)
+                .scaleEffect(impact == selected && impact != nil && !reduced ? CGSize(width: 1.03, height: 0.96) : CGSize(width: 1, height: 1))
+                .shadow(color: Color.black.opacity(0.22), radius: 6, y: 6)
                 .position(x: artwork.midX, y: artwork.midY)
                 .accessibilityLabel("Princess wearing \(design?.outfit.count ?? 0) pieces")
                 .allowsHitTesting(false)
         }
+        glossyStickerBacking(in: layout.wardrobeSheetRect, rightBleed: layout.right, verticalBleed: max(layout.top, layout.bottom))
         wardrobe(layout)
         PuffyTouchSurface(begin: { beginGarment($0, layout: layout) }, update: { key, delta, _, _, end in
             moveGarment(key, delta: delta, ended: end, layout: layout)
         }, cancel: stopContact)
             .frame(width: layout.size.width, height: layout.size.height)
             .accessibilityHidden(true)
-        if layout.wardrobePages > 1 { wardrobePager(layout) }
         if let hand = garmentContact, hand.grip.moved {
             if !hand.fromBody, let pose = garmentPose(hand.id, studio: hand.studio, layout: layout) {
-                RoundedRectangle(cornerRadius: pose.side * 0.20)
-                    .strokeBorder(Theme.cream.opacity(0.93), style: StrokeStyle(lineWidth: 2.5, dash: [5, 7]))
+                Circle()
+                    .fill(Color.white.opacity(0.16))
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.92), style: StrokeStyle(lineWidth: 3, dash: [7, 6])))
                     .frame(width: pose.side * 0.72, height: pose.side * 0.72)
                     .position(pose.point)
                     .accessibilityHidden(true)
@@ -160,31 +237,31 @@ struct PuffyPrincessStudio: View {
         }
     }
 
-    private func wardrobePager(_ layout: PuffyPrincessPlayLayout) -> some View {
-        round(wardrobePage == 0 ? "chevron.down" : "chevron.up", "Other wardrobe pieces", side: 44) {
-            if garmentContact == nil && garmentReplay == nil {
-                wardrobePage = (wardrobePage + 1) % layout.wardrobePages
-            }
-        }
-        .accessibilityValue("Sheet \(wardrobePage + 1) of \(layout.wardrobePages)")
-        .position(layout.wardrobePager)
-    }
-
+    /// Dense IRL glossy vinyl sticker sitting directly on the saturated backing sheet (no tiny cream boxes!).
     private func garment(_ id: Int, side: CGFloat) -> some View {
         let key = PuffyPrincessComposite.garmentKey(studio: dressing, id: id) ?? ""
         let art = key.isEmpty ? nil : PuffyRasterArt.stickerImage(key)
         let worn = design?.outfit.contains(id) == true
+        let lifted = garmentContact?.id == id && garmentContact?.fromBody == false
+            && garmentContact?.grip.moved == true
+        let peeledOff = worn || lifted || garmentReplay?.id == id
         return Button {
             wear(id, remove: worn)
         } label: {
-            let lifted = garmentContact?.id == id && garmentContact?.fromBody == false
-                && garmentContact?.grip.moved == true
-            let surface = lifted || garmentReplay?.id == id
-            PuffyFace(key: key, silhouette: surface, art: art).equatable()
-                .frame(width: side, height: side)
-                .background(Theme.cream, in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(
-                    worn ? Theme.ink : Theme.cream, lineWidth: 2))
+            ZStack {
+                if peeledOff {
+                    // Recessed die-cut outline left behind on the glossy vinyl sheet when worn/lifted
+                    PuffyFace(key: key, silhouette: true, art: art).equatable()
+                        .frame(width: side * 0.96, height: side * 0.96)
+                        .opacity(0.38)
+                } else {
+                    PuffyFace(key: key, silhouette: false, art: art).equatable()
+                        .frame(width: side * 0.98, height: side * 0.98)
+                        .shadow(color: Color.black.opacity(0.32), radius: 3, x: 1, y: 4)
+                }
+            }
+            .frame(width: side, height: side)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(art == nil || store.status == .protected)
@@ -227,19 +304,17 @@ struct PuffyPrincessStudio: View {
               garmentContact == nil, garmentReplay == nil, store.status != .protected else { return nil }
         for id in layout.wardrobeIDs(page: wardrobePage) {
             guard let p = layout.wardrobeSlot(id, page: wardrobePage) else { continue }
-            let hit = layout.wardrobeSide / 2 + 1
+            let hit = layout.wardrobeSide / 2 + 2
             if abs(finger.x - p.x) <= hit && abs(finger.y - p.y) <= hit {
                 return holdGarment(id, at: p, side: layout.wardrobeSide, fromBody: false, finger: finger)
             }
         }
-        guard layout.panel.contains(finger) else { return nil }
-        // Prefer the nearest content center where two installed wearables
-        // overlap. The forgiving box is narrower than the transparent canvas.
+        guard layout.dressingRegion.contains(finger) else { return nil }
         var nearest: (id: Int, point: CGPoint, side: CGFloat, distance: CGFloat)?
         for id in (design?.outfit ?? []).reversed() {
             guard let p = garmentPose(id, studio: dressing, layout: layout) else { continue }
             let dx = abs(finger.x - p.point.x), dy = abs(finger.y - p.point.y)
-            let tolerance = max(22, p.side * 0.37)
+            let tolerance = max(24, p.side * 0.38)
             let distance = hypot(dx, dy)
             if dx <= tolerance && dy <= tolerance && distance < (nearest?.distance ?? .infinity) {
                 nearest = (id, p.point, p.side, distance)
@@ -291,12 +366,13 @@ struct PuffyPrincessStudio: View {
         } else {
             feedback.emit(cue, for: hand.token)
             press(draft)
+            if !remove, let pose = garmentPose(hand.id, studio: hand.studio, layout: layout) {
+                burstSparkles(at: pose.point, side: pose.side * 0.72)
+            }
         }
     }
 
     private func replayGarment(_ hand: GarmentContact, cue: PuffyStickerFeedback.Phase, draft: UUID) {
-        // A single coalesced final sample can leap past all curl frames. Show
-        // a short source-pinned lift only after the intended write succeeds.
         let ghost = GarmentContact(id: hand.id, draft: draft, studio: hand.studio, fromBody: hand.fromBody,
                                    key: hand.key, art: hand.art, grip: hand.grip)
         garmentReplay = ghost
@@ -326,27 +402,30 @@ struct PuffyPrincessStudio: View {
                 PuffyFace(key: hand.key, art: hand.art).equatable().frame(width: side, height: side)
             }
         }
-        .shadow(color: Theme.ink.opacity(0.35), radius: 4, y: 4)
-        .position(curling ? hand.grip.origin : hand.grip.point)
+        .shadow(color: Color.black.opacity(0.36), radius: 8, x: 3, y: 8)
+        .position(hand.grip.point)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
     @ViewBuilder private func playScene(_ layout: PuffyPrincessPlayLayout) -> some View {
         let pieces = store.board.designs.filter { $0.placement?.scene == scene }
-        RoundedRectangle(cornerRadius: 20)
-            .fill(Theme.cream.opacity(0.74))
-            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Theme.ink.opacity(0.34), lineWidth: 2))
-            .frame(width: layout.dock - 12, height: layout.stockTarget.height)
-            .position(layout.stockPoint).accessibilityHidden(true)
+        // Glossy peel-off backing sheet ONLY when a newly dressed princess is ready to peel onto the board!
+        // Once placed, it tucks away cleanly for a 100% panoramic full-viewport scene spread.
         if let stock {
+            let peelRect = CGRect(x: layout.size.width - layout.peelDockWidth, y: 0,
+                                  width: layout.peelDockWidth, height: layout.size.height)
+            glossyStickerBacking(in: peelRect, rightBleed: layout.right, verticalBleed: max(layout.top, layout.bottom))
+            if let art = PuffyPrincessComposite.image(studio: stock.studio, wearing: stock.outfit) {
+                // Recessed silhouette directly on the glossy peel card so the princess lifts off her real die-cut slot
+                PuffyFace(key: "whole-princess", silhouette: true, art: art).equatable()
+                    .frame(width: layout.stockSide, height: layout.stockSide)
+                    .opacity(0.36)
+                    .position(layout.stockPoint)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
             token(stock, at: layout.stockPoint, side: layout.stockSide, inDock: true, layout: layout)
-        } else {
-            Image(systemName: "rectangle.portrait.on.rectangle.portrait")
-                .font(.system(size: min(42, layout.dock * 0.25), weight: .bold))
-                .foregroundStyle(Theme.ink)
-                .position(layout.stockPoint)
-                .accessibilityHidden(true)
         }
         ForEach(pieces) { piece in
             if let placement = piece.placement {
@@ -359,9 +438,9 @@ struct PuffyPrincessStudio: View {
         }, cancel: stopContact)
             .frame(width: layout.size.width, height: layout.size.height)
             .accessibilityHidden(true)
-        if let hand = contact, hand.grip.moved { flying(hand, progress: hand.grip.progress) }
+        if let hand = contact, hand.grip.moved { flying(hand, progress: hand.grip.progress, layout: layout) }
         if let ghost = replay {
-            flying(ghost, progress: replayProgress, keepCurl: !replayDetached, side: replaySide)
+            flying(ghost, progress: replayProgress, keepCurl: !replayDetached, side: replaySide, layout: layout)
         }
     }
 
@@ -372,16 +451,16 @@ struct PuffyPrincessStudio: View {
             let inFlight = replay?.design.id == piece.id
             PuffyFace(key: "whole-princess", art: art).equatable()
                 .frame(width: side, height: side)
-                .shadow(color: Theme.ink.opacity(0.26), radius: 3, y: 3)
+                .shadow(color: Color.black.opacity(inDock ? 0.34 : 0.30), radius: inDock ? 5 : 4, x: 1, y: inDock ? 6 : 5)
                 .overlay {
                     if !inDock, selected == piece.id, contact == nil, !inFlight {
-                        Capsule().fill(Theme.cream.opacity(0.72))
-                            .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.55), lineWidth: 1))
-                            .frame(width: side * 0.28, height: 4)
-                            .offset(y: side * 0.47)
+                        Capsule().fill(Color.white.opacity(0.86))
+                            .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.60), lineWidth: 1.5))
+                            .frame(width: side * 0.28, height: 5)
+                            .offset(y: side * 0.46)
                     }
                 }
-                .scaleEffect(impact == piece.id && !reduced ? CGSize(width: 1.04, height: 0.94) : CGSize(width: 1, height: 1))
+                .scaleEffect(impact == piece.id && !reduced ? CGSize(width: 1.07, height: 0.91) : CGSize(width: 1, height: 1))
                 .rotationEffect(.degrees(piece.placement?.rotation ?? 0))
                 .opacity(active || inFlight ? 0 : 1)
                 .position(point)
@@ -407,19 +486,40 @@ struct PuffyPrincessStudio: View {
     }
 
     @ViewBuilder private func flying(_ hand: Contact, progress: CGFloat, keepCurl: Bool = false,
-                                     side: CGFloat? = nil) -> some View {
-        let edge = max(1, side ?? hand.grip.side)
-        Group {
-            if !reduced && (keepCurl || progress < 1) {
-                PuffyRoll(key: "whole-princess", art: hand.art, progress: progress, axis: hand.grip.axis,
-                          side: edge, pull: hand.grip.pull, grip: hand.grip.edgeGrip)
-            } else {
-                PuffyFace(key: "whole-princess", art: hand.art).equatable()
-                    .frame(width: edge, height: edge)
+                                     side: CGFloat? = nil, layout: PuffyPrincessPlayLayout) -> some View {
+        let clamped = max(0, min(1, progress))
+        let dynamicSide = hand.stock ? hand.grip.side + (layout.seatedSide - hand.grip.side) * clamped : hand.grip.side
+        let edge = max(1, side ?? dynamicSide)
+        let curling = !reduced && (keepCurl || progress < 1)
+        let motion = PuffyStickerMotion(progress: progress, reduceMotion: reduced)
+        let pos = hand.grip.point
+        ZStack {
+            // Translucent glistening sticky-release strands anchoring the trailing adhesive edge to the backing
+            if curling && motion.tension > 0.05 {
+                let ca = CGFloat(cos(hand.grip.axis))
+                let sa = CGFloat(sin(hand.grip.axis))
+                ForEach(0..<3, id: \.self) { idx in
+                    let spread = CGFloat(idx - 1) * edge * 0.14
+                    Capsule()
+                        .fill(Color.white.opacity(0.75 * Double(motion.tension)))
+                        .frame(width: edge * 0.18 * motion.tension + 6, height: 2 + 2.5 * motion.tension)
+                        .rotationEffect(.radians(hand.grip.axis))
+                        .position(x: pos.x - ca * edge * 0.14 - sa * spread,
+                                  y: pos.y - sa * edge * 0.14 + ca * spread)
+                }
             }
+            Group {
+                if curling {
+                    PuffyRoll(key: "whole-princess", art: hand.art, progress: progress, axis: hand.grip.axis,
+                              side: edge, pull: hand.grip.pull, grip: hand.grip.edgeGrip)
+                } else {
+                    PuffyFace(key: "whole-princess", art: hand.art).equatable()
+                        .frame(width: edge, height: edge)
+                }
+            }
+            .shadow(color: Color.black.opacity(0.38), radius: 10, x: 4, y: 12)
+            .position(pos)
         }
-        .shadow(color: Theme.ink.opacity(0.31), radius: 7, y: 7)
-        .position(keepCurl || (!reduced && progress < 1) ? hand.grip.origin : hand.grip.point)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -442,15 +542,16 @@ struct PuffyPrincessStudio: View {
         let values = mannequinPicker ? PuffyPrincessDesign.studioChoices : PuffyPrincessPlacement.sceneChoices
         let width = layout.choiceWidth
         return ZStack(alignment: .topLeading) {
-            Color(hex: dressing.dock).ignoresSafeArea()
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: 8), count: 2), spacing: 8) {
+            LinearGradient(colors: [sheetPalette.top, sheetPalette.bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+                .ignoresSafeArea()
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: 10), count: 2), spacing: 10) {
                 ForEach(values) { value in
                     choiceTile(value, width: width, mannequin: mannequinPicker) {
                         pick(value, in: picker)
                     }
                 }
             }
-            .frame(width: 2 * width + 8)
+            .frame(width: 2 * width + 10)
             .position(x: (layout.size.width + layout.rail) / 2, y: layout.size.height / 2)
             round("xmark", mannequinPicker ? "Close mannequins" : "Close scenes", side: layout.tool) {
                 self.picker = nil
@@ -471,7 +572,7 @@ struct PuffyPrincessStudio: View {
         return Button(action: action) {
             ZStack {
                 if let image { Image(uiImage: image).resizable() }
-                if mannequin, let base = PuffyPrincessComposite.image(studio: value, wearing: []) {
+                if mannequin, let base = PuffyPrincessComposite.image(studio: value, wearing: [], dieCut: false) {
                     let crop = PuffyPrincessComposite.crop
                     Image(uiImage: base).resizable()
                         .frame(width: width * crop.width / 1200, height: width * crop.height / 1200)
@@ -480,8 +581,9 @@ struct PuffyPrincessStudio: View {
             }
             .frame(width: width, height: width * 0.75)
             .background(Theme.cream)
-            .clipShape(RoundedRectangle(cornerRadius: 13))
-            .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(Theme.ink, lineWidth: 2))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white, lineWidth: 3))
+            .shadow(color: Color.black.opacity(0.26), radius: 5, y: 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(Squish())
@@ -529,14 +631,15 @@ struct PuffyPrincessStudio: View {
         selected = id
     }
 
+    /// Cleanly separated left control rail (never clutters the play artwork).
     private func commands(_ layout: PuffyPrincessPlayLayout) -> some View {
         let side = layout.tool
-        return VStack(spacing: 4) {
+        return VStack(spacing: 5) {
             round("chevron.left", "Back to the sticker book", side: side) { stopContact(); exit() }
             if scene == nil {
                 round("person.2.fill", "Choose a mannequin", side: side) { openPicker(.mannequins) }
                 if let stock {
-                    round("rectangle.landscape", "Make a princess sticker and open the scene", side: side) {
+                    round("sparkles.rectangle.stack.fill", "Make a princess sticker and open the scene", side: side) {
                         guard PuffyPrincessComposite.image(studio: stock.studio, wearing: stock.outfit) != nil else { return }
                         openPicker(.scenes)
                     }
@@ -588,8 +691,11 @@ struct PuffyPrincessStudio: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.leading, 6)
-        .padding(.top, 6)
+        .padding(.vertical, 6)
+        .padding(.horizontal, 6)
+        .frame(width: layout.rail, height: layout.size.height)
+        .background(Theme.cream.opacity(0.92))
+        .overlay(alignment: .trailing) { Rectangle().fill(Color.white.opacity(0.85)).frame(width: 2) }
         .disabled(contact != nil || replay != nil || garmentContact != nil || garmentReplay != nil)
     }
 
@@ -639,7 +745,10 @@ struct PuffyPrincessStudio: View {
             return
         }
         guard hand.grip.progress >= 1 else { return }
-        if !hand.stock, layout.stockTarget.insetBy(dx: -10, dy: -8).contains(finger) {
+        // Dragging a placed princess onto the right peel zone or left dressing rail returns her to redesign
+        let returnZone = CGRect(x: 0, y: 0, width: layout.rail + 18, height: layout.size.height)
+        if !hand.stock, (layout.hasStock && layout.stockTarget.insetBy(dx: -10, dy: -8).contains(finger))
+            || returnZone.contains(finger) {
             if previous == 0 && !reduced {
                 redesign(hand.design, layout: layout)
             } else if store.takeBack(id) {
@@ -647,7 +756,7 @@ struct PuffyPrincessStudio: View {
                 selected = id
                 scene = nil
             }
-        } else if layout.stageArea.insetBy(dx: -10, dy: -8).contains(finger) {
+        } else if layout.stageArea.insetBy(dx: -14, dy: -10).contains(finger) {
             if previous == 0 && !reduced {
                 let start = Contact(design: hand.design, art: hand.art, stock: hand.stock,
                                     grip: PuffyPrincessGrip(start: hand.grip.start, origin: hand.grip.origin,
@@ -701,6 +810,7 @@ struct PuffyPrincessStudio: View {
             feedback.emit(.press, for: hand.token)
             feedback.end(id: hand.token)
             press(hand.design.id)
+            burstSparkles(at: destination, side: layout.seatedSide * 0.65)
         }
     }
 
@@ -716,7 +826,11 @@ struct PuffyPrincessStudio: View {
     }
 
     private func place(_ id: UUID, at point: CGPoint, layout: PuffyPrincessPlayLayout, token: UUID) {
-        if savePlacement(id, at: point, layout: layout) { feedback.emit(.press, for: token); press(id) }
+        if savePlacement(id, at: point, layout: layout) {
+            feedback.emit(.press, for: token)
+            press(id)
+            burstSparkles(at: point, side: layout.seatedSide * 0.65)
+        }
     }
 
     private func redesign(_ piece: PuffyPrincessDesign, layout: PuffyPrincessPlayLayout) {
@@ -761,6 +875,17 @@ struct PuffyPrincessStudio: View {
         feedback.begin(id: id); feedback.emit(cue, for: id); feedback.end(id: id)
     }
 
+    private func burstSparkles(at point: CGPoint, side: CGFloat) {
+        guard !reduced else { return }
+        let key = UUID()
+        sparkleKey = key
+        sparklePoint = point
+        sparkleSide = side
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.38) {
+            if sparkleKey == key { sparklePoint = nil }
+        }
+    }
+
     private func press(_ id: UUID) {
         guard !reduced else { return }
         let key = UUID()
@@ -768,7 +893,7 @@ struct PuffyPrincessStudio: View {
         impactKey = key
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) {
             guard impactKey == key else { return }
-            withAnimation(.easeOut(duration: 0.22)) { impact = nil }
+            withAnimation(.spring(response: 0.24, dampingFraction: 0.62)) { impact = nil }
         }
     }
 
@@ -786,5 +911,7 @@ struct PuffyPrincessStudio: View {
         garmentReplay = nil
         impactKey = UUID()
         impact = nil
+        sparkleKey = UUID()
+        sparklePoint = nil
     }
 }

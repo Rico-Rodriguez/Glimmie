@@ -6,59 +6,108 @@ struct PuffyPrincessPlayLayout {
     var right: CGFloat = 0
     var top: CGFloat = 0
     var bottom: CGFloat = 0
-    var tool: CGFloat { min(66, max(44, floor(size.height / 8.6))) }
+    var hasStock: Bool = true
+
+    var tool: CGFloat { min(62, max(44, floor(size.height / 9.0))) }
     var rail: CGFloat { tool + 14 }
-    var dock: CGFloat { min(size.width * 0.29, max(100, size.height * 0.28)) }
-    var wardrobeColumns: Int { dock >= 147 ? 3 : 2 }
-    var wardrobePageSize: Int { wardrobeColumns == 3 ? 18 : 12 }
-    var wardrobeRows: Int { wardrobePageSize / wardrobeColumns }
-    var wardrobePages: Int { (18 + wardrobePageSize - 1) / wardrobePageSize }
-    var wardrobeCenter: CGPoint {
-        CGPoint(x: stockPoint.x, y: size.height * 0.49)
+
+    /// Wide full-height glossy vinyl sticker sheet in DESIGN mode (holds all 18 BIG die-cuts on 1 sheet).
+    var dock: CGFloat { min(size.width * 0.43, max(206, size.height * 0.54)) }
+    var wardrobeColumns: Int { 3 }
+    var wardrobePageSize: Int { 18 }
+    var wardrobeRows: Int { 6 }
+    var wardrobePages: Int { 1 }
+
+    var wardrobeSheetRect: CGRect {
+        CGRect(x: size.width - dock, y: 0, width: dock, height: size.height)
     }
+
+    var wardrobeCenter: CGPoint {
+        CGPoint(x: wardrobeSheetRect.midX, y: size.height * 0.50)
+    }
+
     var wardrobeSide: CGFloat {
         let columns = CGFloat(wardrobeColumns), rows = CGFloat(wardrobeRows)
-        let pageControl: CGFloat = wardrobePages > 1 ? 48 : 0
-        return floor(min((dock - 8 - 4 * (columns - 1)) / columns,
-                         (size.height - 12 - pageControl - 4 * (rows - 1)) / rows))
+        let padX: CGFloat = dock >= 300 ? 18 : 12
+        let padY: CGFloat = size.height >= 500 ? 20 : 14
+        let gap: CGFloat = dock >= 300 ? 6 : 4
+        return floor(min((dock - padX - gap * (columns - 1)) / columns,
+                         (size.height - padY - gap * (rows - 1)) / rows))
     }
+
+    var wardrobeGap: CGFloat { dock >= 300 ? 6 : 4 }
+
     var choiceWidth: CGFloat {
         max(1, min((size.width - rail - 28) / 2, (size.height - 32) * 2 / 3))
     }
+
     func wardrobeIDs(page: Int) -> Range<Int> {
         let index = max(0, min(wardrobePages - 1, page))
         let start = index * wardrobePageSize
         return start..<min(18, start + wardrobePageSize)
     }
-    var wardrobeGridHeight: CGFloat { CGFloat(wardrobeRows) * wardrobeSide + CGFloat(wardrobeRows - 1) * 4 }
+
+    var wardrobeGridHeight: CGFloat {
+        CGFloat(wardrobeRows) * wardrobeSide + CGFloat(wardrobeRows - 1) * wardrobeGap
+    }
     var wardrobeTop: CGFloat {
-        wardrobeCenter.y - (wardrobeGridHeight + (wardrobePages > 1 ? 48 : 0)) / 2
+        wardrobeCenter.y - wardrobeGridHeight / 2
     }
     var wardrobePager: CGPoint {
         CGPoint(x: wardrobeCenter.x, y: wardrobeTop + wardrobeGridHeight + 26)
     }
     var wardrobeBounds: CGRect {
-        CGRect(x: size.width - dock, y: wardrobeTop - 5, width: dock, height: wardrobeGridHeight + 10)
+        CGRect(x: size.width - dock, y: max(0, wardrobeTop - 6), width: dock, height: min(size.height, wardrobeGridHeight + 12))
     }
+
     func wardrobeSlot(_ id: Int, page: Int) -> CGPoint? {
         let ids = wardrobeIDs(page: page)
         guard ids.contains(id) else { return nil }
         let position = id - ids.lowerBound
-        let cell = wardrobeSide + 4
+        let cell = wardrobeSide + wardrobeGap
         let column = CGFloat(position % wardrobeColumns)
         let row = CGFloat(position / wardrobeColumns)
         return CGPoint(x: wardrobeCenter.x + (column - CGFloat(wardrobeColumns - 1) / 2) * cell,
                        y: wardrobeTop + wardrobeSide / 2 + row * cell)
     }
+
     func page(forGarment id: Int) -> Int { max(0, min(wardrobePages - 1, id / wardrobePageSize)) }
-    var panel: CGRect {
-        let box = CGRect(x: rail + 6, y: 6, width: max(1, size.width - rail - dock - 12),
-                         height: max(1, size.height - 12))
-        let h = min(box.height, box.width * 0.75)
-        return CGRect(x: box.midX - h * 2 / 3, y: box.midY - h / 2, width: h * 4 / 3, height: h)
+
+    /// Full-height zero-letterbox dressing chamber between the left tool rail and right glossy sheet.
+    var dressingRegion: CGRect {
+        CGRect(x: rail, y: 0, width: max(1, size.width - rail - dock), height: size.height)
     }
-    var stockPoint: CGPoint { CGPoint(x: size.width - dock / 2, y: size.height * 0.47) }
-    var stockSide: CGFloat { dock * 0.87 }
+
+    /// 4:3 canonical coordinate plane scaled to FULL VIEWPORT HEIGHT (aspectFill across dressingRegion)
+    /// so the princess stands tall and heroic with zero pink letterboxing margins.
+    var panel: CGRect {
+        let region = dressingRegion
+        let h = max(region.height, region.width * 0.75)
+        let w = h * 4 / 3
+        let focusX: CGFloat = region.width < w * 0.65 ? 0.555 : 0.515
+        let desiredMinX = region.midX - focusX * w
+        let clampedMinX = min(region.minX, max(region.maxX - w, desiredMinX))
+        return CGRect(x: clampedMinX, y: region.midY - h / 2, width: w, height: h)
+    }
+
+    private var activePeelWidth: CGFloat {
+        min(size.width * 0.31, max(144, size.height * 0.37))
+    }
+
+    /// Glossy peel-off backing card on the right edge in PLACE mode (tucks away completely when empty).
+    var peelDockWidth: CGFloat { hasStock ? activePeelWidth : 0 }
+    var stockPoint: CGPoint {
+        CGPoint(x: size.width - activePeelWidth / 2, y: size.height * 0.50)
+    }
+    var stockSide: CGFloat {
+        min(activePeelWidth * 0.94, size.height * 0.66)
+    }
+    var stockTarget: CGRect {
+        CGRect(x: size.width - activePeelWidth, y: size.height * 0.12,
+               width: activePeelWidth, height: size.height * 0.76)
+    }
+
+    /// Full-bleed panoramic backdrop covering the entire viewport + safe-area bleed in PLACE mode.
     var stageBackdrop: CGRect {
         let surface = CGRect(x: -left, y: -top, width: size.width + left + right,
                              height: size.height + top + bottom)
@@ -67,13 +116,16 @@ struct PuffyPrincessPlayLayout {
         return CGRect(x: surface.midX - width / 2, y: surface.midY - height / 2,
                       width: width, height: height)
     }
+
+    /// Active placement surface in PLACE mode: expands all the way to the right edge when peel dock is tucked.
     var stageArea: CGRect {
-        CGRect(x: rail + 6, y: 6, width: max(1, size.width - rail - dock - 12), height: max(1, size.height - 12))
+        let rightReserve = peelDockWidth > 0 ? peelDockWidth + 6 : 6
+        return CGRect(x: rail + 6, y: 6,
+                      width: max(1, size.width - rail - rightReserve - 6),
+                      height: max(1, size.height - 12))
     }
-    var seatedSide: CGFloat { min(stageArea.width, stageArea.height) * 0.48 }
-    var stockTarget: CGRect {
-        CGRect(x: size.width - dock, y: size.height * 0.25, width: dock, height: size.height * 0.44)
-    }
+
+    var seatedSide: CGFloat { min(stageArea.width, stageArea.height) * 0.52 }
 
     func project(_ rect: CGRect) -> CGRect {
         CGRect(x: panel.minX + rect.minX / 1200 * panel.width,

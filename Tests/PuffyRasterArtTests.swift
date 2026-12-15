@@ -42,7 +42,7 @@ final class PuffyRasterArtTests: XCTestCase {
             XCTAssertEqual(live?.id, page)
             XCTAssertEqual(live?.plate?.cgImage?.width, 1800)
             XCTAssertEqual(card?.plate?.cgImage?.width, 512)
-            XCTAssertEqual(live?.faces.count, 12)
+            XCTAssertEqual(live?.faces.count, page.authoredCount)
             XCTAssertEqual(card?.faces.count, 1)
             let hero = try XCTUnwrap(page.order.first)
             XCTAssertNotNil(card?.faces[page.keys[hero]])
