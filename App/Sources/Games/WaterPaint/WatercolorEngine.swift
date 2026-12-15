@@ -153,7 +153,7 @@ final class WatercolorSimulation {
     static let gridWidth = 192
     static let gridHeight = 120
     static let cellCount = gridWidth * gridHeight
-    static let maxDensity: Float = 2.6
+    static let maxDensity: Float = 1.65
 
     let width = WatercolorSimulation.gridWidth
     let height = WatercolorSimulation.gridHeight
@@ -380,8 +380,10 @@ final class WatercolorSimulation {
                     wetM[idx] *= push
                     wetY[idx] *= push
                 } else {
-                    // Wet pigment mixes subtractively in CMY with any already-wet wash here!
-                    let deposit = pigmentAmount * falloff * (0.72 + 0.48 * (1.0 - grain))
+                    // Wet pigment mixes subtractively in CMY with soft headroom to prevent muddy black pooling!
+                    let existingTotal = wetC[idx] + wetM[idx] + wetY[idx]
+                    let headroom = max(Float(0.0), 1.0 - existingTotal / 2.35)
+                    let deposit = pigmentAmount * falloff * (0.72 + 0.48 * (1.0 - grain)) * (0.25 + 0.75 * headroom)
                     wetC[idx] = min(Self.maxDensity, wetC[idx] + cmy.c * deposit)
                     wetM[idx] = min(Self.maxDensity, wetM[idx] + cmy.m * deposit)
                     wetY[idx] = min(Self.maxDensity, wetY[idx] + cmy.y * deposit)
@@ -451,7 +453,7 @@ final class WatercolorSimulation {
                     totalOutY += fy * 0.92
 
                     if wj < 0.24 && wi > 0.30 {
-                        edgeAccum[j] = min(1.0, edgeAccum[j] + (fc + fm + fy) * 0.55)
+                        edgeAccum[j] = min(1.0, edgeAccum[j] + (fc + fm + fy) * 0.72)
                     }
                 }
 
@@ -548,10 +550,8 @@ final class WatercolorSimulation {
                 continue
             }
 
-            // Beer-Lambert optical transmittance on white paper (subtractive color mixing!)
-            let r = exp(-c * 1.78)
-            let g = exp(-m * 1.78)
-            let b = exp(-y * 1.78)
+            // Beer-Lambert optical transmittance with soft-knee cap (prevents muddy black pooling!)
+            let (r, g, b) = Self.opticalRGB(c: c, m: m, y: y)
 
             // Subtle warm cold-press fiber lift in tiny peaks
             let lift: Float = 0.04 * paperGrain[i] * min(1.0, (c + m + y) * 0.45)
@@ -628,7 +628,25 @@ final class WatercolorSimulation {
         let c = dryC[i] + wetC[i]
         let m = dryM[i] + wetM[i]
         let yv = dryY[i] + wetY[i]
-        return (exp(-c * 1.78), exp(-m * 1.78), exp(-yv * 1.78))
+        return Self.opticalRGB(c: c, m: m, y: yv)
+    }
+
+    private static func opticalRGB(c rawC: Float, m rawM: Float, y rawY: Float) -> (r: Float, g: Float, b: Float) {
+        let total = rawC + rawM + rawY
+        let scale: Float
+        if total > 1.75 {
+            let compressed = 1.75 + 0.42 * tanhf((total - 1.75) / 0.90)
+            scale = compressed / total
+        } else {
+            scale = 1.0
+        }
+        let c = rawC * scale
+        let m = rawM * scale
+        let y = rawY * scale
+        let r = 0.14 + 0.86 * expf(-c * 1.55)
+        let g = 0.14 + 0.86 * expf(-m * 1.55)
+        let b = 0.14 + 0.86 * expf(-y * 1.55)
+        return (r, g, b)
     }
 
     /// Total moisture currently on the paper (drops smoothly as paint dries).
@@ -664,8 +682,8 @@ final class WatercolorSimulation {
     /// Deterministic multi-octave cold-press watercolor paper tooth heightfield.
     private static func buildColdPressPaper(width: Int, height: Int) -> [Float] {
         func hash(_ x: Int, _ y: Int) -> Float {
-            var n = UInt32(bitPattern: Int32(x &* 374761393 &+ y &* 668265263))
-            n = (n ^ (n >> 13)) &* 1274126177
+            var n = UInt32(truncatingIfNeeded: x) &* 374_761_393 &+ UInt32(truncatingIfNeeded: y) &* 668_265_263
+            n = (n ^ (n >> 13)) &* 1_274_126_177
             n = n ^ (n >> 16)
             return Float(n & 0xFFFF) / 65535.0
         }
@@ -688,6 +706,47 @@ final class WatercolorSimulation {
             }
         }
         return out
+    }
+
+    /// Cached 256x256 seamless cold-press cotton paper texture for crisp Retina paper grain.
+    static let coldPressGrainImage: CGImage? = buildColdPressGrainTile(size: 256)
+
+    private static func buildColdPressGrainTile(size: Int) -> CGImage? {
+        func hash(_ x: Int, _ y: Int) -> Float {
+            var n = UInt32(truncatingIfNeeded: x) &* 374_761_393 &+ UInt32(truncatingIfNeeded: y) &* 668_265_263
+            n = (n ^ (n >> 13)) &* 1_274_126_177
+            n = n ^ (n >> 16)
+            return Float(n & 0xFFFF) / 65535.0
+        }
+        func periodicNoise(_ fx: Float, _ fy: Float, period: Int) -> Float {
+            let x0 = Int(floor(fx)), y0 = Int(floor(fy))
+            let tx = fx - Float(x0), ty = fy - Float(y0)
+            let ux = tx * tx * (3 - 2 * tx), uy = ty * ty * (3 - 2 * ty)
+            let px0 = ((x0 % period) + period) % period
+            let px1 = (px0 + 1) % period
+            let py0 = ((y0 % period) + period) % period
+            let py1 = (py0 + 1) % period
+            let a = hash(px0, py0), b = hash(px1, py0)
+            let c = hash(px0, py1), d = hash(px1, py1)
+            return (a + (b - a) * ux) + ((c + (d - c) * ux) - (a + (b - a) * ux)) * uy
+        }
+        var bytes = [UInt8](repeating: 255, count: size * size * 4)
+        for y in 0..<size {
+            for x in 0..<size {
+                let fx = Float(x), fy = Float(y)
+                let coarse = periodicNoise(fx / 16.0, fy / 16.0, period: max(1, size / 16))
+                let mid = periodicNoise(fx / 4.0, fy / 4.0, period: max(1, size / 4))
+                let fine = hash(x & 255, y & 255)
+                let tooth = coarse * 0.36 + mid * 0.40 + fine * 0.24
+                let tone = 232.0 + tooth * 23.0
+                let p = (y * size + x) * 4
+                bytes[p]     = UInt8(max(230, min(255, Int(tone.rounded()))))
+                bytes[p + 1] = UInt8(max(229, min(255, Int((tone - 1.0).rounded()))))
+                bytes[p + 2] = UInt8(max(226, min(255, Int((tone - 3.0).rounded()))))
+                bytes[p + 3] = 255
+            }
+        }
+        return makeCGImage(from: bytes, width: size, height: size, premultipliedAlpha: false)
     }
 }
 

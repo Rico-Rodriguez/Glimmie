@@ -307,6 +307,24 @@ struct WaterPaintRoom: View {
                         multiplyCtx.draw(Image(decorative: pigmentImage, scale: 1.0), in: rect)
                     }
 
+                    // 2b. Crisp Retina cold-press cotton grain tiled seamlessly
+                    if let grainTile = WatercolorSimulation.coldPressGrainImage {
+                        var grainCtx = context
+                        grainCtx.clip(to: Path(rect))
+                        grainCtx.blendMode = .multiply
+                        grainCtx.opacity = 0.28
+                        let tileW = CGFloat(grainTile.width)
+                        let tileH = CGFloat(grainTile.height)
+                        if tileW > 0, tileH > 0 {
+                            let grainImg = Image(decorative: grainTile, scale: 1.0)
+                            for y in stride(from: rect.minY, to: rect.maxY, by: tileH) {
+                                for x in stride(from: rect.minX, to: rect.maxX, by: tileW) {
+                                    grainCtx.draw(grainImg, in: CGRect(x: x, y: y, width: tileW, height: tileH))
+                                }
+                            }
+                        }
+                    }
+
                     // 3. Glossy wet specular sheen + subtle paper-buckling highlight while wet
                     if let sheenImage {
                         context.draw(Image(decorative: sheenImage, scale: 1.0), in: rect)

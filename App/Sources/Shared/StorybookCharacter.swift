@@ -128,7 +128,7 @@ extension Color {
 
 // MARK: - Path parsing
 
-/// Parses vtracer path data (M/C/Z with relative c, plus L/H/V) into a
+/// Parses vtracer path data (M/C/Q/Z with relative c/q, plus L/H/V) into a
 /// SwiftUI Path in viewBox coordinates. Returns nil on anything else.
 enum StorybookPathParser {
     private final class Geometry {
@@ -199,6 +199,17 @@ enum StorybookPathParser {
                     let c1 = point(first, y1)
                     let c2 = point(x2, y2)
                     let end = point(x, y)
+                    path.addCurve(to: end, control1: c1, control2: c2)
+                    current = end
+                case "Q":
+                    guard let qy = scanner.number(), let x = scanner.number(),
+                          let y = scanner.number() else { return nil }
+                    let q = point(first, qy)
+                    let end = point(x, y)
+                    let c1 = CGPoint(x: current.x + (q.x - current.x) * (2.0 / 3.0),
+                                     y: current.y + (q.y - current.y) * (2.0 / 3.0))
+                    let c2 = CGPoint(x: end.x + (q.x - end.x) * (2.0 / 3.0),
+                                     y: end.y + (q.y - end.y) * (2.0 / 3.0))
                     path.addCurve(to: end, control1: c1, control2: c2)
                     current = end
                 default:

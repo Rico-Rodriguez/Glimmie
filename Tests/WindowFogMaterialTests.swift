@@ -57,4 +57,18 @@ final class WindowFogMaterialTests: XCTestCase {
         XCTAssertGreaterThan(fogged, wiped + 0.5)
         XCTAssertGreaterThan(fogged, 0.80)
     }
+
+    func testRenderImagesAndDirtyFlagBehavior() {
+        let sim = WindowFogSimulation()
+        XCTAssertTrue(sim.consumeDirty())
+        XCTAssertFalse(sim.consumeDirty())
+        XCTAssertNotNil(sim.renderFogOverlayImage())
+        XCTAssertNotNil(sim.renderWaterFilmImage())
+        XCTAssertNotNil(WindowFogSimulation.microMistTileImage)
+
+        sim.wipe(from: CGPoint(x: 0.2, y: 0.4), to: CGPoint(x: 0.5, y: 0.4), speed: 0.5)
+        XCTAssertTrue(sim.consumeDirty())
+        sim.step(dt: 0.04)
+        XCTAssertTrue(sim.consumeDirty())
+    }
 }

@@ -89,4 +89,23 @@ final class WatercolorMaterialTests: XCTestCase {
         XCTAssertFalse(protected.save(snap, for: .castleGarden))
         XCTAssertEqual(protected.status, .protected)
     }
+
+    func testSustainedPoolingAndMultiColorOverlapNeverPoolBlack() {
+        let sim = WatercolorSimulation()
+        var brush = WatercolorBrushState()
+        for pan in [WatercolorPigment.cerulean, .buttercup, .coralRose, .berryPlum] {
+            brush.dip(in: pan)
+            sim.applyStroke(from: CGPoint(x: 0.45, y: 0.5), to: CGPoint(x: 0.55, y: 0.5), speed: 0.12, brush: &brush)
+            sim.poolAt(point: CGPoint(x: 0.5, y: 0.5), dt: 0.4, brush: &brush)
+        }
+        // Step to t = 10.0s (200 ticks * 0.05s)
+        for _ in 0..<200 { sim.step(dt: 0.05) }
+
+        let rgb = sim.sampleRGB(at: CGPoint(x: 0.5, y: 0.5))
+        let luma = 0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b
+        XCTAssertGreaterThan(luma, 0.22)
+        XCTAssertNotNil(sim.renderPigmentImage())
+        XCTAssertNotNil(sim.renderWetSheenImage())
+        XCTAssertNotNil(WatercolorSimulation.coldPressGrainImage)
+    }
 }

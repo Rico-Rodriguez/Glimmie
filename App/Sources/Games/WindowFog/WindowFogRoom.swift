@@ -307,6 +307,22 @@ private struct WindowFogRoom: View {
                         endPoint: CGPoint(x: rect.midX, y: rect.maxY)
                     )
                 )
+                // Crisp Retina micro-droplet condensation frost detail (clears cleanly with fog mask)
+                if let mistTile = WindowFogSimulation.microMistTileImage {
+                    layer.drawLayer { mistCtx in
+                        mistCtx.opacity = 0.22
+                        let tw = CGFloat(mistTile.width)
+                        let th = CGFloat(mistTile.height)
+                        if tw > 0, th > 0 {
+                            let mistImg = Image(decorative: mistTile, scale: 1.0)
+                            for y in stride(from: rect.minY, to: rect.maxY, by: th) {
+                                for x in stride(from: rect.minX, to: rect.maxX, by: tw) {
+                                    mistCtx.draw(mistImg, in: CGRect(x: x, y: y, width: tw, height: th))
+                                }
+                            }
+                        }
+                    }
+                }
                 // Mask blurred milky glass smoothly by continuous condensation density (zero cutouts!)
                 layer.blendMode = .destinationIn
                 layer.draw(Image(decorative: fogOverlayImage, scale: 1.0), in: rect)
@@ -362,46 +378,44 @@ private struct WindowFogRoom: View {
             let cx = rect.minX + CGFloat(drop.x) * rect.width
             let cy = rect.minY + CGFloat(drop.y) * rect.height
             let r = max(2.0, CGFloat(drop.radius) * minDim)
-            let stretch: CGFloat = drop.isRunning ? 1.55 : 1.18
+            let stretch: CGFloat = drop.isRunning ? 1.65 : 1.15
             let w = r * 1.85
             let h = r * 1.85 * stretch
             let box = CGRect(x: cx - w * 0.5, y: cy - h * 0.55, width: w, height: h)
 
-            // Soft cool contact shadow under droplet on glass
+            // Soft offset refraction shadow on glass
             ctx.fill(
-                Path(ellipseIn: box.offsetBy(dx: 0.9, dy: 1.4)),
-                with: .color(Color(hex: 0x3A6275).opacity(0.34))
+                Path(ellipseIn: box.offsetBy(dx: 1.5, dy: 2.2)),
+                with: .color(Color(hex: 0x345668).opacity(0.35))
             )
-            // Refractive translucent water bead body
+            // Translucent clear water dome
             ctx.fill(
                 Path(ellipseIn: box),
-                with: .radialGradient(
-                    Gradient(colors: [
-                        Color.white.opacity(0.32),
-                        Color(hex: 0x99C4D4).opacity(0.42),
-                        Color(hex: 0x4E7C90).opacity(0.36)
-                    ]),
-                    center: CGPoint(x: box.minX + box.width * 0.36, y: box.minY + box.height * 0.34),
-                    startRadius: 0.5,
-                    endRadius: max(w, h) * 0.65
-                )
+                with: .color(Color(hex: 0xD0E8F0).opacity(0.36))
+            )
+            // Subtle lower refractive rim arc
+            let rimArc = Path(ellipseIn: box).trimmedPath(from: 0.06, to: 0.44)
+            ctx.stroke(
+                rimArc,
+                with: .color(Color(hex: 0x548094).opacity(0.49)),
+                style: StrokeStyle(lineWidth: max(1.2, r * 0.24), lineCap: .round)
             )
             // Crisp top-left glass specular crescent
             let spec = CGRect(
-                x: box.minX + box.width * 0.22,
-                y: box.minY + box.height * 0.16,
-                width: max(1.6, box.width * 0.34),
-                height: max(1.6, box.height * 0.28)
+                x: box.minX + box.width * 0.18,
+                y: box.minY + box.height * 0.14,
+                width: max(1.6, box.width * 0.36),
+                height: max(1.6, box.height * 0.26)
             )
-            ctx.fill(Path(ellipseIn: spec), with: .color(Color.white.opacity(0.86)))
-            // Tiny bottom internal caustics glint
+            ctx.fill(Path(ellipseIn: spec), with: .color(Color.white.opacity(0.93)))
+            // Subtle bottom internal caustic glint
             let glint = CGRect(
-                x: box.minX + box.width * 0.42,
+                x: box.minX + box.width * 0.36,
                 y: box.maxY - box.height * 0.24,
-                width: max(1.2, box.width * 0.24),
+                width: max(1.2, box.width * 0.30),
                 height: max(1.0, box.height * 0.14)
             )
-            ctx.fill(Path(ellipseIn: glint), with: .color(Color(hex: 0xE6F7FA).opacity(0.55)))
+            ctx.fill(Path(ellipseIn: glint), with: .color(Color(hex: 0xEEFCFF).opacity(0.71)))
         }
     }
 
@@ -545,7 +559,9 @@ private struct WindowFogRoom: View {
             WindowFogSound.shared.playDropletPlink(mass: plinkMass)
         }
 
-        refreshOverlays()
+        if simulation.consumeDirty() {
+            refreshOverlays()
+        }
     }
 
     private func refreshOverlays() {

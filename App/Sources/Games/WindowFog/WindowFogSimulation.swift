@@ -54,6 +54,7 @@ final class WindowFogSimulation {
     private var nextDropletID = 1
     private var wipeAccumDistance: Float = 0
     private var rngState: UInt32 = 0x5A17_9C3D
+    private(set) var overlaysDirty = true
 
     /// Count of droplet coalescences/runs since last query (used to trigger crystalline plinks).
     private(set) var pendingPlinkMass: Float?
@@ -76,6 +77,12 @@ final class WindowFogSimulation {
         for i in 0..<Self.cellCount { waterFilm[i] = 0 }
         droplets.removeAll()
         seedAmbientBeads()
+        overlaysDirty = true
+    }
+
+    func consumeDirty() -> Bool {
+        defer { overlaysDirty = false }
+        return overlaysDirty
     }
 
     func consumePlinkMass() -> Float? {
@@ -137,6 +144,7 @@ final class WindowFogSimulation {
             }
         }
 
+        overlaysDirty = true
         return min(1.0, avgResistance * 2.2)
     }
 
@@ -226,6 +234,7 @@ final class WindowFogSimulation {
                 spawnDroplet(x: bx, y: by, mass: 0.16 + nextRand() * 0.18)
             }
         }
+        overlaysDirty = true
     }
 
     // MARK: - Physics Tick (Droplet Gravity Runs, Coalescence, Rivulets & Edge-First Re-Misting)
@@ -235,14 +244,19 @@ final class WindowFogSimulation {
         guard rawDt.isFinite, rawDt > 0 else { return }
         let dt = min(0.08, rawDt)
 
-        stepDroplets(dt: dt)
-        stepRemisting(dt: dt)
+        let dropletsChanged = stepDroplets(dt: dt)
+        let mistChanged = stepRemisting(dt: dt)
+        if dropletsChanged || mistChanged {
+            overlaysDirty = true
+        }
     }
 
-    private func stepDroplets(dt: Float) {
-        guard !droplets.isEmpty else { return }
+    private func stepDroplets(dt: Float) -> Bool {
+        guard !droplets.isEmpty else { return false }
+        var changed = false
+        var shed: [(Float, Float, Float)] = []
 
-        // 1. Update gravity, organic wobble, rivulet carving & micro-bead shedding
+        // 1. Update gravity, organic wobble, rivulet carving & collect shed micro-beads safely
         for i in 0..<droplets.count {
             droplets[i].age += dt
             droplets[i].trailCooldown = max(0, droplets[i].trailCooldown - dt)
@@ -259,6 +273,7 @@ final class WindowFogSimulation {
                 let meander = sin(droplets[i].wobblePhase) * 0.018 * dt
                 droplets[i].x = max(0.015, min(0.985, prevX + meander))
                 droplets[i].y = prevY + droplets[i].vy * dt
+                changed = true
 
                 // Carve a crisp clear rivulet trail through the fog!
                 let absorbed = carveRivulet(fromX: prevX, fromY: prevY,
@@ -267,16 +282,21 @@ final class WindowFogSimulation {
                 // Picking up fog adds tiny mass; shedding trail loses tiny mass
                 droplets[i].mass = max(0.18, min(2.2, droplets[i].mass + absorbed * 0.045 - dt * 0.025))
 
-                // Occasionally leave a tiny stationary bead behind in the rivulet
-                if droplets[i].trailCooldown <= 0 && droplets[i].mass > 0.56 && droplets.count < Self.maxDroplets {
+                // Defer shedding tiny stationary bead until loop finishes
+                if droplets[i].trailCooldown <= 0 && droplets[i].mass > 0.56 && (droplets.count + shed.count) < Self.maxDroplets {
                     droplets[i].trailCooldown = 0.28 + nextRand() * 0.24
                     droplets[i].mass -= 0.06
-                    spawnDroplet(x: prevX, y: prevY, mass: 0.14 + nextRand() * 0.08)
+                    shed.append((prevX, prevY, 0.14 + nextRand() * 0.08))
                 }
             } else {
                 // Stationary bead gently slows and waits for coalescence
+                if droplets[i].vy > 0.0005 { changed = true }
                 droplets[i].vy *= max(0, 1.0 - dt * 8.0)
             }
+        }
+
+        for (sx, sy, sm) in shed {
+            spawnDroplet(x: sx, y: sy, mass: sm)
         }
 
         // 2. Coalescence: nearby droplets merge into one larger drop (which then runs!)
@@ -299,6 +319,7 @@ final class WindowFogSimulation {
                     droplets[i].vy = max(droplets[i].vy, droplets[j].vy)
                     droplets[i].mass = totalMass
                     merged[j] = true
+                    changed = true
                     if wasBelow && totalMass >= Self.runMassThreshold {
                         pendingPlinkMass = max(pendingPlinkMass ?? 0, totalMass)
                     }
@@ -313,9 +334,12 @@ final class WindowFogSimulation {
             // Remove droplets that ran off the bottom sill or evaporated very old tiny beads
             if d.y < 1.01 && (d.mass > 0.11 || d.age < 32) {
                 kept.append(d)
+            } else {
+                changed = true
             }
         }
         droplets = kept
+        return changed
     }
 
     private func carveRivulet(fromX: Float, fromY: Float, toX: Float, toY: Float, radiusPx: Float) -> Float {
@@ -357,10 +381,11 @@ final class WindowFogSimulation {
 
     /// Cleared areas reform condensation over ~25-45s, EDGES FIRST (diffusion from foggy perimeter
     /// plus gentle uniform cool-glass re-misting), while thin water film streaks slowly evaporate.
-    private func stepRemisting(dt: Float) {
+    private func stepRemisting(dt: Float) -> Bool {
         let w = width
         let h = height
         nextFog = fog
+        var changed = false
 
         // Tuned so thin rivulets & wipe edges visibly haze back in ~12-20s and full pane ~30-48s
         let edgeCreepRate = dt * 0.52
@@ -371,7 +396,14 @@ final class WindowFogSimulation {
             let row = y * w
             for x in 1..<(w - 1) {
                 let i = row + x
-                waterFilm[i] *= filmDecay
+                let oldFilm = waterFilm[i]
+                if oldFilm > 0.0005 {
+                    let nextFilm = oldFilm * filmDecay
+                    waterFilm[i] = nextFilm < 0.0005 ? 0 : nextFilm
+                    if abs(oldFilm - waterFilm[i]) > 0.0002 { changed = true }
+                } else {
+                    waterFilm[i] = 0
+                }
                 let fi = fog[i]
                 let target = breathProfile[i]
                 guard fi < target else { continue }
@@ -381,10 +413,13 @@ final class WindowFogSimulation {
                 let edgePull = max(0, avgNeighbors - fi) * edgeCreepRate
                 // Ambient cold-glass condensation modulated slightly by micro-droplet grain
                 let ambient = (target - fi) * ambientCondenseRate * (0.75 + 0.50 * microGrain[i])
-                nextFog[i] = min(target, fi + edgePull + ambient)
+                let nf = min(target, fi + edgePull + ambient)
+                if abs(nf - fi) > 0.0002 { changed = true }
+                nextFog[i] = nf
             }
         }
         fog = nextFog
+        return changed
     }
 
     private func spawnDroplet(x: Float, y: Float, mass: Float) {
@@ -499,6 +534,7 @@ final class WindowFogSimulation {
     /// Expose controlled droplet spawning for unit tests (verifying coalescence + gravity rivulets).
     func addTestDroplet(x: Float, y: Float, mass: Float) {
         spawnDroplet(x: x, y: y, mass: mass)
+        overlaysDirty = true
     }
 
     // MARK: - Helpers
@@ -528,8 +564,8 @@ final class WindowFogSimulation {
 
     private static func buildMicroDropletGrain(width: Int, height: Int) -> [Float] {
         func hash(_ x: Int, _ y: Int) -> Float {
-            var n = UInt32(bitPattern: Int32(x &* 2654435761 &+ y &* 2246822519))
-            n = (n ^ (n >> 15)) &* 3266489917
+            var n = UInt32(truncatingIfNeeded: x) &* 2_654_435_761 &+ UInt32(truncatingIfNeeded: y) &* 2_246_822_519
+            n = (n ^ (n >> 15)) &* 3_266_489_917
             n = n ^ (n >> 13)
             return Float(n & 0xFFFF) / 65535.0
         }
@@ -543,6 +579,36 @@ final class WindowFogSimulation {
             }
         }
         return out
+    }
+
+    /// Cached 256x256 seamless micro-droplet condensation frost tile for Retina glass sharpness.
+    static let microMistTileImage: CGImage? = buildMicroMistTile(size: 256)
+
+    private static func buildMicroMistTile(size: Int) -> CGImage? {
+        func hash(_ x: Int, _ y: Int) -> Float {
+            var n = UInt32(truncatingIfNeeded: x) &* 2_654_435_761 &+ UInt32(truncatingIfNeeded: y) &* 2_246_822_519
+            n = (n ^ (n >> 15)) &* 3_266_489_917
+            n = n ^ (n >> 13)
+            return Float(n & 0xFFFF) / 65535.0
+        }
+        var bytes = [UInt8](repeating: 0, count: size * size * 4)
+        for y in 0..<size {
+            for x in 0..<size {
+                let hFine = hash(x & 255, y & 255)
+                let hCell = hash((x / 2) & 127, (y / 2) & 127)
+                // Crisp micro-droplet specular dots + misty vapor texture
+                let glint = hFine > 0.84 ? (hFine - 0.84) / 0.16 : 0.0
+                let mist = hCell * 0.42 + hFine * 0.25 + glint * 0.65
+                let alpha = min(1.0, max(0.0, mist))
+                let aByte = UInt8(max(0, min(255, Int((alpha * 255.0).rounded()))))
+                let p = (y * size + x) * 4
+                bytes[p]     = UInt8(Int(Float(aByte) * 0.94))
+                bytes[p + 1] = UInt8(Int(Float(aByte) * 0.98))
+                bytes[p + 2] = aByte
+                bytes[p + 3] = aByte
+            }
+        }
+        return makeCGImage(from: bytes, width: size, height: size)
     }
 
     /// Full-pane breath condensation: entire window is thoroughly fogged (0.80...1.0),
