@@ -67,7 +67,7 @@ final class TidyFlatTests: XCTestCase {
             XCTAssertEqual(room.id, id)
             XCTAssertEqual(room.boxes.count, 2)
             let items = room.boxes.flatMap(\.items)
-            XCTAssertTrue((8...12).contains(items.count), id.rawValue)
+            XCTAssertTrue((14...18).contains(items.count), id.rawValue)
             XCTAssertEqual(Set(items.map(\.id)).count, items.count)
             for box in room.boxes {
                 XCTAssertTrue(stage.contains(box.rect))

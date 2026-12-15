@@ -465,6 +465,14 @@ struct UnpackingPlayView: View {
 
     private var stageActions: some View {
         ZStack {
+            if world.hasWardrobeDoors {
+                Button(world.isWardrobeOpen ? "Close wardrobe" : "Open wardrobe") {
+                    world.toggleWardrobe()
+                }
+                .accessibilityIdentifier("unpacking.wardrobeDoors")
+                .frame(width: 140, height: 100)
+                .position(x: UnpackingWorld.wardrobeDoorRect.midX, y: UnpackingWorld.wardrobeDoorRect.midY)
+            }
             ForEach(world.boxes.filter { !$0.isGone && !$0.isCollapsing && !$0.remaining.isEmpty }) { box in
                 Button(box.isOpened ? "Unpack the next item" : "Open box") { _ = world.tapBox(box.id) }
                     .accessibilityValue("\(box.remaining.count) items left")
@@ -472,7 +480,14 @@ struct UnpackingPlayView: View {
                     .frame(width: 100, height: 88)
                     .position(x: box.spec.rect.midX, y: box.spec.rect.midY)
             }
-            ForEach(world.items.filter { $0.phase == .staged || $0.phase == .placed }) { item in
+            ForEach(world.items.filter { item in
+                guard item.phase == .staged || item.phase == .placed else { return false }
+                if item.phase == .placed && world.hasWardrobeDoors && !world.isWardrobeOpen
+                    && UnpackingWorld.wardrobeInteriorSurfaceIDs.contains(item.surfaceID ?? "") {
+                    return false
+                }
+                return true
+            }) { item in
                 let staged = item.phase == .staged
                 Button((staged ? "Place " : "Play with ") + item.kind.rawValue) {
                     if item.phase == .staged { _ = world.assistPlacement(itemID: item.id) }
@@ -533,9 +548,11 @@ enum UnpackingRenderer {
         if let held = heldItem {
             drawCompatibleSurfaceHighlights(w, held: held, ctx: ctx)
         } else if let hintID = w.hintSurfaceID, w.time - w.hintAt < 2.2, let zone = w.room.surface(id: hintID) {
-            let fade = 1 - (w.time - w.hintAt) / 2.2
-            let pulse = reduceMotion ? 0.70 : (0.5 + 0.5 * sin(w.time * 7)) * fade
-            drawSurfaceGlow(ctx, zone: zone, active: true, pulse: pulse)
+            if !(w.hasWardrobeDoors && !w.isWardrobeOpen && UnpackingWorld.wardrobeInteriorSurfaceIDs.contains(zone.id)) {
+                let fade = 1 - (w.time - w.hintAt) / 2.2
+                let pulse = reduceMotion ? 0.70 : (0.5 + 0.5 * sin(w.time * 7)) * fade
+                drawSurfaceGlow(ctx, zone: zone, active: true, pulse: pulse)
+            }
         }
 
         // 3. Placed items sorted by z (wall & wardrobe behind standing decor, grounded contact shadows under standing items)
@@ -550,7 +567,7 @@ enum UnpackingRenderer {
                 return lhs.z < rhs.z
             }
 
-        for item in placed {
+        func drawPlacedItem(_ item: UnpackingItemState, in targetCtx: GraphicsContext) {
             let surfKind = w.room.surface(id: item.surfaceID ?? "")?.kind
             if surfKind == .wall {
                 // Crisp subtle storybook wall cast shadow behind framed art / clocks
@@ -560,17 +577,55 @@ enum UnpackingRenderer {
                     width: item.size.width * propAspect.width * 0.92,
                     height: item.size.height * propAspect.height * 0.92
                 )
-                ctx.fill(Path(roundedRect: shadowRect, cornerRadius: 10), with: .color(Color(hex: 0x5B534C, alpha: 0.13)))
+                targetCtx.fill(Path(roundedRect: shadowRect, cornerRadius: 10), with: .color(Color(hex: 0x5B534C, alpha: 0.13)))
             } else if surfKind != .wardrobe {
                 drawContactShadow(
-                    ctx,
+                    targetCtx,
                     at: CGPoint(x: item.pos.x, y: item.pos.y + item.size.height * 0.5),
                     width: item.size.width * propAspect.width * 1.04,
                     height: 11,
                     alpha: item.kind.weightClass.shadowStrength
                 )
             }
-            drawItem(ctx, item, time: w.time, floatingGlow: false, reduceMotion: reduceMotion, propAspect: propAspect)
+            drawItem(targetCtx, item, time: w.time, floatingGlow: false, reduceMotion: reduceMotion, propAspect: propAspect)
+        }
+
+        if w.hasWardrobeDoors {
+            let interior = placed.filter { UnpackingWorld.wardrobeInteriorSurfaceIDs.contains($0.surfaceID ?? "") }
+            let exterior = placed.filter { !UnpackingWorld.wardrobeInteriorSurfaceIDs.contains($0.surfaceID ?? "") }
+
+            if w.wardrobeOpenProgress > 0.04 {
+                var interiorCtx = ctx
+                if w.wardrobeOpenProgress < 0.96 {
+                    interiorCtx.clip(to: Path(UnpackingWorld.wardrobeDoorRect))
+                }
+                for item in interior {
+                    drawPlacedItem(item, in: interiorCtx)
+                }
+            }
+
+            let wantsWardrobeOpen = !w.isWardrobeOpen && (
+                heldItem?.kind.hangsOnRail == true
+                || w.items.contains(where: { ($0.phase == .staged || $0.phase == .emerging) && $0.kind.hangsOnRail })
+                || (w.hintSurfaceID.map { UnpackingWorld.wardrobeInteriorSurfaceIDs.contains($0) } == true && w.time - w.hintAt < 2.2)
+            )
+            let doorPulse: Double = (!reduceMotion && wantsWardrobeOpen)
+                ? (0.45 + 0.45 * (0.5 + 0.5 * sin(w.time * 4.4)))
+                : (wantsWardrobeOpen ? 0.70 : 0)
+            UnpackingRoomArt.drawWardrobeDoors(
+                ctx,
+                rect: UnpackingWorld.wardrobeDoorRect,
+                open: w.wardrobeOpenProgress,
+                highlightPulse: doorPulse
+            )
+
+            for item in exterior {
+                drawPlacedItem(item, in: ctx)
+            }
+        } else {
+            for item in placed {
+                drawPlacedItem(item, in: ctx)
+            }
         }
 
         // 4. Cheering Hanbok plush bear treasure in bottom-right corner if owned
@@ -618,7 +673,8 @@ enum UnpackingRenderer {
                 remainingCount: box.remaining.count,
                 kick: box.kick,
                 collapse: box.collapseProgress,
-                highlightPulse: pulse
+                highlightPulse: pulse,
+                peekItem: box.isOpened ? box.remaining.first : nil
             )
         }
 
@@ -697,6 +753,9 @@ enum UnpackingRenderer {
     private static func drawCompatibleSurfaceHighlights(_ w: UnpackingWorld, held: UnpackingItemState, ctx: GraphicsContext) {
         let pulse = 0.5 + 0.5 * sin(w.time * 5.2)
         for zone in w.room.surfaces where held.kind.allowedSurfaces.contains(zone.kind) {
+            if w.hasWardrobeDoors && !w.isWardrobeOpen && UnpackingWorld.wardrobeInteriorSurfaceIDs.contains(zone.id) {
+                continue
+            }
             let isHovered = (w.hoverSurfaceID == zone.id)
             drawSurfaceGlow(ctx, zone: zone, active: isHovered, pulse: isHovered ? 1.0 : (0.38 + 0.22 * pulse))
         }
@@ -855,21 +914,47 @@ enum UnpackingRenderer {
         let lit = saved?.completed == true
         UnpackingRoomArt.drawRoom(roomID, in: ctx, time: 0.4, warmGlow: lit ? 0.9 : 0)
 
-        if let saved {
-            let placedIDs = Set(saved.placed.map(\.itemID))
-            for item in saved.placed.sorted(by: { $0.z < $1.z }) {
-                let surfKind = spec.surface(id: item.surfaceID)?.kind
-                if surfKind != .wall && surfKind != .wardrobe {
-                    drawContactShadow(ctx, at: CGPoint(x: item.x, y: item.y + item.kind.size.height * 0.5),
-                                      width: item.kind.size.width * 1.02, height: 10, alpha: 0.20)
-                }
-                var c = ctx
-                c.translateBy(x: item.x, y: item.y)
-                UnpackingItemArt.draw(item.kind, color: item.color, in: c, isLit: item.isLit, time: 0.4)
+        let hasDoors = (roomID == .cozyWardrobe)
+        let doorsOpen: Bool = {
+            guard hasDoors else { return false }
+            if let explicit = saved?.wardrobeOpen { return explicit }
+            return saved?.placed.contains { UnpackingWorld.wardrobeInteriorSurfaceIDs.contains($0.surfaceID) } ?? false
+        }()
+
+        func drawSavedItem(_ item: SavedUnpackingItem) {
+            let surfKind = spec.surface(id: item.surfaceID)?.kind
+            if surfKind != .wall && surfKind != .wardrobe {
+                drawContactShadow(ctx, at: CGPoint(x: item.x, y: item.y + item.kind.size.height * 0.5),
+                                  width: item.kind.size.width * 1.02, height: 10, alpha: 0.20)
             }
+            var c = ctx
+            c.translateBy(x: item.x, y: item.y)
+            UnpackingItemArt.draw(item.kind, color: item.color, in: c, isLit: item.isLit, time: 0.4)
+        }
+
+        if let saved {
+            let sortedPlaced = saved.placed.sorted(by: { $0.z < $1.z })
+            if hasDoors {
+                if doorsOpen {
+                    for item in sortedPlaced where UnpackingWorld.wardrobeInteriorSurfaceIDs.contains(item.surfaceID) {
+                        drawSavedItem(item)
+                    }
+                }
+                UnpackingRoomArt.drawWardrobeDoors(ctx, rect: UnpackingWorld.wardrobeDoorRect,
+                                                   open: doorsOpen ? 1 : 0, highlightPulse: 0)
+                for item in sortedPlaced where !UnpackingWorld.wardrobeInteriorSurfaceIDs.contains(item.surfaceID) {
+                    drawSavedItem(item)
+                }
+            } else {
+                for item in sortedPlaced {
+                    drawSavedItem(item)
+                }
+            }
+            let placedIDs = Set(saved.placed.map(\.itemID))
+            let stagedIDs = Set((saved.staged ?? []).map(\.itemID))
             for box in spec.boxes {
-                let left = box.items.filter { !placedIDs.contains($0.id) }.count
-                if left > 0 {
+                let leftItems = box.items.filter { !placedIDs.contains($0.id) && !stagedIDs.contains($0.id) }
+                if !leftItems.isEmpty {
                     let opened = saved.openedBoxes.contains(box.id)
                     UnpackingRoomArt.drawContainer(
                         ctx,
@@ -879,14 +964,18 @@ enum UnpackingRenderer {
                         open: opened ? 1 : 0,
                         tapePeel: opened ? 1 : 0,
                         tissueRustle: 0,
-                        remainingCount: left,
+                        remainingCount: leftItems.count,
                         kick: 0,
                         collapse: 0,
-                        highlightPulse: 0
+                        highlightPulse: 0,
+                        peekItem: opened ? leftItems.first : nil
                     )
                 }
             }
         } else {
+            if hasDoors {
+                UnpackingRoomArt.drawWardrobeDoors(ctx, rect: UnpackingWorld.wardrobeDoorRect, open: 0, highlightPulse: 0)
+            }
             for box in spec.boxes {
                 drawContactShadow(ctx, at: CGPoint(x: box.rect.midX, y: box.rect.maxY + 2),
                                   width: box.rect.width * 1.1, height: 14, alpha: 0.22)
@@ -901,7 +990,8 @@ enum UnpackingRenderer {
                     remainingCount: box.items.count,
                     kick: 0,
                     collapse: 0,
-                    highlightPulse: 0
+                    highlightPulse: 0,
+                    peekItem: nil
                 )
             }
         }
