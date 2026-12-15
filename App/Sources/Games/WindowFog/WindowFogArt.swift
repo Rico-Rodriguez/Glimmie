@@ -1,7 +1,9 @@
+import CoreImage
 import SwiftUI
+import UIKit
 
-/// Original Sunlit Storybook outdoor plates behind the interactive glass.
-/// Rows are R (rect), E (ellipse), or P (absolute SVG path), then RGB and geometry.
+/// Original Sunlit Storybook outdoor plates behind the interactive glass, upgraded with
+/// crisp HD full-viewport plates (`wf-<id>.png`) and pre-blurred fog-glass plates.
 enum WindowFogArt {
     static let ids = ["garden", "lantern", "seaside"]
     static let size = CGSize(width: 400, height: 300)
@@ -12,9 +14,87 @@ enum WindowFogArt {
         let fill: Color
     }
 
-    static func draw(_ id: String, in rect: CGRect, ctx: GraphicsContext) {
-        guard rect.width.isFinite, rect.height.isFinite, rect.width > 0, rect.height > 0,
-              let pieces = plates[id] else { return }
+    private static let crispCache: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.countLimit = 8
+        return c
+    }()
+
+    private static let blurredCache: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.countLimit = 8
+        return c
+    }()
+
+    private static let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+
+    static func plateImage(for id: String) -> UIImage? {
+        let key = "wf-\(id)" as NSString
+        if let cached = crispCache.object(forKey: key) { return cached }
+        guard let url = GameFiles.url("wf-\(id)", "png", game: "WindowFog"),
+              let img = UIImage(contentsOfFile: url.path) else { return nil }
+        crispCache.setObject(img, forKey: key)
+        return img
+    }
+
+    /// Pre-blurred outdoor plate seen through frosted breath condensation.
+    static func blurredPlateImage(for id: String) -> UIImage? {
+        let key = "wf-\(id)-blur" as NSString
+        if let cached = blurredCache.object(forKey: key) { return cached }
+        guard let source = plateImage(for: id), let ciInput = CIImage(image: source) else { return nil }
+        let clamped = ciInput.clampedToExtent()
+        guard let filter = CIFilter(name: "CIGaussianBlur") else { return source }
+        filter.setValue(clamped, forKey: kCIInputImageKey)
+        filter.setValue(22.0, forKey: kCIInputRadiusKey)
+        guard let output = filter.outputImage?.cropped(to: ciInput.extent),
+              let cg = ciContext.createCGImage(output, from: ciInput.extent) else { return source }
+        let blurred = UIImage(cgImage: cg, scale: source.scale, orientation: source.imageOrientation)
+        blurredCache.setObject(blurred, forKey: key)
+        return blurred
+    }
+
+    static func aspectFillRect(imageSize: CGSize, in bounds: CGRect, parallax: CGSize = .zero, margin: CGFloat = 0) -> CGRect {
+        guard imageSize.width > 0, imageSize.height > 0, bounds.width > 0, bounds.height > 0 else { return bounds }
+        let targetW = bounds.width + margin * 2
+        let targetH = bounds.height + margin * 2
+        let scale = max(targetW / imageSize.width, targetH / imageSize.height)
+        let w = imageSize.width * scale
+        let h = imageSize.height * scale
+        return CGRect(
+            x: bounds.midX - w * 0.5 + parallax.width,
+            y: bounds.midY - h * 0.5 + parallax.height,
+            width: w, height: h
+        )
+    }
+
+    static func draw(_ id: String, in rect: CGRect, ctx: GraphicsContext, parallax: CGSize = .zero) {
+        guard rect.width.isFinite, rect.height.isFinite, rect.width > 0, rect.height > 0 else { return }
+        if let image = plateImage(for: id) {
+            var g = ctx
+            g.clip(to: Path(rect))
+            let margin = max(abs(parallax.width), abs(parallax.height)) + 2
+            let target = aspectFillRect(imageSize: image.size, in: rect, parallax: parallax, margin: margin)
+            g.draw(Image(uiImage: image), in: target)
+            return
+        }
+        drawVectorFallback(id, in: rect, ctx: ctx)
+    }
+
+    static func drawBlurred(_ id: String, in rect: CGRect, ctx: GraphicsContext, parallax: CGSize = .zero) {
+        guard rect.width.isFinite, rect.height.isFinite, rect.width > 0, rect.height > 0 else { return }
+        if let image = blurredPlateImage(for: id) {
+            var g = ctx
+            g.clip(to: Path(rect))
+            let margin = max(abs(parallax.width), abs(parallax.height)) + 2
+            let target = aspectFillRect(imageSize: image.size, in: rect, parallax: parallax, margin: margin)
+            g.draw(Image(uiImage: image), in: target)
+            return
+        }
+        drawVectorFallback(id, in: rect, ctx: ctx)
+    }
+
+    private static func drawVectorFallback(_ id: String, in rect: CGRect, ctx: GraphicsContext) {
+        guard let pieces = plates[id] else { return }
         var g = ctx
         g.clip(to: Path(rect))
         let layout = RevealPlateLayout(art: size, in: rect)

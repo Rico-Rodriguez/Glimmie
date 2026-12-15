@@ -1,7 +1,8 @@
 import SwiftUI
+import UIKit
 
-/// Canonical native plates in 400 x 300 art coordinates. R = rect, E = ellipse,
-/// P = absolute SVG path. Dry and wet render the exact same registered paths.
+/// Canonical native plates in 400 x 300 art coordinates, upgraded with HD picture-book
+/// cold-press watercolor paper plates (`wp-<id>-dry.png` / `wp-<id>-wet.png`).
 enum WaterPaintArt {
     static let ids = ["princess", "unicorn", "fairy", "mermaid", "forest", "bakery", "aquarium", "kingfisher",
                       "castle-garden", "reef-parade"]
@@ -14,9 +15,40 @@ enum WaterPaintArt {
         let dry: Color
     }
 
+    private static let plateCache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 24
+        return cache
+    }()
+
+    static func plateImage(for id: String, wet: Bool) -> UIImage? {
+        let name = "wp-\(id)-\(wet ? "wet" : "dry")"
+        let key = name as NSString
+        if let cached = plateCache.object(forKey: key) { return cached }
+        guard let url = GameFiles.url(name, "png", game: "WaterPaint"),
+              let img = UIImage(contentsOfFile: url.path) else { return nil }
+        plateCache.setObject(img, forKey: key)
+        return img
+    }
+
+    static func aspectFillRect(imageSize: CGSize, in bounds: CGRect) -> CGRect {
+        guard imageSize.width > 0, imageSize.height > 0, bounds.width > 0, bounds.height > 0 else { return bounds }
+        let scale = max(bounds.width / imageSize.width, bounds.height / imageSize.height)
+        let w = imageSize.width * scale
+        let h = imageSize.height * scale
+        return CGRect(x: bounds.midX - w * 0.5, y: bounds.midY - h * 0.5, width: w, height: h)
+    }
+
     static func draw(_ id: String, in rect: CGRect, ctx: GraphicsContext, wet: Bool) {
-        guard rect.width.isFinite, rect.height.isFinite, rect.width > 0, rect.height > 0,
-              let pieces = plates[id] else { return }
+        guard rect.width.isFinite, rect.height.isFinite, rect.width > 0, rect.height > 0 else { return }
+        if let image = plateImage(for: id, wet: wet) {
+            var g = ctx
+            g.clip(to: Path(rect))
+            let target = aspectFillRect(imageSize: image.size, in: rect)
+            g.draw(Image(uiImage: image), in: target)
+            return
+        }
+        guard let pieces = plates[id] else { return }
         var g = ctx
         g.clip(to: Path(rect))
         let layout = RevealPlateLayout(art: size, in: rect)

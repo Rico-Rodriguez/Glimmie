@@ -55,14 +55,16 @@ final class WaterPaintFeedback {
         active = nil
     }
 
-    // Reuse the short Aquarium swish rather than starting a water loop.
-    // Both native players already respect Sound's lifecycle/mute guards.
     private static func playCue(_ cue: Cue) {
         switch cue {
-        case .wetContact: Sound.shared.tap()
-        case .dab: AquaSound.shared.play(.splish, volume: 0.11)
-        case .waterSwish: AquaSound.shared.play(.swish, volume: 0.17)
-        case .revealComplete: Sound.shared.play(.sparkle, volume: 0.24)
+        case .wetContact:
+            Sound.shared.tap()
+        case .dab:
+            WatercolorSound.shared.playDab(load: 0.7)
+        case .waterSwish:
+            WatercolorSound.shared.playSwish(speed: 0.55, load: 0.85)
+        case .revealComplete:
+            WatercolorSound.shared.playBloom()
         }
     }
 }
