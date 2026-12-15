@@ -169,10 +169,12 @@ class WatercolorSimPy:
                     self.wetM[idx] *= push
                     self.wetY[idx] *= push
                 else:
-                    dep = p_amt * f * (0.72 + 0.50 * (1.0 - g))
-                    self.wetC[idx] = min(2.6, self.wetC[idx] + cmy[0] * dep)
-                    self.wetM[idx] = min(2.6, self.wetM[idx] + cmy[1] * dep)
-                    self.wetY[idx] = min(2.6, self.wetY[idx] + cmy[2] * dep)
+                    existing_total = self.wetC[idx] + self.wetM[idx] + self.wetY[idx]
+                    headroom = max(0.0, 1.0 - existing_total / 2.35)
+                    dep = p_amt * f * (0.72 + 0.48 * (1.0 - g)) * (0.25 + 0.75 * headroom)
+                    self.wetC[idx] = min(1.65, self.wetC[idx] + cmy[0] * dep)
+                    self.wetM[idx] = min(1.65, self.wetM[idx] + cmy[1] * dep)
+                    self.wetY[idx] = min(1.65, self.wetY[idx] + cmy[2] * dep)
 
     def step(self, dt: float):
         nw = self.water[:]
@@ -231,9 +233,9 @@ class WatercolorSimPy:
         dc_arr, dm_arr, dy_arr = self.dryC, self.dryM, self.dryY
         for i in range(N):
             wi = min(1.0, nw[i])
-            ci = max(0.0, min(2.6, nc[i]))
-            mi = max(0.0, min(2.6, nm[i]))
-            yi = max(0.0, min(2.6, ny[i]))
+            ci = max(0.0, min(1.65, nc[i]))
+            mi = max(0.0, min(1.65, nm[i]))
+            yi = max(0.0, min(1.65, ny[i]))
             if wi > 0.002 or ci > 0.001 or mi > 0.001 or yi > 0.001:
                 evap = dt * (0.048 + 0.032 * (1.0 - wi) + 0.015 * paper[i])
                 pw = max(0.001, wi)
@@ -241,14 +243,36 @@ class WatercolorSimPy:
                 df = 1.0 if wi <= 0.002 else min(1.0, (pw - wi) / pw)
                 gran = 0.78 + 0.14 * (1.0 - paper[i]) + 0.30 * edge[i]
                 st = df * gran
-                dc_arr[i] = min(2.6, dc_arr[i] + ci * st)
-                dm_arr[i] = min(2.6, dm_arr[i] + mi * st)
-                dy_arr[i] = min(2.6, dy_arr[i] + yi * st)
+                dc_arr[i] = min(1.65, dc_arr[i] + ci * st)
+                dm_arr[i] = min(1.65, dm_arr[i] + mi * st)
+                dy_arr[i] = min(1.65, dy_arr[i] + yi * st)
                 rem = 1.0 - df
                 ci *= rem; mi *= rem; yi *= rem
                 if wi <= 0.005:
                     wi = ci = mi = yi = 0.0
             water[i], wc[i], wm[i], wy[i] = wi, ci, mi, yi
+
+    @staticmethod
+    def _optical_rgb(c: float, m: float, y: float):
+        total = c + m + y
+        scale = (1.75 + 0.42 * math.tanh((total - 1.75) / 0.90)) / total if total > 1.75 else 1.0
+        r = 0.14 + 0.86 * math.exp(-(c * scale) * 1.55)
+        gr = 0.14 + 0.86 * math.exp(-(m * scale) * 1.55)
+        b = 0.14 + 0.86 * math.exp(-(y * scale) * 1.55)
+        return r, gr, b
+
+    def min_wash_luma(self) -> float:
+        lowest = 1.0
+        for i in range(N):
+            c = self.dryC[i] + self.wetC[i]
+            m = self.dryM[i] + self.wetM[i]
+            y = self.dryY[i] + self.wetY[i]
+            if c + m + y > 0.04:
+                r, g, b = self._optical_rgb(c, m, y)
+                luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+                if luma < lowest:
+                    lowest = luma
+        return lowest
 
     def render_layers(self, pw: int, ph: int):
         pig_bytes = bytearray(N * 3)
@@ -264,9 +288,7 @@ class WatercolorSimPy:
             if c < 0.003 and m < 0.003 and y < 0.003:
                 pig_bytes[p3] = pig_bytes[p3 + 1] = pig_bytes[p3 + 2] = 255
             else:
-                r = math.exp(-c * 1.82)
-                gr = math.exp(-m * 1.82)
-                b = math.exp(-y * 1.82)
+                r, gr, b = self._optical_rgb(c, m, y)
                 lift = 0.042 * g * min(1.0, (c + m + y) * 0.45)
                 pig_bytes[p3] = max(0, min(255, int(round((r + lift) * 255))))
                 pig_bytes[p3 + 1] = max(0, min(255, int(round((gr + lift) * 255))))
@@ -878,16 +900,22 @@ def generate_watercolor_sequence():
         badge_text="t = 2.6s (After Lift)  |  Organic Bleed + Blue+Yellow=Green + Brush Fade-Out"
     )
 
-    # 5. Advance to t = 11.5s: mid-drying + glaze Berry Plum over dried area
-    for _ in range(175):
+    # 5. Advance to t = 9.6s, lay heavy 3-color overlap glaze, step to t = 10.0s (NO black pooling!)
+    for _ in range(140):
         sim.step(0.05)
     sim.dip("berryPlum")
-    sim.stroke([(0.20, 0.70), (0.32, 0.73)], speed=0.22, pool_hold=0.35)
-    for _ in range(18):
+    sim.stroke([(0.20, 0.70), (0.32, 0.73)], speed=0.18, pool_hold=0.50)
+    sim.dip("cerulean")
+    sim.stroke([(0.24, 0.71), (0.30, 0.72)], speed=0.18, pool_hold=0.40)
+    sim.dip("coralRose")
+    sim.stroke([(0.25, 0.70), (0.29, 0.73)], speed=0.18, pool_hold=0.40)
+    for _ in range(9):
         sim.step(0.045)
+    min_luma_10s = sim.min_wash_luma()
+    print(f"  [check] Watercolor t=10.0s min wash luminance: {min_luma_10s:.3f} (soft-knee anti-black cap active)")
     f3 = compose_watercolor_viewport(
         sim, base, brush_pos=None,
-        badge_text="t = 12.0s  |  Sheen Fading + Dark Backrun Edges + Wet-Over-Dry Glaze"
+        badge_text="t = 10.0s  |  Mid-Dry Sheen Fading + 3-Color Glaze (No Black Pooling)"
     )
 
     # 6. Advance to t = 28.0s: fully dried matte permanent watercolor (slightly lighter + dark backrun rims!)
@@ -910,7 +938,7 @@ def generate_watercolor_sequence():
     ]
     build_sequence_sheet(
         "PASS 3 WATERCOLOR MATERIAL SEQUENCE (iPad 1024x768) — ZERO PIXEL-CLEARING",
-        "Loaded brush + paint pans/water cup | Wet-on-wet bleed after lift | Blue+Yellow subtractive green | Drying sheen -> lighter matte + backruns",
+        "Loaded brush + paint pans/water cup | Wet-on-wet bleed | Blue+Yellow green | t=10s 3-color no black pool | Drying backruns",
         [("Frame 1", f1), ("Frame 2", f2), ("Frame 3", f3), ("Frame 4", f4)],
         zooms,
         OUT_DIR / "pass3-watercolor-sequence.png",
