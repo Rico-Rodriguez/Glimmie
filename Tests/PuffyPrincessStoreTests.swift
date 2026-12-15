@@ -15,6 +15,8 @@ final class PuffyPrincessStoreTests: XCTestCase {
         }
         XCTAssertEqual(store.design(new)?.outfit, Array(12..<18))
         XCTAssertFalse(store.move(new, to: rose, x: 0.4, y: 0.5))
+        XCTAssertEqual(PuffyPrincessPlacement.sceneChoices,
+                       [.princess, .princessGarden, .sunCourt, .moonCourt, .fernBrook, .bonbonSalon])
         for page in PuffyPrincessPlacement.sceneChoices {
             XCTAssertTrue(store.move(new, to: page, x: 0.4, y: 0.5))
             let archive = try JSONDecoder().decode(PuffyPrincessBoard.self, from: JSONEncoder().encode(store.board))

@@ -92,13 +92,10 @@ struct PuffyPrincessStudio: View {
         }
         .onAppear {
             PuffyStickerPlayer.shared.prepare()
+            // The portrait always opens dress mode. A saved placed princess
+            // stays reachable from the photo command, never as the entry.
             if selected == nil {
-                if let draft = store.board.designs.last(where: { $0.studio == page && $0.placement == nil }) {
-                    selected = draft.id
-                } else if let existing = store.board.designs.last(where: { $0.studio == page && $0.placement != nil }) {
-                    selected = existing.id
-                    scene = existing.placement?.scene
-                }
+                selected = store.board.designs.last(where: { $0.studio == page && $0.placement == nil })?.id
             }
         }
         .onChange(of: phase) { value in if value != .active { stopContact() } }
@@ -572,18 +569,21 @@ struct PuffyPrincessStudio: View {
     private func selection(_ picker: Picker, layout: PuffyPrincessPlayLayout) -> some View {
         let mannequinPicker = picker == .mannequins
         let values = mannequinPicker ? PuffyPrincessDesign.studioChoices : PuffyPrincessPlacement.sceneChoices
-        let width = layout.choiceWidth
+        let columns = values.count > 4 ? 3 : 2
+        let rows = (values.count + columns - 1) / columns
+        let width = max(1, min((layout.size.width - layout.rail - 28 - CGFloat(columns - 1) * 10) / CGFloat(columns),
+                               (layout.size.height - 32 - CGFloat(rows - 1) * 10) / (CGFloat(rows) * 0.75)))
         return ZStack(alignment: .topLeading) {
             LinearGradient(colors: [sheetPalette.top, sheetPalette.bottom], startPoint: .topLeading, endPoint: .bottomTrailing)
                 .ignoresSafeArea()
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: 10), count: 2), spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(width), spacing: 10), count: columns), spacing: 10) {
                 ForEach(values) { value in
                     choiceTile(value, width: width, mannequin: mannequinPicker) {
                         pick(value, in: picker)
                     }
                 }
             }
-            .frame(width: 2 * width + 10)
+            .frame(width: CGFloat(columns) * width + CGFloat(columns - 1) * 10)
             .position(x: (layout.size.width + layout.rail) / 2, y: layout.size.height / 2)
             round("xmark", mannequinPicker ? "Close mannequins" : "Close scenes", side: layout.tool) {
                 self.picker = nil
@@ -600,7 +600,8 @@ struct PuffyPrincessStudio: View {
                             action: @escaping () -> Void) -> some View {
         let path = artPath(value, mannequin: mannequin)
         let image = path.flatMap { PuffyRasterArt.boardImage($0, thumbnail: true) }
-        let id = value.rawValue.replacingOccurrences(of: "-", with: " ")
+        let id = value == .princess ? "Princess castle"
+            : value.rawValue.replacingOccurrences(of: "-", with: " ")
         return Button(action: action) {
             ZStack {
                 if let image { Image(uiImage: image).resizable() }

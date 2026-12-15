@@ -7,7 +7,12 @@ final class PuffyPrincessPlayGeometryTests: XCTestCase {
                      CGSize(width: 1024, height: 768)] {
             let g = PuffyPrincessPlayLayout(size: size)
             let ids = (0..<g.wardrobePages).flatMap { g.wardrobeIDs(page: $0) }
-            XCTAssertEqual(ids, Array(0..<18))
+            // Slot-row order: one garment family per row, variants across.
+            XCTAssertEqual(ids, (0..<6).flatMap { [$0 * 2, $0 * 2 + 1, 12 + $0] })
+            XCTAssertEqual(Set(ids), Set(0..<18))
+            for row in 0..<6 {
+                XCTAssertEqual(Set(ids[row * 3..<(row + 1) * 3].compactMap(PuffyPrincessDesign.garmentSlot)), [row])
+            }
             XCTAssertEqual(g.wardrobePages, 1, "All 18 wardrobe stickers fit on one dense sheet")
             XCTAssertGreaterThanOrEqual(g.wardrobeSide, 50)
             if size.width >= 1000 {
