@@ -169,7 +169,7 @@ final class BubbleGardenMotionTests: XCTestCase {
         _ = sim.touchDown(at: grabPos, metrics: m, reduceMotion: false)
         let moveEvs = sim.touchMove(to: targetPos, dt: 1.0 / 30.0, metrics: m, reduceMotion: false)
         XCTAssertTrue(moveEvs.contains(where: { if case .merge = $0 { return true }; return false }))
-        XCTAssertGreaterThanOrEqual(sim.bubbles.count, 1) // continuous blow auto-pinches full bubbles during the pull
+        XCTAssertEqual(sim.bubbles.count, 1)
         XCTAssertEqual(sim.bubbles[0].mergeGeneration, 1)
         XCTAssertGreaterThan(sim.bubbles[0].targetRadius, m.baseRadius * 1.15)
         _ = sim.touchUp(at: targetPos, metrics: m, reduceMotion: false)
