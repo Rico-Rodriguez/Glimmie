@@ -858,9 +858,10 @@ final class BubbleGardenSim {
         }
 
         if airSwipeActive && airTapCandidate {
-            let travel = airStartPoint.map {
-                max(airMaxTravel, hypot(point.x - $0.x, point.y - $0.y))
-            } ?? airMaxTravel
+            var travel = airMaxTravel
+            if let start = airStartPoint {
+                travel = max(travel, hypot(point.x - start.x, point.y - start.y))
+            }
             if travel < BubbleGardenMotion.dragThreshold {
                 events.append(contentsOf: blowBubbleFromWand(metrics: metrics, reduceMotion: reduceMotion))
             }
