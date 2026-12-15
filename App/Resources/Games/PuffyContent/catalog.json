@@ -1577,344 +1577,6 @@
       ]
     },
     {
-      "id": "sun-court",
-      "title": "Sun Court Dressing Room",
-      "sheetColor": "D1438B",
-      "columns": 4,
-      "scene": "sun-court/scene.png",
-      "stickers": [
-        {
-          "id": 0,
-          "label": "Petal ballroom gown",
-          "image": "sun-court/rose-gown.png",
-          "x": 0.48333333333333334,
-          "y": 0.6088888888888889,
-          "side": 0.4
-        },
-        {
-          "id": 1,
-          "label": "Star messenger dress",
-          "image": "sun-court/star-gown.png",
-          "x": 0.48333333333333334,
-          "y": 0.6088888888888889,
-          "side": 0.4
-        },
-        {
-          "id": 2,
-          "label": "Sun tiara",
-          "image": "sun-court/sun-tiara.png",
-          "x": 0.48333333333333334,
-          "y": 0.22333333333333333,
-          "side": 0.18
-        },
-        {
-          "id": 3,
-          "label": "Moon tiara",
-          "image": "sun-court/moon-tiara.png",
-          "x": 0.48333333333333334,
-          "y": 0.22333333333333333,
-          "side": 0.18
-        },
-        {
-          "id": 4,
-          "label": "Flower braids",
-          "image": "sun-court/petal-braids.png",
-          "x": 0.48333333333333334,
-          "y": 0.3433333333333333,
-          "side": 0.36
-        },
-        {
-          "id": 5,
-          "label": "Cloud curls",
-          "image": "sun-court/cloud-curls.png",
-          "x": 0.48333333333333334,
-          "y": 0.3433333333333333,
-          "side": 0.36
-        },
-        {
-          "id": 6,
-          "label": "Bow slippers",
-          "image": "sun-court/bow-slippers.png",
-          "x": 0.48333333333333334,
-          "y": 0.7866666666666666,
-          "side": 0.2
-        },
-        {
-          "id": 7,
-          "label": "Star slippers",
-          "image": "sun-court/star-slippers.png",
-          "x": 0.48333333333333334,
-          "y": 0.7866666666666666,
-          "side": 0.2
-        },
-        {
-          "id": 8,
-          "label": "Tulip wand",
-          "image": "sun-court/tulip-wand.png",
-          "x": 0.6208333333333333,
-          "y": 0.5211111111111111,
-          "side": 0.26
-        },
-        {
-          "id": 9,
-          "label": "Comet wand",
-          "image": "sun-court/comet-wand.png",
-          "x": 0.6208333333333333,
-          "y": 0.5211111111111111,
-          "side": 0.26
-        },
-        {
-          "id": 10,
-          "label": "Heart necklace",
-          "image": "sun-court/heart-pendant.png",
-          "x": 0.48333333333333334,
-          "y": 0.45666666666666667,
-          "side": 0.14
-        },
-        {
-          "id": 11,
-          "label": "Pearl necklace",
-          "image": "sun-court/pearl-pendant.png",
-          "x": 0.48333333333333334,
-          "y": 0.45666666666666667,
-          "side": 0.14
-        },
-        {
-          "id": 12,
-          "label": "Winged unicorn friend",
-          "image": "sun-court/pegasus-friend.png",
-          "x": 0.7958333333333333,
-          "y": 0.6888888888888889,
-          "side": 0.28
-        },
-        {
-          "id": 13,
-          "label": "Royal carriage",
-          "image": "sun-court/glass-carriage.png",
-          "x": 0.22083333333333333,
-          "y": 0.7277777777777777,
-          "side": 0.26
-        },
-        {
-          "id": 14,
-          "label": "Wrapped rose bouquet",
-          "image": "sun-court/rose-bouquet.png",
-          "x": 0.12083333333333333,
-          "y": 0.6555555555555556,
-          "side": 0.16
-        },
-        {
-          "id": 15,
-          "label": "Velvet ribbon bow",
-          "image": "sun-court/velvet-bow.png",
-          "x": 0.275,
-          "y": 0.48777777777777775,
-          "side": 0.13
-        },
-        {
-          "id": 16,
-          "label": "Palace kitten",
-          "image": "sun-court/palace-cat.png",
-          "x": 0.7041666666666667,
-          "y": 0.7744444444444445,
-          "side": 0.18
-        },
-        {
-          "id": 17,
-          "label": "Royal invitation",
-          "image": "sun-court/love-letter.png",
-          "x": 0.25,
-          "y": 0.8088888888888889,
-          "side": 0.15
-        },
-        {
-          "id": 18,
-          "label": "Jeweled brooch",
-          "image": "sun-court/gem-brooch.png",
-          "x": 0.33416666666666667,
-          "y": 0.5711111111111111,
-          "side": 0.12
-        },
-        {
-          "id": 19,
-          "label": "Celebration cake",
-          "image": "sun-court/royal-cake.png",
-          "x": 0.12916666666666668,
-          "y": 0.7577777777777778,
-          "side": 0.18
-        }
-      ]
-    },
-    {
-      "id": "moon-court",
-      "title": "Moon Court Dressing Room",
-      "sheetColor": "6B44A8",
-      "columns": 4,
-      "scene": "moon-court/scene.png",
-      "stickers": [
-        {
-          "id": 0,
-          "label": "Petal ballroom gown",
-          "image": "moon-court/rose-gown.png",
-          "x": 0.48333333333333334,
-          "y": 0.6088888888888889,
-          "side": 0.4
-        },
-        {
-          "id": 1,
-          "label": "Star messenger dress",
-          "image": "moon-court/star-gown.png",
-          "x": 0.48333333333333334,
-          "y": 0.6088888888888889,
-          "side": 0.4
-        },
-        {
-          "id": 2,
-          "label": "Sun tiara",
-          "image": "moon-court/sun-tiara.png",
-          "x": 0.48333333333333334,
-          "y": 0.22333333333333333,
-          "side": 0.18
-        },
-        {
-          "id": 3,
-          "label": "Moon tiara",
-          "image": "moon-court/moon-tiara.png",
-          "x": 0.48333333333333334,
-          "y": 0.22333333333333333,
-          "side": 0.18
-        },
-        {
-          "id": 4,
-          "label": "Flower braids",
-          "image": "moon-court/petal-braids.png",
-          "x": 0.48333333333333334,
-          "y": 0.3433333333333333,
-          "side": 0.36
-        },
-        {
-          "id": 5,
-          "label": "Cloud curls",
-          "image": "moon-court/cloud-curls.png",
-          "x": 0.48333333333333334,
-          "y": 0.3433333333333333,
-          "side": 0.36
-        },
-        {
-          "id": 6,
-          "label": "Bow slippers",
-          "image": "moon-court/bow-slippers.png",
-          "x": 0.48333333333333334,
-          "y": 0.7866666666666666,
-          "side": 0.2
-        },
-        {
-          "id": 7,
-          "label": "Star slippers",
-          "image": "moon-court/star-slippers.png",
-          "x": 0.48333333333333334,
-          "y": 0.7866666666666666,
-          "side": 0.2
-        },
-        {
-          "id": 8,
-          "label": "Tulip wand",
-          "image": "moon-court/tulip-wand.png",
-          "x": 0.6208333333333333,
-          "y": 0.5211111111111111,
-          "side": 0.26
-        },
-        {
-          "id": 9,
-          "label": "Comet wand",
-          "image": "moon-court/comet-wand.png",
-          "x": 0.6208333333333333,
-          "y": 0.5211111111111111,
-          "side": 0.26
-        },
-        {
-          "id": 10,
-          "label": "Heart necklace",
-          "image": "moon-court/heart-pendant.png",
-          "x": 0.48333333333333334,
-          "y": 0.45666666666666667,
-          "side": 0.14
-        },
-        {
-          "id": 11,
-          "label": "Pearl necklace",
-          "image": "moon-court/pearl-pendant.png",
-          "x": 0.48333333333333334,
-          "y": 0.45666666666666667,
-          "side": 0.14
-        },
-        {
-          "id": 12,
-          "label": "Winged unicorn friend",
-          "image": "moon-court/pegasus-friend.png",
-          "x": 0.7958333333333333,
-          "y": 0.6888888888888889,
-          "side": 0.28
-        },
-        {
-          "id": 13,
-          "label": "Royal carriage",
-          "image": "moon-court/glass-carriage.png",
-          "x": 0.22083333333333333,
-          "y": 0.7277777777777777,
-          "side": 0.26
-        },
-        {
-          "id": 14,
-          "label": "Wrapped rose bouquet",
-          "image": "moon-court/rose-bouquet.png",
-          "x": 0.12083333333333333,
-          "y": 0.6555555555555556,
-          "side": 0.16
-        },
-        {
-          "id": 15,
-          "label": "Velvet ribbon bow",
-          "image": "moon-court/velvet-bow.png",
-          "x": 0.275,
-          "y": 0.48777777777777775,
-          "side": 0.13
-        },
-        {
-          "id": 16,
-          "label": "Palace kitten",
-          "image": "moon-court/palace-cat.png",
-          "x": 0.7041666666666667,
-          "y": 0.7744444444444445,
-          "side": 0.18
-        },
-        {
-          "id": 17,
-          "label": "Royal invitation",
-          "image": "moon-court/love-letter.png",
-          "x": 0.25,
-          "y": 0.8088888888888889,
-          "side": 0.15
-        },
-        {
-          "id": 18,
-          "label": "Jeweled brooch",
-          "image": "moon-court/gem-brooch.png",
-          "x": 0.33416666666666667,
-          "y": 0.5711111111111111,
-          "side": 0.12
-        },
-        {
-          "id": 19,
-          "label": "Celebration cake",
-          "image": "moon-court/royal-cake.png",
-          "x": 0.12916666666666668,
-          "y": 0.7577777777777778,
-          "side": 0.18
-        }
-      ]
-    },
-    {
       "id": "fern-brook",
       "title": "Fern Brook Forest",
       "sheetColor": "6F46A8",
@@ -2249,6 +1911,344 @@
           "x": 0.89,
           "y": 0.835,
           "side": 0.16
+        }
+      ]
+    },
+    {
+      "id": "sun-court",
+      "title": "Sun Court Dressing Room",
+      "sheetColor": "D1438B",
+      "columns": 4,
+      "scene": "sun-court/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Petal ballroom gown",
+          "image": "sun-court/rose-gown.png",
+          "x": 0.48333333333333334,
+          "y": 0.6088888888888889,
+          "side": 0.4
+        },
+        {
+          "id": 1,
+          "label": "Star messenger dress",
+          "image": "sun-court/star-gown.png",
+          "x": 0.48333333333333334,
+          "y": 0.6088888888888889,
+          "side": 0.4
+        },
+        {
+          "id": 2,
+          "label": "Sun tiara",
+          "image": "sun-court/sun-tiara.png",
+          "x": 0.48333333333333334,
+          "y": 0.22333333333333333,
+          "side": 0.18
+        },
+        {
+          "id": 3,
+          "label": "Moon tiara",
+          "image": "sun-court/moon-tiara.png",
+          "x": 0.48333333333333334,
+          "y": 0.22333333333333333,
+          "side": 0.18
+        },
+        {
+          "id": 4,
+          "label": "Flower braids",
+          "image": "sun-court/petal-braids.png",
+          "x": 0.48333333333333334,
+          "y": 0.3433333333333333,
+          "side": 0.36
+        },
+        {
+          "id": 5,
+          "label": "Cloud curls",
+          "image": "sun-court/cloud-curls.png",
+          "x": 0.48333333333333334,
+          "y": 0.3433333333333333,
+          "side": 0.36
+        },
+        {
+          "id": 6,
+          "label": "Bow slippers",
+          "image": "sun-court/bow-slippers.png",
+          "x": 0.48333333333333334,
+          "y": 0.7866666666666666,
+          "side": 0.2
+        },
+        {
+          "id": 7,
+          "label": "Star slippers",
+          "image": "sun-court/star-slippers.png",
+          "x": 0.48333333333333334,
+          "y": 0.7866666666666666,
+          "side": 0.2
+        },
+        {
+          "id": 8,
+          "label": "Tulip wand",
+          "image": "sun-court/tulip-wand.png",
+          "x": 0.6208333333333333,
+          "y": 0.5211111111111111,
+          "side": 0.26
+        },
+        {
+          "id": 9,
+          "label": "Comet wand",
+          "image": "sun-court/comet-wand.png",
+          "x": 0.6208333333333333,
+          "y": 0.5211111111111111,
+          "side": 0.26
+        },
+        {
+          "id": 10,
+          "label": "Heart necklace",
+          "image": "sun-court/heart-pendant.png",
+          "x": 0.48333333333333334,
+          "y": 0.45666666666666667,
+          "side": 0.14
+        },
+        {
+          "id": 11,
+          "label": "Pearl necklace",
+          "image": "sun-court/pearl-pendant.png",
+          "x": 0.48333333333333334,
+          "y": 0.45666666666666667,
+          "side": 0.14
+        },
+        {
+          "id": 12,
+          "label": "Winged unicorn friend",
+          "image": "sun-court/pegasus-friend.png",
+          "x": 0.7958333333333333,
+          "y": 0.6888888888888889,
+          "side": 0.28
+        },
+        {
+          "id": 13,
+          "label": "Royal carriage",
+          "image": "sun-court/glass-carriage.png",
+          "x": 0.22083333333333333,
+          "y": 0.7277777777777777,
+          "side": 0.26
+        },
+        {
+          "id": 14,
+          "label": "Wrapped rose bouquet",
+          "image": "sun-court/rose-bouquet.png",
+          "x": 0.12083333333333333,
+          "y": 0.6555555555555556,
+          "side": 0.16
+        },
+        {
+          "id": 15,
+          "label": "Velvet ribbon bow",
+          "image": "sun-court/velvet-bow.png",
+          "x": 0.275,
+          "y": 0.48777777777777775,
+          "side": 0.13
+        },
+        {
+          "id": 16,
+          "label": "Palace kitten",
+          "image": "sun-court/palace-cat.png",
+          "x": 0.7041666666666667,
+          "y": 0.7744444444444445,
+          "side": 0.18
+        },
+        {
+          "id": 17,
+          "label": "Royal invitation",
+          "image": "sun-court/love-letter.png",
+          "x": 0.25,
+          "y": 0.8088888888888889,
+          "side": 0.15
+        },
+        {
+          "id": 18,
+          "label": "Jeweled brooch",
+          "image": "sun-court/gem-brooch.png",
+          "x": 0.33416666666666667,
+          "y": 0.5711111111111111,
+          "side": 0.12
+        },
+        {
+          "id": 19,
+          "label": "Celebration cake",
+          "image": "sun-court/royal-cake.png",
+          "x": 0.12916666666666668,
+          "y": 0.7577777777777778,
+          "side": 0.18
+        }
+      ]
+    },
+    {
+      "id": "moon-court",
+      "title": "Moon Court Dressing Room",
+      "sheetColor": "6B44A8",
+      "columns": 4,
+      "scene": "moon-court/scene.png",
+      "stickers": [
+        {
+          "id": 0,
+          "label": "Petal ballroom gown",
+          "image": "moon-court/rose-gown.png",
+          "x": 0.48333333333333334,
+          "y": 0.6088888888888889,
+          "side": 0.4
+        },
+        {
+          "id": 1,
+          "label": "Star messenger dress",
+          "image": "moon-court/star-gown.png",
+          "x": 0.48333333333333334,
+          "y": 0.6088888888888889,
+          "side": 0.4
+        },
+        {
+          "id": 2,
+          "label": "Sun tiara",
+          "image": "moon-court/sun-tiara.png",
+          "x": 0.48333333333333334,
+          "y": 0.22333333333333333,
+          "side": 0.18
+        },
+        {
+          "id": 3,
+          "label": "Moon tiara",
+          "image": "moon-court/moon-tiara.png",
+          "x": 0.48333333333333334,
+          "y": 0.22333333333333333,
+          "side": 0.18
+        },
+        {
+          "id": 4,
+          "label": "Flower braids",
+          "image": "moon-court/petal-braids.png",
+          "x": 0.48333333333333334,
+          "y": 0.3433333333333333,
+          "side": 0.36
+        },
+        {
+          "id": 5,
+          "label": "Cloud curls",
+          "image": "moon-court/cloud-curls.png",
+          "x": 0.48333333333333334,
+          "y": 0.3433333333333333,
+          "side": 0.36
+        },
+        {
+          "id": 6,
+          "label": "Bow slippers",
+          "image": "moon-court/bow-slippers.png",
+          "x": 0.48333333333333334,
+          "y": 0.7866666666666666,
+          "side": 0.2
+        },
+        {
+          "id": 7,
+          "label": "Star slippers",
+          "image": "moon-court/star-slippers.png",
+          "x": 0.48333333333333334,
+          "y": 0.7866666666666666,
+          "side": 0.2
+        },
+        {
+          "id": 8,
+          "label": "Tulip wand",
+          "image": "moon-court/tulip-wand.png",
+          "x": 0.6208333333333333,
+          "y": 0.5211111111111111,
+          "side": 0.26
+        },
+        {
+          "id": 9,
+          "label": "Comet wand",
+          "image": "moon-court/comet-wand.png",
+          "x": 0.6208333333333333,
+          "y": 0.5211111111111111,
+          "side": 0.26
+        },
+        {
+          "id": 10,
+          "label": "Heart necklace",
+          "image": "moon-court/heart-pendant.png",
+          "x": 0.48333333333333334,
+          "y": 0.45666666666666667,
+          "side": 0.14
+        },
+        {
+          "id": 11,
+          "label": "Pearl necklace",
+          "image": "moon-court/pearl-pendant.png",
+          "x": 0.48333333333333334,
+          "y": 0.45666666666666667,
+          "side": 0.14
+        },
+        {
+          "id": 12,
+          "label": "Winged unicorn friend",
+          "image": "moon-court/pegasus-friend.png",
+          "x": 0.7958333333333333,
+          "y": 0.6888888888888889,
+          "side": 0.28
+        },
+        {
+          "id": 13,
+          "label": "Royal carriage",
+          "image": "moon-court/glass-carriage.png",
+          "x": 0.22083333333333333,
+          "y": 0.7277777777777777,
+          "side": 0.26
+        },
+        {
+          "id": 14,
+          "label": "Wrapped rose bouquet",
+          "image": "moon-court/rose-bouquet.png",
+          "x": 0.12083333333333333,
+          "y": 0.6555555555555556,
+          "side": 0.16
+        },
+        {
+          "id": 15,
+          "label": "Velvet ribbon bow",
+          "image": "moon-court/velvet-bow.png",
+          "x": 0.275,
+          "y": 0.48777777777777775,
+          "side": 0.13
+        },
+        {
+          "id": 16,
+          "label": "Palace kitten",
+          "image": "moon-court/palace-cat.png",
+          "x": 0.7041666666666667,
+          "y": 0.7744444444444445,
+          "side": 0.18
+        },
+        {
+          "id": 17,
+          "label": "Royal invitation",
+          "image": "moon-court/love-letter.png",
+          "x": 0.25,
+          "y": 0.8088888888888889,
+          "side": 0.15
+        },
+        {
+          "id": 18,
+          "label": "Jeweled brooch",
+          "image": "moon-court/gem-brooch.png",
+          "x": 0.33416666666666667,
+          "y": 0.5711111111111111,
+          "side": 0.12
+        },
+        {
+          "id": 19,
+          "label": "Celebration cake",
+          "image": "moon-court/royal-cake.png",
+          "x": 0.12916666666666668,
+          "y": 0.7577777777777778,
+          "side": 0.18
         }
       ]
     }

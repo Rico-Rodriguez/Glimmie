@@ -48,8 +48,7 @@ def garden(moon):
 
     # Sun or Crescent Moon + fluffy storybook clouds / twilight stars
     if moon:
-        d += dot(918, 152, 68, "FFF0A6")
-        d += dot(945, 134, 60, sky_mid)
+        d += shape("M934 88 A68 68 0 1 0 980 198 A54 54 0 1 1 934 88 Z", "FFF0A6")
         for x, y, r in [(112, 74, 15), (242, 132, 10), (398, 66, 13), (528, 146, 9),
                         (748, 86, 14), (824, 210, 9), (1084, 96, 16), (1142, 216, 11)]:
             d += star(x, y, r, "FFF3B8", 4, .34)
@@ -155,23 +154,26 @@ def garden(moon):
               water_hi, 5)
     d += dot(170, 504, 11, water_hi) + star(148, 522, 9, "FFFFFF", 4, .35) + star(196, 594, 8, "FFFFFF", 4, .35)
 
-    # Right wing: Ornate Flowering Rose Pergola & Garden Bench
+    # Right wing: Ornate Flowering Rose Pergola & Storybook Unicorn Companion!
     d += box(948, 468, 18, 174, stone_line, 6) + box(1094, 468, 18, 174, stone_line, 6)
     d += box(952, 468, 12, 170, stone_hi, 4) + box(1098, 468, 12, 170, stone_hi, 4)
     d += shape("M932 478 Q1030 412 1128 478 L1116 496 Q1030 442 944 496 Z", trim)
     # Trailing climbing roses on the arch
     for rx, ry in [(948, 520), (958, 476), (990, 448), (1030, 438), (1070, 448), (1102, 476), (1110, 522)]:
         d += dot(rx, ry, 20, bush_hi) + flower(rx - 4, ry - 2, 13, flower1, flower2) + flower(rx + 10, ry + 8, 9, "FFF3C4", trim)
-    # Royal garden bench
+    # Royal garden bench + charming storybook unicorn standing happily by the rose pergola!
     d += oval(1030, 650, 74, 14, bush_dark)
     d += box(966, 608, 128, 16, stone_hi, 6) + box(976, 622, 16, 26, stone_line, 4) + box(1068, 622, 16, 26, stone_line, 4)
+    d += at(unicorn(moon), 908, 488, 2.02, -1 if moon else 0)
 
-    # Golden Fairy-Lantern Posts flanking the courtyard
+    # Golden Fairy-Lantern Posts flanking the courtyard with warm translucent halo
     for lx in (348, 852):
         d += box(lx - 8, 438, 16, 136, stone_line, 6)
+        if moon:
+            d += f'<circle cx="{lx}" cy="431" r="46" fill="#FFF4A6" opacity="0.24"/>'
+            d += f'<circle cx="{lx}" cy="431" r="28" fill="#FFF7C2" opacity="0.40"/>'
         d += box(lx - 18, 412, 36, 40, trim, 10)
         d += box(lx - 11, 418, 22, 26, "FFF7B2", 6)
-        d += dot(lx, 431, 28, "FFF6B8") if moon else ""
         d += shape(f"M{lx - 22} 414 L{lx} 392 L{lx + 22} 414 Z", roof)
         d += dot(lx, 390, 6, trim)
 
@@ -182,11 +184,14 @@ def garden(moon):
         for dx, dy, fc in [(-46, -16, flower1), (0, -28, flower2), (44, -10, flower1), (-18, 12, "FFFFFF"), (26, 18, flower2)]:
             d += flower(hx + dx, hy + dy, 16, fc, trim)
 
-    # Cute fluttering storybook butterflies near the roses
+    # Cute fluttering storybook butterflies + twilight fireflies near the roses
     for bx, by, bc in [(286, 514, "FF7EB6"), (912, 510, "FFD44D")]:
         d += oval(bx - 9, by - 4, 11, 9, bc, -24) + oval(bx + 9, by - 4, 11, 9, bc, 24)
         d += oval(bx - 7, by + 6, 8, 6, "FFF3B8", 18) + oval(bx + 7, by + 6, 8, 6, "FFF3B8", -18)
         d += box(bx - 2, by - 8, 4, 17, "4E3354", 2)
+    if moon:
+        for fx, fy in [(230, 560), (288, 622), (885, 588), (976, 540)]:
+            d += f'<circle cx="{fx}" cy="{fy}" r="11" fill="#FFF39E" opacity="0.32"/>' + dot(fx, fy, 3.5, "FFFCE0")
 
     return d
 

@@ -39,10 +39,17 @@ def wearable(j, p):
         d = shape("M506 416 Q518 387 543 400 L580 424 L615 400 Q644 378 656 419 L627 478 Q682 522 740 666 Q721 690 685 691 Q636 713 583 699 Q520 714 476 692 Q445 694 421 666 Q479 530 533 478 Z", dark)
         d += shape("M517 419 Q532 406 549 418 L580 442 L613 418 Q631 404 646 419 L616 478 Q666 532 725 662 Q688 682 650 681 Q622 696 582 687 Q543 698 505 680 Q467 686 436 664 Q487 544 543 479 Z", main)
         d += shape("M554 483 Q555 549 485 660 Q541 680 581 639 Q621 679 672 655 Q615 550 606 483 Z", light)
+        # Puff rosette sleeves & scalloped royal peplum overskirt
+        d += shape("M512 402 Q534 392 547 421 Q526 431 507 446 Q491 434 512 402 Z", light)
+        d += shape("M648 402 Q626 392 613 421 Q634 431 653 446 Q669 434 648 402 Z", light)
+        d += shape("M526 479 Q556 494 580 490 Q604 494 634 479 Q662 518 674 548 Q640 564 612 536 Q596 562 580 542 Q564 562 548 536 Q520 564 486 548 Q500 518 526 479 Z", main)
+        d += line("M490 546 Q520 560 548 535 Q564 558 580 540 Q596 558 612 535 Q640 560 670 546", gold, 5.5)
         d += line("M534 476 Q580 493 626 476 M455 650 Q479 662 506 655 Q537 665 581 636 Q622 666 651 655 Q689 664 704 648", gold, 8)
-        for x, y in ((529, 596), (578, 610), (625, 596)):
+        for x, y in ((529, 598), (578, 612), (625, 598)):
             d += flower(x, y, 14, main, gold)
-        return d + heart(581, 476, 1.15, gold)
+        for px in (482, 532, 581, 630, 680):
+            d += dot(px, 668 if px == 581 else 662, 5.5, "FFFFFF")
+        return d + heart(581, 478, 1.18, gold) + dot(581, 476, 3.5, "FFFFFF")
     if j == 1:
         d = shape("M513 227 Q510 189 532 185 Q548 184 557 194 Q553 165 581 151 Q610 165 605 193 Q619 183 633 186 Q651 190 647 226 Q581 212 513 227 Z", dark)
         d += shape("M519 218 Q519 190 534 192 Q549 193 565 205 Q560 176 581 160 Q601 175 598 205 Q615 193 630 192 Q641 197 641 219 Q581 209 519 218 Z", gold)
@@ -52,9 +59,20 @@ def wearable(j, p):
         d += line("M467 326 Q456 283 479 250 Q493 229 516 216 M634 206 Q678 216 693 274 M476 375 Q484 386 490 406 M687 357 Q689 385 677 405", dark, 10)
         return d + flower(480, 386, 18, main, gold) + flower(683, 389, 18, main, gold) + dot(493, 407, 7, light) + dot(673, 408, 7, light)
     if j == 3:
-        d = line("M558 705 Q581 719 604 705", dark, 8)
-        for x, k in ((531, -1), (629, 1)):
-            d += oval(x, 703, 34, 20, dark) + oval(x, 699, 31, 16, main)
+        d = line("M560 704 Q580 715 600 704", gold, 6)
+        for x, k in ((532, -1), (628, 1)):
+            d += shape(
+                f"M{x - k * 24} 680 Q{x - k * 6} 676 {x + k * 6} 688 Q{x + k * 26} 689 {x + k * 36} 703 "
+                f"Q{x + k * 37} 722 {x + k * 14} 724 L{x - k * 12} 723 Q{x - k * 28} 722 {x - k * 29} 706 Z",
+                dark,
+            )
+            d += shape(
+                f"M{x - k * 20} 684 Q{x - k * 5} 681 {x + k * 6} 691 Q{x + k * 24} 692 {x + k * 31} 704 "
+                f"Q{x + k * 31} 716 {x + k * 13} 718 L{x - k * 11} 717 Q{x - k * 24} 716 {x - k * 24} 704 Z",
+                main,
+            )
+            d += oval(x - k * 8, 692, 11, 6, "FFF4EC", k * 10)
+            d += line(f"M{x - k * 19} 691 Q{x - k * 5} 683 {x + k * 7} 693", gold, 5.5)
             d += flow_for_shoe(x, k, light, gold)
         return d
     if j == 4:
@@ -67,7 +85,7 @@ def wearable(j, p):
 
 
 def flow_for_shoe(x, k, light, gold):
-    return flower(x + 10 * k, 698, 13, light, gold) + line(f"M{x - 11 * k} 693 q{10 * k} -8 {22 * k} -5", light, 4.5)
+    return flower(x + 13 * k, 699, 13, light, gold) + line(f"M{x + 14 * k} 707 q{8 * k} 2 {12 * k} 5", light, 3.5)
 
 
 def build_studio(out, render):

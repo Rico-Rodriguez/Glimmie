@@ -205,11 +205,14 @@ struct PuffyPrincessStudio: View {
             .accessibilityHidden(true)
         if let hand = garmentContact, hand.grip.moved {
             if !hand.fromBody, let pose = garmentPose(hand.id, studio: hand.studio, layout: layout) {
+                let nearTarget = hypot(hand.grip.point.x - pose.point.x, hand.grip.point.y - pose.point.y) <= pose.side * 0.45
                 Circle()
-                    .fill(Color.white.opacity(0.16))
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.92), style: StrokeStyle(lineWidth: 3, dash: [7, 6])))
-                    .frame(width: pose.side * 0.72, height: pose.side * 0.72)
+                    .fill((nearTarget ? Theme.lemon : Color.white).opacity(nearTarget ? 0.28 : 0.14))
+                    .overlay(Circle().strokeBorder(nearTarget ? Theme.lemon : Color.white.opacity(0.92),
+                                                   style: StrokeStyle(lineWidth: nearTarget ? 4 : 3, dash: [7, 6])))
+                    .frame(width: pose.side * (nearTarget ? 0.78 : 0.70), height: pose.side * (nearTarget ? 0.78 : 0.70))
                     .position(pose.point)
+                    .animation(reduced ? nil : .easeOut(duration: 0.14), value: nearTarget)
                     .accessibilityHidden(true)
                     .allowsHitTesting(false)
             }
@@ -631,15 +634,34 @@ struct PuffyPrincessStudio: View {
         selected = id
     }
 
+    private func sparkleRound(_ symbol: String, _ name: String, side: CGFloat, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            Image(systemName: symbol)
+                .font(.system(size: side * 0.45, weight: .bold))
+                .foregroundStyle(Color.white)
+                .frame(width: side, height: side)
+                .background(
+                    LinearGradient(colors: [Color(hex: 0xFF5FA2), Color(hex: 0xFF9A3D)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: Circle()
+                )
+                .overlay(Circle().strokeBorder(Color.white, lineWidth: 2.5))
+                .shadow(color: Color(hex: 0xD93B7D).opacity(0.45), radius: 5, y: 3)
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel(name)
+    }
+
     /// Cleanly separated left control rail (never clutters the play artwork).
     private func commands(_ layout: PuffyPrincessPlayLayout) -> some View {
         let side = layout.tool
-        return VStack(spacing: 5) {
+        let compact = layout.size.height < 420
+        return VStack(spacing: compact ? 3 : 6) {
             round("chevron.left", "Back to the sticker book", side: side) { stopContact(); exit() }
             if scene == nil {
                 round("person.2.fill", "Choose a mannequin", side: side) { openPicker(.mannequins) }
                 if let stock {
-                    round("sparkles.rectangle.stack.fill", "Make a princess sticker and open the scene", side: side) {
+                    sparkleRound("sparkles.rectangle.stack.fill", "Make a princess sticker and open the scene", side: side) {
                         guard PuffyPrincessComposite.image(studio: stock.studio, wearing: stock.outfit) != nil else { return }
                         openPicker(.scenes)
                     }
@@ -669,6 +691,14 @@ struct PuffyPrincessStudio: View {
                 round("map.fill", "Choose a scene", side: side) { openPicker(.scenes) }
                     .accessibilityIdentifier("puffy.princess.chooseScene")
                 if let design, design.placement?.scene == scene, pendingTransfer == nil {
+                    round("arrow.up.left.and.arrow.down.right", "Change princess size", side: side) {
+                        transformPlaced(design, resize: true, turn: 0, layout: layout)
+                    }
+                    if !compact {
+                        round("arrow.clockwise", "Turn princess sticker", side: side) {
+                            transformPlaced(design, resize: false, turn: 15, layout: layout)
+                        }
+                    }
                     round("tray.and.arrow.up.fill", "Move this princess to another scene", side: side) {
                         openPicker(.move(design.id))
                     }
@@ -691,12 +721,31 @@ struct PuffyPrincessStudio: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, compact ? 4 : 6)
         .padding(.horizontal, 6)
         .frame(width: layout.rail, height: layout.size.height)
         .background(Theme.cream.opacity(0.92))
         .overlay(alignment: .trailing) { Rectangle().fill(Color.white.opacity(0.85)).frame(width: 2) }
         .disabled(contact != nil || replay != nil || garmentContact != nil || garmentReplay != nil)
+    }
+
+    private func transformPlaced(_ piece: PuffyPrincessDesign, resize: Bool, turn: Double,
+                                 layout: PuffyPrincessPlayLayout) {
+        guard phase == .active, let placement = piece.placement, let scene, placement.scene == scene else { return }
+        let nextScale: Double
+        if resize {
+            nextScale = placement.scale < 0.92 ? 1.0 : (placement.scale < 1.10 ? 1.18 : 0.85)
+        } else {
+            nextScale = placement.scale
+        }
+        let nextRotation = turn == 0 ? placement.rotation : ((placement.rotation + turn + 45).truncatingRemainder(dividingBy: 90) - 45)
+        let center = layout.stageCenter(x: placement.x, y: placement.y, scale: nextScale)
+        let encoded = layout.placement(for: center, scale: nextScale)
+        guard store.move(piece.id, to: scene, x: Double(encoded.x), y: Double(encoded.y),
+                         scale: nextScale, rotation: nextRotation) else { return }
+        signal(.press)
+        press(piece.id)
+        burstSparkles(at: center, side: layout.seatedSide * CGFloat(nextScale) * 0.56)
     }
 
     private func switchMode(to next: PuffyStickerPage?) {

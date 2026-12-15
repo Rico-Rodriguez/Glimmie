@@ -161,28 +161,40 @@ private struct PuffyWorkspace: View {
     private var sheet: some View {
         let r = book.sheet
         return ZStack(alignment: .topLeading) {
-            Color(hex: page.dock)
-                .overlay(alignment: .leading) { Theme.cream.frame(width: 3) }
-                .frame(width: r.width + book.right, height: r.height + book.top + book.bottom)
-                .offset(x: r.minX, y: -book.top)
-            if book.dense {
-                RoundedRectangle(cornerRadius: min(15, book.densePitch * 0.20))
-                    .fill(Color(hex: page.dock))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: min(15, book.densePitch * 0.20))
-                            .strokeBorder(Theme.cream, lineWidth: 3)
+            ZStack(alignment: .leading) {
+                Color(hex: page.dock)
+                LinearGradient(
+                    stops: [
+                        .init(color: .white.opacity(0.24), location: 0.0),
+                        .init(color: .white.opacity(0.05), location: 0.25),
+                        .init(color: .clear, location: 0.46),
+                        .init(color: .white.opacity(0.14), location: 0.64),
+                        .init(color: .clear, location: 0.80)
+                    ],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )
+                Color.white.opacity(0.92).frame(width: 4)
+                if book.dense {
+                    VStack(spacing: max(18, r.height / 14)) {
+                        ForEach(0..<10, id: \.self) { _ in
+                            Capsule()
+                                .fill(Color.white)
+                                .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.45), lineWidth: 1.4))
+                                .frame(width: 14, height: 6)
+                                .offset(x: -5)
+                        }
                     }
-                    .frame(width: r.width - 7, height: r.height - 7)
-                    .position(x: r.midX, y: r.midY)
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
+                }
             }
+            .frame(width: r.width + book.right, height: r.height + book.top + book.bottom)
+            .offset(x: r.minX, y: -book.top)
+            .shadow(color: Color.black.opacity(0.22), radius: 7, x: -3, y: 0)
             ForEach(visible, id: \.self) { id in
                 let point = slot(id)
                 let onSheet = store.placement(page: page, stickerID: id) == nil
                 if !onSheet || (drag?.id == id && drag?.lifted == true) {
                     stickerFace(id, silhouette: true)
-                        .opacity(0.56)
+                        .opacity(0.42)
                         .position(point)
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
@@ -214,8 +226,20 @@ private struct PuffyWorkspace: View {
         let layout = book.stockSpread
         return ZStack(alignment: .topLeading) {
             Color(hex: page.dock).ignoresSafeArea()
+            LinearGradient(
+                stops: [
+                    .init(color: .white.opacity(0.24), location: 0.0),
+                    .init(color: .white.opacity(0.05), location: 0.28),
+                    .init(color: .clear, location: 0.50),
+                    .init(color: .white.opacity(0.14), location: 0.70),
+                    .init(color: .clear, location: 0.88)
+                ],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
             RoundedRectangle(cornerRadius: 17)
-                .strokeBorder(Theme.cream, lineWidth: 3)
+                .strokeBorder(Color.white.opacity(0.88), lineWidth: 3)
                 .frame(width: layout.rect.width + 8, height: layout.rect.height + 8)
                 .position(x: layout.rect.midX, y: layout.rect.midY)
                 .accessibilityHidden(true)

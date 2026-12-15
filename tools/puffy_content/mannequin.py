@@ -171,12 +171,12 @@ def court_interior(moon, rose_theme=False):
     d += shape("M250 552 V314 C250 201 398 111 600 58 C802 111 950 201 950 314 V552 Z", trim)
     d += '<path d="M270 546 V319 C270 218 412 135 600 81 C789 135 930 218 930 319 V546 Z" fill="url(#csky)"/>'
     # Glowing sun/moon & twinkling stars in window
-    d += dot(796, 224, 54, "FFE782")
     if moon:
-        d += dot(816, 206, 50, sky_top)
+        d += shape("M808 172 A52 52 0 1 0 842 254 A40 40 0 1 1 808 172 Z", "FFF09A")
         for x, y, r in [(346, 279, 12), (462, 205, 13), (560, 141, 10), (685, 170, 13), (857, 284, 10)]:
             d += star(x, y, r, "FFF5B8", 4, .38)
     else:
+        d += dot(796, 224, 54, "FFE782")
         d += oval(382, 232, 54, 16, "FFFFFF") + oval(364, 222, 28, 18, "FFFFFF") + oval(396, 220, 32, 20, "FFFFFF")
         d += oval(668, 172, 46, 14, "FFFFFF") + oval(682, 164, 26, 16, "FFFFFF")
     # Lush garden hills outside window
@@ -235,29 +235,39 @@ def scene(moon):
 
 
 def dress(which, moon):
-    """Vibrant royal ballgowns with crisp bodice details, scalloped hems & satin highlights."""
+    """Vibrant royal ballgowns with puffed sleeves, layered petal overskirts, satin sashes & pearl hems."""
     if moon:
         colors = ("6A2E9C", "A95BE8", "DEB2FF", "FFF2B2") if which == 0 else ("265CA8", "4D9BF0", "9ED5FF", "FFF2B2")
     else:
-        colors = ("C92972", "FF5EA3", "FFB3D7", "FFE47A") if which == 0 else ("228B8C", "42C9B8", "A4F2E0", "FFE47A")
+        colors = ("C92972", "FF5EA3", "FFB3D7", "FFE47A") if which == 0 else ("1D8A8C", "3EC9B8", "A4F5E4", "FFE47A")
     shade, main, light, silk = colors
     if which == 0:
         d = shape("M518 393 Q542 394 580 415 Q620 397 639 392 Q651 423 630 483 Q669 516 738 657 Q682 699 582 695 Q480 701 422 657 Q485 522 529 483 Q511 432 518 393 Z", shade)
         d += shape("M526 402 Q550 408 581 426 Q616 408 634 403 Q637 442 620 485 Q664 535 721 651 Q666 686 582 681 Q501 684 439 651 Q499 525 541 485 Q526 443 526 402 Z", main)
+        # Center satin underskirt panel + scalloped petal peplum overskirt
         d += shape("M558 490 Q534 550 487 646 Q538 671 580 635 Q620 676 673 647 Q629 561 605 489 Z", light)
-        # Puff princess sleeves
+        d += shape("M526 482 Q552 496 580 492 Q608 496 634 482 Q658 518 672 544 Q640 562 612 536 Q596 562 580 540 Q564 562 548 536 Q520 562 488 544 Q504 518 526 482 Z", main)
+        d += line("M492 542 Q520 558 548 534 Q564 558 580 538 Q596 558 612 534 Q640 558 668 542", silk, 5.5)
+        # Puff princess sleeves with satin cuffs
         d += shape("M519 396 Q546 390 557 420 Q536 426 516 449 Q494 445 501 423 Q507 407 519 396 Z", light)
         d += shape("M642 396 Q615 390 604 420 Q625 426 645 449 Q667 445 660 423 Q654 407 642 396 Z", light)
         d += line("M453 650 Q485 677 524 665 Q555 689 581 671 Q611 691 640 663 Q679 673 708 651", silk, 8)
+        for px in (484, 524, 581, 639, 678):
+            d += dot(px, 668 if px == 581 else 662, 5.5, "FFFFFF")
     else:
         d = shape("M535 395 L580 420 L625 395 Q653 413 630 476 L694 613 L672 646 L642 627 L613 664 L581 643 L551 664 L520 627 L484 647 L466 612 L530 476 Q508 418 535 395 Z", shade)
         d += shape("M537 406 L581 433 L622 406 Q635 434 618 477 L681 612 L666 629 L641 612 L611 646 L581 625 L551 646 L522 610 L495 628 L480 613 L542 477 Q525 433 537 406 Z", main)
         d += shape("M548 478 Q540 539 514 610 L549 626 L581 602 L614 626 L650 610 Q619 541 612 479 Z", light)
+        # Starlight cap sleeves + tiered waist overskirt
+        d += shape("M526 398 Q544 394 550 420 Q531 426 516 440 Q506 426 526 398 Z", light)
+        d += shape("M634 398 Q616 394 610 420 Q629 426 644 440 Q654 426 634 398 Z", light)
+        d += shape("M530 478 L581 492 L630 478 L656 526 L615 514 L581 536 L546 514 L506 526 Z", main)
+        d += line("M508 524 L546 513 L581 534 L615 513 L654 524", silk, 5)
         d += line("M503 592 L532 608 L553 618 L581 594 L612 618 L635 606 L660 592", silk, 6)
-    d += line("M537 478 Q583 490 624 478", silk, 10)
-    d += star(582, 482, 12, "FFD24D", 4, .42)
-    for x, y in ((535, 581), (624, 592), (579, 615)):
-        d += star(x, y, 8, silk, 4, .42) if moon else heart(x, y, .74, silk)
+    d += line("M534 478 Q581 493 626 478", silk, 11)
+    d += star(581, 482, 13, "FFD24D", 4, .42) + dot(581, 482, 4, "FFFFFF")
+    for x, y in ((535, 588), (624, 594), (580, 616)):
+        d += star(x, y, 8.5, silk, 4, .42) if moon else heart(x, y, .76, silk)
     return d
 
 
@@ -283,25 +293,46 @@ def hair(which, moon):
         d = shape("M457 381 Q442 352 453 308 Q456 231 500 199 Q535 172 583 176 Q651 177 688 221 Q715 255 709 314 Q719 356 701 392 Q690 417 663 429 Q652 412 659 388 Q685 361 682 327 Q686 284 663 261 Q617 256 575 225 Q548 251 498 268 Q479 309 485 339 Q488 365 508 385 Q514 410 498 431 Q469 415 457 381 Z", hair_c)
         d += line("M463 302 Q466 253 500 224 Q519 209 538 207 M673 222 Q698 249 700 290", shine, 9)
         d += line("M470 340 Q491 348 479 368 Q465 390 498 405 M690 338 Q670 355 685 374 Q690 391 670 406", shine, 8)
-        d += flower(483, 398, 13, "FF6CA3", "FFD754") + flower(677, 400, 13, "FF6CA3", "FFD754")
+        d += flower(483, 398, 14, "FF6CA3", "FFD754") + flower(677, 400, 14, "FF6CA3", "FFD754")
     else:
         d = shape("M465 311 Q446 295 459 267 Q442 243 471 220 Q469 195 500 191 Q525 168 558 177 Q579 163 601 179 Q630 170 659 195 Q690 194 695 221 Q722 233 707 263 Q720 289 694 306 Q712 327 688 349 Q708 379 681 396 Q679 420 655 424 Q645 398 654 376 Q683 342 677 304 Q679 275 657 252 Q620 256 592 230 Q541 250 503 253 Q477 276 483 307 Q475 340 501 375 Q516 397 502 424 Q473 424 468 398 Q443 385 458 356 Q442 338 465 311 Z", hair_c)
         for x, y in ((481, 228), (518, 204), (605, 197), (670, 222), (475, 375), (683, 372)):
             d += line(f"M{x - 8} {y + 4} q8 -13 17 -9", shine, 7)
-        d += star(496, 236, 11, "FFD754", 4, .4) + star(669, 242, 11, "FFD754", 4, .4)
+        d += star(496, 236, 12, "FFD754", 4, .4) + star(669, 242, 12, "FFD754", 4, .4)
     return d
 
 
 def shoes(which, moon):
-    sole, upper, ribbon = ("5E3596", "A768EB", "FFE082") if moon else ("B62B6F", "FF63A8", "FFE082")
-    d = line("M553 704 Q579 717 606 704", ribbon, 7)
-    for x, k in ((531, -1), (629, 1)):
-        d += oval(x, 703, 35, 19, sole) + oval(x, 700, 33, 16, upper)
-        d += line(f"M{x - k * 12} 691 q{k * 15} -10 {k * 27} 0", ribbon, 6)
+    """Adorable sculpted Cinderella / Mary-Jane princess slippers with ankle straps, bows & sparkle gems."""
+    if moon:
+        sole, upper, hi, ribbon = ("4F2985", "9A5CE6", "D6B2FF", "FFE27A") if which == 0 else ("26569E", "589CF0", "B5DBFF", "FFE27A")
+    else:
+        sole, upper, hi, ribbon = ("B0246A", "FF5AA3", "FFB8D8", "FFE27A") if which == 0 else ("1F8287", "42C9B8", "B3F5E8", "FFE27A")
+    # Delicate draped satin ribbon linking the pair into one cohesive puffy die-cut sticker
+    d = line("M560 704 Q580 715 600 704", ribbon, 6)
+    for x, k in ((532, -1), (628, 1)):
+        # Sculpted slipper silhouette: rounded toe pointing outward, dainty heel arch inward
+        d += shape(
+            f"M{x - k * 24} 680 Q{x - k * 6} 676 {x + k * 6} 688 Q{x + k * 26} 689 {x + k * 36} 703 "
+            f"Q{x + k * 37} 722 {x + k * 14} 724 L{x - k * 12} 723 Q{x - k * 28} 722 {x - k * 29} 706 Z",
+            sole,
+        )
+        d += shape(
+            f"M{x - k * 20} 684 Q{x - k * 5} 681 {x + k * 6} 691 Q{x + k * 24} 692 {x + k * 31} 704 "
+            f"Q{x + k * 31} 716 {x + k * 13} 718 L{x - k * 11} 717 Q{x - k * 24} 716 {x - k * 24} 704 Z",
+            upper,
+        )
+        # Inner cream insole peek + glossy Mary-Jane strap
+        d += oval(x - k * 8, 692, 11, 6, "FFF4EC", k * 10)
+        d += line(f"M{x - k * 19} 691 Q{x - k * 5} 683 {x + k * 7} 693", ribbon, 5.5)
+        # Glossy toe highlight arc
+        d += line(f"M{x + k * 14} 698 Q{x + k * 23} 701 {x + k * 26} 708", hi, 4)
+        # Cute bow / star emblem right on the slipper vamp
         if which == 0:
-            d += heart(x + k * 12, 701, .74, ribbon)
+            d += oval(x + k * 10, 697, 8, 5, ribbon, -22 * k) + oval(x + k * 18, 697, 8, 5, ribbon, 22 * k)
+            d += heart(x + k * 14, 698, .62, "FFFFFF")
         else:
-            d += star(x + k * 12, 701, 12, ribbon, 4, .42)
+            d += star(x + k * 14, 699, 11.5, ribbon, 4, .44) + dot(x + k * 14, 699, 3, "FFFFFF")
     return d
 
 

@@ -312,23 +312,33 @@ def draw_tool_rail(dst, layout, icons):
     side = int(round(layout.tool))
     cx = rw // 2
     for idx, kind in enumerate(icons):
-        cy = 8 + side // 2 + idx * (side + 6)
+        cy = 8 + side // 2 + idx * (side + (3 if rh < 420 else 6))
         r = side // 2
+        if kind == "go":
+            draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 114, 146, 255), outline=(255, 255, 255, 255), width=3)
+            draw.rounded_rectangle((cx - 10, cy - 8, cx + 10, cy + 8), radius=3, fill=(255, 232, 102, 255))
+            draw.polygon([(cx - 2, cy - 4), (cx + 6, cy), (cx - 2, cy + 4)], fill=(216, 62, 146, 255))
+            continue
         draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 250, 240, 255), outline=(46, 64, 87, 255), width=2)
-        # Clean crisp geometric vector icon hint
         if kind == "back":
             draw.line([(cx + 5, cy - 9), (cx - 6, cy), (cx + 5, cy + 9)], fill=(46, 64, 87, 255), width=3)
         elif kind == "doll":
             draw.ellipse((cx - 6, cy - 11, cx + 6, cy + 1), fill=(46, 64, 87, 255))
             draw.chord((cx - 11, cy + 1, cx + 11, cy + 17), 180, 360, fill=(46, 64, 87, 255))
-        elif kind == "go":
-            draw.rounded_rectangle((cx - 10, cy - 8, cx + 10, cy + 8), radius=3, fill=(216, 62, 146, 255))
-            draw.polygon([(cx - 2, cy - 4), (cx + 6, cy), (cx - 2, cy + 4)], fill=(255, 255, 255, 255))
         elif kind == "dress":
             draw.polygon([(cx - 6, cy - 9), (cx + 6, cy - 9), (cx + 12, cy + 10), (cx - 12, cy + 10)], fill=(216, 62, 146, 255))
         elif kind == "map":
             draw.rounded_rectangle((cx - 11, cy - 8, cx + 11, cy + 8), radius=3, outline=(46, 64, 87, 255), width=2)
             draw.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), fill=(216, 62, 146, 255))
+        elif kind == "resize":
+            draw.line([(cx - 8, cy - 8), (cx + 8, cy + 8)], fill=(46, 64, 87, 255), width=3)
+            draw.line([(cx - 8, cy - 8), (cx - 2, cy - 8)], fill=(46, 64, 87, 255), width=3)
+            draw.line([(cx - 8, cy - 8), (cx - 8, cy - 2)], fill=(46, 64, 87, 255), width=3)
+            draw.line([(cx + 8, cy + 8), (cx + 2, cy + 8)], fill=(46, 64, 87, 255), width=3)
+            draw.line([(cx + 8, cy + 8), (cx + 8, cy + 2)], fill=(46, 64, 87, 255), width=3)
+        elif kind == "turn":
+            draw.arc((cx - 9, cy - 9, cx + 9, cy + 9), 30, 310, fill=(46, 64, 87, 255), width=3)
+            draw.polygon([(cx + 9, cy - 8), (cx + 11, cy - 1), (cx + 3, cy - 2)], fill=(46, 64, 87, 255))
         elif kind == "undo":
             draw.arc((cx - 9, cy - 7, cx + 9, cy + 9), 200, 70, fill=(46, 64, 87, 255), width=3)
             draw.polygon([(cx - 11, cy - 2), (cx - 4, cy - 8), (cx - 3, cy + 1)], fill=(46, 64, 87, 255))
@@ -385,13 +395,13 @@ def render_frame(boards, w, h, state, art_pack):
                 stamp(out, im, sx, sy, g.wardrobe_side * 0.98, shadow=True)
 
         if state == "dress":
-            # Show the tiara actively peeling with 3D curl + subtle glowing body-zone halo on the princess's head!
+            # Show the tiara actively peeling with 3D curl + warm golden snap-zone halo on the princess's head!
             tx = px + (580 / 1200.0) * pw
             ty = py + (201 / 900.0) * ph
-            tr = (0.18 * ph) * 0.38
+            tr = (0.18 * ph) * 0.39
             halo = Image.new("RGBA", (w, h), (0, 0, 0, 0))
             hd = ImageDraw.Draw(halo)
-            hd.ellipse((tx - tr, ty - tr, tx + tr, ty + tr), fill=(255, 255, 255, 42), outline=(255, 255, 255, 230), width=3)
+            hd.ellipse((tx - tr, ty - tr, tx + tr, ty + tr), fill=(255, 224, 102, 62), outline=(255, 232, 102, 245), width=4)
             out.alpha_composite(halo)
             # Curled tiara lifting from slot 13
             sx, sy = g.wardrobe_slot(13)
@@ -406,7 +416,13 @@ def render_frame(boards, w, h, state, art_pack):
         return out
 
     # PLACE STAGE: Full-bleed panoramic scene board (ZERO pink margins!)
-    dest = {"peel": "sun-court", "castle": "sun-court", "forest": "fern-brook", "salon": "bonbon-salon"}[state]
+    dest = {
+        "peel": "sun-court",
+        "castle": "sun-court",
+        "moon-castle": "moon-court",
+        "forest": "fern-brook",
+        "salon": "bonbon-salon",
+    }[state]
     plate = stage_art(dest, "stage") if dest in ("sun-court", "moon-court") else png(ART / boards[dest]["scene"])
     bx, by, bw, bh = g.stage_backdrop
     plate_im = plate.resize((int(round(bw)), int(round(bh))), Image.Resampling.LANCZOS)
@@ -441,11 +457,11 @@ def render_frame(boards, w, h, state, art_pack):
         # Already-placed princess on the Castle Courtyard showing live multi-princess play
         px0, py0 = g.stage_point(0.36, 0.70)
         stamp(out, sun_full, px0, py0, g.seated_side * 0.96, shadow=True)
-    elif state == "castle":
-        # Panoramic Castle Courtyard with Sun Princess + Rose Princess + sparkle land VFX!
+    elif state in ("castle", "moon-castle"):
+        # Panoramic Castle Courtyard (Sun Day / Moon Twilight) with 2 princesses + unicorn + sparkle burst!
         p1 = g.stage_point(0.35, 0.70)
         p2 = g.stage_point(0.66, 0.72)
-        stamp(out, sun_full, *p1, g.seated_side, shadow=True)
+        stamp(out, sun_full if state == "castle" else moon_full, *p1, g.seated_side, shadow=True)
         stamp(out, rose_full, *p2, g.seated_side, shadow=True)
         draw_sparkles(out, p2[0], p2[1], g.seated_side * 0.65)
     elif state == "forest":
@@ -461,8 +477,51 @@ def render_frame(boards, w, h, state, art_pack):
         stamp(out, rose_full, *p1, g.seated_side, shadow=True)
         stamp(out, sun_full, *p2, g.seated_side, shadow=True)
 
-    draw_tool_rail(out, g, ["back", "dress", "doll", "map", "undo"])
+    rail_icons = ["back", "dress", "doll", "map", "resize", "turn", "undo"] if h >= 420 else ["back", "dress", "doll", "map", "resize", "undo"]
+    draw_tool_rail(out, g, rail_icons)
     return out
+
+
+def render_before_after(after_frames):
+    """Side-by-side visual comparison against Dot's rejected 0b2ba60 sample if present on host."""
+    baseline = Path("/home/antigravity/upload/5c1a17e2-a1a7-4925-b600-751367ab3e98/princess-studio-host.jpg")
+    if not baseline.exists():
+        return None
+    old = Image.open(baseline).convert("RGB")
+    ow, oh = old.size
+    # Exact iPad panel crops inside Dot's 0b2ba60 princess-studio-host.jpg
+    old_crops = {
+        "dress": old.crop((int(ow * 0.012), int(oh * 0.092), int(ow * 0.372), int(oh * 0.338))),
+        "peel": old.crop((int(ow * 0.505), int(oh * 0.092), int(ow * 0.868), int(oh * 0.338))),
+        "castle": old.crop((int(ow * 0.012), int(oh * 0.562), int(ow * 0.372), int(oh * 0.788))),
+    }
+    comp = Image.new("RGB", (1720, 1980), "#FFF6EA")
+    cd = ImageDraw.Draw(comp)
+    cd.text((32, 20), "BEFORE (Dot 0b2ba60 FAIL)  vs.  AFTER (Rico IRL Two-Stage Overhaul)", font=font(34), fill="#3E1E4A")
+    cd.text((32, 66), "Left: rejected small princess, pink letterbox margins, tiny tray, sparse board, flat side card.  Right: full-viewport glossy two-stage overhaul.", font=font_reg(19), fill="#6D466E")
+
+    rows = [
+        ("Stage 1 · DESIGN (Dressing Mannequin + Sticker Sheet)", "dress"),
+        ("Stage 2 · PEEL (Whole Dressed Princess Lifting Off Sheet)", "peel"),
+        ("Stage 2 · PLACED (Multiple Whole Princesses on Scene Board)", "castle"),
+    ]
+    tw, th = 790, 520
+    for idx, (label, key) in enumerate(rows):
+        ry = 114 + idx * 612
+        cd.text((32, ry), label, font=font(22), fill="#3E1E4A")
+        cd.text((32, ry + 30), "BEFORE · Dot 0b2ba60 (REJECTED)", font=font_reg(16), fill="#A3315B")
+        cd.text((878, ry + 30), "AFTER · Current Branch (iPad 1024×768)", font=font_reg(16), fill="#1D7A5B")
+        b_im = old_crops[key].resize((tw, th), Image.Resampling.LANCZOS)
+        a_im = after_frames[key].resize((tw, th), Image.Resampling.LANCZOS)
+        comp.paste(b_im, (32, ry + 56))
+        comp.paste(a_im, (878, ry + 56))
+        cd.rectangle((32, ry + 56, 32 + tw, ry + 56 + th), outline="#D67C92", width=3)
+        cd.rectangle((878, ry + 56, 878 + tw, ry + 56 + th), outline="#2E9E72", width=3)
+
+    cd.text((32, 1940), "HOST PROOF COMPARISON • Left from attached princess-studio-host.jpg • Right from live production PNGs & Swift layout/curl math", font=font_reg(16), fill="#6D466E")
+    out_path = OUT.parent / "before-after-vs-dot-0b2ba60.jpg"
+    comp.save(out_path, "JPEG", quality=91, optimize=True)
+    return out_path
 
 
 def main():
@@ -479,7 +538,7 @@ def main():
     panels = (
         ("1 · DESIGN: Full-height princess + 18-sticker glossy sheet", "dress"),
         ("2 · PLACE: Whole princess mid-peel (3D curl + sticky strands)", "peel"),
-        ("3 · PLACED: Castle Courtyard (two princesses + sparkles)", "castle"),
+        ("3 · PLACED: Castle Courtyard + Unicorn (two princesses)", "castle"),
         ("4 · PLACED: Enchanted Fern Brook Forest (zero margins)", "forest"),
         ("5 · PLACED: Royal Bonbon Beauty Salon (Rico IRL spread)", "salon"),
         ("6 · PEEL-BACK & REDESIGN: Returned with all 6 pieces intact", "return"),
@@ -491,6 +550,7 @@ def main():
     draw.text((32, 70), "Production PNG art + unified white vinyl die-cut + full-viewport zero-margin layout (iPad 1024×768 & iPhone SE 667×375)", font=font_reg(20), fill="#6D466E")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
+    after_frames = {}
     for i, (title, state) in enumerate(panels):
         x = 32 + (i % 2) * 900
         y = 118 + (i // 2) * 808
@@ -501,6 +561,7 @@ def main():
             draw.text((x, y + dy - 22), label, font=font_reg(16), fill="#6D466E")
             fr = render_frame(boards, w, h, state, art_pack).convert("RGB")
             if j == 0 and state in ("dress", "peel", "castle"):
+                after_frames[state] = fr
                 full_out = OUT.parent / f"real-viewport-ipad-{state}.jpg"
                 fr.save(full_out, "JPEG", quality=92, optimize=True)
             scale = 0.60 if j == 0 else 0.63
@@ -508,11 +569,16 @@ def main():
             sheet.paste(fr_s, (x, y + dy))
             draw.rectangle((x, y + dy, x + fr_s.width, y + dy + fr_s.height), outline="#D6B8CC", width=2)
 
+    moon_fr = render_frame(boards, 1024, 768, "moon-castle", art_pack).convert("RGB")
+    moon_out = OUT.parent / "real-viewport-ipad-moon-castle.jpg"
+    moon_fr.save(moon_out, "JPEG", quality=92, optimize=True)
+
+    ba_out = render_before_after(after_frames)
+
     draw.text((32, 2556), "HOST PROOF REPLAY • actual native PNG assets & Swift layout/curl geometry • zero pink margins • not iOS screenshots", font=font_reg(17), fill="#6D466E")
     sheet.save(OUT, "JPEG", quality=91, optimize=True)
     print(OUT.relative_to(ROOT), sheet.size, OUT.stat().st_size, hashlib.sha256(OUT.read_bytes()).hexdigest())
-    for st in ("dress", "peel", "castle"):
-        p = OUT.parent / f"real-viewport-ipad-{st}.jpg"
+    for p in [OUT.parent / f"real-viewport-ipad-{st}.jpg" for st in ("dress", "peel", "castle", "moon-castle")] + ([ba_out] if ba_out else []):
         print(p.relative_to(ROOT), p.stat().st_size, hashlib.sha256(p.read_bytes()).hexdigest())
 
 
