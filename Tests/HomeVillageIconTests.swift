@@ -2,8 +2,13 @@ import XCTest
 @testable import Glimmie
 
 final class HomeVillageIconTests: XCTestCase {
-    func testEveryLiveDrawerRouteHasAnAuthoredPictureDoor() {
-        XCTAssertEqual(VillageDoorIcons.routeIDs, Set(GameRegistry.drawerEntries.map(\.id)))
-        XCTAssertEqual(VillageDoorIcons.routeIDs.count, 17)
+    func testEveryLiveDrawerRouteHasAnAuthoredCottageAndDoorPicture() {
+        let liveIDs = Set(GameRegistry.drawerEntries.map(\.id))
+        XCTAssertEqual(liveIDs.count, 17)
+        XCTAssertFalse(liveIDs.contains("water-paint"))
+
+        XCTAssertEqual(HomeNeighborhood.allOrderedRoomIDs.count, 17)
+        XCTAssertEqual(Set(HomeNeighborhood.allOrderedRoomIDs), liveIDs)
+        XCTAssertEqual(VillageDoorIcons.routeIDs, liveIDs)
     }
 }
