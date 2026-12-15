@@ -3,7 +3,7 @@ import Foundation
 
 struct PuffyPrincessPlacement: Codable, Equatable {
     static let scaleRange = 0.65...1.65
-    static let sceneChoices: [PuffyStickerPage] = [.sunCourt, .moonCourt, .fernBrook, .bonbonSalon]
+    static let sceneChoices: [PuffyStickerPage] = [.princess, .princessGarden, .sunCourt, .moonCourt, .fernBrook, .bonbonSalon]
     let scene: PuffyStickerPage
     let x: Double, y: Double, scale: Double, rotation: Double
 

@@ -121,9 +121,12 @@ struct PuffySheet {
     let order: [Int]
     let upgrade: [Int: Int]
 
+    /// Stickers per sheet screen on non-dense boards: 2 columns x 4 rows.
+    static let bankSize = 8
+
     /// The catalog is a prefix. Every unmatched legacy piece follows it,
     /// including the last partial bank; the room must not truncate this order.
-    var bankCount: Int { (order.count + 3) / 4 }
+    var bankCount: Int { (order.count + Self.bankSize - 1) / Self.bankSize }
 
     static let library: [PuffyStickerPage: Self] = {
         guard let catalog = try? PuffyContentCatalog.load(in: Bundle.main),

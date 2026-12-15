@@ -41,10 +41,10 @@ struct PuffyPrincessPlayLayout {
         max(1, min((size.width - rail - 28) / 2, (size.height - 32) * 2 / 3))
     }
 
-    func wardrobeIDs(page: Int) -> Range<Int> {
-        let index = max(0, min(wardrobePages - 1, page))
-        let start = index * wardrobePageSize
-        return start..<min(18, start + wardrobePageSize)
+    /// Display order is slot-row order: one garment family per row, its
+    /// three variants across the columns (ids 0,1,12 / 2,3,13 / ...).
+    func wardrobeIDs(page: Int) -> [Int] {
+        (0..<6).flatMap { slot in [slot * 2, slot * 2 + 1, 12 + slot] }
     }
 
     var wardrobeGridHeight: CGFloat {
@@ -61,9 +61,7 @@ struct PuffyPrincessPlayLayout {
     }
 
     func wardrobeSlot(_ id: Int, page: Int) -> CGPoint? {
-        let ids = wardrobeIDs(page: page)
-        guard ids.contains(id) else { return nil }
-        let position = id - ids.lowerBound
+        guard let position = wardrobeIDs(page: page).firstIndex(of: id) else { return nil }
         let cell = wardrobeSide + wardrobeGap
         let column = CGFloat(position % wardrobeColumns)
         let row = CGFloat(position / wardrobeColumns)

@@ -40,11 +40,13 @@ struct PuffyBookLayout: Equatable {
         max(1, floor(min((size.height - 16) / CGFloat(denseRows), (size.width * 0.43 - 16) / 4)))
     }
     var dockWidth: CGFloat {
-        dense ? 4 * densePitch + 16 : max(64, min(168, size.width * 0.17, size.height * 0.236))
+        // Non-dense sheets are a 2-column x 4-row grid (8 stickers first
+        // screen), so the dock is two sticker pitches wide.
+        dense ? 4 * densePitch + 16 : max(96, min(288, size.width * 0.27, size.height * 0.40))
     }
     var dotSide: CGFloat { min(6, (dockWidth - 32) / 8) }
     var row: CGFloat { (size.height - button - 12) / 4 }
-    var targetSide: CGFloat { dense ? densePitch : max(44, min(row, dockWidth - 4)) }
+    var targetSide: CGFloat { dense ? densePitch : max(44, min(row, dockWidth / 2 - 4)) }
     var stickerSide: CGFloat { targetSide * (dense ? 0.98 : 0.97) }
     var stockSpread: PuffyStockSpread {
         let inset: CGFloat = 9
@@ -116,7 +118,9 @@ struct PuffyBookLayout: Equatable {
             return CGPoint(x: sheet.midX + (CGFloat(column) - CGFloat(rowCount - 1) / 2) * densePitch,
                            y: size.height / 2 + (CGFloat(row) - CGFloat(denseRows - 1) / 2) * densePitch)
         }
-        return CGPoint(x: sheet.midX, y: 6 + (CGFloat(id % 4) + 0.5) * row)
+        let position = max(0, id) % PuffySheet.bankSize
+        return CGPoint(x: sheet.midX + (CGFloat(position % 2) - 0.5) * (dockWidth / 2),
+                       y: 6 + (CGFloat(position / 2) + 0.5) * row)
     }
 }
 

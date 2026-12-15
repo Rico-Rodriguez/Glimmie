@@ -28,7 +28,8 @@ private struct PuffyWorkspace: View {
     @State private var studioPage: PuffyStickerPage?
     @State private var wholeStock = false
     @AccessibilityFocusState private var sheetFocus: Bool
-    @State private var stockFolded = true
+    // Dense boards open with the whole sheet visible; folding is opt-in.
+    @State private var stockFolded = false
     @State private var bank = 0
     @StateObject private var store = PuffyStickerStore()
     @AppStorage("puffy-stickers.v2.lastPage") private var page: PuffyStickerPage = .princess
@@ -74,8 +75,9 @@ private struct PuffyWorkspace: View {
         .overlay {
             if let studioPage {
                 PuffyPrincessStudio(page: studioPage) {
+                    // Back returns to the board she came from, not the atlas.
                     self.studioPage = nil
-                    atlas = true
+                    atlas = false
                 }
             }
         }
@@ -92,7 +94,7 @@ private struct PuffyWorkspace: View {
             cancelDrag()
             PuffyStickerPlayer.shared.stop()
         }
-        .onChange(of: page) { _ in selected = nil; bank = 0; stockFolded = true; wholeStock = false; clearEffects(); cancelDrag() }
+        .onChange(of: page) { _ in selected = nil; bank = 0; wholeStock = false; clearEffects(); cancelDrag() }
         .onChange(of: scenePhase) { phase in if phase != .active { clearEffects(); cancelDrag() } }
     }
 
@@ -152,12 +154,12 @@ private struct PuffyWorkspace: View {
     private var shownBank: Int {
         if book.dense { return 0 }
         guard let returning, let index = order.firstIndex(of: returning) else { return bank }
-        return index / 4
+        return index / PuffySheet.bankSize
     }
 
     private var visible: [Int] {
         if book.stockFolded { return [] }
-        return book.dense ? order : Array(order.dropFirst(shownBank * 4).prefix(4))
+        return book.dense ? order : Array(order.dropFirst(shownBank * PuffySheet.bankSize).prefix(PuffySheet.bankSize))
     }
 
     private func slot(_ id: Int) -> CGPoint { book.slot(order.firstIndex(of: id) ?? 0) }
@@ -789,7 +791,7 @@ private struct PuffyWorkspace: View {
         guard let piece = store.placement(page: page, stickerID: id),
               store.returnToSheet(page: page, stickerID: id) else { return }
         selected = nil
-        bank = (order.firstIndex(of: id) ?? 0) / 4
+        bank = (order.firstIndex(of: id) ?? 0) / PuffySheet.bankSize
         if book.stockFolded {
             // The persisted return is already complete. Reveal its physical
             // slot without attempting a flight between two layout planes.

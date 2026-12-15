@@ -73,7 +73,7 @@ final class PuffyStickerStoreTests: XCTestCase {
         XCTAssertEqual(afterReturn.board.placements(on: .princess), before.placements(on: .princess))
         XCTAssertEqual(afterReturn.board.placements(on: .forest), before.placements(on: .forest))
         XCTAssertEqual(book.contact(at: book.slot(4), page: .salon,
-                                               board: afterReturn.board, visible: [4,5,6,7])?.id, 4)
+                                               board: afterReturn.board, visible: Array(0..<8))?.id, 4)
     }
 
     func testOriginalPrincessAndPaintOrderSurviveBookUpgrade() throws {
@@ -147,7 +147,7 @@ final class PuffyStickerStoreTests: XCTestCase {
             let sheet = try XCTUnwrap(page.sheet)
             let currentID = try XCTUnwrap(sheet.upgrade[oldID])
             XCTAssertEqual(sheet.keys[currentID], key)
-            let bank = try XCTUnwrap(sheet.order.firstIndex(of: currentID)) / 4
+            let bank = try XCTUnwrap(sheet.order.firstIndex(of: currentID)) / PuffySheet.bankSize
             XCTAssertLessThan(bank, sheet.bankCount)
         }
         XCTAssertEqual(PuffyStickerPage.unicorn.sheet?.upgrade[0], 2)
