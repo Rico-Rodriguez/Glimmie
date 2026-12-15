@@ -225,8 +225,8 @@ final class BubbleGardenMotionTests: XCTestCase {
             let v = BubbleWindField.velocity(at: CGPoint(x: 400, y: 300), time: 1.5, scene: scene, in: m.stageSize)
             XCTAssertTrue(v.x.isFinite && v.y.isFinite)
         }
-        XCTAssertTrue(sim.touchDown(at: CGPoint(x: .nan, y: 100), metrics: m, reduceMotion: false).isEmpty)
-        XCTAssertTrue(sim.touchMove(to: CGPoint(x: .infinity, y: 100), dt: .nan, metrics: m, reduceMotion: false).isEmpty)
+        XCTAssertTrue(sim.touchDown(at: CGPoint(x: CGFloat.nan, y: 100), metrics: m, reduceMotion: false).isEmpty)
+        XCTAssertTrue(sim.touchMove(to: CGPoint(x: CGFloat.infinity, y: 100), dt: .nan, metrics: m, reduceMotion: false).isEmpty)
         XCTAssertTrue(sim.step(dt: .nan, metrics: m, scene: .twilight, reduceMotion: false).isEmpty)
     }
 }
