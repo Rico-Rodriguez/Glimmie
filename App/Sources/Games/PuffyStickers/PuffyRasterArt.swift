@@ -64,7 +64,15 @@ enum PuffyRasterArt {
     }
 
     @discardableResult
-    static func drawSticker(_ art: UIImage, in rect: CGRect, ctx: GraphicsContext, silhouette: Bool = false) -> Bool {
+    static func drawSticker(
+        _ art: UIImage,
+        in rect: CGRect,
+        ctx: GraphicsContext,
+        silhouette: Bool = false,
+        adhesiveBack: Bool = false,
+        glossShift: CGSize = .zero,
+        pressCompression: CGFloat = 0
+    ) -> Bool {
         guard rect.width > 0, rect.height > 0 else { return false }
         let s = min(rect.width / art.size.width, rect.height / art.size.height)
         let frame = CGRect(x: rect.midX - art.size.width * s / 2, y: rect.midY - art.size.height * s / 2,
@@ -78,20 +86,63 @@ enum PuffyRasterArt {
                 layer.blendMode = .sourceIn
                 layer.fill(Path(frame), with: .color(Color(hex: 0xD9CBE0)))
             }
+        } else if adhesiveBack {
+            // Glossy pearl-cream tacky vinyl underside with subtle lavender depth & sticky sheen
+            ctx.drawLayer { layer in
+                layer.draw(swiftImage, in: frame)
+                layer.blendMode = .sourceIn
+                let backGrad = Gradient(stops: [
+                    .init(color: Color(hex: 0xFFFBF5), location: 0.0),
+                    .init(color: Color(hex: 0xFBF4EA), location: 0.55),
+                    .init(color: Color(hex: 0xEAE0EC), location: 1.0)
+                ])
+                layer.fill(
+                    Path(frame),
+                    with: .linearGradient(
+                        backGrad,
+                        startPoint: CGPoint(x: frame.minX, y: frame.minY),
+                        endPoint: CGPoint(x: frame.maxX, y: frame.maxY)
+                    )
+                )
+            }
+            ctx.drawLayer { layer in
+                layer.draw(swiftImage, in: frame)
+                layer.blendMode = .sourceAtop
+                let tackSheen = Gradient(stops: [
+                    .init(color: .white.opacity(0.45), location: 0.0),
+                    .init(color: .white.opacity(0.12), location: 0.42),
+                    .init(color: .clear, location: 0.82)
+                ])
+                layer.fill(
+                    Path(frame),
+                    with: .radialGradient(
+                        tackSheen,
+                        center: CGPoint(x: frame.midX - frame.width * 0.14, y: frame.minY + frame.height * 0.25),
+                        startRadius: frame.width * 0.04,
+                        endRadius: frame.width * 0.72
+                    )
+                )
+            }
         } else {
-            // The same source alpha cuts out both the curved gloss and the
-            // lower bevel. Do not tint the transparent square around the art.
+            // The same source alpha cuts out both the curved dome gloss and the
+            // lower bevel, shifting smoothly as the puffy sticker tilts under light.
+            let sx = glossShift.width.isFinite ? max(-0.35, min(0.35, glossShift.width)) : 0
+            let sy = glossShift.height.isFinite ? max(-0.35, min(0.35, glossShift.height)) : 0
+            let flare = pressCompression.isFinite ? max(0, min(1, pressCompression)) : 0
             ctx.drawLayer { layer in
                 layer.draw(swiftImage, in: frame)
                 layer.blendMode = .sourceAtop
                 let light = Gradient(stops: [
-                    .init(color: .white.opacity(0.04), location: 0),
-                    .init(color: .white.opacity(0.36), location: 0.26),
-                    .init(color: .white.opacity(0.06), location: 0.31),
+                    .init(color: .white.opacity(0.05 + 0.08 * Double(flare)), location: 0),
+                    .init(color: .white.opacity(0.38 + 0.16 * Double(flare)), location: 0.25),
+                    .init(color: .white.opacity(0.08 + 0.06 * Double(flare)), location: 0.32),
                     .init(color: .clear, location: 0.58),
-                    .init(color: Theme.ink.opacity(0.16), location: 1)
+                    .init(color: Theme.ink.opacity(0.14), location: 1)
                 ])
-                let center = CGPoint(x: frame.midX - frame.width * 0.16, y: frame.minY - frame.height * 0.29)
+                let center = CGPoint(
+                    x: frame.midX + frame.width * (-0.16 + sx),
+                    y: frame.minY + frame.height * (-0.28 + sy)
+                )
                 layer.fill(Path(frame), with: .radialGradient(light, center: center,
                                                             startRadius: frame.width * 0.22,
                                                             endRadius: frame.width * 1.24))
