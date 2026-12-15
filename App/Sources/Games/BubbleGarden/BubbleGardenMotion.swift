@@ -91,6 +91,46 @@ struct BubbleGardenMotion {
         return 1 - CGFloat(elapsed / 0.32)
     }
 
+    /// Reveal choreography after a pop: the creature bursts big (~1.3x, with a
+    /// small bounce overshoot) at the pop point, holds there a beat so a
+    /// nonreader connects cause and effect, then glides on a gentle arc to its
+    /// seated garden spot at normal size. Reduce Motion is instant.
+    struct RevealPose: Equatable {
+        /// 0 = at the pop point, 1 = seated.
+        let glide: CGFloat
+        let scale: CGFloat
+        /// Upward arc lift in points while gliding.
+        let lift: CGFloat
+    }
+
+    static let revealDuration: Double = 0.78
+    static let revealBurstDuration: Double = 0.16
+
+    static func revealPose(elapsed: Double, reduceMotion: Bool) -> RevealPose {
+        guard !reduceMotion, elapsed.isFinite, elapsed < revealDuration else {
+            return RevealPose(glide: 1, scale: 1, lift: 0)
+        }
+        if elapsed <= 0 {
+            return RevealPose(glide: 0, scale: 0.55, lift: 0)
+        }
+        if elapsed < revealBurstDuration {
+            let t = elapsed / revealBurstDuration
+            // Ease-out-back: overshoots past 1.3x, then settles back to it.
+            let c1 = 1.70158
+            let c3 = c1 + 1
+            let ease = 1 + c3 * pow(t - 1, 3) + c1 * pow(t - 1, 2)
+            return RevealPose(glide: 0, scale: CGFloat(0.55 + 0.75 * ease), lift: 0)
+        }
+        let u = (elapsed - revealBurstDuration) / (revealDuration - revealBurstDuration)
+        let glide = u * u * (3 - 2 * u)
+        let scale = 1.30 - 0.30 * glide + sin(u * Double.pi) * 0.04
+        return RevealPose(
+            glide: CGFloat(glide),
+            scale: CGFloat(scale),
+            lift: CGFloat(sin(u * Double.pi) * 26)
+        )
+    }
+
     private static func finite(_ p: CGPoint) -> Bool { p.x.isFinite && p.y.isFinite }
 }
 
@@ -348,15 +388,6 @@ struct BubbleAirGust: Identifiable, Equatable {
     let lifetime: Double
 }
 
-struct BubbleSeedDrop: Identifiable, Equatable {
-    let id = UUID()
-    let from: CGPoint
-    let to: CGPoint
-    let kind: BubbleGardenKind
-    var age: Double = 0
-    let lifetime: Double
-}
-
 struct BubbleBreezeWisp: Identifiable, Equatable {
     let id = UUID()
     var uv: CGPoint
@@ -370,7 +401,6 @@ enum BubbleSimEvent: Equatable {
     case dipRelease(UUID, CGPoint)
     case blowStart(UUID)
     case bubbleReleased(id: UUID, position: CGPoint, radius: CGFloat)
-    case bubbleMoved(UUID)
     case merge(id: UUID, position: CGPoint, radius: CGFloat)
     case split(id: UUID, position: CGPoint, childRadius: CGFloat)
     case pop(id: UUID, kind: BubbleGardenKind, variant: Int, position: CGPoint, radius: CGFloat, overPond: Bool, merged: Bool)
@@ -390,12 +420,9 @@ final class BubbleGardenSim {
     private(set) var mergeFlashes: [BubbleMergeFlash] = []
     private(set) var splitFilaments: [BubbleSplitFilament] = []
     private(set) var airGusts: [BubbleAirGust] = []
-    private(set) var seedDrops: [BubbleSeedDrop] = []
     private(set) var breezeWisps: [BubbleBreezeWisp] = []
     private(set) var simTime: Double = 0
     private(set) var sequence: Int = 0
-    private(set) var heldBubbleID: UUID?
-    private(set) var heldMotion: BubbleGardenMotion?
 
     private var wandGrabOffset: CGSize = .zero
     private var wandStartPoint: CGPoint?
@@ -403,6 +430,13 @@ final class BubbleGardenSim {
     private var lastWandPoint: CGPoint?
     private var airSwipeActive = false
     private var lastAirPoint: CGPoint?
+    private var airStartPoint: CGPoint?
+    private var airMaxTravel: CGFloat = 0
+    /// True only when the contact began on empty sky, so a quick tap blows a
+    /// bubble. A contact that began by popping a bubble never blows on release.
+    private var airTapCandidate = false
+    private var bottleTapStart: CGPoint?
+    private var bottleTapTravel: CGFloat = 0
     private var splitInGesture: Set<UUID> = []
     private var didBreezeInGesture = false
     private var initialized = false
@@ -434,11 +468,13 @@ final class BubbleGardenSim {
         mergeFlashes.removeAll()
         splitFilaments.removeAll()
         airGusts.removeAll()
-        seedDrops.removeAll()
-        heldBubbleID = nil
-        heldMotion = nil
         airSwipeActive = false
         lastAirPoint = nil
+        airStartPoint = nil
+        airMaxTravel = 0
+        airTapCandidate = false
+        bottleTapStart = nil
+        bottleTapTravel = 0
         splitInGesture.removeAll()
         sequence = 0
         wand = BubbleWandState(
@@ -456,6 +492,62 @@ final class BubbleGardenSim {
             hasExitedBottleSinceDip: false
         )
         initialized = metrics.isValid
+        if metrics.isValid {
+            seedEntryBubbles(metrics: metrics)
+        }
+    }
+
+    /// First-touch delight: the garden is never empty on entry or a scene
+    /// change. Four large bubbles are already floating, each with its reveal
+    /// creature faintly visible inside (drawn by the room), bunny first so a
+    /// nonreader can aim at it immediately.
+    func seedEntryBubblesIfNeeded(metrics: BubbleGardenMetrics) {
+        guard metrics.isValid else { return }
+        ensureInitialized(metrics: metrics)
+        if bubbles.isEmpty && growing == nil {
+            seedEntryBubbles(metrics: metrics)
+        }
+    }
+
+    private func seedEntryBubbles(metrics: BubbleGardenMetrics) {
+        let seeds: [(kind: BubbleGardenKind, variant: Int, uv: CGPoint, radiusFactor: CGFloat, velocity: CGPoint)] = [
+            (.bunny, 0, CGPoint(x: 0.34, y: 0.26), 1.28, CGPoint(x: 14, y: -10)),
+            (.butterfly, 0, CGPoint(x: 0.58, y: 0.20), 1.12, CGPoint(x: -10, y: -14)),
+            (.daisy, 1, CGPoint(x: 0.80, y: 0.34), 1.22, CGPoint(x: -16, y: -8)),
+            (.ladybug, 2, CGPoint(x: 0.66, y: 0.54), 1.05, CGPoint(x: 10, y: -12)),
+        ]
+        for (index, seed) in seeds.enumerated() {
+            let r = metrics.baseRadius * seed.radiusFactor
+            let pos = clamp(
+                CGPoint(x: seed.uv.x * metrics.stageSize.width,
+                        y: seed.uv.y * metrics.stageSize.height),
+                radius: r,
+                in: metrics.stageSize
+            )
+            bubbles.append(BubbleBody(
+                id: UUID(),
+                kind: seed.kind,
+                variant: seed.variant,
+                position: pos,
+                velocity: seed.velocity,
+                radius: r,
+                targetRadius: r,
+                wobbleAmp: 0.06,
+                wobbleVel: 0,
+                wobbleAngle: Double(index) * 0.8,
+                wobblePhase: Double(index) * 1.1,
+                hexAmp: 0.02,
+                hexPhase: Double(index) * 0.6,
+                filmAngle: Double(index) * 1.3,
+                filmDrift: index.isMultiple(of: 2) ? 0.5 : -0.5,
+                age: 0,
+                mergeGeneration: 0,
+                splitCooldown: 0.4,
+                mergeCooldown: 0.9
+            ))
+        }
+        // Next blown bubble continues the story past the seeded four.
+        sequence = seeds.count
     }
 
     func ensureInitialized(metrics: BubbleGardenMetrics) {
@@ -500,6 +592,7 @@ final class BubbleGardenSim {
         let wandHitRadius = max(48, metrics.wandHoopRadius * 2.05)
 
         if hoopDist <= wandHitRadius || handleDist <= wandHitRadius * 0.9 {
+            clearTapState()
             wand.isHeld = true
             wandGrabOffset = CGSize(width: wand.position.x - point.x, height: wand.position.y - point.y)
             wandStartPoint = point
@@ -513,26 +606,33 @@ final class BubbleGardenSim {
             return events
         }
 
-        // 2. Soap bottle tap -> instant dip splash + recharge wand film
+        // 2. Bubble contact pops on touch-down, not release: a toddler's first
+        // touch on the bunny bubble is the pop. Bubbles draw above the bottle,
+        // so they win over it; the wand draws above bubbles, so it wins first.
+        // The contact then continues as an air swipe (breeze / split), but its
+        // release never also blows a bubble.
+        if let idx = nearestBubbleIndex(to: point, margin: 14) {
+            let b = bubbles[idx]
+            if let popEv = popBubble(id: b.id, metrics: metrics, reduceMotion: reduceMotion) {
+                events.append(popEv)
+            }
+            beginAirContact(at: point, tapCandidate: false)
+            return events
+        }
+
+        // 3. Soap bottle tap -> instant dip splash + recharge wand film on
+        // contact, then a bubble blown from the wand on a quick-tap release.
         let bottleTouchBox = metrics.bottleFrame.insetBy(dx: -16, dy: -16)
         if bottleTouchBox.contains(point) {
             events.append(contentsOf: dipWandInBottle(metrics: metrics, reduceMotion: reduceMotion))
+            bottleTapStart = point
+            bottleTapTravel = 0
             return events
         }
 
-        // 3. Free floating bubble touch (nearest bubble within generous hit margin)
-        if let idx = nearestBubbleIndex(to: point, margin: 14) {
-            let b = bubbles[idx]
-            heldBubbleID = b.id
-            heldMotion = BubbleGardenMotion(start: point, grabbedCenter: b.position)
-            return events
-        }
-
-        // 4. Open garden air -> swipe breeze + swipe-through-bubble split
-        airSwipeActive = true
-        lastAirPoint = point
-        splitInGesture.removeAll()
-        didBreezeInGesture = false
+        // 4. Open garden air -> quick tap blows a bubble from the wand; a drag
+        // past the threshold becomes the swipe breeze + swipe-through split.
+        beginAirContact(at: point, tapCandidate: true)
         return events
     }
 
@@ -644,32 +744,27 @@ final class BubbleGardenSim {
             return events
         }
 
-        // Held bubble drag & live carry-to-merge
-        if let bid = heldBubbleID, let idx = bubbles.firstIndex(where: { $0.id == bid }), var motion = heldMotion {
-            let bounds = CGRect(origin: .zero, size: metrics.stageSize)
-            if let nextPos = motion.follow(point, in: bounds, radius: bubbles[idx].radius) {
-                let prevPos = bubbles[idx].position
-                let didMoveBefore = heldMotion?.didMove ?? false
-                heldMotion = motion
-                if motion.didDrag {
-                    bubbles[idx].position = nextPos
-                    bubbles[idx].velocity = CGPoint(
-                        x: (nextPos.x - prevPos.x) / CGFloat(dt) * 0.55,
-                        y: (nextPos.y - prevPos.y) / CGFloat(dt) * 0.55
-                    )
-                    bubbles[idx].wobbleAmp = min(0.18, max(bubbles[idx].wobbleAmp, 0.09))
-                    bubbles[idx].wobbleAngle = Double(atan2(nextPos.y - prevPos.y, nextPos.x - prevPos.x))
-                    if motion.didMove && !didMoveBefore {
-                        events.append(.bubbleMoved(bid))
-                    }
-                    events.append(contentsOf: resolveBubbleCollisions(metrics: metrics, reduceMotion: reduceMotion))
-                }
+        // Bottle tap: track travel so a drag off the bottle cancels the blow.
+        if let start = bottleTapStart {
+            bottleTapTravel = max(bottleTapTravel, hypot(point.x - start.x, point.y - start.y))
+            if bottleTapTravel >= BubbleGardenMotion.dragThreshold {
+                bottleTapStart = nil
             }
             return events
         }
 
-        // Open-air swipe: split big bubbles crossed by fast stroke + emit breeze gust
+        // Open-air swipe: split big bubbles crossed by fast stroke + emit breeze gust.
+        // Until the contact travels past the drag threshold it is still a
+        // possible quick tap, so no breeze or split fires yet.
         if airSwipeActive, let prev = lastAirPoint {
+            if let start = airStartPoint {
+                airMaxTravel = max(airMaxTravel, hypot(point.x - start.x, point.y - start.y))
+            }
+            if airMaxTravel < BubbleGardenMotion.dragThreshold {
+                lastAirPoint = point
+                return events
+            }
+            airTapCandidate = false
             let dx = point.x - prev.x
             let dy = point.y - prev.y
             let segDist = hypot(dx, dy)
@@ -738,13 +833,9 @@ final class BubbleGardenSim {
                 } else {
                     growing = nil
                 }
-            } else if wasQuickTap && bubbles.count < Self.maxBubbles {
-                // Kid-friendly one-tap wand blow: auto-dips if dry and puffs out a joyful wobbly bubble!
-                if wand.film < 0.20 {
-                    events.append(contentsOf: dipWandInBottle(metrics: metrics, reduceMotion: reduceMotion))
-                }
-                let spawned = spawnTapBubbleFromWand(metrics: metrics)
-                events.append(.bubbleReleased(id: spawned.id, position: spawned.position, radius: spawned.radius))
+            } else if wasQuickTap {
+                // Kid-friendly one-tap wand blow.
+                events.append(contentsOf: blowBubbleFromWand(metrics: metrics, reduceMotion: reduceMotion))
             }
             wand.isHeld = false
             wand.stickyTether = 0
@@ -754,19 +845,25 @@ final class BubbleGardenSim {
             return events
         }
 
-        if let bid = heldBubbleID {
-            let moved = heldMotion?.didDrag == true
-            heldBubbleID = nil
-            heldMotion = nil
-            if !moved {
-                if let popEv = popBubble(id: bid, metrics: metrics, reduceMotion: reduceMotion) {
-                    events.append(popEv)
-                }
-            } else if let idx = bubbles.firstIndex(where: { $0.id == bid }) {
-                bubbles[idx].velocity.x = max(-180, min(180, bubbles[idx].velocity.x))
-                bubbles[idx].velocity.y = max(-180, min(180, bubbles[idx].velocity.y))
+        // Quick tap on the bottle or empty sky (under the drag threshold)
+        // blows a bubble from the wand: first touch anywhere is delightful.
+        if let start = bottleTapStart {
+            let travel = max(bottleTapTravel, hypot(point.x - start.x, point.y - start.y))
+            bottleTapStart = nil
+            bottleTapTravel = 0
+            if travel < BubbleGardenMotion.dragThreshold {
+                events.append(contentsOf: blowBubbleFromWand(metrics: metrics, reduceMotion: reduceMotion))
             }
             return events
+        }
+
+        if airSwipeActive && airTapCandidate {
+            let travel = airStartPoint.map {
+                max(airMaxTravel, hypot(point.x - $0.x, point.y - $0.y))
+            } ?? airMaxTravel
+            if travel < BubbleGardenMotion.dragThreshold {
+                events.append(contentsOf: blowBubbleFromWand(metrics: metrics, reduceMotion: reduceMotion))
+            }
         }
 
         clearGestureState()
@@ -780,12 +877,42 @@ final class BubbleGardenSim {
     private func clearGestureState() {
         wand.isHeld = false
         wand.stickyTether = 0
-        heldBubbleID = nil
-        heldMotion = nil
-        airSwipeActive = false
-        lastAirPoint = nil
+        clearTapState()
         splitInGesture.removeAll()
         didBreezeInGesture = false
+    }
+
+    private func clearTapState() {
+        airSwipeActive = false
+        lastAirPoint = nil
+        airStartPoint = nil
+        airMaxTravel = 0
+        airTapCandidate = false
+        bottleTapStart = nil
+        bottleTapTravel = 0
+    }
+
+    private func beginAirContact(at point: CGPoint, tapCandidate: Bool) {
+        airSwipeActive = true
+        lastAirPoint = point
+        airStartPoint = point
+        airMaxTravel = 0
+        airTapCandidate = tapCandidate
+        splitInGesture.removeAll()
+        didBreezeInGesture = false
+    }
+
+    /// One-tap blow shared by wand, bottle, and empty-sky taps. Auto-dips a
+    /// dry wand first so the tap never feels dead.
+    private func blowBubbleFromWand(metrics: BubbleGardenMetrics, reduceMotion: Bool) -> [BubbleSimEvent] {
+        guard bubbles.count < Self.maxBubbles else { return [] }
+        var events: [BubbleSimEvent] = []
+        if wand.film < 0.20 {
+            events.append(contentsOf: dipWandInBottle(metrics: metrics, reduceMotion: reduceMotion))
+        }
+        let spawned = spawnTapBubbleFromWand(metrics: metrics)
+        events.append(.bubbleReleased(id: spawned.id, position: spawned.position, radius: spawned.radius))
+        return events
     }
 
     // MARK: - Frame Step
@@ -869,7 +996,6 @@ final class BubbleGardenSim {
             bubbles[i].wobblePhase += dt * (4.6 + 1.8 * sizeFactor)
             bubbles[i].hexPhase += dt * 6.4
 
-            guard heldBubbleID != bubbles[i].id else { continue }
             if !reduceMotion {
                 let wind = BubbleWindField.velocity(at: bubbles[i].position, time: simTime, scene: scene, in: metrics.stageSize)
                 let blend = CGFloat(min(1.0, dt * 2.1))
@@ -936,9 +1062,6 @@ final class BubbleGardenSim {
 
         for i in airGusts.indices { airGusts[i].age += dt }
         airGusts.removeAll { $0.age >= $0.lifetime }
-
-        for i in seedDrops.indices { seedDrops[i].age += dt }
-        seedDrops.removeAll { $0.age >= $0.lifetime }
 
         return events
     }
@@ -1031,7 +1154,7 @@ final class BubbleGardenSim {
         wand.film = max(0.0, wand.film - 0.34)
         if wand.film < 0.14 { wand.isDipped = false }
 
-        let r = metrics.baseRadius * CGFloat(0.92 + Double(sequence % 3) * 0.08)
+        let r = metrics.baseRadius * CGFloat(0.98 + Double(sequence % 3) * 0.08)
         let angle = -Double.pi * 0.42 + Double((sequence % 5) - 2) * 0.22
         let offset = CGPoint(x: CGFloat(cos(angle)) * (r + 18), y: CGFloat(sin(angle)) * (r + 22))
         let pos = clamp(CGPoint(x: wand.position.x + offset.x, y: wand.position.y + offset.y), radius: r, in: metrics.stageSize)
@@ -1132,11 +1255,6 @@ final class BubbleGardenSim {
                         bubbles.remove(at: j)
                         bubbles.remove(at: i)
                         bubbles.append(merged)
-
-                        if heldBubbleID == a.id || heldBubbleID == b.id {
-                            heldBubbleID = nil
-                            heldMotion = nil
-                        }
 
                         if !reduceMotion {
                             mergeFlashes.append(BubbleMergeFlash(center: newPos, radius: combinedR, axisAngle: axis, lifetime: 0.44))
@@ -1276,7 +1394,7 @@ final class BubbleGardenSim {
     }
 
     @discardableResult
-    func popBubble(id: UUID, metrics: BubbleGardenMetrics, reduceMotion: Bool, revealTarget: CGPoint? = nil) -> BubbleSimEvent? {
+    func popBubble(id: UUID, metrics: BubbleGardenMetrics, reduceMotion: Bool) -> BubbleSimEvent? {
         guard let idx = bubbles.firstIndex(where: { $0.id == id }) else { return nil }
         let b = bubbles.remove(at: idx)
         let overPond = metrics.isOverPond(b.position)
@@ -1319,10 +1437,6 @@ final class BubbleGardenSim {
                 if pondRipples.count > 8 { pondRipples.removeFirst() }
             }
 
-            if let revealTarget {
-                seedDrops.append(BubbleSeedDrop(from: b.position, to: revealTarget, kind: b.kind, lifetime: 0.42))
-                if seedDrops.count > 10 { seedDrops.removeFirst() }
-            }
         }
 
         return .pop(
@@ -1334,12 +1448,6 @@ final class BubbleGardenSim {
             overPond: overPond,
             merged: b.mergeGeneration > 0
         )
-    }
-
-    func registerSeedDrop(from: CGPoint, to: CGPoint, kind: BubbleGardenKind, reduceMotion: Bool) {
-        guard !reduceMotion else { return }
-        seedDrops.append(BubbleSeedDrop(from: from, to: to, kind: kind, lifetime: 0.44))
-        if seedDrops.count > 10 { seedDrops.removeFirst() }
     }
 
     @discardableResult

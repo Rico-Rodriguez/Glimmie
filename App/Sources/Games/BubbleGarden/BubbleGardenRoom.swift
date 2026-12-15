@@ -237,7 +237,13 @@ private struct BubbleGardenRoom: View {
     @State private var frameTick: UInt64 = 0
     @State private var lastStepUptime: TimeInterval?
     @State private var lastTouchUptime: TimeInterval?
-    @State private var freshReveals: [UUID: Date] = [:]
+    /// A just-popped reveal: bursts at `from` (the pop point), then glides
+    /// to its seated spot. The store write already happened once at pop time.
+    private struct FreshReveal {
+        let from: CGPoint
+        let born: Date
+    }
+    @State private var freshReveals: [UUID: FreshReveal] = [:]
     @State private var feedback = BubbleGardenFeedback()
     @State private var saveNotice = false
     @GestureState private var contactActive = false
@@ -257,7 +263,9 @@ private struct BubbleGardenRoom: View {
             .background(Theme.cream.ignoresSafeArea())
             .onAppear {
                 stageSize = size
-                sim.ensureInitialized(metrics: BubbleGardenLayout.metrics(in: size))
+                let metrics = BubbleGardenLayout.metrics(in: size)
+                sim.ensureInitialized(metrics: metrics)
+                sim.seedEntryBubblesIfNeeded(metrics: metrics)
                 lastStepUptime = ProcessInfo.processInfo.systemUptime
             }
             .onChange(of: size) { next in
@@ -288,7 +296,7 @@ private struct BubbleGardenRoom: View {
             }
         }
         .onChange(of: contactActive) { active in
-            if !active && (sim.wand.isHeld || sim.heldBubbleID != nil) {
+            if !active && sim.wand.isHeld {
                 DispatchQueue.main.async {
                     guard !contactActive, stageSize.width > 1 else { return }
                     let metrics = BubbleGardenLayout.metrics(in: stageSize)
@@ -340,20 +348,20 @@ private struct BubbleGardenRoom: View {
         return HStack(spacing: 9) {
             if plot.canUndo {
                 action("arrow.uturn.left", label: "Undo the latest reveal") {
-                    if sim.heldBubbleID == nil && !sim.wand.isHeld {
+                    if !sim.wand.isHeld {
                         report(store.undo(scene: scene))
                     }
                 }
             }
             if plot.canRestore {
                 action("rectangle.2.swap", label: "Bring back the other saved garden") {
-                    if sim.heldBubbleID == nil && !sim.wand.isHeld {
+                    if !sim.wand.isHeld {
                         report(store.restore(scene: scene))
                     }
                 }
             } else if plot.canRefill {
                 action("leaf.fill", label: "Start a new patch and keep this garden", emphasized: !plot.hasRoom) {
-                    if sim.heldBubbleID == nil && !sim.wand.isHeld {
+                    if !sim.wand.isHeld {
                         report(store.refill(scene: scene))
                     }
                 }
@@ -500,8 +508,6 @@ private struct BubbleGardenRoom: View {
                 feedback.dipRelease(id: id)
             case .blowStart(let id), .bubbleReleased(let id, _, _):
                 feedback.blow(id: id)
-            case .bubbleMoved(let id):
-                feedback.move(contact: id)
             case .merge(let id, _, _):
                 feedback.merge(id: id)
             case .split(let id, _, _):
@@ -524,12 +530,15 @@ private struct BubbleGardenRoom: View {
                     )
                     let nx = Double(dest.x / max(1, metrics.stageSize.width))
                     let ny = Double(dest.y / max(1, metrics.stageSize.height))
+                    // Single store write at pop time; the burst-and-glide
+                    // animation below is presentation only.
                     let saved = store.discover(scene: scene, kind: kind, variant: variant, x: nx, y: ny, id: id)
                     if saved {
-                        sim.registerSeedDrop(from: position, to: dest, kind: kind, reduceMotion: reduced)
                         if !reduced {
-                            freshReveals[id] = Date()
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.56) {
+                            freshReveals[id] = FreshReveal(from: position, born: Date())
+                            DispatchQueue.main.asyncAfter(
+                                deadline: .now() + BubbleGardenMotion.revealDuration + 0.08
+                            ) {
                                 freshReveals.removeValue(forKey: id)
                             }
                         }
@@ -537,14 +546,15 @@ private struct BubbleGardenRoom: View {
                         report(false)
                     }
                 }
+                let radiusRatio = radius / max(1, metrics.baseRadius)
                 if overPond {
-                    BubbleGardenFeedback.playPondRipple()
+                    feedback.pondPop(id: id, radiusRatio: radiusRatio)
                 } else if merged || radius >= metrics.baseRadius * 1.24 {
-                    feedback.popBig(id: id)
+                    feedback.popBig(id: id, radiusRatio: radiusRatio)
                 } else if radius <= metrics.baseRadius * 0.78 {
-                    feedback.popSmall(id: id)
+                    feedback.popSmall(id: id, radiusRatio: radiusRatio)
                 } else {
-                    feedback.pop(id: id)
+                    feedback.pop(id: id, radiusRatio: radiusRatio)
                 }
             }
         }
@@ -609,50 +619,44 @@ private struct BubbleGardenRoom: View {
         }.sorted { $0.1.y < $1.1.y }
 
         for (item, center) in sorted {
-            let bloomScale: CGFloat
-            if let born = freshReveals[item.id], !reduced {
-                let elapsed = max(0, now.timeIntervalSince(born))
-                let t = min(1, elapsed / 0.42)
-                let easeOut = 1 - pow(1 - t, 3)
-                let overshoot = sin(t * Double.pi) * 0.16 * (1 - t * 0.4)
-                bloomScale = CGFloat(0.28 + 0.72 * easeOut + overshoot)
-            } else {
-                bloomScale = 1
-            }
-
-            let side = baseSide * bloomScale
+            // Final seated rect at normal size; a fresh reveal bursts big at
+            // the pop point and glides into exactly this rect.
+            let side = baseSide
             let anchorY = min(size.height - 6, center.y + baseSide * 0.12)
             let clampedX = min(size.width - side * 0.5, max(side * 0.5, center.x))
             let topY = max(4, anchorY - side)
-            let rect = CGRect(x: clampedX - side * 0.5, y: topY, width: side, height: side)
+            let seatedRect = CGRect(x: clampedX - side * 0.5, y: topY, width: side, height: side)
 
             if item.kind == .butterfly {
                 // Soft sky drop shadow + gentle wing-breeze hover
                 let bobY = reduced ? CGFloat(0) : CGFloat(sin(sim.simTime * 3.1 + Double(item.variant) * 1.4) * 4.5)
-                let airRect = rect.offsetBy(dx: 0, dy: bobY)
+                let airRect = seatedRect.offsetBy(dx: 0, dy: bobY)
                 let groundY = BubbleGardenLayout.groundHorizonY(at: clampedX, scene: scene, in: size) + side * 0.06
                 let softShadow = Path(ellipseIn: CGRect(x: clampedX - side * 0.16, y: groundY, width: side * 0.32, height: side * 0.08))
                 ctx.fill(softShadow, with: .color(Color(hex: 0x3F5C44).opacity(0.14)))
-                if !BubbleGardenRasterArt.drawReveal(item.kind.rawValue, variant: item.variant, in: airRect, ctx: ctx) {
-                    BubbleGardenArt.drawReveal(item.artID, in: airRect, ctx: ctx)
+                let displayRect = freshDisplayRect(for: item, seatedRect: airRect, baseSide: baseSide, size: size, now: now)
+                if !BubbleGardenRasterArt.drawReveal(item.kind.rawValue, variant: item.variant, in: displayRect, ctx: ctx) {
+                    BubbleGardenArt.drawReveal(item.artID, in: displayRect, ctx: ctx)
                 }
             } else {
-                // Grounded contact shadow + subtle grass-collar blades around stem/paws
+                // Grounded contact shadow stays at the seat while the fresh
+                // reveal glides in, so the landing spot reads clearly.
                 let shadow = Path(ellipseIn: CGRect(
                     x: clampedX - side * 0.30,
-                    y: rect.maxY - side * 0.12,
+                    y: seatedRect.maxY - side * 0.12,
                     width: side * 0.60,
                     height: side * 0.14
                 ))
                 ctx.fill(shadow, with: .color(Color(hex: 0x3A5440).opacity(0.27)))
-                if !BubbleGardenRasterArt.drawReveal(item.kind.rawValue, variant: item.variant, in: rect, ctx: ctx) {
-                    BubbleGardenArt.drawReveal(item.artID, in: rect, ctx: ctx)
+                let displayRect = freshDisplayRect(for: item, seatedRect: seatedRect, baseSide: baseSide, size: size, now: now)
+                if !BubbleGardenRasterArt.drawReveal(item.kind.rawValue, variant: item.variant, in: displayRect, ctx: ctx) {
+                    BubbleGardenArt.drawReveal(item.artID, in: displayRect, ctx: ctx)
                 }
                 let tuftCol = scene == .twilight ? Color(hex: 0x527868) : Color(hex: 0x6AA36B)
                 for blade in [-1, 1] {
                     var grass = Path()
                     let bx = clampedX + CGFloat(blade) * side * 0.12
-                    let by = rect.maxY - side * 0.06
+                    let by = seatedRect.maxY - side * 0.06
                     grass.move(to: CGPoint(x: bx, y: by))
                     grass.addQuadCurve(
                         to: CGPoint(x: bx + CGFloat(blade) * side * 0.06, y: by - side * 0.08),
@@ -662,6 +666,30 @@ private struct BubbleGardenRoom: View {
                 }
             }
         }
+    }
+
+    /// Burst-and-glide rect for a just-popped reveal; the seated rect itself
+    /// once settled, and immediately under Reduce Motion.
+    private func freshDisplayRect(
+        for item: BubbleGardenCreation,
+        seatedRect: CGRect,
+        baseSide: CGFloat,
+        size: CGSize,
+        now: Date
+    ) -> CGRect {
+        guard let fresh = freshReveals[item.id], !reduced else { return seatedRect }
+        let pose = BubbleGardenMotion.revealPose(
+            elapsed: max(0, now.timeIntervalSince(fresh.born)),
+            reduceMotion: false
+        )
+        guard pose.glide < 1 || pose.scale != 1 else { return seatedRect }
+        let seatedCenter = CGPoint(x: seatedRect.midX, y: seatedRect.midY)
+        let side = baseSide * pose.scale
+        let cx = fresh.from.x + (seatedCenter.x - fresh.from.x) * pose.glide
+        let cy = fresh.from.y + (seatedCenter.y - fresh.from.y) * pose.glide - pose.lift
+        let clampedX = min(max(side * 0.5, cx), max(side * 0.5, size.width - side * 0.5))
+        let clampedY = min(max(side * 0.5, cy), max(side * 0.5, size.height - side * 0.5))
+        return CGRect(x: clampedX - side * 0.5, y: clampedY - side * 0.5, width: side, height: side)
     }
 
     private func drawPondRipples(ctx: GraphicsContext) {
@@ -768,6 +796,7 @@ private struct BubbleGardenRoom: View {
 
     private func drawBubbles(ctx: GraphicsContext, metrics: BubbleGardenMetrics) {
         for b in sim.bubbles {
+            drawHiddenReveal(kind: b.kind, variant: b.variant, center: b.position, radius: b.radius, ctx: ctx)
             let pts = b.contour(reduceMotion: reduced)
             drawSoapShell(
                 ctx: ctx,
@@ -776,10 +805,11 @@ private struct BubbleGardenRoom: View {
                 radius: b.radius,
                 filmAngle: b.filmAngle,
                 merged: b.mergeGeneration > 0,
-                isHeld: sim.heldBubbleID == b.id
+                isHeld: false
             )
         }
         if let g = sim.growing {
+            drawHiddenReveal(kind: g.kind, variant: g.variant, center: g.center, radius: g.radius, ctx: ctx)
             let pts = g.contour(reduceMotion: reduced)
             drawSoapShell(
                 ctx: ctx,
@@ -790,6 +820,30 @@ private struct BubbleGardenRoom: View {
                 merged: false,
                 isHeld: true
             )
+        }
+    }
+
+    /// The reveal creature faintly visible inside its bubble, so a nonreader
+    /// can aim at the bunny bubble. Drawn under the soap shell, which mutes
+    /// it further; it bursts to full strength at the pop.
+    private func drawHiddenReveal(
+        kind: BubbleGardenKind,
+        variant: Int,
+        center: CGPoint,
+        radius: CGFloat,
+        ctx: GraphicsContext
+    ) {
+        let side = radius * 1.5
+        let rect = CGRect(
+            x: center.x - side * 0.5,
+            y: center.y - side * 0.5 + radius * 0.06,
+            width: side,
+            height: side
+        )
+        var faint = ctx
+        faint.opacity = 0.55
+        if !BubbleGardenRasterArt.drawReveal(kind.rawValue, variant: variant, in: rect, ctx: faint) {
+            BubbleGardenArt.drawReveal(kind.rawValue, in: rect, ctx: faint)
         }
     }
 
@@ -937,16 +991,6 @@ private struct BubbleGardenRoom: View {
                        style: StrokeStyle(lineWidth: CGFloat(3.4 * (1 - t)), lineCap: .round))
         }
 
-        // Dewdrop seed trails landing into meadow
-        for seed in sim.seedDrops {
-            let t = min(1, seed.age / seed.lifetime)
-            let ease = CGFloat(t * (2 - t))
-            let px = seed.from.x + (seed.to.x - seed.from.x) * ease
-            let py = seed.from.y + (seed.to.y - seed.from.y) * ease - CGFloat(sin(t * Double.pi) * 28.0)
-            let r = CGFloat(6.0 * (1 - t * 0.45))
-            ctx.fill(Path(ellipseIn: CGRect(x: px - r, y: py - r, width: r * 2, height: r * 2)),
-                     with: .color(Color(hex: 0xFFF2AA).opacity(0.88 * (1 - t * 0.5))))
-        }
     }
 
     private func drawWand(ctx: GraphicsContext, metrics: BubbleGardenMetrics) {
