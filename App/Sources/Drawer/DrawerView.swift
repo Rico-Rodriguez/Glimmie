@@ -16,8 +16,8 @@ struct HomeRoomRewards: Equatable {
     }
 }
 
-/// Home screen host: separated permanent opaque top rail above the full-viewport Storybook
-/// Village or the Big Pictorial All-Worlds Picture Shelf, plus Sticker Book and Treasure Shop modals.
+/// Home screen host: simple top rail above the all-games picture picker,
+/// plus Sticker Book and Treasure Shop modals.
 struct DrawerView: View {
     var returningTo: String? = nil
     let open: (String) -> Void
@@ -29,19 +29,13 @@ struct DrawerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @AppStorage("drawer.recentInScopeChapter") private var recentChapter = ""
-    @AppStorage("home.selectedNeighborhood") private var storedNeighborhood = HomeNeighborhood.meadow.rawValue
 
-    @State private var pickerOpen = false
     @State private var bookOpen = false
     @State private var shop = DrawerView.launchShop
 
-    private var activeNeighborhood: HomeNeighborhood {
-        HomeNeighborhood(rawValue: storedNeighborhood) ?? .meadow
-    }
-
     var body: some View {
         GeometryReader { geo in
-            let barHeight = HomeVillageLayout.chromeHeight(for: geo.size)
+            let barHeight: CGFloat = geo.size.height < 480 ? 56 : 72
             ZStack {
                 Theme.cream.ignoresSafeArea()
 
@@ -49,17 +43,12 @@ struct DrawerView: View {
                     HomeChromeBar(
                         barHeight: barHeight,
                         totalWidth: geo.size.width,
-                        activeNeighborhood: activeNeighborhood,
-                        pickerOpen: pickerOpen,
                         muted: sound.muted,
                         recentEntry: GameRegistry.drawerEntries.first { $0.id == recentChapter },
                         coinBalance: coins.balance,
                         hasAffordableTreasure: coins.hasAffordableUnbought(),
-                        hasUnseenForLane: laneHasUnseen,
                         focus: $selection,
                         onToggleSound: { sound.toggleMuted() },
-                        onTogglePicker: togglePicker,
-                        onSelectNeighborhood: selectNeighborhood,
                         onOpenRecent: { playRoom($0) },
                         onOpenShop: {
                             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shop = true }
@@ -69,25 +58,13 @@ struct DrawerView: View {
                         }
                     )
 
-                    if pickerOpen {
-                        HomeRoomPicker(
-                            entries: GameRegistry.drawerEntries,
-                            returningTo: returningTo,
-                            focus: $selection,
-                            rewardFlags: roomRewards,
-                            open: playRoom
-                        )
-                    } else {
-                        HomeVillage(
-                            entries: GameRegistry.drawerEntries,
-                            neighborhood: activeNeighborhood,
-                            returningTo: returningTo,
-                            focus: $selection,
-                            rewardFlags: roomRewards,
-                            onChangeNeighborhood: { storedNeighborhood = $0.rawValue },
-                            open: playRoom
-                        )
-                    }
+                    HomeRoomPicker(
+                        entries: GameRegistry.drawerEntries,
+                        returningTo: returningTo,
+                        focus: $selection,
+                        rewardFlags: roomRewards,
+                        open: playRoom
+                    )
                 }
                 .accessibilityHidden(bookOpen || shop)
                 .allowsHitTesting(!bookOpen && !shop)
@@ -109,16 +86,6 @@ struct DrawerView: View {
                 }
             }
         }
-        .onAppear {
-            if let returningTo, let lane = HomeNeighborhood.neighborhood(for: returningTo) {
-                storedNeighborhood = lane.rawValue
-            }
-        }
-        .onChange(of: returningTo) { nextRoom in
-            if let nextRoom, let lane = HomeNeighborhood.neighborhood(for: nextRoom) {
-                storedNeighborhood = lane.rawValue
-            }
-        }
         .onChange(of: bookOpen) { visible in
             if !visible { restoreControl(.book) }
         }
@@ -133,31 +100,6 @@ struct DrawerView: View {
             newTreasure: coins.hasUnseenTreasure(game: game.id),
             complete: !game.stickers.isEmpty && book.isPageComplete(game: game.id, stickers: game.stickers)
         )
-    }
-
-    private func laneHasUnseen(_ lane: HomeNeighborhood) -> Bool {
-        let byID = Dictionary(uniqueKeysWithValues: GameRegistry.drawerEntries.map { ($0.id, $0) })
-        return lane.roomIDs.contains { id in
-            guard let entry = byID[id] else { return false }
-            return roomRewards(for: entry).hasAnyHighlight
-        }
-    }
-
-    private func togglePicker() {
-        HomeAudio.shared.play(.picker, volume: 0.52)
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
-            pickerOpen.toggle()
-        }
-    }
-
-    private func selectNeighborhood(_ lane: HomeNeighborhood) {
-        if pickerOpen || activeNeighborhood != lane {
-            HomeAudio.shared.play(.lane, volume: 0.45)
-        }
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
-            storedNeighborhood = lane.rawValue
-            pickerOpen = false
-        }
     }
 
     private func restoreControl(_ target: DrawerFocus) {
@@ -184,18 +126,13 @@ struct DrawerView: View {
 private struct HomeChromeBar: View {
     let barHeight: CGFloat
     let totalWidth: CGFloat
-    let activeNeighborhood: HomeNeighborhood
-    let pickerOpen: Bool
     let muted: Bool
     let recentEntry: GameEntry?
     let coinBalance: Int
     let hasAffordableTreasure: Bool
-    let hasUnseenForLane: (HomeNeighborhood) -> Bool
     let focus: AccessibilityFocusState<DrawerFocus?>.Binding
 
     let onToggleSound: () -> Void
-    let onTogglePicker: () -> Void
-    let onSelectNeighborhood: (HomeNeighborhood) -> Void
     let onOpenRecent: (String) -> Void
     let onOpenShop: () -> Void
     let onOpenBook: () -> Void
@@ -207,33 +144,10 @@ private struct HomeChromeBar: View {
     var body: some View {
         let controlSide: CGFloat = compact ? 44 : 52
         let gap: CGFloat = compact ? 6 : 11
-        let tabWidth: CGFloat = {
-            if totalWidth < 600 { return 44 }
-            if compact { return 50 }
-            return 68
-        }()
-        let tabHeight: CGFloat = compact ? 44 : 54
 
         HStack(spacing: gap) {
             HStack(spacing: gap) {
                 SoundMuteButton(muted: muted, side: controlSide, action: onToggleSound)
-                HomeModeToggleButton(pickerOpen: pickerOpen, side: controlSide, action: onTogglePicker)
-            }
-
-            Spacer(minLength: 4)
-
-            HStack(spacing: totalWidth < 640 ? 6 : 12) {
-                ForEach(HomeNeighborhood.allCases) { lane in
-                    NeighborhoodTabButton(
-                        lane: lane,
-                        selected: !pickerOpen && lane == activeNeighborhood,
-                        hasBadge: hasUnseenForLane(lane),
-                        width: tabWidth,
-                        height: tabHeight
-                    ) {
-                        onSelectNeighborhood(lane)
-                    }
-                }
             }
 
             Spacer(minLength: 4)
@@ -296,72 +210,6 @@ private struct SoundMuteButton: View {
     }
 }
 
-private struct HomeModeToggleButton: View {
-    let pickerOpen: Bool
-    let side: CGFloat
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            ZStack {
-                Circle().fill(pickerOpen ? Theme.ink : Theme.cream)
-                ChromeIcon(name: pickerOpen ? "house.fill" : "square.grid.2x2.fill", size: side * 0.46)
-                    .foregroundStyle(pickerOpen ? Theme.cream : Theme.ink)
-            }
-            .frame(width: side, height: side)
-            .overlay(Circle().stroke(pickerOpen ? Theme.cream : Theme.blush, lineWidth: 2.5))
-            .paperLedge(pickerOpen ? Theme.pinkShade : Theme.ledge, depth: 3)
-        }
-        .buttonStyle(Squish())
-        .accessibilityLabel(pickerOpen ? "Storybook Village" : "All Games Shelf")
-        .accessibilityIdentifier("drawer.modeToggle")
-    }
-}
-
-private struct NeighborhoodTabButton: View {
-    let lane: HomeNeighborhood
-    let selected: Bool
-    let hasBadge: Bool
-    let width: CGFloat
-    let height: CGFloat
-    let action: () -> Void
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
-        Button(action: action) {
-            ZStack {
-                shape.fill(selected ? Color(hex: lane.washHex) : Theme.oat.opacity(0.65))
-                if let image = HomeRasterArt.tabEmblemImage(lane) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .padding(height * 0.12)
-                }
-            }
-            .frame(width: width, height: height)
-            .clipShape(shape)
-            .overlay(
-                shape.stroke(selected ? Theme.ink : Theme.blush, lineWidth: selected ? 2.8 : 2)
-            )
-            .paperLedge(selected ? Color(hex: lane.shadeHex) : Theme.ledge, depth: selected ? 3.5 : 2)
-            .offset(y: selected ? -1.5 : 0)
-            .overlay(alignment: .topTrailing) {
-                if hasBadge {
-                    Circle()
-                        .fill(Theme.lemon)
-                        .frame(width: 11, height: 11)
-                        .overlay(Circle().stroke(Theme.cream, lineWidth: 1.5))
-                        .offset(x: 2, y: -2)
-                }
-            }
-        }
-        .buttonStyle(Squish())
-        .accessibilityLabel(lane.accessibleTitle)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("drawer.lane." + lane.rawValue)
-    }
-}
-
 private struct RecentChapterMedallion: View {
     let entry: GameEntry
     let side: CGFloat
@@ -371,14 +219,7 @@ private struct RecentChapterMedallion: View {
         Button(action: action) {
             ZStack {
                 Circle().fill(Theme.cream)
-                if let image = HomeRasterArt.cottageImage(entry.id) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .padding(side * 0.14)
-                } else {
-                    entry.icon().padding(side * 0.18)
-                }
+                entry.icon().padding(side * 0.14)
             }
             .frame(width: side, height: side)
             .overlay(Circle().stroke(Theme.eucalyptus, lineWidth: 2.5))

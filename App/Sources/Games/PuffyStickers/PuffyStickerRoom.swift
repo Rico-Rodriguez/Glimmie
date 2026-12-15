@@ -395,6 +395,40 @@ private struct PuffyWorkspace: View {
                 .buttonStyle(Squish())
                 .accessibilityLabel("Choose a scene")
                 .disabled(drag != nil)
+                // Princess dress-up is a headline mode, not a hidden extra:
+                // a big princess portrait button, always visible in the rail.
+                Button {
+                    cancelDrag()
+                    clearEffects()
+                    studioPage = defaultStudioTarget
+                    PuffyStickerPlayer.shared.playSheetFlip()
+                } label: {
+                    ZStack {
+                        Circle().fill(Color(hex: 0xF66FA4))
+                        if let portrait = PuffyPrincessComposite.image(studio: defaultStudioTarget, wearing: [0, 2], dieCut: true) {
+                            Image(uiImage: portrait).resizable().scaledToFit()
+                                .padding(book.button * 0.06)
+                                .clipShape(Circle())
+                        } else {
+                            Image(systemName: "crown.fill")
+                                .font(.system(size: book.button * 0.5, weight: .bold))
+                                .foregroundStyle(.white)
+                        }
+                        Image(systemName: "crown.fill")
+                            .font(.system(size: book.button * 0.30, weight: .heavy))
+                            .foregroundStyle(Color(hex: 0xF4CF65))
+                            .shadow(color: Theme.ink.opacity(0.35), radius: 0, y: 1)
+                            .offset(y: -book.button * 0.42)
+                    }
+                    .frame(width: book.button * 1.18, height: book.button * 1.18)
+                    .overlay(Circle().strokeBorder(Theme.ink, lineWidth: 2.5))
+                    .shadow(color: Theme.ink.opacity(0.20), radius: 0, y: 2)
+                }
+                .buttonStyle(Squish())
+                .disabled(drag != nil)
+                .accessibilityLabel("Princess dress-up studio")
+                .accessibilityHint("Dress a princess with sticker clothes, then take her onto a scene as one sticker")
+                .accessibilityIdentifier("puffy.railPrincessStudio")
                 if book.dense {
                     tool(stockFolded ? "square.grid.3x3.fill" : "arrow.right.to.line",
                          stockFolded ? "Open the whole sticker sheet" : "Fold sticker sheet",
@@ -434,16 +468,6 @@ private struct PuffyWorkspace: View {
                         .disabled(drag != nil)
                     tool("tray.and.arrow.down.fill", "Return to sheet", tint: Color(hex: 0xFFE9DB)) { returnPiece(selected) }
                         .disabled(drag != nil)
-                } else {
-                    tool("crown.fill", "Princess dress-up studio",
-                         tint: Color(hex: 0xF66FA4), foreground: .white) {
-                        cancelDrag()
-                        clearEffects()
-                        studioPage = defaultStudioTarget
-                        PuffyStickerPlayer.shared.playSheetFlip()
-                    }
-                    .disabled(drag != nil)
-                    .accessibilityIdentifier("puffy.railPrincessStudio")
                 }
             }
             .padding(.vertical, 3)
