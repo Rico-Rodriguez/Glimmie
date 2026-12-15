@@ -48,16 +48,36 @@ enum UnpackingItemArt {
         if let sprite = UnpackingItemSpriteCache.shared.sprite(for: kind, colorIndex: ci) {
             if isLit { drawLitGlow(kind, in: ctx, time: time) }
             var g = ctx
-            if interactPhase > 0.01 && (kind == .wallClock || kind == .wateringCan || kind == .alarmClock || kind == .musicBox) {
-                let amp: Double = kind == .wateringCan ? 0.22 : 0.14
-                let tilt = sin(interactPhase * .pi * 3) * amp * interactPhase
-                g.rotate(by: .radians(tilt))
+            if interactPhase > 0.01 {
+                switch kind {
+                case .wateringCan:
+                    g.rotate(by: .radians(-0.26 * sin(interactPhase * .pi)))
+                case .alarmClock:
+                    g.rotate(by: .radians(sin(time * 42) * 0.14 * interactPhase))
+                case .wallClock, .musicBox, .riceCooker, .kettle, .teapot:
+                    g.rotate(by: .radians(sin(interactPhase * .pi * 3) * 0.13 * interactPhase))
+                case .plushBunny, .plushCat, .teddy, .hanbokDoll, .duck:
+                    let hop = CGFloat(sin(interactPhase * .pi)) * 8
+                    let sway = sin(interactPhase * .pi * 3) * 0.12 * interactPhase
+                    g.translateBy(x: 0, y: -hop)
+                    g.rotate(by: .radians(sway))
+                default:
+                    break
+                }
             }
             let s = kind.size
             let target = CGRect(x: -s.width * 0.5, y: -s.height * 0.5, width: s.width, height: s.height)
-            g.draw(Image(uiImage: sprite), in: target)
+            g.draw(Image(uiImage: sprite).interpolation(.high), in: target)
             if interactPhase > 0.01 {
                 drawInteractSparkle(kind, in: ctx, phase: interactPhase)
+                if kind == .storyGlobe {
+                    let swirl = CGFloat(sin(time * 10) * 7 * interactPhase)
+                    let snowPts: [(CGFloat, CGFloat)] = [(-12, -16), (10, -20), (0, -24), (14, -6), (-14, -4)]
+                    for (sx, sy) in snowPts {
+                        let dot = CGRect(x: sx + swirl - 2.2, y: sy - abs(swirl) * 0.3 - 2.2, width: 4.4, height: 4.4)
+                        ctx.fill(Path(ellipseIn: dot), with: .color(.white.opacity(0.9 * interactPhase)))
+                    }
+                }
             }
             return
         }
@@ -82,27 +102,51 @@ enum UnpackingItemArt {
                                     in ctx: GraphicsContext, time: Double) {
         let s = kind.size
         let pulse = 0.92 + 0.08 * sin(time * 3.2)
-        let r = max(s.width, s.height) * 0.85
+        let r = max(s.width, s.height) * 0.90
         let rect = CGRect(x: -r, y: -r, width: r * 2, height: r * 2)
         ctx.fill(
             Path(ellipseIn: rect),
             with: .radialGradient(
                 Gradient(colors: [
-                    Color(hex: 0xFFF3B0, alpha: 0.5 * pulse),
-                    Color(hex: 0xFFE38A, alpha: 0.16 * pulse),
+                    Color(hex: 0xFFF3B0, alpha: 0.54 * pulse),
+                    Color(hex: 0xFFE38A, alpha: 0.18 * pulse),
                     Color(hex: 0xFFE38A, alpha: 0),
                 ]),
                 center: .zero, startRadius: 4, endRadius: r
             )
         )
-        if kind == .fairyLights {
-            // Lit bulbs along the wire.
+        if kind == .deskLamp {
+            let minY = -s.height * 0.5
+            let maxY = s.height * 0.5
+            var cone = Path()
+            cone.move(to: CGPoint(x: -14, y: minY + 34))
+            cone.addLine(to: CGPoint(x: 24, y: minY + 34))
+            cone.addLine(to: CGPoint(x: 54, y: maxY + 6))
+            cone.addLine(to: CGPoint(x: -42, y: maxY + 6))
+            cone.closeSubpath()
+            ctx.fill(
+                cone,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color(hex: 0xFFF3B0, alpha: 0.52 * pulse),
+                        Color(hex: 0xFFE38A, alpha: 0.16 * pulse),
+                        Color(hex: 0xFFE38A, alpha: 0),
+                    ]),
+                    startPoint: CGPoint(x: 4, y: minY + 34),
+                    endPoint: CGPoint(x: 4, y: maxY + 6)
+                )
+            )
+        } else if kind == .fairyLights {
+            // Lit bulbs gently glowing along the draped fairy-light wire.
             for i in 0..<6 {
-                let x = -s.width / 2 + s.width * (CGFloat(i) + 0.5) / 6
-                let y = s.height * 0.18
-                ctx.fill(Path(ellipseIn: CGRect(x: x - 5, y: y - 5,
-                                                width: 10, height: 10)),
-                         with: .color(Color(hex: 0xFFF6C4, alpha: 0.9 * pulse)))
+                let u = (CGFloat(i) + 0.5) / 6
+                let x = -s.width / 2 + s.width * u
+                let sag = sin(u * .pi) * s.height * 0.24
+                let y = -s.height * 0.08 + sag
+                ctx.fill(Path(ellipseIn: CGRect(x: x - 11, y: y - 11, width: 22, height: 22)),
+                         with: .color(Color(hex: 0xFFE38A, alpha: 0.36 * pulse)))
+                ctx.fill(Path(ellipseIn: CGRect(x: x - 5, y: y - 5, width: 10, height: 10)),
+                         with: .color(Color(hex: 0xFFF6C4, alpha: 0.92 * pulse)))
             }
         }
     }

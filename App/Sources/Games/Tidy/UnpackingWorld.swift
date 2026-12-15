@@ -93,14 +93,19 @@ struct UnpackingEffectParticle {
 final class UnpackingWorld: ObservableObject {
     static let completionRewardCoins = 5
     static let stageSize = CGSize(width: GameChromeLayout.width, height: GameChromeLayout.height)
+    static let wardrobeDoorRect = CGRect(x: 112, y: 148, width: 482, height: 428)
+    static let wardrobeInteriorSurfaceIDs: Set<String> = ["ward-top-shelf", "ward-rail", "ward-shoe-shelf"]
     private static let fixedStep: Double = 1.0 / 120.0
 
     let room: UnpackingRoomSpec
     weak var store: UnpackingStore?
 
+    var hasWardrobeDoors: Bool { room.id == .cozyWardrobe }
+
     @Published private(set) var complete: Bool = false
     @Published private(set) var shouldShowDoneButtons: Bool = false
     @Published private(set) var placedCount: Int = 0
+    @Published private(set) var isWardrobeOpen: Bool = false
     enum NextAction: Equatable {
         case box(String, opened: Bool)
         case place(String)
@@ -109,6 +114,7 @@ final class UnpackingWorld: ObservableObject {
     @Published private(set) var nextAction: NextAction = .waiting
 
     private(set) var isDone: Bool = false
+    private(set) var wardrobeOpenProgress: CGFloat = 0
     private(set) var boxes: [UnpackingBoxState] = []
     private(set) var items: [UnpackingItemState] = []
     private(set) var particles: [UnpackingEffectParticle] = []
@@ -126,6 +132,7 @@ final class UnpackingWorld: ObservableObject {
     private(set) var finishedAt: Double?
 
     private var lastDate: Date?
+    private var lastHoverHapticAt: Double = -10
     private var zCounter: Int = 1
     private var combo: Int = 0
     private var didReward: Bool = false
@@ -224,7 +231,8 @@ final class UnpackingWorld: ObservableObject {
             .map { SavedUnpackingStagedItem(itemID: $0.id, x: $0.homeStagedPos.x, y: $0.homeStagedPos.y, z: $0.z) }
         let opened = boxes.filter { $0.isOpened }.map(\.id)
         return SavedUnpackingRoom(completed: isDone, placed: placedItems, openedBoxes: opened,
-                                  staged: staged.isEmpty ? nil : staged)
+                                  staged: staged.isEmpty ? nil : staged,
+                                  wardrobeOpen: hasWardrobeDoors ? isWardrobeOpen : nil)
     }
 
     private func persistProgress() {
@@ -285,6 +293,17 @@ final class UnpackingWorld: ObservableObject {
             }
         }
 
+        if hasWardrobeDoors {
+            let hasInteriorPlaced = items.contains {
+                $0.phase == .placed && Self.wardrobeInteriorSurfaceIDs.contains($0.surfaceID ?? "")
+            }
+            isWardrobeOpen = saved.wardrobeOpen ?? hasInteriorPlaced
+            wardrobeOpenProgress = isWardrobeOpen ? 1 : 0
+        } else {
+            isWardrobeOpen = false
+            wardrobeOpenProgress = 0
+        }
+
         let restored = items.sorted { $0.z < $1.z }
         items.removeAll(keepingCapacity: true)
         for item in restored {
@@ -327,6 +346,8 @@ final class UnpackingWorld: ObservableObject {
         complete = false
         shouldShowDoneButtons = false
         roomGlow = 0
+        isWardrobeOpen = false
+        wardrobeOpenProgress = 0
         touchedPlacedItem = nil
         draggedFromBoxID = nil
         boxes = room.boxes.map { UnpackingBoxState(spec: $0) }
@@ -338,7 +359,9 @@ final class UnpackingWorld: ObservableObject {
         TidySound.shared.play(.whoosh, volume: 0.45)
     }
 
-    private var hasLayout: Bool { !items.isEmpty || boxes.contains(where: \.isOpened) }
+    private var hasLayout: Bool {
+        !items.isEmpty || boxes.contains(where: \.isOpened) || (hasWardrobeDoors && isWardrobeOpen)
+    }
 
     func resetRoom() {
         guard heldID == nil, hasLayout, resetSnapshot == nil else { return }
@@ -360,11 +383,50 @@ final class UnpackingWorld: ObservableObject {
         shouldShowDoneButtons = false
         roomGlow = 0
         placedCount = 0
+        isWardrobeOpen = false
+        wardrobeOpenProgress = 0
         zCounter = 1
         touchedPlacedItem = nil
         draggedFromBoxID = nil
         refreshNextAction()
         TidySound.shared.play(.whoosh, volume: 0.5)
+    }
+
+    // MARK: - Interactive Wardrobe Doors (Cozy Wardrobe)
+
+    private func isHiddenBehindClosedWardrobe(_ item: UnpackingItemState) -> Bool {
+        hasWardrobeDoors && !isWardrobeOpen && Self.wardrobeInteriorSurfaceIDs.contains(item.surfaceID ?? "")
+    }
+
+    private func foldedWardrobeHandleContains(_ p: CGPoint) -> Bool {
+        guard hasWardrobeDoors && isWardrobeOpen else { return false }
+        let r = Self.wardrobeDoorRect
+        let leftEdge = CGRect(x: r.minX - 38, y: r.minY, width: 48, height: r.height)
+        let rightEdge = CGRect(x: r.maxX - 10, y: r.minY, width: 48, height: r.height)
+        return leftEdge.contains(p) || rightEdge.contains(p)
+    }
+
+    /// Swings the Cozy Wardrobe oak double doors open or shut with foley, haptics, and sparkles.
+    func toggleWardrobe() {
+        setWardrobeOpen(!isWardrobeOpen)
+    }
+
+    func setWardrobeOpen(_ open: Bool, persist: Bool = true) {
+        guard hasWardrobeDoors, isWardrobeOpen != open else { return }
+        isWardrobeOpen = open
+        TidySound.shared.play(
+            .wardrobeOpen,
+            volume: 0.62,
+            rate: open ? Float.random(in: 0.98...1.06) : Float.random(in: 0.88...0.95)
+        )
+        TidySound.shared.haptic(open ? .light : .soft)
+        let center = CGPoint(x: Self.wardrobeDoorRect.midX, y: Self.wardrobeDoorRect.midY)
+        spawnPuffs(at: center, count: 4)
+        if open {
+            spawnSparkles(at: center, count: 6, color: TRGB(0xF4CF65))
+        }
+        if persist { persistProgress() }
+        refreshNextAction()
     }
 
     // MARK: - Box & Suitcase Opening Interaction
@@ -383,16 +445,19 @@ final class UnpackingWorld: ObservableObject {
             switch box.spec.container {
             case .cardboardBox:
                 TidySound.shared.play(.tapePeel, volume: 0.62, rate: Float.random(in: 0.97...1.05))
+                TidySound.shared.haptic(.soft)
                 spawnPuffs(at: mouth, count: 5)
                 spawnTissueFlakes(at: mouth, count: 3)
             case .vintageSuitcase:
                 box.didPlayFlapSound = true
                 TidySound.shared.play(.suitcaseLatch, volume: 0.66, rate: Float.random(in: 0.98...1.06))
+                TidySound.shared.haptic(.rigid)
                 spawnSparkles(at: mouth, count: 6, color: TRGB(0xF4CF65))
                 spawnTissueFlakes(at: mouth, count: 3)
             case .wovenBasket:
                 box.didPlayFlapSound = true
                 TidySound.shared.play(.boxFlap, volume: 0.58, rate: Float.random(in: 0.85...0.93))
+                TidySound.shared.haptic(.soft)
                 spawnPuffs(at: mouth, count: 4)
                 spawnTissueFlakes(at: mouth, count: 3)
             }
@@ -429,13 +494,18 @@ final class UnpackingWorld: ObservableObject {
             grabOffset = CGPoint(x: originPt.x - carriedPoint(for: item, finger: fp).x,
                                  y: originPt.y - carriedPoint(for: item, finger: fp).y)
             heldVel = .zero
+            if hasWardrobeDoors && !isWardrobeOpen && item.kind.hangsOnRail {
+                setWardrobeOpen(true, persist: false)
+            }
             TidySound.shared.play(.tissueRustle, volume: 0.54, rate: Float.random(in: 0.96...1.12))
             TidySound.shared.play(.pickup, volume: 0.58, rate: 1.08)
+            TidySound.shared.haptic(.light)
         } else {
             item.phase = .emerging
             item.emergeElapsed = 0
             TidySound.shared.play(.tissueRustle, volume: 0.56, rate: Float.random(in: 0.94...1.14))
             TidySound.shared.play(.pop, volume: 0.48, rate: Float.random(in: 1.04...1.18))
+            TidySound.shared.haptic(.light)
         }
 
         items.append(item)
@@ -458,6 +528,7 @@ final class UnpackingWorld: ObservableObject {
         box.isCollapsing = true
         box.kick = 0.85
         TidySound.shared.play(.boxFold, volume: 0.62, rate: Float.random(in: 0.96...1.06))
+        TidySound.shared.haptic(.soft)
         spawnSparkles(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.midY), count: 8, color: TRGB(0xF4CF65))
         spawnPuffs(at: CGPoint(x: box.spec.rect.midX, y: box.spec.rect.midY), count: 5)
     }
@@ -493,6 +564,9 @@ final class UnpackingWorld: ObservableObject {
 
         var best: (zone: SurfaceZone, score: CGFloat)?
         for zone in room.surfaces where allowed.contains(zone.kind) {
+            if hasWardrobeDoors && !isWardrobeOpen && Self.wardrobeInteriorSurfaceIDs.contains(zone.id) {
+                continue
+            }
             let expanded = zone.rect.insetBy(dx: -24, dy: zone.kind == .wall ? -18 : -32)
             let hit = expanded.contains(point) || expanded.contains(probe)
             guard hit else { continue }
@@ -683,8 +757,21 @@ final class UnpackingWorld: ObservableObject {
             return
         }
 
-        // 3. Check already-placed items (top-most `z` first so overlapping decor lifts cleanly).
-        touchedPlacedItem = items.lazy.filter { $0.phase == .placed && $0.contains(p) }.max { $0.z < $1.z }
+        // 3. Tapping closed Cozy Wardrobe doors swings them open with foley & sparkles!
+        if hasWardrobeDoors && !isWardrobeOpen && Self.wardrobeDoorRect.contains(p) {
+            setWardrobeOpen(true)
+            return
+        }
+
+        // 4. Check already-placed items (top-most `z` first so overlapping decor lifts cleanly).
+        touchedPlacedItem = items.lazy
+            .filter { $0.phase == .placed && !isHiddenBehindClosedWardrobe($0) && $0.contains(p) }
+            .max { $0.z < $1.z }
+
+        // 5. Tapping the folded outer wardrobe door edges gently swings the doors shut.
+        if touchedPlacedItem == nil && foldedWardrobeHandleContains(p) {
+            setWardrobeOpen(false)
+        }
     }
 
     func touchMoved(_ p: CGPoint) {
@@ -709,7 +796,14 @@ final class UnpackingWorld: ObservableObject {
             let delta = TVec((position.x - item.pos.x) * 60, (position.y - item.pos.y) * 60)
             heldVel = heldVel * 0.84 + delta * 0.16
             item.pos = position
+            if hasWardrobeDoors && !isWardrobeOpen && Self.wardrobeDoorRect.contains(position) {
+                setWardrobeOpen(true)
+            }
             let zone = bestSurface(for: item, at: position)
+            if let z = zone, z.id != hoverSurfaceID, time - lastHoverHapticAt >= 0.12 {
+                TidySound.shared.haptic(.soft)
+                lastHoverHapticAt = time
+            }
             hoverSurfaceID = zone?.id
             hoverPreviewPos = zone.map { resolvedPoint(for: item, on: $0, near: position) }
         }
@@ -796,7 +890,14 @@ final class UnpackingWorld: ObservableObject {
         let carried = carriedPoint(for: item, finger: p)
         grabOffset = CGPoint(x: item.pos.x - carried.x, y: item.pos.y - carried.y)
         heldVel = .zero
+        if hasWardrobeDoors && !isWardrobeOpen && item.kind.hangsOnRail {
+            setWardrobeOpen(true)
+        }
+        if wasPlacedBeforeGrab {
+            spawnPuffs(at: CGPoint(x: item.pos.x, y: item.pos.y + item.size.height * 0.42), count: 2)
+        }
         TidySound.shared.play(.pickup, volume: 0.64, rate: Float(1.16 - min(0.28, item.size.height / 500)))
+        TidySound.shared.haptic(.light)
     }
 
     /// Use real room hit testing and landing rules, including container footprints.
@@ -804,11 +905,20 @@ final class UnpackingWorld: ObservableObject {
     func assistPlacement(itemID: String? = nil) -> Bool {
         guard heldID == nil else { return false }
         for item in items where item.phase == .staged && (itemID == nil || item.id == itemID) {
-            for zone in room.surfaces where item.kind.allowedSurfaces.contains(zone.kind) {
-                for fraction: CGFloat in [0.5, 0.25, 0.75, 0.1, 0.9] {
-                    let point = CGPoint(x: zone.rect.minX + zone.rect.width * fraction, y: zone.rect.midY)
-                    if bestSurface(for: item, at: point) != nil {
-                        return dropItem(item.id, at: point)
+            if hasWardrobeDoors && !isWardrobeOpen && item.kind.hangsOnRail {
+                setWardrobeOpen(true)
+            }
+            for pass in 0..<2 {
+                if pass == 1 {
+                    guard hasWardrobeDoors && !isWardrobeOpen else { break }
+                    setWardrobeOpen(true)
+                }
+                for zone in room.surfaces where item.kind.allowedSurfaces.contains(zone.kind) {
+                    for fraction: CGFloat in [0.5, 0.25, 0.75, 0.1, 0.9] {
+                        let point = CGPoint(x: zone.rect.minX + zone.rect.width * fraction, y: zone.rect.midY)
+                        if bestSurface(for: item, at: point) != nil {
+                            return dropItem(item.id, at: point)
+                        }
                     }
                 }
             }
@@ -845,7 +955,12 @@ final class UnpackingWorld: ObservableObject {
         previousGrabZ = item.z
         item.pos = point
 
-        if let zone = bestSurface(for: item, at: point) {
+        var resolvedZone = bestSurface(for: item, at: point)
+        if resolvedZone == nil && hasWardrobeDoors && !isWardrobeOpen && Self.wardrobeDoorRect.insetBy(dx: -16, dy: -16).contains(point) {
+            setWardrobeOpen(true, persist: false)
+            resolvedZone = bestSurface(for: item, at: point)
+        }
+        if let zone = resolvedZone {
             let dest = resolvedPoint(for: item, on: zone, near: point)
             item.surfaceID = zone.id
             item.targetPos = dest
@@ -870,6 +985,7 @@ final class UnpackingWorld: ObservableObject {
         hintSurfaceID = preferredHintSurface(for: item.kind)
         hintAt = time
         TidySound.shared.play(.bounceGentle, volume: 0.48, rate: Float.random(in: 0.96...1.06))
+        TidySound.shared.haptic(.soft)
     }
 
     // MARK: - Interactive Placed Items
@@ -882,6 +998,7 @@ final class UnpackingWorld: ObservableObject {
         case .deskLamp, .nightLight:
             item.isLit.toggle()
             TidySound.shared.play(.click, volume: 0.68, rate: item.isLit ? 1.2 : 0.9)
+            TidySound.shared.haptic(.rigid)
             if item.isLit {
                 spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 16), count: 7, color: TRGB(0xF4CF65))
             }
@@ -889,6 +1006,7 @@ final class UnpackingWorld: ObservableObject {
         case .fairyLights:
             item.isLit.toggle()
             Sound.shared.play(.sparkle, volume: 0.52)
+            TidySound.shared.haptic(.light)
             if item.isLit {
                 spawnSparkles(at: item.pos, count: 9, color: TRGB(0xF4CF65))
             }
@@ -896,45 +1014,58 @@ final class UnpackingWorld: ObservableObject {
         case .musicBox:
             let notes: [SFX] = [.note1, .note2, .note3, .note4]
             Sound.shared.play(notes[musicNoteIndex % notes.count], volume: 0.72)
+            TidySound.shared.haptic(.light)
             musicNoteIndex += 1
             spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 24), count: 6, color: TRGB(0xE2857E))
         case .alarmClock, .wallClock:
             Sound.shared.play(.ding, volume: 0.58)
+            TidySound.shared.haptic(.rigid)
             spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 26), count: 5, color: TRGB(0xF4CF65))
         case .plushBunny, .plushCat, .teddy:
             TidySound.shared.play(.boop, volume: 0.54, rate: 1.26)
+            TidySound.shared.haptic(.soft)
             spawnHearts(at: CGPoint(x: item.pos.x, y: item.pos.y - item.size.height * 0.45), count: 3)
         case .riceCooker:
             Sound.shared.play(.ding, volume: 0.52)
             TidySound.shared.play(.pop, volume: 0.40, rate: 1.2)
+            TidySound.shared.haptic(.light)
             spawnSteam(at: CGPoint(x: item.pos.x, y: item.pos.y - item.size.height * 0.45), count: 6)
         case .hanbokDoll:
             Sound.shared.play(.sparkle, volume: 0.58)
+            TidySound.shared.haptic(.soft)
             spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 14), count: 7, color: TRGB(0xD4829C))
             spawnHearts(at: CGPoint(x: item.pos.x, y: item.pos.y - 36), count: 2)
         case .jewelCompact:
             Sound.shared.play(.sparkle, volume: 0.58)
+            TidySound.shared.haptic(.light)
             spawnSparkles(at: item.pos, count: 8, color: TRGB(0x74B3E0))
         case .storyGlobe:
             TidySound.shared.play(.clink, volume: 0.48, rate: 1.32)
+            TidySound.shared.haptic(.light)
             spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 12), count: 7, color: TRGB(0xDCEEFB))
         case .soapPump:
             TidySound.shared.play(.pop, volume: 0.48, rate: 1.35)
+            TidySound.shared.haptic(.soft)
             spawnPuffs(at: CGPoint(x: item.pos.x + 8, y: item.pos.y - item.size.height * 0.48), count: 5)
         case .wateringCan:
             TidySound.shared.play(.plunk, volume: 0.50, rate: 1.22)
+            TidySound.shared.haptic(.soft)
             spawnDroplets(at: CGPoint(x: item.pos.x + 30, y: item.pos.y - 10), count: 6)
         case .duck:
             TidySound.shared.play(.boop, volume: 0.54, rate: 1.44)
+            TidySound.shared.haptic(.soft)
             spawnPuffs(at: CGPoint(x: item.pos.x, y: item.pos.y - 18), count: 4)
         case .piggyBank:
             Sound.shared.play(.coin, volume: 0.58)
+            TidySound.shared.haptic(.light)
             spawnSparkles(at: CGPoint(x: item.pos.x, y: item.pos.y - 18), count: 6, color: TRGB(0xF4CF65))
         case .kettle, .teapot:
             TidySound.shared.play(.clink, volume: 0.52, rate: 1.15)
+            TidySound.shared.haptic(.light)
             spawnSteam(at: CGPoint(x: item.pos.x + 14, y: item.pos.y - 20), count: 4)
         default:
             TidySound.shared.place(item.kind.material, volume: 0.50, rate: 1.05)
+            TidySound.shared.haptic(.light)
         }
     }
 
@@ -968,8 +1099,11 @@ final class UnpackingWorld: ObservableObject {
         let side = max(item.size.width, item.size.height)
         rings.append(TidyRing(pos: TVec(item.pos), born: time, color: tint, size: side * 0.72))
         spawnSparkles(at: item.pos, count: cue.glints, color: tint)
-        // Subtle grounded base puff where standing items touch their surface!
-        if zone.kind != .wall && zone.kind != .wardrobe {
+        if zone.kind == .wardrobe {
+            TidySound.shared.play(.tink, volume: 0.44, rate: Float.random(in: 1.22...1.34))
+            spawnSparkles(at: CGPoint(x: item.pos.x, y: zone.rect.minY + 30), count: 4, color: TRGB(0xF4CF65))
+        } else if zone.kind != .wall {
+            // Subtle grounded base puff where standing items touch their surface!
             spawnPuffs(at: CGPoint(x: item.pos.x, y: item.pos.y + item.size.height * 0.46), count: 2)
         }
         if TidyWorld.hasStarBroom {
@@ -1017,6 +1151,7 @@ final class UnpackingWorld: ObservableObject {
         persistProgress()
 
         TidySound.shared.play(.chime, volume: 0.42)
+        TidySound.shared.success()
 
         // Gentle picture-book room-wide celebration: warm golden sun motes, soft prop wave, serene pastel confetti.
         for item in items.lazy.filter({ $0.phase == .placed }).prefix(6) {
@@ -1103,6 +1238,16 @@ final class UnpackingWorld: ObservableObject {
         let targetGlow: Double = isDone ? 1.0 : (hasLitLight ? 0.55 : 0.0)
         roomGlow += (targetGlow - roomGlow) * min(1, dt * 3.5)
 
+        // Smooth oak wardrobe double-door swing
+        if hasWardrobeDoors {
+            let target: CGFloat = isWardrobeOpen ? 1 : 0
+            if wardrobeOpenProgress < target {
+                wardrobeOpenProgress = min(target, wardrobeOpenProgress + fdt * 5.2)
+            } else if wardrobeOpenProgress > target {
+                wardrobeOpenProgress = max(target, wardrobeOpenProgress - fdt * 5.2)
+            }
+        }
+
         // Containers: 2-beat tape peel -> cardboard flap spring (or suitcase latch -> lid), tissue rustle, collapse
         for box in boxes {
             box.kick = max(0, box.kick - fdt * 4.5)
@@ -1121,6 +1266,7 @@ final class UnpackingWorld: ObservableObject {
                     if !box.didPlayFlapSound && box.spec.container == .cardboardBox {
                         box.didPlayFlapSound = true
                         TidySound.shared.play(.boxFlap, volume: 0.64, rate: Float.random(in: 0.98...1.08))
+                        TidySound.shared.haptic(.light)
                     }
                     box.openProgress = min(1, box.openProgress + fdt * 6.0)
                 }

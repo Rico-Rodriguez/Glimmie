@@ -572,25 +572,26 @@ final class UnpackingPlateCache {
 enum UnpackingRoomArt {
     static func wallColors(for room: UnpackingRoomID) -> (Color, Color) {
         switch room {
-        case .bedroom: return (Color(hex: 0xFDF2F4), Color(hex: 0xFCE5EA))
-        case .cozyWardrobe: return (Color(hex: 0xFDF1EB), Color(hex: 0xFCE5DA))
-        case .bathroom: return (Color(hex: 0xF2FAF7), Color(hex: 0xDCF2EC))
-        case .koreanKitchen: return (Color(hex: 0xFDF2E6), Color(hex: 0xF8E4D0))
-        case .livingRoom: return (Color(hex: 0xEDF6EE), Color(hex: 0xDFEEE0))
-        case .artNook: return (Color(hex: 0xFDF5E2), Color(hex: 0xF6E7CA))
-        case .fairyPlayroom: return (Color(hex: 0xF2EEFB), Color(hex: 0xEAE3F7))
-        case .starlightBalcony: return (Color(hex: 0xE3E6F5), Color(hex: 0xD5D8EE))
-        case .gardenShed: return (Color(hex: 0xF8EBD2), Color(hex: 0xF0DDBB))
-        case .readingLoft: return (Color(hex: 0xFDF7E8), Color(hex: 0xF4E8CF))
+        case .bedroom: return (Color(hex: 0xFAD4DE), Color(hex: 0xF5B8C8))
+        case .cozyWardrobe: return (Color(hex: 0xFCDAC7), Color(hex: 0xF6BFA2))
+        case .bathroom: return (Color(hex: 0xC8EFE6), Color(hex: 0xA6DFD4))
+        case .koreanKitchen: return (Color(hex: 0xFCE3B8), Color(hex: 0xF6CC8E))
+        case .livingRoom: return (Color(hex: 0xCCE7CD), Color(hex: 0xAED8B3))
+        case .artNook: return (Color(hex: 0xFCE5A2), Color(hex: 0xF7D27B))
+        case .fairyPlayroom: return (Color(hex: 0xDDD0F8), Color(hex: 0xC7B4ED))
+        case .starlightBalcony: return (Color(hex: 0xBCC5EB), Color(hex: 0x9EACE0))
+        case .gardenShed: return (Color(hex: 0xF2D49E), Color(hex: 0xE5BA7C))
+        case .readingLoft: return (Color(hex: 0xFCE4B2), Color(hex: 0xF4CD8C))
         }
     }
 
     static func floorColors(for room: UnpackingRoomID) -> (TRGB, TRGB) {
         switch room {
-        case .bathroom: return (TRGB(0xDCEEE8), TRGB(0xEEF6F2))
-        case .koreanKitchen: return (TRGB(0xE6C399), TRGB(0xF2D9B8))
-        case .starlightBalcony: return (TRGB(0xC49367), TRGB(0xD6A97E))
-        default: return (TRGB(0xE1B480), TRGB(0xECC698))
+        case .bathroom: return (TRGB(0xB2DFD4), TRGB(0xF2FAF7))
+        case .koreanKitchen: return (TRGB(0xDCA86E), TRGB(0xE9BC87))
+        case .starlightBalcony: return (TRGB(0xB67F4E), TRGB(0xC99565))
+        case .gardenShed: return (TRGB(0xC9955E), TRGB(0xD9A972))
+        default: return (TRGB(0xD8A166), TRGB(0xE6B57E))
         }
     }
 
@@ -619,7 +620,7 @@ enum UnpackingRoomArt {
     /// then `TidyFlat.drawRoom`, then clean flat fallback vector geometry.
     static func drawRoom(_ room: UnpackingRoomID, in ctx: GraphicsContext, time: Double = 0, warmGlow: Double = 0) {
         if let plate = UnpackingPlateCache.shared.plate(for: room) {
-            ctx.draw(Image(uiImage: plate), in: CGRect(x: 0, y: 0, width: GameChromeLayout.width, height: GameChromeLayout.height))
+            ctx.draw(Image(uiImage: plate).interpolation(.high), in: CGRect(x: 0, y: 0, width: GameChromeLayout.width, height: GameChromeLayout.height))
             drawRoomAmbientLife(room, in: ctx, time: time)
             drawWarmGlow(in: ctx, warmGlow: warmGlow)
             return
@@ -680,6 +681,107 @@ enum UnpackingRoomArt {
         drawWarmGlow(in: ctx, warmGlow: warmGlow)
     }
 
+    // MARK: - Interactive Honey-Oak Double Wardrobe Doors (Cozy Wardrobe)
+
+    /// Draws animated shaker-paneled double doors over the Cozy Wardrobe armoire.
+    /// `open == 0`: closed cabinet doors with brass knobs; `open == 1`: doors swung wide open to the outer edges.
+    static func drawWardrobeDoors(
+        _ ctx: GraphicsContext,
+        rect: CGRect,
+        open: CGFloat,
+        highlightPulse: Double
+    ) {
+        let u = max(0, min(1, open))
+        let halfW = rect.width * 0.5
+        let ink = Color(hex: 0x6E4E39)
+        let woodMid = Color(hex: 0xD29C63)
+        let woodPanel = Color(hex: 0xF3D7B0)
+        let woodEdge = Color(hex: 0xB37D47)
+        let brass = Color(hex: 0xECC052)
+
+        if highlightPulse > 0.05 && u < 0.25 {
+            let glow = rect.insetBy(dx: -6, dy: -6)
+            ctx.stroke(
+                Path(roundedRect: glow, cornerRadius: 12),
+                with: .color(Color(hex: 0xF4CF65, alpha: 0.72 * highlightPulse)),
+                lineWidth: 5
+            )
+        }
+
+        // Smooth swing: as doors open 0 -> 0.55 they narrow inward toward the hinges,
+        // and from 0.55 -> 1 they fold outward onto the left/right edges framing the cabinet!
+        let leftRect: CGRect
+        let rightRect: CGRect
+        let foldedOut = u > 0.55
+        if !foldedOut {
+            let closeFrac = max(0.08, cos(Double(u / 0.55) * .pi * 0.46))
+            let leafW = halfW * CGFloat(closeFrac)
+            leftRect = CGRect(x: rect.minX, y: rect.minY, width: leafW, height: rect.height)
+            rightRect = CGRect(x: rect.maxX - leafW, y: rect.minY, width: leafW, height: rect.height)
+        } else {
+            let foldT = (u - 0.55) / 0.45
+            let leafW = max(18, 28 * foldT + 14 * (1 - foldT))
+            leftRect = CGRect(x: rect.minX - leafW + 6, y: rect.minY + 2, width: leafW, height: rect.height - 4)
+            rightRect = CGRect(x: rect.maxX - 6, y: rect.minY + 2, width: leafW, height: rect.height - 4)
+        }
+
+        let leaves: [(Bool, CGRect)] = [(true, leftRect), (false, rightRect)]
+
+        // Draw cast shadows first so neither door casts a shadow on top of its partner's closed face.
+        for (isLeft, leaf) in leaves {
+            let shadowOffset: CGFloat = foldedOut ? (isLeft ? 5 : -5) : 0
+            ctx.fill(
+                Path(roundedRect: leaf.offsetBy(dx: shadowOffset, dy: 4), cornerRadius: 6),
+                with: .color(Color(hex: 0x5B4333, alpha: foldedOut ? 0.14 : 0.16))
+            )
+        }
+
+        // Seamless vertical meeting strip behind closed doors so zero interior peeks through corners.
+        if u < 0.06 {
+            let seam = CGRect(x: rect.midX - 5, y: rect.minY, width: 10, height: rect.height)
+            ctx.fill(Path(seam), with: .color(woodEdge))
+        }
+
+        for (isLeft, leaf) in leaves {
+            let doorPath = Path(roundedRect: leaf, cornerRadius: 5)
+            ctx.fill(doorPath, with: .color(foldedOut ? woodEdge : woodMid))
+            ctx.stroke(doorPath, with: .color(ink), lineWidth: 2.4)
+
+            // Recessed shaker panels when leaf is wide enough to read cleanly
+            if leaf.width >= 38 {
+                let insetX = min(18, leaf.width * 0.14)
+                let topPanel = CGRect(x: leaf.minX + insetX, y: leaf.minY + 20, width: leaf.width - insetX * 2, height: leaf.height * 0.48)
+                let botPanel = CGRect(x: leaf.minX + insetX, y: topPanel.maxY + 18, width: leaf.width - insetX * 2, height: leaf.maxY - topPanel.maxY - 38)
+                for p in [topPanel, botPanel] where p.width > 10 && p.height > 14 {
+                    ctx.fill(Path(roundedRect: p, cornerRadius: 5), with: .color(woodPanel))
+                    ctx.stroke(Path(roundedRect: p, cornerRadius: 5), with: .color(Color(hex: 0x9E6A3C)), lineWidth: 1.8)
+                }
+            }
+
+            // Brass barrel hinges on outer edge
+            let hingeX = isLeft ? (foldedOut ? leaf.maxX - 5 : leaf.minX + 2) : (foldedOut ? leaf.minX + 1 : leaf.maxX - 6)
+            for hy in [rect.minY + 54, rect.maxY - 68] {
+                let hinge = Path(roundedRect: CGRect(x: hingeX, y: hy, width: 5, height: 18), cornerRadius: 2)
+                ctx.fill(hinge, with: .color(brass))
+                ctx.stroke(hinge, with: .color(ink), lineWidth: 1.2)
+            }
+
+            // Gleaming brass round knob on inner meeting stile (or outer handle tab when folded wide open)
+            let knobX: CGFloat
+            if foldedOut {
+                knobX = isLeft ? leaf.minX + 9 : leaf.maxX - 9
+            } else {
+                knobX = isLeft ? leaf.maxX - min(20, leaf.width * 0.24) : leaf.minX + min(20, leaf.width * 0.24)
+            }
+            let knobY = rect.midY + 8
+            let knob = Path(ellipseIn: CGRect(x: knobX - 8, y: knobY - 8, width: 16, height: 16))
+            ctx.fill(knob, with: .color(brass))
+            ctx.stroke(knob, with: .color(ink), lineWidth: 2.0)
+            ctx.fill(Path(ellipseIn: CGRect(x: knobX - 3.5, y: knobY - 4.5, width: 5, height: 4)),
+                     with: .color(Color(hex: 0xFFF8D6, alpha: 0.85)))
+        }
+    }
+
     // MARK: - Flat Bluey Tactile Containers (Cardboard Box, Vintage Suitcase, Woven Basket)
 
     /// Legacy forwarding shim kept for compatibility.
@@ -704,7 +806,8 @@ enum UnpackingRoomArt {
             remainingCount: remainingCount,
             kick: kick,
             collapse: collapse,
-            highlightPulse: highlightPulse
+            highlightPulse: highlightPulse,
+            peekItem: nil
         )
     }
 
@@ -719,7 +822,8 @@ enum UnpackingRoomArt {
         remainingCount: Int,
         kick: CGFloat,
         collapse: CGFloat,
-        highlightPulse: Double
+        highlightPulse: Double,
+        peekItem: UnpackingItemSpec? = nil
     ) {
         guard collapse < 0.99 else { return }
         let shrink = max(0.01, 1 - collapse)
@@ -741,14 +845,38 @@ enum UnpackingRoomArt {
         switch kind {
         case .cardboardBox:
             drawCardboardBox(g, rect: rect, tintHex: tintHex, open: open, tapePeel: tapePeel,
-                             tissueRustle: tissueRustle, remainingCount: remainingCount, collapse: collapse)
+                             tissueRustle: tissueRustle, remainingCount: remainingCount, collapse: collapse, peekItem: peekItem)
         case .vintageSuitcase:
             drawVintageSuitcase(g, rect: rect, tintHex: tintHex, open: open, latchPop: tapePeel,
-                                tissueRustle: tissueRustle, remainingCount: remainingCount, collapse: collapse)
+                                tissueRustle: tissueRustle, remainingCount: remainingCount, collapse: collapse, peekItem: peekItem)
         case .wovenBasket:
             drawWovenBasket(g, rect: rect, tintHex: tintHex, open: open,
-                            tissueRustle: tissueRustle, remainingCount: remainingCount, collapse: collapse)
+                            tissueRustle: tissueRustle, remainingCount: remainingCount, collapse: collapse, peekItem: peekItem)
         }
+    }
+
+    /// Renders the next treasure gently peeking out of the open container mouth behind the front rim.
+    private static func drawPeekingItem(
+        _ g: GraphicsContext,
+        spec: UnpackingItemSpec?,
+        mouthY: CGFloat,
+        centerX: CGFloat,
+        mouthWidth: CGFloat,
+        open: CGFloat,
+        rustle: CGFloat
+    ) {
+        guard let spec, open > 0.32 else { return }
+        let peekT = min(1, (open - 0.32) / 0.55)
+        let bob = CGFloat(sin(Double(rustle) * .pi * 2.5)) * 4 * rustle
+        let itemSize = spec.kind.size
+        let maxW = mouthWidth * 0.68
+        let maxH: CGFloat = 58
+        let scale = min(0.76, min(maxW / max(1, itemSize.width), maxH / max(1, itemSize.height)))
+        var clipCtx = g
+        clipCtx.clip(to: Path(CGRect(x: centerX - mouthWidth * 0.56, y: mouthY - 72, width: mouthWidth * 1.12, height: 76)))
+        clipCtx.translateBy(x: centerX, y: mouthY + 12 - 22 * peekT + bob)
+        clipCtx.scaleBy(x: scale, y: scale)
+        UnpackingItemArt.draw(spec.kind, color: spec.color, in: clipCtx, isLit: false, interactPhase: 0, time: 0)
     }
 
     private static func drawTissuePeeks(_ g: GraphicsContext, mouthY: CGFloat, minX: CGFloat, width: CGFloat,
@@ -787,18 +915,21 @@ enum UnpackingRoomArt {
         tapePeel: CGFloat,
         tissueRustle: CGFloat,
         remainingCount: Int,
-        collapse: CGFloat
+        collapse: CGFloat,
+        peekItem: UnpackingItemSpec?
     ) {
         let base = TRGB(tintHex)
-        let ink = Color(hex: 0x7C5B3E)
+        let ink = Color(hex: 0x6E4E39)
         let rimY = rect.minY + 14
         let bodyRect = CGRect(x: rect.minX, y: rimY, width: rect.width, height: rect.height - 14)
 
-        // Open box dark interior + crinkled tissue paper peeking out!
+        // Open box dark interior + next surprise treasure peeking out of crinkled tissue paper!
         if open > 0.05 {
             let mouth = CGRect(x: rect.minX + 6, y: rimY - 12 * open, width: rect.width - 12, height: 22 * open + 6)
             g.fill(Path(roundedRect: mouth, cornerRadius: 5), with: .color(Color(hex: 0x9C754F)))
             g.stroke(Path(roundedRect: mouth, cornerRadius: 5), with: .color(ink), lineWidth: 2)
+            drawPeekingItem(g, spec: remainingCount > 0 ? peekItem : nil, mouthY: rimY + 2,
+                            centerX: rect.midX, mouthWidth: rect.width - 16, open: open, rustle: tissueRustle)
             drawTissuePeeks(g, mouthY: rimY + 2, minX: rect.minX + 10, width: rect.width - 20,
                             open: open, rustle: tissueRustle, visible: remainingCount > 0)
         }
@@ -836,13 +967,19 @@ enum UnpackingRoomArt {
                with: .color(Color(hex: 0xEED0AA, alpha: 0.65)))
         g.stroke(boxPath, with: .color(ink), lineWidth: 2.6)
 
-        // Vertical front tape tab & hand-hold cutout
+        // Vertical front tape tab, hand-hold cutout & cute shipping stamp sticker
         let centerTape = Path(roundedRect: CGRect(x: rect.midX - 10, y: rimY, width: 20, height: 24), cornerRadius: 3)
-        g.fill(centerTape, with: .color(Color(hex: 0xF5E0B8, alpha: 0.88)))
+        g.fill(centerTape, with: .color(Color(hex: 0xF5E0B8, alpha: 0.90)))
         g.stroke(centerTape, with: .color(Color(hex: 0xC69E68)), lineWidth: 1.5)
 
         let handleSlot = Path(roundedRect: CGRect(x: rect.midX - 18, y: rimY + 34, width: 36, height: 10), cornerRadius: 5)
         g.fill(handleSlot, with: .color(Color(hex: 0x8F6A47)))
+
+        // Cute storybook heart shipping label on left corner
+        let stamp = CGRect(x: bodyRect.minX + 10, y: bodyRect.minY + 26, width: 22, height: 18)
+        g.fill(Path(roundedRect: stamp, cornerRadius: 4), with: .color(Theme.cream))
+        g.stroke(Path(roundedRect: stamp, cornerRadius: 4), with: .color(Color(hex: 0xB88B5D)), lineWidth: 1.4)
+        StorybookArt.heart(g, at: CGPoint(x: stamp.midX, y: stamp.midY), size: 9, color: Color(hex: 0xE2857E))
 
         // Cream packing tape across top seam that VISIBLY PEELS & CURLS UP as tapePeel 0 -> 1!
         if tapePeel < 0.98 {
@@ -881,7 +1018,8 @@ enum UnpackingRoomArt {
         latchPop: CGFloat,
         tissueRustle: CGFloat,
         remainingCount: Int,
-        collapse: CGFloat
+        collapse: CGFloat,
+        peekItem: UnpackingItemSpec?
     ) {
         let shell = Color(hex: tintHex)
         let ink = Color(hex: 0x6B4E3D)
@@ -891,9 +1029,9 @@ enum UnpackingRoomArt {
 
         let bodyRect = CGRect(x: rect.minX, y: rect.minY + 18, width: rect.width, height: rect.height - 18)
 
-        // Open striped suitcase lid swinging up & back!
+        // Open striped suitcase lid swinging up & back + peeking treasure!
         if open > 0.04 {
-            let lidH = 38 * open + 10
+            let lidH = 42 * open + 10
             let lidRect = CGRect(x: rect.minX + 4, y: bodyRect.minY - lidH + 6, width: rect.width - 8, height: lidH)
             let lidPath = Path(roundedRect: lidRect, cornerRadius: 12)
             g.fill(lidPath, with: .color(Theme.cream))
@@ -903,12 +1041,14 @@ enum UnpackingRoomArt {
             var sx = lidRect.minX + 10
             while sx < lidRect.maxX {
                 clipLid.fill(Path(CGRect(x: sx, y: lidRect.minY, width: 8, height: lidRect.height)),
-                             with: .color(shell.opacity(0.28)))
+                             with: .color(shell.opacity(0.32)))
                 sx += 18
             }
             g.stroke(lidPath, with: .color(shell), lineWidth: 5)
             g.stroke(lidPath, with: .color(ink), lineWidth: 2.3)
 
+            drawPeekingItem(g, spec: remainingCount > 0 ? peekItem : nil, mouthY: bodyRect.minY + 4,
+                            centerX: rect.midX, mouthWidth: rect.width - 20, open: open, rustle: tissueRustle)
             drawTissuePeeks(g, mouthY: bodyRect.minY + 4, minX: rect.minX + 12, width: rect.width - 24,
                             open: open, rustle: tissueRustle, visible: remainingCount > 0)
         } else {
@@ -926,7 +1066,7 @@ enum UnpackingRoomArt {
         g.fill(shellPath, with: .color(shell))
         // Lit top band
         g.fill(Path(roundedRect: CGRect(x: bodyRect.minX + 6, y: bodyRect.minY + 3, width: bodyRect.width - 12, height: 12), cornerRadius: 6),
-               with: .color(.white.opacity(0.24)))
+               with: .color(.white.opacity(0.28)))
         g.stroke(shellPath, with: .color(ink), lineWidth: 2.6)
 
         // Camel leather corner caps
@@ -950,8 +1090,8 @@ enum UnpackingRoomArt {
             g.stroke(buckle, with: .color(ink), lineWidth: 1.8)
         }
 
-        // Cute pastel sticker badge on front
-        StorybookArt.sparkle(g, at: CGPoint(x: rect.midX, y: bodyRect.midY - 6), radius: 10, color: Theme.lemonWash)
+        // Cute pastel travel sticker badge on front
+        StorybookArt.sparkle(g, at: CGPoint(x: rect.midX, y: bodyRect.midY - 6), radius: 10.5, color: Theme.lemonWash)
 
         if remainingCount > 0 && collapse < 0.05 {
             drawContainerPipTag(g, center: CGPoint(x: rect.midX, y: rect.maxY - 16), count: remainingCount, dotColor: Theme.ink)
@@ -965,9 +1105,10 @@ enum UnpackingRoomArt {
         open: CGFloat,
         tissueRustle: CGFloat,
         remainingCount: Int,
-        collapse: CGFloat
+        collapse: CGFloat,
+        peekItem: UnpackingItemSpec?
     ) {
-        let ink = Color(hex: 0x7A593B)
+        let ink = Color(hex: 0x6E4E39)
         let wicker = Color(hex: 0xDBB281)
         let wickerShade = Color(hex: 0xBE915E)
         let liner = Color(hex: tintHex)
@@ -988,10 +1129,12 @@ enum UnpackingRoomArt {
         lidCtx.fill(Path(ellipseIn: CGRect(x: rect.midX - 8, y: rimY - 25, width: 16, height: 11)), with: .color(wickerShade))
         lidCtx.stroke(Path(ellipseIn: CGRect(x: rect.midX - 8, y: rimY - 25, width: 16, height: 11)), with: .color(ink), lineWidth: 2)
 
-        // Open basket interior + tissue peeks
+        // Open basket interior + peeking treasure + tissue peeks
         if open > 0.06 {
             let mouth = Path(ellipseIn: CGRect(x: bodyRect.minX + 4, y: rimY - 8, width: bodyRect.width - 8, height: 18))
             g.fill(mouth, with: .color(Color(hex: 0x946D48)))
+            drawPeekingItem(g, spec: remainingCount > 0 ? peekItem : nil, mouthY: rimY + 2,
+                            centerX: rect.midX, mouthWidth: bodyRect.width - 14, open: open, rustle: tissueRustle)
             drawTissuePeeks(g, mouthY: rimY + 2, minX: bodyRect.minX + 8, width: bodyRect.width - 16,
                             open: open, rustle: tissueRustle, visible: remainingCount > 0)
         }
@@ -1022,12 +1165,14 @@ enum UnpackingRoomArt {
         }
         g.stroke(body, with: .color(ink), lineWidth: 2.5)
 
-        // Scalloped pastel cloth liner folded neatly over rim
+        // Scalloped pastel cloth liner folded neatly over rim + charming center ribbon knot
         let trim = Path(roundedRect: CGRect(x: bodyRect.minX - 2, y: bodyRect.minY - 2, width: bodyRect.width + 4, height: 18), cornerRadius: 8)
         g.fill(trim, with: .color(Theme.cream))
         g.fill(Path(roundedRect: CGRect(x: bodyRect.minX + 4, y: bodyRect.minY + 3, width: bodyRect.width - 8, height: 6), cornerRadius: 3),
-               with: .color(liner.opacity(0.72)))
+               with: .color(liner.opacity(0.78)))
         g.stroke(trim, with: .color(ink), lineWidth: 2.2)
+        g.fill(Path(ellipseIn: CGRect(x: rect.midX - 6, y: bodyRect.minY + 2, width: 12, height: 9)), with: .color(liner))
+        g.stroke(Path(ellipseIn: CGRect(x: rect.midX - 6, y: bodyRect.minY + 2, width: 12, height: 9)), with: .color(ink), lineWidth: 1.5)
 
         if remainingCount > 0 && collapse < 0.05 {
             drawContainerPipTag(g, center: CGPoint(x: rect.midX, y: rect.maxY - 17), count: remainingCount, dotColor: Theme.eucalyptusShade)
@@ -1035,16 +1180,17 @@ enum UnpackingRoomArt {
     }
 
     private static func drawContainerPipTag(_ g: GraphicsContext, center: CGPoint, count: Int, dotColor: Color) {
-        let dots = min(count, 6)
-        let spacing: CGFloat = 12
-        let tagW = CGFloat(dots) * spacing + 16
+        let dots = min(count, 9)
+        let spacing: CGFloat = dots > 6 ? 10 : 12
+        let radius: CGFloat = dots > 6 ? 2.9 : 3.3
+        let tagW = CGFloat(dots) * spacing + 14
         let tagRect = CGRect(x: center.x - tagW * 0.5, y: center.y - 9, width: tagW, height: 18)
-        g.fill(Path(roundedRect: tagRect, cornerRadius: 9), with: .color(Theme.cream.opacity(0.95)))
+        g.fill(Path(roundedRect: tagRect, cornerRadius: 9), with: .color(Theme.cream.opacity(0.96)))
         g.stroke(Path(roundedRect: tagRect, cornerRadius: 9), with: .color(Theme.ledge), lineWidth: 1.6)
         let startX = center.x - CGFloat(dots - 1) * spacing * 0.5
         for i in 0..<dots {
             let cx = startX + CGFloat(i) * spacing
-            g.fill(Path(ellipseIn: CGRect(x: cx - 3.3, y: center.y - 3.3, width: 6.6, height: 6.6)), with: .color(dotColor))
+            g.fill(Path(ellipseIn: CGRect(x: cx - radius, y: center.y - radius, width: radius * 2, height: radius * 2)), with: .color(dotColor))
         }
     }
 }
