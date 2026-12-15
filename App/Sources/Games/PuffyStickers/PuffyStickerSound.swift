@@ -139,6 +139,8 @@ final class PuffyStickerPlayer {
     private let queue = DispatchQueue(label: "glimmie.puffy.contacts", qos: .userInitiated)
     private typealias Phase = PuffyStickerFeedback.Phase
     private var players: [Phase: [Int: AVAudioPlayer]] = [:]
+    private var squishPlayer: AVAudioPlayer?
+    private var flipPlayer: AVAudioPlayer?
     private var sequence = PuffyStickerSound.Sequence()
     private var observer: NSObjectProtocol?
 
@@ -149,7 +151,11 @@ final class PuffyStickerPlayer {
     }
 
     func prepare() {
-        queue.async { self.warm(0) }
+        queue.async {
+            self.warm(0)
+            _ = self.cachedSquishPlayer()
+            _ = self.cachedFlipPlayer()
+        }
     }
 
     private func warm(_ i: Int) {
@@ -159,12 +165,56 @@ final class PuffyStickerPlayer {
         queue.async { self.warm(i + 1) }
     }
 
+    private static func bundledClipName(_ phase: Phase, variant: Int) -> String {
+        let idx = abs(variant) % PuffyStickerSound.variants
+        switch phase {
+        case .lift: return "puffy_peel_\(idx)"
+        case .stickyRelease: return "puffy_pop_\(idx)"
+        case .press: return "puffy_stick_\(idx)"
+        case .return: return "puffy_restock_\(idx)"
+        }
+    }
+
+    private func makeClipPlayer(named name: String, fallback: (() -> Data)? = nil) -> AVAudioPlayer? {
+        let player: AVAudioPlayer?
+        if let url = GameFiles.sound(name, game: "PuffyStickers") {
+            player = try? AVAudioPlayer(contentsOf: url)
+        } else if let data = fallback?() {
+            player = try? AVAudioPlayer(data: data)
+        } else {
+            player = nil
+        }
+        player?.enableRate = true
+        player?.prepareToPlay()
+        return player
+    }
+
     private func player(_ phase: Phase, variant: Int) -> AVAudioPlayer? {
         if let cached = players[phase]?[variant] { return cached }
-        let data = PuffyStickerSound.wave(phase, variant: variant)
-        guard let player = try? AVAudioPlayer(data: data), player.prepareToPlay() else { return nil }
+        let clipName = Self.bundledClipName(phase, variant: variant)
+        guard let player = makeClipPlayer(named: clipName, fallback: {
+            PuffyStickerSound.wave(phase, variant: variant)
+        }) else { return nil }
         players[phase, default: [:]][variant] = player
         return player
+    }
+
+    private func cachedSquishPlayer() -> AVAudioPlayer? {
+        if let squishPlayer { return squishPlayer }
+        let created = makeClipPlayer(named: "puffy_squish", fallback: {
+            PuffyStickerSound.wave(.press, variant: 1)
+        })
+        squishPlayer = created
+        return created
+    }
+
+    private func cachedFlipPlayer() -> AVAudioPlayer? {
+        if let flipPlayer { return flipPlayer }
+        let created = makeClipPlayer(named: "puffy_sheet_flip", fallback: {
+            PuffyStickerSound.wave(.return, variant: 0)
+        })
+        flipPlayer = created
+        return created
     }
 
     func fadeLift() {
@@ -193,8 +243,40 @@ final class PuffyStickerPlayer {
                   ProcessInfo.processInfo.systemUptime - requested < 0.10 else { return }
             self.fade(phase)
             player.volume = PuffyStickerSound.gain(phase)
+            player.rate = Float(0.96 + Double(variant) * 0.04)
             player.currentTime = 0
             if player.play() { self.sequence = next }
+        }
+    }
+
+    func playSquish() {
+        Sound.shared.tap()
+        guard !Sound.isMuted else { return }
+        let epoch = Sound.shared.feedbackEpoch
+        let requested = ProcessInfo.processInfo.systemUptime
+        queue.async {
+            guard !Sound.isMuted, epoch == Sound.shared.feedbackEpoch,
+                  ProcessInfo.processInfo.systemUptime - requested < 0.10,
+                  let player = self.cachedSquishPlayer() else { return }
+            player.volume = 0.36
+            player.rate = 1.02
+            player.currentTime = 0
+            player.play()
+        }
+    }
+
+    func playSheetFlip() {
+        guard !Sound.isMuted else { return }
+        let epoch = Sound.shared.feedbackEpoch
+        let requested = ProcessInfo.processInfo.systemUptime
+        queue.async {
+            guard !Sound.isMuted, epoch == Sound.shared.feedbackEpoch,
+                  ProcessInfo.processInfo.systemUptime - requested < 0.10,
+                  let player = self.cachedFlipPlayer() else { return }
+            player.volume = 0.28
+            player.rate = 1.0
+            player.currentTime = 0
+            player.play()
         }
     }
 
@@ -203,6 +285,8 @@ final class PuffyStickerPlayer {
             for bank in self.players.values {
                 for player in bank.values { player.pause() }
             }
+            self.squishPlayer?.pause()
+            self.flipPlayer?.pause()
         }
     }
 }

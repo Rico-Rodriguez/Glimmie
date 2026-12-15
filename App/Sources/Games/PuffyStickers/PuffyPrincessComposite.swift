@@ -99,7 +99,7 @@ enum PuffyPrincessComposite {
     }
 
     /// Wrap the entire dressed princess silhouette in one thick crisp white vinyl
-    /// die-cut border, a 3D puffy foam side lip, and a glossy dome highlight.
+    /// die-cut border, a 3D puffy foam side lip, inner pillow bevel, and glossy dome highlight.
     private static func vinylDieCut(_ raw: UIImage, format: UIGraphicsImageRendererFormat) -> UIImage {
         let size = raw.size
         let rect = CGRect(origin: .zero, size: size)
@@ -111,16 +111,17 @@ enum PuffyPrincessComposite {
             }
         }
         let white = tinted(.white)
-        let lip = tinted(UIColor(red: 0.72, green: 0.58, blue: 0.76, alpha: 1))
-        let radius: CGFloat = 14
-        let steps = 16
+        let lip = tinted(UIColor(red: 0.76, green: 0.65, blue: 0.83, alpha: 1))
+        let bevelDark = tinted(UIColor(red: 0.30, green: 0.18, blue: 0.38, alpha: 0.20))
+        let radius: CGFloat = 15
+        let steps = 20
         return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
             let g = ctx.cgContext
             g.interpolationQuality = .high
-            // 1. Subtle 3D puffy vinyl thickness lip offset down-right
+            // 1. Subtle 3D puffy vinyl foam thickness lip offset down-right
             for i in 0..<steps {
                 let a = CGFloat(i) * 2 * .pi / CGFloat(steps)
-                lip.draw(in: rect.offsetBy(dx: cos(a) * radius + 3.0, dy: sin(a) * radius + 5.5))
+                lip.draw(in: rect.offsetBy(dx: cos(a) * radius + 3.5, dy: sin(a) * radius + 6.5))
             }
             // 2. Crisp continuous pure-white vinyl die-cut rim
             for i in 0..<steps {
@@ -129,7 +130,7 @@ enum PuffyPrincessComposite {
             }
             // 3. Unified dressed princess artwork
             raw.draw(in: rect)
-            // 4. Glossy curved vinyl dome sheen clipped to the composite alpha
+            // 4. Inner lower-right pillow dome depth + glossy curved vinyl specular clipped to composite alpha
             if let cg = raw.cgImage {
                 g.saveGState()
                 g.translateBy(x: 0, y: size.height)
@@ -137,9 +138,12 @@ enum PuffyPrincessComposite {
                 g.clip(to: rect, mask: cg)
                 g.translateBy(x: 0, y: size.height)
                 g.scaleBy(x: 1, y: -1)
+                // Inner bottom-right depth
+                bevelDark.draw(in: rect.offsetBy(dx: 5, dy: 6), blendMode: .sourceAtop, alpha: 0.35)
+                // Soft broad upper dome sheen
                 let colors = [
-                    UIColor.white.withAlphaComponent(0.28).cgColor,
-                    UIColor.white.withAlphaComponent(0.06).cgColor,
+                    UIColor.white.withAlphaComponent(0.34).cgColor,
+                    UIColor.white.withAlphaComponent(0.08).cgColor,
                     UIColor.clear.cgColor
                 ] as CFArray
                 if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
@@ -151,6 +155,16 @@ enum PuffyPrincessComposite {
                                          endRadius: size.width * 0.48,
                                          options: [])
                 }
+                // Crisp curved glossy vinyl specular arc near upper crest
+                g.setStrokeColor(UIColor.white.withAlphaComponent(0.42).cgColor)
+                g.setLineWidth(6)
+                g.setLineCap(.round)
+                g.addArc(center: CGPoint(x: size.width * 0.50, y: size.height * 0.44),
+                         radius: size.width * 0.24,
+                         startAngle: .pi * 1.18,
+                         endAngle: .pi * 1.46,
+                         clockwise: false)
+                g.strokePath()
                 g.restoreGState()
             }
         }

@@ -30,12 +30,23 @@ struct PuffyFace: View, Equatable {
     let key: String
     var silhouette = false
     var art: UIImage?
+    var adhesiveBack = false
+    var glossShift: CGSize = .zero
+    var pressCompression: CGFloat = 0
 
     var body: some View {
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
             if let art {
-                PuffyRasterArt.drawSticker(art, in: rect, ctx: ctx, silhouette: silhouette)
+                PuffyRasterArt.drawSticker(
+                    art,
+                    in: rect,
+                    ctx: ctx,
+                    silhouette: silhouette,
+                    adhesiveBack: adhesiveBack,
+                    glossShift: glossShift,
+                    pressCompression: pressCompression
+                )
             } else if key.hasSuffix(".png") {
                 ctx.stroke(Path(ellipseIn: rect.insetBy(dx: 7, dy: 7)), with: .color(Theme.ink), lineWidth: 2)
             } else {
