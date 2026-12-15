@@ -256,9 +256,8 @@ struct PuffyPrincessStudio: View {
             ZStack {
                 if peeledOff {
                     // Recessed die-cut outline left behind on the glossy vinyl sheet when worn/lifted
-                    PuffyFace(key: key, silhouette: true, art: art).equatable()
+                    PuffyFace(key: key, slotGhost: true, art: art).equatable()
                         .frame(width: side * 0.96, height: side * 0.96)
-                        .opacity(0.42)
                 } else {
                     PuffyFace(key: key, silhouette: false, art: art).equatable()
                         .frame(width: side * 0.98, height: side * 0.98)
@@ -349,7 +348,7 @@ struct PuffyPrincessStudio: View {
         if !ended || previous > 0 {
             if previous == 0, hand.grip.progress > 0 { feedback.emit(.lift, for: key) }
             if previous < 1, hand.grip.progress >= 1 {
-                feedback.emit(.stickyRelease, for: key, separateImpact: true)
+                feedback.emit(.stickyRelease, for: key)
             }
         }
         guard ended else { garmentContact = hand; return }
@@ -391,7 +390,7 @@ struct PuffyPrincessStudio: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + timing.departure) {
             guard garmentReplay?.token == ghost.token, scene == nil, phase == .active, selected == draft else { return }
             garmentReplay = nil
-            feedback.emit(.stickyRelease, for: ghost.token, separateImpact: true)
+            feedback.emit(.stickyRelease, for: ghost.token)
             feedback.emit(cue, for: ghost.token)
             feedback.end(id: ghost.token)
             press(draft)
@@ -438,9 +437,8 @@ struct PuffyPrincessStudio: View {
             glossyStickerBacking(in: peelRect, rightBleed: layout.right, verticalBleed: max(layout.top, layout.bottom))
             if let art = PuffyPrincessComposite.image(studio: stock.studio, wearing: stock.outfit) {
                 // Recessed silhouette directly on the glossy peel card so the princess lifts off her real die-cut slot
-                PuffyFace(key: "whole-princess", silhouette: true, art: art).equatable()
+                PuffyFace(key: "whole-princess", slotGhost: true, art: art).equatable()
                     .frame(width: layout.stockSide, height: layout.stockSide)
-                    .opacity(0.40)
                     .position(layout.stockPoint)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -839,7 +837,7 @@ struct PuffyPrincessStudio: View {
         if !ended || previous > 0 {
             if previous == 0, hand.grip.progress > 0 { feedback.emit(.lift, for: key) }
             if previous < 1, hand.grip.progress >= 1 {
-                feedback.emit(.stickyRelease, for: key, separateImpact: true)
+                feedback.emit(.stickyRelease, for: key)
             }
         }
         guard ended else { contact = hand; return }
@@ -900,7 +898,7 @@ struct PuffyPrincessStudio: View {
         let destination = layout.stageCenter(x: Double(p.x), y: Double(p.y), scale: scale)
         DispatchQueue.main.asyncAfter(deadline: .now() + timing.departure) {
             guard replay?.token == hand.token, phase == .active else { return }
-            feedback.emit(.stickyRelease, for: hand.token, separateImpact: true)
+            feedback.emit(.stickyRelease, for: hand.token)
             replayDetached = true
             var dragged = hand
             let offset = CGPoint(x: hand.grip.start.x - hand.grip.origin.x, y: hand.grip.start.y - hand.grip.origin.y)

@@ -2,21 +2,24 @@ import AVFoundation
 import Foundation
 
 /// Repeatable offline foley. Vary the material and timing independently for
-/// each contact. Even all twelve voices at full peak stay below PCM full scale
-/// at the playback gain (12 * 5200 * 0.48 < 32767).
+/// each contact. Bundled clip peaks are 0.18-0.30 of full scale, so the
+/// gains below keep even peel+pop+stick overlapping near 0.53 of full
+/// scale: louder, with no clipping.
 enum PuffyStickerSound {
     static let rate = 44_100
     static let variants = 3
     /// Peak bus gain for the combined-headroom test; quieter cue gains
     /// keep the seated thock distinct from the airy peel and release.
-    static let volume: Float = 0.44
+    static let volume: Float = 0.80
+    /// Sheet flip sits under the peel so it never masks a detach pop.
+    static let sheetFlipGain: Float = 0.56
 
     static func gain(_ phase: PuffyStickerFeedback.Phase) -> Float {
         switch phase {
-        case .lift: return 0.38
-        case .stickyRelease: return 0.34
+        case .lift: return 0.68
+        case .stickyRelease: return 0.60
         case .press: return volume
-        case .return: return 0.28
+        case .return: return 0.44
         }
     }
 
@@ -273,7 +276,7 @@ final class PuffyStickerPlayer {
             guard !Sound.isMuted, epoch == Sound.shared.feedbackEpoch,
                   ProcessInfo.processInfo.systemUptime - requested < 0.10,
                   let player = self.cachedFlipPlayer() else { return }
-            player.volume = 0.28
+            player.volume = PuffyStickerSound.sheetFlipGain
             player.rate = 1.0
             player.currentTime = 0
             player.play()

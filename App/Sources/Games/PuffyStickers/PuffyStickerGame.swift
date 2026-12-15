@@ -29,6 +29,7 @@ private struct PuffyBookIcon: View {
 struct PuffyFace: View, Equatable {
     let key: String
     var silhouette = false
+    var slotGhost = false
     var art: UIImage?
     var adhesiveBack = false
     var glossShift: CGSize = .zero
@@ -43,6 +44,7 @@ struct PuffyFace: View, Equatable {
                     in: rect,
                     ctx: ctx,
                     silhouette: silhouette,
+                    slotGhost: slotGhost,
                     adhesiveBack: adhesiveBack,
                     glossShift: glossShift,
                     pressCompression: pressCompression
@@ -51,7 +53,7 @@ struct PuffyFace: View, Equatable {
                 ctx.stroke(Path(ellipseIn: rect.insetBy(dx: 7, dy: 7)), with: .color(Theme.ink), lineWidth: 2)
             } else {
                 // Retained stickers from older local saves keep their original vector.
-                PuffyStickerArt.sticker(key, in: rect, ctx: ctx, silhouette: silhouette)
+                PuffyStickerArt.sticker(key, in: rect, ctx: ctx, silhouette: silhouette, slotGhost: slotGhost)
             }
         }
     }

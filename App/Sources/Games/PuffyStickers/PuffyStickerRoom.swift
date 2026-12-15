@@ -184,14 +184,9 @@ private struct PuffyWorkspace: View {
     }
 
     private func recessedDieCutSlot(_ id: Int) -> some View {
-        ZStack {
-            stickerFace(id, silhouette: true)
-                .offset(x: -0.8, y: -1.0)
-                .opacity(0.46)
-            stickerFace(id, silhouette: true)
-                .offset(x: 0.8, y: 1.0)
-                .opacity(0.18)
-        }
+        // White die-cut rim ghost with a recessed inner shadow, drawn from
+        // the sticker's own alpha (see PuffyRasterArt.drawSticker).
+        stickerFace(id, slotGhost: true)
     }
 
     private func foldedReturnDock(_ id: Int) -> some View {
@@ -218,9 +213,8 @@ private struct PuffyWorkspace: View {
                     Circle()
                         .strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: overDock ? 3 : 2, dash: overDock ? [] : [5, 4]))
                         .frame(width: targetSide + 12, height: targetSide + 12)
-                    stickerFace(id, silhouette: true)
+                    stickerFace(id, slotGhost: true)
                         .frame(width: targetSide * 0.82, height: targetSide * 0.82)
-                        .opacity(0.55)
                     Image(systemName: overDock ? "checkmark" : "tray.and.arrow.down.fill")
                         .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(Theme.ink)
@@ -338,10 +332,9 @@ private struct PuffyWorkspace: View {
             guard wholeStock, !onBoard else { return }
             placeFromSheet(id, stockOrigin: origin, stockSide: side)
         } label: {
-            PuffyFace(key: key, silhouette: onBoard, art: art?.faces[key]).equatable()
+            PuffyFace(key: key, slotGhost: onBoard, art: art?.faces[key]).equatable()
                 .frame(width: side, height: side)
                 .shadow(color: Theme.ink.opacity(onBoard ? 0 : 0.24), radius: 2.5, y: 3)
-                .opacity(onBoard ? 0.52 : 1)
                 .frame(width: pitch, height: pitch)
                 .contentShape(Rectangle())
         }
@@ -587,9 +580,10 @@ private struct PuffyWorkspace: View {
         }
     }
 
-    private func stickerFace(_ id: Int, silhouette: Bool = false, pressCompression: CGFloat = 0) -> some View {
+    private func stickerFace(_ id: Int, silhouette: Bool = false, slotGhost: Bool = false,
+                             pressCompression: CGFloat = 0) -> some View {
         let key = PuffyStickerArt.catalog(page.rawValue)[id]
-        return PuffyFace(key: key, silhouette: silhouette, art: art?.faces[key],
+        return PuffyFace(key: key, silhouette: silhouette, slotGhost: slotGhost, art: art?.faces[key],
                          pressCompression: pressCompression).equatable()
             .frame(width: book.stickerSide, height: book.stickerSide)
     }
@@ -699,7 +693,7 @@ private struct PuffyWorkspace: View {
             pressed = nil
         }
         if session.detached && !wasDetached && (!ended || wasLifted) {
-            feedback.emit(.stickyRelease, for: session.token, separateImpact: true)
+            feedback.emit(.stickyRelease, for: session.token)
         }
         if !ended {
             if session.lifted { flight.contact = session }
@@ -852,7 +846,7 @@ private struct PuffyWorkspace: View {
             guard landingKey == key else { return }
             if tapLift?.id == id {
                 tapLift = nil
-                feedback.emit(.stickyRelease, for: key, separateImpact: timing.travelDuration >= 0.075)
+                feedback.emit(.stickyRelease, for: key)
                 feedback.end(id: key)
             }
             let easing: Animation = travel ? .easeOut(duration: timing.travelDuration) : .spring(response: 0.21, dampingFraction: 0.82)

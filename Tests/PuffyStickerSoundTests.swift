@@ -14,6 +14,20 @@ final class PuffyStickerSoundTests: XCTestCase {
         XCTAssertGreaterThan(PuffyStickerSound.gain(.stickyRelease), PuffyStickerSound.gain(.return))
     }
 
+    func testRaisedGainsStayBelowClippingForBundledClipPeaks() {
+        XCTAssertEqual(PuffyStickerSound.gain(.lift), 0.68, accuracy: 0.001)
+        XCTAssertEqual(PuffyStickerSound.gain(.stickyRelease), 0.60, accuracy: 0.001)
+        XCTAssertEqual(PuffyStickerSound.gain(.press), 0.80, accuracy: 0.001)
+        XCTAssertEqual(PuffyStickerSound.sheetFlipGain, 0.56, accuracy: 0.001)
+        // Bundled WAV peaks (peel 0.232, pop 0.220, stick 0.299, flip
+        // 0.177 of full scale): even all four at once stay well under 1.
+        let worst = 0.232 * PuffyStickerSound.gain(.lift)
+            + 0.220 * PuffyStickerSound.gain(.stickyRelease)
+            + 0.299 * PuffyStickerSound.gain(.press)
+            + 0.177 * PuffyStickerSound.sheetFlipGain
+        XCTAssertLessThan(worst, 0.75)
+    }
+
     func testInterleavedContactsVaryWithEnoughHeadroomEvenIfAllVoicesOverlap() {
         let phases = PuffyStickerFeedback.Phase.allCases
         var sequence = PuffyStickerSound.Sequence()

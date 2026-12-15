@@ -35,6 +35,35 @@ final class PuffyRasterArtTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testSlotGhostHasAWhiteRimAndARecessedNonGreyCavity() throws {
+        let side = 96
+        let png = try XCTUnwrap(PuffyStickerPage.princess.sheet?.sticker(7)?.image)
+        let art = try XCTUnwrap(PuffyRasterArt.stickerImage(png))
+        let view = PuffyFace(key: png, slotGhost: true, art: art)
+            .frame(width: CGFloat(side), height: CGFloat(side))
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+        let image = try XCTUnwrap(renderer.cgImage)
+        let bitmap = try XCTUnwrap(CGContext(data: nil, width: side, height: side,
+                                             bitsPerComponent: 8, bytesPerRow: side * 4,
+                                             space: CGColorSpaceCreateDeviceRGB(),
+                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        bitmap.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(side), height: CGFloat(side)))
+        let bytes = try XCTUnwrap(bitmap.data).assumingMemoryBound(to: UInt8.self)
+        defer { withExtendedLifetime(bitmap) {} }
+        var whites = 0, oldFlatGrey = 0, cavity = 0
+        for i in 0..<(side * side) where bytes[i * 4 + 3] >= 200 {
+            let r = Int(bytes[i * 4]), g = Int(bytes[i * 4 + 1]), b = Int(bytes[i * 4 + 2])
+            if r > 245 && g > 245 && b > 245 { whites += 1 }
+            if abs(r - 0xD9) < 6 && abs(g - 0xCB) < 6 && abs(b - 0xE0) < 6 { oldFlatGrey += 1 }
+            if abs(r - 0xF3) < 10 && abs(g - 0xEA) < 10 && abs(b - 0xF4) < 10 { cavity += 1 }
+        }
+        XCTAssertGreaterThan(whites, 50, "white die-cut rim")
+        XCTAssertGreaterThan(cavity, 50, "pale recessed cavity, not the old flat grey")
+        XCTAssertEqual(oldFlatGrey, 0)
+    }
+
     func testLivePageRetainsAllCutoutsAndCardsOnlyRetainTheirHero() async throws {
         for page in PuffyStickerPage.allCases {
             let live = await PuffyRasterArt.prepare(page)
