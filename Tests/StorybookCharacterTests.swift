@@ -27,9 +27,25 @@ final class StorybookCharacterTests: XCTestCase {
     }
 
     func testParserRejectsUnsupportedCommands() {
-        XCTAssertNil(StorybookPathParser.path("M10,10Q20,20,30,30"))
+        XCTAssertNil(StorybookPathParser.path("M10,10A5,5,0,0,1,20,20"))
         XCTAssertNil(StorybookPathParser.path("C1,2,3,4,5,6"))
         XCTAssertNil(StorybookPathParser.path(""))
+    }
+
+    func testParserHandlesQuadraticCurves() throws {
+        let absPath = try XCTUnwrap(StorybookPathParser.path("M0,0Q20,40,40,0"))
+        XCTAssertFalse(absPath.isEmpty)
+        let box = absPath.boundingRect
+        XCTAssertEqual(box.minX, 0, accuracy: 0.05)
+        XCTAssertEqual(box.maxX, 40, accuracy: 0.05)
+        XCTAssertEqual(box.minY, 0, accuracy: 0.05)
+        XCTAssertEqual(box.maxY, 20, accuracy: 0.05)
+
+        let chainedAndRel = try XCTUnwrap(StorybookPathParser.path("M0,10Q10,0 20,10 30,20 40,10q10,-10 20,0Z"))
+        let chainedBox = chainedAndRel.boundingRect
+        XCTAssertEqual(chainedBox.minX, 0, accuracy: 0.05)
+        XCTAssertEqual(chainedBox.maxX, 60, accuracy: 0.05)
+        XCTAssertNil(StorybookPathParser.path("M0,0Q10,20"))
     }
 
     func testCachedTraceIsIndependentOfDrawingMutations() throws {

@@ -75,7 +75,6 @@ enum VillageDoorIcons {
         "salon": salon,
         "tidy": tidy,
         "fairies": fairies,
-        "water-paint": water,
         "window-fog": fog,
         "bubble-garden": bubble,
         "felt-board": felt,
@@ -259,18 +258,6 @@ enum VillageDoorIcons {
     E 695058 43 35 4 5
     E 695058 54 35 4 5
     P E9BB62 74 15 77 22 84 24 78 29 79 36 73 32 67 35 68 28 63 23 70 22
-    """
-
-    private static let water = """
-    R 694F5A 20 18 61 62 8
-    R B5D4C8 24 22 53 54 5
-    P 80A779 27 68 39 50 47 59 58 44 74 66 74 74 28 74
-    E F8DE8B 53 29 14 14
-    P 557F9B 32 40 42 24 51 41 53 48 49 56 41 60 34 57 29 49
-    E 91C2D0 32 43 7 11
-    L 8D6853 6 58 78 79 57
-    P 4C747D 50 86 53 76 60 74 62 81 57 89
-    E C8E9DA 50 83 6 4
     """
 
     private static let fog = """

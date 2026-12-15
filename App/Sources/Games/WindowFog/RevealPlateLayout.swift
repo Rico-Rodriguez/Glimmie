@@ -1,6 +1,6 @@
 import Foundation
 
-/// Paint and fog share 400 × 300 plates. Extend the edge-to-edge background
+/// Window Fog fallback 400 × 300 vector plates. Extend the edge-to-edge background
 /// bands on wide screens while keeping the subject full height and undistorted.
 struct RevealPlateLayout {
     let subject: CGRect
