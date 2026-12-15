@@ -3,7 +3,7 @@ import XCTest
 
 final class BubbleGardenFeedbackTests: XCTestCase {
     func testMovingUsesOneCuePerDragAndNeverConsumesThePop() {
-        var cues: [BubbleGardenFeedback.Kind] = []
+        var cues: [BubbleGardenFeedback.Cue] = []
         var time: TimeInterval = 0
         let feedback = BubbleGardenFeedback(now: { time }, play: { cues.append($0) })
         let contact = UUID()
@@ -12,11 +12,11 @@ final class BubbleGardenFeedbackTests: XCTestCase {
         feedback.move(contact: contact)
         feedback.move(contact: UUID())
         feedback.pop(id: contact)
-        XCTAssertEqual(cues, [.move, .move, .pop])
+        XCTAssertEqual(cues.map(\.kind), [.move, .move, .pop])
     }
 
     func testRealIDsDoNotReplayAndSeparateEventKindsStayDistinct() {
-        var cues: [BubbleGardenFeedback.Kind] = []
+        var cues: [BubbleGardenFeedback.Cue] = []
         var time: TimeInterval = 0
         let feedback = BubbleGardenFeedback(now: { time }, play: { cues.append($0) })
         let id = UUID()
@@ -26,11 +26,11 @@ final class BubbleGardenFeedbackTests: XCTestCase {
         time = 2
         feedback.blow(id: id)
         feedback.pop(id: id)
-        XCTAssertEqual(cues, [.blow, .pop])
+        XCTAssertEqual(cues.map(\.kind), [.blow, .pop])
     }
 
     func testRateLimitSuppressesRapidContactsWithoutReplayingSuppressedIDs() {
-        var cues: [BubbleGardenFeedback.Kind] = []
+        var cues: [BubbleGardenFeedback.Cue] = []
         var time: TimeInterval = 0
         let feedback = BubbleGardenFeedback(now: { time }, play: { cues.append($0) })
         let suppressed = UUID()
@@ -44,11 +44,11 @@ final class BubbleGardenFeedbackTests: XCTestCase {
         feedback.pop(id: UUID())
         time = 0.4
         feedback.blow(id: UUID())
-        XCTAssertEqual(cues, [.blow, .pop, .pop, .blow])
+        XCTAssertEqual(cues.map(\.kind), [.blow, .pop, .pop, .blow])
     }
 
     func testOverhaulCuesEmitDistinctlyWithoutCrossSuppressing() {
-        var cues: [BubbleGardenFeedback.Kind] = []
+        var cues: [BubbleGardenFeedback.Cue] = []
         var time: TimeInterval = 0
         let feedback = BubbleGardenFeedback(now: { time }, play: { cues.append($0) })
         let shared = UUID()
@@ -58,7 +58,45 @@ final class BubbleGardenFeedbackTests: XCTestCase {
         feedback.split(id: shared)
         feedback.breeze(id: shared)
         feedback.popSmall(id: shared)
+        // Pops of every size share the 0.08s gate.
+        time = 0.09
         feedback.popBig(id: shared)
-        XCTAssertEqual(cues, [.dip, .dipRelease, .merge, .split, .breeze, .popSmall, .popBig])
+        time = 0.18
+        feedback.pondPop(id: shared)
+        XCTAssertEqual(
+            cues.map(\.kind),
+            [.dip, .dipRelease, .merge, .split, .breeze, .popSmall, .popBig, .pondPop]
+        )
+    }
+
+    func testConsecutivePopsClimbPentatonicLadderWithSharedGateAndRadiusHaptics() {
+        var cues: [BubbleGardenFeedback.Cue] = []
+        var time: TimeInterval = 0
+        let feedback = BubbleGardenFeedback(now: { time }, play: { cues.append($0) })
+
+        feedback.pop(id: UUID(), radiusRatio: 0.7)
+        // Inside the shared 0.08s gate: suppressed, and does not advance the ladder.
+        time = 0.04
+        feedback.popBig(id: UUID(), radiusRatio: 1.4)
+        time = 0.09
+        feedback.popBig(id: UUID(), radiusRatio: 1.4)
+        time = 0.18
+        feedback.pondPop(id: UUID(), radiusRatio: 1.0)
+        XCTAssertEqual(cues.map(\.pitchStep), [0, 1, 2])
+        // Bigger bubble, stronger thump; intensity stays within 0...1.
+        XCTAssertLessThan(cues[0].hapticIntensity, cues[1].hapticIntensity)
+        XCTAssertTrue(cues.allSatisfy { $0.hapticIntensity > 0 && $0.hapticIntensity <= 1 })
+
+        // Ladder wraps after the top step instead of running away.
+        for step in 3...8 {
+            time += 0.09
+            feedback.pop(id: UUID())
+            XCTAssertEqual(cues.last?.pitchStep, step % BubbleGardenFeedback.popLadderSteps)
+        }
+
+        // A long pause resets the ladder to the bottom.
+        time += BubbleGardenFeedback.popLadderWindow + 0.1
+        feedback.pop(id: UUID())
+        XCTAssertEqual(cues.last?.pitchStep, 0)
     }
 }
