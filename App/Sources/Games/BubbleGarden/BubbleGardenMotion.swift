@@ -412,14 +412,17 @@ final class BubbleGardenSim {
     }
 
     private func seedBreezeWisps() {
-        breezeWisps = (0..<7).map { i in
-            BubbleBreezeWisp(
-                uv: CGPoint(x: CGFloat(0.14 + Double(i) * 0.13), y: CGFloat(0.16 + Double((i * 3) % 5) * 0.13)),
-                phase: Double(i) * 1.13,
-                speed: 0.032 + Double(i % 3) * 0.011,
-                length: CGFloat(42 + (i % 3) * 16)
-            )
+        var list: [BubbleBreezeWisp] = []
+        list.reserveCapacity(7)
+        for i in 0..<7 {
+            let ux = CGFloat(0.14 + Double(i) * 0.13)
+            let uy = CGFloat(0.16 + Double((i * 3) % 5) * 0.13)
+            let phase = Double(i) * 1.13
+            let speed = 0.032 + Double(i % 3) * 0.011
+            let length = CGFloat(42 + (i % 3) * 16)
+            list.append(BubbleBreezeWisp(uv: CGPoint(x: ux, y: uy), phase: phase, speed: speed, length: length))
         }
+        breezeWisps = list
     }
 
     func reset(metrics: BubbleGardenMetrics) {

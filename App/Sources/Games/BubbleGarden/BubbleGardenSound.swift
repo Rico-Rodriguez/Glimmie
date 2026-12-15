@@ -34,7 +34,9 @@ enum BubbleGardenSound {
         let highAlpha = 1 - exp(-2 * Double.pi * 1_650 / Double(rate))
         let softAlpha = 1 - exp(-2 * Double.pi * 620 / Double(rate))
 
-        return (0..<count).map { i in
+        var output: [Int16] = []
+        output.reserveCapacity(count)
+        for i in 0..<count {
             let t = Double(i) / Double(rate)
             let fadeIn = min(1, t / 0.006)
             let fadeOut = min(1, Double(count - 1 - i) / 220)
@@ -48,7 +50,6 @@ enum BubbleGardenSound {
             let signal: Double
             switch cue {
             case .dip:
-                // Warm soapy bottle plunge glug (165 -> 310 Hz) + gentle foam fizz
                 let glugEnv = sin(Double.pi * min(1, t / duration)) * exp(-7.5 * t)
                 let glugPhase = 2 * Double.pi * (165 * t + 360 * t * t)
                 let glug = sin(glugPhase) * 0.66 + sin(glugPhase * 1.5) * 0.20
@@ -56,14 +57,12 @@ enum BubbleGardenSound {
                 signal = (glug * glugEnv + foam) * 0.22
 
             case .dipRelease:
-                // Sticky viscous soap-strand pull-out bloop (220 -> 560 Hz)
                 let env = sin(Double.pi * min(1, t / duration))
                 let phase = 2 * Double.pi * (220 * t + 1_220 * t * t)
                 let snap = sin(phase) * 0.72 + sin(phase * 1.8) * 0.22
                 signal = snap * env * 0.19
 
             case .blow:
-                // Soft airy breath + rising pearlescent shimmer glide (340 -> 620 Hz)
                 let env = sin(Double.pi * min(1, t / duration))
                 let phase = 2 * Double.pi * (340 * t + 740 * t * t)
                 let shimmer = sin(phase) * 0.44 + sin(phase * 1.5) * 0.18
@@ -71,19 +70,16 @@ enum BubbleGardenSound {
                 signal = (shimmer + breath) * env * 0.17
 
             case .move:
-                // Buoyant liquid wobble bloop (295 -> 415 Hz)
                 let env = sin(Double.pi * min(1, t / duration))
                 let phase = 2 * Double.pi * (295 * t + 580 * t * t)
                 signal = (sin(phase) * 0.78 + sin(phase * 2.0) * 0.16) * env * 0.13
 
             case .breeze:
-                // Feathery meadow air gust
                 let env = sin(Double.pi * min(1, t / duration))
                 let windTone = sin(2 * Double.pi * (380 * t - 260 * t * t)) * 0.14
                 signal = (softNoise * 0.56 + windTone) * env * 0.18
 
             case .merge:
-                // Dual liquid bubbles coalescing into one warm resonant wobbling C5 chime
                 let env = sin(Double.pi * min(1, t / duration))
                 let a = sin(2 * Double.pi * (310 * t + 480 * t * t)) * 0.40
                 let b = sin(2 * Double.pi * (465 * t + 130 * t * t)) * 0.34
@@ -92,7 +88,6 @@ enum BubbleGardenSound {
                 signal = ((a + b) * env + bell) * 0.20
 
             case .split:
-                // Brisk soap filament zip + two staccato higher twin-bubble pips (587 -> 784 Hz)
                 let p1Env = exp(-34 * t)
                 let p1 = sin(2 * Double.pi * (420 * t + 1_650 * t * t)) * p1Env
                 let p2Start = 0.055
@@ -103,7 +98,6 @@ enum BubbleGardenSound {
                 signal = (p1 * 0.65 + p2 + zip) * 0.20
 
             case .popSmall:
-                // Bright petite bubble pip! (460 -> 1420 Hz)
                 let snapEnv = exp(-54 * t)
                 let snap = (sin(2 * Double.pi * (460 * t + 4_100 * t * t)) * 0.72 + lowNoise * 0.22) * snapEnv
                 let pingEnv = exp(-24 * max(0, t - 0.008)) * (t >= 0.008 ? 1 : 0)
@@ -111,7 +105,6 @@ enum BubbleGardenSound {
                 signal = (snap + ping) * 0.19
 
             case .pop:
-                // Crisp elastic soap-film snap + joyful crystal droplet ping
                 let snapEnv = exp(-48 * t)
                 let snapPhase = 2 * Double.pi * (280 * t + 3_200 * t * t)
                 let snap = (sin(snapPhase) * 0.72 + lowNoise * 0.25) * snapEnv
@@ -120,7 +113,6 @@ enum BubbleGardenSound {
                 signal = (snap + chime) * 0.21
 
             case .popBig:
-                // Deep joyful mega-bubble bwoop-pop + sparkling three-note crystal chord
                 let snapEnv = exp(-30 * t)
                 let snapPhase = 2 * Double.pi * (165 * t + 2_100 * t * t)
                 let snap = (sin(snapPhase) * 0.76 + lowNoise * 0.26) * snapEnv
@@ -133,7 +125,6 @@ enum BubbleGardenSound {
                 signal = (snap + sparkle) * 0.23
 
             case .pondPop:
-                // Classic upward water-droplet plop + gentle concentric pond-bell resonance
                 let plopEnv = exp(-34 * t)
                 let plopPhase = 2 * Double.pi * (220 * t + 2_150 * t * t)
                 let plop = sin(plopPhase) * plopEnv * 0.76
@@ -147,8 +138,9 @@ enum BubbleGardenSound {
             }
 
             let clamped = max(-0.95, min(0.95, signal * fade))
-            return Int16((clamped * Double(Int16.max)).rounded())
+            output.append(Int16((clamped * Double(Int16.max)).rounded()))
         }
+        return output
     }
 
     static func wave(_ cue: Cue) -> Data {
