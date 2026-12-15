@@ -133,10 +133,10 @@ struct ShelfGridLayout: Equatable {
         let rowCount = max(1, rows.count)
         let maxCols = max(1, rows.map(\.roomIDs.count).max() ?? 1)
         let sidePad: CGFloat = compact ? 12 : 22
-        let topPad: CGFloat = compact ? 10 : 14
-        let bottomPad: CGFloat = compact ? 10 : 14
-        let plankH: CGFloat = compact ? 9 : 14
-        let rGap: CGFloat = compact ? 7 : 12
+        let topPad: CGFloat = compact ? 6 : 14
+        let bottomPad: CGFloat = compact ? 6 : 14
+        let plankH: CGFloat = compact ? 7 : 14
+        let rGap: CGFloat = compact ? 5 : 12
         let cGap: CGFloat = compact ? 8 : 16
         let bmW: CGFloat = compact ? 0 : 72
         let bmGap: CGFloat = compact ? 0 : 14

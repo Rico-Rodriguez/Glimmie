@@ -144,10 +144,10 @@ def shelf_grid_layout(stage_w: float, stage_h: float):
     row_count = len(rows)
     max_cols = max(len(r) for r in rows)
     side_pad = 22.0 if stage_h >= 480 else 12.0
-    top_pad = 14.0 if stage_h >= 480 else 10.0
-    bottom_pad = 14.0 if stage_h >= 480 else 10.0
-    plank_h = 14.0 if stage_h >= 480 else 9.0
-    row_gap = 12.0 if stage_h >= 480 else 7.0
+    top_pad = 14.0 if stage_h >= 480 else 6.0
+    bottom_pad = 14.0 if stage_h >= 480 else 6.0
+    plank_h = 14.0 if stage_h >= 480 else 7.0
+    row_gap = 12.0 if stage_h >= 480 else 5.0
     col_gap = 16.0 if stage_h >= 480 else 8.0
     bookmark_w = 72.0 if show_bookmarks else 0.0
     bookmark_gap = 14.0 if show_bookmarks else 0.0
