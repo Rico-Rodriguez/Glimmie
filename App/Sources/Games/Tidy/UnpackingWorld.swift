@@ -765,7 +765,7 @@ final class UnpackingWorld: ObservableObject {
 
         // 4. Check already-placed items (top-most `z` first so overlapping decor lifts cleanly).
         touchedPlacedItem = items.lazy
-            .filter { $0.phase == .placed && !isHiddenBehindClosedWardrobe($0) && $0.contains(p) }
+            .filter { $0.phase == .placed && !self.isHiddenBehindClosedWardrobe($0) && $0.contains(p) }
             .max { $0.z < $1.z }
 
         // 5. Tapping the folded outer wardrobe door edges gently swings the doors shut.
