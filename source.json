@@ -22,6 +22,12 @@
       ],
       "versions": [
         {
+          "version": "1.0.583",
+          "date": "2026-12-15T14:23:57Z",
+          "size": 317954024,
+          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.583/Glimmie.ipa"
+        },
+        {
           "version": "1.0.579",
           "date": "2026-12-15T12:52:15Z",
           "size": 312432849,
@@ -74,18 +80,12 @@
           "date": "2026-12-14T21:06:59Z",
           "size": 268284835,
           "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.544/Glimmie.ipa"
-        },
-        {
-          "version": "1.0.539",
-          "date": "2026-12-14T20:17:39Z",
-          "size": 267828586,
-          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.539/Glimmie.ipa"
         }
       ],
-      "version": "1.0.579",
-      "versionDate": "2026-12-15T12:52:15Z",
-      "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.579/Glimmie.ipa",
-      "size": 312432849,
+      "version": "1.0.583",
+      "versionDate": "2026-12-15T14:23:57Z",
+      "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.583/Glimmie.ipa",
+      "size": 317954024,
       "appPermissions": {}
     }
   ],
