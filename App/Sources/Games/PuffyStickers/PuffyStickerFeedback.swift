@@ -6,8 +6,8 @@ final class PuffyStickerFeedback {
     enum Phase: CaseIterable, Hashable {
         case lift, stickyRelease, press, `return`
 
-        // Lift and adhesive release are audible but must not pre-empt
-        // the one tactile confirmation at physical seating.
+        // Seating gets the soft impact; detach gets its own light tick
+        // via stickyImpact when stickyRelease is emitted.
         var hasImpact: Bool { self == .press }
     }
 
@@ -28,15 +28,15 @@ final class PuffyStickerFeedback {
     }
 
     @discardableResult
-    func emit(_ phase: Phase, for id: UUID, separateImpact: Bool = false) -> Bool {
+    func emit(_ phase: Phase, for id: UUID) -> Bool {
         guard active == id else { return false }
         switch (last, phase) {
         case (nil, .lift), (nil, .press), (nil, .return), (.lift?, .stickyRelease),
              (.lift?, .return), (.stickyRelease?, .press), (.stickyRelease?, .return):
             last = phase
             play(phase)
-            // Only opt in when arrival is visibly distinct from detachment.
-            if phase == .stickyRelease && separateImpact { stickyImpact() }
+            // One light haptic tick the moment the adhesive lets go.
+            if phase == .stickyRelease { stickyImpact() }
             return true
         default:
             return false

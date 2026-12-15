@@ -69,6 +69,7 @@ enum PuffyRasterArt {
         in rect: CGRect,
         ctx: GraphicsContext,
         silhouette: Bool = false,
+        slotGhost: Bool = false,
         adhesiveBack: Bool = false,
         glossShift: CGSize = .zero,
         pressCompression: CGFloat = 0
@@ -78,13 +79,51 @@ enum PuffyRasterArt {
         let frame = CGRect(x: rect.midX - art.size.width * s / 2, y: rect.midY - art.size.height * s / 2,
                            width: art.size.width * s, height: art.size.height * s)
         let swiftImage = Image(uiImage: art)
-        if silhouette {
+        if slotGhost {
+            // Empty die-cut slot: a white rim dilated from the sticker's own
+            // alpha, a recessed inner shadow crescent along the top edge,
+            // and a pale cavity floor shifted down so the bottom rim catches
+            // the light. Replaces the old flat grey silhouette.
+            let rim = max(2, min(frame.width, frame.height) * 0.024)
+            func ghostLayer(_ color: Color, dx: CGFloat, dy: CGFloat, scale: CGFloat = 1) {
+                ctx.drawLayer { layer in
+                    layer.translateBy(x: frame.midX + dx, y: frame.midY + dy)
+                    layer.scaleBy(x: scale, y: scale)
+                    layer.translateBy(x: -frame.midX, y: -frame.midY)
+                    layer.draw(swiftImage, in: frame)
+                    layer.blendMode = .sourceIn
+                    layer.fill(Path(frame), with: .color(color))
+                }
+            }
+            for (ux, uy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0),
+                             (0.71, 0.71), (0.71, -0.71), (-0.71, 0.71), (-0.71, -0.71)] {
+                ghostLayer(.white.opacity(0.96), dx: rim * CGFloat(ux), dy: rim * CGFloat(uy))
+            }
+            ghostLayer(Color(hex: 0x9A86B4).opacity(0.55), dx: -rim * 0.18, dy: -rim * 0.30, scale: 0.992)
+            ghostLayer(Color(hex: 0xF3EAF4).opacity(0.94), dx: rim * 0.16, dy: rim * 0.34, scale: 0.982)
+            ctx.drawLayer { layer in
+                layer.translateBy(x: frame.midX + rim * 0.16, y: frame.midY + rim * 0.34)
+                layer.scaleBy(x: 0.982, y: 0.982)
+                layer.translateBy(x: -frame.midX, y: -frame.midY)
+                layer.draw(swiftImage, in: frame)
+                layer.blendMode = .sourceAtop
+                let cavity = Gradient(stops: [
+                    .init(color: Theme.ink.opacity(0.20), location: 0.0),
+                    .init(color: .clear, location: 0.45),
+                    .init(color: .white.opacity(0.35), location: 1.0)
+                ])
+                layer.fill(Path(frame), with: .linearGradient(
+                    cavity,
+                    startPoint: CGPoint(x: frame.midX, y: frame.minY),
+                    endPoint: CGPoint(x: frame.midX, y: frame.maxY)))
+            }
+        } else if silhouette {
             // Recolor the source alpha in an isolated layer. No second geometry,
             // icon approximation or transform difference between art and slot.
             ctx.drawLayer { layer in
                 layer.draw(swiftImage, in: frame)
                 layer.blendMode = .sourceIn
-                layer.fill(Path(frame), with: .color(Color(hex: 0xD9CBE0)))
+                layer.fill(Path(frame), with: .color(Theme.ink))  // alpha mask only (peel cast shadow); empty slots use slotGhost
             }
         } else if adhesiveBack {
             // Glossy pearl-cream tacky vinyl underside with subtle lavender depth & sticky sheen

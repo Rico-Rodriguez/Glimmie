@@ -93,7 +93,7 @@ final class PuffyPrincessPlayGeometryTests: XCTestCase {
         XCTAssertGreaterThan(held.progress, 0)
         XCTAssertLessThan(held.progress, 1)
         XCTAssertEqual(held.point.x, 219)
-        held.follow(CGPoint(x: 195, y: 151))
+        held.follow(CGPoint(x: 205, y: 151))
         XCTAssertEqual(held.progress, 1)
         held.follow(start)
         XCTAssertEqual(held.progress, 1)

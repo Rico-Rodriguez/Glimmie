@@ -257,16 +257,37 @@ enum PuffyStickerArt {
         }
     }
 
-    static func sticker(_ id: String, in rect: CGRect, ctx: GraphicsContext, silhouette: Bool = false) {
+    static func sticker(_ id: String, in rect: CGRect, ctx: GraphicsContext, silhouette: Bool = false,
+                        slotGhost: Bool = false, silhouetteColor: UInt32 = 0xFFEAC9) {
         let side = min(rect.width, rect.height)
         guard side > 0 else { return }
+        if slotGhost {
+            // Same white die-cut rim + recessed inner shadow as the raster
+            // slot, for retained vector stickers.
+            let rim = max(2, side * 0.024)
+            func ghostLayer(_ color: UInt32, dx: CGFloat, dy: CGFloat, scale: CGFloat = 1) {
+                ctx.drawLayer { layer in
+                    layer.translateBy(x: rect.midX + dx, y: rect.midY + dy)
+                    layer.scaleBy(x: scale, y: scale)
+                    layer.translateBy(x: -rect.midX, y: -rect.midY)
+                    sticker(id, in: rect, ctx: layer, silhouette: true, silhouetteColor: color)
+                }
+            }
+            for (ux, uy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0),
+                             (0.71, 0.71), (0.71, -0.71), (-0.71, 0.71), (-0.71, -0.71)] {
+                ghostLayer(0xFFFFFF, dx: rim * CGFloat(ux), dy: rim * CGFloat(uy))
+            }
+            ghostLayer(0x9A86B4, dx: -rim * 0.18, dy: -rim * 0.30, scale: 0.992)
+            ghostLayer(0xF3EAF4, dx: rim * 0.16, dy: rim * 0.34, scale: 0.982)
+            return
+        }
         if silhouette {
             // Include the offset backing and non-body details. Both the empty
             // slot and curled underside need the exact alpha of the face.
             ctx.drawLayer { layer in
                 sticker(id, in: rect, ctx: layer)
                 layer.blendMode = .sourceIn
-                layer.fill(Path(rect), with: .color(c(0xFFEAC9)))
+                layer.fill(Path(rect), with: .color(c(silhouetteColor)))
             }
             return
         }

@@ -172,7 +172,15 @@ struct PuffyContact {
     var grip = CGSize.zero
     var pickupScale: Double?
     var scaleBasis: Double = 1
-    var peelTravel: CGFloat = 32
+    /// Finger travel before the curl starts, and the travel that fully
+    /// detaches. Capped to 38-42pt so big stickers let go as readily as
+    /// small ones instead of needing a long drag.
+    static let peelDeadzone: CGFloat = 4
+    static let peelTravelRange: ClosedRange<CGFloat> = 38...42
+    static func cappedPeelTravel(_ raw: CGFloat) -> CGFloat {
+        raw.isFinite ? min(peelTravelRange.upperBound, max(peelTravelRange.lowerBound, raw)) : 40
+    }
+    var peelTravel: CGFloat = 40
     private(set) var held = false
     private(set) var expansion: CGFloat = 0
     private(set) var edgeAngle: Double = .pi
@@ -207,8 +215,8 @@ struct PuffyContact {
         translation = delta
         // Never reattach on the way back through the starting point.
         guard !detached else { return }
-        let travel = max(0, hypot(delta.width, delta.height) - 7)
-        let progress = min(1, travel / peelTravel)
+        let travel = max(0, hypot(delta.width, delta.height) - Self.peelDeadzone)
+        let progress = min(1, travel / Self.cappedPeelTravel(peelTravel))
         peel = max(peel, held ? 0.57 + 0.43 * progress : progress)
         if let pickupScale {
             let growth = held ? (peel - 0.57) / 0.43 : peel
@@ -281,7 +289,7 @@ extension PuffyBookLayout {
             best = distance
             nearest = PuffyContact(id: id, page: page, origin: center, scale: scale, rotation: rotation,
                                    grip: CGSize(width: point.x - center.x, height: point.y - center.y),
-                                   peelTravel: min(58, max(28, stickerSide * CGFloat(scale) * 0.39)))
+                                   peelTravel: PuffyContact.cappedPeelTravel(stickerSide * CGFloat(scale) * 0.39))
         }
         for p in pieces.reversed() {
             consider(p.id, center: self.center(p, page: page), scale: visualScale(p.scale, page: page, id: p.id), rotation: p.rotation)

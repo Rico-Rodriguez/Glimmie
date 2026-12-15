@@ -25,6 +25,22 @@ final class PuffyContactTests: XCTestCase {
         XCTAssertEqual(drag.destination(placed: false, in: book), .cancel)
     }
 
+    func testPeelTravelIsCappedTo38Through42WithAFourPointDeadzone() {
+        XCTAssertEqual(PuffyContact.cappedPeelTravel(10), 38)
+        XCTAssertEqual(PuffyContact.cappedPeelTravel(40), 40)
+        XCTAssertEqual(PuffyContact.cappedPeelTravel(100), 42)
+        XCTAssertEqual(PuffyContact.cappedPeelTravel(.nan), 40)
+        XCTAssertEqual(PuffyContact.peelDeadzone, 4)
+        var drag = contact()
+        drag.follow(CGSize(width: 3, height: 0))
+        XCTAssertEqual(drag.peel, 0)
+        drag.follow(CGSize(width: 24, height: 0))
+        XCTAssertEqual(drag.peel, 0.5, accuracy: 0.001)
+        XCTAssertFalse(drag.detached)
+        drag.follow(CGSize(width: 44, height: 0))
+        XCTAssertTrue(drag.detached)
+    }
+
     func testEndOnlyLiftNeedsOneReplayUnlessAlreadyVisibleOrMotionReduced() {
         var drag = contact()
         XCTAssertFalse(drag.needsReleaseReplay(wasLifted: false, reduceMotion: false))

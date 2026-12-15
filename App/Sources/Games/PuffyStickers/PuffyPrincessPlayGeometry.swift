@@ -176,11 +176,11 @@ struct PuffyPrincessGrip {
         let dx = finger.x - start.x, dy = finger.y - start.y
         let distance = hypot(dx, dy)
         point = CGPoint(x: origin.x + dx, y: origin.y + dy)
-        if distance > 6, !moved { axis = atan2(Double(dy), Double(dx)) }
-        moved = moved || distance > 6
+        if distance > PuffyContact.peelDeadzone, !moved { axis = atan2(Double(dy), Double(dx)) }
+        moved = moved || distance > PuffyContact.peelDeadzone
         if !moved { return }
-        let limit = max(20, side * 0.32)
-        progress = max(progress, min(1, max(0, (distance - 6) / (limit - 6))))
+        let travel = PuffyContact.cappedPeelTravel(side * 0.32)
+        progress = max(progress, min(1, max(0, (distance - PuffyContact.peelDeadzone) / travel)))
         pull = CGSize(width: min(0.48, distance / max(1, side)), height: 0)
     }
 }
