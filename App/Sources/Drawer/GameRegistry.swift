@@ -49,6 +49,5 @@ enum GameRegistry {
         PuffyStickerGame.entry,
         WindowFogGame.entry,
         BubbleGardenGame.entry,
-        FeltBoardGame.entry,
     ]
 }

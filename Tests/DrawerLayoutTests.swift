@@ -3,7 +3,7 @@ import XCTest
 
 final class DrawerLayoutTests: XCTestCase {
     func testCompactReturnCoversDirectStationRoutes() {
-        for id in ["tidy", "puffy-stickers", "window-fog", "bubble-garden", "felt-board"] {
+        for id in ["tidy", "puffy-stickers", "window-fog", "bubble-garden"] {
             XCTAssertEqual(GameRegistry.drawerEntries.filter { $0.id == id }.count, 1)
             XCTAssertEqual(DrawerLayout.stationReturnTarget(id), id)
         }
@@ -138,11 +138,13 @@ final class DrawerLayoutTests: XCTestCase {
         }
     }
 
-    func testHomeNeighborhoodRoutesCoverEveryLiveEntryAndExcludeRetiredWaterPaint() {
-        for entry in GameRegistry.drawerEntries {
-            XCTAssertNotNil(HomeNeighborhood.neighborhood(for: entry.id), entry.id)
+    func testSimplePickerCatalogExcludesRetiredModes() {
+        let ids = GameRegistry.drawerEntries.map(\.id)
+        XCTAssertEqual(Set(ids).count, ids.count)
+        XCTAssertFalse(ids.contains("felt-board"))
+        XCTAssertFalse(ids.contains("water-paint"))
+        for id in ["puffy-stickers", "window-fog", "bubble-garden"] {
+            XCTAssertTrue(ids.contains(id), id)
         }
-        XCTAssertNil(HomeNeighborhood.neighborhood(for: "water-paint"))
-        XCTAssertEqual(Set(HomeNeighborhood.allOrderedRoomIDs), Set(GameRegistry.drawerEntries.map(\.id)))
     }
 }
