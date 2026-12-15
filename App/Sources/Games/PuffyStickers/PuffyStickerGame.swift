@@ -34,12 +34,10 @@ struct PuffyFace: View, Equatable {
     var body: some View {
         Canvas { ctx, size in
             let rect = CGRect(origin: .zero, size: size)
-            if key.hasSuffix(".png") {
-                if let art {
-                    PuffyRasterArt.drawSticker(art, in: rect, ctx: ctx, silhouette: silhouette)
-                } else {
-                    ctx.stroke(Path(ellipseIn: rect.insetBy(dx: 7, dy: 7)), with: .color(Theme.ink), lineWidth: 2)
-                }
+            if let art {
+                PuffyRasterArt.drawSticker(art, in: rect, ctx: ctx, silhouette: silhouette)
+            } else if key.hasSuffix(".png") {
+                ctx.stroke(Path(ellipseIn: rect.insetBy(dx: 7, dy: 7)), with: .color(Theme.ink), lineWidth: 2)
             } else {
                 // Retained stickers from older local saves keep their original vector.
                 PuffyStickerArt.sticker(key, in: rect, ctx: ctx, silhouette: silhouette)

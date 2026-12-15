@@ -6,7 +6,6 @@ needs Games/PuffyContent. No vector parsing or cross-game lookup at runtime.
 import json
 
 from PIL import Image, ImageFilter
-import pymupdf
 import moonlit_library
 
 from art import GAMES
@@ -15,15 +14,10 @@ from scenes import scene
 from stickers import sticker
 from variants import add_variants
 from mannequin import compile_boards
+from dense_woods_salon import build_dense
+from vinyl import render_svg as render
 
 OUT = GAMES / "PuffyContent"
-
-
-def render(svg, w, h, scale):
-    xml = f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}">{svg}</svg>'
-    with pymupdf.open(stream=xml.encode(), filetype="svg") as doc:
-        pix = doc[0].get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=True)
-        return Image.frombytes("RGBa", (pix.width, pix.height), pix.samples).convert("RGBA")
 
 
 def cutout(key):
@@ -61,6 +55,7 @@ def build():
     moonlit_library.build(OUT / moonlit_library.ID, render)
     catalog.append(moonlit_library.catalog_entry())
     catalog.extend(compile_boards(OUT, render))
+    catalog.extend(build_dense(OUT, render))
     (OUT / "catalog.json").write_text(json.dumps(dict(version=1, boards=catalog), indent=2)
                                       + "\n", encoding="utf8")
 

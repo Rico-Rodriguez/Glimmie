@@ -168,6 +168,75 @@ final class PuffyContactTests: XCTestCase {
         XCTAssertEqual(hit(center), 1)
     }
 
+    func testDenseSheetPacksAndPicksEveryPhysicalSlotWithoutPaging() throws {
+        for key in ["fern-brook", "bonbon-salon", "sun-court", "moon-court"] {
+          let page = try XCTUnwrap(PuffyStickerPage(rawValue: key))
+          let sheet = try XCTUnwrap(page.sheet)
+          XCTAssertTrue((15...25).contains(sheet.board.stickers.count))
+          for size in [CGSize(width: 667, height: 375), CGSize(width: 1024, height: 768)] {
+            var dense = PuffyBookLayout(size: size)
+            dense.denseCount = page.order.count
+            XCTAssertTrue(dense.dense)
+            XCTAssertGreaterThanOrEqual(dense.targetSide, 44)
+            XCTAssertGreaterThan(dense.spread.width, size.width * 0.40)
+            for (i, id) in page.order.enumerated() {
+                let point = dense.slot(i)
+                XCTAssertTrue(dense.sheet.insetBy(dx: dense.stickerSide / 2, dy: dense.stickerSide / 2).contains(point))
+                XCTAssertEqual(dense.contact(at: point, page: page, board: PuffyStickerBoard(), visible: page.order)?.id, id)
+            }
+          }
+        }
+    }
+
+    func testWholeStockMaximizesTheRealPitchWithoutChangingPlacementPlane() throws {
+        let page = try XCTUnwrap(PuffyStickerPage(rawValue: "sun-court"))
+        let target = try XCTUnwrap(PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue))
+        let placed = PuffyStickerPlacement(stickerID: 0, x: target.x, y: target.y, scale: 1, rotation: 0)
+        for size in [CGSize(width: 667, height: 375), CGSize(width: 724, height: 354),
+                     CGSize(width: 1024, height: 768), CGSize(width: 1194, height: 834)] {
+            var book = PuffyBookLayout(size: size)
+            book.denseCount = page.order.count
+            book.mannequin = true
+            book.stockFolded = true
+            let stock = book.stockSpread
+            XCTAssertGreaterThanOrEqual(stock.pitch / book.densePitch, 1.22)
+            XCTAssertEqual(stock.columns * (stock.rows - 1) < page.order.count, true)
+            var cells: [CGRect] = []
+            for i in page.order.indices {
+                let point = stock.slot(i)
+                let cell = CGRect(x: point.x - stock.pitch / 2, y: point.y - stock.pitch / 2,
+                                  width: stock.pitch, height: stock.pitch)
+                XCTAssertTrue(stock.rect.contains(cell))
+                XCTAssertFalse(cells.contains { $0.intersection(cell).width > 0 && $0.intersection(cell).height > 0 })
+                cells.append(cell)
+            }
+            XCTAssertEqual(book.center(placed, page: page).x, book.point(x: placed.x, y: placed.y).x, accuracy: 0.001)
+            XCTAssertTrue(book.stockFolded)
+            XCTAssertEqual(book.sheet.width, 0)
+        }
+    }
+
+    func testFoldedLayoutKeepsNormalizedPlacementAndHidesStockContacts() throws {
+        let page = try XCTUnwrap(PuffyStickerPage(rawValue: "sun-court"))
+        let target = try XCTUnwrap(PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue))
+        let piece = PuffyStickerPlacement(stickerID: 0, x: target.x, y: target.y, scale: 1, rotation: 0)
+        var open = PuffyBookLayout(size: CGSize(width: 1024, height: 768))
+        open.denseCount = 20
+        open.mannequin = true
+        var focused = open
+        focused.stockFolded = true
+        XCTAssertEqual(focused.sheet.width, 0)
+        XCTAssertGreaterThan(focused.spread.width, open.spread.width)
+        XCTAssertGreaterThan(focused.spread.height, 0.90 * focused.size.height)
+        for layout in [open, focused] {
+            let point = layout.center(piece, page: page)
+            XCTAssertEqual((point.x - layout.spread.minX) / layout.spread.width, piece.x, accuracy: 0.001)
+            XCTAssertEqual((point.y - layout.spread.minY) / layout.spread.height, piece.y, accuracy: 0.001)
+        }
+        XCTAssertNil(focused.contact(at: open.slot(0), page: page, board: PuffyStickerBoard(), visible: page.order))
+        XCTAssertEqual(open.contact(at: open.slot(0), page: page, board: PuffyStickerBoard(), visible: page.order)?.id, page.order.first)
+    }
+
     func testEveryTapHasDistinctHomeAndSnapLeavesFreePlayAlone() {
         for page in PuffyStickerPage.allCases where PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue) == nil {
             var homes: [CGPoint] = []

@@ -76,7 +76,7 @@ enum PuffyRasterArt {
             ctx.drawLayer { layer in
                 layer.draw(swiftImage, in: frame)
                 layer.blendMode = .sourceIn
-                layer.fill(Path(frame), with: .color(Color(hex: 0xAD928A)))
+                layer.fill(Path(frame), with: .color(Color(hex: 0xD9CBE0)))
             }
         } else {
             // The same source alpha cuts out both the curved gloss and the
@@ -85,16 +85,16 @@ enum PuffyRasterArt {
                 layer.draw(swiftImage, in: frame)
                 layer.blendMode = .sourceAtop
                 let light = Gradient(stops: [
-                    .init(color: .white.opacity(0.02), location: 0),
-                    .init(color: .white.opacity(0.30), location: 0.28),
-                    .init(color: .white.opacity(0.05), location: 0.31),
-                    .init(color: .clear, location: 0.56),
-                    .init(color: Theme.ink.opacity(0.19), location: 1)
+                    .init(color: .white.opacity(0.04), location: 0),
+                    .init(color: .white.opacity(0.36), location: 0.26),
+                    .init(color: .white.opacity(0.06), location: 0.31),
+                    .init(color: .clear, location: 0.58),
+                    .init(color: Theme.ink.opacity(0.16), location: 1)
                 ])
                 let center = CGPoint(x: frame.midX - frame.width * 0.16, y: frame.minY - frame.height * 0.29)
                 layer.fill(Path(frame), with: .radialGradient(light, center: center,
                                                             startRadius: frame.width * 0.22,
-                                                            endRadius: frame.width * 1.26))
+                                                            endRadius: frame.width * 1.24))
             }
         }
         return true
