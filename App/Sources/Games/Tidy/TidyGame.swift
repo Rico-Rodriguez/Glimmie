@@ -68,6 +68,7 @@ enum TidySFX: String, CaseIterable {
     case suitcaseLatch = "suitcase_latch"
     case boxFold = "box_fold"
     case bounceGentle = "bounce_gentle"
+    case wardrobeOpen = "wardrobe_open"
 }
 
 /// Tidy Up's own effects and music, from App/Resources/Games/Tidy. Effects can be pitched (`rate`)

@@ -10,6 +10,23 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
     case moonlitLibrary = "moonlit-library"
     case sunCourt = "sun-court"
     case moonCourt = "moon-court"
+    case fernBrook = "fern-brook"
+    case bonbonSalon = "bonbon-salon"
+    case roseCourt = "rose-court"
+
+    /// Rose Court supplies a Studio-only heroine, not an ordinary stock sheet.
+    static let allCases: [Self] = [
+        .princess, .princessGarden, .unicorn, .unicornCloud, .fairy, .mermaid,
+        .forest, .aquarium, .salon, .bakery, .spa, .garden, .beach, .farm,
+        .moonlitLibrary, .sunCourt, .moonCourt, .fernBrook, .bonbonSalon
+    ]
+
+    var authoredCount: Int {
+        switch self {
+        case .sunCourt, .moonCourt, .fernBrook, .bonbonSalon: return 20
+        default: return 12
+        }
+    }
 
     var id: String { rawValue }
     var sheet: PuffySheet? { PuffySheet.library[self] }
@@ -72,7 +89,7 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
                     "perfume", "mirror", "daisies", "cucumber", "lotion",
                     "rose", "polish", "brush", "clip", "shell",
                     "butterfly", "bunny", "sunPrincess", "tea", "heart"]
-        case .beach, .farm, .princessGarden, .unicornCloud, .sunCourt, .moonCourt, .moonlitLibrary: return []
+        case .beach, .farm, .princessGarden, .unicornCloud, .sunCourt, .moonCourt, .moonlitLibrary, .fernBrook, .bonbonSalon, .roseCourt: return []
         }
     }
 
@@ -90,7 +107,9 @@ enum PuffyStickerPage: String, CaseIterable, Identifiable, Codable {
         case .bakery:   return [6,5,0,1,10,2,11,nil,15,nil,nil,7]
         case .garden:   return [12,2,nil,1,13,6,8,nil,nil,nil,nil,17]
         case .spa:      return [1,nil,nil,nil,8,nil,nil,nil,nil,nil,3,2]
-        case .beach, .farm, .princessGarden, .unicornCloud, .sunCourt, .moonCourt, .moonlitLibrary: return Array(repeating: nil, count: 12)
+        case .beach, .farm, .princessGarden, .unicornCloud, .sunCourt, .moonCourt, .moonlitLibrary, .fernBrook, .bonbonSalon:
+            return Array(repeating: nil, count: authoredCount)
+        case .roseCourt: return []
         }
     }
 }
@@ -112,6 +131,7 @@ struct PuffySheet {
         var sheets = [PuffyStickerPage: Self]()
         for board in catalog.boards {
             guard let page = PuffyStickerPage(rawValue: board.id), sheets[page] == nil,
+                  PuffyStickerPage.allCases.contains(page),
                   let sheet = Self(page: page, board: board) else { return [:] }
             sheets[page] = sheet
         }

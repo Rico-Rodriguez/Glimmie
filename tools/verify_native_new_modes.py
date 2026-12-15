@@ -146,8 +146,11 @@ def run(host):
     copy(GAMES / "PuffyContent/PuffyContentCatalog.swift")
     copy(GAMES / "PuffyStickers/PuffyStickerContact.swift")
     copy(GAMES / "PuffyStickers/PuffyMannequinSnap.swift")
+    copy(GAMES / "PuffyStickers/PuffyPrincessStore.swift")
+    copy(GAMES / "PuffyStickers/PuffyPrincessPlayGeometry.swift")
     copy(GAMES / "WaterPaint/RevealPlateLayout.swift")
-    for name in ("PuffyContactTests", "PuffyMannequinSnapTests", "PuffyStickerRoomTests", "PuffyStickerSoundTests",
+    for name in ("PuffyContactTests", "PuffyMannequinSnapTests", "PuffyPrincessStoreTests",
+                 "PuffyPrincessPlayGeometryTests", "PuffyStickerRoomTests", "PuffyStickerSoundTests",
                  "RevealPlateLayoutTests", "DrawerLayoutTests", "WindowFogDetailsTests"):
         suite(name)
 

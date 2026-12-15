@@ -9,6 +9,8 @@ struct PuffyBookLayout: Equatable {
     let top: CGFloat
     let bottom: CGFloat
     var mannequin = false
+    var denseCount = 0
+    var stockFolded = false
 
     init(size: CGSize, left: CGFloat = 0, right: CGFloat = 0, top: CGFloat = 0, bottom: CGFloat = 0) {
         self.size = size
@@ -29,17 +31,35 @@ struct PuffyBookLayout: Equatable {
     // Reserve space for all editing tools even before a selection appears.
     // Compact windows retain the scene grid instead of a duplicate next button.
     var showsNext: Bool { size.height >= 320 }
-    var toolCount: CGFloat { showsNext ? 7 : 6 }
+    var toolCount: CGFloat { showsNext || dense ? 7 : 6 }
     var button: CGFloat { min(72, max(44, floor((size.height - 36) / toolCount))) }
     var gap: CGFloat { min(5, max(0, (size.height - 6 - button * toolCount) / (toolCount - 1))) }
-    var dockWidth: CGFloat { max(64, min(168, size.width * 0.17, size.height * 0.236)) }
+    var dense: Bool { denseCount >= 15 }
+    var denseRows: Int { max(1, (denseCount + 3) / 4) }
+    var densePitch: CGFloat {
+        max(1, floor(min((size.height - 16) / CGFloat(denseRows), (size.width * 0.43 - 16) / 4)))
+    }
+    var dockWidth: CGFloat {
+        dense ? 4 * densePitch + 16 : max(64, min(168, size.width * 0.17, size.height * 0.236))
+    }
     var dotSide: CGFloat { min(6, (dockWidth - 32) / 8) }
     var row: CGFloat { (size.height - button - 12) / 4 }
-    var targetSide: CGFloat { max(44, min(row, dockWidth - 4)) }
-    var stickerSide: CGFloat { targetSide * 0.97 }
-    var sheet: CGRect { CGRect(x: size.width - dockWidth, y: 0, width: dockWidth, height: size.height) }
+    var targetSide: CGFloat { dense ? densePitch : max(44, min(row, dockWidth - 4)) }
+    var stickerSide: CGFloat { targetSide * (dense ? 0.98 : 0.97) }
+    var stockSpread: PuffyStockSpread {
+        let inset: CGFloat = 9
+        let origin = button + 14 + inset
+        return PuffyStockSpread(rect: CGRect(x: origin, y: inset,
+            width: max(1, size.width - origin - inset), height: max(1, size.height - 2 * inset)),
+                                count: denseCount)
+    }
+    var sheet: CGRect {
+        let width = stockFolded && dense ? 0 : dockWidth
+        return CGRect(x: size.width - width, y: 0, width: width, height: size.height)
+    }
     var scenery: CGRect {
-        CGRect(x: -left, y: -top, width: sheet.minX + left, height: size.height + top + bottom)
+        CGRect(x: -left, y: -top, width: sheet.minX + left + (stockFolded && dense ? right : 0),
+               height: size.height + top + bottom)
     }
     var spread: CGRect {
         let rail = button + 14
@@ -61,8 +81,11 @@ struct PuffyBookLayout: Equatable {
     }
 
     func scaleBasis(page: PuffyStickerPage, id: Int) -> Double {
-        guard mannequin, let target = PuffyMannequinSnap.target(stickerID: id, boardID: page.rawValue) else { return 1 }
-        return max(0.01, target.side * Double(spread.height / stickerSide))
+        guard mannequin else { return 1 }
+        let wearable = PuffyMannequinSnap.target(stickerID: id, boardID: page.rawValue)?.side
+        let decoration = dense ? page.sheet?.sticker(id)?.side : nil
+        guard let side = wearable ?? decoration else { return 1 }
+        return max(0.01, side * Double(spread.height / stickerSide))
     }
 
     func visualScale(_ stored: Double, page: PuffyStickerPage, id: Int) -> Double {
@@ -86,7 +109,46 @@ struct PuffyBookLayout: Equatable {
     }
 
     func slot(_ id: Int) -> CGPoint {
-        CGPoint(x: sheet.midX, y: 6 + (CGFloat(id % 4) + 0.5) * row)
+        if dense {
+            let index = min(max(0, id), denseCount - 1)
+            let row = index / 4, column = index % 4
+            let rowCount = min(4, denseCount - row * 4)
+            return CGPoint(x: sheet.midX + (CGFloat(column) - CGFloat(rowCount - 1) / 2) * densePitch,
+                           y: size.height / 2 + (CGFloat(row) - CGFloat(denseRows - 1) / 2) * densePitch)
+        }
+        return CGPoint(x: sheet.midX, y: 6 + (CGFloat(id % 4) + 0.5) * row)
+    }
+}
+
+/// Stock inspection is a presentation plane, never a placement coordinate system.
+struct PuffyStockSpread {
+    let rect: CGRect
+    let count: Int
+    let columns: Int
+    let rows: Int
+    let pitch: CGFloat
+
+    init(rect: CGRect, count: Int) {
+        self.rect = rect
+        self.count = max(1, count)
+        let count = max(1, count)
+        var best = (columns: 1, rows: count, pitch: CGFloat.zero)
+        for columns in min(4, count)...min(10, count) {
+            let rows = (count + columns - 1) / columns
+            let pitch = floor(min(rect.width / CGFloat(columns), rect.height / CGFloat(rows)))
+            if pitch > best.pitch { best = (columns, rows, pitch) }
+        }
+        self.columns = best.columns
+        self.rows = best.rows
+        self.pitch = max(1, best.pitch)
+    }
+
+    func slot(_ index: Int) -> CGPoint {
+        let index = min(count - 1, max(0, index))
+        let row = index / columns
+        let inRow = min(columns, count - row * columns)
+        return CGPoint(x: rect.midX + (CGFloat(index % columns) - CGFloat(inRow - 1) / 2) * pitch,
+                       y: rect.midY + (CGFloat(row) - CGFloat(rows - 1) / 2) * pitch)
     }
 }
 
@@ -181,6 +243,7 @@ struct PuffyContact {
     }
 
     func overSheet(in book: PuffyBookLayout) -> Bool {
+        guard !(book.dense && book.stockFolded) else { return false }
         // A child holding the rightmost edge can reach the sheet with a
         // fingertip while the center is still a full radius away.
         let inner = book.sheet.insetBy(dx: 8, dy: 0)
@@ -219,8 +282,12 @@ extension PuffyBookLayout {
         for p in pieces.reversed() {
             consider(p.id, center: self.center(p, page: page), scale: visualScale(p.scale, page: page, id: p.id), rotation: p.rotation)
         }
-        for (index, id) in visible.enumerated() where !pieces.contains(where: { $0.id == id }) {
-            consider(id, center: slot(index), scale: 1, rotation: 0)
+        let stock = dense && stockFolded ? [] : visible
+        for (index, id) in stock.enumerated() where !pieces.contains(where: { $0.id == id }) {
+            // The diecut centers used by pickup must be the same physical
+            // catalog slots used by the unpeeled sheet and the return flight.
+            let slotIndex = dense ? (page.order.firstIndex(of: id) ?? index) : index
+            consider(id, center: slot(slotIndex), scale: 1, rotation: 0)
             if nearest?.id == id { nearest?.pickupScale = suggestedScale(page: page, id: id) }
         }
         if let id = nearest?.id { nearest?.scaleBasis = scaleBasis(page: page, id: id) }

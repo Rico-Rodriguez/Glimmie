@@ -432,6 +432,8 @@ struct SavedUnpackingRoom: Codable, Equatable {
     var openedBoxes: [String]
     // Absent on older saves. These pieces have left the box but have no home yet.
     var staged: [SavedUnpackingStagedItem]? = nil
+    // Absent on older saves and non-wardrobe rooms. Remembers open/closed oak wardrobe doors.
+    var wardrobeOpen: Bool? = nil
 }
 
 struct UnpackingSave: Codable, Equatable {
@@ -520,7 +522,7 @@ final class UnpackingStore: ObservableObject {
     }
 
     func update(room id: UnpackingRoomID, save roomSave: SavedUnpackingRoom, persist: Bool = true) {
-        if roomSave.completed { rememberCompletion(id) }
+        if roomSave.completed || isCompleted(id) { rememberCompletion(id) }
         data.rooms[id.rawValue] = roomSave
         if persist && commitsToDisk {
             GameStorage.saveAsync(data, game: TidyGame.id, file: Self.fileName)

@@ -50,14 +50,19 @@ final class BubbleGardenFeedback {
     private static func playContact(_ kind: Kind) {
         switch kind {
         case .blow:
-            AquaSound.shared.play(.puff, volume: 0.15)
+            BubbleGardenAudio.shared.play(.blow)
             Sound.shared.tap()
         case .move:
-            AquaSound.shared.play(.bloop, volume: 0.11)
+            BubbleGardenAudio.shared.play(.move)
             Sound.shared.tap()
         case .pop:
-            AquaSound.shared.play(.pop, volume: 0.19)
+            BubbleGardenAudio.shared.play(.pop)
             Sound.shared.pop()
         }
+    }
+
+    static func playPondRipple() {
+        BubbleGardenAudio.shared.play(.pondPop)
+        Sound.shared.pop()
     }
 }

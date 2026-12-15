@@ -1,9 +1,42 @@
 import SwiftUI
+import UIKit
 
-// MARK: - Unpacking Item Vector Art
+// MARK: - Crisp 4x Retina Unpacking Item Sprite Cache
+
+final class UnpackingItemSpriteCache {
+    static let shared = UnpackingItemSpriteCache()
+    private var images: [String: UIImage] = [:]
+    private var missing: Set<String> = []
+
+    func sprite(for kind: UnpackingItemKind, colorIndex ci: Int) -> UIImage? {
+        let paletteCount = max(1, TidyPalette.families.count)
+        let normColor = ((ci % paletteCount) + paletteCount) % paletteCount
+        let variantKey = "\(kind.rawValue)-c\(normColor)"
+        if let img = load(name: variantKey) { return img }
+        return load(name: kind.rawValue)
+    }
+
+    private func load(name: String) -> UIImage? {
+        if let cached = images[name] { return cached }
+        if missing.contains(name) { return nil }
+        let sub = "Games/Tidy/unpacking-items"
+        let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: sub)
+            ?? Bundle(for: UnpackingItemSpriteCache.self).url(forResource: name, withExtension: "png", subdirectory: sub)
+        guard let url, let img = UIImage(contentsOfFile: url.path) else {
+            missing.insert(name)
+            return nil
+        }
+        images[name] = img
+        return img
+    }
+}
+
+// MARK: - Unpacking Item Art
 
 enum UnpackingItemArt {
     /// Draws any Unpacking item centered on `(0, 0)` at its `kind.size`.
+    /// Prefers crisp 4x Retina flat Bluey picture-book PNG cutouts, falling back
+    /// cleanly to `TidyFlat` vector art and legacy SwiftUI paths.
     static func draw(
         _ kind: UnpackingItemKind,
         color ci: Int,
@@ -12,6 +45,43 @@ enum UnpackingItemArt {
         interactPhase: Double = 0,
         time: Double = 0
     ) {
+        if let sprite = UnpackingItemSpriteCache.shared.sprite(for: kind, colorIndex: ci) {
+            if isLit { drawLitGlow(kind, in: ctx, time: time) }
+            var g = ctx
+            if interactPhase > 0.01 {
+                switch kind {
+                case .wateringCan:
+                    g.rotate(by: .radians(-0.26 * sin(interactPhase * .pi)))
+                case .alarmClock:
+                    g.rotate(by: .radians(sin(time * 42) * 0.14 * interactPhase))
+                case .wallClock, .musicBox, .riceCooker, .kettle, .teapot:
+                    g.rotate(by: .radians(sin(interactPhase * .pi * 3) * 0.13 * interactPhase))
+                case .plushBunny, .plushCat, .teddy, .hanbokDoll, .duck:
+                    let hop = CGFloat(sin(interactPhase * .pi)) * 8
+                    let sway = sin(interactPhase * .pi * 3) * 0.12 * interactPhase
+                    g.translateBy(x: 0, y: -hop)
+                    g.rotate(by: .radians(sway))
+                default:
+                    break
+                }
+            }
+            let s = kind.size
+            let target = CGRect(x: -s.width * 0.5, y: -s.height * 0.5, width: s.width, height: s.height)
+            g.draw(Image(uiImage: sprite).interpolation(.high), in: target)
+            if interactPhase > 0.01 {
+                drawInteractSparkle(kind, in: ctx, phase: interactPhase)
+                if kind == .storyGlobe {
+                    let swirl = CGFloat(sin(time * 10) * 7 * interactPhase)
+                    let snowPts: [(CGFloat, CGFloat)] = [(-12, -16), (10, -20), (0, -24), (14, -6), (-14, -4)]
+                    for (sx, sy) in snowPts {
+                        let dot = CGRect(x: sx + swirl - 2.2, y: sy - abs(swirl) * 0.3 - 2.2, width: 4.4, height: 4.4)
+                        ctx.fill(Path(ellipseIn: dot), with: .color(.white.opacity(0.9 * interactPhase)))
+                    }
+                }
+            }
+            return
+        }
+
         // Sunlit flat art at the exact Unpacking rect, with the lit glow and
         // interact sparkle the old vector art drew baked into its shapes.
         if let art = TidyFlatArt.shared, art.manifest.items[kind.rawValue] != nil {
@@ -32,27 +102,51 @@ enum UnpackingItemArt {
                                     in ctx: GraphicsContext, time: Double) {
         let s = kind.size
         let pulse = 0.92 + 0.08 * sin(time * 3.2)
-        let r = max(s.width, s.height) * 0.85
+        let r = max(s.width, s.height) * 0.90
         let rect = CGRect(x: -r, y: -r, width: r * 2, height: r * 2)
         ctx.fill(
             Path(ellipseIn: rect),
             with: .radialGradient(
                 Gradient(colors: [
-                    Color(hex: 0xFFF3B0, alpha: 0.5 * pulse),
-                    Color(hex: 0xFFE38A, alpha: 0.16 * pulse),
+                    Color(hex: 0xFFF3B0, alpha: 0.54 * pulse),
+                    Color(hex: 0xFFE38A, alpha: 0.18 * pulse),
                     Color(hex: 0xFFE38A, alpha: 0),
                 ]),
                 center: .zero, startRadius: 4, endRadius: r
             )
         )
-        if kind == .fairyLights {
-            // Lit bulbs along the wire.
+        if kind == .deskLamp {
+            let minY = -s.height * 0.5
+            let maxY = s.height * 0.5
+            var cone = Path()
+            cone.move(to: CGPoint(x: -14, y: minY + 34))
+            cone.addLine(to: CGPoint(x: 24, y: minY + 34))
+            cone.addLine(to: CGPoint(x: 54, y: maxY + 6))
+            cone.addLine(to: CGPoint(x: -42, y: maxY + 6))
+            cone.closeSubpath()
+            ctx.fill(
+                cone,
+                with: .linearGradient(
+                    Gradient(colors: [
+                        Color(hex: 0xFFF3B0, alpha: 0.52 * pulse),
+                        Color(hex: 0xFFE38A, alpha: 0.16 * pulse),
+                        Color(hex: 0xFFE38A, alpha: 0),
+                    ]),
+                    startPoint: CGPoint(x: 4, y: minY + 34),
+                    endPoint: CGPoint(x: 4, y: maxY + 6)
+                )
+            )
+        } else if kind == .fairyLights {
+            // Lit bulbs gently glowing along the draped fairy-light wire.
             for i in 0..<6 {
-                let x = -s.width / 2 + s.width * (CGFloat(i) + 0.5) / 6
-                let y = s.height * 0.18
-                ctx.fill(Path(ellipseIn: CGRect(x: x - 5, y: y - 5,
-                                                width: 10, height: 10)),
-                         with: .color(Color(hex: 0xFFF6C4, alpha: 0.9 * pulse)))
+                let u = (CGFloat(i) + 0.5) / 6
+                let x = -s.width / 2 + s.width * u
+                let sag = sin(u * .pi) * s.height * 0.24
+                let y = -s.height * 0.08 + sag
+                ctx.fill(Path(ellipseIn: CGRect(x: x - 11, y: y - 11, width: 22, height: 22)),
+                         with: .color(Color(hex: 0xFFE38A, alpha: 0.36 * pulse)))
+                ctx.fill(Path(ellipseIn: CGRect(x: x - 5, y: y - 5, width: 10, height: 10)),
+                         with: .color(Color(hex: 0xFFF6C4, alpha: 0.92 * pulse)))
             }
         }
     }
