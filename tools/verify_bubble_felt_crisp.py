@@ -42,8 +42,8 @@ def sha256(p: Path) -> str:
 
 def count_near_black(img: Image.Image, threshold: int = 32) -> int:
     if img.mode == "RGBA":
-        return sum(1 for r, g, b, a in img.getdata() if a >= 24 and r < threshold and g < threshold and b < threshold)
-    return sum(1 for r, g, b in img.convert("RGB").getdata() if r < threshold and g < threshold and b < threshold)
+        return sum(1 for r, g, b, a in img.get_flattened_data() if a >= 24 and r < threshold and g < threshold and b < threshold)
+    return sum(1 for r, g, b in img.convert("RGB").get_flattened_data() if r < threshold and g < threshold and b < threshold)
 
 
 def check_swift_balance(path: Path) -> None:
@@ -120,29 +120,41 @@ def verify() -> None:
     assert im_t.size == (512, 1536) and im_t.mode == "RGB" and count_near_black(im_t) == 0
     print("[PASS] Felt Board: 6 matte wool-felt 2x boards + 24 stitched 4x cutouts + wool tray (0 near-black)")
 
-    # 3. Swift source-slice markers & balance
+    # 3. Swift source-slice markers, distinct mechanics & delimiter balance
     bg_room = (ROOT / "App/Sources/Games/BubbleGarden/BubbleGardenRoom.swift").read_text(encoding="utf-8")
+    bg_fb = (ROOT / "App/Sources/Games/BubbleGarden/BubbleGardenFeedback.swift").read_text(encoding="utf-8")
+    bg_snd = (ROOT / "App/Sources/Games/BubbleGarden/BubbleGardenSound.swift").read_text(encoding="utf-8")
     fb_room = (ROOT / "App/Sources/Games/FeltBoard/FeltBoardRoom.swift").read_text(encoding="utf-8")
     import re
     assert re.search(r'GameEntry\(\s*id:\s*"bubble-garden"', bg_room)
     assert "enum BubbleGardenLayout" in bg_room and "private struct BubbleGardenRoom" in bg_room
     assert bg_room.index("enum BubbleGardenLayout") < bg_room.index("private struct BubbleGardenRoom")
+    assert "    // Native cue bridge" in bg_fb and "    private static func play" in bg_fb
+    assert "BubbleGardenAudio.shared" in bg_fb and "playPondRipple" in bg_fb and "pondPop" in bg_snd
+    assert "popMarks" in bg_room and "ringIdx in 0..<3" in bg_room and "freshReveals" in bg_room
+
     assert re.search(r'GameEntry\(\s*id:\s*"felt-board"', fb_room)
     assert "struct FeltBoardLayout" in fb_room and "private struct FeltBoardRoom" in fb_room
     assert fb_room.index("struct FeltBoardLayout") < fb_room.index("private struct FeltBoardRoom")
-    # Distinct press-rub check: FeltBoardRoom keeps napMark & press-rub, zero sticker-peel clone terms
+    # Distinct press-rub check: FeltBoardRoom keeps napMark, persistent smoothedNaps & matte woolPressPuff (NO peel clone)
     assert "napMark" in fb_room and "FeltBoardMotion.napAngle" in fb_room and "FeltBoardMotion.settle" in fb_room
+    assert "smoothedNaps" in fb_room and "woolPressPuff" in fb_room
+    assert "min(148," in fb_room, "FeltBoardLayout.pieceSide must support big 148pt iPad cutouts"
     for sf in [
         ROOT / "App/Sources/Games/BubbleGarden/BubbleGardenRoom.swift",
         ROOT / "App/Sources/Games/BubbleGarden/BubbleGardenRasterArt.swift",
+        ROOT / "App/Sources/Games/BubbleGarden/BubbleGardenFeedback.swift",
+        ROOT / "App/Sources/Games/BubbleGarden/BubbleGardenSound.swift",
         ROOT / "App/Sources/Games/FeltBoard/FeltBoardRoom.swift",
         ROOT / "App/Sources/Games/FeltBoard/FeltBoardRasterArt.swift",
     ]:
         check_swift_balance(sf)
-    print("[PASS] Swift source-slice markers, distinct Felt press-rub mechanics & delimiter balance verified")
+    print("[PASS] Swift source-slice markers, distinct Bubble pop/ripple + Felt press-smooth mechanics & delimiter balance verified")
 
     # 4. Proofs + Scope guard
     for fname in (
+        "bubble-garden-midpop-ripple-proof.jpg",
+        "felt-board-press-smooth-proof.jpg",
         "bubble-garden-dense-showcase.jpg",
         "felt-board-dense-showcase.jpg",
         "felt-24-stitched-cutouts-sheet.jpg",

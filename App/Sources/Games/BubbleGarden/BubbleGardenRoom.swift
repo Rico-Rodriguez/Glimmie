@@ -97,7 +97,8 @@ private struct BubbleGardenRoom: View {
     @State private var target: UUID?
     @State private var motion: BubbleGardenMotion?
     @GestureState private var contactActive = false
-    @State private var popMark: PopMark?
+    @State private var popMarks: [PopMark] = []
+    @State private var freshReveals: [UUID: Date] = [:]
     @State private var feedback = BubbleGardenFeedback()
     @State private var saveNotice = false
     @Environment(\.scenePhase) private var phase
@@ -107,6 +108,7 @@ private struct BubbleGardenRoom: View {
         let id = UUID()
         let kind: BubbleGardenKind
         let born = Date()
+        let floatPhase: Double
         var point: CGPoint
     }
 
@@ -116,6 +118,7 @@ private struct BubbleGardenRoom: View {
         let when = Date()
         let revealed: BubbleGardenKind?
         let pond: Bool
+        let radius: CGFloat
     }
 
     private let kinds: [BubbleGardenKind] = [.daisy, .butterfly, .tulip, .ladybug, .sunflower, .bunny]
@@ -131,7 +134,14 @@ private struct BubbleGardenRoom: View {
             .background(Theme.cream.ignoresSafeArea())
             .onChange(of: size) { next in adapt(to: next) }
         }
-        .onChange(of: phase) { next in if next != .active { clearContact(); popMark = nil } }
+        .onAppear { _ = BubbleGardenAudio.shared }
+        .onChange(of: phase) { next in
+            if next != .active {
+                clearContact()
+                popMarks = []
+                freshReveals = [:]
+            }
+        }
         .onChange(of: contactActive) { active in
             guard !active, let id = target else { return }
             DispatchQueue.main.async {
@@ -142,7 +152,8 @@ private struct BubbleGardenRoom: View {
             bubbles = []
             clearContact()
             sequence = 0
-            popMark = nil
+            popMarks = []
+            freshReveals = [:]
         }
         .alert("Check saved garden", isPresented: $saveNotice) {
             Button("OK", role: .cancel) {}
@@ -184,7 +195,7 @@ private struct BubbleGardenRoom: View {
                 Image(uiImage: wandImg)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 38, height: 38)
+                    .frame(width: 40, height: 40)
             } else {
                 Canvas { ctx, iconSize in BubbleGardenVignette.wand(ctx, size: iconSize) }
                     .frame(width: 42, height: 42)
@@ -279,8 +290,14 @@ private struct BubbleGardenRoom: View {
                     .position(bubble.point)
                     .zIndex(target == bubble.id ? 2 : 1)
             }
-            if let mark = popMark, !reduced {
-                burst(mark).position(mark.point).allowsHitTesting(false).accessibilityHidden(true)
+            if !reduced {
+                ForEach(popMarks) { mark in
+                    burst(mark)
+                        .position(mark.point)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .zIndex(3)
+                }
             }
         }
         .frame(width: size.width, height: size.height)
@@ -290,17 +307,38 @@ private struct BubbleGardenRoom: View {
 
     private func creations(size: CGSize) -> some View {
         let planted = store.board.creations(for: scene)
-        let side = BubbleGardenLayout.radius(size) * 1.75
-        return Canvas { ctx, _ in
-            for item in planted {
-                let saved = BubbleGardenLayout.point(CGPoint(x: item.x, y: item.y), in: size)
-                let center = BubbleGardenLayout.revealCenter(saved, in: size)
-                let r = CGRect(x: center.x - side / 2, y: center.y - side * 0.80, width: side, height: side)
-                let shadow = Path(ellipseIn: CGRect(x: center.x - side * 0.29, y: r.maxY - side * 0.14,
-                                                     width: side * 0.58, height: side * 0.16))
-                ctx.fill(shadow, with: .color(Color(hex: 0x47634A).opacity(0.22)))
-                if !BubbleGardenRasterArt.drawReveal(item.kind.rawValue, variant: item.variant, in: r, ctx: ctx) {
-                    BubbleGardenArt.drawReveal(item.artID, in: r, ctx: ctx)
+        let baseSide = BubbleGardenLayout.radius(size) * 2.32
+        let hasActiveBloom = !freshReveals.isEmpty && !reduced
+        return TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !hasActiveBloom)) { timeline in
+            Canvas { ctx, _ in
+                for item in planted {
+                    let saved = BubbleGardenLayout.point(CGPoint(x: item.x, y: item.y), in: size)
+                    let center = BubbleGardenLayout.revealCenter(saved, in: size)
+                    let bloomScale: CGFloat
+                    if let born = freshReveals[item.id], !reduced {
+                        let elapsed = max(0, timeline.date.timeIntervalSince(born))
+                        let t = min(1, elapsed / 0.36)
+                        let easeOut = 1 - pow(1 - t, 3)
+                        let overshoot = sin(t * Double.pi) * 0.14 * (1 - t * 0.5)
+                        bloomScale = CGFloat(0.35 + 0.65 * easeOut + overshoot)
+                    } else {
+                        bloomScale = 1
+                    }
+                    let side = baseSide * bloomScale
+                    let anchorY = min(size.height - 6, center.y + baseSide * 0.14)
+                    let clampedX = min(size.width - side * 0.5, max(side * 0.5, center.x))
+                    let topY = max(4, anchorY - side)
+                    let r = CGRect(x: clampedX - side * 0.5, y: topY, width: side, height: side)
+                    let shadow = Path(ellipseIn: CGRect(
+                        x: clampedX - side * 0.30,
+                        y: r.maxY - side * 0.13,
+                        width: side * 0.60,
+                        height: side * 0.15
+                    ))
+                    ctx.fill(shadow, with: .color(Color(hex: 0x3F5C44).opacity(0.24)))
+                    if !BubbleGardenRasterArt.drawReveal(item.kind.rawValue, variant: item.variant, in: r, ctx: ctx) {
+                        BubbleGardenArt.drawReveal(item.artID, in: r, ctx: ctx)
+                    }
                 }
             }
         }
@@ -312,11 +350,16 @@ private struct BubbleGardenRoom: View {
         let radius = BubbleGardenLayout.radius(size)
         let held = target == bubble.id ? motion : nil
         let membrane = held?.membrane(reduceMotion: reduced) ?? .neutral
-        let shell = BubbleGlass(radius: radius, born: bubble.born, active: phase == .active && !reduced && held == nil)
+        let shell = BubbleGlass(
+            radius: radius * 1.12,
+            born: bubble.born,
+            floatPhase: bubble.floatPhase,
+            active: phase == .active && !reduced && held == nil
+        )
         let contact = shell
             .scaleEffect(x: membrane.axial, y: membrane.across)
             .rotationEffect(.radians(membrane.angle))
-            .frame(width: radius * 2 + 6, height: radius * 2 + 6)
+            .frame(width: radius * 2.28 + 8, height: radius * 2.28 + 8)
             .contentShape(Rectangle())
             .gesture(bubbleContact(bubble, size: size))
         let labeled = contact
@@ -347,14 +390,17 @@ private struct BubbleGardenRoom: View {
             }
     }
 
-
     private func blow(in size: CGSize, aim: CGSize? = nil) {
         guard bubbles.count < BubbleGardenLayout.origins.count, phase == .active, !choosing, target == nil else { return }
         let index = sequence % kinds.count
         let occupied = bubbles.map(\.point)
         let point = aim.flatMap { BubbleGardenLayout.aimedSpawn($0, occupied: occupied, in: size) }
             ?? BubbleGardenLayout.spawn(sequence: sequence, occupied: occupied, in: size)
-        let new = Bubble(kind: kinds[index], point: clamped(point, size: size))
+        let new = Bubble(
+            kind: kinds[index],
+            floatPhase: Double(sequence) * 1.17,
+            point: clamped(point, size: size)
+        )
         sequence += 1
         bubbles.append(new)
         feedback.blow(id: new.id)
@@ -372,16 +418,29 @@ private struct BubbleGardenRoom: View {
                                        x: Double(anchor.x / size.width),
                                        y: Double(anchor.y / size.height), id: id)
             guard saved else { report(false); return }
+            if !reduced {
+                freshReveals[id] = Date()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
+                    freshReveals.removeValue(forKey: id)
+                }
+            }
         }
         // A full patch still allows a harmless pop without overwriting a creation.
+        let overPond = BubbleGardenLayout.isOverPond(bubble.point, in: size)
         bubbles.removeAll { $0.id == id }
         feedback.pop(id: id)
+        if overPond { BubbleGardenFeedback.playPondRipple() }
         if !reduced {
-            let mark = PopMark(point: bubble.point, revealed: hasRoom ? bubble.kind : nil,
-                               pond: BubbleGardenLayout.isOverPond(bubble.point, in: size))
-            popMark = mark
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                if popMark?.id == mark.id { popMark = nil }
+            let mark = PopMark(
+                point: bubble.point,
+                revealed: hasRoom ? bubble.kind : nil,
+                pond: overPond,
+                radius: BubbleGardenLayout.radius(size)
+            )
+            popMarks.append(mark)
+            if popMarks.count > 8 { popMarks.removeFirst() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.68) {
+                popMarks.removeAll { $0.id == mark.id }
             }
         }
     }
@@ -432,96 +491,162 @@ private struct BubbleGardenRoom: View {
     }
 
     private func burst(_ mark: PopMark) -> some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+        let span = max(180, mark.radius * 4.4)
+        return TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
             Canvas { ctx, size in
-                let t = min(1, max(0, timeline.date.timeIntervalSince(mark.when) / 0.42))
+                let elapsed = max(0, timeline.date.timeIntervalSince(mark.when))
+                let t = min(1, elapsed / 0.62)
+                let ease = 1 - pow(1 - t, 2.4)
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                let baseR = mark.radius
+
+                // 1. Distinct Pond Water Ripple VFX: 3 staggered concentric expanding water rings + splash crown
                 if mark.pond && t < 1 {
-                    let spread = 18 + 23 * t
-                    let ripple = CGRect(x: center.x - spread, y: center.y + 12 - spread * 0.30,
-                                        width: spread * 2, height: spread * 0.60)
-                    ctx.stroke(Path(ellipseIn: ripple), with: .color(Color(hex: 0xD8F6E8)),
-                               lineWidth: 2.2 * (1 - t))
+                    for ringIdx in 0..<3 {
+                        let delay = Double(ringIdx) * 0.13
+                        let rt = min(1, max(0, (elapsed - delay) / 0.50))
+                        guard rt > 0 && rt < 1 else { continue }
+                        let rease = 1 - pow(1 - rt, 2.2)
+                        let rx = baseR * (0.45 + 1.65 * rease)
+                        let ry = rx * 0.34
+                        let rippleY = center.y + baseR * 0.34
+                        let oval = CGRect(x: center.x - rx, y: rippleY - ry, width: rx * 2, height: ry * 2)
+                        let ringColor = ringIdx == 0 ? Color(hex: 0xEEFCFF) : (ringIdx == 1 ? Color(hex: 0xB8F0FA) : Color(hex: 0x8CDCE8))
+                        ctx.stroke(Path(ellipseIn: oval), with: .color(ringColor.opacity(0.92 * (1 - rt))),
+                                   lineWidth: CGFloat(3.4 - Double(ringIdx) * 0.6) * CGFloat(1 - rt * 0.65))
+                    }
+                    // Water crown splash droplets leaping out of pond
+                    if t < 0.72 {
+                        let st = t / 0.72
+                        for i in 0..<6 {
+                            let side = (Double(i) / 5.0 - 0.5) * 2.0
+                            let dx = side * Double(baseR) * (0.42 + 0.72 * st)
+                            let dy = -sin(st * Double.pi) * Double(baseR) * (0.55 + (i.isMultiple(of: 2) ? 0.25 : 0.08))
+                            let dr = max(0, CGFloat(5.2 * (1 - st * 0.75)))
+                            let pt = CGPoint(x: center.x + dx, y: center.y + baseR * 0.24 + dy)
+                            ctx.fill(Path(ellipseIn: CGRect(x: pt.x - dr, y: pt.y - dr, width: dr * 2, height: dr * 2)),
+                                     with: .color(Color(hex: 0xE6FAFF).opacity(0.92 * (1 - st))))
+                        }
+                    }
                 }
-                let radius = 17 + 24 * t
-                let rim = CGRect(x: center.x - radius, y: center.y - radius,
-                                 width: radius * 2, height: radius * 2)
-                ctx.stroke(Path(ellipseIn: rim), with: .color(Theme.cream), lineWidth: 2.4 * (1 - t))
+
+                // 2. Crisp Iridescent Soap-Film Snap Rings
+                if t < 0.76 {
+                    let st = t / 0.76
+                    let outerR = baseR * CGFloat(0.88 + 1.18 * ease)
+                    let innerR = baseR * CGFloat(0.62 + 0.85 * ease)
+                    let outerRect = CGRect(x: center.x - outerR, y: center.y - outerR, width: outerR * 2, height: outerR * 2)
+                    let innerRect = CGRect(x: center.x - innerR, y: center.y - innerR, width: innerR * 2, height: innerR * 2)
+                    ctx.stroke(Path(ellipseIn: outerRect),
+                               with: .color(Color(hex: 0x9CE8F4).opacity(0.90 * (1 - st))),
+                               lineWidth: CGFloat(4.2 * (1 - st)))
+                    ctx.stroke(Path(ellipseIn: innerRect),
+                               with: .color(Color(hex: 0xFAD0E2).opacity(0.82 * (1 - st))),
+                               lineWidth: CGFloat(2.8 * (1 - st)))
+                }
+
+                // 3. 12 Shimmering Soap Mist Droplets + 4 Sparkle Stars
                 let accent: Color
                 switch mark.revealed {
-                case .butterfly?, .ladybug?, .bunny?: accent = Color(hex: 0xEF9E96)
-                case .daisy?, .tulip?, .sunflower?: accent = Color(hex: 0xF5CE72)
-                case nil: accent = Color(hex: 0x97D8DB)
+                case .butterfly?, .ladybug?, .bunny?: accent = Color(hex: 0xF49A8E)
+                case .daisy?, .tulip?, .sunflower?: accent = Color(hex: 0xFAD266)
+                case nil: accent = Color(hex: 0x8CE2EC)
                 }
-                for index in 0..<5 {
-                    let angle = Double(index) / 5 * Double.pi * 2
-                    let r = max(0, 3.4 * (1 - t))
-                    let p = CGPoint(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius)
-                    ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)),
-                             with: .color(index.isMultiple(of: 2) ? accent : Theme.cream))
+                let droplets = 12
+                for index in 0..<droplets {
+                    let angle = Double(index) / Double(droplets) * Double.pi * 2 + 0.22
+                    let speed = index.isMultiple(of: 2) ? 1.38 : 1.02
+                    let dist = Double(baseR) * (0.68 + speed * ease)
+                    let gravity = 14.0 * t * t
+                    let px = center.x + cos(angle) * dist
+                    let py = center.y + sin(angle) * dist + gravity
+                    let r = max(0, CGFloat((index.isMultiple(of: 3) ? 6.2 : 4.2) * (1 - t * 0.88)))
+                    let col: Color
+                    switch index % 3 {
+                    case 0: col = accent
+                    case 1: col = Color(hex: 0xB8F2FA)
+                    default: col = Theme.cream
+                    }
+                    ctx.fill(Path(ellipseIn: CGRect(x: px - r, y: py - r, width: r * 2, height: r * 2)),
+                             with: .color(col.opacity(0.95 * (1 - t))))
+                }
+                for starIdx in 0..<4 {
+                    let angle = Double(starIdx) * Double.pi * 0.5 + Double.pi * 0.25
+                    let dist = Double(baseR) * (0.55 + 1.12 * ease)
+                    let sx = center.x + cos(angle) * dist
+                    let sy = center.y + sin(angle) * dist
+                    let sr = max(0, CGFloat(8.5 * (1 - t)))
+                    var star = Path()
+                    star.move(to: CGPoint(x: sx, y: sy - sr))
+                    star.addQuadCurve(to: CGPoint(x: sx + sr, y: sy), control: CGPoint(x: sx, y: sy))
+                    star.addQuadCurve(to: CGPoint(x: sx, y: sy + sr), control: CGPoint(x: sx, y: sy))
+                    star.addQuadCurve(to: CGPoint(x: sx - sr, y: sy), control: CGPoint(x: sx, y: sy))
+                    star.addQuadCurve(to: CGPoint(x: sx, y: sy - sr), control: CGPoint(x: sx, y: sy))
+                    ctx.fill(star, with: .color(Color(hex: 0xFFF2AA).opacity(0.92 * (1 - t))))
                 }
             }
         }
-        .frame(width: 96, height: 96)
+        .frame(width: span, height: span)
     }
 }
 
 private struct BubbleGlass: View {
     let radius: CGFloat
     let born: Date
+    let floatPhase: Double
     let active: Bool
-    @State private var settled = false
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !active || settled)) { time in
+        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !active)) { time in
             let elapsed = time.date.timeIntervalSince(born)
-            let pose = BubbleGardenMotion.pose(elapsed: elapsed, reduceMotion: !active || settled)
-            let inflation = BubbleGardenMotion.inflation(elapsed: elapsed, reduceMotion: !active || settled)
+            let pose = BubbleGardenMotion.pose(elapsed: elapsed, reduceMotion: !active)
+            let inflation = BubbleGardenMotion.inflation(elapsed: elapsed, reduceMotion: !active)
+            let drift = BubbleGardenMotion.floatingOffset(elapsed: elapsed, phase: floatPhase, reduceMotion: !active)
             let iridescence = AngularGradient(
                 gradient: Gradient(colors: [
-                    Color(hex: 0x7EC8D6, alpha: 0.88),
-                    Color(hex: 0xF5BDD0, alpha: 0.85),
-                    Color(hex: 0xFAE29A, alpha: 0.84),
-                    Color(hex: 0xB8C4EE, alpha: 0.86),
-                    Color(hex: 0x7EC8D6, alpha: 0.88),
+                    Color(hex: 0x6FD4E6, alpha: 0.94),
+                    Color(hex: 0xF9B8D2, alpha: 0.90),
+                    Color(hex: 0xFCE58F, alpha: 0.88),
+                    Color(hex: 0xA8C8F5, alpha: 0.92),
+                    Color(hex: 0x8CEAD0, alpha: 0.90),
+                    Color(hex: 0x6FD4E6, alpha: 0.94),
                 ]),
                 center: .center,
-                angle: .degrees(elapsed * 22)
+                angle: .degrees(elapsed * 26)
             )
             ZStack {
                 Circle().fill(
                     RadialGradient(
                         gradient: Gradient(colors: [
-                            Color.white.opacity(0.14),
-                            Color(hex: 0xD4F2F6, alpha: 0.34),
-                            Color(hex: 0xF8D9E6, alpha: 0.42),
+                            Color.white.opacity(0.18),
+                            Color(hex: 0xC6F4FA, alpha: 0.32),
+                            Color(hex: 0xFAD4E6, alpha: 0.44),
+                            Color(hex: 0xA6DDF0, alpha: 0.50),
                         ]),
                         center: UnitPoint(x: 0.34, y: 0.30),
-                        startRadius: radius * 0.08,
+                        startRadius: radius * 0.06,
                         endRadius: radius
                     )
                 )
-                Circle().strokeBorder(iridescence, lineWidth: 3.2)
-                Circle().strokeBorder(Color(hex: 0x62A2B0, alpha: 0.65), lineWidth: 1.2)
-                Circle().strokeBorder(Theme.cream.opacity(0.88), lineWidth: 1.4).padding(3.5)
-                Capsule().fill(.white.opacity(0.95))
-                    .frame(width: radius * 0.62, height: radius * 0.17)
+                Circle().strokeBorder(iridescence, lineWidth: 4.0)
+                Circle().strokeBorder(Color(hex: 0x5696A8, alpha: 0.58), lineWidth: 1.3)
+                Circle().strokeBorder(Color.white.opacity(0.86), lineWidth: 1.6).padding(4.0)
+                Capsule().fill(.white.opacity(0.96))
+                    .frame(width: radius * 0.64, height: radius * 0.19)
                     .rotationEffect(.degrees(-42))
-                    .offset(x: -radius * 0.35, y: -radius * 0.47)
-                Circle().fill(.white.opacity(0.88))
-                    .frame(width: radius * 0.14, height: radius * 0.14)
-                    .offset(x: -radius * 0.56, y: -radius * 0.16)
-                Circle().fill(Color(hex: 0xFFF2BE, alpha: 0.82))
-                    .frame(width: radius * 0.22, height: radius * 0.22)
-                    .offset(x: radius * 0.46, y: radius * 0.40)
+                    .offset(x: -radius * 0.34, y: -radius * 0.46)
+                Circle().fill(.white.opacity(0.92))
+                    .frame(width: radius * 0.16, height: radius * 0.16)
+                    .offset(x: -radius * 0.56, y: -radius * 0.15)
+                Ellipse().fill(Color(hex: 0xFFF3B8, alpha: 0.80))
+                    .frame(width: radius * 0.34, height: radius * 0.18)
+                    .rotationEffect(.degrees(-32))
+                    .offset(x: radius * 0.42, y: radius * 0.44)
             }
             .frame(width: radius * 2, height: radius * 2)
-            .scaleEffect(x: inflation * CGFloat(1 + pose.angleDegrees / 155),
-                         y: inflation * CGFloat(1 - pose.angleDegrees / 155))
-        }
-        .task {
-            try? await Task.sleep(nanoseconds: 1_250_000_000)
-            if !Task.isCancelled { settled = true }
+            .scaleEffect(x: inflation * CGFloat(1 + pose.angleDegrees / 145),
+                         y: inflation * CGFloat(1 - pose.angleDegrees / 145))
+            .offset(drift)
         }
     }
 }
