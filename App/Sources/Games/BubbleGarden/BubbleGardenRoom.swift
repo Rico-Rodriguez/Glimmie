@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 enum BubbleGardenGame {
@@ -19,15 +20,30 @@ private struct BubbleGardenTile: View {
                     BubbleGardenArt.drawReveal("sunflower", in: rect, ctx: context)
                 }
             }
-            .frame(width: 158, height: 158)
-            Capsule().fill(Theme.cream).frame(width: 35, height: 12).rotationEffect(.degrees(-45)).offset(x: -62, y: -64)
+            .frame(width: 156, height: 156)
+            Circle()
+                .strokeBorder(
+                    AngularGradient(
+                        gradient: Gradient(colors: [
+                            Color(hex: 0x6FD4E6, alpha: 0.90),
+                            Color(hex: 0xF9B8D2, alpha: 0.88),
+                            Color(hex: 0xFCE58F, alpha: 0.88),
+                            Color(hex: 0x8CEAD0, alpha: 0.90),
+                            Color(hex: 0x6FD4E6, alpha: 0.90),
+                        ]),
+                        center: .center
+                    ),
+                    lineWidth: 5
+                )
+                .frame(width: 204, height: 204)
+            Capsule().fill(Theme.cream).frame(width: 36, height: 12).rotationEffect(.degrees(-45)).offset(x: -60, y: -62)
         }
         .accessibilityHidden(true)
     }
 }
 
-/// Display points are not virtual points. Model creations are normalized,
-/// but a picked-up bubble consumes exactly the current local gesture.
+/// Pure geometric layout & grounded-seating solver for Bubble Garden.
+/// Uses Foundation types only so portable XCTests run without UIKit/SwiftUI.
 enum BubbleGardenLayout {
     static let rail: CGFloat = 59
     static let origins: [CGPoint] = [
@@ -35,10 +51,15 @@ enum BubbleGardenLayout {
         CGPoint(x: 0.40, y: 0.33), CGPoint(x: 0.64, y: 0.74), CGPoint(x: 0.82, y: 0.62),
         CGPoint(x: 0.18, y: 0.73)
     ]
-    static func radius(_ size: CGSize) -> CGFloat { min(54, max(25, min(size.width, size.height) * 0.083)) }
+
+    static func radius(_ size: CGSize) -> CGFloat {
+        min(54, max(25, min(size.width, size.height) * 0.083))
+    }
+
     static func point(_ uv: CGPoint, in size: CGSize) -> CGPoint {
         CGPoint(x: uv.x * size.width, y: uv.y * size.height)
     }
+
     /// Cycling through seven positions can put a new bubble directly over
     /// one that hasn't popped. Prefer a free spot, even after a manual move.
     static func spawn(sequence: Int, occupied: [CGPoint], in size: CGSize) -> CGPoint {
@@ -59,8 +80,7 @@ enum BubbleGardenLayout {
         return best
     }
 
-    /// A sweep off the wand aims into the garden; tap still takes the stable
-    /// sequence. Cover the footprint, not merely the bubble's center.
+    /// A sweep off the wand aims into the garden; tap still takes the stable sequence.
     static func aimedSpawn(_ gesture: CGSize, occupied: [CGPoint], in size: CGSize) -> CGPoint? {
         guard gesture.width.isFinite, gesture.height.isFinite,
               hypot(gesture.width, gesture.height) >= 14 else { return nil }
@@ -85,6 +105,126 @@ enum BubbleGardenLayout {
         let y = min(size.height - side * 0.2, max(side * 0.8, p.y))
         return CGPoint(x: x, y: y)
     }
+
+    // MARK: - Grounded Soap Bottle, Wand Perch & Seated Reveal Solver
+
+    static func bottleFrame(in size: CGSize) -> CGRect {
+        guard size.width > 1, size.height > 1 else { return .zero }
+        let side = min(124, max(76, min(size.width * 0.16, size.height * 0.22)))
+        let x = max(14, size.width * 0.025)
+        let y = max(4, size.height - side - max(8, size.height * 0.016))
+        return CGRect(x: x, y: y, width: side, height: side)
+    }
+
+    static func bottleMouthCenter(in size: CGSize) -> CGPoint {
+        let box = bottleFrame(in: size)
+        return CGPoint(x: box.midX, y: box.minY + box.height * 0.24)
+    }
+
+    static func wandHoopRadius(in size: CGSize) -> CGFloat {
+        guard size.width > 1, size.height > 1 else { return 20 }
+        return min(24, max(15, min(size.width, size.height) * 0.036))
+    }
+
+    static func wandRestPosition(in size: CGSize) -> CGPoint {
+        let mouth = bottleMouthCenter(in: size)
+        let hoopR = wandHoopRadius(in: size)
+        return CGPoint(x: mouth.x + hoopR * 0.55, y: mouth.y - hoopR * 1.42)
+    }
+
+    static func metrics(in size: CGSize) -> BubbleGardenMetrics {
+        BubbleGardenMetrics(
+            stageSize: size,
+            baseRadius: radius(size),
+            bottleFrame: bottleFrame(in: size),
+            bottleMouth: bottleMouthCenter(in: size),
+            wandRest: wandRestPosition(in: size),
+            wandHoopRadius: wandHoopRadius(in: size),
+            pondCenter: CGPoint(x: size.width * 0.82, y: size.height * (526.5 / 600.0)),
+            pondRadii: CGSize(width: size.width * 0.27, height: size.height * (132.5 / 600.0))
+        )
+    }
+
+    static func groundHorizonY(at x: CGFloat, scene: BubbleGardenScene, in size: CGSize) -> CGFloat {
+        guard size.width > 1, size.height > 1 else { return 0 }
+        let u = min(1, max(0, x / size.width))
+        let base: CGFloat
+        switch scene {
+        case .meadow: base = 0.62
+        case .pond: base = 0.64
+        case .twilight: base = 0.63
+        }
+        let gentleSlope = CGFloat(sin(Double(u) * Double.pi) * 0.025)
+        return size.height * (base + gentleSlope)
+    }
+
+    private static func isForbiddenGround(_ p: CGPoint, scene: BubbleGardenScene, side: CGFloat, in size: CGSize) -> Bool {
+        let bottleGuard = bottleFrame(in: size).insetBy(dx: -side * 0.34, dy: -side * 0.22)
+        if bottleGuard.contains(p) { return true }
+        let dx = (p.x / size.width * 1000 - 820) / 292
+        let dy = (p.y / size.height * 600 - 526.5) / 146
+        if dx * dx + dy * dy <= 1 { return true }
+        if scene == .pond && p.x > size.width * 0.42 && p.y > size.height * 0.53 {
+            return true
+        }
+        return false
+    }
+
+    /// Ensures ground creations (flowers, bunny, ladybug) ALWAYS seat firmly on solid meadow
+    /// grass outside the soap bottle and outside open pond water; butterflies fly in upper garden air.
+    static func seatedRevealCenter(
+        _ popPoint: CGPoint,
+        kind: BubbleGardenKind,
+        scene: BubbleGardenScene,
+        occupied: [CGPoint],
+        in size: CGSize
+    ) -> CGPoint {
+        guard size.width > 1, size.height > 1 else { return .zero }
+        let r = radius(size)
+        let side = r * 2.25
+        let safeXMin = side * 0.54
+        let safeXMax = max(safeXMin, size.width - side * 0.54)
+        let clampedX = min(safeXMax, max(safeXMin, popPoint.x.isFinite ? popPoint.x : size.width * 0.5))
+
+        if kind == .butterfly {
+            let minY = max(side * 0.62, size.height * 0.16)
+            let maxY = max(minY, min(groundHorizonY(at: clampedX, scene: scene, in: size) - side * 0.20, size.height * 0.52))
+            let clampedY = min(maxY, max(minY, popPoint.y.isFinite ? popPoint.y : minY))
+            return CGPoint(x: clampedX, y: clampedY)
+        }
+
+        let minY = groundHorizonY(at: clampedX, scene: scene, in: size)
+        let maxY = max(minY, size.height - max(8, side * 0.16))
+        let preferredY = min(maxY, max(minY, popPoint.y.isFinite ? popPoint.y : (minY + maxY) * 0.5))
+        let direct = CGPoint(x: clampedX, y: preferredY)
+
+        let minSpacing = side * 0.48
+        if !isForbiddenGround(direct, scene: scene, side: side, in: size),
+           occupied.allSatisfy({ hypot($0.x - direct.x, $0.y - direct.y) >= minSpacing }) {
+            return direct
+        }
+
+        var best = CGPoint(x: min(safeXMax, max(safeXMin, size.width * 0.34)), y: (minY + maxY) * 0.5)
+        var bestScore = CGFloat.infinity
+        for gy in stride(from: 0.64, through: 0.89, by: 0.06) {
+            for gx in stride(from: 0.14, through: 0.86, by: 0.06) {
+                let cx = min(safeXMax, max(safeXMin, CGFloat(gx) * size.width))
+                let floorY = groundHorizonY(at: cx, scene: scene, in: size)
+                let cy = min(maxY, max(floorY, CGFloat(gy) * size.height))
+                let cand = CGPoint(x: cx, y: cy)
+                guard !isForbiddenGround(cand, scene: scene, side: side, in: size) else { continue }
+                let nearestGap = occupied.map { hypot($0.x - cand.x, $0.y - cand.y) }.min() ?? minSpacing * 2
+                let crowdPenalty: CGFloat = nearestGap < minSpacing ? (minSpacing - nearestGap) * 4.5 : 0
+                let travelCost = hypot(cand.x - clampedX, cand.y - preferredY)
+                let score = travelCost + crowdPenalty
+                if score < bestScore {
+                    bestScore = score
+                    best = cand
+                }
+            }
+        }
+        return best
+    }
 }
 
 private struct BubbleGardenRoom: View {
@@ -92,36 +232,19 @@ private struct BubbleGardenRoom: View {
     @StateObject private var store = BubbleGardenStore()
     @State private var scene: BubbleGardenScene = .meadow
     @State private var choosing = false
-    @State private var bubbles: [Bubble] = []
-    @State private var sequence = 0
-    @State private var target: UUID?
-    @State private var motion: BubbleGardenMotion?
-    @GestureState private var contactActive = false
-    @State private var popMarks: [PopMark] = []
+    @State private var sim = BubbleGardenSim()
+    @State private var stageSize: CGSize = .zero
+    @State private var frameTick: UInt64 = 0
+    @State private var lastStepUptime: TimeInterval?
+    @State private var lastTouchUptime: TimeInterval?
     @State private var freshReveals: [UUID: Date] = [:]
     @State private var feedback = BubbleGardenFeedback()
     @State private var saveNotice = false
+    @GestureState private var contactActive = false
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduced
 
-    private struct Bubble: Identifiable {
-        let id = UUID()
-        let kind: BubbleGardenKind
-        let born = Date()
-        let floatPhase: Double
-        var point: CGPoint
-    }
-
-    private struct PopMark: Identifiable {
-        let id = UUID()
-        let point: CGPoint
-        let when = Date()
-        let revealed: BubbleGardenKind?
-        let pond: Bool
-        let radius: CGFloat
-    }
-
-    private let kinds: [BubbleGardenKind] = [.daisy, .butterfly, .tulip, .ladybug, .sunflower, .bunny]
+    private let frameClock = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
 
     var body: some View {
         GeometryReader { geometry in
@@ -132,28 +255,56 @@ private struct BubbleGardenRoom: View {
                 else { garden(size: size) }
             }
             .background(Theme.cream.ignoresSafeArea())
-            .onChange(of: size) { next in adapt(to: next) }
+            .onAppear {
+                stageSize = size
+                sim.ensureInitialized(metrics: BubbleGardenLayout.metrics(in: size))
+                lastStepUptime = ProcessInfo.processInfo.systemUptime
+            }
+            .onChange(of: size) { next in
+                stageSize = next
+                sim.adapt(to: BubbleGardenLayout.metrics(in: next))
+            }
         }
         .onAppear { _ = BubbleGardenAudio.shared }
+        .onReceive(frameClock) { _ in
+            guard phase == .active, !choosing, stageSize.width > 1, stageSize.height > 1 else {
+                lastStepUptime = nil
+                return
+            }
+            let now = ProcessInfo.processInfo.systemUptime
+            let dt = lastStepUptime.map { max(0.0, min(1.0 / 24.0, now - $0)) } ?? (1.0 / 60.0)
+            lastStepUptime = now
+            let metrics = BubbleGardenLayout.metrics(in: stageSize)
+            let events = sim.step(dt: dt, metrics: metrics, scene: scene, reduceMotion: reduced)
+            handleEvents(events, metrics: metrics)
+            frameTick &+= 1
+        }
         .onChange(of: phase) { next in
             if next != .active {
-                clearContact()
-                popMarks = []
+                sim.cancelTouch()
+                lastStepUptime = nil
+                lastTouchUptime = nil
                 freshReveals = [:]
             }
         }
         .onChange(of: contactActive) { active in
-            guard !active, let id = target else { return }
-            DispatchQueue.main.async {
-                if target == id && !contactActive { clearContact() }
+            if !active && (sim.wand.isHeld || sim.heldBubbleID != nil) {
+                DispatchQueue.main.async {
+                    guard !contactActive, stageSize.width > 1 else { return }
+                    let metrics = BubbleGardenLayout.metrics(in: stageSize)
+                    let events = sim.touchUp(at: sim.wand.position, metrics: metrics, reduceMotion: reduced)
+                    handleEvents(events, metrics: metrics)
+                    frameTick &+= 1
+                }
             }
         }
         .onChange(of: scene) { _ in
-            bubbles = []
-            clearContact()
-            sequence = 0
-            popMarks = []
             freshReveals = [:]
+            lastTouchUptime = nil
+            if stageSize.width > 1 {
+                sim.reset(metrics: BubbleGardenLayout.metrics(in: stageSize))
+            }
+            frameTick &+= 1
         }
         .alert("Check saved garden", isPresented: $saveNotice) {
             Button("OK", role: .cancel) {}
@@ -162,25 +313,20 @@ private struct BubbleGardenRoom: View {
         }
     }
 
+    // MARK: - Top Separated Rail
+
     private func rail(size: CGSize) -> some View {
         HStack(spacing: 9) {
             action("house.fill", label: "Home") { exit(); PlayControlFeedback.turn() }
             action("square.grid.2x2.fill", label: choosing ? "Back to this garden" : "Choose a garden") {
-                clearContact()
+                sim.cancelTouch()
+                lastTouchUptime = nil
                 choosing.toggle()
                 PlayControlFeedback.turn()
             }
             Spacer(minLength: 0)
             if !choosing {
                 gardenHistory
-                if bubbles.count < BubbleGardenLayout.origins.count {
-                    wand(size: size)
-                } else {
-                    ChromeIcon(name: "hand.tap.fill", size: 24)
-                        .foregroundStyle(Theme.ink)
-                        .frame(width: 47, height: 47)
-                        .accessibilityLabel("Tap one of the bubbles to make space")
-                }
             }
         }
         .padding(.horizontal, 8)
@@ -189,47 +335,27 @@ private struct BubbleGardenRoom: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.ink).frame(height: 2).allowsHitTesting(false) }
     }
 
-    private func wand(size: CGSize) -> some View {
-        Group {
-            if let wandImg = BubbleGardenRasterArt.wandImage() {
-                Image(uiImage: wandImg)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 40, height: 40)
-            } else {
-                Canvas { ctx, iconSize in BubbleGardenVignette.wand(ctx, size: iconSize) }
-                    .frame(width: 42, height: 42)
-            }
-        }
-            .frame(width: 47, height: 47)
-            .background(Circle().fill(bubbles.isEmpty ? Theme.eucalyptusWash : Theme.cream))
-            .overlay(Circle().strokeBorder(Theme.ink, lineWidth: bubbles.isEmpty ? 3 : 2))
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0).onEnded { sample in
-                blow(in: size, aim: sample.translation)
-            })
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Blow a bubble")
-            .accessibilityHint("Tap to blow, or sweep to aim into the garden")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { blow(in: size) }
-    }
-
     private var gardenHistory: some View {
         let plot = store.board.plot(for: scene)
         return HStack(spacing: 9) {
             if plot.canUndo {
                 action("arrow.uturn.left", label: "Undo the latest reveal") {
-                    if target == nil { report(store.undo(scene: scene)) }
+                    if sim.heldBubbleID == nil && !sim.wand.isHeld {
+                        report(store.undo(scene: scene))
+                    }
                 }
             }
             if plot.canRestore {
                 action("rectangle.2.swap", label: "Bring back the other saved garden") {
-                    if target == nil { report(store.restore(scene: scene)) }
+                    if sim.heldBubbleID == nil && !sim.wand.isHeld {
+                        report(store.restore(scene: scene))
+                    }
                 }
             } else if plot.canRefill {
                 action("leaf.fill", label: "Start a new patch and keep this garden", emphasized: !plot.hasRoom) {
-                    if target == nil { report(store.refill(scene: scene)) }
+                    if sim.heldBubbleID == nil && !sim.wand.isHeld {
+                        report(store.refill(scene: scene))
+                    }
                 }
             }
         }
@@ -246,6 +372,8 @@ private struct BubbleGardenRoom: View {
         .buttonStyle(Squish())
         .accessibilityLabel(label)
     }
+
+    // MARK: - Scene Picker
 
     private func picker(size: CGSize) -> some View {
         let width = min((size.width - 40) / 3, 305)
@@ -281,208 +409,145 @@ private struct BubbleGardenRoom: View {
         .allowsHitTesting(false)
     }
 
+    // MARK: - Full-Viewport Storybook Garden Stage
+
     private func garden(size: CGSize) -> some View {
-        ZStack {
-            backdrop(scene)
-            creations(size: size)
-            ForEach(bubbles) { bubble in
-                bubbleControl(bubble, size: size)
-                    .position(bubble.point)
-                    .zIndex(target == bubble.id ? 2 : 1)
-            }
-            if !reduced {
-                ForEach(popMarks) { mark in
-                    burst(mark)
-                        .position(mark.point)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                        .zIndex(3)
-                }
-            }
+        let metrics = BubbleGardenLayout.metrics(in: size)
+        return Canvas { ctx, canvasSize in
+            let _ = frameTick
+            let now = Date()
+            drawStage(ctx: ctx, size: canvasSize, metrics: metrics, now: now)
         }
         .frame(width: size.width, height: size.height)
         .clipped()
         .coordinateSpace(name: "bubble-garden")
+        .contentShape(Rectangle())
+        .gesture(stageGesture(size: size))
+        .accessibilityChildren {
+            stageAccessibility(metrics: metrics)
+        }
     }
 
-    private func creations(size: CGSize) -> some View {
-        let planted = store.board.creations(for: scene)
-        let baseSide = BubbleGardenLayout.radius(size) * 2.32
-        let hasActiveBloom = !freshReveals.isEmpty && !reduced
-        return TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !hasActiveBloom)) { timeline in
-            Canvas { ctx, _ in
-                for item in planted {
-                    let saved = BubbleGardenLayout.point(CGPoint(x: item.x, y: item.y), in: size)
-                    let center = BubbleGardenLayout.revealCenter(saved, in: size)
-                    let bloomScale: CGFloat
-                    if let born = freshReveals[item.id], !reduced {
-                        let elapsed = max(0, timeline.date.timeIntervalSince(born))
-                        let t = min(1, elapsed / 0.36)
-                        let easeOut = 1 - pow(1 - t, 3)
-                        let overshoot = sin(t * Double.pi) * 0.14 * (1 - t * 0.5)
-                        bloomScale = CGFloat(0.35 + 0.65 * easeOut + overshoot)
-                    } else {
-                        bloomScale = 1
-                    }
-                    let side = baseSide * bloomScale
-                    let anchorY = min(size.height - 6, center.y + baseSide * 0.14)
-                    let clampedX = min(size.width - side * 0.5, max(side * 0.5, center.x))
-                    let topY = max(4, anchorY - side)
-                    let r = CGRect(x: clampedX - side * 0.5, y: topY, width: side, height: side)
-                    let shadow = Path(ellipseIn: CGRect(
-                        x: clampedX - side * 0.30,
-                        y: r.maxY - side * 0.13,
-                        width: side * 0.60,
-                        height: side * 0.15
-                    ))
-                    ctx.fill(shadow, with: .color(Color(hex: 0x3F5C44).opacity(0.24)))
-                    if !BubbleGardenRasterArt.drawReveal(item.kind.rawValue, variant: item.variant, in: r, ctx: ctx) {
-                        BubbleGardenArt.drawReveal(item.artID, in: r, ctx: ctx)
-                    }
-                }
+    @ViewBuilder
+    private func stageAccessibility(metrics: BubbleGardenMetrics) -> some View {
+        Button("Dip bubble wand in soap") {
+            let events = sim.dipWandInBottle(metrics: metrics, reduceMotion: reduced)
+            handleEvents(events, metrics: metrics)
+            frameTick &+= 1
+        }
+        Button("Blow a bubble") {
+            if let b = sim.spawnAccessibilityBubble(metrics: metrics) {
+                feedback.blow(id: b.id)
+                frameTick &+= 1
             }
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        ForEach(sim.bubbles) { bubble in
+            Button("Bubble") {
+                if let ev = sim.popBubble(id: bubble.id, metrics: metrics, reduceMotion: reduced) {
+                    handleEvents([ev], metrics: metrics)
+                    frameTick &+= 1
+                }
+            }
+            .accessibilityAction(named: Text("Move left")) { nudge(bubble.id, dx: -0.12, dy: 0, metrics: metrics) }
+            .accessibilityAction(named: Text("Move right")) { nudge(bubble.id, dx: 0.12, dy: 0, metrics: metrics) }
+            .accessibilityAction(named: Text("Move up")) { nudge(bubble.id, dx: 0, dy: -0.13, metrics: metrics) }
+            .accessibilityAction(named: Text("Move down")) { nudge(bubble.id, dx: 0, dy: 0.13, metrics: metrics) }
+        }
     }
 
-    private func bubbleControl(_ bubble: Bubble, size: CGSize) -> some View {
-        let radius = BubbleGardenLayout.radius(size)
-        let held = target == bubble.id ? motion : nil
-        let membrane = held?.membrane(reduceMotion: reduced) ?? .neutral
-        let shell = BubbleGlass(
-            radius: radius * 1.12,
-            born: bubble.born,
-            floatPhase: bubble.floatPhase,
-            active: phase == .active && !reduced && held == nil
-        )
-        let contact = shell
-            .scaleEffect(x: membrane.axial, y: membrane.across)
-            .rotationEffect(.radians(membrane.angle))
-            .frame(width: radius * 2.28 + 8, height: radius * 2.28 + 8)
-            .contentShape(Rectangle())
-            .gesture(bubbleContact(bubble, size: size))
-        let labeled = contact
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Bubble")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { pop(bubble.id, in: size) }
-        return labeled
-            .accessibilityAction(named: Text("Move left")) { nudge(bubble.id, dx: -0.12, dy: 0, size: size) }
-            .accessibilityAction(named: Text("Move right")) { nudge(bubble.id, dx: 0.12, dy: 0, size: size) }
-            .accessibilityAction(named: Text("Move up")) { nudge(bubble.id, dx: 0, dy: -0.13, size: size) }
-            .accessibilityAction(named: Text("Move down")) { nudge(bubble.id, dx: 0, dy: 0.13, size: size) }
-    }
-
-    private func bubbleContact(_ bubble: Bubble, size: CGSize) -> some Gesture {
+    private func stageGesture(size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .named("bubble-garden"))
             .updating($contactActive) { _, active, _ in active = true }
             .onChanged { sample in
-                guard phase == .active, target == nil || target == bubble.id else { return }
-                follow(bubble, start: sample.startLocation, point: sample.location, size: size)
+                guard phase == .active, !choosing, size.width > 1 else { return }
+                let metrics = BubbleGardenLayout.metrics(in: size)
+                let now = ProcessInfo.processInfo.systemUptime
+                if lastTouchUptime == nil {
+                    lastTouchUptime = now
+                    let events = sim.touchDown(at: sample.startLocation, metrics: metrics, reduceMotion: reduced)
+                    handleEvents(events, metrics: metrics)
+                } else {
+                    let dt = max(1.0 / 240.0, min(1.0 / 24.0, now - (lastTouchUptime ?? now)))
+                    lastTouchUptime = now
+                    let events = sim.touchMove(to: sample.location, dt: dt, metrics: metrics, reduceMotion: reduced)
+                    handleEvents(events, metrics: metrics)
+                }
+                frameTick &+= 1
             }
             .onEnded { sample in
-                guard target == bubble.id else { return }
-                follow(bubble, start: sample.startLocation, point: sample.location, size: size)
-                let moved = motion?.didDrag == true
-                clearContact()
-                if !moved { pop(bubble.id, in: size) }
+                guard size.width > 1 else { return }
+                lastTouchUptime = nil
+                let metrics = BubbleGardenLayout.metrics(in: size)
+                let events = sim.touchUp(at: sample.location, metrics: metrics, reduceMotion: reduced)
+                handleEvents(events, metrics: metrics)
+                frameTick &+= 1
             }
     }
 
-    private func blow(in size: CGSize, aim: CGSize? = nil) {
-        guard bubbles.count < BubbleGardenLayout.origins.count, phase == .active, !choosing, target == nil else { return }
-        let index = sequence % kinds.count
-        let occupied = bubbles.map(\.point)
-        let point = aim.flatMap { BubbleGardenLayout.aimedSpawn($0, occupied: occupied, in: size) }
-            ?? BubbleGardenLayout.spawn(sequence: sequence, occupied: occupied, in: size)
-        let new = Bubble(
-            kind: kinds[index],
-            floatPhase: Double(sequence) * 1.17,
-            point: clamped(point, size: size)
-        )
-        sequence += 1
-        bubbles.append(new)
-        feedback.blow(id: new.id)
+    private func nudge(_ id: UUID, dx: CGFloat, dy: CGFloat, metrics: BubbleGardenMetrics) {
+        if sim.nudgeBubble(id: id, dx: dx, dy: dy, metrics: metrics) {
+            feedback.move(contact: UUID())
+            frameTick &+= 1
+        }
     }
 
-    private func pop(_ id: UUID, in size: CGSize) {
-        guard phase == .active, !choosing, target == nil,
-              let bubble = bubbles.first(where: { $0.id == id }), size.width > 0, size.height > 0 else { return }
-        guard store.status != .protected else { report(false); return }
-        let hasRoom = store.board.plot(for: scene).hasRoom
-        if hasRoom {
-            let anchor = BubbleGardenLayout.revealCenter(bubble.point, in: size)
-            let variant = store.board.creations(for: scene).count % 3
-            let saved = store.discover(scene: scene, kind: bubble.kind, variant: variant,
-                                       x: Double(anchor.x / size.width),
-                                       y: Double(anchor.y / size.height), id: id)
-            guard saved else { report(false); return }
-            if !reduced {
-                freshReveals[id] = Date()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) {
-                    freshReveals.removeValue(forKey: id)
+    private func handleEvents(_ events: [BubbleSimEvent], metrics: BubbleGardenMetrics) {
+        for ev in events {
+            switch ev {
+            case .dip(let id):
+                feedback.dip(id: id)
+            case .dipRelease(let id, _):
+                feedback.dipRelease(id: id)
+            case .blowStart(let id), .bubbleReleased(let id, _, _):
+                feedback.blow(id: id)
+            case .bubbleMoved(let id):
+                feedback.move(contact: id)
+            case .merge(let id, _, _):
+                feedback.merge(id: id)
+            case .split(let id, _, _):
+                feedback.split(id: id)
+            case .breeze(let id):
+                feedback.breeze(id: id)
+            case .pop(let id, let kind, let variant, let position, let radius, let overPond, let merged):
+                if store.status == .protected {
+                    report(false)
+                } else if store.board.plot(for: scene).hasRoom {
+                    let existing = store.board.creations(for: scene).map {
+                        BubbleGardenLayout.point(CGPoint(x: $0.x, y: $0.y), in: metrics.stageSize)
+                    }
+                    let dest = BubbleGardenLayout.seatedRevealCenter(
+                        position,
+                        kind: kind,
+                        scene: scene,
+                        occupied: existing,
+                        in: metrics.stageSize
+                    )
+                    let nx = Double(dest.x / max(1, metrics.stageSize.width))
+                    let ny = Double(dest.y / max(1, metrics.stageSize.height))
+                    let saved = store.discover(scene: scene, kind: kind, variant: variant, x: nx, y: ny, id: id)
+                    if saved {
+                        sim.registerSeedDrop(from: position, to: dest, kind: kind, reduceMotion: reduced)
+                        if !reduced {
+                            freshReveals[id] = Date()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.56) {
+                                freshReveals.removeValue(forKey: id)
+                            }
+                        }
+                    } else {
+                        report(false)
+                    }
+                }
+                if overPond {
+                    BubbleGardenFeedback.playPondRipple()
+                } else if merged || radius >= metrics.baseRadius * 1.24 {
+                    feedback.popBig(id: id)
+                } else if radius <= metrics.baseRadius * 0.78 {
+                    feedback.popSmall(id: id)
+                } else {
+                    feedback.pop(id: id)
                 }
             }
         }
-        // A full patch still allows a harmless pop without overwriting a creation.
-        let overPond = BubbleGardenLayout.isOverPond(bubble.point, in: size)
-        bubbles.removeAll { $0.id == id }
-        feedback.pop(id: id)
-        if overPond { BubbleGardenFeedback.playPondRipple() }
-        if !reduced {
-            let mark = PopMark(
-                point: bubble.point,
-                revealed: hasRoom ? bubble.kind : nil,
-                pond: overPond,
-                radius: BubbleGardenLayout.radius(size)
-            )
-            popMarks.append(mark)
-            if popMarks.count > 8 { popMarks.removeFirst() }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.68) {
-                popMarks.removeAll { $0.id == mark.id }
-            }
-        }
-    }
-
-    private func move(_ id: UUID, to point: CGPoint, size: CGSize) {
-        guard let index = bubbles.firstIndex(where: { $0.id == id }) else { return }
-        bubbles[index].point = clamped(point, size: size)
-    }
-
-    private func nudge(_ id: UUID, dx: CGFloat, dy: CGFloat, size: CGSize) {
-        guard target == nil, let p = bubbles.first(where: { $0.id == id })?.point else { return }
-        let next = clamped(CGPoint(x: p.x + dx * size.width, y: p.y + dy * size.height), size: size)
-        guard next != p else { return }
-        move(id, to: next, size: size)
-        feedback.move(contact: UUID())
-    }
-
-    private func clamped(_ point: CGPoint, size: CGSize) -> CGPoint {
-        let r = BubbleGardenLayout.radius(size)
-        return CGPoint(x: min(size.width - r, max(r, point.x)), y: min(size.height - r, max(r, point.y)))
-    }
-
-    private func follow(_ bubble: Bubble, start: CGPoint, point: CGPoint, size: CGSize) {
-        if target == nil {
-            target = bubble.id
-            motion = BubbleGardenMotion(start: start, grabbedCenter: bubble.point)
-        }
-        guard var next = motion, let center = next.follow(point, in: CGRect(origin: .zero, size: size),
-                                                         radius: BubbleGardenLayout.radius(size)) else { return }
-        if next.didMove && motion?.didMove != true { feedback.move(contact: UUID()) }
-        motion = next
-        if next.didDrag { move(bubble.id, to: center, size: size) }
-    }
-
-    private func clearContact() {
-        target = nil
-        motion = nil
-    }
-
-    private func adapt(to size: CGSize) {
-        clearContact()
-        for index in bubbles.indices { bubbles[index].point = clamped(bubbles[index].point, size: size) }
     }
 
     private func report(_ saved: Bool) {
@@ -490,163 +555,450 @@ private struct BubbleGardenRoom: View {
         if !saved && (store.status == .writeFailed || store.status == .protected) { saveNotice = true }
     }
 
-    private func burst(_ mark: PopMark) -> some View {
-        let span = max(180, mark.radius * 4.4)
-        return TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
-            Canvas { ctx, size in
-                let elapsed = max(0, timeline.date.timeIntervalSince(mark.when))
-                let t = min(1, elapsed / 0.62)
-                let ease = 1 - pow(1 - t, 2.4)
-                let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                let baseR = mark.radius
+    // MARK: - Layered Storybook Canvas Rendering
 
-                // 1. Distinct Pond Water Ripple VFX: 3 staggered concentric expanding water rings + splash crown
-                if mark.pond && t < 1 {
-                    for ringIdx in 0..<3 {
-                        let delay = Double(ringIdx) * 0.13
-                        let rt = min(1, max(0, (elapsed - delay) / 0.50))
-                        guard rt > 0 && rt < 1 else { continue }
-                        let rease = 1 - pow(1 - rt, 2.2)
-                        let rx = baseR * (0.45 + 1.65 * rease)
-                        let ry = rx * 0.34
-                        let rippleY = center.y + baseR * 0.34
-                        let oval = CGRect(x: center.x - rx, y: rippleY - ry, width: rx * 2, height: ry * 2)
-                        let ringColor = ringIdx == 0 ? Color(hex: 0xEEFCFF) : (ringIdx == 1 ? Color(hex: 0xB8F0FA) : Color(hex: 0x8CDCE8))
-                        ctx.stroke(Path(ellipseIn: oval), with: .color(ringColor.opacity(0.92 * (1 - rt))),
-                                   lineWidth: CGFloat(3.4 - Double(ringIdx) * 0.6) * CGFloat(1 - rt * 0.65))
-                    }
-                    // Water crown splash droplets leaping out of pond
-                    if t < 0.72 {
-                        let st = t / 0.72
-                        for i in 0..<6 {
-                            let side = (Double(i) / 5.0 - 0.5) * 2.0
-                            let dx = side * Double(baseR) * (0.42 + 0.72 * st)
-                            let dy = -sin(st * Double.pi) * Double(baseR) * (0.55 + (i.isMultiple(of: 2) ? 0.25 : 0.08))
-                            let dr = max(0, CGFloat(5.2 * (1 - st * 0.75)))
-                            let pt = CGPoint(x: center.x + dx, y: center.y + baseR * 0.24 + dy)
-                            ctx.fill(Path(ellipseIn: CGRect(x: pt.x - dr, y: pt.y - dr, width: dr * 2, height: dr * 2)),
-                                     with: .color(Color(hex: 0xE6FAFF).opacity(0.92 * (1 - st))))
-                        }
-                    }
-                }
-
-                // 2. Crisp Iridescent Soap-Film Snap Rings
-                if t < 0.76 {
-                    let st = t / 0.76
-                    let outerR = baseR * CGFloat(0.88 + 1.18 * ease)
-                    let innerR = baseR * CGFloat(0.62 + 0.85 * ease)
-                    let outerRect = CGRect(x: center.x - outerR, y: center.y - outerR, width: outerR * 2, height: outerR * 2)
-                    let innerRect = CGRect(x: center.x - innerR, y: center.y - innerR, width: innerR * 2, height: innerR * 2)
-                    ctx.stroke(Path(ellipseIn: outerRect),
-                               with: .color(Color(hex: 0x9CE8F4).opacity(0.90 * (1 - st))),
-                               lineWidth: CGFloat(4.2 * (1 - st)))
-                    ctx.stroke(Path(ellipseIn: innerRect),
-                               with: .color(Color(hex: 0xFAD0E2).opacity(0.82 * (1 - st))),
-                               lineWidth: CGFloat(2.8 * (1 - st)))
-                }
-
-                // 3. 12 Shimmering Soap Mist Droplets + 4 Sparkle Stars
-                let accent: Color
-                switch mark.revealed {
-                case .butterfly?, .ladybug?, .bunny?: accent = Color(hex: 0xF49A8E)
-                case .daisy?, .tulip?, .sunflower?: accent = Color(hex: 0xFAD266)
-                case nil: accent = Color(hex: 0x8CE2EC)
-                }
-                let droplets = 12
-                for index in 0..<droplets {
-                    let angle = Double(index) / Double(droplets) * Double.pi * 2 + 0.22
-                    let speed = index.isMultiple(of: 2) ? 1.38 : 1.02
-                    let dist = Double(baseR) * (0.68 + speed * ease)
-                    let gravity = 14.0 * t * t
-                    let px = center.x + cos(angle) * dist
-                    let py = center.y + sin(angle) * dist + gravity
-                    let r = max(0, CGFloat((index.isMultiple(of: 3) ? 6.2 : 4.2) * (1 - t * 0.88)))
-                    let col: Color
-                    switch index % 3 {
-                    case 0: col = accent
-                    case 1: col = Color(hex: 0xB8F2FA)
-                    default: col = Theme.cream
-                    }
-                    ctx.fill(Path(ellipseIn: CGRect(x: px - r, y: py - r, width: r * 2, height: r * 2)),
-                             with: .color(col.opacity(0.95 * (1 - t))))
-                }
-                for starIdx in 0..<4 {
-                    let angle = Double(starIdx) * Double.pi * 0.5 + Double.pi * 0.25
-                    let dist = Double(baseR) * (0.55 + 1.12 * ease)
-                    let sx = center.x + cos(angle) * dist
-                    let sy = center.y + sin(angle) * dist
-                    let sr = max(0, CGFloat(8.5 * (1 - t)))
-                    var star = Path()
-                    star.move(to: CGPoint(x: sx, y: sy - sr))
-                    star.addQuadCurve(to: CGPoint(x: sx + sr, y: sy), control: CGPoint(x: sx, y: sy))
-                    star.addQuadCurve(to: CGPoint(x: sx, y: sy + sr), control: CGPoint(x: sx, y: sy))
-                    star.addQuadCurve(to: CGPoint(x: sx - sr, y: sy), control: CGPoint(x: sx, y: sy))
-                    star.addQuadCurve(to: CGPoint(x: sx, y: sy - sr), control: CGPoint(x: sx, y: sy))
-                    ctx.fill(star, with: .color(Color(hex: 0xFFF2AA).opacity(0.92 * (1 - t))))
-                }
-            }
+    private func drawStage(ctx: GraphicsContext, size: CGSize, metrics: BubbleGardenMetrics, now: Date) {
+        let fullRect = CGRect(origin: .zero, size: size)
+        if !BubbleGardenRasterArt.drawScene(scene.rawValue, in: fullRect, ctx: ctx) {
+            BubbleGardenArt.drawScene(scene.rawValue, in: fullRect, ctx: ctx)
+            BubbleGardenVignette.draw(ctx, size: size, scene: scene)
         }
-        .frame(width: span, height: span)
+        drawBreezeWisps(ctx: ctx, size: size)
+        drawSeatedCreations(ctx: ctx, size: size, now: now)
+        drawPondRipples(ctx: ctx)
+        drawSoapBottleAndSuds(ctx: ctx, metrics: metrics)
+        drawStickyTether(ctx: ctx, metrics: metrics)
+        drawBubbles(ctx: ctx, metrics: metrics)
+        drawPopAndSplitFX(ctx: ctx)
+        drawWand(ctx: ctx, metrics: metrics)
     }
-}
 
-private struct BubbleGlass: View {
-    let radius: CGFloat
-    let born: Date
-    let floatPhase: Double
-    let active: Bool
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !active)) { time in
-            let elapsed = time.date.timeIntervalSince(born)
-            let pose = BubbleGardenMotion.pose(elapsed: elapsed, reduceMotion: !active)
-            let inflation = BubbleGardenMotion.inflation(elapsed: elapsed, reduceMotion: !active)
-            let drift = BubbleGardenMotion.floatingOffset(elapsed: elapsed, phase: floatPhase, reduceMotion: !active)
-            let iridescence = AngularGradient(
-                gradient: Gradient(colors: [
-                    Color(hex: 0x6FD4E6, alpha: 0.94),
-                    Color(hex: 0xF9B8D2, alpha: 0.90),
-                    Color(hex: 0xFCE58F, alpha: 0.88),
-                    Color(hex: 0xA8C8F5, alpha: 0.92),
-                    Color(hex: 0x8CEAD0, alpha: 0.90),
-                    Color(hex: 0x6FD4E6, alpha: 0.94),
-                ]),
-                center: .center,
-                angle: .degrees(elapsed * 26)
+    private func drawBreezeWisps(ctx: GraphicsContext, size: CGSize) {
+        guard !reduced else { return }
+        let wispColor = scene == .twilight ? Color(hex: 0xE8EEFF, alpha: 0.24) : Color.white.opacity(0.26)
+        for wisp in sim.breezeWisps {
+            let cx = wisp.uv.x * size.width
+            let cy = wisp.uv.y * size.height + CGFloat(sin(wisp.phase) * 8)
+            var p = Path()
+            p.move(to: CGPoint(x: cx - wisp.length * 0.5, y: cy))
+            p.addQuadCurve(
+                to: CGPoint(x: cx + wisp.length * 0.5, y: cy + CGFloat(sin(wisp.phase + 1.2) * 5)),
+                control: CGPoint(x: cx, y: cy - CGFloat(cos(wisp.phase) * 9))
             )
-            ZStack {
-                Circle().fill(
-                    RadialGradient(
-                        gradient: Gradient(colors: [
-                            Color.white.opacity(0.18),
-                            Color(hex: 0xC6F4FA, alpha: 0.32),
-                            Color(hex: 0xFAD4E6, alpha: 0.44),
-                            Color(hex: 0xA6DDF0, alpha: 0.50),
-                        ]),
-                        center: UnitPoint(x: 0.34, y: 0.30),
-                        startRadius: radius * 0.06,
-                        endRadius: radius
-                    )
-                )
-                Circle().strokeBorder(iridescence, lineWidth: 4.0)
-                Circle().strokeBorder(Color(hex: 0x5696A8, alpha: 0.58), lineWidth: 1.3)
-                Circle().strokeBorder(Color.white.opacity(0.86), lineWidth: 1.6).padding(4.0)
-                Capsule().fill(.white.opacity(0.96))
-                    .frame(width: radius * 0.64, height: radius * 0.19)
-                    .rotationEffect(.degrees(-42))
-                    .offset(x: -radius * 0.34, y: -radius * 0.46)
-                Circle().fill(.white.opacity(0.92))
-                    .frame(width: radius * 0.16, height: radius * 0.16)
-                    .offset(x: -radius * 0.56, y: -radius * 0.15)
-                Ellipse().fill(Color(hex: 0xFFF3B8, alpha: 0.80))
-                    .frame(width: radius * 0.34, height: radius * 0.18)
-                    .rotationEffect(.degrees(-32))
-                    .offset(x: radius * 0.42, y: radius * 0.44)
-            }
-            .frame(width: radius * 2, height: radius * 2)
-            .scaleEffect(x: inflation * CGFloat(1 + pose.angleDegrees / 145),
-                         y: inflation * CGFloat(1 - pose.angleDegrees / 145))
-            .offset(drift)
+            ctx.stroke(p, with: .color(wispColor), style: StrokeStyle(lineWidth: 2.0, lineCap: .round))
         }
+        for gust in sim.airGusts {
+            let t = min(1, gust.age / gust.lifetime)
+            let alpha = 0.42 * (1 - t)
+            var path = Path()
+            path.move(to: gust.start)
+            let mid = CGPoint(x: (gust.start.x + gust.end.x) * 0.5 - gust.direction.y * 12,
+                              y: (gust.start.y + gust.end.y) * 0.5 + gust.direction.x * 12)
+            path.addQuadCurve(to: gust.end, control: mid)
+            ctx.stroke(path, with: .color(Color(hex: 0xE6F9FF).opacity(alpha)),
+                       style: StrokeStyle(lineWidth: CGFloat(3.4 * (1 - t * 0.6)), lineCap: .round))
+        }
+    }
+
+    private func drawSeatedCreations(ctx: GraphicsContext, size: CGSize, now: Date) {
+        let baseSide = BubbleGardenLayout.radius(size) * 2.25
+        let planted = store.board.creations(for: scene)
+        let sorted = planted.map { item -> (BubbleGardenCreation, CGPoint) in
+            let saved = BubbleGardenLayout.point(CGPoint(x: item.x, y: item.y), in: size)
+            return (item, BubbleGardenLayout.seatedRevealCenter(saved, kind: item.kind, scene: scene, occupied: [], in: size))
+        }.sorted { $0.1.y < $1.1.y }
+
+        for (item, center) in sorted {
+            let bloomScale: CGFloat
+            if let born = freshReveals[item.id], !reduced {
+                let elapsed = max(0, now.timeIntervalSince(born))
+                let t = min(1, elapsed / 0.42)
+                let easeOut = 1 - pow(1 - t, 3)
+                let overshoot = sin(t * Double.pi) * 0.16 * (1 - t * 0.4)
+                bloomScale = CGFloat(0.28 + 0.72 * easeOut + overshoot)
+            } else {
+                bloomScale = 1
+            }
+
+            let side = baseSide * bloomScale
+            let anchorY = min(size.height - 6, center.y + baseSide * 0.12)
+            let clampedX = min(size.width - side * 0.5, max(side * 0.5, center.x))
+            let topY = max(4, anchorY - side)
+            let rect = CGRect(x: clampedX - side * 0.5, y: topY, width: side, height: side)
+
+            if item.kind == .butterfly {
+                // Soft sky drop shadow + gentle wing-breeze hover
+                let bobY = reduced ? CGFloat(0) : CGFloat(sin(sim.simTime * 3.1 + Double(item.variant) * 1.4) * 4.5)
+                let airRect = rect.offsetBy(dx: 0, dy: bobY)
+                let groundY = BubbleGardenLayout.groundHorizonY(at: clampedX, scene: scene, in: size) + side * 0.06
+                let softShadow = Path(ellipseIn: CGRect(x: clampedX - side * 0.16, y: groundY, width: side * 0.32, height: side * 0.08))
+                ctx.fill(softShadow, with: .color(Color(hex: 0x3F5C44).opacity(0.14)))
+                if !BubbleGardenRasterArt.drawReveal(item.kind.rawValue, variant: item.variant, in: airRect, ctx: ctx) {
+                    BubbleGardenArt.drawReveal(item.artID, in: airRect, ctx: ctx)
+                }
+            } else {
+                // Grounded contact shadow + subtle grass-collar blades around stem/paws
+                let shadow = Path(ellipseIn: CGRect(
+                    x: clampedX - side * 0.30,
+                    y: rect.maxY - side * 0.12,
+                    width: side * 0.60,
+                    height: side * 0.14
+                ))
+                ctx.fill(shadow, with: .color(Color(hex: 0x3A5440).opacity(0.27)))
+                if !BubbleGardenRasterArt.drawReveal(item.kind.rawValue, variant: item.variant, in: rect, ctx: ctx) {
+                    BubbleGardenArt.drawReveal(item.artID, in: rect, ctx: ctx)
+                }
+                let tuftCol = scene == .twilight ? Color(hex: 0x527868) : Color(hex: 0x6AA36B)
+                for blade in [-1, 1] {
+                    var grass = Path()
+                    let bx = clampedX + CGFloat(blade) * side * 0.12
+                    let by = rect.maxY - side * 0.06
+                    grass.move(to: CGPoint(x: bx, y: by))
+                    grass.addQuadCurve(
+                        to: CGPoint(x: bx + CGFloat(blade) * side * 0.06, y: by - side * 0.08),
+                        control: CGPoint(x: bx + CGFloat(blade) * side * 0.02, y: by - side * 0.05)
+                    )
+                    ctx.stroke(grass, with: .color(tuftCol.opacity(0.82)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+                }
+            }
+        }
+    }
+
+    private func drawPondRipples(ctx: GraphicsContext) {
+        for ripple in sim.pondRipples {
+            let t = min(1, ripple.age / ripple.lifetime)
+            let baseR = ripple.baseRadius
+            for ringIdx in 0..<3 {
+                let delay = Double(ringIdx) * 0.14
+                let rt = min(1, max(0, (ripple.age - delay) / 0.56))
+                guard rt > 0 && rt < 1 else { continue }
+                let rease = 1 - pow(1 - rt, 2.2)
+                let rx = baseR * CGFloat(0.42 + 1.85 * rease)
+                let ry = rx * 0.34
+                let cy = ripple.center.y + baseR * 0.28
+                let oval = CGRect(x: ripple.center.x - rx, y: cy - ry, width: rx * 2, height: ry * 2)
+                let col = ringIdx == 0 ? Color(hex: 0xEEFCFF) : (ringIdx == 1 ? Color(hex: 0xB8F0FA) : Color(hex: 0x8CDCE8))
+                ctx.stroke(
+                    Path(ellipseIn: oval),
+                    with: .color(col.opacity(0.92 * (1 - rt))),
+                    lineWidth: CGFloat(3.6 - Double(ringIdx) * 0.7) * CGFloat(1 - rt * 0.65)
+                )
+            }
+            if t < 0.72 {
+                let st = t / 0.72
+                for i in 0..<6 {
+                    let side = (Double(i) / 5.0 - 0.5) * 2.0
+                    let dx = side * Double(baseR) * (0.42 + 0.78 * st)
+                    let dy = -sin(st * Double.pi) * Double(baseR) * (0.58 + (i.isMultiple(of: 2) ? 0.26 : 0.08))
+                    let dr = max(0, CGFloat(5.4 * (1 - st * 0.75)))
+                    let pt = CGPoint(x: ripple.center.x + CGFloat(dx), y: ripple.center.y + baseR * 0.22 + CGFloat(dy))
+                    ctx.fill(
+                        Path(ellipseIn: CGRect(x: pt.x - dr, y: pt.y - dr, width: dr * 2, height: dr * 2)),
+                        with: .color(Color(hex: 0xE6FAFF).opacity(0.92 * (1 - st)))
+                    )
+                }
+            }
+        }
+    }
+
+    private func drawSoapBottleAndSuds(ctx: GraphicsContext, metrics: BubbleGardenMetrics) {
+        let box = metrics.bottleFrame
+        guard box.width > 0 else { return }
+
+        // Grounded oval meadow shadow strictly seated under coaster
+        let shadowBox = CGRect(x: box.minX + box.width * 0.06, y: box.maxY - box.height * 0.14,
+                               width: box.width * 0.88, height: box.height * 0.18)
+        ctx.fill(Path(ellipseIn: shadowBox), with: .color(Color(hex: 0x38503E).opacity(0.32)))
+
+        // Golden dip-invitation halo when wand film is depleted
+        if sim.wand.film < 0.16 && !reduced {
+            let pulse = 0.5 + 0.5 * sin(sim.simTime * 5.2)
+            let halo = CGRect(x: metrics.bottleMouth.x - box.width * 0.34,
+                              y: metrics.bottleMouth.y - box.height * 0.20,
+                              width: box.width * 0.68, height: box.height * 0.36)
+            ctx.stroke(Path(ellipseIn: halo),
+                       with: .color(Color(hex: 0xFFE388).opacity(0.45 + 0.38 * pulse)),
+                       lineWidth: 3.4)
+        }
+
+        if !BubbleGardenRasterArt.drawSoapBottle(in: box, ctx: ctx) {
+            ctx.fill(Path(roundedRect: box.insetBy(dx: 16, dy: 12), cornerRadius: 18), with: .color(Color(hex: 0x7EC8D2)))
+        }
+
+        // Animated tiny suds pearls around bottle mouth
+        if !reduced {
+            let sudsBounce = CGFloat(sim.wand.bottleSudsPulse * 5.0)
+            for k in 0..<5 {
+                let phase = sim.simTime * 2.4 + Double(k) * 1.3
+                let sx = metrics.bottleMouth.x + CGFloat(cos(Double(k) * 1.25 - 1.2)) * box.width * 0.16
+                let sy = metrics.bottleMouth.y - CGFloat(abs(sin(phase)) * 6.0) - sudsBounce
+                let sr = CGFloat(3.2 + Double(k % 3) * 1.4)
+                let bead = CGRect(x: sx - sr, y: sy - sr, width: sr * 2, height: sr * 2)
+                ctx.fill(Path(ellipseIn: bead), with: .color(Color.white.opacity(0.75)))
+                ctx.stroke(Path(ellipseIn: bead), with: .color(Color(hex: 0x9ADCE6).opacity(0.75)), lineWidth: 1.0)
+            }
+        }
+    }
+
+    private func drawStickyTether(ctx: GraphicsContext, metrics: BubbleGardenMetrics) {
+        let strength = sim.wand.stickyTether
+        guard strength > 0.02 else { return }
+        let start = metrics.bottleMouth
+        let end = sim.wand.position
+        let mid = CGPoint(x: (start.x + end.x) * 0.5, y: (start.y + end.y) * 0.5 + CGFloat(14 * (1 - strength)))
+        let dx = end.x - start.x
+        let dy = end.y - start.y
+        let len = max(1, hypot(dx, dy))
+        let nx = -dy / len
+        let ny = dx / len
+        let neckW = metrics.wandHoopRadius * CGFloat(0.28 * strength)
+        let mouthW = metrics.wandHoopRadius * CGFloat(0.56 * strength)
+
+        var ribbon = Path()
+        ribbon.move(to: CGPoint(x: start.x + nx * mouthW, y: start.y + ny * mouthW))
+        ribbon.addQuadCurve(to: CGPoint(x: end.x + nx * neckW, y: end.y + ny * neckW), control: mid)
+        ribbon.addLine(to: CGPoint(x: end.x - nx * neckW, y: end.y - ny * neckW))
+        ribbon.addQuadCurve(to: CGPoint(x: start.x - nx * mouthW, y: start.y - ny * mouthW), control: mid)
+        ribbon.closeSubpath()
+
+        ctx.fill(ribbon, with: .color(Color(hex: 0xB8EEF7).opacity(0.60 * strength)))
+        ctx.stroke(ribbon, with: .color(Color(hex: 0x5B9CAD).opacity(0.75 * strength)), lineWidth: 2.2)
+        ctx.stroke(ribbon, with: .color(Color(hex: 0xFAD0E4).opacity(0.85 * strength)), lineWidth: 1.4)
+    }
+
+    private func drawBubbles(ctx: GraphicsContext, metrics: BubbleGardenMetrics) {
+        for b in sim.bubbles {
+            let pts = b.contour(reduceMotion: reduced)
+            drawSoapShell(
+                ctx: ctx,
+                contour: pts,
+                center: b.position,
+                radius: b.radius,
+                filmAngle: b.filmAngle,
+                merged: b.mergeGeneration > 0,
+                isHeld: sim.heldBubbleID == b.id
+            )
+        }
+        if let g = sim.growing {
+            let pts = g.contour(reduceMotion: reduced)
+            drawSoapShell(
+                ctx: ctx,
+                contour: pts,
+                center: g.center,
+                radius: g.radius,
+                filmAngle: g.filmAngle,
+                merged: false,
+                isHeld: true
+            )
+        }
+    }
+
+    private func drawSoapShell(
+        ctx: GraphicsContext,
+        contour: [CGPoint],
+        center: CGPoint,
+        radius: CGFloat,
+        filmAngle: Double,
+        merged: Bool,
+        isHeld: Bool
+    ) {
+        let shellPath = smoothClosedPath(through: contour)
+        let box = shellPath.boundingRect
+        guard box.width > 2, box.height > 2 else { return }
+
+        // 1. Translucent Fresnel soap body gradient
+        let bodyGradient = Gradient(colors: [
+            Color.white.opacity(0.10),
+            Color(hex: 0xC6F4FA, alpha: 0.24),
+            Color(hex: 0xFAD4E6, alpha: 0.36),
+            Color(hex: 0x8CDCEB, alpha: 0.44),
+        ])
+        ctx.fill(
+            shellPath,
+            with: .radialGradient(
+                bodyGradient,
+                center: CGPoint(x: center.x - radius * 0.25, y: center.y - radius * 0.28),
+                startRadius: radius * 0.08,
+                endRadius: max(box.width, box.height) * 0.56
+            )
+        )
+
+        // 2. Swirling thin-film iridescent conic rim
+        let irid = Gradient(colors: [
+            Color(hex: 0x6FD4E6, alpha: 0.94),
+            Color(hex: 0xF9B8D2, alpha: 0.90),
+            Color(hex: 0xFCE58F, alpha: 0.88),
+            Color(hex: 0xA8C8F5, alpha: 0.92),
+            Color(hex: 0x8CEAD0, alpha: 0.90),
+            Color(hex: 0x6FD4E6, alpha: 0.94),
+        ])
+        let rimWidth = max(2.8, radius * (merged ? 0.105 : 0.086))
+        ctx.stroke(
+            shellPath,
+            with: .conicGradient(irid, center: center, angle: Angle(radians: filmAngle)),
+            style: StrokeStyle(lineWidth: rimWidth, lineCap: .round, lineJoin: .round)
+        )
+        ctx.stroke(
+            shellPath,
+            with: .color(Color(hex: 0x568FA0).opacity(isHeld ? 0.72 : 0.48)),
+            style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round)
+        )
+
+        // 3. Secondary inner iridescence wave for coalesced mega-bubbles
+        if merged {
+            let innerBox = CGRect(x: center.x - radius * 0.74, y: center.y - radius * 0.74,
+                                  width: radius * 1.48, height: radius * 1.48)
+            ctx.stroke(
+                Path(ellipseIn: innerBox),
+                with: .conicGradient(irid, center: center, angle: Angle(radians: -filmAngle * 1.4)),
+                lineWidth: 1.8
+            )
+        }
+
+        // 4. Curved sky-window specular highlight arc + crisp sparkle dot + warm caustic bounce
+        var arc = Path()
+        arc.addArc(
+            center: center,
+            radius: radius * 0.72,
+            startAngle: Angle(degrees: 204),
+            endAngle: Angle(degrees: 252),
+            clockwise: false
+        )
+        ctx.stroke(arc, with: .color(Color.white.opacity(0.92)),
+                   style: StrokeStyle(lineWidth: max(2.5, radius * 0.14), lineCap: .round))
+
+        let dotR = max(2.2, radius * 0.085)
+        let dotC = CGPoint(x: center.x - radius * 0.56, y: center.y - radius * 0.16)
+        ctx.fill(Path(ellipseIn: CGRect(x: dotC.x - dotR, y: dotC.y - dotR, width: dotR * 2, height: dotR * 2)),
+                 with: .color(Color.white.opacity(0.90)))
+
+        let causticW = radius * 0.30
+        let causticH = radius * 0.15
+        let causticRect = CGRect(x: center.x + radius * 0.24, y: center.y + radius * 0.32, width: causticW, height: causticH)
+        let bounceColor = scene == .twilight ? Color(hex: 0xFFD998, alpha: 0.72) : Color(hex: 0xFFF3B8, alpha: 0.78)
+        ctx.fill(Path(ellipseIn: causticRect), with: .color(bounceColor))
+    }
+
+    private func drawPopAndSplitFX(ctx: GraphicsContext) {
+        // Retracting soap-film snap arcs
+        for arc in sim.snapArcs {
+            let t = min(1, arc.age / arc.lifetime)
+            let ease = 1 - pow(1 - t, 2.2)
+            let r = arc.radius * CGFloat(0.96 + 0.52 * ease)
+            let shrink = 1.0 - t * 0.72
+            let span = arc.sweepAngle * shrink
+            let start = arc.startAngle + (arc.sweepAngle - span) * 0.5
+            var p = Path()
+            p.addArc(center: arc.center, radius: r, startAngle: Angle(radians: start),
+                     endAngle: Angle(radians: start + span), clockwise: false)
+            let col: Color
+            switch arc.colorIndex {
+            case 0: col = Color(hex: 0x7EDCE8)
+            case 1: col = Color(hex: 0xF8BBD0)
+            case 2: col = Color(hex: 0xFCE58F)
+            default: col = Color(hex: 0xA8F0D8)
+            }
+            ctx.stroke(p, with: .color(col.opacity(0.92 * (1 - t))),
+                       style: StrokeStyle(lineWidth: CGFloat(3.8 * (1 - t * 0.55)), lineCap: .round))
+        }
+
+        // Radial gravity-arcing soap mist droplets
+        for d in sim.droplets {
+            let t = min(1, d.age / d.lifetime)
+            let r = max(0, d.radius * CGFloat(1 - t * 0.72))
+            let col: Color
+            switch d.colorIndex {
+            case 0: col = Color(hex: 0x9CEAF4)
+            case 1: col = Color(hex: 0xFAD2E4)
+            case 2: col = Color(hex: 0xFFF3B2)
+            default: col = Color.white
+            }
+            ctx.fill(Path(ellipseIn: CGRect(x: d.position.x - r, y: d.position.y - r, width: r * 2, height: r * 2)),
+                     with: .color(col.opacity(0.94 * (1 - t))))
+        }
+
+        // Merge flash rings
+        for flash in sim.mergeFlashes {
+            let t = min(1, flash.age / flash.lifetime)
+            let r = flash.radius * CGFloat(0.84 + 0.52 * (1 - pow(1 - t, 2)))
+            let box = CGRect(x: flash.center.x - r, y: flash.center.y - r, width: r * 2, height: r * 2)
+            ctx.stroke(Path(ellipseIn: box), with: .color(Color(hex: 0xFFF2AA).opacity(0.88 * (1 - t))),
+                       lineWidth: CGFloat(4.2 * (1 - t)))
+        }
+
+        // Split filament bridge
+        for fil in sim.splitFilaments {
+            let t = min(1, fil.age / fil.lifetime)
+            var p = Path()
+            p.move(to: fil.a)
+            let mid = CGPoint(x: (fil.a.x + fil.b.x) * 0.5, y: (fil.a.y + fil.b.y) * 0.5 + CGFloat(10 * t))
+            p.addQuadCurve(to: fil.b, control: mid)
+            ctx.stroke(p, with: .color(Color(hex: 0xC8F4FC).opacity(0.88 * (1 - t))),
+                       style: StrokeStyle(lineWidth: CGFloat(3.4 * (1 - t)), lineCap: .round))
+        }
+
+        // Dewdrop seed trails landing into meadow
+        for seed in sim.seedDrops {
+            let t = min(1, seed.age / seed.lifetime)
+            let ease = CGFloat(t * (2 - t))
+            let px = seed.from.x + (seed.to.x - seed.from.x) * ease
+            let py = seed.from.y + (seed.to.y - seed.from.y) * ease - CGFloat(sin(t * Double.pi) * 28.0)
+            let r = CGFloat(6.0 * (1 - t * 0.45))
+            ctx.fill(Path(ellipseIn: CGRect(x: px - r, y: py - r, width: r * 2, height: r * 2)),
+                     with: .color(Color(hex: 0xFFF2AA).opacity(0.88 * (1 - t * 0.5))))
+        }
+    }
+
+    private func drawWand(ctx: GraphicsContext, metrics: BubbleGardenMetrics) {
+        let hoopR = metrics.wandHoopRadius
+        var wCtx = ctx
+        wCtx.translateBy(x: sim.wand.position.x, y: sim.wand.position.y)
+        wCtx.rotate(by: Angle(radians: sim.wand.angle))
+
+        // Live iridescent soap-film meniscus inside the hollow wand hoop
+        if sim.wand.film > 0.04 {
+            let filmRect = CGRect(x: -hoopR, y: -hoopR, width: hoopR * 2, height: hoopR * 2)
+            let irid = Gradient(colors: [
+                Color(hex: 0x7EDCE8, alpha: 0.52 * sim.wand.film),
+                Color(hex: 0xFAD0E4, alpha: 0.48 * sim.wand.film),
+                Color(hex: 0xFCE58F, alpha: 0.46 * sim.wand.film),
+                Color(hex: 0x8CEAD0, alpha: 0.50 * sim.wand.film),
+                Color(hex: 0x7EDCE8, alpha: 0.52 * sim.wand.film),
+            ])
+            wCtx.fill(
+                Path(ellipseIn: filmRect),
+                with: .conicGradient(irid, center: .zero, angle: Angle(radians: sim.wand.filmShimmerPhase))
+            )
+            var spec = Path()
+            spec.addArc(center: .zero, radius: hoopR * 0.64,
+                        startAngle: Angle(degrees: 205), endAngle: Angle(degrees: 260), clockwise: false)
+            wCtx.stroke(spec, with: .color(Color.white.opacity(0.72 * sim.wand.film)),
+                        style: StrokeStyle(lineWidth: max(1.8, hoopR * 0.14), lineCap: .round))
+        }
+
+        // Storybook bubble wand sprite aligned cleanly on its hollow hoop center
+        let side = hoopR / BubbleGardenRasterArt.wandHoopInnerRadiusNormalized
+        let cNorm = BubbleGardenRasterArt.wandHoopCenterNormalized
+        let spriteRect = CGRect(x: -cNorm.x * side, y: -cNorm.y * side, width: side, height: side)
+        if !BubbleGardenRasterArt.drawBubbleWand(in: spriteRect, ctx: wCtx) {
+            BubbleGardenVignette.wand(wCtx, size: CGSize(width: hoopR * 2.5, height: hoopR * 2.5))
+        }
+    }
+
+    private func smoothClosedPath(through points: [CGPoint]) -> Path {
+        var path = Path()
+        guard points.count >= 3 else { return path }
+        let n = points.count
+        let startMid = CGPoint(x: (points[n - 1].x + points[0].x) * 0.5,
+                               y: (points[n - 1].y + points[0].y) * 0.5)
+        path.move(to: startMid)
+        for i in 0..<n {
+            let p = points[i]
+            let next = points[(i + 1) % n]
+            let mid = CGPoint(x: (p.x + next.x) * 0.5, y: (p.y + next.y) * 0.5)
+            path.addQuadCurve(to: mid, control: p)
+        }
+        path.closeSubpath()
+        return path
     }
 }

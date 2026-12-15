@@ -3,6 +3,31 @@ import XCTest
 @testable import Glimmie
 
 final class BubbleGardenMotionTests: XCTestCase {
+    private func makeMetrics(width: CGFloat = 1024, height: CGFloat = 709) -> BubbleGardenMetrics {
+        let size = CGSize(width: width, height: height)
+        let baseR = min(54, max(25, min(width, height) * 0.083))
+        let bottleSide = min(124, max(76, min(width * 0.16, height * 0.22)))
+        let bottle = CGRect(
+            x: max(14, width * 0.025),
+            y: max(4, height - bottleSide - max(8, height * 0.016)),
+            width: bottleSide,
+            height: bottleSide
+        )
+        let mouth = CGPoint(x: bottle.midX, y: bottle.minY + bottle.height * 0.24)
+        let hoopR = min(24, max(15, min(width, height) * 0.036))
+        let rest = CGPoint(x: mouth.x + hoopR * 0.55, y: mouth.y - hoopR * 1.42)
+        return BubbleGardenMetrics(
+            stageSize: size,
+            baseRadius: baseR,
+            bottleFrame: bottle,
+            bottleMouth: mouth,
+            wandRest: rest,
+            wandHoopRadius: hoopR,
+            pondCenter: CGPoint(x: width * 0.82, y: height * (526.5 / 600.0)),
+            pondRadii: CGSize(width: width * 0.27, height: height * (132.5 / 600.0))
+        )
+    }
+
     func testMembraneRespondsToLatestPullWithoutChangingTheGestureTarget() {
         var drag = BubbleGardenMotion(start: CGPoint(x: 60, y: 60))
         let bounds = CGRect(x: 0, y: 0, width: 270, height: 180)
@@ -60,5 +85,120 @@ final class BubbleGardenMotionTests: XCTestCase {
         XCTAssertEqual(BubbleGardenMotion.popScale(elapsed: 0.2, reduceMotion: true), 1)
         XCTAssertEqual(BubbleGardenMotion.popScale(elapsed: 0.33, reduceMotion: true), 0)
         XCTAssertEqual(BubbleGardenMotion.popScale(elapsed: .nan, reduceMotion: false), 0)
+    }
+
+    func testStickyWandDipPullOutAndBlowTeardropPinchOff() {
+        let m = makeMetrics()
+        let sim = BubbleGardenSim()
+        sim.reset(metrics: m)
+        XCTAssertEqual(sim.wand.film, 1.0, accuracy: 0.001)
+
+        // Grab wand at its bottle perch and pull outward
+        _ = sim.touchDown(at: m.wandRest, metrics: m, reduceMotion: false)
+        XCTAssertTrue(sim.wand.isHeld)
+        XCTAssertEqual(sim.wand.stickyTether, 1.0, accuracy: 0.001)
+
+        // Pull partway out -> sticky tether stretches & shrinks smoothly
+        let midOut = CGPoint(x: m.bottleMouth.x + m.tetherSnapDistance * 0.55, y: m.bottleMouth.y - 35)
+        _ = sim.touchMove(to: midOut, dt: 1.0 / 60.0, metrics: m, reduceMotion: false)
+        XCTAssertGreaterThan(sim.wand.stickyTether, 0)
+        XCTAssertLessThan(sim.wand.stickyTether, 1.0)
+
+        // Pull past snap distance -> tether snaps with droplets & blow starts
+        let farOut = CGPoint(x: m.bottleMouth.x + m.tetherSnapDistance * 1.3, y: m.bottleMouth.y - 160)
+        let evs = sim.touchMove(to: farOut, dt: 1.0 / 60.0, metrics: m, reduceMotion: false)
+        XCTAssertEqual(sim.wand.stickyTether, 0)
+        XCTAssertTrue(evs.contains(where: { if case .dipRelease = $0 { return true }; return false }))
+        XCTAssertNotNil(sim.growing)
+
+        // Growing contour shows teardrop elongation toward wand hoop
+        if let g = sim.growing {
+            let pts = g.contour(reduceMotion: false)
+            XCTAssertEqual(pts.count, 40)
+            XCTAssertTrue(pts.allSatisfy { $0.x.isFinite && $0.y.isFinite })
+        }
+
+        // Release finger -> bubble pinches off with wobble & film drains
+        let upEvs = sim.touchUp(at: farOut, metrics: m, reduceMotion: false)
+        XCTAssertTrue(upEvs.contains(where: { if case .bubbleReleased = $0 { return true }; return false }))
+        XCTAssertEqual(sim.bubbles.count, 1)
+        XCTAssertLessThan(sim.wand.film, 1.0)
+        XCTAssertGreaterThan(sim.bubbles[0].wobbleAmp, 0.05)
+
+        // Dip bottle directly -> restores film to 1.0
+        let dipEvs = sim.dipWandInBottle(metrics: m, reduceMotion: false)
+        XCTAssertEqual(sim.wand.film, 1.0, accuracy: 0.001)
+        XCTAssertTrue(dipEvs.contains(where: { if case .dip = $0 { return true }; return false }))
+    }
+
+    func testCoalescenceMergeSwipeSplitAndPopDropletSpray() {
+        let m = makeMetrics()
+        let sim = BubbleGardenSim()
+        sim.reset(metrics: m)
+
+        // Spawn two bubbles via accessibility & drag first into second to merge
+        let b1 = sim.spawnAccessibilityBubble(metrics: m)!
+        let b2 = sim.spawnAccessibilityBubble(metrics: m)!
+        XCTAssertEqual(sim.bubbles.count, 2)
+
+        // Advance past initial mergeCooldown (0.35s)
+        for _ in 0..<24 {
+            _ = sim.step(dt: 1.0 / 60.0, metrics: m, scene: .meadow, reduceMotion: false)
+        }
+        let targetPos = sim.bubbles.first(where: { $0.id == b2.id })!.position
+        let grabPos = sim.bubbles.first(where: { $0.id == b1.id })!.position
+        _ = sim.touchDown(at: grabPos, metrics: m, reduceMotion: false)
+        let moveEvs = sim.touchMove(to: targetPos, dt: 1.0 / 30.0, metrics: m, reduceMotion: false)
+        XCTAssertTrue(moveEvs.contains(where: { if case .merge = $0 { return true }; return false }))
+        XCTAssertEqual(sim.bubbles.count, 1)
+        XCTAssertEqual(sim.bubbles[0].mergeGeneration, 1)
+        XCTAssertGreaterThan(sim.bubbles[0].targetRadius, m.baseRadius * 1.15)
+        _ = sim.touchUp(at: targetPos, metrics: m, reduceMotion: false)
+
+        // Clear splitCooldown then swipe swiftly across the merged mega-bubble -> splits into two twins
+        for _ in 0..<20 {
+            _ = sim.step(dt: 1.0 / 60.0, metrics: m, scene: .meadow, reduceMotion: false)
+        }
+        let center = sim.bubbles[0].position
+        let r = sim.bubbles[0].radius
+        _ = sim.touchDown(at: CGPoint(x: center.x - r * 1.4, y: center.y), metrics: m, reduceMotion: false)
+        let splitEvs = sim.touchMove(to: CGPoint(x: center.x + r * 1.4, y: center.y), dt: 1.0 / 60.0, metrics: m, reduceMotion: false)
+        _ = sim.touchUp(at: CGPoint(x: center.x + r * 1.4, y: center.y), metrics: m, reduceMotion: false)
+        XCTAssertTrue(splitEvs.contains(where: { if case .split = $0 { return true }; return false }))
+        XCTAssertEqual(sim.bubbles.count, 2)
+        // Twins have positive mergeCooldown preventing instant re-merge
+        XCTAssertGreaterThan(sim.bubbles[0].mergeCooldown, 0.2)
+
+        // Pop one twin over pond -> emits pond pop + spawns radial droplets, snap arcs, pond ripple
+        let twinID = sim.bubbles[0].id
+        let pondPt = m.pondCenter
+        _ = sim.nudgeBubble(
+            id: twinID,
+            dx: (pondPt.x - sim.bubbles[0].position.x) / m.stageSize.width,
+            dy: (pondPt.y - sim.bubbles[0].position.y) / m.stageSize.height,
+            metrics: m
+        )
+        let popEv = sim.popBubble(id: twinID, metrics: m, reduceMotion: false)
+        if case .pop(_, _, _, _, _, let overPond, _) = popEv {
+            XCTAssertTrue(overPond)
+        } else {
+            XCTFail("Expected pop event")
+        }
+        XCTAssertFalse(sim.droplets.isEmpty)
+        XCTAssertFalse(sim.snapArcs.isEmpty)
+        XCTAssertEqual(sim.pondRipples.count, 1)
+    }
+
+    func testWindFieldAndNonFiniteTouchSafety() {
+        let m = makeMetrics()
+        let sim = BubbleGardenSim()
+        sim.reset(metrics: m)
+        for scene in BubbleGardenScene.allCases {
+            let v = BubbleWindField.velocity(at: CGPoint(x: 400, y: 300), time: 1.5, scene: scene, in: m.stageSize)
+            XCTAssertTrue(v.x.isFinite && v.y.isFinite)
+        }
+        XCTAssertTrue(sim.touchDown(at: CGPoint(x: .nan, y: 100), metrics: m, reduceMotion: false).isEmpty)
+        XCTAssertTrue(sim.touchMove(to: CGPoint(x: .infinity, y: 100), dt: .nan, metrics: m, reduceMotion: false).isEmpty)
+        XCTAssertTrue(sim.step(dt: .nan, metrics: m, scene: .twilight, reduceMotion: false).isEmpty)
     }
 }
