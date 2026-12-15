@@ -63,7 +63,7 @@ final class PuffyRasterArtTests: XCTestCase {
         XCTAssertGreaterThan(cavity, 50, "pale recessed cavity, not the old flat grey")
         // A few blended pixels may land near the old tone; the slot must
         // not be dominated by it the way the flat silhouette was.
-        XCTAssertLessThan(oldFlatGrey, 100)
+        XCTAssertLessThan(oldFlatGrey, 50)
     }
 
     func testLivePageRetainsAllCutoutsAndCardsOnlyRetainTheirHero() async throws {
