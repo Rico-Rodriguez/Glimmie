@@ -1,9 +1,14 @@
 import SwiftUI
 import UIKit
 
-/// Loads crisp 2x Retina garden scene plates (`2048x1536`) and 4x Retina reveal cutouts
-/// (`512x512` RGBA, with colorway variants `v0..v2`) from `App/Resources/Games/BubbleGarden/`.
+/// Loads crisp 2x Retina garden scene plates (`2048x1536`), 4x Retina reveal cutouts
+/// (`512x512` RGBA, with colorway variants `v0..v2`), and grounded soap-bottle / hollow-hoop
+/// wand props (`512x512` RGBA) from `App/Resources/Games/BubbleGarden/`.
 enum BubbleGardenRasterArt {
+    /// Measured normalized center and inner radius of the transparent hoop inside `bubble-wand.png`.
+    static let wandHoopCenterNormalized = CGPoint(x: 0.5005, y: 0.3002)
+    static let wandHoopInnerRadiusNormalized: CGFloat = 0.1727
+
     private final class Cache {
         static let shared = Cache()
         private var images: [String: UIImage] = [:]
@@ -38,6 +43,14 @@ enum BubbleGardenRasterArt {
         Cache.shared.image(named: "wand-icon")
     }
 
+    static func soapBottleImage() -> UIImage? {
+        Cache.shared.image(named: "soap-bottle")
+    }
+
+    static func bubbleWandImage() -> UIImage? {
+        Cache.shared.image(named: "bubble-wand")
+    }
+
     @discardableResult
     static func drawScene(_ id: String, in rect: CGRect, ctx: GraphicsContext) -> Bool {
         guard let img = sceneImage(id), rect.width > 0, rect.height > 0 else { return false }
@@ -51,6 +64,22 @@ enum BubbleGardenRasterArt {
     @discardableResult
     static func drawReveal(_ kind: String, variant: Int = 0, in rect: CGRect, ctx: GraphicsContext) -> Bool {
         guard let img = revealImage(kind, variant: variant), rect.width > 0, rect.height > 0 else { return false }
+        let drawRect = aspectFitRect(imageSize: img.size, in: rect)
+        ctx.draw(Image(uiImage: img), in: drawRect)
+        return true
+    }
+
+    @discardableResult
+    static func drawSoapBottle(in rect: CGRect, ctx: GraphicsContext) -> Bool {
+        guard let img = soapBottleImage(), rect.width > 0, rect.height > 0 else { return false }
+        let drawRect = aspectFitRect(imageSize: img.size, in: rect)
+        ctx.draw(Image(uiImage: img), in: drawRect)
+        return true
+    }
+
+    @discardableResult
+    static func drawBubbleWand(in rect: CGRect, ctx: GraphicsContext) -> Bool {
+        guard let img = bubbleWandImage(), rect.width > 0, rect.height > 0 else { return false }
         let drawRect = aspectFitRect(imageSize: img.size, in: rect)
         ctx.draw(Image(uiImage: img), in: drawRect)
         return true

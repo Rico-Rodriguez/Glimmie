@@ -46,4 +46,19 @@ final class BubbleGardenFeedbackTests: XCTestCase {
         feedback.blow(id: UUID())
         XCTAssertEqual(cues, [.blow, .pop, .pop, .blow])
     }
+
+    func testOverhaulCuesEmitDistinctlyWithoutCrossSuppressing() {
+        var cues: [BubbleGardenFeedback.Kind] = []
+        var time: TimeInterval = 0
+        let feedback = BubbleGardenFeedback(now: { time }, play: { cues.append($0) })
+        let shared = UUID()
+        feedback.dip(id: shared)
+        feedback.dipRelease(id: shared)
+        feedback.merge(id: shared)
+        feedback.split(id: shared)
+        feedback.breeze(id: shared)
+        feedback.popSmall(id: shared)
+        feedback.popBig(id: shared)
+        XCTAssertEqual(cues, [.dip, .dipRelease, .merge, .split, .breeze, .popSmall, .popBig])
+    }
 }

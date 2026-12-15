@@ -44,4 +44,46 @@ final class BubbleGardenRoomTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(topLeft.y, side * 0.8)
         }
     }
+
+    func testBottleIsGroundedAndNoGroundRevealFloatsOrLandsInPondWater() {
+        for size in [CGSize(width: 667, height: 316), CGSize(width: 1024, height: 709)] {
+            let bottle = BubbleGardenLayout.bottleFrame(in: size)
+            XCTAssertGreaterThanOrEqual(bottle.minX, 12)
+            XCTAssertLessThanOrEqual(bottle.maxY, size.height)
+            XCTAssertGreaterThan(bottle.maxY, size.height * 0.90, "Bottle must rest grounded near lower meadow")
+
+            let wandRest = BubbleGardenLayout.wandRestPosition(in: size)
+            let mouth = BubbleGardenLayout.bottleMouthCenter(in: size)
+            XCTAssertLessThan(hypot(wandRest.x - mouth.x, wandRest.y - mouth.y), bottle.height)
+
+            for scene in BubbleGardenScene.allCases {
+                // Popping a ground flower in high sky or directly over pond still seats cleanly on grass!
+                for rawPop in [
+                    CGPoint(x: size.width * 0.50, y: size.height * 0.14),
+                    CGPoint(x: size.width * 0.82, y: size.height * 0.86),
+                    CGPoint(x: bottle.midX, y: bottle.midY)
+                ] {
+                    let daisySeat = BubbleGardenLayout.seatedRevealCenter(rawPop, kind: .daisy, scene: scene, occupied: [], in: size)
+                    let horizon = BubbleGardenLayout.groundHorizonY(at: daisySeat.x, scene: scene, in: size)
+                    XCTAssertGreaterThanOrEqual(daisySeat.y, horizon - 0.5, "\(scene) ground reveal floated above horizon")
+                    XCTAssertFalse(BubbleGardenLayout.isOverPond(daisySeat, in: size), "\(scene) ground reveal landed in pond")
+                    XCTAssertFalse(bottle.contains(daisySeat), "\(scene) reveal overlapped soap bottle")
+                    if scene == .pond {
+                        XCTAssertFalse(daisySeat.x > size.width * 0.42 && daisySeat.y > size.height * 0.53,
+                                       "Pond ground reveal must stay out of Cedar Bridge lagoon")
+                    }
+                }
+
+                // Butterflies fly in upper garden air above ground horizon
+                let bfSeat = BubbleGardenLayout.seatedRevealCenter(
+                    CGPoint(x: size.width * 0.55, y: size.height * 0.88),
+                    kind: .butterfly,
+                    scene: scene,
+                    occupied: [],
+                    in: size
+                )
+                XCTAssertLessThan(bfSeat.y, BubbleGardenLayout.groundHorizonY(at: bfSeat.x, scene: scene, in: size))
+            }
+        }
+    }
 }
