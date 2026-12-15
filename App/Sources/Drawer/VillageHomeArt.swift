@@ -4,7 +4,8 @@ import SwiftUI
 enum VillageHomeArt {
     enum Door { case puffy, dressUp, play }
 
-    static func backdrop(_ g: GraphicsContext, size: CGSize) {
+    static func backdrop(_ g: GraphicsContext, size: CGSize, neighborhood: HomeNeighborhood = .meadow) {
+        g.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: neighborhood.washHex)))
         paint(skyRows, g, size: size, dimensions: CGSize(width: 1000, height: 650))
     }
 

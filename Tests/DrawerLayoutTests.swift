@@ -137,4 +137,12 @@ final class DrawerLayoutTests: XCTestCase {
             }
         }
     }
+
+    func testHomeNeighborhoodRoutesCoverEveryLiveEntryAndExcludeRetiredWaterPaint() {
+        for entry in GameRegistry.drawerEntries {
+            XCTAssertNotNil(HomeNeighborhood.neighborhood(for: entry.id), entry.id)
+        }
+        XCTAssertNil(HomeNeighborhood.neighborhood(for: "water-paint"))
+        XCTAssertEqual(Set(HomeNeighborhood.allOrderedRoomIDs), Set(GameRegistry.drawerEntries.map(\.id)))
+    }
 }

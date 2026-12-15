@@ -4,55 +4,119 @@ enum DrawerFocus: Hashable {
     case book, shop, chapter(String)
 }
 
-/// The home screen: a toy drawer with one big tile per game, laid out in rows and columns.
+struct HomeRoomRewards: Equatable {
+    let newSticker: Bool
+    let newTreasure: Bool
+    let complete: Bool
+
+    var hasAnyHighlight: Bool { newSticker || newTreasure }
+
+    var accessibilityValue: String {
+        DrawerLayout.chapterValue(newSticker: newSticker, newTreasure: newTreasure, complete: complete)
+    }
+}
+
+/// Home screen host: separated permanent opaque top rail above the full-viewport Storybook
+/// Village or the Big Pictorial All-Worlds Picture Shelf, plus Sticker Book and Treasure Shop modals.
 struct DrawerView: View {
     var returningTo: String? = nil
     let open: (String) -> Void
+
     @AccessibilityFocusState private var selection: DrawerFocus?
     @ObservedObject private var coins = Coins.shared
     @ObservedObject private var book = StickerBook.shared
     @ObservedObject private var sound = Sound.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var bookOpen = false
+
     @AppStorage("drawer.recentInScopeChapter") private var recentChapter = ""
+    @AppStorage("home.selectedNeighborhood") private var storedNeighborhood = HomeNeighborhood.meadow.rawValue
+
+    @State private var pickerOpen = false
+    @State private var bookOpen = false
     @State private var shop = DrawerView.launchShop
 
-    var body: some View {
-        ZStack {
-            DrawerBackground().accessibilityHidden(true)
-            VStack(spacing: 0) {
-                ViewThatFits(in: .horizontal) {
-                    header(compact: false).fixedSize(horizontal: true, vertical: false)
-                    header(compact: true)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 12)
-                .padding(.top, 12)
-                .padding(.bottom, 6)
-                .background(Theme.cream)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(Theme.blush).frame(height: 2).allowsHitTesting(false)
-                }
+    private var activeNeighborhood: HomeNeighborhood {
+        HomeNeighborhood(rawValue: storedNeighborhood) ?? .meadow
+    }
 
-                HomeVillage(entries: GameRegistry.drawerEntries, returningTo: returningTo, focus: $selection,
-                            rewardState: { game in
-                                DrawerLayout.chapterValue(
-                                    newSticker: book.hasUnseen(game: game.id),
-                                    newTreasure: coins.hasUnseenTreasure(game: game.id),
-                                    complete: !game.stickers.isEmpty && book.isPageComplete(game: game.id, stickers: game.stickers))
-                            }, open: playTile)
-            }
-            .accessibilityHidden(bookOpen || shop)
-            .allowsHitTesting(!bookOpen && !shop)
-            if bookOpen {
-                StickerBookView(onOpenGame: launch) { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { bookOpen = false } }
+    var body: some View {
+        GeometryReader { geo in
+            let barHeight = HomeVillageLayout.chromeHeight(for: geo.size)
+            ZStack {
+                Theme.cream.ignoresSafeArea()
+
+                VStack(spacing: 0) {
+                    HomeChromeBar(
+                        barHeight: barHeight,
+                        totalWidth: geo.size.width,
+                        activeNeighborhood: activeNeighborhood,
+                        pickerOpen: pickerOpen,
+                        muted: sound.muted,
+                        recentEntry: GameRegistry.drawerEntries.first { $0.id == recentChapter },
+                        coinBalance: coins.balance,
+                        hasAffordableTreasure: coins.hasAffordableUnbought(),
+                        hasUnseenForLane: laneHasUnseen,
+                        focus: $selection,
+                        onToggleSound: { sound.toggleMuted() },
+                        onTogglePicker: togglePicker,
+                        onSelectNeighborhood: selectNeighborhood,
+                        onOpenRecent: { playRoom($0) },
+                        onOpenShop: {
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shop = true }
+                        },
+                        onOpenBook: {
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { bookOpen = true }
+                        }
+                    )
+
+                    if pickerOpen {
+                        HomeRoomPicker(
+                            entries: GameRegistry.drawerEntries,
+                            returningTo: returningTo,
+                            focus: $selection,
+                            rewardFlags: roomRewards,
+                            open: playRoom
+                        )
+                    } else {
+                        HomeVillage(
+                            entries: GameRegistry.drawerEntries,
+                            neighborhood: activeNeighborhood,
+                            returningTo: returningTo,
+                            focus: $selection,
+                            rewardFlags: roomRewards,
+                            onChangeNeighborhood: { storedNeighborhood = $0.rawValue },
+                            open: playRoom
+                        )
+                    }
+                }
+                .accessibilityHidden(bookOpen || shop)
+                .allowsHitTesting(!bookOpen && !shop)
+
+                if bookOpen {
+                    StickerBookView(onOpenGame: launch) {
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { bookOpen = false }
+                    }
                     .transition(reduceMotion ? .identity : .scale(scale: 0.97))
                     .zIndex(2)
-            }
-            if shop {
-                TreasureShopView(onOpenGame: launch) { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shop = false } }
+                }
+
+                if shop {
+                    TreasureShopView(onOpenGame: launch) {
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shop = false }
+                    }
                     .transition(reduceMotion ? .identity : .scale(scale: 0.97))
                     .zIndex(3)
+                }
+            }
+        }
+        .onAppear {
+            if let returningTo, let lane = HomeNeighborhood.neighborhood(for: returningTo) {
+                storedNeighborhood = lane.rawValue
+            }
+        }
+        .onChange(of: returningTo) { nextRoom in
+            if let nextRoom, let lane = HomeNeighborhood.neighborhood(for: nextRoom) {
+                storedNeighborhood = lane.rawValue
             }
         }
         .onChange(of: bookOpen) { visible in
@@ -63,43 +127,48 @@ struct DrawerView: View {
         }
     }
 
+    private func roomRewards(for game: GameEntry) -> HomeRoomRewards {
+        HomeRoomRewards(
+            newSticker: book.hasUnseen(game: game.id),
+            newTreasure: coins.hasUnseenTreasure(game: game.id),
+            complete: !game.stickers.isEmpty && book.isPageComplete(game: game.id, stickers: game.stickers)
+        )
+    }
+
+    private func laneHasUnseen(_ lane: HomeNeighborhood) -> Bool {
+        let byID = Dictionary(uniqueKeysWithValues: GameRegistry.drawerEntries.map { ($0.id, $0) })
+        return lane.roomIDs.contains { id in
+            guard let entry = byID[id] else { return false }
+            return roomRewards(for: entry).hasAnyHighlight
+        }
+    }
+
+    private func togglePicker() {
+        HomeAudio.shared.play(.picker, volume: 0.52)
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+            pickerOpen.toggle()
+        }
+    }
+
+    private func selectNeighborhood(_ lane: HomeNeighborhood) {
+        if pickerOpen || activeNeighborhood != lane {
+            HomeAudio.shared.play(.lane, volume: 0.45)
+        }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+            storedNeighborhood = lane.rawValue
+            pickerOpen = false
+        }
+    }
+
     private func restoreControl(_ target: DrawerFocus) {
-        // Wait for the drawer to be visible to assistive technology again.
         DispatchQueue.main.async {
             guard !shop, !bookOpen else { return }
             selection = target
         }
     }
 
-    private func header(compact: Bool) -> some View {
-        HStack(spacing: compact ? 10 : 22) {
-            SoundMuteButton(muted: sound.muted) { sound.toggleMuted() }
-            if !compact {
-                Title().accessibilityAddTraits(.isHeader)
-            }
-            if let recent = GameRegistry.drawerEntries.first(where: { $0.id == recentChapter }) {
-                GameTile(game: recent, size: compact ? 48 : 60, hasNewSticker: false, hasNewTreasure: false,
-                         isStickerComplete: false) { playTile(recent.id) }
-                    .accessibilityLabel("Play " + recent.title + " again")
-                    .accessibilityIdentifier("drawer.recentChapter")
-            }
-            TreasureShopButton(hasAffordable: coins.hasAffordableUnbought(), compact: compact) {
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { shop = true }
-            }
-            .accessibilityFocused($selection, equals: .shop)
-            .accessibilityValue(DrawerLayout.purseLabel(coins.balance, affordable: coins.hasAffordableUnbought()))
-            if !StickerBook.pages.isEmpty {
-                StickerBookButton(size: compact ? 52 : 64) {
-                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { bookOpen = true }
-                }
-                .accessibilityFocused($selection, equals: .book)
-            }
-        }
-    }
-
-    private func playTile(_ id: String) {
-        Sound.shared.play(.pop)
-        Sound.shared.tap()
+    private func playRoom(_ id: String) {
+        HomeAudio.shared.play(.door)
         launch(id)
     }
 
@@ -112,10 +181,270 @@ struct DrawerView: View {
     static var launchShop: Bool { ProcessInfo.processInfo.arguments.contains("-treasureShop") }
 }
 
-/// Picks how many columns the drawer grid uses and how big each tile is.
-/// Every game should be on screen at once, like a table of tiles: it picks the biggest tiles that
-/// show them all without scrolling. Only when there are so many games that the tiles would get too
-/// small to tap does the grid scroll up and down.
+private struct HomeChromeBar: View {
+    let barHeight: CGFloat
+    let totalWidth: CGFloat
+    let activeNeighborhood: HomeNeighborhood
+    let pickerOpen: Bool
+    let muted: Bool
+    let recentEntry: GameEntry?
+    let coinBalance: Int
+    let hasAffordableTreasure: Bool
+    let hasUnseenForLane: (HomeNeighborhood) -> Bool
+    let focus: AccessibilityFocusState<DrawerFocus?>.Binding
+
+    let onToggleSound: () -> Void
+    let onTogglePicker: () -> Void
+    let onSelectNeighborhood: (HomeNeighborhood) -> Void
+    let onOpenRecent: (String) -> Void
+    let onOpenShop: () -> Void
+    let onOpenBook: () -> Void
+
+    private var compact: Bool { barHeight < 64 }
+    private var showFullPurse: Bool { totalWidth >= 640 }
+    private var showRecentMedallion: Bool { totalWidth >= 620 }
+
+    var body: some View {
+        let controlSide: CGFloat = compact ? 44 : 52
+        let gap: CGFloat = compact ? 6 : 11
+        let tabWidth: CGFloat = {
+            if totalWidth < 600 { return 44 }
+            if compact { return 50 }
+            return 68
+        }()
+        let tabHeight: CGFloat = compact ? 44 : 54
+
+        HStack(spacing: gap) {
+            HStack(spacing: gap) {
+                SoundMuteButton(muted: muted, side: controlSide, action: onToggleSound)
+                HomeModeToggleButton(pickerOpen: pickerOpen, side: controlSide, action: onTogglePicker)
+            }
+
+            Spacer(minLength: 4)
+
+            HStack(spacing: totalWidth < 640 ? 6 : 12) {
+                ForEach(HomeNeighborhood.allCases) { lane in
+                    NeighborhoodTabButton(
+                        lane: lane,
+                        selected: !pickerOpen && lane == activeNeighborhood,
+                        hasBadge: hasUnseenForLane(lane),
+                        width: tabWidth,
+                        height: tabHeight
+                    ) {
+                        onSelectNeighborhood(lane)
+                    }
+                }
+            }
+
+            Spacer(minLength: 4)
+
+            HStack(spacing: gap) {
+                if showRecentMedallion, let recent = recentEntry {
+                    RecentChapterMedallion(entry: recent, side: controlSide) {
+                        onOpenRecent(recent.id)
+                    }
+                }
+
+                TreasureShopButton(
+                    hasAffordable: hasAffordableTreasure,
+                    compact: !showFullPurse,
+                    height: compact ? 44 : 48,
+                    action: onOpenShop
+                )
+                .accessibilityFocused(focus, equals: .shop)
+                .accessibilityValue(DrawerLayout.purseLabel(coinBalance, affordable: hasAffordableTreasure))
+
+                if !StickerBook.pages.isEmpty {
+                    StickerBookButton(size: controlSide, action: onOpenBook)
+                        .accessibilityFocused(focus, equals: .book)
+                }
+            }
+        }
+        .padding(.horizontal, compact ? 10 : 18)
+        .frame(maxWidth: .infinity)
+        .frame(height: barHeight)
+        .background(Theme.cream)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Theme.blush)
+                .frame(height: 3)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+private struct SoundMuteButton: View {
+    let muted: Bool
+    let side: CGFloat
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle().fill(Theme.cream)
+                ChromeIcon(name: muted ? "speaker.slash.fill" : "speaker.wave.2.fill", size: side * 0.46)
+                    .foregroundStyle(muted ? Theme.cocoa : Theme.ink)
+            }
+            .frame(width: side, height: side)
+            .overlay(Circle().stroke(Theme.blush, lineWidth: 2.5))
+            .paperLedge(depth: 3)
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel(muted ? "Unmute Sound" : "Mute Sound")
+        .accessibilityValue(muted ? "Off" : "On")
+        .accessibilityIdentifier("drawer.sound")
+    }
+}
+
+private struct HomeModeToggleButton: View {
+    let pickerOpen: Bool
+    let side: CGFloat
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle().fill(pickerOpen ? Theme.ink : Theme.cream)
+                ChromeIcon(name: pickerOpen ? "house.fill" : "square.grid.2x2.fill", size: side * 0.46)
+                    .foregroundStyle(pickerOpen ? Theme.cream : Theme.ink)
+            }
+            .frame(width: side, height: side)
+            .overlay(Circle().stroke(pickerOpen ? Theme.cream : Theme.blush, lineWidth: 2.5))
+            .paperLedge(pickerOpen ? Theme.pinkShade : Theme.ledge, depth: 3)
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel(pickerOpen ? "Storybook Village" : "All Games Shelf")
+        .accessibilityIdentifier("drawer.modeToggle")
+    }
+}
+
+private struct NeighborhoodTabButton: View {
+    let lane: HomeNeighborhood
+    let selected: Bool
+    let hasBadge: Bool
+    let width: CGFloat
+    let height: CGFloat
+    let action: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
+        Button(action: action) {
+            ZStack {
+                shape.fill(selected ? Color(hex: lane.washHex) : Theme.oat.opacity(0.65))
+                if let image = HomeRasterArt.tabEmblemImage(lane) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .padding(height * 0.12)
+                }
+            }
+            .frame(width: width, height: height)
+            .clipShape(shape)
+            .overlay(
+                shape.stroke(selected ? Theme.ink : Theme.blush, lineWidth: selected ? 2.8 : 2)
+            )
+            .paperLedge(selected ? Color(hex: lane.shadeHex) : Theme.ledge, depth: selected ? 3.5 : 2)
+            .offset(y: selected ? -1.5 : 0)
+            .overlay(alignment: .topTrailing) {
+                if hasBadge {
+                    Circle()
+                        .fill(Theme.lemon)
+                        .frame(width: 11, height: 11)
+                        .overlay(Circle().stroke(Theme.cream, lineWidth: 1.5))
+                        .offset(x: 2, y: -2)
+                }
+            }
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel(lane.accessibleTitle)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("drawer.lane." + lane.rawValue)
+    }
+}
+
+private struct RecentChapterMedallion: View {
+    let entry: GameEntry
+    let side: CGFloat
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle().fill(Theme.cream)
+                if let image = HomeRasterArt.cottageImage(entry.id) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .padding(side * 0.14)
+                } else {
+                    entry.icon().padding(side * 0.18)
+                }
+            }
+            .frame(width: side, height: side)
+            .overlay(Circle().stroke(Theme.eucalyptus, lineWidth: 2.5))
+            .paperLedge(depth: 3)
+            .overlay(alignment: .bottomTrailing) {
+                ZStack {
+                    Circle().fill(Theme.eucalyptus)
+                    ChromeIcon(name: "play.fill", size: 8)
+                        .foregroundStyle(Theme.cream)
+                }
+                .frame(width: 16, height: 16)
+                .overlay(Circle().stroke(Theme.cream, lineWidth: 1.5))
+            }
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel("Play " + entry.title + " again")
+        .accessibilityIdentifier("drawer.recentChapter")
+    }
+}
+
+private struct TreasureShopButton: View {
+    var hasAffordable: Bool = false
+    var compact = false
+    var height: CGFloat = 48
+    let action: () -> Void
+
+    var body: some View {
+        let giftSide = max(44, height)
+        Button {
+            Sound.shared.play(.coin, volume: 0.6)
+            Sound.shared.tap()
+            action()
+        } label: {
+            HStack(spacing: -12) {
+                if !compact { CoinCounter(height: height) }
+                ZStack {
+                    Circle().fill(Theme.pink)
+                    ChromeIcon(name: "gift.fill", size: giftSide * 0.50)
+                        .foregroundStyle(Theme.cream)
+                }
+                .frame(width: giftSide, height: giftSide)
+                .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
+                .overlay(alignment: .topTrailing) {
+                    if hasAffordable {
+                        Circle()
+                            .fill(Theme.lemon)
+                            .frame(width: 14, height: 14)
+                            .overlay(
+                                ChromeIcon(name: "sparkle", size: 9)
+                                    .foregroundStyle(Theme.cream)
+                            )
+                            .overlay(Circle().stroke(Theme.cream, lineWidth: 1.5))
+                            .offset(x: 2, y: -2)
+                    }
+                }
+                .paperLedge(Theme.pinkShade, depth: 3)
+            }
+        }
+        .buttonStyle(Squish())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Treasure Shop")
+        .accessibilityIdentifier("drawer.shop")
+    }
+}
+
+/// Preserved grid layout metrics & VoiceOver labels tested by `DrawerLayoutTests`.
 struct DrawerLayout: Equatable {
     static func stationReturnTarget(_ chapter: String?) -> String? {
         guard let chapter else { return nil }
@@ -136,12 +465,9 @@ struct DrawerLayout: Equatable {
     static let rowSpacing: CGFloat = 16
     static let sidePadding: CGFloat = 32
     static let verticalPadding: CGFloat = 12
-    /// Solid ledge clearance. The chapter name is spoken by VoiceOver, not printed under the picture.
     static let labelHeight: CGFloat = 5
     static let maxTile: CGFloat = 260
-    /// Smallest tile we accept to fit everything on one screen.
     static let minFitTile: CGFloat = 140
-    /// Tile size to aim for once the grid has to scroll.
     static let scrollTile: CGFloat = 160
 
     static func purseLabel(_ balance: Int, affordable: Bool) -> String {
@@ -163,8 +489,6 @@ struct DrawerLayout: Equatable {
 
     static func best(count: Int, in size: CGSize) -> DrawerLayout {
         let n = max(1, count)
-        // Keep generous tablet spacing. For today's catalog, try a denser
-        // picture grid before considering overflow on a short phone.
         for compact in [false, true] {
             let metrics = DrawerLayout(columns: 1, tile: 0, compact: compact)
             var bestFit: DrawerLayout?
@@ -180,14 +504,12 @@ struct DrawerLayout: Equatable {
             }
             if let bestFit { return bestFit }
         }
-        // Too many to fit: the most columns that keep tiles at least `scrollTile` wide.
         var cols = 1
         while cols < n, tileWidth(columns: cols + 1, width: size.width) >= scrollTile { cols += 1 }
         let tile = max(44, min(tileWidth(columns: cols, width: size.width), maxTile))
         return DrawerLayout(columns: cols, tile: tile, needsScroll: true)
     }
 
-    /// Splits `count` tiles into balanced rows of at most `columns` tiles, keeping fuller rows on top.
     static func rows(count: Int, columns: Int) -> [Int] {
         guard count > 0 else { return [] }
         let cols = max(1, columns)
@@ -207,197 +529,6 @@ struct DrawerLayout: Equatable {
             index += rowCount
         }
         return result
-    }
-}
-
-private struct SoundMuteButton: View {
-    let muted: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            ZStack {
-                Circle().fill(Theme.cream)
-                ChromeIcon(name: muted ? "speaker.slash.fill" : "speaker.wave.2.fill", size: 30)
-                    .foregroundStyle(muted ? Theme.cocoa : Theme.ink)
-            }
-            .frame(width: 64, height: 64)
-            .overlay(Circle().stroke(Theme.blush, lineWidth: 3))
-            .paperLedge(depth: 4)
-        }
-        .buttonStyle(Squish())
-        .accessibilityLabel(muted ? "Unmute Sound" : "Mute Sound")
-        .accessibilityValue(muted ? "Off" : "On")
-        .accessibilityIdentifier("drawer.sound")
-    }
-}
-
-private struct TreasureShopButton: View {
-    var hasAffordable: Bool = false
-    var compact = false
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            Sound.shared.play(.coin, volume: 0.6)
-            Sound.shared.tap()
-            action()
-        } label: {
-            HStack(spacing: -14) {
-                if !compact { CoinCounter(height: 64) }
-                ZStack {
-                    Circle()
-                        .fill(Theme.pink)
-                    ChromeIcon(name: "gift.fill", size: 24)
-                        .foregroundStyle(Theme.cream)
-                }
-                .frame(width: 44, height: 44)
-                .overlay(Circle().stroke(Theme.cream, lineWidth: 3.5))
-                .overlay(alignment: .topTrailing) {
-                    if hasAffordable {
-                        Circle()
-                            .fill(Theme.lemon)
-                            .frame(width: 16, height: 16)
-                            .overlay(
-                                ChromeIcon(name: "sparkle", size: 11)
-                                    .foregroundStyle(Theme.cream)
-                            )
-                            .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
-                            .offset(x: 4, y: -4)
-                    }
-                }
-                .paperLedge(Theme.pinkShade)
-            }
-        }
-        .buttonStyle(Squish())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Treasure Shop")
-        .accessibilityIdentifier("drawer.shop")
-    }
-}
-
-private struct Title: View {
-    @Environment(\.verticalSizeClass) private var heightClass
-
-    var body: some View {
-        HStack(spacing: 14) {
-            if heightClass != .compact { TitleOrnament(flip: false) }
-            Text("Glimmie")
-                .foregroundStyle(Theme.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            if heightClass != .compact { TitleOrnament(flip: true) }
-        }
-        .font(.storyDisplay(heightClass == .compact ? 32 : 42))
-        .shadow(color: Theme.blush, radius: 0, x: 0, y: 3)
-    }
-}
-
-private struct TitleOrnament: View {
-    let flip: Bool
-
-    var body: some View {
-        Canvas { ctx, size in
-            var g = ctx
-            if flip {
-                g.translateBy(x: size.width, y: 0)
-                g.scaleBy(x: -1, y: 1)
-            }
-            StorybookArt.sparkle(g, at: CGPoint(x: size.width * 0.54, y: size.height * 0.56), radius: size.width * 0.36, color: Theme.lemon)
-            var leaf = Path()
-            leaf.move(to: CGPoint(x: size.width * 0.24, y: size.height * 0.30))
-            leaf.addQuadCurve(to: CGPoint(x: size.width * 0.14, y: size.height * 0.10), control: CGPoint(x: size.width * 0.08, y: size.height * 0.22))
-            leaf.addQuadCurve(to: CGPoint(x: size.width * 0.34, y: size.height * 0.18), control: CGPoint(x: size.width * 0.28, y: size.height * 0.08))
-            leaf.addQuadCurve(to: CGPoint(x: size.width * 0.24, y: size.height * 0.30), control: CGPoint(x: size.width * 0.32, y: size.height * 0.26))
-            leaf.closeSubpath()
-            g.fill(leaf, with: .color(Theme.eucalyptus))
-        }
-        .frame(width: 34, height: 34)
-    }
-}
-
-private struct GameTile: View {
-    let game: GameEntry
-    /// Width and height of the square picture, in points.
-    let size: CGFloat
-    var hasNewSticker: Bool = false
-    var hasNewTreasure: Bool = false
-    var isStickerComplete: Bool = false
-    @Environment(\.colorSchemeContrast) private var contrast
-    let tap: () -> Void
-
-    /// Game icons are drawn for a 300 pt tile, so the picture is built at that size and scaled.
-    private static let designSize: CGFloat = 300
-
-    var body: some View {
-        Button(action: tap) {
-            VStack(spacing: 7) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 56, style: .continuous)
-                        .fill(Theme.cream)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 42, style: .continuous)
-                            .fill(game.tint)
-                        game.icon()
-                            .padding(11)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 42, style: .continuous))
-                    .padding(12)
-                }
-                .frame(width: Self.designSize, height: Self.designSize)
-                .clipShape(RoundedRectangle(cornerRadius: 56, style: .continuous))
-                .scaleEffect(size / Self.designSize)
-                .frame(width: size, height: size)
-                .overlay(RoundedRectangle(cornerRadius: 56 * size / Self.designSize, style: .continuous)
-                    .stroke(contrast == .increased ? Theme.ink : Theme.blush, lineWidth: contrast == .increased ? 4 : 3))
-                .paperLedge()
-                .overlay(alignment: .topTrailing) {
-                    if hasNewSticker {
-                        ZStack {
-                            Circle().fill(Theme.lilac)
-                            ChromeIcon(name: "star.fill", size: 18)
-                                .foregroundStyle(Theme.lemon)
-                        }
-                        .frame(width: 34, height: 34)
-                        .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
-                        .paperLedge(Theme.lilacShade, depth: 3)
-                        .scaleEffect(min(1, size / 125), anchor: .topTrailing)
-                        .offset(x: 4, y: -4)
-                    } else if isStickerComplete {
-                        ZStack {
-                            Circle().fill(Theme.lemonWash)
-                            ChromeIcon(name: "crown.fill", size: 18)
-                                .foregroundStyle(Theme.lemonShade)
-                        }
-                        .frame(width: 32, height: 32)
-                        .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
-                        .paperLedge(depth: 3)
-                        .scaleEffect(min(1, size / 125), anchor: .topTrailing)
-                        .offset(x: 4, y: -4)
-                    }
-                }
-                .overlay(alignment: .topLeading) {
-                    if hasNewTreasure {
-                        ZStack {
-                            Circle().fill(Theme.pink)
-                            ChromeIcon(name: "gift.fill", size: 18)
-                                .foregroundStyle(Theme.cream)
-                        }
-                        .frame(width: 34, height: 34)
-                        .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
-                        .paperLedge(Theme.pinkShade, depth: 3)
-                        .scaleEffect(min(1, size / 125), anchor: .topLeading)
-                        .offset(x: -4, y: -4)
-                    }
-                }
-
-            }
-        }
-        .buttonStyle(Squish())
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(game.title)
-        .accessibilityValue(DrawerLayout.chapterValue(newSticker: hasNewSticker, newTreasure: hasNewTreasure, complete: isStickerComplete))
-        .accessibilityIdentifier("chapter." + game.id)
     }
 }
 
