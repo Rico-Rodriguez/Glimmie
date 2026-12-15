@@ -12,7 +12,9 @@ struct FeltBoardMotion {
         if Self.finite(contact) && Self.finite(center) {
             let dx = center.x - contact.x, dy = center.y - contact.y
             offset = dx.isFinite && dy.isFinite ? CGSize(width: dx, height: dy) : .zero
-        } else { offset = .zero }
+        } else {
+            offset = .zero
+        }
     }
 
     var didDrag: Bool { excursion >= Self.threshold }
@@ -35,7 +37,7 @@ struct FeltBoardMotion {
         return atan2(Double(dy), Double(dx))
     }
 
-    /// Exact latest grip point. Only the board boundary constrains the center.
+    /// Exact latest grip point. Only the container box constrains the center.
     mutating func follow(_ point: CGPoint, in box: CGRect, radius: CGFloat) -> CGPoint? {
         guard Self.finite(point), box.width > 0, box.height > 0,
               box.minX.isFinite, box.maxX.isFinite, box.minY.isFinite, box.maxY.isFinite else { return nil }
@@ -48,11 +50,11 @@ struct FeltBoardMotion {
                        y: min(box.maxY - inset, max(box.minY + inset, y)))
     }
 
-    /// Short, monotone fabric compression. Anchor at the seating edge.
+    /// Short, monotone cushioned wool compression. Anchor at the seating edge, zero bounce.
     static func settle(elapsed: Double, reduceMotion: Bool) -> CGSize {
         guard elapsed.isFinite, elapsed >= 0, elapsed < 0.24, !reduceMotion else { return CGSize(width: 1, height: 1) }
         let t = CGFloat(1 - elapsed / 0.24)
-        return CGSize(width: 1 + 0.04 * t * t, height: 1 - 0.09 * t * t)
+        return CGSize(width: 1 + 0.036 * t * t, height: 1 - 0.082 * t * t)
     }
 
     private static func finite(_ p: CGPoint) -> Bool { p.x.isFinite && p.y.isFinite }

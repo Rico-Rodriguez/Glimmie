@@ -7,13 +7,14 @@ final class FeltBoardStoreTests: XCTestCase {
         let store = FeltBoardStore(read: .missing, write: { _ in true })
         XCTAssertEqual(FeltBoardScene.allCases.count, 6)
         for scene in FeltBoardScene.allCases {
-            XCTAssertEqual(Set(scene.pieceKeys).count, 4)
+            XCTAssertEqual(scene.pieceKeys.count, 8)
+            XCTAssertEqual(Set(scene.pieceKeys).count, 8)
             let a = try XCTUnwrap(store.add(scene: scene, materialID: 0, x: 0.25, y: 0.6))
-            let b = try XCTUnwrap(store.add(scene: scene, materialID: 0, x: 0.45, y: 0.5))
+            let b = try XCTUnwrap(store.add(scene: scene, materialID: 5, x: 0.45, y: 0.5))
             XCTAssertNotEqual(a, b)
             XCTAssertTrue(store.move(scene: scene, pieceID: a, x: 0.7, y: 0.5))
             XCTAssertEqual(store.board.placements(on: scene).map(\.id), [b, a])
-            XCTAssertEqual(store.board.placements(on: scene).map(\.materialID), [0, 0])
+            XCTAssertEqual(store.board.placements(on: scene).map(\.materialID), [5, 0])
             XCTAssertEqual(store.placement(scene: scene, pieceID: b)?.x, 0.45)
         }
         XCTAssertEqual(try JSONDecoder().decode(FeltBoardSave.self, from: JSONEncoder().encode(store.board)), store.board)
@@ -34,6 +35,38 @@ final class FeltBoardStoreTests: XCTestCase {
         XCTAssertGreaterThan(nextID, id)
         XCTAssertFalse(reopened.move(scene: .fairy, pieceID: id, x: 0.6, y: 0.6))
         XCTAssertEqual(reopened.placement(scene: .fairy, pieceID: 2)?.x, 0.2)
+    }
+
+    func testV2FourPieceCatalogSaveMigratesCleanlyWithoutCollision() throws {
+        // Older v2 saves could have nextID == 5 (under the old 4-piece catalog).
+        let oldV2 = Data(#"{"version":2,"pages":{"princess":{"nextID":5,"placed":[{"pieceID":4,"material":2,"x":0.4,"y":0.7}]}}}"#.utf8)
+        let decoded = try JSONDecoder().decode(FeltBoardSave.self, from: oldV2)
+        let store = FeltBoardStore(read: .saved(decoded), write: { _ in true })
+        XCTAssertEqual(store.placement(scene: .princess, pieceID: 4)?.materialID, 2)
+        let newID = try XCTUnwrap(store.add(scene: .princess, materialID: 6, x: 0.55, y: 0.75))
+        XCTAssertGreaterThanOrEqual(newID, 5)
+        XCTAssertEqual(store.board.placements(on: .princess).count, 2)
+    }
+
+    func testRemoveMultiUndoAndSmoothPreservesUndo() throws {
+        let store = FeltBoardStore(read: .missing, write: { _ in true })
+        let a = try XCTUnwrap(store.add(scene: .unicorn, materialID: 0, x: 0.3, y: 0.6, tilt: -2.0, smoothness: 0.58))
+        let b = try XCTUnwrap(store.add(scene: .unicorn, materialID: 4, x: 0.6, y: 0.4, tilt: 3.0, smoothness: 0.58))
+
+        XCTAssertTrue(store.smooth(scene: .unicorn, pieceID: a, adhesion: 1.0))
+        XCTAssertEqual(store.placement(scene: .unicorn, pieceID: a)?.adhesion ?? 0, 1.0, accuracy: 0.001)
+        XCTAssertTrue(store.board.canUndo(scene: .unicorn))
+
+        XCTAssertTrue(store.remove(scene: .unicorn, pieceID: b))
+        XCTAssertNil(store.placement(scene: .unicorn, pieceID: b))
+
+        // Undo remove restores b; subsequent undos unwind b then a
+        XCTAssertTrue(store.undo(scene: .unicorn))
+        XCTAssertNotNil(store.placement(scene: .unicorn, pieceID: b))
+        XCTAssertTrue(store.undo(scene: .unicorn))
+        XCTAssertNil(store.placement(scene: .unicorn, pieceID: b))
+        XCTAssertTrue(store.undo(scene: .unicorn))
+        XCTAssertTrue(store.board.placements(on: .unicorn).isEmpty)
     }
 
     func testFullBoardAndFailedWritesDoNotEvictOrConsumeUndo() {

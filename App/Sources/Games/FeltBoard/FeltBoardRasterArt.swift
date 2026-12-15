@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Loads handcrafted matte woven wool-felt 2x Retina diorama backdrops (`2048x1536`),
-/// 4x Retina hand-stitched appliqué cutouts (`512x512` RGBA), and the oatmeal wool tray
-/// backing from `App/Resources/Games/FeltBoard/`.
+/// 4x Retina fuzzy-edged wool appliqué cutouts (`512x512` RGBA), the 8-pocket oatmeal
+/// wool tray backing, and the seamless directional brushed wool-nap sheen overlay tile.
 enum FeltBoardRasterArt {
     private final class Cache {
         static let shared = Cache()
@@ -35,6 +35,10 @@ enum FeltBoardRasterArt {
 
     static func trayImage() -> UIImage? {
         Cache.shared.image(named: "tray-felt")
+    }
+
+    static func napTileImage() -> UIImage? {
+        Cache.shared.image(named: "wool-nap-tile")
     }
 
     @discardableResult

@@ -9,13 +9,36 @@ enum FeltBoardArt {
     static func catalog(_ scene: String) -> [String] { inventory[scene] ?? [] }
 
     private static let inventory: [String: [String]] = [
-        "princess": ["princess", "crown", "carriage", "rose"],
-        "unicorn": ["unicorn", "rainbow", "star", "foal"],
-        "mermaid": ["mermaid", "seahorse", "shell", "kelp"],
-        "fairy": ["fairy", "bunny", "mushroom", "butterfly"],
-        "bakery": ["bear", "cupcake", "cake", "whisk"],
-        "aquarium": ["clownfish", "octopus", "turtle", "coral"]
+        "princess": ["princess", "crown", "carriage", "rose", "knight_cat", "castle_banner", "tea_teapot", "songbird"],
+        "unicorn": ["unicorn", "rainbow", "star", "foal", "fluffy_cloud", "sun_felt", "flower_tuft", "pine_tree"],
+        "mermaid": ["mermaid", "seahorse", "shell", "kelp", "starfish", "whale_baby", "jellyfish", "treasure_chest"],
+        "fairy": ["fairy", "bunny", "mushroom", "butterfly", "hedgehog", "lantern", "fern_bush", "fox_cub"],
+        "bakery": ["bear", "cupcake", "cake", "whisk", "croissant", "teapot_bakery", "cookie_star", "berry_pie"],
+        "aquarium": ["clownfish", "octopus", "turtle", "coral", "angelfish", "crab", "sand_castle", "anemone"]
     ]
+
+    static func woolTintHex(for key: String) -> UInt32 {
+        switch key {
+        case "princess", "mermaid", "shell", "tea_teapot", "cupcake", "cake", "jellyfish":
+            return 0xE89CB0
+        case "crown", "star", "sun_felt", "cookie_star", "angelfish", "lantern":
+            return 0xF4CF65
+        case "carriage", "unicorn", "butterfly", "octopus", "anemone":
+            return 0xB59EDB
+        case "rose", "mushroom", "coral", "crab", "berry_pie":
+            return 0xE2857E
+        case "seahorse", "foal", "fox_cub", "clownfish", "starfish", "croissant":
+            return 0xF2A45A
+        case "kelp", "fairy", "pine_tree", "flower_tuft", "fern_bush", "turtle":
+            return 0x8CB88E
+        case "whale_baby", "songbird", "whisk", "teapot_bakery":
+            return 0x89C4E4
+        case "bunny", "fluffy_cloud", "sand_castle":
+            return 0xF4EBD9
+        default:
+            return 0xDFB48C
+        }
+    }
 
     private struct Piece {
         let path: Path
@@ -503,6 +526,149 @@ enum FeltBoardArt {
         SP D69091 M45 91 L45 67 L25 56 L19 35 L26 31 L34 47 L45 51 L44 26 L55 12 L64 17 L55 30 L56 53 L68 42 L74 25 L82 31 L79 50 L58 69 L58 91 Z
         P E9ACAA M47 83 L51 52 L46 33 L50 26 L55 49 L54 73 L52 86 Z
         E C0A893 27 86 49 10
+        """,
+        "knight_cat": """
+        SE 8E9ED6 24 58 52 32
+        SE F6DFC3 31 24 38 34
+        SP F4CF65 M40 24 L45 14 L50 20 L55 14 L60 24 Z
+        E 4A3832 41 37 5 6
+        E 4A3832 54 37 5 6
+        """,
+        "castle_banner": """
+        SR C9A47A 16 14 68 8
+        SP D4829C M24 22 L76 22 L76 70 L50 90 L24 70 Z
+        E FDF8EE 35 35 30 30
+        E F4CF65 42 42 16 16
+        """,
+        "tea_teapot": """
+        SE F0B5C7 22 36 54 46
+        SE F4CF65 34 30 30 10
+        E FDF8EE 46 21 8 8
+        E E2857E 45 52 10 10
+        """,
+        "songbird": """
+        SE 89C4E4 22 34 50 40
+        SE 89C4E4 48 22 32 32
+        SP F4CF65 M32 50 C36 38 56 42 54 58 Z
+        E 4A3832 64 34 5 5
+        """,
+        "fluffy_cloud": """
+        SE FDF8EE 14 44 72 34
+        SE FDF8EE 30 28 42 36
+        E 4A3832 39 54 5 5
+        E 4A3832 56 54 5 5
+        """,
+        "sun_felt": """
+        SE F2A45A 16 16 68 68
+        SE F4CF65 24 24 52 52
+        E 4A3832 40 46 5 6
+        E 4A3832 55 46 5 6
+        """,
+        "flower_tuft": """
+        SE 67946A 24 58 52 28
+        SE E8899C 24 34 26 26
+        SE 8E9ED6 50 28 28 28
+        E F4CF65 32 42 10 10
+        """,
+        "pine_tree": """
+        SR A8825A 42 70 16 20
+        SP 67946A M16 74 L50 44 L84 74 Z
+        SP 8CB88E M24 52 L50 18 L76 52 Z
+        """,
+        "starfish": """
+        SP F2A45A M50 12 L62 34 L86 38 L68 56 L74 82 L50 70 L26 82 L32 56 L14 38 L38 34 Z
+        E FDF8EE 46 26 8 8
+        E 4A3832 40 48 5 5
+        E 4A3832 55 48 5 5
+        """,
+        "whale_baby": """
+        SE 74B3E0 14 26 62 50
+        SP 74B3E0 M72 56 L88 40 L88 72 Z
+        E FDF8EE 20 56 44 16
+        E 4A3832 28 46 5 5
+        """,
+        "jellyfish": """
+        SE B59EDB 20 16 60 36
+        SR E89CB0 30 52 8 34
+        SR F0B5C7 46 52 8 34
+        SR E89CB0 62 52 8 34
+        """,
+        "treasure_chest": """
+        SE B58359 18 38 64 42
+        SE C9986B 18 22 64 24
+        R F4CF65 28 26 8 54
+        R F4CF65 64 26 8 54
+        """,
+        "hedgehog": """
+        SE 9E765A 16 22 68 56
+        SE F5DFC2 16 42 42 36
+        E 5C463F 14 58 8 8
+        E 4A3832 29 54 5 5
+        """,
+        "lantern": """
+        SR B58962 30 24 40 10
+        SE F4CF65 32 32 36 46
+        E FDF8EE 38 38 24 34
+        R B58962 28 76 44 10
+        """,
+        "fern_bush": """
+        SE 67946A 18 44 64 34
+        SE 8CB88E 26 52 48 26
+        E E2857E 36 54 8 8
+        E F4CF65 56 50 8 8
+        """,
+        "fox_cub": """
+        SE E68854 28 48 44 38
+        SE E68854 24 18 46 36
+        E FDF8EE 28 38 38 16
+        E 4A3832 43 37 5 5
+        """,
+        "croissant": """
+        SE E8AE68 14 36 72 34
+        SE F2BE7A 28 32 44 30
+        E C98D4B 36 44 6 16
+        """,
+        "teapot_bakery": """
+        SE A6DCE2 22 36 54 46
+        SE F4CF65 34 30 30 10
+        E FDF8EE 46 21 8 8
+        E F4CF65 44 52 10 10
+        """,
+        "cookie_star": """
+        SP DDA978 M50 12 L62 35 L86 39 L68 56 L73 82 L50 70 L27 82 L32 56 L14 39 L38 35 Z
+        SP FAF2E2 M50 22 L59 38 L78 41 L64 54 L67 74 L50 64 L33 74 L36 54 L22 41 L41 38 Z
+        E E8899C 46 46 8 8
+        """,
+        "berry_pie": """
+        SE D49A6A 14 34 72 44
+        SE B66078 20 38 60 34
+        R ECCBA5 26 48 48 6
+        R E2BA8F 47 40 6 30
+        """,
+        "angelfish": """
+        SE F4CF65 18 20 56 60
+        SP F4CF65 M68 46 L88 32 L88 68 Z
+        R 74B3E0 40 26 10 48
+        E 4A3832 28 45 5 5
+        """,
+        "crab": """
+        SE E2857E 24 38 52 38
+        SE E2857E 20 20 16 18
+        SE E2857E 64 20 16 18
+        E 4A3832 40 52 5 5
+        E 4A3832 55 52 5 5
+        """,
+        "sand_castle": """
+        SR E5C597 18 36 16 50
+        SR E5C597 66 36 16 50
+        SR EDD2A8 30 42 40 44
+        SP E2857E M16 38 L26 22 L36 38 Z
+        """,
+        "anemone": """
+        SE D4829C 22 66 56 22
+        SE B59EDB 24 28 16 44
+        SE 8E9ED6 42 20 16 50
+        SE E89CB0 60 28 16 44
         """
     ]
 
