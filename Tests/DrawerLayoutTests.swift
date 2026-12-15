@@ -3,10 +3,11 @@ import XCTest
 
 final class DrawerLayoutTests: XCTestCase {
     func testCompactReturnCoversDirectStationRoutes() {
-        for id in ["tidy", "puffy-stickers", "water-paint", "window-fog", "bubble-garden", "felt-board"] {
+        for id in ["tidy", "puffy-stickers", "window-fog", "bubble-garden", "felt-board"] {
             XCTAssertEqual(GameRegistry.drawerEntries.filter { $0.id == id }.count, 1)
             XCTAssertEqual(DrawerLayout.stationReturnTarget(id), id)
         }
+        XCTAssertFalse(GameRegistry.drawerEntries.contains { $0.id == "water-paint" })
         for id in ["petvet", "bakery", "tidy", "garden", "aquarium", "icecream", "pizza", "potionlab"] {
             XCTAssertTrue(GameRegistry.all.contains { $0.id == id })
             XCTAssertEqual(DrawerLayout.stationReturnTarget(id), id)

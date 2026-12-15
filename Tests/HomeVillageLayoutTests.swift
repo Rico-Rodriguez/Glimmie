@@ -6,7 +6,7 @@ final class HomeVillageLayoutTests: XCTestCase {
     func testEveryExistingRouteAppearsOnceAndReturnsToItsPage() {
         let routes = ["dressup", "coloring", "petvet", "bakery", "icecream", "pizza", "garden",
                       "spa", "aquarium", "potionlab", "salon", "tidy", "fairies",
-                      "puffy-stickers", "water-paint", "window-fog", "bubble-garden", "felt-board"]
+                      "puffy-stickers", "window-fog", "bubble-garden", "felt-board"]
         let doors = HomeVillageLayout.ordered(routes)
         XCTAssertEqual(Array(doors.prefix(3)), ["puffy-stickers", "dressup", "petvet"])
         XCTAssertEqual(doors.count, routes.count)
