@@ -19,12 +19,13 @@ final class PuffyStickerSoundTests: XCTestCase {
         XCTAssertEqual(PuffyStickerSound.gain(.stickyRelease), 0.60, accuracy: 0.001)
         XCTAssertEqual(PuffyStickerSound.gain(.press), 0.80, accuracy: 0.001)
         XCTAssertEqual(PuffyStickerSound.sheetFlipGain, 0.56, accuracy: 0.001)
-        // Bundled WAV peaks (peel 0.232, pop 0.220, stick 0.299, flip
-        // 0.177 of full scale): even all four at once stay well under 1.
-        let worst = 0.232 * PuffyStickerSound.gain(.lift)
-            + 0.220 * PuffyStickerSound.gain(.stickyRelease)
-            + 0.299 * PuffyStickerSound.gain(.press)
-            + 0.177 * PuffyStickerSound.sheetFlipGain
+        // Bundled WAV peaks (peel 0.240, pop 0.230, stick 0.281, flip
+        // 0.190 of full scale, Dec 15 SFX pass): even all four at once
+        // stay well under 1.
+        let worst = 0.240 * PuffyStickerSound.gain(.lift)
+            + 0.230 * PuffyStickerSound.gain(.stickyRelease)
+            + 0.281 * PuffyStickerSound.gain(.press)
+            + 0.190 * PuffyStickerSound.sheetFlipGain
         XCTAssertLessThan(worst, 0.75)
     }
 
