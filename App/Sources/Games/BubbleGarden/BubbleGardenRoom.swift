@@ -534,6 +534,7 @@ private struct BubbleGardenRoom: View {
                     // animation below is presentation only.
                     let saved = store.discover(scene: scene, kind: kind, variant: variant, x: nx, y: ny, id: id)
                     if saved {
+                        feedback.sparkle()
                         if !reduced {
                             freshReveals[id] = FreshReveal(from: position, born: Date())
                             DispatchQueue.main.asyncAfter(

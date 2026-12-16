@@ -729,7 +729,8 @@ private struct PuffyWorkspace: View {
             if store.place(page: page, stickerID: id, x: target?.x ?? Double(p.x), y: target?.y ?? Double(p.y),
                            scale: target == nil ? min(range.upperBound, max(range.lowerBound, factor)) : 1,
                            rotation: target == nil ? session.rotation : 0) {
-                seat(id, from: replay?.point ?? session.point, token: session.token, replay: replay)
+                seat(id, from: replay?.point ?? session.point, token: session.token, replay: replay,
+                     princessSnap: target != nil)
             }
         case .cancel:
             break
@@ -776,7 +777,7 @@ private struct PuffyWorkspace: View {
         let start = current.map { book.center($0, page: page) } ?? slot(id)
         if store.place(page: page, stickerID: id, x: target.x, y: target.y, scale: 1, rotation: 0) {
             let lift = current == nil ? LiftReplay(id: id, point: start, scale: 1, rotation: 0, axis: .pi) : nil
-            seat(id, from: start, token: nil, replay: lift)
+            seat(id, from: start, token: nil, replay: lift, princessSnap: true)
         }
     }
 
@@ -800,12 +801,13 @@ private struct PuffyWorkspace: View {
         settle(id, offset: CGSize(width: origin.x - destination.x, height: origin.y - destination.y), phase: .return, token: token, replay: replay)
     }
 
-    private func seat(_ id: Int, from start: CGPoint, token: UUID?, replay: LiftReplay? = nil) {
+    private func seat(_ id: Int, from start: CGPoint, token: UUID?, replay: LiftReplay? = nil,
+                      princessSnap: Bool = false) {
         selected = id
         guard let p = store.placement(page: page, stickerID: id) else { return }
         let center = book.center(p, page: page)
         settle(id, offset: CGSize(width: start.x - center.x, height: start.y - center.y),
-               phase: .press, token: token, replay: replay)
+               phase: .press, token: token, replay: replay, princessSnap: princessSnap)
     }
 
     private func clearEffects() {
@@ -822,9 +824,13 @@ private struct PuffyWorkspace: View {
     }
 
     private func settle(_ id: Int, offset: CGSize, phase: PuffyStickerFeedback.Phase,
-                        token: UUID?, replay: LiftReplay? = nil) {
+                        token: UUID?, replay: LiftReplay? = nil, princessSnap: Bool = false) {
         clearEffects()
-        guard !reduceMotion else { signal(phase, token: token); return }
+        guard !reduceMotion else {
+            signal(phase, token: token)
+            if princessSnap { PuffyStickerPlayer.shared.playPrincessSnap() }
+            return
+        }
         let key = landingKey
         let timing = PuffyLanding(automatic: replay != nil, distance: hypot(offset.width, offset.height),
                                   side: book.stickerSide, reduced: reduceMotion)
@@ -839,6 +845,7 @@ private struct PuffyWorkspace: View {
         if !travel {
             settling = id
             signal(phase, token: token)
+            if princessSnap { PuffyStickerPlayer.shared.playPrincessSnap() }
         }
         // Always commit before animating. A page change, interruption or a new
         // touch invalidates both the delayed sound and the remaining animation.
@@ -858,6 +865,7 @@ private struct PuffyWorkspace: View {
             if travel {
                 settling = id
                 signal(phase)
+                if princessSnap { PuffyStickerPlayer.shared.playPrincessSnap() }
             }
             if phase == .press { sparkle = id }
         }

@@ -158,6 +158,7 @@ final class PuffyStickerPlayer {
             self.warm(0)
             _ = self.cachedSquishPlayer()
             _ = self.cachedFlipPlayer()
+            _ = self.cachedPrincessSnapPlayer()
         }
     }
 
@@ -208,6 +209,15 @@ final class PuffyStickerPlayer {
             PuffyStickerSound.wave(.press, variant: 1)
         })
         squishPlayer = created
+        return created
+    }
+
+    private var princessSnapPlayer: AVAudioPlayer?
+
+    private func cachedPrincessSnapPlayer() -> AVAudioPlayer? {
+        if let princessSnapPlayer { return princessSnapPlayer }
+        let created = makeClipPlayer(named: "puffy_princess_snap")
+        princessSnapPlayer = created
         return created
     }
 
@@ -268,6 +278,24 @@ final class PuffyStickerPlayer {
         }
     }
 
+    /// Warm layered snap for a garment landing exactly on its mannequin
+    /// anchor - the princess "clicks together" moment, distinct from a
+    /// plain board press.
+    func playPrincessSnap() {
+        guard !Sound.isMuted else { return }
+        let epoch = Sound.shared.feedbackEpoch
+        let requested = ProcessInfo.processInfo.systemUptime
+        queue.async {
+            guard !Sound.isMuted, epoch == Sound.shared.feedbackEpoch,
+                  ProcessInfo.processInfo.systemUptime - requested < 0.10,
+                  let player = self.cachedPrincessSnapPlayer() else { return }
+            player.volume = 0.62
+            player.rate = 1.0
+            player.currentTime = 0
+            player.play()
+        }
+    }
+
     func playSheetFlip() {
         guard !Sound.isMuted else { return }
         let epoch = Sound.shared.feedbackEpoch
@@ -290,6 +318,7 @@ final class PuffyStickerPlayer {
             }
             self.squishPlayer?.pause()
             self.flipPlayer?.pause()
+            self.princessSnapPlayer?.pause()
         }
     }
 }
