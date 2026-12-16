@@ -75,6 +75,10 @@ final class BubbleGardenFeedback {
     func popBig(id: UUID, radiusRatio: CGFloat = 1.4) { emitPop(.popBig, id: id, radiusRatio: radiusRatio) }
     func pondPop(id: UUID, radiusRatio: CGFloat = 1) { emitPop(.pondPop, id: id, radiusRatio: radiusRatio) }
 
+    /// A pop revealed a creature and the discovery was saved: soft sparkle
+    /// on top of the pop, so finds feel distinct from empty pops.
+    func sparkle() { BubbleGardenAudio.shared.playSparkle() }
+
     static func hapticIntensity(radiusRatio: CGFloat) -> Double {
         guard radiusRatio.isFinite else { return 0.7 }
         return min(1.0, max(0.35, 0.30 + 0.50 * Double(radiusRatio)))

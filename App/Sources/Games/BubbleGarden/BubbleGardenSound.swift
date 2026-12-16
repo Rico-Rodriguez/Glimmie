@@ -26,6 +26,41 @@ enum BubbleGardenSound {
         }
     }
 
+    /// Bundled layered pop clips (bubble_pop_0..4) wired in Dec 15: the
+    /// ladder step picks the variant, so a run of pops cycles real recorded
+    /// timbres instead of one synthesized blip. pondPop keeps its watery
+    /// synthesized plop - it has no bundled clip and its character differs.
+    static let popClipVariantCount = 5
+    static let sparkleClipName = "bubble_sparkle"
+
+    static func popClipVariant(pitchStep: Int) -> Int {
+        abs(pitchStep) % popClipVariantCount
+    }
+
+    static func popClipName(pitchStep: Int) -> String {
+        "bubble_pop_\(popClipVariant(pitchStep: pitchStep))"
+    }
+
+    /// Playback rate per pop size: small bubbles pop brighter, big ones
+    /// land lower. The ladder adds a small lift on its second cycle.
+    static func popClipRate(_ cue: Cue, pitchStep: Int) -> Float {
+        let base: Float
+        switch cue {
+        case .popSmall: base = 1.14
+        case .popBig: base = 0.86
+        default: base = 1.0
+        }
+        let lift: Float = pitchStep >= popClipVariantCount ? 1.05 : 1.0
+        return base * lift
+    }
+
+    static func usesBundledPopClip(_ cue: Cue) -> Bool {
+        switch cue {
+        case .popSmall, .pop, .popBig: return true
+        default: return false
+        }
+    }
+
     static func popFrequency(pitchStep: Int) -> Double {
         let step = min(max(0, pitchStep), pentatonicLadder.count - 1)
         return pentatonicLadder[step]
@@ -200,6 +235,10 @@ final class BubbleGardenAudio {
     }
 
     private var pools: [PoolKey: [AVAudioPlayer]] = [:]
+    /// Bundled layered pop clips by variant; empty when a clip is missing,
+    /// in which case the synthesized pools above remain the fallback.
+    private var popClipPools: [Int: [AVAudioPlayer]] = [:]
+    private var sparklePlayers: [AVAudioPlayer] = []
     private var observer: NSObjectProtocol?
 
     private init() {
@@ -222,7 +261,29 @@ final class BubbleGardenAudio {
                 self.pools[PoolKey(cue: cue, pitchStep: 0)] =
                     self.makePlayers(cue: cue, pitchStep: 0, count: 3)
             }
+            for variant in 0..<BubbleGardenSound.popClipVariantCount {
+                if let players = self.makeClipPlayers(
+                    named: BubbleGardenSound.popClipName(pitchStep: variant), count: 2) {
+                    self.popClipPools[variant] = players
+                }
+            }
+            self.sparklePlayers = self.makeClipPlayers(
+                named: BubbleGardenSound.sparkleClipName, count: 2) ?? []
         }
+    }
+
+    private func makeClipPlayers(named name: String, count: Int) -> [AVAudioPlayer]? {
+        guard let url = GameFiles.sound(name, game: "BubbleGarden") else { return nil }
+        var list: [AVAudioPlayer] = []
+        for _ in 0..<count {
+            if let player = try? AVAudioPlayer(contentsOf: url) {
+                player.enableRate = true
+                player.volume = 1
+                player.prepareToPlay()
+                list.append(player)
+            }
+        }
+        return list.isEmpty ? nil : list
     }
 
     private func makePlayers(cue: BubbleGardenSound.Cue, pitchStep: Int, count: Int) -> [AVAudioPlayer] {
@@ -247,9 +308,35 @@ final class BubbleGardenAudio {
             : 0
         queue.async {
             guard !Sound.isMuted, epoch == Sound.shared.feedbackEpoch,
-                  ProcessInfo.processInfo.systemUptime - requested < 0.12,
-                  let pool = self.pools[PoolKey(cue: cue, pitchStep: step)], !pool.isEmpty else { return }
+                  ProcessInfo.processInfo.systemUptime - requested < 0.12 else { return }
+            if BubbleGardenSound.usesBundledPopClip(cue),
+               let clips = self.popClipPools[BubbleGardenSound.popClipVariant(pitchStep: step)],
+               !clips.isEmpty {
+                let clip = clips.first(where: { !$0.isPlaying }) ?? clips[0]
+                clip.rate = BubbleGardenSound.popClipRate(cue, pitchStep: step)
+                clip.currentTime = 0
+                clip.play()
+                return
+            }
+            guard let pool = self.pools[PoolKey(cue: cue, pitchStep: step)], !pool.isEmpty else { return }
             let player = pool.first(where: { !$0.isPlaying }) ?? pool[0]
+            player.currentTime = 0
+            player.play()
+        }
+    }
+
+    /// Soft sparkle chime for a pop that reveals (and saves) a creature.
+    func playSparkle() {
+        guard !Sound.isMuted else { return }
+        let epoch = Sound.shared.feedbackEpoch
+        let requested = ProcessInfo.processInfo.systemUptime
+        queue.async {
+            guard !Sound.isMuted, epoch == Sound.shared.feedbackEpoch,
+                  ProcessInfo.processInfo.systemUptime - requested < 0.12,
+                  !self.sparklePlayers.isEmpty else { return }
+            let player = self.sparklePlayers.first(where: { !$0.isPlaying }) ?? self.sparklePlayers[0]
+            player.volume = 0.55
+            player.rate = 1.0
             player.currentTime = 0
             player.play()
         }
@@ -260,6 +347,10 @@ final class BubbleGardenAudio {
             for pool in self.pools.values {
                 for player in pool { player.stop() }
             }
+            for pool in self.popClipPools.values {
+                for player in pool { player.stop() }
+            }
+            for player in self.sparklePlayers { player.stop() }
         }
     }
 }
