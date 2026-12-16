@@ -89,6 +89,39 @@ final class PuffyStickerStoreTests: XCTestCase {
         XCTAssertEqual(restored.placements(on: .unicorn).first?.id, 19)
     }
 
+    func testFirstOpenSeedingOpensEverySceneDenseAndKeepsSheetStocked() throws {
+        let store = PuffyStickerStore(read: .missing, write: { _ in true })
+        XCTAssertTrue(store.seedFirstOpenIfEmpty())
+        for page in PuffyStickerPage.allCases {
+            let placed = store.board.placements(on: page)
+            XCTAssertGreaterThanOrEqual(placed.count, 12, page.rawValue)
+            XCTAssertEqual(Set(placed.map(\.id)).count, placed.count, page.rawValue)
+            if page.keys.count > 12 {
+                // Pieces remain on the sheet: the book is pre-populated,
+                // not emptied onto the board.
+                XCTAssertLessThan(placed.count, page.keys.count, page.rawValue)
+            }
+        }
+        // The default first scene opens with its heroine already seated
+        // near her authored home, not on an empty castle lawn.
+        let heroine = try XCTUnwrap(store.placement(page: .princess, stickerID: 7))
+        XCTAssertEqual(heroine.x, 0.45, accuracy: 0.06)
+        XCTAssertEqual(heroine.y, 0.72, accuracy: 0.06)
+        // Seeding is one-shot: a book with settled pieces is left alone,
+        // and the seeded book round-trips through the v3 save schema.
+        XCTAssertFalse(store.seedFirstOpenIfEmpty())
+        let decoded = try JSONDecoder().decode(PuffyStickerBoard.self, from: JSONEncoder().encode(store.board))
+        XCTAssertEqual(decoded, store.board)
+    }
+
+    func testFirstOpenSeedingNeverOverwritesAnExistingBook() {
+        let start = PuffyStickerStore(read: .missing, write: { _ in true })
+        XCTAssertTrue(start.place(page: .forest, stickerID: 1, x: 0.2, y: 0.3))
+        let store = PuffyStickerStore(read: .saved(start.board), write: { _ in true })
+        XCTAssertFalse(store.seedFirstOpenIfEmpty())
+        XCTAssertEqual(store.board, start.board)
+    }
+
     func testCatalogHasNineteenCompleteSheetsAndStableUniqueSlots() {
         XCTAssertEqual(PuffyStickerPage.allCases.count, 19)
         for page in PuffyStickerPage.allCases {

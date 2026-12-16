@@ -239,6 +239,50 @@ struct PuffyStickerBoard: Codable, Equatable {
 
     func placements(on page: PuffyStickerPage) -> [PuffyStickerPlacement] { pages[page.rawValue] ?? [] }
 
+    /// A fresh book opens like a real sticker book: every scene already
+    /// carries a dense first spread of seated stickers at the authored
+    /// homes a tap would choose (the same suggestion / suggested-scale /
+    /// normalized path as `placeFromSheet`), while later pieces stay on
+    /// the sheet. Computed on the canonical 1024x768 book; the stored
+    /// coordinates are viewport-free and `PuffyBookLayout.center`
+    /// re-clamps them per device at draw time.
+    static func seededFirstOpen() -> PuffyStickerBoard {
+        var book = PuffyStickerBoard()
+        for page in PuffyStickerPage.allCases {
+            guard let sheet = page.sheet else { continue }
+            var layout = PuffyBookLayout(size: CGSize(width: 1024, height: 768))
+            layout.mannequin = PuffyMannequinSnap.target(stickerID: 0, boardID: page.rawValue) != nil
+            if sheet.board.stickers.count >= 15 { layout.denseCount = page.order.count }
+            var pieces: [PuffyStickerPlacement] = []
+            func seat(_ id: Int) {
+                let visual = layout.suggestedScale(page: page, id: id)
+                let home = layout.normalized(layout.suggestion(page: page, id: id), scale: visual)
+                pieces.append(PuffyStickerPlacement(stickerID: id, x: Double(home.x), y: Double(home.y),
+                                                    scale: layout.mannequin ? 1 : visual, rotation: 0))
+            }
+            if layout.mannequin {
+                // One full outfit worn (the first variant of each slot) at
+                // its registered anchor, plus every loose court decoration.
+                // The alternate garments stay stocked on the sheet.
+                for id in stride(from: 0, to: 12, by: 2) {
+                    guard let anchor = PuffyMannequinSnap.target(stickerID: id, boardID: page.rawValue) else { continue }
+                    pieces.append(PuffyStickerPlacement(stickerID: id, x: anchor.x, y: anchor.y, scale: 1, rotation: 0))
+                }
+                for sticker in sheet.board.stickers where sticker.id >= 12 { seat(sticker.id) }
+            } else {
+                let catalog = sheet.board.stickers.map(\.id)
+                // Dense 20-piece sheets seat 16 and keep 4 on the sheet;
+                // 12-piece sheets seat the whole catalog.
+                let seated = catalog.count >= 15 ? Array(catalog.prefix(16)) : catalog
+                // Any legacy vector pieces after the catalog stay stocked
+                // on the sheet, untouched by the seeding.
+                for id in seated { seat(id) }
+            }
+            book.replace(on: page, with: pieces)
+        }
+        return book
+    }
+
     fileprivate mutating func replace(on page: PuffyStickerPage, with pieces: [PuffyStickerPlacement]) {
         pages[page.rawValue] = pieces.isEmpty ? nil : pieces
     }
@@ -278,6 +322,22 @@ final class PuffyStickerStore: ObservableObject {
             board = PuffyStickerBoard()
             status = .protected
         }
+    }
+
+    /// Seeds every scene at once, only when the whole book is empty (a
+    /// first open, or a book a child has fully returned to the sheet).
+    /// One durable write and no undo history: seeding is not a child's edit,
+    /// and an existing book with any settled piece is never overwritten.
+    @discardableResult
+    func seedFirstOpenIfEmpty() -> Bool {
+        guard status != .protected,
+              PuffyStickerPage.allCases.allSatisfy({ board.placements(on: $0).isEmpty }) else { return false }
+        let next = PuffyStickerBoard.seededFirstOpen()
+        guard next != board else { return false }
+        guard write(next) else { status = .writeFailed; return false }
+        board = next
+        status = .ready
+        return true
     }
 
     func placement(page: PuffyStickerPage, stickerID: Int) -> PuffyStickerPlacement? {
