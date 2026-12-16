@@ -823,9 +823,9 @@ private struct BubbleGardenRoom: View {
         }
     }
 
-    /// The reveal creature faintly visible inside its bubble, so a nonreader
-    /// can aim at the bunny bubble. Drawn under the soap shell, which mutes
-    /// it further; it bursts to full strength at the pop.
+    /// The reveal creature clearly visible inside its bubble at full
+    /// strength, so a nonreader can aim at the bunny bubble. Drawn under
+    /// the soap shell; it bursts free at the pop.
     private func drawHiddenReveal(
         kind: BubbleGardenKind,
         variant: Int,
@@ -841,7 +841,7 @@ private struct BubbleGardenRoom: View {
             height: side
         )
         var faint = ctx
-        faint.opacity = 0.55
+        faint.opacity = 1.0
         if !BubbleGardenRasterArt.drawReveal(kind.rawValue, variant: variant, in: rect, ctx: faint) {
             BubbleGardenArt.drawReveal(kind.rawValue, in: rect, ctx: faint)
         }

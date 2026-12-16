@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """HOST RENDER sample sequence for the Bubble Garden first-10-seconds pass.
 
-Replays the seeded entry bubbles, in-bubble faint reveal, pop-on-contact
+Replays the seeded entry bubbles, in-bubble full-strength reveal, pop-on-contact
 burst, and glide-to-seat geometry from BubbleGardenMotion/BubbleGardenRoom
 against the production scene/reveal/bottle/wand assets. Pure Python + Pillow;
 this is not an iOS Simulator capture and every sheet says so.
@@ -72,8 +72,8 @@ def paste_reveal(stage: Image.Image, kind: str, variant: int, cx: float, cy: flo
 
 def draw_bubble(stage: Image.Image, kind: str, variant: int, cx: float, cy: float,
                 radius: float, film_angle: float) -> None:
-    # Creature faintly inside (Room: side = radius*1.5, opacity 0.55, under shell)
-    paste_reveal(stage, kind, variant, cx, cy + radius * 0.06, radius * 1.5, alpha=0.55)
+    # Creature clearly inside (Room: side = radius*1.5, opacity 1.0, under shell)
+    paste_reveal(stage, kind, variant, cx, cy + radius * 0.06, radius * 1.5, alpha=1.0)
     draw_soap_shell(stage, cx, cy, radius, wobble_amp=0.05, wobble_angle=0.6,
                     hex_amp=0.015, film_angle=film_angle)
 
@@ -153,7 +153,7 @@ def build_frames() -> list[tuple[str, str, Image.Image]]:
 
     frames.append((
         "1-entry-seeded.png",
-        "1  Entry: 4 large seeded bubbles, creature faintly inside each",
+        "1  Entry: 4 large seeded bubbles, creature clearly inside each",
         frame(lambda st: base_stage(st)),
     ))
 
