@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768" viewBox="0 0 1024 768">
+  <!-- Palette: cream #FDF8EE, sky #74B3E0, apricot #F2A45A, sage #8CB88E, buttercup #F4CF65, terracotta #E2857E, navy #2E4057 -->
+  <defs>
+    <clipPath id="sceneClip"><rect x="0" y="58" width="1024" height="710" rx="0"/></clipPath>
+  </defs>
+  <!-- sky -->
+  <rect x="0" y="0" width="1024" height="768" fill="#74B3E0"/>
+  <rect x="0" y="0" width="1024" height="768" fill="#8FC3E8" opacity="0.35"/>
+  <!-- sun -->
+  <g>
+    <g stroke="#F4CF65" stroke-width="9" stroke-linecap="round">
+      <line x1="838" y1="86" x2="838" y2="66"/><line x1="872" y1="100" x2="886" y2="86"/>
+      <line x1="804" y1="100" x2="790" y2="86"/><line x1="884" y1="134" x2="904" y2="134"/>
+      <line x1="792" y1="134" x2="772" y2="134"/><line x1="872" y1="168" x2="886" y2="182"/>
+      <line x1="804" y1="168" x2="790" y2="182"/><line x1="838" y1="180" x2="838" y2="200"/>
+    </g>
+    <circle cx="838" cy="133" r="42" fill="#F4CF65"/>
+    <circle cx="838" cy="133" r="42" fill="#F7DC8A" opacity="0.55"/>
+    <circle cx="826" cy="128" r="5" fill="#2E4057"/><circle cx="850" cy="128" r="5" fill="#2E4057"/>
+    <path d="M 824 142 Q 838 152 852 142" fill="none" stroke="#2E4057" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="816" cy="140" r="6" fill="#E2857E" opacity="0.7"/><circle cx="860" cy="140" r="6" fill="#E2857E" opacity="0.7"/>
+  </g>
+  <!-- clouds: soft pill clusters -->
+  <g fill="#FDF8EE">
+    <ellipse cx="268" cy="138" rx="92" ry="34"/><ellipse cx="322" cy="118" rx="62" ry="30"/><ellipse cx="212" cy="120" rx="48" ry="24"/>
+    <ellipse cx="706" cy="212" rx="76" ry="26"/><ellipse cx="748" cy="196" rx="50" ry="22"/>
+    <ellipse cx="952" cy="222" rx="70" ry="26"/><ellipse cx="986" cy="204" rx="44" ry="20"/>
+  </g>
+  <!-- distant hills -->
+  <path d="M0 430 Q 180 356 380 420 Q 560 474 720 408 Q 900 344 1024 404 L1024 768 L0 768 Z" fill="#A9CDA6"/>
+  <path d="M0 486 Q 240 420 520 478 Q 800 532 1024 462 L1024 768 L0 768 Z" fill="#8CB88E"/>
+  <!-- ground foreground -->
+  <path d="M0 560 Q 320 520 640 556 Q 880 580 1024 548 L1024 768 L0 768 Z" fill="#7FB07F"/>
+
+  <!-- TREES (behind house where needed) -->
+  <!-- left tree -->
+  <g>
+    <rect x="52" y="300" width="26" height="110" rx="13" fill="#B07A4A"/>
+    <circle cx="66" cy="238" r="72" fill="#8CB88E"/><circle cx="30" cy="262" r="46" fill="#8CB88E"/><circle cx="102" cy="262" r="46" fill="#7FAE82"/>
+    <circle cx="66" cy="222" r="52" fill="#6FA873"/>
+    <circle cx="44" cy="216" r="9" fill="#E2857E"/><circle cx="84" cy="240" r="9" fill="#E2857E"/><circle cx="58" cy="258" r="9" fill="#F2A45A"/>
+  </g>
+  <!-- mid tree -->
+  <g>
+    <rect x="566" y="316" width="24" height="96" rx="12" fill="#B07A4A"/>
+    <circle cx="578" cy="262" r="64" fill="#8CB88E"/><circle cx="544" cy="282" r="40" fill="#8CB88E"/><circle cx="612" cy="282" r="40" fill="#7FAE82"/>
+    <circle cx="578" cy="248" r="46" fill="#6FA873"/>
+    <circle cx="556" cy="242" r="8" fill="#E2857E"/><circle cx="598" cy="262" r="8" fill="#F2A45A"/>
+  </g>
+  <!-- right tree -->
+  <g>
+    <rect x="916" y="330" width="26" height="102" rx="13" fill="#B07A4A"/>
+    <circle cx="928" cy="278" r="66" fill="#8CB88E"/><circle cx="894" cy="300" r="42" fill="#8CB88E"/><circle cx="962" cy="300" r="42" fill="#7FAE82"/>
+    <circle cx="928" cy="264" r="48" fill="#6FA873"/>
+    <circle cx="906" cy="258" r="9" fill="#F2A45A"/><circle cx="946" cy="282" r="9" fill="#E2857E"/><circle cx="922" cy="292" r="9" fill="#E2857E"/>
+  </g>
+  <!-- small tree behind daisy -->
+  <g>
+    <rect x="788" y="352" width="20" height="76" rx="10" fill="#B07A4A"/>
+    <circle cx="798" cy="312" r="48" fill="#8CB88E"/><circle cx="798" cy="300" r="36" fill="#6FA873"/>
+  </g>
+
+  <!-- HOUSE: rounded body + domed roof -->
+  <g>
+    <rect x="168" y="330" width="252" height="190" rx="26" fill="#FDF8EE"/>
+    <rect x="168" y="330" width="252" height="190" rx="26" fill="#F2A45A" opacity="0.08"/>
+    <!-- domed roof -->
+    <path d="M 148 348 Q 160 238 294 232 Q 428 238 440 348 Q 294 318 148 348 Z" fill="#E2857E"/>
+    <path d="M 168 330 Q 200 258 294 254 Q 388 258 420 330 Q 294 308 168 330 Z" fill="#EB9A92" opacity="0.7"/>
+    <!-- round window -->
+    <circle cx="224" cy="404" r="28" fill="#74B3E0"/><circle cx="224" cy="404" r="28" fill="none" stroke="#F2A45A" stroke-width="7"/>
+    <circle cx="215" cy="395" r="7" fill="#FDF8EE" opacity="0.85"/>
+    <!-- square soft window -->
+    <rect x="338" y="378" width="52" height="52" rx="14" fill="#74B3E0" stroke="#F2A45A" stroke-width="6"/>
+    <!-- arched door -->
+    <path d="M 262 520 L 262 424 Q 262 392 294 392 Q 326 392 326 424 L 326 520 Z" fill="#F2A45A"/>
+    <circle cx="314" cy="462" r="6" fill="#2E4057"/>
+    <!-- step -->
+    <rect x="252" y="516" width="84" height="16" rx="8" fill="#E8C9A0"/>
+  </g>
+
+  <!-- path -->
+  <path d="M 262 532 Q 286 530 312 532 L 348 768 Q 294 780 240 768 Z" fill="#F2D8A7"/>
+  <ellipse cx="294" cy="580" rx="26" ry="10" fill="#E8C9A0" opacity="0.7"/>
+  <ellipse cx="294" cy="646" rx="30" ry="11" fill="#E8C9A0" opacity="0.7"/>
+  <ellipse cx="294" cy="712" rx="34" ry="12" fill="#E8C9A0" opacity="0.7"/>
+
+  <!-- low rounded fence (minimal) -->
+  <g fill="#FDF8EE">
+    <rect x="8" y="512" width="150" height="14" rx="7"/><rect x="432" y="512" width="584" height="14" rx="7"/>
+    <rect x="24" y="488" width="16" height="56" rx="8"/><rect x="72" y="488" width="16" height="56" rx="8"/><rect x="120" y="488" width="16" height="56" rx="8"/>
+    <rect x="452" y="488" width="16" height="56" rx="8"/><rect x="512" y="488" width="16" height="56" rx="8"/><rect x="572" y="488" width="16" height="56" rx="8"/>
+    <rect x="760" y="488" width="16" height="56" rx="8"/><rect x="840" y="488" width="16" height="56" rx="8"/><rect x="920" y="488" width="16" height="56" rx="8"/><rect x="984" y="488" width="16" height="56" rx="8"/>
+  </g>
+
+  <!-- POND -->
+  <g>
+    <ellipse cx="742" cy="672" rx="262" ry="86" fill="#A8D3F0"/>
+    <ellipse cx="742" cy="664" rx="262" ry="86" fill="#74B3E0" opacity="0.45"/>
+    <ellipse cx="640" cy="640" rx="44" ry="10" fill="#FDF8EE" opacity="0.5"/>
+    <ellipse cx="830" cy="700" rx="52" ry="10" fill="#FDF8EE" opacity="0.4"/>
+    <!-- lily pads -->
+    <ellipse cx="612" cy="664" rx="34" ry="13" fill="#6FA873"/><ellipse cx="742" cy="700" rx="38" ry="14" fill="#6FA873"/><ellipse cx="872" cy="652" rx="32" ry="12" fill="#8CB88E"/>
+    <!-- lotus -->
+    <g fill="#E2857E"><ellipse cx="612" cy="650" rx="9" ry="15"/><ellipse cx="598" cy="656" rx="8" ry="12" transform="rotate(-28 598 656)"/><ellipse cx="626" cy="656" rx="8" ry="12" transform="rotate(28 626 656)"/></g>
+    <g fill="#E2857E"><ellipse cx="742" cy="686" rx="9" ry="15"/><ellipse cx="728" cy="692" rx="8" ry="12" transform="rotate(-28 728 692)"/><ellipse cx="756" cy="692" rx="8" ry="12" transform="rotate(28 756 692)"/></g>
+    <!-- reeds at pond edge -->
+    <g stroke="#6FA873" stroke-width="6" stroke-linecap="round" fill="none"><path d="M478 668 Q472 630 480 606"/><path d="M496 672 Q498 634 492 612"/></g>
+    <rect x="474" y="582" width="13" height="32" rx="6" fill="#B07A4A"/>
+  </g>
+
+  <!-- flower clusters (minimal) -->
+  <g>
+    <g transform="translate(458,600)"><circle cx="0" cy="-11" r="10" fill="#FDF8EE"/><circle cx="-11" cy="4" r="10" fill="#FDF8EE"/><circle cx="11" cy="4" r="10" fill="#FDF8EE"/><circle cx="0" cy="0" r="8" fill="#F4CF65"/></g>
+    <g transform="translate(500,626)"><circle cx="0" cy="-10" r="9" fill="#FDF8EE"/><circle cx="-10" cy="4" r="9" fill="#FDF8EE"/><circle cx="10" cy="4" r="9" fill="#FDF8EE"/><circle cx="0" cy="0" r="7" fill="#E2857E"/></g>
+    <g transform="translate(898,598)"><circle cx="0" cy="-11" r="10" fill="#FDF8EE"/><circle cx="-11" cy="4" r="10" fill="#FDF8EE"/><circle cx="11" cy="4" r="10" fill="#FDF8EE"/><circle cx="0" cy="0" r="8" fill="#F2A45A"/></g>
+    <g transform="translate(940,624)"><circle cx="0" cy="-10" r="9" fill="#FDF8EE"/><circle cx="-10" cy="4" r="9" fill="#FDF8EE"/><circle cx="10" cy="4" r="9" fill="#FDF8EE"/><circle cx="0" cy="0" r="7" fill="#F4CF65"/></g>
+    <g transform="translate(120,600)"><circle cx="0" cy="-10" r="9" fill="#FDF8EE"/><circle cx="-10" cy="4" r="9" fill="#FDF8EE"/><circle cx="10" cy="4" r="9" fill="#FDF8EE"/><circle cx="0" cy="0" r="7" fill="#E2857E"/></g>
+  </g>
+
+  
+  <!-- polish: soft ground patches -->
+  <ellipse cx="118" cy="692" rx="72" ry="14" fill="#8CB88E" opacity="0.55"/>
+  <ellipse cx="436" cy="706" rx="58" ry="12" fill="#8CB88E" opacity="0.5"/>
+  <ellipse cx="540" cy="600" rx="46" ry="10" fill="#A9CDA6" opacity="0.6"/>
+  <!-- polish: mid-ground bush behind fence, right of house -->
+  <g>
+    <circle cx="664" cy="486" r="30" fill="#6FA873"/><circle cx="700" cy="492" r="24" fill="#8CB88E"/>
+    <circle cx="632" cy="494" r="20" fill="#8CB88E"/>
+    <circle cx="664" cy="478" r="6" fill="#E2857E"/><circle cx="690" cy="490" r="6" fill="#F4CF65"/><circle cx="644" cy="490" r="5" fill="#F2A45A"/>
+  </g>
+  <!-- polish: lotus inner petal shading -->
+  <ellipse cx="612" cy="652" rx="4" ry="8" fill="#F2B8B2"/>
+  <ellipse cx="742" cy="688" rx="4" ry="8" fill="#F2B8B2"/>
+</svg>
