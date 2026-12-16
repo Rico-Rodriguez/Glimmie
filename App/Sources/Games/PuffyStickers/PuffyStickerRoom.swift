@@ -88,7 +88,7 @@ private struct PuffyWorkspace: View {
             guard !Task.isCancelled, page == requested else { return }
             art = ready
         }
-        .onAppear { PuffyStickerPlayer.shared.prepare() }
+        .onAppear { store.seedFirstOpenIfEmpty(); PuffyStickerPlayer.shared.prepare() }
         .onDisappear {
             clearEffects()
             cancelDrag()
