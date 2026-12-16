@@ -213,7 +213,7 @@ struct PixieTeaWish: Codable, Equatable, Hashable {
     let treat: FairyTeaTreatKind
 }
 
-struct TeaCupDraft: Equatable, Codable {
+struct TeaCupDraft: Equatable {
     var nectar: TeaNectar?
     var fillLevel: CGFloat = 0
     var sugarStars: [SugarStarKind] = []
@@ -223,7 +223,7 @@ struct TeaCupDraft: Equatable, Codable {
     var steamPhase: Double = 0
 
     var hasNectar: Bool {
-        nectar != nil && fillLevel >= 0.5
+        nectar != nil && fillLevel >= 0.85
     }
 
     var isReadyToServe: Bool {
@@ -500,21 +500,6 @@ enum FairyMood: Equatable {
     case celebrate
 }
 
-struct FairyTeaProgress: Codable, Equatable {
-    let fairy: FairyKind
-    let wish: PixieTeaWish
-    let draft: TeaCupDraft
-
-    var restingPhase: TeaSessionPhase {
-        var cup = draft
-        cup.fillLevel = min(1, max(0, cup.fillLevel))
-        cup.sugarStars = Array(cup.sugarStars.prefix(6))
-        cup.fizzTimer = 0
-        return cup.isReadyToServe ? .ready(fairy: fairy, wish: wish, draft: cup) :
-            .awaitingPour(fairy: fairy, wish: wish, draft: cup)
-    }
-}
-
 struct FairiesSave: Equatable {
     static let maxCompactFairies = 8
 
@@ -527,12 +512,6 @@ struct FairiesSave: Equatable {
     var wingDesigns: [FairyKind: FairyWingDesign]
     var wands: [FairyKind: FairyWandDesign]
     var teasServed: Int
-    var teaProgress: FairyTeaProgress?
-    // One turn drives both the guest and wish. Leave the key absent for a
-    // fresh room, including documents written before guided visits.
-    var visitorTurn: Int = 0
-    var pendingWingCoins: [UUID: Int] = [:]
-    var pendingFairyFinds: [String] = []
 
     init(
         befriended: [FairyKind] = FairyKind.allCases,
@@ -543,8 +522,7 @@ struct FairiesSave: Equatable {
         roamingFairies: [FairyKind]? = nil,
         wingDesigns: [FairyKind: FairyWingDesign] = [:],
         wands: [FairyKind: FairyWandDesign] = [:],
-        teasServed: Int = 0,
-        teaProgress: FairyTeaProgress? = nil
+        teasServed: Int = 0
     ) {
         self.befriended = FairyKind.allCases
         self.spotOccupants = spotOccupants
@@ -552,7 +530,6 @@ struct FairiesSave: Equatable {
         self.pinnedFairy = pinnedFairy
         self.totalCatches = max(0, totalCatches)
         self.teasServed = max(0, teasServed)
-        self.teaProgress = teaProgress
 
         var cleanDesigns: [FairyKind: FairyWingDesign] = [:]
         for (kind, design) in wingDesigns {
@@ -607,10 +584,6 @@ extension FairiesSave: Codable {
         case wingDesigns
         case wands
         case teasServed
-        case teaProgress
-        case visitorTurn
-        case pendingWingCoins
-        case pendingFairyFinds
     }
 
     init(from decoder: Decoder) throws {
@@ -640,10 +613,6 @@ extension FairiesSave: Codable {
         self.pinnedFairy = try? c.decodeIfPresent(FairyKind.self, forKey: .pinnedFairy)
         self.totalCatches = max(0, (try? c.decodeIfPresent(Int.self, forKey: .totalCatches)) ?? 0)
         self.teasServed = max(0, (try? c.decodeIfPresent(Int.self, forKey: .teasServed)) ?? 0)
-        self.teaProgress = try? c.decodeIfPresent(FairyTeaProgress.self, forKey: .teaProgress)
-        self.visitorTurn = max(0, (try? c.decode(Int.self, forKey: .visitorTurn)) ?? 0) % 840
-        self.pendingWingCoins = try c.decodeIfPresent([UUID: Int].self, forKey: .pendingWingCoins) ?? [:]
-        self.pendingFairyFinds = try c.decodeIfPresent([String].self, forKey: .pendingFairyFinds) ?? []
 
         let rawDesigns = (try? c.decodeIfPresent([String: FairyWingDesign].self, forKey: .wingDesigns)) ?? [:]
         var decodedDesigns: [FairyKind: FairyWingDesign] = [:]
@@ -713,10 +682,6 @@ extension FairiesSave: Codable {
         }
         try c.encode(wandDict, forKey: .wands)
         try c.encode(teasServed, forKey: .teasServed)
-        try c.encodeIfPresent(teaProgress, forKey: .teaProgress)
-        if visitorTurn != 0 { try c.encode(visitorTurn, forKey: .visitorTurn) }
-        if !pendingWingCoins.isEmpty { try c.encode(pendingWingCoins, forKey: .pendingWingCoins) }
-        if !pendingFairyFinds.isEmpty { try c.encode(pendingFairyFinds, forKey: .pendingFairyFinds) }
     }
 }
 
@@ -730,9 +695,8 @@ enum FGeo {
     static let returnBadgeCenter = CGPoint(x: 512, y: 644)
 
     static let salonMirrorCenter = CGPoint(x: 512, y: 390)
-    // A lower, wider-than-tall editor fan. The sim still stores normalized WingPoints.
-    static let salonWingCenter = CGPoint(x: 512, y: 404)
-    static let salonWingHalfSpan = CGSize(width: 224, height: 128)
+    static let salonWingCenter = CGPoint(x: 512, y: 400)
+    static let salonWingHalfSpan = CGSize(width: 248, height: 184)
     static let salonWandCenter = CGPoint(x: 512, y: 396)
     static let salonWandFairyCenter = CGPoint(x: 274, y: 422)
 

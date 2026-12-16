@@ -1,46 +1,14 @@
 import SwiftUI
 
 enum FairiesArt {
-    // Flat art and the original painter have a single, validated availability gate.
-    private static func chapter(_ legacy: UInt32, _ flat: UInt32) -> UInt32 {
-        FairiesFlat.isAvailable ? flat : legacy
-    }
-
-    private static func flatIcon(_ id: String, in g: GraphicsContext,
-                                 width: CGFloat = 40, height: CGFloat = 40, tint: UInt32? = nil) -> Bool {
-        FairiesFlat.draw(id, in: g,
-                         rect: CGRect(x: -width / 2, y: -height / 2, width: width, height: height),
-                         tint: tint.map { String(format: "#%06X", $0) })
-    }
-
-    private static func flatStation(_ spot: CompactSpot, in g: GraphicsContext,
-                                    at center: CGPoint, front: Bool = false) -> Bool {
-        var c = g
-        c.translateBy(x: center.x, y: center.y)
-        return FairiesFlat.drawStation(spot, front: front, in: c)
-    }
-
-    // The staged cloud occupies the right 76% of the art; its two dots trail to the left.
-    private static func thoughtBubble(_ g: GraphicsContext, center: CGPoint, width: CGFloat,
-                                      height: CGFloat, tailRight: Bool) -> Bool {
-        var c = g
-        c.translateBy(x: center.x, y: center.y)
-        if tailRight { c.scaleBy(x: -1, y: 1) }
-        return FairiesFlat.draw("wish-thoughtBubble", in: c,
-                                rect: CGRect(x: -width * 0.82, y: -height / 2,
-                                             width: width * 1.32, height: height * 1.04), stretch: true)
-    }
-
-    static func drawScene(_ g: GraphicsContext, sim: FairiesSim, width: CGFloat = GameChromeLayout.width) {
-        let bounds = CGRect(x: (GameChromeLayout.width - width) / 2, y: 0,
-                            width: width, height: GameChromeLayout.height)
+    static func drawScene(_ g: GraphicsContext, sim: FairiesSim) {
         switch sim.station {
         case .stage:
-            drawCompactStageScene(g, sim: sim, bounds: bounds)
+            drawCompactStageScene(g, sim: sim)
         case .salon:
-            drawWingSalonScene(g, sim: sim, bounds: bounds)
+            drawWingSalonScene(g, sim: sim)
         case .teaTable:
-            drawTeaTableScene(g, sim: sim, bounds: bounds)
+            drawTeaTableScene(g, sim: sim)
         }
     }
 
@@ -59,12 +27,19 @@ enum FairiesArt {
         return actor.currentSpot == spot && hypot(actor.position.x - rest.x, actor.position.y - rest.y) <= threshold
     }
 
-    private static func drawCompactStageScene(_ g: GraphicsContext, sim: FairiesSim, bounds: CGRect) {
+    private static func drawCompactStageScene(_ g: GraphicsContext, sim: FairiesSim) {
         let t = sim.time
-        drawCompactBackdrop(g, isNightMode: sim.isNightMode, time: t, stage: bounds)
+        let openElapsed = max(0, t - sim.stationTransitionAt)
+        let openScale: CGFloat = openElapsed < 0.36
+            ? CGFloat(0.92 + 0.08 * sin(min(1, openElapsed / 0.36) * .pi * 0.5))
+            : 1.0
+
+        drawCompactBackdrop(g, isNightMode: sim.isNightMode, time: t)
 
         var room = g
-        room.concatenate(FairyRoomFraming.stage)
+        room.translateBy(x: FGeo.compactCenter.x, y: FGeo.compactCenter.y)
+        room.scaleBy(x: openScale, y: openScale)
+        room.translateBy(x: -FGeo.compactCenter.x, y: -FGeo.compactCenter.y)
 
         drawHeartCompactShell(room, sim: sim, time: t)
 
@@ -96,7 +71,7 @@ enum FairiesArt {
 
         drawCompactPoppableBubbles(room, bubbles: sim.compactBubbles, time: t)
         drawCompactSocialHearts(room, sim: sim, time: t)
-        if sim.visitorGoal == nil { drawCompactWishBubbles(room, sim: sim, time: t) }
+        drawCompactWishBubbles(room, sim: sim, time: t)
 
         if sim.hasChandelier {
             drawCompactChandelier(
@@ -110,7 +85,7 @@ enum FairiesArt {
         drawParticles(room, particles: sim.particles, time: t)
 
         if let dragged = sim.draggingCompactFairy {
-            var d = room
+            var d = g
             d.translateBy(x: sim.compactDragPos.x, y: sim.compactDragPos.y)
             d.fill(
                 Path(ellipseIn: CGRect(x: -54, y: -54, width: 108, height: 108)),
@@ -136,7 +111,7 @@ enum FairiesArt {
     }
 
     private static func drawActiveRainbowTrails(_ g: GraphicsContext, sim: FairiesSim) {
-        let colors: [UInt32] = [chapter(0xFF8EC2, 0xD4829C), 0xFFE07D, 0x8CE6CC, 0x9CCBFF, 0xD2A8FF]
+        let colors: [UInt32] = [0xFF8EC2, 0xFFE07D, 0x8CE6CC, 0x9CCBFF, 0xD2A8FF]
         for (kind, pts) in sim.rainbowTrails where pts.count >= 2 && sim.activeTransforms[kind]?.kind == .rainbowTrail {
             for (bandIdx, hex) in colors.enumerated() {
                 let offset = CGFloat(bandIdx - 2) * 3.2
@@ -178,7 +153,7 @@ enum FairiesArt {
             kind: actor.kind,
             mood: actor.mood,
             accessory: sim.accessories[actor.kind],
-            wingDesign: sim.wingDesigns[actor.kind], wand: sim.wands[actor.kind],
+            wingDesign: sim.wingDesigns[actor.kind],
             transform: transform,
             time: t,
             scale: 0.96,
@@ -203,7 +178,7 @@ enum FairiesArt {
                     Gradient(colors: [
                         .white.opacity(0.32 * fade),
                         StorybookArt.color(b.tintHex, alpha: 0.28 * fade),
-                        StorybookArt.color(chapter(0xFFB8E2, 0xD4829C), alpha: 0.45 * fade),
+                        StorybookArt.color(0xFFB8E2, alpha: 0.45 * fade),
                     ]),
                     center: CGPoint(x: -r * 0.28, y: -r * 0.28),
                     startRadius: 2,
@@ -244,9 +219,7 @@ enum FairiesArt {
                 y: max(172, actor.position.y - 78 + bob)
             )
             let tailTarget = CGPoint(x: actor.position.x + 12, y: actor.position.y - 36)
-            if !thoughtBubble(g, center: bubbleCenter, width: 74, height: 62, tailRight: tailTarget.x > bubbleCenter.x) {
-                StorybookArt.thoughtBubble(g, center: bubbleCenter, radius: 31, tailToward: tailTarget)
-            }
+            StorybookArt.thoughtBubble(g, center: bubbleCenter, radius: 31, tailToward: tailTarget)
 
             var ic = g
             ic.translateBy(x: bubbleCenter.x, y: bubbleCenter.y)
@@ -254,8 +227,7 @@ enum FairiesArt {
         }
     }
 
-    static func drawWishIcon(_ g: GraphicsContext, wish: FairyWish, time t: Double) {
-        if flatIcon("wish-\(wish.rawValue)", in: g, width: 36, height: 36) { return }
+    private static func drawWishIcon(_ g: GraphicsContext, wish: FairyWish, time t: Double) {
         switch wish {
         case .snack:
             drawBungeoppang(g, at: CGPoint(x: -1, y: 2), scale: 0.85)
@@ -272,7 +244,7 @@ enum FairiesArt {
             arc2.addArc(center: CGPoint(x: 0, y: 12), radius: 14, startAngle: .degrees(200), endAngle: .degrees(340), clockwise: false)
             g.stroke(arc2, with: .color(Theme.lemon), style: StrokeStyle(lineWidth: 4, lineCap: .round))
             let seat = Path(roundedRect: CGRect(x: -11, y: 5, width: 22, height: 6), cornerRadius: 3)
-            StorybookArt.fillAndStroke(g, seat, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xE2857E), width: 1.6)
+            StorybookArt.fillAndStroke(g, seat, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xFF8FB8), width: 1.6)
         case .dance:
             let col = Theme.pink
             g.fill(Path(ellipseIn: CGRect(x: -11, y: 3, width: 11, height: 8)), with: .color(col))
@@ -294,18 +266,18 @@ enum FairiesArt {
             tent.addLine(to: CGPoint(x: 0, y: -16))
             tent.addLine(to: CGPoint(x: 16, y: -2))
             tent.closeSubpath()
-            StorybookArt.fillAndStroke(g, tent, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xE2857E), width: 2)
+            StorybookArt.fillAndStroke(g, tent, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xFF8FB8), width: 2)
             g.fill(Path(CGRect(x: -2, y: -2, width: 4, height: 14)), with: .color(Theme.lemon))
-            StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: -14, y: 10, width: 28, height: 6), cornerRadius: 3), fill: Theme.lemon, stroke: StorybookArt.outline(for: 0xD9AE3B), width: 1.6)
+            StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: -14, y: 10, width: 28, height: 6), cornerRadius: 3), fill: Theme.lemon, stroke: StorybookArt.outline(for: 0xE6A93B), width: 1.6)
             StorybookArt.sparkle(g, at: CGPoint(x: 0, y: -18), radius: 5 + CGFloat(sin(t * 4)), color: Theme.lemon)
         case .wingSalon:
             FairyWingPainter.drawWings(
                 g,
                 wingCenter: .zero,
                 wingHalfSpan: CGSize(width: 20, height: 16),
-                baseHex: 0xF3B397,
-                innerHex: 0xFDF8EE,
-                outlineHex: 0xC2655E,
+                baseHex: 0xFFB8DC,
+                innerHex: 0xFFF2FA,
+                outlineHex: 0xE678B2,
                 design: nil,
                 flap: CGFloat(sin(t * 6)) * 0.4,
                 time: t,
@@ -319,9 +291,9 @@ enum FairiesArt {
 
     // MARK: - Station 2: Wing & Wand Salon
 
-    private static func drawWingSalonScene(_ g: GraphicsContext, sim: FairiesSim, bounds: CGRect) {
+    private static func drawWingSalonScene(_ g: GraphicsContext, sim: FairiesSim) {
         let t = sim.time
-        drawSalonBackdrop(g, stage: bounds)
+        drawSalonBackdrop(g, time: t)
         drawSalonVanityMirror(g, time: t)
 
         let fairy = sim.selectedFairy
@@ -369,19 +341,30 @@ enum FairiesArt {
 
         let breath = CGFloat(sin(t * 2.5)) * 0.08
         let design = sim.wingDesigns[fairy]
-        if !FairiesFlat.drawSalonWings(fairy, in: g, design: design, time: t) {
-            FairyWingPainter.drawWings(
-                g,
-                wingCenter: FGeo.salonWingCenter,
-                wingHalfSpan: FGeo.salonWingHalfSpan,
-                baseHex: p.wing,
-                innerHex: p.wingInner,
-                outlineHex: p.dressAccent,
-                design: design,
-                flap: breath,
-                time: t,
-                showVeins: true
-            )
+        FairyWingPainter.drawWings(
+            g,
+            wingCenter: FGeo.salonWingCenter,
+            wingHalfSpan: FGeo.salonWingHalfSpan,
+            baseHex: p.wing,
+            innerHex: p.wingInner,
+            outlineHex: p.dressAccent,
+            design: design,
+            flap: breath,
+            time: t,
+            showVeins: true
+        )
+
+        if design?.isEmpty ?? true {
+            for side in [-1.0, 1.0] as [CGFloat] {
+                let pt = FairyWingPainter.toStagePoint(
+                    WingPoint(u: 0.56, v: -0.36),
+                    side: side,
+                    wingCenter: FGeo.salonWingCenter,
+                    wingHalfSpan: FGeo.salonWingHalfSpan
+                )
+                let pulse = 0.55 + 0.45 * sin(t * 4.2)
+                StorybookArt.sparkle(g, at: pt, radius: 13 * CGFloat(pulse), color: Theme.lemon, opacity: 0.85)
+            }
         }
 
         drawSalonFairyBackSilhouette(g, kind: fairy, accessory: sim.accessories[fairy], time: t)
@@ -390,15 +373,26 @@ enum FairiesArt {
         drawActiveSalonCursor(g, sim: sim, time: t)
     }
 
-    private static func drawSalonBackdrop(_ g: GraphicsContext, stage: CGRect) {
-        g.fill(Path(stage), with: .color(Theme.berryWash))
-        var light = Path()
-        light.move(to: CGPoint(x: 52, y: 0))
-        light.addLine(to: CGPoint(x: 325, y: 0))
-        light.addLine(to: CGPoint(x: 880, y: stage.maxY))
-        light.addLine(to: CGPoint(x: 550, y: stage.maxY))
-        light.closeSubpath()
-        g.fill(light, with: .color(Theme.cream.opacity(0.48)))
+    private static func drawSalonBackdrop(_ g: GraphicsContext, time t: Double) {
+        let stage = CGRect(x: 0, y: 0, width: GameChromeLayout.width, height: GameChromeLayout.height)
+        g.fill(
+            Path(stage),
+            with: .linearGradient(
+                Gradient(colors: [
+                    StorybookArt.color(0xFFE4F4),
+                    StorybookArt.color(0xF6EAFF),
+                    StorybookArt.color(0xFFF0F8),
+                ]),
+                startPoint: .zero,
+                endPoint: CGPoint(x: 1024, y: 834)
+            )
+        )
+        for i in 0..<16 {
+            let x = CGFloat((i * 157 + 68) % 960) + 32
+            let y = CGFloat((i * 113 + 74) % 680) + 48
+            let alpha = 0.25 + 0.2 * sin(t * 1.8 + Double(i))
+            StorybookArt.sparkle(g, at: CGPoint(x: x, y: y), radius: CGFloat(6 + (i % 3) * 3), color: i.isMultiple(of: 2) ? Theme.lemon : .white, opacity: alpha * 1.6)
+        }
     }
 
     private static func drawSalonVanityMirror(_ g: GraphicsContext, time t: Double) {
@@ -410,19 +404,19 @@ enum FairiesArt {
         )
         g.fill(
             outer,
-            with: FairiesFlat.isAvailable ? .color(Theme.berry) : .linearGradient(
-                Gradient(colors: [StorybookArt.color(0xF3B397), StorybookArt.color(0xE2857E), StorybookArt.color(0xD4829C)]),
+            with: .linearGradient(
+                Gradient(colors: [StorybookArt.color(0xFFC2E2), StorybookArt.color(0xE8B8FF), StorybookArt.color(0xFFA8D6)]),
                 startPoint: CGPoint(x: c.x - 380, y: c.y - 250),
                 endPoint: CGPoint(x: c.x + 380, y: c.y + 250)
             )
         )
-        g.stroke(outer, with: .color(StorybookArt.color(chapter(0xF6CD62, 0xF4CF65))), lineWidth: 10)
-        g.stroke(outer, with: .color(StorybookArt.outline(for: chapter(0xE6A436, 0xD9AE3B))), lineWidth: 3)
+        g.stroke(outer, with: .color(StorybookArt.color(0xF6CD62)), lineWidth: 10)
+        g.stroke(outer, with: .color(StorybookArt.outline(for: 0xE6A436)), lineWidth: 3)
 
         let glass = Path(roundedRect: CGRect(x: c.x - 356, y: c.y - 224, width: 712, height: 448), cornerRadius: 132)
         g.fill(
             glass,
-            with: FairiesFlat.isAvailable ? .color(Theme.cream) : .radialGradient(
+            with: .radialGradient(
                 Gradient(colors: [
                     StorybookArt.color(0xFFFFFF),
                     StorybookArt.color(0xFFF6FC),
@@ -433,19 +427,17 @@ enum FairiesArt {
                 endRadius: 390
             )
         )
-        g.stroke(glass, with: .color(StorybookArt.color(chapter(0xF6D478, 0xF4CF65))), lineWidth: 4.5)
+        g.stroke(glass, with: .color(StorybookArt.color(0xF6D478)), lineWidth: 4.5)
 
-        if !FairiesFlat.isAvailable {
-            var clipped = g
-            clipped.clip(to: glass)
-            var sheen = Path()
-            sheen.move(to: CGPoint(x: c.x - 280, y: c.y - 240))
-            sheen.addLine(to: CGPoint(x: c.x - 170, y: c.y - 240))
-            sheen.addLine(to: CGPoint(x: c.x - 330, y: c.y + 240))
-            sheen.addLine(to: CGPoint(x: c.x - 420, y: c.y + 240))
-            sheen.closeSubpath()
-            clipped.fill(sheen, with: .color(.white.opacity(0.45)))
-        }
+        var clipped = g
+        clipped.clip(to: glass)
+        var sheen = Path()
+        sheen.move(to: CGPoint(x: c.x - 280, y: c.y - 240))
+        sheen.addLine(to: CGPoint(x: c.x - 170, y: c.y - 240))
+        sheen.addLine(to: CGPoint(x: c.x - 330, y: c.y + 240))
+        sheen.addLine(to: CGPoint(x: c.x - 420, y: c.y + 240))
+        sheen.closeSubpath()
+        clipped.fill(sheen, with: .color(.white.opacity(0.45)))
 
         let pearls: [CGPoint] = [
             CGPoint(x: c.x - 260, y: c.y - 238),
@@ -460,13 +452,13 @@ enum FairiesArt {
         for (idx, pt) in pearls.enumerated() {
             let glow = 0.5 + 0.5 * sin(t * 3.0 + Double(idx))
             let pearl = Path(ellipseIn: CGRect(x: pt.x - 8, y: pt.y - 8, width: 16, height: 16))
-            StorybookArt.fillAndStroke(g, pearl, fill: .white, stroke: StorybookArt.color(chapter(0xE8B84E, 0xD9AE3B)), width: 2.2)
+            StorybookArt.fillAndStroke(g, pearl, fill: .white, stroke: StorybookArt.color(0xE8B84E), width: 2.2)
             StorybookArt.sparkle(g, at: pt, radius: 5 * CGFloat(glow), color: Theme.lemon, opacity: 0.7)
         }
 
         let crownCenter = CGPoint(x: c.x, y: c.y - 242)
-        StorybookArt.fillAndStroke(g, heartPath(center: crownCenter, size: 38), fill: Theme.lemon, stroke: StorybookArt.outline(for: chapter(0xE0A030, 0xD9AE3B)), width: 2.8)
-        StorybookArt.fillAndStroke(g, heartPath(center: crownCenter, size: 24), fill: Theme.pink, stroke: StorybookArt.outline(for: chapter(0xDE6496, 0xB2607A)), width: 2)
+        StorybookArt.fillAndStroke(g, heartPath(center: crownCenter, size: 38), fill: Theme.lemon, stroke: StorybookArt.outline(for: 0xE0A030), width: 2.8)
+        StorybookArt.fillAndStroke(g, heartPath(center: crownCenter, size: 24), fill: Theme.pink, stroke: StorybookArt.outline(for: 0xDE6496), width: 2)
     }
 
     private static func drawSalonFairyBackSilhouette(
@@ -475,9 +467,9 @@ enum FairiesArt {
         accessory: FairyAccessory?,
         time t: Double
     ) {
-        let p = salonPalette(kind)
+        let p = kind.palette
         var c = g
-        c.translateBy(x: FGeo.salonMirrorCenter.x, y: FGeo.salonMirrorCenter.y + 20)
+        c.translateBy(x: FGeo.salonWingCenter.x, y: FGeo.salonWingCenter.y + 10)
         c.scaleBy(x: 1.55, y: 1.55)
 
         let dressOutline = StorybookArt.outline(for: p.dressAccent, factor: 0.72)
@@ -498,55 +490,21 @@ enum FairiesArt {
 
         var headCtx = c
         headCtx.translateBy(x: 0, y: -32)
-        if FairiesFlat.isAvailable {
-            // Fill the standalone hair's face opening down to the collar. With the head
-            // at -32, its back ends at -11, overlapping the dress top (-14) by 3.
-            headCtx.fill(Path(ellipseIn: CGRect(x: -23, y: -31, width: 46, height: 52)),
-                         with: .color(StorybookArt.color(p.hair)))
-            FairiesFlat.draw("hair-\(kind.hairStyle.rawValue)", in: headCtx,
-                             rect: CGRect(x: -32, y: -37, width: 64, height: 54),
-                             tint: FairiesFlat.hairTint(kind))
-        } else {
-            drawBackHair(headCtx, kind: kind, palette: p)
-            let backHead = Path(ellipseIn: CGRect(x: -24, y: -32, width: 48, height: 42))
-            StorybookArt.fillAndStroke(
-                headCtx,
-                backHead,
-                fill: StorybookArt.color(p.hair),
-                stroke: StorybookArt.outline(for: p.hairShade, factor: 0.68),
-                width: 2.6
-            )
-            StorybookArt.highlight(headCtx, in: CGRect(x: -13, y: -26, width: 16, height: 7), opacity: 0.45)
-        }
+        drawBackHair(headCtx, kind: kind, palette: p)
+        let backHead = Path(ellipseIn: CGRect(x: -24, y: -32, width: 48, height: 42))
+        StorybookArt.fillAndStroke(
+            headCtx,
+            backHead,
+            fill: StorybookArt.color(p.hair),
+            stroke: StorybookArt.outline(for: p.hairShade, factor: 0.68),
+            width: 2.6
+        )
+        StorybookArt.highlight(headCtx, in: CGRect(x: -13, y: -26, width: 16, height: 7), opacity: 0.45)
         drawFairyEmblem(headCtx, kind: kind, palette: p)
-        if let accessory, !FairiesFlat.drawAccessory(accessory, in: headCtx) {
+        if let accessory {
             FairyWingPainter.drawAccessoryOnHead(headCtx, accessoryID: accessory.rawValue)
         }
         StorybookArt.sparkle(c, at: CGPoint(x: 0, y: -88), radius: 5 + CGFloat(sin(t * 4)) * 1.5, color: Theme.lemon, opacity: 0.85)
-    }
-
-    private static func salonPalette(_ kind: FairyKind) -> FairyPalette {
-        guard FairiesFlat.isAvailable else { return kind.palette }
-        let dress: UInt32, trim: UInt32, emblem: UInt32
-        switch kind {
-        case .heart:   (dress, trim, emblem) = (0xD4829C, 0xB2607A, 0xE2857E)
-        case .star:    (dress, trim, emblem) = (0xF4CF65, 0xD9AE3B, 0xF4CF65)
-        case .berry:   (dress, trim, emblem) = (0xE2857E, 0xC2655E, 0xD4829C)
-        case .cloud:   (dress, trim, emblem) = (0x74B3E0, 0x4E8EC0, 0xDCEEFB)
-        case .ribbon:  (dress, trim, emblem) = (0x8E9ED6, 0x6B7BB5, 0xD4829C)
-        case .moon:    (dress, trim, emblem) = (0x6B7BB5, 0x2E4057, 0xF4CF65)
-        case .melody:  (dress, trim, emblem) = (0x8EC7BA, 0x66A395, 0x2E4057)
-        case .peach:   (dress, trim, emblem) = (0xF3B397, 0xD78F71, 0xF3B397)
-        case .dewdrop: (dress, trim, emblem) = (0x74B3E0, 0x4E8EC0, 0x74B3E0)
-        case .honey:   (dress, trim, emblem) = (0xF2A45A, 0xD6833A, 0xF4CF65)
-        case .blossom: (dress, trim, emblem) = (0xF6DEE6, 0xD4829C, 0xD4829C)
-        case .silk:    (dress, trim, emblem) = (0xD4829C, 0x2E4057, 0xF4CF65)
-        }
-        let hair = UInt32(FairiesFlat.hairTint(kind).dropFirst(), radix: 16) ?? 0x2E4057
-        return FairyPalette(hair: hair, hairShade: hair, dress: dress, dressAccent: trim,
-                            wing: 0xF6DEE6, wingInner: 0xFDF8EE, emblem: emblem,
-                            emblemAccent: kind == .peach || kind == .berry ? 0x8CB88E : trim,
-                            skin: 0xF3B397, cheek: 0xE2857E, eye: 0x2E4057)
     }
 
     private static func drawFallingGlitter(_ g: GraphicsContext, grains: [FallingGlitterGrain]) {
@@ -563,17 +521,6 @@ enum FairiesArt {
         case .brush(let color):
             let finger = sim.salonFingerPos ?? CGPoint(x: pos.x + 42, y: pos.y + 84)
             let handle = FingerLift.handle(tip: pos, finger: finger, length: 92)
-            if FairiesFlat.isAvailable {
-                // The bristle tip is at the upper right, the handle ends at the lower left.
-                var brush = g
-                brush.translateBy(x: pos.x, y: pos.y)
-                brush.rotate(by: .radians(Double(atan2(handle.dir.dy, handle.dir.dx)) - atan2(232.0, -219.0)))
-                let w = handle.length * 219 / 319
-                let h = handle.length * 232 / 319
-                FairiesFlat.draw("tool-brush", in: brush, rect: CGRect(x: -w, y: 0, width: w, height: h),
-                                 tint: String(format: "#%06X", color.baseHex), stretch: true)
-                return
-            }
             let end = CGPoint(x: pos.x + handle.dir.dx * handle.length, y: pos.y + handle.dir.dy * handle.length)
             var stick = Path()
             stick.move(to: end)
@@ -593,11 +540,6 @@ enum FairiesArt {
             var sc = g
             sc.translateBy(x: pos.x, y: pos.y)
             sc.rotate(by: .radians(-0.42 + sin(t * 22) * 0.16))
-            if FairiesFlat.isAvailable {
-                sc.rotate(by: .degrees(180))
-                _ = flatIcon("tool-glitterBottle", in: sc, width: 68, height: 58, tint: hex)
-                return
-            }
             let bottle = Path(roundedRect: CGRect(x: -20, y: -28, width: 40, height: 50), cornerRadius: 14)
             StorybookArt.fillAndStroke(sc, bottle, fill: StorybookArt.color(hex, alpha: 0.85), stroke: StorybookArt.outline(for: hex), width: 3)
             let cap = Path(roundedRect: CGRect(x: -14, y: 18, width: 28, height: 12), cornerRadius: 5)
@@ -615,7 +557,6 @@ enum FairiesArt {
         case .wipe:
             var sc = g
             sc.translateBy(x: pos.x, y: pos.y)
-            if flatIcon("tool-wipeSponge", in: sc, width: 56, height: 40) { return }
             let sponge = Path(roundedRect: CGRect(x: -28, y: -20, width: 56, height: 40), cornerRadius: 16)
             StorybookArt.fillAndStroke(sc, sponge, fill: StorybookArt.color(0xD8F5FF), stroke: StorybookArt.outline(for: 0x86D4F8), width: 3)
             StorybookArt.highlight(sc, in: CGRect(x: -16, y: -12, width: 22, height: 10), opacity: 0.72)
@@ -627,9 +568,9 @@ enum FairiesArt {
 
     // MARK: - Station 3: Pixie Tea Table
 
-    private static func drawTeaTableScene(_ g: GraphicsContext, sim: FairiesSim, bounds: CGRect) {
+    private static func drawTeaTableScene(_ g: GraphicsContext, sim: FairiesSim) {
         let t = sim.time
-        drawTeaBackdrop(g, hasHanbokTea: sim.hasHanbokTea, time: t, stage: bounds)
+        drawTeaBackdrop(g, hasHanbokTea: sim.hasHanbokTea, time: t)
 
         let session = sim.teaSession
         let fairy = session.fairy
@@ -670,14 +611,14 @@ enum FairiesArt {
             kind: fairy,
             mood: fairyMood,
             accessory: sim.accessories[fairy],
-            wingDesign: sim.wingDesigns[fairy], wand: sim.wands[fairy],
+            wingDesign: sim.wingDesigns[fairy],
             transform: activeTransform,
             time: t,
             scale: 1.72,
             blinkSeed: 0.25
         )
 
-        drawTeaWishBubble(g, wish: wish, draft: draft, hint: t < sim.teaHintUntil, time: t)
+        drawTeaWishBubble(g, wish: wish, draft: draft, time: t)
         drawTeapotShelf(g, sim: sim, time: t)
         drawTeaTableSurface(g, hasHanbokTea: sim.hasHanbokTea)
         drawTeaPlateAndTreat(g, treat: draft?.platedTreat, hasHanbokTea: sim.hasHanbokTea, time: t)
@@ -733,17 +674,14 @@ enum FairiesArt {
         drawParticles(g, particles: sim.particles, time: t)
     }
 
-    private static func drawTeaBackdrop(_ g: GraphicsContext, hasHanbokTea: Bool, time t: Double, stage: CGRect) {
+    private static func drawTeaBackdrop(_ g: GraphicsContext, hasHanbokTea: Bool, time t: Double) {
+        let stage = CGRect(x: 0, y: 0, width: GameChromeLayout.width, height: GameChromeLayout.height)
         g.fill(
             Path(stage),
             with: .linearGradient(
-                Gradient(colors: FairiesFlat.isAvailable
-                    ? (hasHanbokTea ? [Theme.mintWash, Theme.cream, Theme.peachWash]
-                                    : [Theme.berryWash, Theme.cream, Theme.skyWash])
-                    : (hasHanbokTea
-                        ? [StorybookArt.color(0xE8FBF4), StorybookArt.color(0xFFF3F8), StorybookArt.color(0xFFF6E8)]
-                        : [StorybookArt.color(0xFFEAF6), StorybookArt.color(0xFFF5EC), StorybookArt.color(0xEBF8FF)]
-                    )
+                Gradient(colors: hasHanbokTea
+                    ? [StorybookArt.color(0xE8FBF4), StorybookArt.color(0xFFF3F8), StorybookArt.color(0xFFF6E8)]
+                    : [StorybookArt.color(0xFFEAF6), StorybookArt.color(0xFFF5EC), StorybookArt.color(0xEBF8FF)]
                 ),
                 startPoint: .zero,
                 endPoint: CGPoint(x: 1024, y: 834)
@@ -761,7 +699,7 @@ enum FairiesArt {
         let arch = Path(roundedRect: CGRect(x: 108, y: 122, width: 828, height: 536), cornerRadius: 120)
         g.fill(
             arch,
-            with: FairiesFlat.isAvailable ? .color(hasHanbokTea ? Theme.mintWash : Theme.cream) : .radialGradient(
+            with: .radialGradient(
                 Gradient(colors: [
                     StorybookArt.color(0xFFFDFB),
                     hasHanbokTea ? StorybookArt.color(0xEEFCF6) : StorybookArt.color(0xFFF3F9),
@@ -772,33 +710,31 @@ enum FairiesArt {
                 endRadius: 460
             )
         )
-        let trimHex: UInt32 = hasHanbokTea ? chapter(0x76CEB4, 0x8EC7BA) : chapter(0xFFB0D6, 0xD4829C)
-        g.stroke(arch, with: .color(StorybookArt.color(chapter(0xF6CE64, 0xF4CF65))), lineWidth: 9)
+        let trimHex: UInt32 = hasHanbokTea ? 0x76CEB4 : 0xFFB0D6
+        g.stroke(arch, with: .color(StorybookArt.color(0xF6CE64)), lineWidth: 9)
         g.stroke(arch, with: .color(StorybookArt.outline(for: trimHex)), lineWidth: 3)
 
         for sx in [210.0, 420.0, 620.0, 810.0] as [CGFloat] {
-            drawTinyFlower(g, at: CGPoint(x: sx, y: 124), radius: 13, petalHex: hasHanbokTea ? chapter(0x9EE3CB, 0x8EC7BA) : chapter(0xFFB8DC, 0xD4829C))
+            drawTinyFlower(g, at: CGPoint(x: sx, y: 124), radius: 13, petalHex: hasHanbokTea ? 0x9EE3CB : 0xFFB8DC)
         }
         StorybookArt.sparkle(g, at: CGPoint(x: 512, y: 122), radius: 11 + CGFloat(sin(t * 3.5)) * 2, color: Theme.lemon)
     }
 
-    private static func drawTeaWishBubble(_ g: GraphicsContext, wish: PixieTeaWish, draft: TeaCupDraft?, hint: Bool, time t: Double) {
+    private static func drawTeaWishBubble(_ g: GraphicsContext, wish: PixieTeaWish, draft: TeaCupDraft?, time t: Double) {
         let c = FGeo.teaWishBubbleCenter
         let bob = CGFloat(sin(t * 2.8)) * 4
         let center = CGPoint(x: c.x, y: c.y + bob)
 
-        if !thoughtBubble(g, center: CGPoint(x: center.x, y: center.y + 4), width: 130, height: 194, tailRight: true) {
-            let card = Path(roundedRect: CGRect(x: center.x - 62, y: center.y - 88, width: 124, height: 186), cornerRadius: 42)
-            g.fill(card, with: .color(.white.opacity(0.96)))
-            g.stroke(card, with: .color(Theme.blush), lineWidth: 5)
+        let card = Path(roundedRect: CGRect(x: center.x - 62, y: center.y - 88, width: 124, height: 186), cornerRadius: 42)
+        g.fill(card, with: .color(.white.opacity(0.96)))
+        g.stroke(card, with: .color(Theme.blush), lineWidth: 5)
 
-            let dot1 = Path(ellipseIn: CGRect(x: center.x + 54, y: center.y + 44, width: 18, height: 18))
-            let dot2 = Path(ellipseIn: CGRect(x: center.x + 74, y: center.y + 62, width: 12, height: 12))
-            StorybookArt.fillAndStroke(g, dot1, fill: .white, stroke: Theme.blush, width: 3)
-            StorybookArt.fillAndStroke(g, dot2, fill: .white, stroke: Theme.blush, width: 2.5)
-        }
+        let dot1 = Path(ellipseIn: CGRect(x: center.x + 54, y: center.y + 44, width: 18, height: 18))
+        let dot2 = Path(ellipseIn: CGRect(x: center.x + 74, y: center.y + 62, width: 12, height: 12))
+        StorybookArt.fillAndStroke(g, dot1, fill: .white, stroke: Theme.blush, width: 3)
+        StorybookArt.fillAndStroke(g, dot2, fill: .white, stroke: Theme.blush, width: 2.5)
 
-        let nectarDone = draft?.nectar == wish.nectar && draft?.hasNectar == true
+        let nectarDone = draft?.nectar == wish.nectar && (draft?.fillLevel ?? 0) >= 0.85
         let starDone = draft?.sugarStars.contains(wish.sugarStar) ?? false
         let treatDone = draft?.platedTreat == wish.treat
 
@@ -814,9 +750,9 @@ enum FairiesArt {
             StorybookArt.fillAndStroke(
                 g,
                 ring,
-                fill: matched ? StorybookArt.color(chapter(0xFFF6D2, 0xFDF2CC)) : StorybookArt.color(chapter(0xFFF8FC, 0xFDF8EE)),
-                stroke: matched ? StorybookArt.color(chapter(0xFFB830, 0xD9AE3B)) : (hint ? Theme.pink : Theme.blush),
-                width: !matched && hint ? 5 + CGFloat(sin(t * 8)) : 2.5
+                fill: matched ? StorybookArt.color(0xFFF6D2) : StorybookArt.color(0xFFF8FC),
+                stroke: matched ? StorybookArt.color(0xFFB830) : Theme.blush,
+                width: matched ? 3.5 : 2.2
             )
             var ic = g
             ic.translateBy(x: slotCenter.x, y: slotCenter.y)
@@ -830,11 +766,11 @@ enum FairiesArt {
 
     private static func drawTeapotShelf(_ g: GraphicsContext, sim: FairiesSim, time t: Double) {
         let shelf = Path(roundedRect: CGRect(x: 680, y: 176, width: 244, height: 242), cornerRadius: 34)
-        StorybookArt.fillAndStroke(g, shelf, fill: StorybookArt.color(chapter(0xFFFDF8, 0xFDF8EE), alpha: 0.92), stroke: Theme.blush, width: 4)
+        StorybookArt.fillAndStroke(g, shelf, fill: StorybookArt.color(0xFFFDF8, alpha: 0.92), stroke: Theme.blush, width: 4)
 
         for y in [284.0, 396.0] as [CGFloat] {
             let plank = Path(roundedRect: CGRect(x: 694, y: y, width: 216, height: 12), cornerRadius: 6)
-            StorybookArt.fillAndStroke(g, plank, fill: StorybookArt.color(chapter(0xFFE6F0, 0xF6DEE6)), stroke: StorybookArt.outline(for: chapter(0xF0A8C8, 0xD4829C)), width: 2)
+            StorybookArt.fillAndStroke(g, plank, fill: StorybookArt.color(0xFFE6F0), stroke: StorybookArt.outline(for: 0xF0A8C8), width: 2)
         }
 
         for nectar in TeaNectar.allCases {
@@ -866,15 +802,15 @@ enum FairiesArt {
 
     private static func drawTeaTableSurface(_ g: GraphicsContext, hasHanbokTea: Bool) {
         let c = FGeo.teaTableCenter
-        let clothOutline = StorybookArt.outline(for: hasHanbokTea ? chapter(0x76CEB4, 0x8EC7BA) : chapter(0xF09EC2, 0xD4829C))
+        let clothOutline = StorybookArt.outline(for: hasHanbokTea ? 0x76CEB4 : 0xF09EC2)
 
         let base = Path(roundedRect: CGRect(x: c.x - 74, y: c.y + 42, width: 148, height: 112), cornerRadius: 28)
-        StorybookArt.fillAndStroke(g, base, fill: StorybookArt.color(chapter(0xFFF3E6, 0xF4EBD9)), stroke: StorybookArt.outline(for: chapter(0xE6C4A8, 0xC9A47A)), width: 3.4)
+        StorybookArt.fillAndStroke(g, base, fill: StorybookArt.color(0xFFF3E6), stroke: StorybookArt.outline(for: 0xE6C4A8), width: 3.4)
 
         let top = Path(ellipseIn: CGRect(x: c.x - 318, y: c.y - 76, width: 636, height: 158))
         g.fill(
             top,
-            with: FairiesFlat.isAvailable ? .color(hasHanbokTea ? Theme.mintWash : Theme.berryWash) : .linearGradient(
+            with: .linearGradient(
                 Gradient(colors: hasHanbokTea
                     ? [StorybookArt.color(0xFFFDFB), StorybookArt.color(0xE6F9F2)]
                     : [StorybookArt.color(0xFFFDFB), StorybookArt.color(0xFFEBF4)]
@@ -886,17 +822,17 @@ enum FairiesArt {
         g.stroke(top, with: .color(clothOutline), lineWidth: 4.5)
 
         let lace = Path(ellipseIn: CGRect(x: c.x - 294, y: c.y - 62, width: 588, height: 130))
-        g.stroke(lace, with: .color(StorybookArt.color(hasHanbokTea ? chapter(0x9EE3CB, 0x8EC7BA) : chapter(0xFFC2DE, 0xD4829C))), style: StrokeStyle(lineWidth: 2.8, dash: [10, 8]))
+        g.stroke(lace, with: .color(StorybookArt.color(hasHanbokTea ? 0x9EE3CB : 0xFFC2DE)), style: StrokeStyle(lineWidth: 2.8, dash: [10, 8]))
     }
 
     private static func drawTeaPlateAndTreat(_ g: GraphicsContext, treat: FairyTeaTreatKind?, hasHanbokTea: Bool, time t: Double) {
         let c = FGeo.teaPlateCenter
-        let rimOutline = StorybookArt.outline(for: hasHanbokTea ? chapter(0x62B89B, 0x66A395) : chapter(0x9CCBFF, 0x74B3E0))
-        let plateFill = hasHanbokTea ? StorybookArt.color(chapter(0xE2F9F0, 0xDCF2EC)) : Color.white
+        let rimOutline = StorybookArt.outline(for: hasHanbokTea ? 0x62B89B : 0x9CCBFF)
+        let plateFill = hasHanbokTea ? StorybookArt.color(0xE2F9F0) : Color.white
         let plate = Path(ellipseIn: CGRect(x: c.x - 68, y: c.y - 24, width: 136, height: 52))
         StorybookArt.fillAndStroke(g, plate, fill: plateFill, stroke: rimOutline, width: 3.4)
         let inner = Path(ellipseIn: CGRect(x: c.x - 48, y: c.y - 15, width: 96, height: 34))
-        g.stroke(inner, with: .color(StorybookArt.color(hasHanbokTea ? chapter(0x9EE3CB, 0x8EC7BA) : chapter(0xFFD9E6, 0xF6DEE6))), lineWidth: 2)
+        g.stroke(inner, with: .color(StorybookArt.color(hasHanbokTea ? 0x9EE3CB : 0xFFD9E6)), lineWidth: 2)
 
         if let treat {
             var tc = g
@@ -922,7 +858,7 @@ enum FairiesArt {
             g.fill(
                 Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r * 0.72, width: r * 2, height: r * 1.44)),
                 with: .radialGradient(
-                    Gradient(colors: [StorybookArt.color(0xFFF2A6, alpha: 0.65), StorybookArt.color(chapter(0xFF9AC8, 0xD4829C), alpha: 0)]),
+                    Gradient(colors: [StorybookArt.color(0xFFF2A6, alpha: 0.65), StorybookArt.color(0xFF9AC8, alpha: 0)]),
                     center: center,
                     startRadius: 16,
                     endRadius: r
@@ -930,9 +866,9 @@ enum FairiesArt {
             )
         }
 
-        let cupOutline = StorybookArt.outline(for: hasHanbokTea ? chapter(0x52B096, 0x66A395) : chapter(0xE68BB6, 0xB2607A))
-        let cupFillTop = StorybookArt.color(hasHanbokTea ? chapter(0xCCF5E6, 0xDCF2EC) : chapter(0xFFF8FC, 0xFDF8EE))
-        let cupFillBot = StorybookArt.color(hasHanbokTea ? chapter(0x8EDDC2, 0x8EC7BA) : chapter(0xFFD6EA, 0xD4829C))
+        let cupOutline = StorybookArt.outline(for: hasHanbokTea ? 0x52B096 : 0xE68BB6)
+        let cupFillTop = StorybookArt.color(hasHanbokTea ? 0xCCF5E6 : 0xFFF8FC)
+        let cupFillBot = StorybookArt.color(hasHanbokTea ? 0x8EDDC2 : 0xFFD6EA)
 
         let saucer = Path(ellipseIn: CGRect(x: center.x - 86, y: center.y + 34, width: 172, height: 32))
         StorybookArt.fillAndStroke(g, saucer, fill: cupFillTop, stroke: cupOutline, width: 3.4)
@@ -954,7 +890,7 @@ enum FairiesArt {
 
         c.fill(
             cup,
-            with: FairiesFlat.isAvailable ? .color(cupFillTop) : .linearGradient(
+            with: .linearGradient(
                 Gradient(colors: [cupFillTop, cupFillBot]),
                 startPoint: CGPoint(x: -36, y: -30),
                 endPoint: CGPoint(x: 36, y: 46)
@@ -967,10 +903,10 @@ enum FairiesArt {
         } else {
             StorybookArt.heart(c, at: CGPoint(x: 0, y: 14), size: 28, color: Theme.pink)
         }
-        if !FairiesFlat.isAvailable { StorybookArt.highlight(c, in: CGRect(x: -48, y: -14, width: 16, height: 28), opacity: 0.55) }
+        StorybookArt.highlight(c, in: CGRect(x: -48, y: -14, width: 16, height: 28), opacity: 0.55)
 
         let rim = Path(ellipseIn: CGRect(x: -66, y: -48, width: 132, height: 28))
-        StorybookArt.fillAndStroke(c, rim, fill: StorybookArt.color(chapter(0xFFFDFB, 0xFDF8EE)), stroke: cupOutline, width: 3.4)
+        StorybookArt.fillAndStroke(c, rim, fill: StorybookArt.color(0xFFFDFB), stroke: cupOutline, width: 3.4)
 
         if let draft, draft.fillLevel > 0.02 {
             let level = min(1, draft.fillLevel)
@@ -989,6 +925,13 @@ enum FairiesArt {
             )
             StorybookArt.highlight(c, in: CGRect(x: -w * 0.32, y: ly - h * 0.25, width: w * 0.3, height: h * 0.28), opacity: 0.55)
 
+            for (idx, star) in draft.sugarStars.enumerated() {
+                let sx = CGFloat(idx - 1) * 24 + CGFloat(sin(t * 4.5 + Double(idx))) * 5
+                let sy = ly + CGFloat(cos(t * 3.8 + Double(idx))) * 3
+                let starPath = fiveStarPath(center: CGPoint(x: sx, y: sy), outer: 9, inner: 4.5)
+                StorybookArt.fillAndStroke(c, starPath, fill: StorybookArt.color(star.colorHex), stroke: .white, width: 1.5)
+            }
+
             if draft.fizzTimer > 0 {
                 for k in 0..<5 {
                     let fx = CGFloat(k - 2) * 18 + CGFloat(sin(t * 9 + Double(k))) * 6
@@ -1004,18 +947,6 @@ enum FairiesArt {
                 steam.move(to: CGPoint(x: sx, y: ly - 12))
                 steam.addQuadCurve(to: CGPoint(x: sx + drift, y: ly - 52), control: CGPoint(x: sx - drift, y: ly - 32))
                 c.stroke(steam, with: .color(.white.opacity(0.75)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-            }
-        }
-        if let draft {
-            let ly = -28 - min(1, draft.fillLevel) * 8
-            for (idx, star) in draft.sugarStars.enumerated() {
-                let sx = CGFloat(idx - 1) * 24 + CGFloat(sin(t * 4.5 + Double(idx))) * 5
-                let sy = ly + CGFloat(cos(t * 3.8 + Double(idx))) * 3
-                if !FairiesFlat.draw("sugarStar-\(star.rawValue)", in: c,
-                                     rect: CGRect(x: sx - 9, y: sy - 9, width: 18, height: 18)) {
-                    let starPath = fiveStarPath(center: CGPoint(x: sx, y: sy), outer: 9, inner: 4.5)
-                    StorybookArt.fillAndStroke(c, starPath, fill: StorybookArt.color(star.colorHex), stroke: .white, width: 1.5)
-                }
             }
         }
     }
@@ -1058,17 +989,14 @@ enum FairiesArt {
 
     // MARK: - Compact Stage Backdrop, Shell, Furniture & Treasures
 
-    private static func drawCompactBackdrop(_ g: GraphicsContext, isNightMode: Bool, time t: Double, stage: CGRect) {
-        if !isNightMode, FairiesFlat.drawPlate(in: g, rect: stage) { return }
+    private static func drawCompactBackdrop(_ g: GraphicsContext, isNightMode: Bool, time t: Double) {
+        let stage = CGRect(x: 0, y: 0, width: GameChromeLayout.width, height: GameChromeLayout.height)
         g.fill(
             Path(stage),
             with: .linearGradient(
-                Gradient(colors: FairiesFlat.isAvailable
-                    ? [Theme.ink, Theme.lilacShade, Theme.ink]
-                    : (isNightMode
-                        ? [StorybookArt.color(0x3D3268), StorybookArt.color(0x5A478E), StorybookArt.color(0x4A3A7A)]
-                        : [StorybookArt.color(0xFFE0F2), StorybookArt.color(0xF3E6FF), StorybookArt.color(0xFFEBF5)]
-                    )
+                Gradient(colors: isNightMode
+                    ? [StorybookArt.color(0x3D3268), StorybookArt.color(0x5A478E), StorybookArt.color(0x4A3A7A)]
+                    : [StorybookArt.color(0xFFE0F2), StorybookArt.color(0xF3E6FF), StorybookArt.color(0xFFEBF5)]
                 ),
                 startPoint: .zero,
                 endPoint: CGPoint(x: 1024, y: 834)
@@ -1115,7 +1043,7 @@ enum FairiesArt {
         let outer = heartCompactPath(center: c, width: FGeo.compactWidth, height: FGeo.compactHeight)
         g.fill(
             outer,
-            with: FairiesFlat.isAvailable ? .color(night ? Theme.berryShade : Theme.berry) : .linearGradient(
+            with: .linearGradient(
                 Gradient(colors: night
                     ? [StorybookArt.color(0x8D72C8), StorybookArt.color(0x7058AC), StorybookArt.color(0x5E4898)]
                     : [StorybookArt.color(0xFFB8DC), StorybookArt.color(0xFF9AC8), StorybookArt.color(0xE88BC2)]
@@ -1124,30 +1052,30 @@ enum FairiesArt {
                 endPoint: CGPoint(x: c.x, y: c.y + 300)
             )
         )
-        g.stroke(outer, with: .color(StorybookArt.color(chapter(0xF5CA5C, 0xF4CF65))), lineWidth: 10)
-        g.stroke(outer, with: .color(StorybookArt.outline(for: chapter(0xE6A436, 0xD9AE3B))), lineWidth: 3.2)
+        g.stroke(outer, with: .color(StorybookArt.color(0xF5CA5C)), lineWidth: 10)
+        g.stroke(outer, with: .color(StorybookArt.outline(for: 0xE6A436)), lineWidth: 3.2)
 
         let inner = heartCompactPath(center: c, width: FGeo.compactWidth - 46, height: FGeo.compactHeight - 44)
         g.fill(
             inner,
-            with: FairiesFlat.isAvailable ? .color(night ? Theme.ink : Theme.cream) : .radialGradient(
+            with: .radialGradient(
                 Gradient(colors: night
-                    ? [StorybookArt.color(0x2E4057), StorybookArt.color(0x243447), StorybookArt.color(0x1B2838)]
-                    : [Theme.cream, Theme.oat, Theme.peachWash]
+                    ? [StorybookArt.color(0x634E96), StorybookArt.color(0x4E3D7C), StorybookArt.color(0x3F3068)]
+                    : [StorybookArt.color(0xFFFDFB), StorybookArt.color(0xFFF2F8), StorybookArt.color(0xFCE2F2)]
                 ),
                 center: CGPoint(x: c.x, y: c.y - 40),
                 startRadius: 30,
                 endRadius: 420
             )
         )
-        g.stroke(inner, with: .color(StorybookArt.color(0xF4CF65)), lineWidth: 5)
+        g.stroke(inner, with: .color(StorybookArt.color(0xF5D078)), lineWidth: 5)
 
         var clipped = g
         clipped.clip(to: inner)
         for sx in stride(from: c.x - 380, through: c.x + 380, by: 48) {
             clipped.fill(
                 Path(CGRect(x: sx, y: c.y - 310, width: 22, height: 340)),
-                with: .color(night ? StorybookArt.color(0x4E6480, alpha: 0.18) : Theme.blush.opacity(0.28))
+                with: .color(night ? StorybookArt.color(0x8B72C8, alpha: 0.18) : StorybookArt.color(0xFFD9EB, alpha: 0.22))
             )
         }
 
@@ -1162,10 +1090,10 @@ enum FairiesArt {
 
         clipped.fill(
             Path(CGRect(x: c.x - 420, y: c.y + 24, width: 840, height: 290)),
-            with: FairiesFlat.isAvailable ? .color(night ? StorybookArt.color(0x243447) : Theme.oat) : .linearGradient(
+            with: .linearGradient(
                 Gradient(colors: night
-                    ? [StorybookArt.color(0x3E4959), StorybookArt.color(0x2E3846)]
-                    : [Theme.cream, StorybookArt.color(0xEFE4D0)]
+                    ? [StorybookArt.color(0x5A4786), StorybookArt.color(0x4A3A72)]
+                    : [StorybookArt.color(0xFFF4E6), StorybookArt.color(0xFCE4D6)]
                 ),
                 startPoint: CGPoint(x: c.x, y: c.y + 24),
                 endPoint: CGPoint(x: c.x, y: c.y + 300)
@@ -1174,19 +1102,19 @@ enum FairiesArt {
         var molding = Path()
         molding.move(to: CGPoint(x: c.x - 420, y: c.y + 24))
         molding.addLine(to: CGPoint(x: c.x + 420, y: c.y + 24))
-        clipped.stroke(molding, with: .color(night ? Theme.lilacShade : Theme.ledge), lineWidth: 5)
+        clipped.stroke(molding, with: .color(night ? StorybookArt.color(0x9A82D0) : StorybookArt.color(0xF0C2D8)), lineWidth: 5)
 
         let rug = Path(ellipseIn: CGRect(x: c.x - 148, y: c.y + 42, width: 296, height: 92))
         StorybookArt.fillAndStroke(
             clipped,
             rug,
-            fill: night ? StorybookArt.color(0x4E6480, alpha: 0.72) : Theme.berryWash.opacity(0.78),
-            stroke: night ? Theme.lilac : Theme.berry,
+            fill: night ? StorybookArt.color(0x7A62B2, alpha: 0.72) : StorybookArt.color(0xFFE0F0, alpha: 0.72),
+            stroke: night ? StorybookArt.color(0xC9B6FF) : StorybookArt.color(0xFFB5D6),
             width: 3.5
         )
 
         if sim.discoPartyTimer > 0 {
-            let discoColors: [UInt32] = [0xE2857E, 0xF4CF65, 0x8EC7BA, 0x74B3E0, 0x8E9ED6]
+            let discoColors: [UInt32] = [0xFF8FB8, 0xFFE38A, 0x9FE3CF, 0x9CCBFF, 0xD2A8FF]
             let origin = CGPoint(x: c.x, y: c.y - FGeo.compactHeight * 0.34 + 18)
             for (idx, hex) in discoColors.enumerated() {
                 let sweep = sin(t * 2.8 + Double(idx) * 1.26) * 280
@@ -1211,12 +1139,12 @@ enum FairiesArt {
                 endRadius: claspHaloR
             )
         )
-        StorybookArt.fillAndStroke(g, heartPath(center: claspCenter, size: 42), fill: Theme.lemon, stroke: StorybookArt.outline(for: chapter(0xDF9E2C, 0xD9AE3B)), width: 3)
+        StorybookArt.fillAndStroke(g, heartPath(center: claspCenter, size: 42), fill: Theme.lemon, stroke: StorybookArt.outline(for: 0xDF9E2C), width: 3)
         StorybookArt.fillAndStroke(
             g,
             heartPath(center: claspCenter, size: 28),
-            fill: night ? StorybookArt.color(chapter(0x7862B8, 0x8E9ED6)) : Theme.pink,
-            stroke: StorybookArt.outline(for: night ? chapter(0x523E92, 0x6B7BB5) : chapter(0xDF669A, 0xB2607A)),
+            fill: night ? StorybookArt.color(0x7862B8) : Theme.pink,
+            stroke: StorybookArt.outline(for: night ? 0x523E92 : 0xDF669A),
             width: 2
         )
         if night {
@@ -1260,8 +1188,8 @@ enum FairiesArt {
                 Path(ellipseIn: CGRect(x: spot.center.x - r, y: spot.center.y - r * 0.82, width: r * 2, height: r * 1.64)),
                 with: .radialGradient(
                     Gradient(colors: [
-                        StorybookArt.color(hovered ? 0xF4CF65 : 0xF3B397, alpha: hovered ? 0.55 : 0.3),
-                        StorybookArt.color(hovered ? 0xF4CF65 : 0xF3B397, alpha: 0),
+                        StorybookArt.color(hovered ? 0xFFE38A : 0xFFB8DC, alpha: hovered ? 0.55 : 0.3),
+                        StorybookArt.color(hovered ? 0xFFE38A : 0xFFB8DC, alpha: 0),
                     ]),
                     center: spot.center,
                     startRadius: 12,
@@ -1308,19 +1236,16 @@ enum FairiesArt {
         react: CGFloat
     ) {
         let bounce = CGFloat(sin(t * 2.2)) * 2.5 - react * 7
-        let bedCenter = CGPoint(x: center.x, y: center.y + bounce * 0.4)
-        if !flatStation(.cloudBed, in: g, at: bedCenter) {
-            StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: center.x - 56, y: center.y - 48, width: 112, height: 68), cornerRadius: 34), fill: StorybookArt.color(0xFFE9A8), stroke: StorybookArt.outline(for: 0xE6AD42), width: 3.2)
-            StorybookArt.sparkle(g, at: CGPoint(x: center.x, y: center.y - 34), radius: 10, color: .white)
+        StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: center.x - 56, y: center.y - 48, width: 112, height: 68), cornerRadius: 34), fill: StorybookArt.color(0xFFE9A8), stroke: StorybookArt.outline(for: 0xE6AD42), width: 3.2)
+        StorybookArt.sparkle(g, at: CGPoint(x: center.x, y: center.y - 34), radius: 10, color: .white)
 
-            let cloudOutline = StorybookArt.outline(for: 0xB8DCFF)
-            let puffs: [(CGFloat, CGFloat, CGFloat)] = [(-52, 8, 28), (-22, -4, 30), (22, -4, 30), (52, 8, 28), (0, 14, 34)]
-            for (dx, dy, r) in puffs {
-                g.stroke(Path(ellipseIn: CGRect(x: center.x + dx - r, y: center.y + dy - r, width: r * 2, height: r * 2)), with: .color(cloudOutline), lineWidth: 6)
-            }
-            for (dx, dy, r) in puffs {
-                g.fill(Path(ellipseIn: CGRect(x: center.x + dx - r, y: center.y + dy - r, width: r * 2, height: r * 2)), with: .color(StorybookArt.color(0xF7FCFF)))
-            }
+        let cloudOutline = StorybookArt.outline(for: 0xB8DCFF)
+        let puffs: [(CGFloat, CGFloat, CGFloat)] = [(-52, 8, 28), (-22, -4, 30), (22, -4, 30), (52, 8, 28), (0, 14, 34)]
+        for (dx, dy, r) in puffs {
+            g.stroke(Path(ellipseIn: CGRect(x: center.x + dx - r, y: center.y + dy - r, width: r * 2, height: r * 2)), with: .color(cloudOutline), lineWidth: 6)
+        }
+        for (dx, dy, r) in puffs {
+            g.fill(Path(ellipseIn: CGRect(x: center.x + dx - r, y: center.y + dy - r, width: r * 2, height: r * 2)), with: .color(StorybookArt.color(0xF7FCFF)))
         }
 
         for actor in actors {
@@ -1328,15 +1253,13 @@ enum FairiesArt {
             drawSelectionHaloIfNeeded(g, at: pos, fairy: actor.kind, sim: sim, time: t)
             var fc = g
             fc.translateBy(x: pos.x, y: pos.y)
-            drawFairy(fc, kind: actor.kind, mood: react > 0.2 ? .giggle : .sleepy, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], wand: sim.wands[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
+            drawFairy(fc, kind: actor.kind, mood: react > 0.2 ? .giggle : .sleepy, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
         }
 
-        if !flatStation(.cloudBed, in: g, at: bedCenter, front: true) {
-            let quilt = Path(roundedRect: CGRect(x: center.x - 62, y: center.y + 4 + bounce * 0.4, width: 124, height: 40), cornerRadius: 20)
-            StorybookArt.fillAndStroke(g, quilt, fill: StorybookArt.color(0xDEC8FF), stroke: StorybookArt.outline(for: 0xB898F0), width: 3.2)
-            let fold = Path(roundedRect: CGRect(x: center.x - 60, y: center.y + 2 + bounce * 0.4, width: 120, height: 14), cornerRadius: 7)
-            StorybookArt.fillAndStroke(g, fold, fill: StorybookArt.color(0xFFE2F0), stroke: StorybookArt.outline(for: 0xE6A4C8), width: 2.2)
-        }
+        let quilt = Path(roundedRect: CGRect(x: center.x - 62, y: center.y + 4 + bounce * 0.4, width: 124, height: 40), cornerRadius: 20)
+        StorybookArt.fillAndStroke(g, quilt, fill: StorybookArt.color(0xDEC8FF), stroke: StorybookArt.outline(for: 0xB898F0), width: 3.2)
+        let fold = Path(roundedRect: CGRect(x: center.x - 60, y: center.y + 2 + bounce * 0.4, width: 120, height: 14), cornerRadius: 7)
+        StorybookArt.fillAndStroke(g, fold, fill: StorybookArt.color(0xFFE2F0), stroke: StorybookArt.outline(for: 0xE6A4C8), width: 2.2)
         StorybookArt.sparkle(g, at: CGPoint(x: center.x - 28, y: center.y + 26 + bounce * 0.4), radius: 7, color: Theme.lemon)
         StorybookArt.sparkle(g, at: CGPoint(x: center.x + 28, y: center.y + 26 + bounce * 0.4), radius: 7, color: Theme.lemon)
     }
@@ -1349,14 +1272,12 @@ enum FairiesArt {
         time t: Double,
         react: CGFloat
     ) {
-        if !FairiesFlat.isAvailable {
-            let archCenter = CGPoint(x: center.x, y: center.y + 48)
-            let archBands: [(CGFloat, UInt32)] = [(96, 0xFF9AC8), (86, 0xFFE28A), (76, 0x9EE8D0), (66, 0xA4D4FF)]
-            for (r, hex) in archBands {
-                var arc = Path()
-                arc.addArc(center: archCenter, radius: r, startAngle: .degrees(196), endAngle: .degrees(344), clockwise: false)
-                g.stroke(arc, with: .color(StorybookArt.color(hex)), style: StrokeStyle(lineWidth: 10, lineCap: .round))
-            }
+        let archCenter = CGPoint(x: center.x, y: center.y + 48)
+        let archBands: [(CGFloat, UInt32)] = [(96, 0xFF9AC8), (86, 0xFFE28A), (76, 0x9EE8D0), (66, 0xA4D4FF)]
+        for (r, hex) in archBands {
+            var arc = Path()
+            arc.addArc(center: archCenter, radius: r, startAngle: .degrees(196), endAngle: .degrees(344), clockwise: false)
+            g.stroke(arc, with: .color(StorybookArt.color(hex)), style: StrokeStyle(lineWidth: 10, lineCap: .round))
         }
 
         let baseAmp: Double = actor != nil ? 0.22 : 0.06
@@ -1367,15 +1288,12 @@ enum FairiesArt {
         var sw = g
         sw.translateBy(x: pivot.x, y: pivot.y)
         sw.rotate(by: .radians(swingAngle))
-        let swingCenter = CGPoint(x: 0, y: 36)
 
-        if !flatStation(.rainbowSwing, in: sw, at: swingCenter) {
-            for rx in [-28.0, 28.0] as [CGFloat] {
-                var rope = Path()
-                rope.move(to: CGPoint(x: rx * 0.72, y: 0))
-                rope.addLine(to: CGPoint(x: rx, y: 66))
-                sw.stroke(rope, with: .color(StorybookArt.color(0xE6B046)), style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
-            }
+        for rx in [-28.0, 28.0] as [CGFloat] {
+            var rope = Path()
+            rope.move(to: CGPoint(x: rx * 0.72, y: 0))
+            rope.addLine(to: CGPoint(x: rx, y: 66))
+            sw.stroke(rope, with: .color(StorybookArt.color(0xE6B046)), style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
         }
 
         if let actor {
@@ -1383,10 +1301,9 @@ enum FairiesArt {
             drawSelectionHaloIfNeeded(sw, at: fairyLocal, fairy: actor.kind, sim: sim, time: t)
             var fc = sw
             fc.translateBy(x: fairyLocal.x, y: fairyLocal.y)
-            drawFairy(fc, kind: actor.kind, mood: .giggle, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], wand: sim.wands[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
+            drawFairy(fc, kind: actor.kind, mood: .giggle, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
         }
 
-        if flatStation(.rainbowSwing, in: sw, at: swingCenter, front: true) { return }
         StorybookArt.fillAndStroke(sw, Path(roundedRect: CGRect(x: -40, y: 60, width: 80, height: 18), cornerRadius: 9), fill: StorybookArt.color(0xFFB5D6), stroke: StorybookArt.outline(for: 0xEB84B4), width: 3)
         drawTinyFlower(sw, at: CGPoint(x: -32, y: 62), radius: 9, petalHex: 0xFFE38A)
         drawTinyFlower(sw, at: CGPoint(x: 32, y: 62), radius: 9, petalHex: 0xFFE38A)
@@ -1401,16 +1318,13 @@ enum FairiesArt {
         react: CGFloat
     ) {
         let cupOutline = StorybookArt.outline(for: 0x90CCF0)
-        let bathCenter = CGPoint(x: center.x, y: center.y - react * 4)
-        if !flatStation(.teacupBath, in: g, at: bathCenter) {
-            StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: center.x - 74, y: center.y + 30, width: 148, height: 24)), fill: StorybookArt.color(0xFFF7FA), stroke: cupOutline, width: 3.2)
+        StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: center.x - 74, y: center.y + 30, width: 148, height: 24)), fill: StorybookArt.color(0xFFF7FA), stroke: cupOutline, width: 3.2)
 
-            let handle = Path(ellipseIn: CGRect(x: center.x - 78, y: center.y - 12, width: 34, height: 34))
-            g.stroke(handle, with: .color(cupOutline), lineWidth: 10)
-            g.stroke(handle, with: .color(StorybookArt.color(0xD8F2FF)), lineWidth: 5)
+        let handle = Path(ellipseIn: CGRect(x: center.x - 78, y: center.y - 12, width: 34, height: 34))
+        g.stroke(handle, with: .color(cupOutline), lineWidth: 10)
+        g.stroke(handle, with: .color(StorybookArt.color(0xD8F2FF)), lineWidth: 5)
 
-            StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: center.x - 58, y: center.y - 26, width: 116, height: 26)), fill: StorybookArt.color(0xA6E6FF), stroke: cupOutline, width: 3)
-        }
+        StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: center.x - 58, y: center.y - 26, width: 116, height: 26)), fill: StorybookArt.color(0xA6E6FF), stroke: cupOutline, width: 3)
 
         if let actor {
             let bob = CGFloat(sin(t * 3.4 + actor.bobPhase)) * 3 - react * 10
@@ -1418,10 +1332,9 @@ enum FairiesArt {
             drawSelectionHaloIfNeeded(g, at: pos, fairy: actor.kind, sim: sim, time: t)
             var fc = g
             fc.translateBy(x: pos.x, y: pos.y)
-            drawFairy(fc, kind: actor.kind, mood: react > 0.2 ? .giggle : .happy, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], wand: sim.wands[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
+            drawFairy(fc, kind: actor.kind, mood: react > 0.2 ? .giggle : .happy, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
         }
 
-        if flatStation(.teacupBath, in: g, at: bathCenter, front: true) { return }
         var cup = Path()
         cup.move(to: CGPoint(x: center.x - 58, y: center.y - 12))
         cup.addCurve(to: CGPoint(x: center.x - 38, y: center.y + 38), control1: CGPoint(x: center.x - 56, y: center.y + 18), control2: CGPoint(x: center.x - 48, y: center.y + 34))
@@ -1447,22 +1360,20 @@ enum FairiesArt {
             let glowR: CGFloat = 94 + pulse * 14
             g.fill(
                 Path(ellipseIn: CGRect(x: center.x - glowR, y: center.y - glowR * 0.42 + 14, width: glowR * 2, height: glowR * 0.84)),
-                with: .radialGradient(Gradient(colors: [StorybookArt.color(0xFFE38A, alpha: 0.55), StorybookArt.color(chapter(0xFF9AC8, 0xD4829C), alpha: 0)]), center: CGPoint(x: center.x, y: center.y + 16), startRadius: 12, endRadius: glowR)
+                with: .radialGradient(Gradient(colors: [StorybookArt.color(0xFFE38A, alpha: 0.55), StorybookArt.color(0xFF9AC8, alpha: 0)]), center: CGPoint(x: center.x, y: center.y + 16), startRadius: 12, endRadius: glowR)
             )
         }
 
-        if !flatStation(.danceStage, in: g, at: center) {
-            let goldOutline = StorybookArt.outline(for: 0xE6A93B)
-            StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: center.x - 74, y: center.y + 18, width: 148, height: 30), cornerRadius: 15), fill: StorybookArt.color(partyActive ? 0xFFF099 : 0xFFE48E), stroke: goldOutline, width: 3.4)
+        let goldOutline = StorybookArt.outline(for: 0xE6A93B)
+        StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: center.x - 74, y: center.y + 18, width: 148, height: 30), cornerRadius: 15), fill: StorybookArt.color(partyActive ? 0xFFF099 : 0xFFE48E), stroke: goldOutline, width: 3.4)
 
-            var kc = g
-            kc.translateBy(x: center.x + 80, y: center.y + 33)
-            kc.rotate(by: .radians(partyActive ? t * 5.0 : 0.2))
-            StorybookArt.fillAndStroke(kc, Path(ellipseIn: CGRect(x: -5, y: -11, width: 14, height: 22)), fill: Theme.lemon, stroke: goldOutline, width: 2.4)
+        var kc = g
+        kc.translateBy(x: center.x + 80, y: center.y + 33)
+        kc.rotate(by: .radians(partyActive ? t * 5.0 : 0.2))
+        StorybookArt.fillAndStroke(kc, Path(ellipseIn: CGRect(x: -5, y: -11, width: 14, height: 22)), fill: Theme.lemon, stroke: goldOutline, width: 2.4)
 
-            StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: center.x - 74, y: center.y + 4, width: 148, height: 28)), fill: StorybookArt.color(0xFFF6D6), stroke: goldOutline, width: 3.2)
-            g.fill(Path(ellipseIn: CGRect(x: center.x - 46, y: center.y + 10, width: 92, height: 16)), with: .color(StorybookArt.color(partyActive ? 0xFF8FB8 : 0xFFB8DC, alpha: partyActive ? 0.72 : 0.5)))
-        }
+        StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: center.x - 74, y: center.y + 4, width: 148, height: 28)), fill: StorybookArt.color(0xFFF6D6), stroke: goldOutline, width: 3.2)
+        g.fill(Path(ellipseIn: CGRect(x: center.x - 46, y: center.y + 10, width: 92, height: 16)), with: .color(StorybookArt.color(partyActive ? 0xFF8FB8 : 0xFFB8DC, alpha: partyActive ? 0.72 : 0.5)))
 
         for sx in [-44.0, 0.0, 44.0] as [CGFloat] {
             StorybookArt.sparkle(g, at: CGPoint(x: center.x + sx, y: center.y + 36), radius: 7 + pulse * 2.5, color: .white)
@@ -1477,44 +1388,30 @@ enum FairiesArt {
         time t: Double,
         react: CGFloat
     ) {
-        let flatTable = flatStation(.treatTable, in: g, at: center)
         for actor in actors {
             let nibbleBob = CGFloat(sin(t * 5.2 + actor.bobPhase)) * 3.5 - react * 10
             let pos = CGPoint(x: actor.position.x, y: actor.position.y + nibbleBob)
             drawSelectionHaloIfNeeded(g, at: pos, fairy: actor.kind, sim: sim, time: t)
             var fc = g
             fc.translateBy(x: pos.x, y: pos.y)
-            drawFairy(fc, kind: actor.kind, mood: react > 0.2 ? .giggle : .yum, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], wand: sim.wands[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
+            drawFairy(fc, kind: actor.kind, mood: react > 0.2 ? .giggle : .yum, accessory: sim.accessories[actor.kind], wingDesign: sim.wingDesigns[actor.kind], transform: sim.activeTransforms[actor.kind]?.kind, time: t, scale: 0.94, blinkSeed: actor.bobPhase)
         }
+
+        let tableOutline = StorybookArt.outline(for: 0xF0ACC6)
+        StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: center.x - 16, y: center.y + 18, width: 32, height: 34), cornerRadius: 10), fill: StorybookArt.color(0xFFEAF2), stroke: tableOutline, width: 3)
+        StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: center.x - 72, y: center.y - 4, width: 144, height: 38)), fill: StorybookArt.color(0xFFF9FC), stroke: tableOutline, width: 3.4)
 
         let hasFreshTreats = !sim.compactTableTreats.isEmpty
-        if flatTable {
-            _ = flatStation(.treatTable, in: g, at: center, front: true)
-            for i in 0..<(hasFreshTreats ? 4 : 3) {
-                let y = center.y + 8 - CGFloat(i) * 10
-                FairiesFlat.draw("treat-macaron", in: g,
-                                 rect: CGRect(x: center.x - 46, y: y - 9, width: 32, height: 18))
-            }
-            let size: CGFloat = hasFreshTreats ? 50 : 44
-            FairiesFlat.draw("treat-bungeoppang", in: g,
-                             rect: CGRect(x: center.x + 26 - size / 2, y: center.y + 8 - size / 3,
-                                          width: size, height: size * 2 / 3))
-        } else {
-            let tableOutline = StorybookArt.outline(for: 0xF0ACC6)
-            StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: center.x - 16, y: center.y + 18, width: 32, height: 34), cornerRadius: 10), fill: StorybookArt.color(0xFFEAF2), stroke: tableOutline, width: 3)
-            StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: center.x - 72, y: center.y - 4, width: 144, height: 38)), fill: StorybookArt.color(0xFFF9FC), stroke: tableOutline, width: 3.4)
-
-            let macColors: [UInt32] = hasFreshTreats ? [0xFF9AC6, 0x9FE3CF, 0xFFE38A, 0xD2A8FF] : [0xFF9AC6, 0x9FE3CF, 0xFFE38A]
-            for (i, hex) in macColors.enumerated() {
-                let my = center.y + 8 - CGFloat(i) * 10
-                let mx = center.x - 30
-                StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: mx - 16, y: my - 6, width: 32, height: 11), cornerRadius: 5.5), fill: StorybookArt.color(hex), stroke: StorybookArt.outline(for: hex), width: 2.2)
-                g.fill(Path(CGRect(x: mx - 14, y: my - 1, width: 28, height: 2.6)), with: .color(.white.opacity(0.9)))
-            }
-
-            StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: center.x - 2, y: center.y + 4, width: 58, height: 20)), fill: .white, stroke: StorybookArt.color(0xB8DCFF), width: 2.4)
-            drawBungeoppang(g, at: CGPoint(x: center.x + 26, y: center.y + 8), scale: hasFreshTreats ? 1.12 : 1.0)
+        let macColors: [UInt32] = hasFreshTreats ? [0xFF9AC6, 0x9FE3CF, 0xFFE38A, 0xD2A8FF] : [0xFF9AC6, 0x9FE3CF, 0xFFE38A]
+        for (i, hex) in macColors.enumerated() {
+            let my = center.y + 8 - CGFloat(i) * 10
+            let mx = center.x - 30
+            StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: mx - 16, y: my - 6, width: 32, height: 11), cornerRadius: 5.5), fill: StorybookArt.color(hex), stroke: StorybookArt.outline(for: hex), width: 2.2)
+            g.fill(Path(CGRect(x: mx - 14, y: my - 1, width: 28, height: 2.6)), with: .color(.white.opacity(0.9)))
         }
+
+        StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: center.x - 2, y: center.y + 4, width: 58, height: 20)), fill: .white, stroke: StorybookArt.color(0xB8DCFF), width: 2.4)
+        drawBungeoppang(g, at: CGPoint(x: center.x + 26, y: center.y + 8), scale: hasFreshTreats ? 1.12 : 1.0)
         if hasFreshTreats {
             StorybookArt.heart(g, at: CGPoint(x: center.x + 26, y: center.y - 12 + CGFloat(sin(t * 5)) * 4), size: 12, color: Theme.pink, opacity: 0.85)
         }
@@ -1572,8 +1469,8 @@ enum FairiesArt {
             with: .radialGradient(
                 Gradient(colors: [
                     StorybookArt.color(0xFFF6C4, alpha: (isNightMode ? 0.82 : 0.52) * pulse),
-                    StorybookArt.color(chapter(0xFFD6EE, 0xF6DEE6), alpha: (isNightMode ? 0.42 : 0.24) * pulse),
-                    StorybookArt.color(chapter(0xFFD6EE, 0xF6DEE6), alpha: 0),
+                    StorybookArt.color(0xFFD6EE, alpha: (isNightMode ? 0.42 : 0.24) * pulse),
+                    StorybookArt.color(0xFFD6EE, alpha: 0),
                 ]),
                 center: CGPoint(x: 0, y: 52),
                 startRadius: 8,
@@ -1581,62 +1478,60 @@ enum FairiesArt {
             )
         )
 
-        if !FairiesFlat.draw("scene-chandelier", in: c, rect: CGRect(x: -53, y: 0, width: 106, height: 84)) {
-            var chain = Path()
-            chain.move(to: .zero)
-            chain.addLine(to: CGPoint(x: 0, y: 36))
-            c.stroke(chain, with: .color(goldOutline), style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
-            c.stroke(chain, with: .color(StorybookArt.color(goldHex)), style: StrokeStyle(lineWidth: 3.0, lineCap: .round))
+        var chain = Path()
+        chain.move(to: .zero)
+        chain.addLine(to: CGPoint(x: 0, y: 36))
+        c.stroke(chain, with: .color(goldOutline), style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
+        c.stroke(chain, with: .color(StorybookArt.color(goldHex)), style: StrokeStyle(lineWidth: 3.0, lineCap: .round))
 
-            for side in [-1.0, 1.0] as [CGFloat] {
-                for (reach, drop) in [(50.0, 26.0), (26.0, 32.0)] as [(CGFloat, CGFloat)] {
-                    var arm = Path()
-                    arm.move(to: CGPoint(x: 0, y: 24))
-                    arm.addCurve(to: CGPoint(x: side * reach, y: drop), control1: CGPoint(x: side * reach * 0.35, y: 46), control2: CGPoint(x: side * reach * 0.88, y: 44))
-                    c.stroke(arm, with: .color(goldOutline), style: StrokeStyle(lineWidth: 5.2, lineCap: .round))
-                    c.stroke(arm, with: .color(StorybookArt.color(goldHex)), style: StrokeStyle(lineWidth: 2.8, lineCap: .round))
+        for side in [-1.0, 1.0] as [CGFloat] {
+            for (reach, drop) in [(50.0, 26.0), (26.0, 32.0)] as [(CGFloat, CGFloat)] {
+                var arm = Path()
+                arm.move(to: CGPoint(x: 0, y: 24))
+                arm.addCurve(to: CGPoint(x: side * reach, y: drop), control1: CGPoint(x: side * reach * 0.35, y: 46), control2: CGPoint(x: side * reach * 0.88, y: 44))
+                c.stroke(arm, with: .color(goldOutline), style: StrokeStyle(lineWidth: 5.2, lineCap: .round))
+                c.stroke(arm, with: .color(StorybookArt.color(goldHex)), style: StrokeStyle(lineWidth: 2.8, lineCap: .round))
 
-                    let tip = CGPoint(x: side * reach, y: drop - 6)
-                    StorybookArt.fillAndStroke(c, Path(roundedRect: CGRect(x: tip.x - 6, y: drop - 2, width: 12, height: 6), cornerRadius: 3), fill: StorybookArt.color(goldHex), stroke: goldOutline, width: 1.6)
-                    let orb = Path(ellipseIn: CGRect(x: tip.x - 5.5, y: tip.y - 7.5, width: 11, height: 13))
-                    c.fill(orb, with: .radialGradient(Gradient(colors: [.white, StorybookArt.color(0xFFE884)]), center: CGPoint(x: tip.x, y: tip.y - 2), startRadius: 1, endRadius: 8))
-                    c.stroke(orb, with: .color(StorybookArt.color(0xF0B848, alpha: 0.7)), lineWidth: 1.4)
+                let tip = CGPoint(x: side * reach, y: drop - 6)
+                StorybookArt.fillAndStroke(c, Path(roundedRect: CGRect(x: tip.x - 6, y: drop - 2, width: 12, height: 6), cornerRadius: 3), fill: StorybookArt.color(goldHex), stroke: goldOutline, width: 1.6)
+                let orb = Path(ellipseIn: CGRect(x: tip.x - 5.5, y: tip.y - 7.5, width: 11, height: 13))
+                c.fill(orb, with: .radialGradient(Gradient(colors: [.white, StorybookArt.color(0xFFE884)]), center: CGPoint(x: tip.x, y: tip.y - 2), startRadius: 1, endRadius: 8))
+                c.stroke(orb, with: .color(StorybookArt.color(0xF0B848, alpha: 0.7)), lineWidth: 1.4)
 
-                    let dropY = drop + 18
-                    var thread = Path()
-                    thread.move(to: CGPoint(x: tip.x, y: drop + 4))
-                    thread.addLine(to: CGPoint(x: tip.x, y: dropY - 5))
-                    c.stroke(thread, with: .color(goldOutline.opacity(0.65)), lineWidth: 1.4)
+                let dropY = drop + 18
+                var thread = Path()
+                thread.move(to: CGPoint(x: tip.x, y: drop + 4))
+                thread.addLine(to: CGPoint(x: tip.x, y: dropY - 5))
+                c.stroke(thread, with: .color(goldOutline.opacity(0.65)), lineWidth: 1.4)
 
-                    var tear = Path()
-                    tear.move(to: CGPoint(x: tip.x, y: dropY - 6))
-                    tear.addQuadCurve(to: CGPoint(x: tip.x - 5, y: dropY + 4), control: CGPoint(x: tip.x - 6, y: dropY))
-                    tear.addQuadCurve(to: CGPoint(x: tip.x, y: dropY + 9), control: CGPoint(x: tip.x - 4, y: dropY + 8))
-                    tear.addQuadCurve(to: CGPoint(x: tip.x + 5, y: dropY + 4), control: CGPoint(x: tip.x + 4, y: dropY + 8))
-                    tear.addQuadCurve(to: CGPoint(x: tip.x, y: dropY - 6), control: CGPoint(x: tip.x + 6, y: dropY))
-                    tear.closeSubpath()
-                    let tearHex: UInt32 = reach > 40 ? 0xD8C6FF : 0xB8ECFF
-                    StorybookArt.fillAndStroke(c, tear, fill: StorybookArt.color(tearHex), stroke: StorybookArt.outline(for: tearHex), width: 1.6)
-                }
+                var tear = Path()
+                tear.move(to: CGPoint(x: tip.x, y: dropY - 6))
+                tear.addQuadCurve(to: CGPoint(x: tip.x - 5, y: dropY + 4), control: CGPoint(x: tip.x - 6, y: dropY))
+                tear.addQuadCurve(to: CGPoint(x: tip.x, y: dropY + 9), control: CGPoint(x: tip.x - 4, y: dropY + 8))
+                tear.addQuadCurve(to: CGPoint(x: tip.x + 5, y: dropY + 4), control: CGPoint(x: tip.x + 4, y: dropY + 8))
+                tear.addQuadCurve(to: CGPoint(x: tip.x, y: dropY - 6), control: CGPoint(x: tip.x + 6, y: dropY))
+                tear.closeSubpath()
+                let tearHex: UInt32 = reach > 40 ? 0xD8C6FF : 0xB8ECFF
+                StorybookArt.fillAndStroke(c, tear, fill: StorybookArt.color(tearHex), stroke: StorybookArt.outline(for: tearHex), width: 1.6)
             }
-
-            let heartCenter = CGPoint(x: 0, y: 50)
-            StorybookArt.fillAndStroke(c, heartPath(center: heartCenter, size: 30), fill: StorybookArt.color(goldHex), stroke: goldOutline, width: 2.2)
-            StorybookArt.fillAndStroke(c, heartPath(center: heartCenter, size: 22), fill: StorybookArt.color(0xFF88BE), stroke: StorybookArt.outline(for: 0xE65C98), width: 1.8)
-            StorybookArt.highlight(c, in: CGRect(x: -6, y: 42, width: 6, height: 4), opacity: 0.88)
         }
+
+        let heartCenter = CGPoint(x: 0, y: 50)
+        StorybookArt.fillAndStroke(c, heartPath(center: heartCenter, size: 30), fill: StorybookArt.color(goldHex), stroke: goldOutline, width: 2.2)
+        StorybookArt.fillAndStroke(c, heartPath(center: heartCenter, size: 22), fill: StorybookArt.color(0xFF88BE), stroke: StorybookArt.outline(for: 0xE65C98), width: 1.8)
+        StorybookArt.highlight(c, in: CGRect(x: -6, y: 42, width: 6, height: 4), opacity: 0.88)
         StorybookArt.sparkle(c, at: CGPoint(x: -36, y: 12), radius: 6.5 * CGFloat(pulse), color: .white, opacity: 0.92)
         StorybookArt.sparkle(c, at: CGPoint(x: 38, y: 16), radius: 6.0 * CGFloat(pulse), color: Theme.lemon, opacity: 0.92)
     }
 
     private static func drawCompactCarousel(_ g: GraphicsContext, center: CGPoint, sim: FairiesSim, time t: Double) {
-        let goldHex: UInt32 = chapter(0xFFD966, 0xF4CF65)
-        let goldOutline = StorybookArt.outline(for: chapter(0xE6A93B, 0xD9AE3B))
-        let pinkOutline = StorybookArt.outline(for: chapter(0xF08CB8, 0xB2607A))
+        let goldHex: UInt32 = 0xFFD966
+        let goldOutline = StorybookArt.outline(for: 0xE6A93B)
+        let pinkOutline = StorybookArt.outline(for: 0xF08CB8)
 
         g.fill(Path(ellipseIn: CGRect(x: center.x - 42, y: center.y - 4, width: 84, height: 16)), with: .color(Theme.ink.opacity(0.12)))
-        StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: center.x - 38, y: center.y - 12, width: 76, height: 14), cornerRadius: 7), fill: StorybookArt.color(chapter(0xFFE09E, 0xF4CF65)), stroke: goldOutline, width: 2.4)
-        StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: center.x - 38, y: center.y - 18, width: 76, height: 14)), fill: StorybookArt.color(chapter(0xFFF6FA, 0xFDF8EE)), stroke: pinkOutline, width: 2.2)
+        StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: center.x - 38, y: center.y - 12, width: 76, height: 14), cornerRadius: 7), fill: StorybookArt.color(0xFFE09E), stroke: goldOutline, width: 2.4)
+        StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: center.x - 38, y: center.y - 18, width: 76, height: 14)), fill: StorybookArt.color(0xFFF6FA), stroke: pinkOutline, width: 2.2)
 
         struct Seat {
             let index: Int
@@ -1661,7 +1556,7 @@ enum FairiesArt {
             var rod = Path()
             rod.move(to: CGPoint(x: s.x, y: center.y - 60))
             rod.addLine(to: CGPoint(x: s.x, y: center.y - 11 + s.depth * 3))
-            g.stroke(rod, with: .color(StorybookArt.color(chapter(0xF0C052, 0xD9AE3B), alpha: 0.85)), lineWidth: 2.2)
+            g.stroke(rod, with: .color(StorybookArt.color(0xF0C052, alpha: 0.85)), lineWidth: 2.2)
 
             if let rider = riders.first(where: { $0.carouselSeatIndex == s.index }) {
                 var rc = g
@@ -1677,10 +1572,10 @@ enum FairiesArt {
                 cloud.addEllipse(in: CGRect(x: -12, y: -5, width: 12, height: 10))
                 cloud.addEllipse(in: CGRect(x: -6, y: -9, width: 13, height: 12))
                 cloud.addEllipse(in: CGRect(x: 1, y: -5, width: 11, height: 10))
-                StorybookArt.fillAndStroke(sc, cloud, fill: .white, stroke: StorybookArt.outline(for: chapter(0xB8DCFF, 0x74B3E0)), width: 1.8)
+                StorybookArt.fillAndStroke(sc, cloud, fill: .white, stroke: StorybookArt.outline(for: 0xB8DCFF), width: 1.8)
             } else {
                 let star = fiveStarPath(center: .zero, outer: 10, inner: 5)
-                let hex: UInt32 = s.index == 1 ? chapter(0xFFE38A, 0xF4CF65) : chapter(0xD8C2FF, 0x8E9ED6)
+                let hex: UInt32 = s.index == 1 ? 0xFFE38A : 0xD8C2FF
                 StorybookArt.fillAndStroke(sc, star, fill: StorybookArt.color(hex), stroke: StorybookArt.outline(for: hex), width: 1.8)
             }
         }
@@ -1696,18 +1591,18 @@ enum FairiesArt {
         tent.addQuadCurve(to: apex, control: CGPoint(x: center.x - 24, y: center.y - 76))
         tent.addQuadCurve(to: CGPoint(x: center.x + 40, y: canopyY), control: CGPoint(x: center.x + 24, y: center.y - 76))
         tent.closeSubpath()
-        StorybookArt.fillAndStroke(g, tent, fill: StorybookArt.color(chapter(0xFFB5D8, 0xD4829C)), stroke: pinkOutline, width: 2.6)
+        StorybookArt.fillAndStroke(g, tent, fill: StorybookArt.color(0xFFB5D8), stroke: pinkOutline, width: 2.6)
 
         var stripe = Path()
         stripe.move(to: apex)
         stripe.addLine(to: CGPoint(x: center.x - 15, y: canopyY))
         stripe.addLine(to: CGPoint(x: center.x + 15, y: canopyY))
         stripe.closeSubpath()
-        g.fill(stripe, with: .color(StorybookArt.color(chapter(0xFFFDF5, 0xFDF8EE), alpha: 0.92)))
+        g.fill(stripe, with: .color(StorybookArt.color(0xFFFDF5, alpha: 0.92)))
 
         for k in 0..<5 {
             let sx = center.x - 32 + CGFloat(k) * 16
-            let hex: UInt32 = k.isMultiple(of: 2) ? chapter(0xFFE38A, 0xF4CF65) : chapter(0xFFA6D2, 0xD4829C)
+            let hex: UInt32 = k.isMultiple(of: 2) ? 0xFFE38A : 0xFFA6D2
             StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: sx - 9, y: canopyY - 6, width: 18, height: 12)), fill: StorybookArt.color(hex), stroke: StorybookArt.outline(for: hex), width: 1.8)
         }
         StorybookArt.sparkle(g, at: CGPoint(x: apex.x, y: apex.y - 7), radius: 10 + CGFloat(sin(t * 4)) * 1.5, color: Theme.lemon, opacity: 0.98)
@@ -1733,13 +1628,6 @@ enum FairiesArt {
             potCtx.translateBy(x: potC.x, y: potC.y - 6)
             potCtx.rotate(by: .radians(-0.28 + sin(t * 8) * 0.04))
             potCtx.translateBy(x: -potC.x, y: -(potC.y - 6))
-        }
-
-        if FairiesFlat.draw("teapot-jadeMint", in: potCtx,
-                            rect: CGRect(x: potC.x - 24, y: potC.y - 22, width: 48, height: 38)) {
-            FairiesFlat.draw("tea-cupPlate", in: g,
-                             rect: CGRect(x: cupC.x - 14, y: cupC.y - 14, width: 28, height: 24))
-            return
         }
 
         var spout = Path()
@@ -1779,7 +1667,6 @@ enum FairiesArt {
         mood: FairyMood,
         accessory: FairyAccessory?,
         wingDesign: FairyWingDesign? = nil,
-        wand: FairyWandDesign? = nil,
         transform: TeaTransformKind? = nil,
         time t: Double,
         scale: CGFloat = 1,
@@ -1815,36 +1702,25 @@ enum FairiesArt {
         let flutterSpeed = mood == .sleepy ? 3.5 : (transform == .tinyShrink ? 18.0 : 13.0)
         let flutter = CGFloat(sin(t * flutterSpeed + blinkSeed)) * (mood == .sleepy ? 0.25 : 0.9)
 
-        let blinking = (t + blinkSeed * 1.7).truncatingRemainder(dividingBy: 4.4) < 0.14
-        let flat = FairiesFlat.drawFairy(kind, mood: mood, blink: blinking, in: c,
-                                         design: wingDesign, time: t)
-        if !flat {
-            FairyWingPainter.drawWings(
-                c,
-                wingCenter: CGPoint(x: 0, y: 10),
-                wingHalfSpan: CGSize(width: 46, height: 34),
-                baseHex: p.wing,
-                innerHex: p.wingInner,
-                outlineHex: p.dressAccent,
-                design: wingDesign,
-                flap: flutter,
-                time: t,
-                showVeins: true
-            )
+        FairyWingPainter.drawWings(
+            c,
+            wingCenter: CGPoint(x: 0, y: 10),
+            wingHalfSpan: CGSize(width: 46, height: 34),
+            baseHex: p.wing,
+            innerHex: p.wingInner,
+            outlineHex: p.dressAccent,
+            design: wingDesign,
+            flap: flutter,
+            time: t,
+            showVeins: true
+        )
 
-            drawBackHair(c, kind: kind, palette: p)
-            drawDressAndArms(c, kind: kind, palette: p, mood: mood, time: t)
-        }
-        if let wand {
-            FairyWingPainter.drawWand(c, design: wand, tip: CGPoint(x: 40, y: -11),
-                                      tail: CGPoint(x: 20, y: 20), time: t, scale: 0.34, waveEnergy: 0)
-        }
-        if !flat {
-            drawHeadAndFace(c, kind: kind, palette: p, mood: mood, time: t, blinkSeed: blinkSeed)
-            drawFairyEmblem(c, kind: kind, palette: p)
-        }
+        drawBackHair(c, kind: kind, palette: p)
+        drawDressAndArms(c, kind: kind, palette: p, mood: mood, time: t)
+        drawHeadAndFace(c, kind: kind, palette: p, mood: mood, time: t, blinkSeed: blinkSeed)
+        drawFairyEmblem(c, kind: kind, palette: p)
 
-        if let accessory, !FairiesFlat.drawAccessory(accessory, in: c) {
+        if let accessory {
             FairyWingPainter.drawAccessoryOnHead(c, accessoryID: accessory.rawValue)
         }
     }
@@ -2029,7 +1905,7 @@ enum FairiesArt {
         switch kind {
         case .heart:
             StorybookArt.fillAndStroke(g, heartPath(center: top, size: 22), fill: fill, stroke: outline, width: 2.2)
-            if !FairiesFlat.isAvailable { StorybookArt.highlight(g, in: CGRect(x: -5, y: top.y - 5, width: 5, height: 3.5), opacity: 0.78) }
+            StorybookArt.highlight(g, in: CGRect(x: -5, y: top.y - 5, width: 5, height: 3.5), opacity: 0.78)
         case .star:
             StorybookArt.fillAndStroke(g, fiveStarPath(center: top, outer: 13, inner: 6), fill: fill, stroke: outline, width: 2.2)
         case .berry:
@@ -2044,7 +1920,7 @@ enum FairiesArt {
         case .cloud:
             let puffs: [(CGFloat, CGFloat, CGFloat)] = [(-8, 2, 7.5), (0, -3, 9), (8, 2, 7.5)]
             for (dx, dy, r) in puffs {
-                g.stroke(Path(ellipseIn: CGRect(x: top.x + dx - r, y: top.y + dy - r, width: r * 2, height: r * 2)), with: .color(StorybookArt.outline(for: chapter(0x9FD8FF, 0x74B3E0))), lineWidth: 4.5)
+                g.stroke(Path(ellipseIn: CGRect(x: top.x + dx - r, y: top.y + dy - r, width: r * 2, height: r * 2)), with: .color(StorybookArt.outline(for: 0x9FD8FF)), lineWidth: 4.5)
             }
             for (dx, dy, r) in puffs {
                 g.fill(Path(ellipseIn: CGRect(x: top.x + dx - r, y: top.y + dy - r, width: r * 2, height: r * 2)), with: .color(.white))
@@ -2068,7 +1944,7 @@ enum FairiesArt {
             g.stroke(stem, with: .color(accent), style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
         case .peach:
             StorybookArt.fillAndStroke(g, heartPath(center: CGPoint(x: 0, y: top.y + 2), size: 21), fill: fill, stroke: outline, width: 2.2)
-            StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: 3, y: top.y - 12, width: 10, height: 6)), fill: accent, stroke: StorybookArt.outline(for: chapter(0x62B876, 0x67946A)), width: 1.8)
+            StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: 3, y: top.y - 12, width: 10, height: 6)), fill: accent, stroke: StorybookArt.outline(for: 0x62B876), width: 1.8)
         case .dewdrop:
             var drop = Path()
             drop.move(to: CGPoint(x: 0, y: top.y - 12))
@@ -2076,7 +1952,7 @@ enum FairiesArt {
             drop.addCurve(to: CGPoint(x: 0, y: top.y - 12), control1: CGPoint(x: -12, y: top.y + 10), control2: CGPoint(x: -12, y: top.y - 2))
             drop.closeSubpath()
             StorybookArt.fillAndStroke(g, drop, fill: fill, stroke: outline, width: 2.2)
-            if !FairiesFlat.isAvailable { StorybookArt.highlight(g, in: CGRect(x: -4, y: top.y - 3, width: 4, height: 6), opacity: 0.78) }
+            StorybookArt.highlight(g, in: CGRect(x: -4, y: top.y - 3, width: 4, height: 6), opacity: 0.78)
         case .honey:
             StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: -12, y: top.y - 5, width: 24, height: 11), cornerRadius: 5), fill: fill, stroke: outline, width: 2.2)
             for side in [-1.0, 1.0] as [CGFloat] {
@@ -2095,7 +1971,7 @@ enum FairiesArt {
             jokduri.addQuadCurve(to: CGPoint(x: 13, y: top.y - 4), control: CGPoint(x: 0, y: top.y - 12))
             jokduri.addLine(to: CGPoint(x: 11, y: top.y + 6))
             jokduri.closeSubpath()
-            StorybookArt.fillAndStroke(g, jokduri, fill: StorybookArt.color(chapter(0x5B527A, 0x2E4057)), stroke: StorybookArt.outline(for: chapter(0x3D3559, 0x2E4057)), width: 2.2)
+            StorybookArt.fillAndStroke(g, jokduri, fill: StorybookArt.color(0x5B527A), stroke: StorybookArt.outline(for: 0x3D3559), width: 2.2)
             StorybookArt.fillAndStroke(g, Path(ellipseIn: CGRect(x: -4.5, y: top.y - 4.5, width: 9, height: 9)), fill: fill, stroke: accent, width: 2)
             for sx in [-8.5, 8.5] as [CGFloat] {
                 g.fill(Path(ellipseIn: CGRect(x: sx - 2.5, y: top.y - 2, width: 5, height: 5)), with: .color(.white))
@@ -2107,12 +1983,10 @@ enum FairiesArt {
 
     static func drawAccessoryIcon(_ g: GraphicsContext, accessory: FairyAccessory) {
         let scale: CGFloat = accessory == .daenggiRibbon ? 1.05 : 1.15
-        if flatIcon("acc-\(accessory.rawValue)", in: g, width: 32 * scale, height: 32 * scale) { return }
         FairyWingPainter.drawAccessory(g, accessoryID: accessory.rawValue, scale: scale)
     }
 
     static func drawStationIcon(_ g: GraphicsContext, station: FairyStation) {
-        if flatIcon("stationIcon-\(station.rawValue)", in: g) { return }
         switch station {
         case .stage:
             StorybookArt.fillAndStroke(g, heartPath(center: CGPoint(x: 0, y: 2), size: 38), fill: StorybookArt.color(0xFFA6D6), stroke: StorybookArt.outline(for: 0xE678B2), width: 2.6)
@@ -2153,7 +2027,6 @@ enum FairiesArt {
     }
 
     static func drawBrushToolIcon(_ g: GraphicsContext, colorHex: UInt32) {
-        if flatIcon("tool-brush", in: g, tint: colorHex) { return }
         var c = g
         c.rotate(by: .radians(-0.65))
         var handle = Path()
@@ -2172,7 +2045,6 @@ enum FairiesArt {
     }
 
     static func drawGlitterToolIcon(_ g: GraphicsContext, hex: UInt32) {
-        if flatIcon("tool-glitterBottle", in: g, tint: hex) { return }
         let bottle = Path(roundedRect: CGRect(x: -11, y: -8, width: 22, height: 24), cornerRadius: 7)
         StorybookArt.fillAndStroke(g, bottle, fill: StorybookArt.color(hex), stroke: StorybookArt.outline(for: hex), width: 2.2)
         StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: -8, y: -16, width: 16, height: 9), cornerRadius: 3.5), fill: Theme.lemon, stroke: StorybookArt.outline(for: 0xE0A030), width: 2)
@@ -2182,7 +2054,6 @@ enum FairiesArt {
     }
 
     static func drawWipeToolIcon(_ g: GraphicsContext) {
-        if flatIcon("tool-wipeSponge", in: g) { return }
         let sponge = Path(roundedRect: CGRect(x: -17, y: -11, width: 34, height: 22), cornerRadius: 9)
         StorybookArt.fillAndStroke(g, sponge, fill: StorybookArt.color(0xC8F0FF), stroke: StorybookArt.outline(for: 0x76C8F4), width: 2.4)
         StorybookArt.highlight(g, in: CGRect(x: -10, y: -6, width: 14, height: 6), opacity: 0.72)
@@ -2191,7 +2062,6 @@ enum FairiesArt {
     }
 
     static func drawWandBuilderToolIcon(_ g: GraphicsContext) {
-        if flatIcon("tool-wandBuilder", in: g) { return }
         FairyWingPainter.drawWand(
             g,
             design: FairyWandDesign(topper: .heartGem, shaft: .pearlPink, ribbon: .rainbowStream),
@@ -2204,7 +2074,6 @@ enum FairiesArt {
     }
 
     static func drawWandShaftIcon(_ g: GraphicsContext, shaft: WandShaft) {
-        if flatIcon("shaft-\(shaft.rawValue)", in: g) { return }
         var stick = Path()
         stick.move(to: CGPoint(x: -12, y: 14))
         stick.addLine(to: CGPoint(x: 12, y: -14))
@@ -2214,7 +2083,6 @@ enum FairiesArt {
     }
 
     static func drawWandRibbonIcon(_ g: GraphicsContext, ribbon: WandRibbon) {
-        if flatIcon("ribbon-\(ribbon.rawValue)", in: g) { return }
         for (idx, hex) in ribbon.colors.prefix(3).enumerated() {
             let ox = CGFloat(idx - 1) * 7
             var wave = Path()
@@ -2226,7 +2094,6 @@ enum FairiesArt {
     }
 
     static func drawTeapotIcon(_ g: GraphicsContext, nectar: TeaNectar) {
-        if flatIcon("teapot-\(nectar.rawValue)", in: g, width: 60, height: 48) { return }
         let outline = StorybookArt.outline(for: nectar.flowerHex)
         var spout = Path()
         spout.move(to: CGPoint(x: -13, y: 2))
@@ -2248,7 +2115,6 @@ enum FairiesArt {
     }
 
     static func drawSugarStarIcon(_ g: GraphicsContext, star: SugarStarKind) {
-        if flatIcon("sugarStar-\(star.rawValue)", in: g) { return }
         let outline = StorybookArt.outline(for: star.colorHex)
         let sp = fiveStarPath(center: .zero, outer: 18, inner: 9)
         g.fill(sp, with: .radialGradient(Gradient(colors: [.white, StorybookArt.color(star.colorHex)]), center: CGPoint(x: -4, y: -4), startRadius: 2, endRadius: 20))
@@ -2258,7 +2124,6 @@ enum FairiesArt {
     }
 
     static func drawTeaTreatIcon(_ g: GraphicsContext, treat: FairyTeaTreatKind) {
-        if flatIcon("treat-\(treat.rawValue)", in: g, width: 40, height: 36) { return }
         switch treat {
         case .macaron:
             let outline = StorybookArt.outline(for: 0xFF7EB4)
@@ -2285,7 +2150,6 @@ enum FairiesArt {
     }
 
     static func drawServeBellIcon(_ g: GraphicsContext) {
-        if flatIcon("tea-serveBell", in: g) { return }
         let goldOutline = StorybookArt.outline(for: 0xE0A030)
         StorybookArt.fillAndStroke(g, Path(roundedRect: CGRect(x: -19, y: 8, width: 38, height: 7), cornerRadius: 3.5), fill: Theme.lemon, stroke: goldOutline, width: 2.2)
         var dome = Path()
@@ -2304,13 +2168,13 @@ enum FairiesArt {
         )
 
         let outer = heartPath(center: CGPoint(x: 150, y: 162), size: 220)
-        g.fill(outer, with: FairiesFlat.isAvailable ? .color(Theme.berry) : .linearGradient(Gradient(colors: [StorybookArt.color(0xFFC2E2), StorybookArt.color(0xFF8CC4)]), startPoint: CGPoint(x: 150, y: 50), endPoint: CGPoint(x: 150, y: 270)))
-        g.stroke(outer, with: .color(StorybookArt.color(chapter(0xFFE07D, 0xF4CF65))), lineWidth: 11)
-        g.stroke(outer, with: .color(StorybookArt.outline(for: chapter(0xE6A436, 0xD9AE3B))), lineWidth: 4.5)
+        g.fill(outer, with: .linearGradient(Gradient(colors: [StorybookArt.color(0xFFC2E2), StorybookArt.color(0xFF8CC4)]), startPoint: CGPoint(x: 150, y: 50), endPoint: CGPoint(x: 150, y: 270)))
+        g.stroke(outer, with: .color(StorybookArt.color(0xFFE07D)), lineWidth: 11)
+        g.stroke(outer, with: .color(StorybookArt.outline(for: 0xE6A436)), lineWidth: 4.5)
 
         let inner = heartPath(center: CGPoint(x: 150, y: 164), size: 170)
-        g.fill(inner, with: FairiesFlat.isAvailable ? .color(Theme.berryWash) : .radialGradient(Gradient(colors: [.white, StorybookArt.color(0xFFE8F4)]), center: CGPoint(x: 150, y: 146), startRadius: 10, endRadius: 96))
-        g.stroke(inner, with: .color(StorybookArt.color(chapter(0xF5CA5C, 0xF4CF65))), lineWidth: 5)
+        g.fill(inner, with: .radialGradient(Gradient(colors: [.white, StorybookArt.color(0xFFE8F4)]), center: CGPoint(x: 150, y: 146), startRadius: 10, endRadius: 96))
+        g.stroke(inner, with: .color(StorybookArt.color(0xF5CA5C)), lineWidth: 5)
 
         var fc = g
         fc.translateBy(x: 150, y: 166)
@@ -2336,25 +2200,20 @@ enum FairiesArt {
         for p in particles {
             let life = max(0, min(1, 1 - p.age / p.maxAge))
             let alpha = Double(min(1, life * 1.4))
-            let color: UInt32
-            switch p.colorHex {
-            case 0xFF8FB8, 0xFF9AC8, 0xFF8EC2: color = chapter(p.colorHex, 0xD4829C)
-            default: color = p.colorHex
-            }
             switch p.kind {
             case .heart:
-                StorybookArt.heart(g, at: p.pos, size: p.size, color: StorybookArt.color(color), opacity: alpha)
+                StorybookArt.heart(g, at: p.pos, size: p.size, color: StorybookArt.color(p.colorHex), opacity: alpha)
             case .star:
-                StorybookArt.sparkle(g, at: p.pos, radius: p.size * 0.65, color: StorybookArt.color(color), opacity: alpha)
+                StorybookArt.sparkle(g, at: p.pos, radius: p.size * 0.65, color: StorybookArt.color(p.colorHex), opacity: alpha)
             case .bubble:
                 drawBubble(g, at: p.pos, radius: p.size * 0.65, alpha: alpha)
             case .petal:
                 var c = g
                 c.translateBy(x: p.pos.x, y: p.pos.y)
                 c.rotate(by: .radians(Double(t * 2 + Double(p.phase))))
-                c.fill(Path(ellipseIn: CGRect(x: -p.size * 0.45, y: -p.size * 0.28, width: p.size * 0.9, height: p.size * 0.56)), with: .color(StorybookArt.color(color, alpha: alpha)))
+                c.fill(Path(ellipseIn: CGRect(x: -p.size * 0.45, y: -p.size * 0.28, width: p.size * 0.9, height: p.size * 0.56)), with: .color(StorybookArt.color(p.colorHex, alpha: alpha)))
             case .note:
-                let col = StorybookArt.color(color, alpha: alpha)
+                let col = StorybookArt.color(p.colorHex, alpha: alpha)
                 g.fill(Path(ellipseIn: CGRect(x: p.pos.x - 5, y: p.pos.y - 3, width: 9, height: 7)), with: .color(col))
                 var stem = Path()
                 stem.move(to: CGPoint(x: p.pos.x + 3.5, y: p.pos.y))
@@ -2362,13 +2221,13 @@ enum FairiesArt {
                 stem.addQuadCurve(to: CGPoint(x: p.pos.x + 11, y: p.pos.y - 8), control: CGPoint(x: p.pos.x + 10, y: p.pos.y - 14))
                 g.stroke(stem, with: .color(col), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
             case .sleepyZ:
-                StorybookArt.sparkle(g, at: p.pos, radius: p.size * 0.55, color: StorybookArt.color(color), opacity: alpha)
+                StorybookArt.sparkle(g, at: p.pos, radius: p.size * 0.55, color: StorybookArt.color(p.colorHex), opacity: alpha)
                 StorybookArt.sparkle(g, at: CGPoint(x: p.pos.x + 9, y: p.pos.y - 7), radius: p.size * 0.35, color: Theme.lemon, opacity: alpha)
             case .confetti:
                 var c = g
                 c.translateBy(x: p.pos.x, y: p.pos.y)
                 c.rotate(by: .radians(Double(t * 5.2 + Double(p.phase))))
-                c.fill(Path(roundedRect: CGRect(x: -p.size * 0.42, y: -p.size * 0.24, width: p.size * 0.84, height: p.size * 0.48), cornerRadius: 2.5), with: .color(StorybookArt.color(color, alpha: alpha)))
+                c.fill(Path(roundedRect: CGRect(x: -p.size * 0.42, y: -p.size * 0.24, width: p.size * 0.84, height: p.size * 0.48), cornerRadius: 2.5), with: .color(StorybookArt.color(p.colorHex, alpha: alpha)))
             }
         }
     }

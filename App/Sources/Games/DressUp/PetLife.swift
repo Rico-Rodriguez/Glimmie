@@ -46,13 +46,8 @@ final class PetLife {
     private(set) var size = CGSize(width: 1194, height: 834)
     let k: CGFloat = 0.78
     private var leftW: CGFloat { size.width - Self.trayW - 36 }
-    private let feetFloorY: CGFloat = 732
-    private var origin: CGPoint {
-        let baseline = DressUpFlatArt.shared?.manifest.pets[kind].map(FlatPetFit.baseline) ?? PetArt.feetY
-        return CGPoint(x: leftW / 2 - 300 * k + 10,
-                       y: FlatPetFit.groundedOriginY(baseline: baseline, scale: k, floor: feetFloorY))
-    }
-    private var floorY: CGFloat { feetFloorY + 10 * k }
+    private var origin: CGPoint { CGPoint(x: leftW / 2 - 300 * k + 10, y: 732 - PetArt.feetY * k) }
+    private var floorY: CGFloat { origin.y + (PetArt.feetY + 10) * k }
 
     private func toPet(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - origin.x) / k, y: (p.y - origin.y - hopY) / k) }
     private func toCanvas(_ p: CGPoint) -> CGPoint { CGPoint(x: origin.x + p.x * k, y: origin.y + p.y * k + hopY) }
@@ -87,7 +82,6 @@ final class PetLife {
     private var foam: [CGPoint] = []
     private var hadFoam = false
     private var wet: [CGPoint] = []
-    private var showerBathWork: CGFloat = 0
     private var shine: CGFloat = 0
     private var shineAwarded = false
 
@@ -101,7 +95,6 @@ final class PetLife {
     /// Where the held tool is drawn: lifted above her finger (see `FingerLift`), or on its path when it plays itself.
     private var drawAt: CGPoint = .zero
     private var heldLast: CGPoint = .zero
-    private var trayDrag: String?
     private var heldMoved: CGFloat = 0
     private var stepDist: CGFloat = 0
     private var auto: [CGPoint] = []
@@ -126,9 +119,8 @@ final class PetLife {
 
     func reset(kind: String) {
         self.kind = kind
-        foam = []; wet = []; hadFoam = false; showerBathWork = 0; shine = 0; shineAwarded = false
+        foam = []; wet = []; hadFoam = false; shine = 0; shineAwarded = false
         bits = []; ball = nil; held = nil; auto = []; sleeping = false; dim = 0
-        trayDrag = nil
         want = nil; nextWant = t + Double.random(in: 9...14)
         face = nil; chewUntil = 0
         hop(0.8)
@@ -216,25 +208,14 @@ final class PetLife {
 
     func trayChanged(_ id: String, _ p: CGPoint, translation: CGSize) {
         lastTouch = t
-        if trayDrag == nil, held == nil, auto.isEmpty, hypot(translation.width, translation.height) > 10 {
-            trayDrag = id
+        if held == nil, auto.isEmpty, hypot(translation.width, translation.height) > 10 {
             pick(id, at: p)
         }
         if held == id && auto.isEmpty { move(to: p) }
     }
 
     func trayEnded(_ id: String, _ p: CGPoint, predicted: CGPoint) {
-        if trayDrag == id {
-            trayDrag = nil
-            // A snack may already have been eaten while the finger was down.
-            // Do not pick it again or replay it as a tap on release.
-            guard held == id, auto.isEmpty else { return }
-            if heldAt != p { move(to: p) }
-            let tip = tipPoint()
-            if foods.contains(id), hypot(tip.x - mouthC.x, tip.y - mouthC.y) < 80 {
-                eat(id)
-                return
-            }
+        if held == id && auto.isEmpty {
             drop(at: drawAt, velocity: CGVector(dx: (predicted.x - p.x) * 3, dy: (predicted.y - p.y) * 3))
         } else if held == nil {
             autoUse(id, from: p)
@@ -281,18 +262,11 @@ final class PetLife {
             stepDist = 0
             let q = toPet(tip)
             let before = foam.count + wet.count
-            foam.removeAll { hypot($0.x - q.x, $0.y - q.y) < 82 * FingerLift.spread }
-            wet.removeAll { hypot($0.x - q.x, $0.y - q.y) < 92 * FingerLift.spread }
+            foam.removeAll { hypot($0.x - q.x, $0.y - q.y) < 70 * FingerLift.spread }
+            wet.removeAll { hypot($0.x - q.x, $0.y - q.y) < 80 * FingerLift.spread }
             express("happy", "smile", 0.4)
             play("whoosh", 0.35, volume: 0.4)
-            if before > 0 && (foam.count + wet.count) <= 2 {
-                foam.removeAll()
-                wet.removeAll()
-                clean()
-            } else if want == .bath && !hadFoam && wet.count >= 6 {
-                wet.removeAll()
-                clean()
-            }
+            if before > 0 && foam.isEmpty && wet.isEmpty { clean() }
         case "brush":
             guard over(tip), stepDist > 16 else { return }
             stepDist = 0
@@ -413,11 +387,7 @@ final class PetLife {
             express("sparkle", "grin", 2.2)
             hop(0.8)
             for _ in 0..<8 { spawn(.heart, at: headC, spread: 120) }
-            let finish = chewUntil
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in
-                guard let self, self.chewUntil == finish else { return }
-                Sound.shared.play(.cheer, volume: 0.7)
-            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { Sound.shared.play(.cheer, volume: 0.7) }
         } else {
             express("happy", "yum", 1.9)
         }
@@ -426,7 +396,6 @@ final class PetLife {
 
     private func clean() {
         hadFoam = false
-        showerBathWork = 0
         shakeUntil = t + 0.8
         for _ in 0..<16 { spawn(.drop, at: headC, spread: 140) }
         for _ in 0..<10 { spawn(.sparkle, at: toCanvas(CGPoint(x: 300, y: 440)), spread: 150) }
@@ -589,7 +558,6 @@ final class PetLife {
                 } else {
                     tiltTarget = Double(max(-5, min(5, (tip.x - headC.x) / 60)))
                     let speed = hypot(heldAt.x - heldLast.x, heldAt.y - heldLast.y) / max(dt, 0.001)
-                    heldLast = heldAt // Consume the flick once; a still feather cannot retrigger hops.
                     if speed > 1400 && tip.y < headC.y - 120 { hop(0.6) }
                 }
             }
@@ -644,22 +612,12 @@ final class PetLife {
             b.p.y += b.v.dy * CGFloat(dt)
             if b.kind == .drop && b.spin == 1 {
                 if over(b.p) && b.p.y > headC.y - 160 {
-                    // shower water rinses the bubbles it lands on (never traps on 1-2 invisible edge specks)
+                    // shower water rinses the bubbles it lands on
                     let q = toPet(b.p)
                     let before = foam.count
-                    foam.removeAll { hypot($0.x - q.x, $0.y - q.y) < 76 }
+                    foam.removeAll { hypot($0.x - q.x, $0.y - q.y) < 64 }
                     if foam.count < before, wet.count < 18, Bool.random() { wet.append(q) }
-                    if before > 0 && foam.count <= 2 && hadFoam {
-                        foam.removeAll()
-                        clean()
-                    } else if want == .bath && !hadFoam {
-                        showerBathWork += 0.045
-                        if wet.count < 14 && Bool.random() { wet.append(q) }
-                        if showerBathWork >= 1.0 {
-                            showerBathWork = 0
-                            clean()
-                        }
-                    }
+                    if before > 0 && foam.isEmpty && hadFoam { clean() }
                     if Double.random(in: 0..<1) < 0.3 { continue }
                 }
                 if b.p.y > floorY { spawn(.splash, at: CGPoint(x: b.p.x, y: floorY - 4), spread: 4); continue }

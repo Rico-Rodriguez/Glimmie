@@ -2,70 +2,6 @@ import XCTest
 @testable import Glimmie
 
 final class SpaTests: XCTestCase {
-    func testInterruptedContactDoesNotPutOnHeldCucumbers() {
-        let sim = fresh()
-        let face = SGeo.fromDoll(SGeo.headC)
-        sim.pickUp(.cucumbers, finger: face, lifted: face)
-        sim.cancelContact()
-        sim.release()
-        XCTAssertNil(sim.tool)
-        XCTAssertFalse(sim.cucumbersOn)
-    }
-
-    func testInterruptedToyDragRestoresOriginalPosition() throws {
-        let sim = fresh()
-        let start = CGPoint(x: 610, y: 450)
-        let id = sim.spawnThing(.toy(.duck), at: start, held: false)
-        let i = try XCTUnwrap(sim.thingIndex(id))
-        let original = sim.things[i].p
-        sim.handBegan(original)
-        sim.things[i].p.x += 40
-        sim.cancelContact()
-        XCTAssertEqual(sim.things[i].p, original)
-        XCTAssertFalse(sim.things[i].held)
-    }
-
-    func testCompletingWrapWishDoesNotRinseAwayTheMask() {
-        let sim = fresh()
-        sim.activeWish = .cozyTowel
-        sim.applyFullMask(.strawberry)
-        let before = sim.maskCoverage
-        sim.applyCozyTowel()
-        XCTAssertLessThanOrEqual(sim.quickShowerUntil, sim.time)
-        for _ in 0..<90 { sim.step(dt: 1.0 / 60) }
-        XCTAssertGreaterThan(before, 0)
-        XCTAssertEqual(sim.maskCoverage, before, accuracy: 0.001)
-    }
-
-    func testDockReleaseCannotUseAnotherContactOrConvertLongTravelToATap() {
-        XCTAssertEqual(SpaView.dockRelease(item: "mist", carrying: "towel", travel: 0, sceneContact: false), .ignore)
-        XCTAssertEqual(SpaView.dockRelease(item: "towel", carrying: "towel", travel: 0, sceneContact: false), .drop)
-        XCTAssertEqual(SpaView.dockRelease(item: "mist", carrying: nil, travel: 12, sceneContact: false), .ignore)
-        XCTAssertEqual(SpaView.dockRelease(item: "mist", carrying: nil, travel: 0, sceneContact: true), .ignore)
-        XCTAssertEqual(SpaView.dockRelease(item: "mist", carrying: nil, travel: 0, sceneContact: false), .tap)
-    }
-
-    func testEveryMaskHasANameNotAnOrdinal() {
-        for kind in MaskKind.allCases {
-            XCTAssertEqual(SpaDockItem.mask(kind).spokenLabel, "\(kind) face mask")
-        }
-    }
-
-    func testCommittedBathReceiptOnlyPaysOnceAfterRestore() throws {
-        var room = fresh().makeSave()
-        let receipt = UUID()
-        room.pendingBathCoins = [receipt]
-        let saved = try JSONDecoder().decode(SpaSave.self, from: JSONEncoder().encode(room))
-        let before = Coins.shared.balance
-        for _ in 0..<2 {
-            let sim = fresh()
-            sim.restore(saved)
-            sim.save()
-            XCTAssertNil(sim.makeSave().pendingBathCoins)
-        }
-        XCTAssertEqual(Coins.shared.balance, before + 5)
-    }
-
     override func setUp() {
         super.setUp()
         Coins.shared.resetForTests()
@@ -197,36 +133,6 @@ final class SpaTests: XCTestCase {
         XCTAssertLessThan(sim.maskCoverage, fullMask * 0.15)
     }
 
-    func testCucumberTapMatchesSeatedGuestEvenDuringMotion() {
-        let sim = fresh()
-        sim.putCucumbersOn()
-        sim.bob = 12
-        let edge = CGPoint(x: SGeo.eyes[0].x + 44, y: SGeo.eyes[0].y + 14)
-        let anchor = SGeo.fromDoll(edge)
-        let touch = CGPoint(x: anchor.x, y: anchor.y + sim.bob)
-        XCTAssertTrue(SGeo.hitsCucumber(SGeo.toDoll(touch, bob: sim.bob)))
-        XCTAssertFalse(SGeo.hitsCucumber(SGeo.toDoll(touch)))
-        XCTAssertFalse(SGeo.hitsCucumber(SGeo.nose))
-        sim.handBegan(touch)
-        sim.handEnded(touch, tap: true)
-        XCTAssertFalse(sim.cucumbersOn)
-        XCTAssertTrue(SGeo.reachesHead(finger: touch, tip: .zero, bob: sim.bob))
-        XCTAssertFalse(SGeo.reachesHead(finger: SGeo.handle, tip: SGeo.spout, bob: sim.bob))
-    }
-
-    func testQuickTowelReleaseWrapsGuestButNotAtMirror() {
-        let sim = fresh()
-        sim.pickUp(.towel, finger: SGeo.mirror.origin, lifted: SGeo.mirror.origin)
-        sim.release()
-        XCTAssertFalse(sim.cozyActive)
-
-        let face = SGeo.fromDoll(SGeo.headC)
-        sim.pickUp(.towel, finger: face, lifted: face)
-        sim.release() // No intervening simulation frame.
-        XCTAssertTrue(sim.cozyActive)
-        XCTAssertNil(sim.tool)
-    }
-
     func testPairedCucumbersToggleCleanlyWithoutFloorLitter() {
         let sim = fresh()
         XCTAssertFalse(sim.cucumbersOn)
@@ -312,71 +218,7 @@ final class SpaTests: XCTestCase {
         XCTAssertLessThan(sim.fog.min() ?? 1, 0.1)
     }
 
-    func testSpaStationsAndAllToolsFitWithoutPaging() {
-        for viewport in [CGSize(width: 568, height: 320), CGSize(width: 667, height: 375),
-                         CGSize(width: 844, height: 390), CGSize(width: 1024, height: 768),
-                         CGSize(width: 1194, height: 834)] {
-            let layout = SpaLayout(viewport: viewport)
-            let scale = min(viewport.width / 1024, viewport.height / 834)
-            XCTAssertGreaterThanOrEqual(layout.tile * scale, 48)
-            XCTAssertGreaterThanOrEqual(layout.headerScale * 64 * scale, 48)
-            XCTAssertLessThan(layout.railY + layout.railHeight / 2, 834)
-            XCTAssertLessThan(layout.railX + layout.tile / 2, 122)
-            // The largest row has eight choices, including unlocked treasures.
-            XCTAssertLessThanOrEqual(8 * layout.tile + 7 * 10 + 28, layout.width)
-            XCTAssertLessThan(740 + layout.tile / 2 + 10, 834)
-        }
-    }
-
-    func testEverySpaHintIsAvailableWithoutTreasures() {
-        for wish in SpaWish.allCases {
-            let tools = SpaDockItem.items(for: wish.category)
-            XCTAssertTrue(tools.contains(wish.suggestedItem))
-            XCTAssertFalse(wish.suggestedItem.isTreasure)
-            XCTAssertLessThanOrEqual(tools.count, 8)
-        }
-    }
-
-    func testSpaRoundsRotateBothOpenersAndAllPamperSteps() {
-        var wish = SpaWish.bathBomb
-        for (offset, expected) in [SpaWish.foamHair, .cozyTowel, .whaleToy,
-                                   .cucumbers, .cozyTowel, .bathBomb,
-                                   .faceMask, .cozyTowel, .whaleToy].enumerated() {
-            wish = wish.next(after: offset + 1)
-            XCTAssertEqual(wish, expected)
-        }
-    }
-
-    func testGuidedSpaRefillsDryBathAndWaitsForNextWithoutDoubleReward() {
-        let sim = fresh()
-        sim.guidedWishes = true
-        sim.togglePlug()
-        sim.openWish()
-        sim.openWish()
-        XCTAssertTrue(sim.tapOn)
-        XCTAssertFalse(sim.plugOut)
-        run(sim, seconds: 5)
-        XCTAssertFalse(sim.needsWaterForWish)
-        sim.dropIn(.bomb(.rainbow))
-        XCTAssertTrue(sim.awaitingNextWish)
-        sim.applyNextFoamStyle(tint: .cloud)
-        XCTAssertEqual(sim.wishCompletedCount, 1)
-        sim.openWish()
-        XCTAssertEqual(sim.selectedCategory, .wash)
-        sim.applyNextFoamStyle(tint: .cloud)
-        sim.openWish()
-        XCTAssertEqual(sim.selectedCategory, .pamper)
-        let before = Coins.shared.balance
-        sim.applyCozyTowel()
-        sim.applyCozyTowel()
-        XCTAssertEqual(Coins.shared.balance, before + 5)
-        XCTAssertTrue(sim.awaitingNextWish)
-        sim.openWish()
-        XCTAssertEqual(sim.activeWish, .whaleToy)
-        XCTAssertEqual(sim.selectedCategory, .toys)
-    }
-
-    func testSpaRoutineRewardsOnlyTheCompletedWrap() {
+    func testSpaWishCompletionAwardsThreeCoinsAndCycles() {
         let sim = fresh()
         sim.vol = 130
         sim.activeWish = .bathBomb
@@ -385,33 +227,8 @@ final class SpaTests: XCTestCase {
         sim.dropIn(.bomb(.ocean))
 
         XCTAssertEqual(sim.wishCompletedCount, 1)
-        XCTAssertEqual(Coins.shared.balance, coinsBefore)
-        XCTAssertEqual(sim.activeWish.routineStep, 1)
-        sim.fulfillWish(sim.activeWish)
-        XCTAssertEqual(sim.activeWish, .cozyTowel)
-        sim.toggleSheepTowel()
-        XCTAssertEqual(sim.wishCompletedCount, 3)
-        XCTAssertEqual(Coins.shared.balance, coinsBefore + 5)
-        XCTAssertEqual(sim.activeWish.routineStep, 0)
-    }
-
-    func testCleanBubbleIsOnlyForFinishedBathAndDoesNotReplayOnRestore() {
-        let sim = fresh()
-        sim.guidedWishes = true
-        sim.fulfillWish(.bathBomb)
-        XCTAssertFalse(sim.showsCleanBubble)
-        sim.openWish()
-        sim.fulfillWish(sim.activeWish)
-        XCTAssertFalse(sim.showsCleanBubble)
-        sim.openWish()
-        sim.fulfillWish(.cozyTowel)
-        XCTAssertTrue(sim.showsCleanBubble)
-        let restored = fresh()
-        restored.restore(sim.makeSave())
-        XCTAssertFalse(restored.showsCleanBubble)
-        XCTAssertEqual(restored.wishCompletedCount, 3)
-        sim.openWish()
-        XCTAssertFalse(sim.showsCleanBubble)
+        XCTAssertEqual(Coins.shared.balance, coinsBefore + 3)
+        XCTAssertNotEqual(sim.activeWish, .bathBomb)
     }
 
     func testDryTubBathBombDoesNotFizzOrFulfillWishUntilWaterFilled() {
@@ -437,7 +254,7 @@ final class SpaTests: XCTestCase {
         sim.vol = SGeo.maxDepth * 0.6
         run(sim, seconds: 2.0)
         XCTAssertEqual(sim.wishCompletedCount, 1)
-        XCTAssertEqual(Coins.shared.balance, coinsBefore)
+        XCTAssertEqual(Coins.shared.balance, coinsBefore + 3)
         XCTAssertTrue(sim.unlockedFinds.contains(.rainbowBath))
     }
 
@@ -491,7 +308,7 @@ final class SpaTests: XCTestCase {
         XCTAssertTrue(sim.cozyActive)
         XCTAssertTrue(sim.unlockedFinds.contains(.cozyWrap))
         XCTAssertEqual(sim.wishCompletedCount, 1)
-        XCTAssertEqual(Coins.shared.balance, coinsBefore + 5)
+        XCTAssertEqual(Coins.shared.balance, coinsBefore + 3)
 
         // Tapping a rolled sheep-horn bun cycles pastel terry towel tints.
         let leftBun = SGeo.fromDoll(CGPoint(x: 156, y: 214))

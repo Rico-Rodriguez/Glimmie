@@ -152,29 +152,6 @@ final class AquariumSim {
     static let coinCooldown: Double = 2.5
 
     var fish: [AquaFish] = []
-    // Depth drifts slowly. Reuse indices and move only crossings; ties retain
-    // source order. A removal changes count, not the identity of the cache.
-    private var depthOrder: [Int] = []
-    func visibleFishInDepthOrder() -> [Int] {
-        if depthOrder.count != fish.count {
-            depthOrder.removeAll(keepingCapacity: true)
-            depthOrder.append(contentsOf: fish.indices)
-        }
-        for i in depthOrder.indices {
-            let id = depthOrder[i]
-            var j = i
-            while j > 0 {
-                let previous = depthOrder[j - 1]
-                if fish[previous].z < fish[id].z ||
-                    (fish[previous].z == fish[id].z && previous < id) { break }
-                depthOrder[j] = previous
-                j -= 1
-            }
-            if j != i { depthOrder[j] = id }
-        }
-        if !fish.contains(where: { $0.caught }) { return depthOrder }
-        return depthOrder.filter { !fish[$0].caught }
-    }
     var food: [AquaFood] = []
     var bubbles: [AquaBubble] = []
     var hoops: [BubbleHoop] = []
@@ -183,38 +160,6 @@ final class AquariumSim {
     var eggs: [AquaEgg] = []
     var floatingGifts: [AquaFloatingGift] = []
     var activeWish: AquaActiveWish?
-    var guidedPlayWishes = false
-    var calmTank = false
-
-    // Resolve by identity each frame. A held resident, a full tank or an
-    // optional treasure must never make the guided action impossible.
-    var focusEgg: AquaEgg? {
-        guard guidedPlayWishes, fish.count < Self.maxFish,
-              calmTank || fish.isEmpty else { return nil }
-        return eggs.first { !$0.falling }
-    }
-
-    var focusPoint: CGPoint? {
-        guard guidedPlayWishes, tool == nil, !submarine.active else { return nil }
-        if let egg = focusEgg { return CGPoint(x: egg.x, y: egg.y - 22) }
-        guard let wish = activeWish else { return nil }
-        switch wish.bearer {
-        case .fish(let id): return fish.first { $0.id == id && !$0.caught }?.p
-        case .visitor(let kind): return visitors.first { $0.kind == kind }?.p
-        }
-    }
-
-    func hitsFocus(_ p: CGPoint) -> Bool {
-        guard let center = focusPoint else { return false }
-        return hypot(center.x - p.x, center.y - p.y) <= (calmTank ? 68 : 45)
-    }
-
-    func tapFocusedEgg(id: Int) {
-        guard focusEgg?.id == id, let i = eggs.firstIndex(where: { $0.id == id }) else { return }
-        tapEgg(atIndex: i)
-    }
-    private(set) var wishDelighted = false
-    private var guidedWishCursor = 0
     var nextWishAt: Double = 8
     var submarine = AquaSubmarine()
     var hiddenSpots: [AquaHiddenSpot] = []
@@ -240,7 +185,7 @@ final class AquariumSim {
     var lastGiftCoinAt: Double = -100
     var lastWishCoinAt: Double = -100
 
-    private var clamNotes = 0
+    var clamTapTimes: [Double] = []
     var ribbonDanceStart: Double = -100
     var ribbonDanceUntil: Double = -100
     var isRibbonDanceActive: Bool { time < ribbonDanceUntil }
@@ -251,8 +196,6 @@ final class AquariumSim {
 
     /// Deferred side-effects queued during `step()` and flushed after Canvas render so 60 FPS draws never trigger `@Published` or disk I/O.
     var pendingCoins: [(Int, CGPoint)] = []
-    private var pendingAwards: [UUID: Int] = [:]
-    private var unacknowledgedStickers = Set<String>()
     var pendingStickers: [String] = []
     var needsSave = false
     var onUIStateChange: ((AquaUIState) -> Void)?
@@ -267,62 +210,6 @@ final class AquariumSim {
     private var last: Date?
     private var lastSave: Double = 0
     private var nextID = 1
-    private var heldDecorHome: (id: Int, x: CGFloat, y: CGFloat)?
-    private enum ReturnResident { case fish(AquaFish), decor(AquaDecor) }
-    private var lastReturned: ReturnResident?
-    var canUndoReturn: Bool { lastReturned != nil }
-
-    /// Re-resolve durable IDs; never act on a stale Canvas array index.
-    @discardableResult
-    func returnResident(id: Int) -> Bool {
-        guard tool == nil, hand == nil else { return false }
-        if let i = fish.firstIndex(where: { $0.id == id && !$0.caught }) {
-            lastReturned = .fish(fish.remove(at: i))
-        } else if let i = decor.firstIndex(where: { $0.id == id && !$0.held }) {
-            lastReturned = .decor(decor.remove(at: i))
-            resolveSandLayout()
-        } else { return false }
-        save()
-        syncUIStateIfNeeded()
-        return true
-    }
-
-    func moveDecoration(id: Int, by distance: CGFloat) {
-        guard let i = decorIndex(id), !decor[i].held, distance.isFinite else { return }
-        let margin = decor[i].kind.size.width * 0.3
-        let x = max(AGeo.left + margin, min(AGeo.right - margin, decor[i].x + distance))
-        decor[i].x = x
-        decor[i].y = AGeo.sand(x)
-        decor[i].falling = false
-        decor[i].vx = 0
-        decor[i].vy = 0
-        resolveSandLayout()
-        saveAsync()
-    }
-
-    func undoReturn() {
-        guard let returned = lastReturned else { return }
-        switch returned {
-        case .fish(var resident):
-            guard fish.count < Self.maxFish else { return }
-            resident.caught = false
-            resident.activity = .cruising
-            resident.p.x = max(AGeo.left + 54, min(AGeo.right - 54, resident.p.x))
-            resident.p.y = max(surfaceY(resident.p.x) + 22, min(AGeo.sand(resident.p.x) - 42, resident.p.y))
-            resident.target = resident.p
-            fish.append(resident)
-        case .decor(var resident):
-            resident.held = false
-            resident.falling = false
-            resident.y = AGeo.sand(resident.x)
-            decor.append(resident)
-            resolveSandLayout()
-        }
-        lastReturned = nil
-        Sound.shared.play(.pop, volume: 0.55)
-        save()
-        syncUIStateIfNeeded()
-    }
     private var wasDirty = false
     private var nextEggSpeciesCursor = 0
 
@@ -358,7 +245,6 @@ final class AquariumSim {
     }
     var hand: CGPoint?
     private var handStart: Double = 0
-    private var hullGrabOffset = CGPoint.zero
     private var handStartP = CGPoint.zero
     private var handStill: Double = 0
     private var handV = CGVector.zero
@@ -429,37 +315,12 @@ final class AquariumSim {
     }
 
     private func restore(_ s: AquaSave) {
-        pendingAwards = s.pendingAwards.filter { $0.value > 0 && $0.value <= 5 }
-        unacknowledgedStickers = Set(s.pendingStickerIDs.filter { AquaFind(rawValue: $0) != nil })
-        let undoIDs = [s.returnedFish?.residentID, s.returnedDecor?.residentID].compactMap { $0 }
-        let candidates = (s.fish.compactMap(\.residentID) + s.decor.compactMap(\.residentID) + undoIDs)
-            .filter { (1...2_000_000_000).contains($0) }
-        nextID = (candidates.max() ?? 0) + 1
-        var used: Set<Int> = []
-        func existing(_ id: Int?) -> Int? {
-            guard let id, (1...2_000_000_000).contains(id), used.insert(id).inserted else { return nil }
-            return id
-        }
         for f in s.fish {
-            _ = spawn(f.kind, variant: f.variant, growthStage: f.growthStage, growthBites: f.growthBites, grewUp: f.grewUp)
-            if let id = existing(f.residentID), let i = fish.indices.last { fish[i].id = id }
+            spawn(f.kind, variant: f.variant, growthStage: f.growthStage, growthBites: f.growthBites, grewUp: f.grewUp)
         }
         for d in s.decor {
             let i = addDecor(d.kind, x: d.x)
             decor[i].flip = d.flip
-            if let id = existing(d.residentID) { decor[i].id = id }
-        }
-        // Undo is part of the creation, not just a transient button. Reserve
-        // the ID before eggs are allocated; skip a duplicate/corrupt undo.
-        if let f = s.returnedFish, let id = existing(f.residentID) {
-            spawn(f.kind, variant: f.variant, growthStage: f.growthStage, growthBites: f.growthBites, grewUp: f.grewUp)
-            var resident = fish.removeLast()
-            resident.id = id
-            lastReturned = .fish(resident)
-        } else if let d = s.returnedDecor, let id = existing(d.residentID) {
-            var resident = AquaDecor(id: id, kind: d.kind, x: d.x, y: AGeo.sand(d.x))
-            resident.flip = d.flip
-            lastReturned = .decor(resident)
         }
         eggs = s.eggs.prefix(Self.maxEggs).map { saved in
             let cx = max(AGeo.left + 44, min(AGeo.right - 44, saved.x))
@@ -491,30 +352,16 @@ final class AquariumSim {
     }
 
     func makeSave() -> AquaSave {
-        var snapshot = AquaSave(
+        AquaSave(
             fish: fish.map {
-                AquaFishSave(kind: $0.kind, variant: $0.variant, growthStage: $0.growthStage, growthBites: $0.growthBites, grewUp: $0.grewUp, residentID: $0.id)
+                AquaFishSave(kind: $0.kind, variant: $0.variant, growthStage: $0.growthStage, growthBites: $0.growthBites, grewUp: $0.grewUp)
             },
-            decor: decor.map { d in
-                let restingX = d.held && heldDecorHome?.id == d.id ? (heldDecorHome?.x ?? d.x) : d.x
-                return AquaDecorSave(kind: d.kind, x: restingX, flip: d.flip, residentID: d.id)
-            },
+            decor: decor.filter { !$0.held }.map { AquaDecorSave(kind: $0.kind, x: $0.x, flip: $0.flip) },
             moss: moss.map { Float($0.opacity) },
             night: !lightsOn,
             pump: pump,
             eggs: eggs.map { AquaEggSave(x: $0.x, taps: $0.taps, palette: $0.palette, species: $0.species) }
         )
-        snapshot.pendingAwards = pendingAwards
-        snapshot.pendingStickerIDs = unacknowledgedStickers.union(pendingStickers).sorted()
-        switch lastReturned {
-        case .fish(let f):
-            snapshot.returnedFish = AquaFishSave(kind: f.kind, variant: f.variant, growthStage: f.growthStage,
-                                                 growthBites: f.growthBites, grewUp: f.grewUp, residentID: f.id)
-        case .decor(let d):
-            snapshot.returnedDecor = AquaDecorSave(kind: d.kind, x: d.x, flip: d.flip, residentID: d.id)
-        case nil: break
-        }
-        return snapshot
     }
 
     func save() {
@@ -526,33 +373,6 @@ final class AquariumSim {
         AquaStorage.saveAsync(makeSave())
     }
 
-    /// Drain post-Canvas effects before suspension and serialize the final
-    /// snapshot behind any older writes, rather than enqueueing one more.
-    func checkpoint() {
-        flushPendingRewards()
-        guard !demo else { return }
-        reconcileAwards()
-        AquaStorage.flushAsyncSaves()
-        GameStorage.flushAsyncSaves()
-        AquaStorage.save(makeSave())
-    }
-
-    /// The room records the same immutable receipts as the purse. If killed
-    /// between payment and clearing this journal, replay cannot mint again.
-    func reconcileAwards(commit: (AquaSave) -> Bool = AquaStorage.save,
-                         pay: (Int, UUID, CGPoint) -> Bool = {
-                             Coins.shared.earnOnce($0, receipt: $1, game: AquariumSim.gameID, from: $2)
-                         }, origin: CGPoint = CGPoint(x: 512, y: 380)) {
-        guard !demo, !pendingAwards.isEmpty || !unacknowledgedStickers.isEmpty, commit(makeSave()) else { return }
-        let stamps = Array(unacknowledgedStickers)
-        let stamped = !stamps.isEmpty && StickerBook.shared.checkpoint(game: AquariumSim.gameID, ids: stamps)
-        if stamped { unacknowledgedStickers.removeAll() }
-        let paid = pendingAwards.compactMap { id, amount in pay(amount, id, origin) ? id : nil }
-        guard !paid.isEmpty || stamped else { return }
-        for id in paid { pendingAwards.removeValue(forKey: id) }
-        _ = commit(makeSave())
-    }
-
     // MARK: - Deferred Reward & Particle Helpers
 
     func queueCoin(_ amount: Int, from origin: CGPoint) {
@@ -562,29 +382,20 @@ final class AquariumSim {
     }
 
     func flushPendingRewards() {
-        let origin = pendingCoins.first?.1 ?? CGPoint(x: 512, y: 380)
-        let hasRewards = !pendingCoins.isEmpty || !pendingStickers.isEmpty
         if !pendingCoins.isEmpty {
             let coins = pendingCoins
             pendingCoins.removeAll(keepingCapacity: true)
-            if demo {
-                if Coins.shared.demo {
-                    for (amount, origin) in coins { Coins.shared.earn(amount, game: AquariumSim.gameID, from: origin) }
-                }
-            } else {
-                for (amount, _) in coins { pendingAwards[UUID()] = amount }
+            for (amount, origin) in coins {
+                Coins.shared.earn(amount, game: AquariumSim.gameID, from: origin)
             }
         }
         if !pendingStickers.isEmpty {
             let stickers = pendingStickers
             pendingStickers.removeAll(keepingCapacity: true)
-            if !demo {
-                unacknowledgedStickers.formUnion(stickers)
-            } else if StickerBook.shared.demo {
-                _ = StickerBook.shared.checkpoint(game: AquariumSim.gameID, ids: stickers)
+            for id in stickers {
+                _ = StickerBook.shared.find(game: AquariumSim.gameID, id: id)
             }
         }
-        if hasRewards && !demo { reconcileAwards(origin: origin) }
         if needsSave {
             needsSave = false
             saveAsync()
@@ -653,7 +464,7 @@ final class AquariumSim {
 
     var dirtiness: CGFloat {
         guard !moss.isEmpty else { return 0 }
-        return moss.reduce(CGFloat.zero) { $0 + $1.opacity } / CGFloat(moss.count)
+        return moss.map(\.opacity).reduce(0, +) / CGFloat(moss.count)
     }
 
     var anyHungry: Bool {
@@ -668,8 +479,9 @@ final class AquariumSim {
         if tool == .net, caught != nil {
             return AGeo.inReturnZone(hold) || AGeo.inReturnZone(toolP)
         }
-        if decor.contains(where: { $0.held }) {
-            return hand.map { AGeo.inReturnZone($0) } ?? false
+        if let d = decor.first(where: { $0.held }) {
+            let center = CGPoint(x: d.x, y: d.y - d.kind.size.height * 0.5)
+            return (hand.map { AGeo.inReturnZone($0) } ?? false) || AGeo.inReturnZone(center)
         }
         return false
     }
@@ -724,15 +536,29 @@ final class AquariumSim {
         return top + (bottom - top) * d
     }
 
-    func hasRoom(for kind: FishKind) -> Bool {
-        fish.count + kind.group <= Self.maxFish
+    private func isProtectedFromEviction(_ f: AquaFish) -> Bool {
+        f.caught || f.variant >= AquaRare.variant || f.grewUp || f.growthStage < 2
+    }
+
+    @discardableResult
+    private func evictOneOrdinaryFish() -> Bool {
+        let candidate = fish.firstIndex(where: { !isProtectedFromEviction($0) && !$0.kind.isReefBabySpecies })
+            ?? fish.firstIndex(where: { !isProtectedFromEviction($0) })
+        guard let j = candidate else { return false }
+        bye(fish[j].p)
+        fish.remove(at: j)
+        return true
     }
 
     func addFish(_ kind: FishKind, x: CGFloat, y: CGFloat) {
         let n = kind.group
-        guard hasRoom(for: kind) else {
+        let evictable = fish.filter { !isProtectedFromEviction($0) }.count
+        guard fish.count - evictable + n <= AquariumSim.maxFish else {
             AquaSound.shared.play(.bloop, volume: 0.45)
             return
+        }
+        while fish.count + n > AquariumSim.maxFish {
+            if !evictOneOrdinaryFish() { break }
         }
         let cx = max(AGeo.left + 70, min(AGeo.right - 70, x))
         let above = y < surfaceY(cx)
@@ -749,7 +575,6 @@ final class AquariumSim {
         } else {
             AquaSound.shared.play(.blub, volume: 0.6)
         }
-        saveAsync()
         for _ in 0..<10 {
             addBubble(CGPoint(x: cx + CGFloat.random(in: -24...24), y: y0 + CGFloat(Double.random(in: 0...50))), r: CGFloat.random(in: 2...6))
         }
@@ -830,8 +655,6 @@ final class AquariumSim {
     }
 
     private func assignNightSleepSpots() {
-        // Skip the bed occupancy set after the last swimmer settles.
-        guard fish.contains(where: { !$0.caught && !isFishSleeping($0) }) else { return }
         var awakeIndices: [Int] = []
         var takenIDs: Set<Int> = []
         for i in fish.indices {
@@ -924,7 +747,7 @@ final class AquariumSim {
             assignNightSleepSpots()
         }
         let sleepy = 1 - 0.45 * night
-        var shownHungryCount = fish.reduce(0) { $0 + ($1.hungryCue > 0.2 && !$1.caught ? 1 : 0) }
+        var shownHungryCount = fish.filter { $0.hungryCue > 0.2 && !$0.caught }.count
 
         for i in fish.indices {
             if fish[i].caught {
@@ -1195,18 +1018,17 @@ final class AquariumSim {
             var cx: CGFloat = 0, cy: CGFloat = 0, ax: CGFloat = 0, ay: CGFloat = 0, n: CGFloat = 0
             if !isSleepingSettled && !isHidingPeeking {
                 for j in fish.indices where j != i && !fish[j].caught {
-                    let ox = f.p.x - fish[j].p.x, oy = f.p.y - fish[j].p.y
-                    let squared = ox * ox + oy * oy
-                    let room = (k.length + fish[j].kind.length) * 0.42 * s
-                    if squared < room * room, squared > 0.0001 {
-                        let d = squared.squareRoot()
+                    let o = fish[j]
+                    let ox = f.p.x - o.p.x, oy = f.p.y - o.p.y
+                    let d = hypot(ox, oy)
+                    let room = (k.length + o.kind.length) * 0.42 * s
+                    if d < room, d > 0.01 {
                         let push = (1 - d / room) * speed * 1.1
                         dx += ox / d * push
                         dy += oy / d * push * 0.7
                     }
-                    if k.schools && fish[j].kind == k && squared < 220 * 220 {
-                        cx += fish[j].p.x; cy += fish[j].p.y
-                        ax += fish[j].v.dx; ay += fish[j].v.dy; n += 1
+                    if k.schools && o.kind == k && d < 220 {
+                        cx += o.p.x; cy += o.p.y; ax += o.v.dx; ay += o.v.dy; n += 1
                     }
                 }
             }
@@ -1353,12 +1175,7 @@ final class AquariumSim {
         guard fish[i].appetite >= 1 else { return }
         let m = mouth(fish[i])
         let reach = max(14 + 10 * fish[i].scale, fish[i].kind.height * 0.45 * fish[i].scale + 8)
-        let radiusSquared = reach * reach
-        guard let j = food.indices.first(where: { index in
-            guard food[index].state != .air else { return false }
-            let dx = food[index].p.x - m.x, dy = food[index].p.y - m.y
-            return dx * dx + dy * dy < radiusSquared
-        }) else { return }
+        guard let j = food.indices.first(where: { food[$0].state != .air && hypot(food[$0].p.x - m.x, food[$0].p.y - m.y) < reach }) else { return }
         let eaten = food[j]
         let fp = eaten.p
         let wasHungry = fish[i].hungryCue > 0.15
@@ -1835,7 +1652,6 @@ final class AquariumSim {
         d.nextPuff = time + Double.random(in: 2...9)
         decor.append(d)
         if !falling { resolveSandLayout() }
-        if falling { saveAsync() }
         return decor.count - 1
     }
 
@@ -1954,7 +1770,7 @@ final class AquariumSim {
     }
 
     private func openChest(_ d: inout AquaDecor) {
-        d.openUntil = time + 10
+        d.openUntil = time + 2.2
         AquaSound.shared.play(.creak, volume: 0.45)
         for k in 0..<14 {
             addBubble(CGPoint(x: d.x + CGFloat.random(in: -26...26), y: d.y - 40 - CGFloat(k) * 4), r: CGFloat.random(in: 2.5...8))
@@ -2187,7 +2003,13 @@ final class AquariumSim {
                 queueCoin(2, from: chestPearl)
             }
         } else {
-            target = CGPoint(x: 512, y: 372)
+            coaxFloatingGiftForNet()
+            if let gift = floatingGifts.first {
+                target = gift.p
+                _ = collectFloatingGift(atIndex: 0)
+            } else {
+                target = CGPoint(x: 512, y: 372)
+            }
         }
         AquaSound.shared.play(.swish, volume: 0.55)
         AquaSound.shared.play(.bloop, volume: 0.5, gap: 0.1)
@@ -2216,7 +2038,25 @@ final class AquariumSim {
         )
     }
 
-
+    private func coaxFloatingGiftForNet() {
+        if let shell = decor.first(where: { $0.kind == .shell && !$0.held && !$0.falling }) {
+            spawnFloatingGift(.starShell, at: CGPoint(x: shell.x, y: shell.y - 36))
+            return
+        }
+        if let bubbler = decor.first(where: { $0.kind == .bubbler && !$0.held && !$0.falling }) {
+            spawnFloatingGift(.bubbleGift, at: CGPoint(x: bubbler.x, y: bubbler.y - 44))
+            return
+        }
+        if let chest = decor.first(where: { $0.kind == .chest && !$0.held && !$0.falling }) {
+            spawnFloatingGift(.bubbleGift, at: CGPoint(x: chest.x, y: chest.y - 54))
+            return
+        }
+        if let clam = clams.first {
+            spawnFloatingGift(.starShell, at: CGPoint(x: clam.x, y: clam.y - 32))
+            return
+        }
+        spawnFloatingGift(.bubbleGift, at: CGPoint(x: 512, y: 420))
+    }
 
     private func stepQuickAction(_ dt: CGFloat) {
         guard let q = quickAction else { return }
@@ -2349,17 +2189,12 @@ final class AquariumSim {
             return true
         }
 
-        guard fish.count < Self.maxFish else {
-            eggs[i].taps = 2
-            AquaSound.shared.play(.bloop, volume: 0.45)
-            return true
-        }
         let hatched = eggs.remove(at: i)
         resolveSandLayout()
-        let base = (nextID * 5) % max(1, hatched.species.variants)
-        let firstReefBaby = FishKind.reefBabyCases.contains(hatched.species) &&
-            !fish.contains(where: { $0.kind == hatched.species && $0.variant >= AquaRare.variant })
-        let v = firstReefBaby ? AquaRare.variant + base : AquariumSim.rollVariant(base)
+        if fish.count >= Self.maxFish {
+            _ = evictOneOrdinaryFish()
+        }
+        let v = AquariumSim.rollVariant((nextID * 5) % max(1, hatched.species.variants))
         let spawnY = min(AGeo.sand(hatched.x) - 26, hatched.y - 26)
         let fIdx = spawn(hatched.species, variant: v, at: CGPoint(x: hatched.x, y: spawnY), growthStage: 0, growthBites: 0)
         fish[fIdx].v = CGVector(dx: CGFloat.random(in: -48...48), dy: -92)
@@ -2623,30 +2458,13 @@ final class AquariumSim {
         return false
     }
 
-    @discardableResult
-    private func peekHiddenSpot(_ p: CGPoint) -> Bool {
-        for i in hiddenSpots.indices {
-            let s = hiddenSpots[i]
-            guard s.pop <= 0.25 else { continue }
-            guard hypot(s.p.x - p.x, (s.p.y - 16) - p.y) < 42 else { continue }
-            hiddenSpots[i].awakeUntil = max(hiddenSpots[i].awakeUntil, time + 4.5)
-            let origin = CGPoint(x: s.p.x, y: s.p.y - 14)
-            for k in 0..<3 {
-                addBubble(CGPoint(x: origin.x + CGFloat(k * 6 - 6), y: origin.y - 4), r: CGFloat.random(in: 2.0...3.6))
-            }
-            AquaSound.shared.play(.bloop, volume: 0.48, gap: 0.12)
-            return true
-        }
-        return false
-    }
-
     // MARK: - Musical Singing Clams & Fish Ribbon Dance
 
     @discardableResult
     func tapClam(_ p: CGPoint) -> Bool {
         for i in clams.indices {
             let c = clams[i]
-            if hypot(c.x - p.x, (c.y - 12) - p.y) < 44 {
+            if hypot(c.x - p.x, (c.y - 12) - p.y) < 32 {
                 singClam(atIndex: i)
                 return true
             }
@@ -2682,9 +2500,10 @@ final class AquariumSim {
             spawnFloatingGift(.starShell, at: CGPoint(x: origin.x, y: origin.y - 12))
         }
 
-        clamNotes = min(3, clamNotes + 1)
-        if (clamNotes >= 3 || activeWish?.kind == .ribbonDance) && !isRibbonDanceActive {
-            clamNotes = 0
+        clamTapTimes.append(time)
+        clamTapTimes.removeAll { time - $0 > 4.0 }
+        if clamTapTimes.count >= 3 && !isRibbonDanceActive {
+            clamTapTimes.removeAll()
             triggerRibbonDance()
         }
     }
@@ -2854,31 +2673,6 @@ final class AquariumSim {
         }
     }
 
-    func beginGuidedPlayWishes() {
-        guidedPlayWishes = true
-        nextWishAt = time
-        _ = spawnGuidedWish()
-    }
-
-    func nextGuidedWish() {
-        guard wishDelighted else { return }
-        wishDelighted = false
-        nextWishAt = time
-        _ = spawnGuidedWish()
-    }
-
-    @discardableResult
-    private func spawnGuidedWish() -> AquaActiveWish? {
-        var options: [AquaPlayWishKind] = [.pearlPellet, .hoopTrick]
-        if dirtiness > 0.08 { options.append(.glassPolish) }
-        if lightsOn { options.append(.nightGlow) }
-        if let (kind, role) = guidedDecorWish() { options.append(.decorPlay(kind, role)) }
-        let wanted = options[guidedWishCursor % options.count]
-        guard let started = spawnPlayWish(kind: wanted) else { return nil }
-        guidedWishCursor += 1
-        return started
-    }
-
     @discardableResult
     func spawnPlayWish(kind forcedKind: AquaPlayWishKind? = nil) -> AquaActiveWish? {
         guard activeWish == nil else { return activeWish }
@@ -2920,35 +2714,18 @@ final class AquariumSim {
         return wish
     }
 
-    func guidedDecorWish() -> (AquaDecorKind, AquaDecorAnchorRole)? {
-        for decoration in decor where !decoration.held && !decoration.falling {
-            if let spec = decoration.kind.anchorSpecs.first(where: { $0.role == .swimThrough || $0.role == .hideout }) {
-                return (decoration.kind, spec.role)
-            }
-        }
-        return nil
-    }
-
-    private func wishHasProp(_ wish: AquaPlayWishKind) -> Bool {
-        guard case let .decorPlay(kind, role) = wish else { return true }
-        // A temporary lift is reversible; only retire if the prop actually leaves.
-        return decor.contains { $0.kind == kind && $0.kind.anchorSpecs.contains { $0.role == role } }
-    }
-
     private func stepWishes(_ dt: CGFloat) {
         if let wish = activeWish {
-            if (!guidedPlayWishes && time >= wish.expiresAt) || wishBearerPoint(wish.bearer) == nil || !wishHasProp(wish.kind) {
+            if time >= wish.expiresAt || wishBearerPoint(wish.bearer) == nil {
                 activeWish = nil
-                if guidedPlayWishes { nextWishAt = time; return }
                 nextWishAt = time + Double.random(in: 8...14)
             } else if wish.kind == .nightGlow && night > 0.55 {
                 fulfillWishIfMatching({ $0 == .nightGlow }, at: CGPoint(x: 512, y: 260))
             }
             return
         }
-        if guidedPlayWishes && wishDelighted { return }
         if time >= nextWishAt && (!fish.isEmpty || !visitors.isEmpty) {
-            if (guidedPlayWishes ? spawnGuidedWish() : spawnPlayWish()) == nil {
+            if spawnPlayWish() == nil {
                 nextWishAt = time + 4
             }
         }
@@ -2959,13 +2736,12 @@ final class AquariumSim {
         let origin = wishBearerPoint(wish.bearer) ?? fallback
         if case .fish(let id) = wish.bearer, let idx = fish.firstIndex(where: { $0.id == id }) {
             fish[idx].happy = time
-            if !calmTank { fish[idx].flipStart = time }
+            fish[idx].flipStart = time
         }
         activeWish = nil
-        if guidedPlayWishes { wishDelighted = true }
         nextWishAt = time + Double.random(in: 12...20)
-        for k in 0..<(calmTank ? 0 : 5) {
-            let a = CGFloat(k) / 5 * 2 * .pi
+        for k in 0..<8 {
+            let a = CGFloat(k) / 8 * 2 * .pi
             emitParticle(
                 AquaParticle(
                     kind: .sparkle,
@@ -2977,7 +2753,7 @@ final class AquariumSim {
                 )
             )
         }
-        for k in 0..<(calmTank ? 0 : 3) {
+        for k in 0..<3 {
             emitParticle(
                 AquaParticle(
                     kind: .heart,
@@ -2989,7 +2765,8 @@ final class AquariumSim {
                 )
             )
         }
-        AquaSound.shared.play(.chime, volume: 0.52, gap: 0.12)
+        AquaSound.shared.play(.chime, volume: 0.78, gap: 0.12)
+        Sound.shared.play(.sparkle, volume: 0.7)
         if time - lastWishCoinAt >= Self.coinCooldown {
             lastWishCoinAt = time
             queueCoin(3, from: origin)
@@ -2999,11 +2776,6 @@ final class AquariumSim {
     // MARK: - Particles
 
     private func stepParticles(_ dt: CGFloat) {
-        guard !particles.isEmpty else { return }
-        var sandDrag: CGFloat?
-        var poofDrag: CGFloat?
-        let sandEase = min(1, dt * 2.5)
-        let mossEase = min(1, dt * 2)
         var write = 0
         for read in 0..<particles.count {
             var q = particles[read]
@@ -3019,17 +2791,13 @@ final class AquariumSim {
                     continue
                 }
             case .sand:
-                let drag = sandDrag ?? exp(-dt * 3)
-                sandDrag = drag
-                q.v.dx *= drag
-                q.v.dy += (22 - q.v.dy) * sandEase
+                q.v.dx *= exp(-dt * 3)
+                q.v.dy += (22 - q.v.dy) * min(1, dt * 2.5)
                 q.p.x += q.v.dx * dt
                 q.p.y += q.v.dy * dt
                 if q.p.y > AGeo.sand(q.p.x) { continue }
             case .poof:
-                let drag = poofDrag ?? exp(-dt * 2)
-                poofDrag = drag
-                q.v.dx *= drag
+                q.v.dx *= exp(-dt * 2)
                 q.p.x += q.v.dx * dt
                 q.p.y += q.v.dy * dt
                 q.size += dt * 22
@@ -3040,7 +2808,7 @@ final class AquariumSim {
                 q.p.x += q.v.dx * dt + sin(q.age * 3.2) * 8 * dt
                 q.p.y += q.v.dy * dt
             case .moss:
-                q.v.dy += (18 - q.v.dy) * mossEase
+                q.v.dy += (18 - q.v.dy) * min(1, dt * 2)
                 q.p.x += sin(q.age * 3 + q.size) * 10 * dt
                 q.p.y += q.v.dy * dt
                 if q.p.y > AGeo.sand(q.p.x) { continue }
@@ -3111,9 +2879,7 @@ final class AquariumSim {
         stepClams(dt)
         stepEggs(dt)
         stepFloatingGifts(dt)
-        // Slow idle swimming only. Keep food, hoop and active tool timing intact.
-        let drifting = calmTank && food.isEmpty && hoops.isEmpty && tool == nil && quickAction == nil
-        stepFish(drifting ? dt * 0.55 : dt)
+        stepFish(dt)
         stepFood(dt)
         stepBubbles(dt)
         stepDecor(dt)
@@ -3132,7 +2898,6 @@ final class AquariumSim {
 
     func setLights(_ on: Bool) {
         lightsOn = on
-        saveAsync()
         AquaSound.shared.play(.click, volume: 0.6)
         if on {
             for i in fish.indices where isFishSleeping(fish[i]) {
@@ -3153,14 +2918,12 @@ final class AquariumSim {
 
     func setPump(_ on: Bool) {
         pump = on
-        saveAsync()
         AquaSound.shared.play(on ? .bloop : .click, volume: 0.6)
     }
 
     // MARK: - Direct Hand Gestures
 
     private func isForegroundTarget(_ p: CGPoint) -> Bool {
-        if hitsFocus(p) { return true }
         if floatingGifts.contains(where: { hypot($0.p.x - p.x, $0.p.y - p.y) <= 42 }) { return true }
         if !demo,
            !isFindClaimed(.pearl),
@@ -3175,9 +2938,9 @@ final class AquariumSim {
         if fishAt(p) != nil { return true }
         if hoops.contains(where: { hypot($0.p.x - p.x, $0.p.y - p.y) < $0.radius + 16 }) { return true }
         if eggs.contains(where: { hypot($0.x - p.x, ($0.y - 22) - p.y) < 44 }) { return true }
-        if hiddenSpots.contains(where: { hypot($0.p.x - p.x, ($0.p.y - 16) - p.y) < 42 }) { return true }
+        if hiddenSpots.contains(where: { $0.pop > 0.25 && hypot($0.p.x - p.x, ($0.p.y - 16) - p.y) < 42 }) { return true }
         if hypot(p.x - snail.p.x, p.y - snail.p.y) < 38 { return true }
-        if clams.contains(where: { hypot($0.x - p.x, ($0.y - 12) - p.y) < 44 }) { return true }
+        if clams.contains(where: { hypot($0.x - p.x, ($0.y - 12) - p.y) < 32 }) { return true }
         return false
     }
 
@@ -3188,7 +2951,6 @@ final class AquariumSim {
         handV = .zero
         handStartP = p
         if isOnSubmarineHull(p) {
-            hullGrabOffset = CGPoint(x: submarine.p.x - p.x, y: submarine.p.y - p.y)
             grab = .submarine
         } else if !isForegroundTarget(p), let i = decorAt(p) {
             grab = .maybeDecor(id: decor[i].id)
@@ -3212,13 +2974,12 @@ final class AquariumSim {
         switch grab {
         case .submarine:
             if hypot(p.x - handStartP.x, p.y - handStartP.y) > 4 {
-                steerSubmarine(to: CGPoint(x: p.x + hullGrabOffset.x, y: p.y + hullGrabOffset.y))
+                steerSubmarineFromFinger(p)
             }
         case .maybeDecor(let id):
             if hypot(p.x - handStartP.x, p.y - handStartP.y) > 10, let i = decorIndex(id) {
                 grab = .decor(id: id)
                 decorTarget = CGPoint(x: decor[i].x, y: decor[i].y)
-                heldDecorHome = (id, decor[i].x, decor[i].y)
                 decor[i].held = true
                 decor[i].falling = false
                 resolveSandLayout()
@@ -3274,28 +3035,6 @@ final class AquariumSim {
         }
     }
 
-    /// A system interruption is not a drop. Clear the grab without triggering
-    /// taps or returns and put existing decor back before checkpointing.
-    func cancelDirectHand() {
-        if let home = heldDecorHome, let i = decorIndex(home.id) {
-            decor[i].x = home.x
-            decor[i].y = home.y
-            decor[i].held = false
-            decor[i].falling = false
-            decor[i].vx = 0
-            decor[i].vy = 0
-            decor[i].wet = home.y - decor[i].kind.size.height * 0.5 > surfaceY(home.x)
-            heldDecorHome = nil
-            resolveSandLayout()
-        }
-        heldDecorHome = nil
-        hand = nil
-        grab = .none
-        handV = .zero
-        handStill = 0
-        syncUIStateIfNeeded()
-    }
-
     func handEnded(_ p: CGPoint, tap: Bool) {
         defer {
             hand = nil
@@ -3318,29 +3057,23 @@ final class AquariumSim {
         case .decor(let id):
             guard let i = decorIndex(id) else { return }
             decor[i].held = false
-            // Release location decides; the artwork can lag between Canvas ticks.
-            if AGeo.inReturnZone(p) {
+            let decorMid = CGPoint(x: decor[i].x, y: decor[i].y - decor[i].kind.size.height * 0.5)
+            // Only remove when explicitly dropped onto ReturnDropBadge — dropping anywhere else keeps it safely in the tank.
+            if AGeo.inReturnZone(p) || AGeo.inReturnZone(decorMid) {
                 bye(AGeo.returnBadgeCenter)
                 AquaSound.shared.play(.swish, volume: 0.55)
-                var saved = decor.remove(at: i)
-                if heldDecorHome?.id == id, let home = heldDecorHome { saved.x = home.x; saved.y = home.y }
-                lastReturned = .decor(saved)
+                decor.remove(at: i)
                 resolveSandLayout()
-                save()
             } else {
                 let halfW = decor[i].kind.size.width * 0.5
-                let landing = FingerLift.point(p, lift: FingerLift.item, top: AGeo.rimY,
-                                               bottom: GameChromeLayout.height, width: GameChromeLayout.width)
-                decor[i].x = max(AGeo.left + halfW * 0.6, min(AGeo.right - halfW * 0.6, landing.x))
-                decor[i].y = min(landing.y, AGeo.sand(decor[i].x))
+                decor[i].x = max(AGeo.left + halfW * 0.6, min(AGeo.right - halfW * 0.6, decor[i].x))
+                decor[i].y = min(decor[i].y, AGeo.sand(decor[i].x))
                 decor[i].falling = true
                 decor[i].wet = decor[i].y - decor[i].kind.size.height * 0.5 > surfaceY(decor[i].x)
                 decor[i].vy = handV.dy * 0.15
                 decor[i].vx = handV.dx * 0.15
                 AquaSound.shared.play(.swish, volume: 0.25)
-                saveAsync()
             }
-            heldDecorHome = nil
             return
         case .maybeDecor(let id):
             if tap {
@@ -3368,7 +3101,6 @@ final class AquariumSim {
         if tapBubbleHoop(p) { return true }
         if tapEgg(p) { return true }
         if tapHiddenSpot(p) { return true }
-        if peekHiddenSpot(p) { return true }
         if hypot(p.x - snail.p.x, p.y - snail.p.y) < 38 {
             snail.hideUntil = time + 2.8
             for k in 0..<3 {
@@ -3453,20 +3185,7 @@ final class AquariumSim {
         )
     }
 
-    func assistDecorationWish(_ kind: AquaDecorKind) {
-        guard let wish = activeWish, case let .decorPlay(requested, role) = wish.kind, requested == kind,
-              let i = decor.firstIndex(where: {
-                  $0.kind == kind && !$0.held && !$0.falling && kind.anchorSpecs.contains { $0.role == role }
-              }) else { return }
-        let point = CGPoint(x: decor[i].x, y: decor[i].y - 25)
-        pokeDecor(i)
-        fulfillWishIfMatching({ wish in
-            if case .decorPlay(let requested, _) = wish { return requested == kind }
-            return false
-        }, at: point)
-    }
-
-    func pokeDecor(_ i: Int) {
+    private func pokeDecor(_ i: Int) {
         guard decor.indices.contains(i) else { return }
         decor[i].poke = time
         decor[i].squashV = 5
@@ -3677,9 +3396,6 @@ final class AquariumSim {
 
     func release(home: CGPoint) {
         guard let t = tool else { return }
-        // Leaving Return on the last touch sample must keep the fish even
-        // when there was no intermediate simulation frame.
-        toolP = finger
         let over = AGeo.overTank(toolP) && finger.y < AGeo.bottomY + 40
         switch t {
         case .fish(let k) where over:
@@ -3701,8 +3417,7 @@ final class AquariumSim {
                 if AGeo.inReturnZone(hold) || AGeo.inReturnZone(toolP) {
                     bye(AGeo.returnBadgeCenter)
                     AquaSound.shared.play(.chime, volume: 0.45)
-                    lastReturned = .fish(fish.remove(at: i))
-                    save()
+                    fish.remove(at: i)
                 } else {
                     fish[i].caught = false
                     let safeX = max(AGeo.left + 54, min(AGeo.right - 54, toolP.x))
@@ -3724,7 +3439,7 @@ final class AquariumSim {
         guard let t = tool else { return }
         let prev = toolP
         let wasWet = AGeo.inWater(prev)
-        let follow: CGFloat = t == .net || t == .food ? 1 : min(1, dt * 42)
+        let follow: CGFloat = t == .net || t == .food ? 1 : min(1, dt * 30)
         toolP.x += (finger.x - toolP.x) * follow
         toolP.y += (finger.y - toolP.y) * follow
         let vx = (toolP.x - prev.x) / dt

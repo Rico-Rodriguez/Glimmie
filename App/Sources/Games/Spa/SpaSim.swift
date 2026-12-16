@@ -41,18 +41,8 @@ enum SGeo {
     static func colX(_ i: Int) -> CGFloat { tubL + (CGFloat(i) + 0.5) * colW }
     static func col(_ x: CGFloat) -> Int { max(0, min(columns - 1, Int((x - tubL) / colW))) }
 
-    static let cucumberRadius: CGFloat = 40.3
-
-    static func toDoll(_ p: CGPoint, bob: CGFloat = 0) -> CGPoint {
-        CGPoint(x: (p.x - dollOrigin.x) / dollScale, y: (p.y - dollOrigin.y - bob) / dollScale)
-    }
-
-    static func hitsCucumber(_ d: CGPoint) -> Bool {
-        eyes.contains { hypot($0.x - d.x, $0.y - d.y) <= cucumberRadius + 8 }
-    }
-
-    static func reachesHead(finger: CGPoint, tip: CGPoint, bob: CGFloat) -> Bool {
-        inHead(toDoll(tip, bob: bob), pad: 52) || inHead(toDoll(finger, bob: bob), pad: 44)
+    static func toDoll(_ p: CGPoint) -> CGPoint {
+        CGPoint(x: (p.x - dollOrigin.x) / dollScale, y: (p.y - dollOrigin.y) / dollScale)
     }
 
     static func fromDoll(_ d: CGPoint) -> CGPoint {
@@ -239,31 +229,12 @@ enum SpaWish: String, CaseIterable, Codable {
     case cozyTowel
     case faceMask
 
-    var routineStep: Int {
-        switch self {
-        case .bathBomb, .whaleToy: return 0
-        case .foamHair, .cucumbers, .faceMask: return 1
-        case .cozyTowel: return 2
-        }
-    }
-
     var category: SpaCategory {
         switch self {
         case .bathBomb: return .fizz
         case .foamHair: return .wash
         case .cucumbers, .cozyTowel, .faceMask: return .pamper
         case .whaleToy: return .toys
-        }
-    }
-
-    func next(after completedCount: Int) -> SpaWish {
-        let round = completedCount / 3
-        switch routineStep {
-        case 0:
-            let pamper: [SpaWish] = [.foamHair, .cucumbers, .faceMask]
-            return pamper[round % pamper.count]
-        case 1: return .cozyTowel
-        default: return round.isMultiple(of: 2) ? .bathBomb : .whaleToy
         }
     }
 }
@@ -275,14 +246,6 @@ struct SpaToySave: Codable, Equatable {
     var x: Double
     var y: Double
     var facing: Double
-}
-
-struct SpaFoamPuffSave: Codable, Equatable {
-    var x: Double
-    var y: Double
-    var radius: Double
-    var color: UInt32
-    var seed: Int
 }
 
 struct SpaSave: Codable, Equatable {
@@ -298,21 +261,13 @@ struct SpaSave: Codable, Equatable {
     var maskKind: [Int]
     var activeWish: SpaWish
     var wishCompletedCount: Int
-    var pendingBathCoins: [UUID]?
     var selectedCategory: SpaCategory
-    var waterTintHex: [UInt32]?
-    var waterTintAlpha: [Double]?
-    var foamTintHex: [UInt32]?
-    var foamPuffs: [SpaFoamPuffSave]?
-    var starsPopped: Int?
 
     enum CodingKeys: String, CodingKey {
         case vol, warm, soap, foam, toys
         case cucumbersOn, sheepTowelOn, sheepTowelTint
         case maskCov, maskKind
         case activeWish, wishCompletedCount, selectedCategory
-        case pendingBathCoins
-        case waterTintHex, waterTintAlpha, foamTintHex, foamPuffs, starsPopped
     }
 
     init(
@@ -328,12 +283,7 @@ struct SpaSave: Codable, Equatable {
         maskKind: [Int],
         activeWish: SpaWish,
         wishCompletedCount: Int,
-        selectedCategory: SpaCategory,
-        waterTintHex: [UInt32]? = nil,
-        waterTintAlpha: [Double]? = nil,
-        foamTintHex: [UInt32]? = nil,
-        foamPuffs: [SpaFoamPuffSave]? = nil,
-        starsPopped: Int? = nil
+        selectedCategory: SpaCategory
     ) {
         self.vol = vol
         self.warm = warm
@@ -348,11 +298,6 @@ struct SpaSave: Codable, Equatable {
         self.activeWish = activeWish
         self.wishCompletedCount = wishCompletedCount
         self.selectedCategory = selectedCategory
-        self.waterTintHex = waterTintHex
-        self.waterTintAlpha = waterTintAlpha
-        self.foamTintHex = foamTintHex
-        self.foamPuffs = foamPuffs
-        self.starsPopped = starsPopped
     }
 
     init(from decoder: Decoder) throws {
@@ -369,24 +314,7 @@ struct SpaSave: Codable, Equatable {
         maskKind = try c.decodeIfPresent([Int].self, forKey: .maskKind) ?? []
         activeWish = try c.decodeIfPresent(SpaWish.self, forKey: .activeWish) ?? .bathBomb
         wishCompletedCount = try c.decodeIfPresent(Int.self, forKey: .wishCompletedCount) ?? 0
-        pendingBathCoins = try c.decodeIfPresent([UUID].self, forKey: .pendingBathCoins)
         selectedCategory = try c.decodeIfPresent(SpaCategory.self, forKey: .selectedCategory) ?? .fizz
-        waterTintHex = try c.decodeIfPresent([UInt32].self, forKey: .waterTintHex)
-        waterTintAlpha = try c.decodeIfPresent([Double].self, forKey: .waterTintAlpha)
-        foamTintHex = try c.decodeIfPresent([UInt32].self, forKey: .foamTintHex)
-        foamPuffs = try c.decodeIfPresent([SpaFoamPuffSave].self, forKey: .foamPuffs)
-        starsPopped = try c.decodeIfPresent(Int.self, forKey: .starsPopped)
-    }
-
-    static func packRGB(_ c: RGB) -> UInt32 {
-        let r = UInt32(max(0, min(255, (c.r * 255).rounded())))
-        let g = UInt32(max(0, min(255, (c.g * 255).rounded())))
-        let b = UInt32(max(0, min(255, (c.b * 255).rounded())))
-        return (r << 16) | (g << 8) | b
-    }
-
-    static func unpackRGB(_ v: UInt32) -> RGB {
-        RGB(Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255)
     }
 }
 
@@ -428,7 +356,7 @@ struct SThing {
     var a: CGFloat = 0
     var av: CGFloat = 0
     var held = false
-    var previousHeldPoint: CGPoint = .zero
+    var target: CGPoint = .zero
     var squash: CGFloat = 0
     var squashV: CGFloat = 0
     var fizz: CGFloat = 1
@@ -611,8 +539,6 @@ final class SpaSim {
     var giggleUntil: Double = -10
     var cozyUntil: Double = -10
     var quickShowerUntil: Double = -10
-    private var cleanBubbleUntil: Double = -10
-    var showsCleanBubble: Bool { time < cleanBubbleUntil }
     var blinkAt: Double = 2.4
     var bob: CGFloat = 0
     var bobV: CGFloat = 0
@@ -620,27 +546,7 @@ final class SpaSim {
     // Wishes, UI & stickers
     var activeWish: SpaWish = .bathBomb
     var wishCompletedCount = 0
-    private var pendingBathCoins: [UUID] = []
     var wishCelebrateUntil: Double = -10
-    // Opt-in from the in-scene wish shelf; no change to persisted routine data.
-    var guidedWishes = false
-    private(set) var awaitingNextWish = false
-
-    func continueWishRoutine() {
-        awaitingNextWish = false
-        cleanBubbleUntil = -10
-    }
-
-    var needsWaterForWish: Bool {
-        (activeWish == .bathBomb && !hasEnoughWaterForBomb) || (activeWish == .whaleToy && !hasWater)
-    }
-
-    func openWish() {
-        continueWishRoutine()
-        selectedCategory = activeWish.category
-        if needsWaterForWish && !tapOn { toggleTap() }
-    }
-
     var selectedCategory: SpaCategory = .fizz
     private(set) var unlockedFinds: Set<SpaFind> = []
     private var lastSave: Double = 0
@@ -648,7 +554,7 @@ final class SpaSim {
     // Held dock tool
     var tool: SpaTool?
     var toolP: CGPoint = .zero
-    private var previousToolPoint: CGPoint = .zero
+    var toolTarget: CGPoint = .zero
     var toolFinger: CGPoint = .zero
     var toolV: CGVector = .zero
     var toolAngle: CGFloat = 0
@@ -660,7 +566,6 @@ final class SpaSim {
 
     // Bare finger gesture
     var hand: HandMode = .none
-    private var heldThingOrigin: CGPoint?
     var handP: CGPoint = .zero
     var handV: CGVector = .zero
     private var swishSound: Double = 0
@@ -681,10 +586,7 @@ final class SpaSim {
             guard case .toy(let k) = t.kind else { return nil }
             return SpaToySave(kind: k, x: Double(t.p.x), y: Double(t.p.y), facing: Double(t.facing))
         }
-        let savedPuffs: [SpaFoamPuffSave] = foamPuffs.filter { !$0.flung }.map {
-            SpaFoamPuffSave(x: Double($0.anchor.x), y: Double($0.anchor.y), radius: Double($0.radius), color: SpaSave.packRGB($0.tint), seed: $0.seed)
-        }
-        var room = SpaSave(
+        return SpaSave(
             vol: Double(vol),
             warm: Double(warm),
             soap: Double(soap),
@@ -697,19 +599,11 @@ final class SpaSim {
             maskKind: maskKind,
             activeWish: activeWish,
             wishCompletedCount: wishCompletedCount,
-            selectedCategory: selectedCategory,
-            waterTintHex: tint.map(SpaSave.packRGB),
-            waterTintAlpha: tintA.map { Double($0) },
-            foamTintHex: foamTint.map(SpaSave.packRGB),
-            foamPuffs: savedPuffs,
-            starsPopped: starsPopped
+            selectedCategory: selectedCategory
         )
-        room.pendingBathCoins = pendingBathCoins.isEmpty ? nil : pendingBathCoins
-        return room
     }
 
     func restore(_ s: SpaSave) {
-        continueWishRoutine()
         vol = max(0, min(SGeo.maxDepth, CGFloat(s.vol)))
         warm = max(0, min(1, CGFloat(s.warm)))
         soap = max(0, CGFloat(s.soap))
@@ -720,16 +614,7 @@ final class SpaSim {
         } else {
             foam = [CGFloat](repeating: 0, count: SGeo.columns)
         }
-        if let fHex = s.foamTintHex, fHex.count == SGeo.columns {
-            foamTint = fHex.map(SpaSave.unpackRGB)
-        } else {
-            foamTint = [RGB](repeating: RGB(1, 1, 1), count: SGeo.columns)
-        }
-        if let wHex = s.waterTintHex, wHex.count == SGeo.columns,
-           let wAlpha = s.waterTintAlpha, wAlpha.count == SGeo.columns {
-            tint = wHex.map(SpaSave.unpackRGB)
-            tintA = wAlpha.map { max(0, min(1, CGFloat($0))) }
-        }
+        foamTint = [RGB](repeating: RGB(1, 1, 1), count: SGeo.columns)
         cucumbersOn = s.cucumbersOn
         sheepTowelOn = s.sheepTowelOn
         sheepTowelTint = s.sheepTowelTint
@@ -738,24 +623,8 @@ final class SpaSim {
             maskKind = s.maskKind
             maskDry = maskCov.map { $0 > 0.05 ? 0.1 : 0 }
         }
-        foamPuffs.removeAll()
-        if let savedPuffs = s.foamPuffs {
-            for p in savedPuffs.prefix(28) {
-                let id = nextPuffID
-                nextPuffID += 1
-                foamPuffs.append(FoamPuff(
-                    id: id,
-                    anchor: CGPoint(x: CGFloat(p.x), y: CGFloat(p.y)),
-                    radius: max(12, min(44, CGFloat(p.radius))),
-                    tint: SpaSave.unpackRGB(p.color),
-                    seed: p.seed
-                ))
-            }
-        }
-        starsPopped = max(0, min(Self.starGoal - 1, s.starsPopped ?? 0))
         activeWish = s.activeWish
         wishCompletedCount = max(0, s.wishCompletedCount)
-        for id in s.pendingBathCoins ?? [] where !pendingBathCoins.contains(id) { pendingBathCoins.append(id) }
         selectedCategory = s.selectedCategory
         things.removeAll()
         for t in s.toys.prefix(8) {
@@ -770,13 +639,8 @@ final class SpaSim {
     }
 
     func save() {
-        guard !demo else { return }
-        // Quiet simulations use no device storage. Production must first commit
-        // both the advanced wish and its receipt, then settle the wallet.
-        guard quiet || GameStorage.save(makeSave(), game: Self.gameID, file: SpaStorage.file) else { return }
-        pendingBathCoins.removeAll { id in
-            Coins.shared.earnOnce(5, receipt: id, game: SpaSim.gameID, from: SGeo.wishBubbleCenter)
-        }
+        guard !demo && !quiet else { return }
+        SpaStorage.save(makeSave())
     }
 
     static func herLook() -> Look {
@@ -812,7 +676,6 @@ final class SpaSim {
 
     /// Top-right reset button: refreshes into a sparkling clean warm bath.
     func resetBath() {
-        continueWishRoutine()
         h = [CGFloat](repeating: 0, count: SGeo.columns)
         hv = [CGFloat](repeating: 0, count: SGeo.columns)
         tint = [RGB](repeating: RGB(1, 1, 1), count: SGeo.columns)
@@ -853,7 +716,6 @@ final class SpaSim {
     var hasWater: Bool { vol > 1.5 }
     var waterLevelFraction: CGFloat { vol / SGeo.maxDepth }
     var hasEnoughWaterForBomb: Bool { waterLevelFraction >= 0.25 }
-    var needsWaterForBombHint: Bool { !hasEnoughWaterForBomb && things.contains(where: \.isBomb) }
     var soapiness: CGFloat { vol > 4 ? min(1, soap / max(26, vol) * 120) : 0 }
     var totalFoam: CGFloat { foam.reduce(0, +) }
     var maskCoverage: CGFloat { maskCov.reduce(0, +) / CGFloat(maskCov.count) }
@@ -913,26 +775,22 @@ final class SpaSim {
     }
 
     func fulfillWish(_ wish: SpaWish) {
-        guard activeWish == wish, !awaitingNextWish else { return }
-        if guidedWishes { awaitingNextWish = true }
+        guard activeWish == wish else { return }
         wishCompletedCount += 1
         wishCelebrateUntil = time + 1.25
         giggleUntil = max(giggleUntil, time + 1.5)
         bobV -= 75
         let origin = SGeo.wishBubbleCenter
-        let wrapped = wish.routineStep == 2
-        spawnHearts(at: origin, count: wrapped ? 5 : 3)
-        pops.append(SPop(p: origin, r: 36, sparkle: true))
-        if !wrapped { play(.chime, 0.52, gap: 0.35) }
-        if wrapped {
-            // The towel already supplies the completion chime. Do not run
-            // a second (audible and mask-erasing) shower over the finished look.
-            cleanBubbleUntil = time + 2
-            spawnHearts(at: SGeo.fromDoll(SGeo.nose), count: 4)
-            if !demo { pendingBathCoins.append(UUID()) }
+        spawnHearts(at: origin, count: 7)
+        pops.append(SPop(p: origin, r: 48, sparkle: true))
+        play(.chime, 0.75, gap: 0.2)
+        if !demo {
+            Coins.shared.earn(3, game: SpaSim.gameID, from: origin)
         }
-        activeWish = wish.next(after: wishCompletedCount)
-        save()
+        let all = SpaWish.allCases
+        if let idx = all.firstIndex(of: activeWish) {
+            activeWish = all[(idx + 1) % all.count]
+        }
     }
 
     func spawnHearts(at p: CGPoint, count: Int) {
@@ -994,10 +852,6 @@ final class SpaSim {
         let before = vol
         if flow > 0.01 && vol < SGeo.maxDepth {
             vol = min(SGeo.maxDepth, vol + flow * 19 * d)
-            if vol >= SGeo.maxDepth && tapOn {
-                tapOn = false
-                play(.turn, 0.55)
-            }
         }
         if drainFlow > 0.01 {
             vol = max(0, vol - drainFlow * (8 + 20 * sqrt(max(0, vol) / SGeo.maxDepth)) * d)
@@ -1160,15 +1014,11 @@ final class SpaSim {
         if case .toy = kind, toys.count >= 8, let old = toys.first(where: { !$0.held }) {
             things.removeAll { $0.id == old.id }
         }
-        let bombs = things.filter(\.isBomb)
-        if case .bomb = kind, bombs.count >= 4, let old = bombs.first(where: { !$0.held }) {
-            things.removeAll { $0.id == old.id }
-        }
         let id = nextID
         nextID += 1
         var t = SThing(id: id, kind: kind, p: p)
         t.held = held
-        t.previousHeldPoint = p
+        t.target = p
         t.facing = Bool.random() ? 1 : -1
         things.append(t)
         return id
@@ -1190,10 +1040,6 @@ final class SpaSim {
                 play(.plop, 0.55, gap: 0.1)
                 pops.append(SPop(p: CGPoint(x: x, y: SGeo.tubBottom - 26), r: 24, sparkle: false))
             }
-        } else if case .toy(.whale) = kind, hasWater {
-            discover(.whaleFountain, at: CGPoint(x: x, y: 420))
-            fulfillWish(.whaleToy)
-            play(.spout, 0.75)
         }
     }
 
@@ -1230,11 +1076,10 @@ final class SpaSim {
             let hw = t.half.width
             let hh = t.half.height
             if t.held {
-                // Track the contact directly. Smooth only the swing, never the hit point.
-                let old = t.previousHeldPoint
-                t.previousHeldPoint = t.p
-                let velocity = CGVector(dx: (t.p.x - old.x) / d, dy: (t.p.y - old.y) / d)
-                t.v = CGVector(dx: max(-1500, min(1500, velocity.dx)), dy: max(-1500, min(1500, velocity.dy)))
+                let old = t.p
+                let k = min(1, d * 22)
+                t.p = CGPoint(x: t.p.x + (t.target.x - t.p.x) * k, y: t.p.y + (t.target.y - t.p.y) * k)
+                t.v = CGVector(dx: (t.p.x - old.x) / d, dy: (t.p.y - old.y) / d)
                 if abs(t.v.dx) > 40 { t.facing = t.v.dx > 0 ? 1 : -1 }
                 let swing = max(-0.5, min(0.5, -t.v.dx * 0.0007))
                 t.av += (swing - t.a) * 60 * d - t.av * 8 * d
@@ -1280,11 +1125,6 @@ final class SpaSim {
                                 discover(.rainbowBath, at: CGPoint(x: t.p.x, y: surf - 24))
                             }
                             fulfillWish(.bathBomb)
-                        } else if case .toy(.whale) = t.kind {
-                            discover(.whaleFountain, at: CGPoint(x: t.p.x, y: surf - 24))
-                            fulfillWish(.whaleToy)
-                            spawnHearts(at: CGPoint(x: t.p.x, y: surf - 30), count: 3)
-                            play(.spout, 0.75)
                         }
                     }
                 }
@@ -1827,7 +1667,6 @@ final class SpaSim {
             foamPuffs[i].vel.dx += side * CGFloat.random(in: 240...420)
             foamPuffs[i].vel.dy -= CGFloat.random(in: 240...380)
             if flungCount < 3 && (foamPuffs[i].anchor.y < 165 || abs(foamPuffs[i].anchor.x - 300) > 88) {
-                foamPuffs[i].age = 0
                 foamPuffs[i].flung = true
                 flungCount += 1
             }
@@ -2060,10 +1899,6 @@ final class SpaSim {
 
     /// 1-tap or drag puts BOTH paired cucumber slices neatly over her eyes at once (zero floor clutter!).
     func putCucumbersOn() {
-        if cucumbersOn {
-            fulfillWish(.cucumbers)
-            return
-        }
         cucumbersOn = true
         let p = SGeo.fromDoll(CGPoint(x: 300, y: 270))
         pops.append(SPop(p: p, r: 34, sparkle: true))
@@ -2204,8 +2039,7 @@ final class SpaSim {
             return abs(t.p.x - p.x) < t.half.width + 18 && abs(t.p.y - p.y) < t.half.height + 22
         }) {
             things[i].held = true
-            things[i].previousHeldPoint = things[i].p
-            heldThingOrigin = things[i].p
+            things[i].target = things[i].p
             hand = .thing(things[i].id)
             Sound.shared.tap()
             return
@@ -2223,17 +2057,23 @@ final class SpaSim {
             togglePlug()
             return
         }
-        let dd = SGeo.toDoll(p, bob: bob)
 
-        // On-mask hits take precedence, but the visible nose between the slices still sneezes.
-        if cucumbersOn && SGeo.hitsCucumber(dd) {
-            removeCucumbers()
-            return
-        }
+        let dd = SGeo.toDoll(p)
+
+        // 5. Always-active nose tap -> cartoon ACHOO! sneeze
         if hypot(dd.x - SGeo.nose.x, dd.y - SGeo.nose.y) < 42 {
             sneezeFoam()
             return
         }
+
+        // 6. Tap either paired cucumber slice to pop both off cleanly
+        if cucumbersOn {
+            for eye in SGeo.eyes where hypot(eye.x - dd.x, eye.y - dd.y) < 68 {
+                removeCucumbers()
+                return
+            }
+        }
+
         // 6b. Tap either sheep-horn towel bun to cycle pastel terry colors
         if sheepTowelOn {
             for bun in [CGPoint(x: 156, y: 214), CGPoint(x: 444, y: 214)] {
@@ -2298,7 +2138,7 @@ final class SpaSim {
         case .thing(let id):
             if let i = thingIndex(id) {
                 let hh = things[i].half.height
-                things[i].p = FingerLift.point(p, lift: FingerLift.carry(below: hh), bottom: DesignCanvas<EmptyView>.designHeight, width: 1024)
+                things[i].target = FingerLift.point(p, lift: FingerLift.carry(below: hh), bottom: DesignCanvas<EmptyView>.designHeight, width: 1024)
             }
         case .puff(let id):
             if let i = foamPuffs.firstIndex(where: { $0.id == id }) {
@@ -2425,45 +2265,16 @@ final class SpaSim {
         }
     }
 
-    /// Suspension is not a drop: do not splash, apply a held tool, or
-    /// finish a wish on behalf of a finger that is no longer present.
-    func cancelContact() {
-        if case .thing(let id) = hand, let i = thingIndex(id) {
-            if let origin = heldThingOrigin { things[i].p = origin }
-            things[i].held = false
-            things[i].v = .zero
-        }
-        heldThingOrigin = nil
-        hand = .none
-        handV = .zero
-        tool = nil
-        toolV = .zero
-        rubbing = 0
-        emitCarry = 0
-        last = nil
-    }
-
     func handEnded(_ p: CGPoint, tap: Bool) {
-        defer { heldThingOrigin = nil }
         switch hand {
         case .thing(let id):
             if let i = thingIndex(id) {
-                if !tap {
-                    // A quick release can arrive between display ticks or beyond the last move.
-                    let hh = things[i].half.height
-                    things[i].p = FingerLift.point(p, lift: FingerLift.carry(below: hh), bottom: DesignCanvas<EmptyView>.designHeight, width: 1024)
-                }
                 things[i].held = false
                 var v = things[i].v
                 let sp = hypot(v.dx, v.dy)
                 if sp > 1500 { v = CGVector(dx: v.dx / sp * 1500, dy: v.dy / sp * 1500) }
                 things[i].v = v
-                if tap {
-                    tapThing(i)
-                } else if case .toy(.whale) = things[i].kind, hasWater, things[i].p.x >= SGeo.tubL - 40 {
-                    discover(.whaleFountain, at: things[i].p)
-                    fulfillWish(.whaleToy)
-                }
+                if tap { tapThing(i) }
             }
         case .girl:
             if tap { giggle() }
@@ -2532,8 +2343,8 @@ final class SpaSim {
     func pickUp(_ t: SpaTool, finger: CGPoint, lifted: CGPoint) {
         tool = t
         toolFinger = finger
-        toolP = lifted
-        previousToolPoint = lifted
+        toolP = finger
+        toolTarget = lifted
         toolV = .zero
         toolAngle = 0
         rubbing = 0
@@ -2543,30 +2354,29 @@ final class SpaSim {
 
     func carry(finger: CGPoint, lifted: CGPoint) {
         toolFinger = finger
-        toolP = lifted
+        toolTarget = lifted
     }
 
     func release() {
         if tool == .cucumbers {
-            if SGeo.reachesHead(finger: toolFinger, tip: toolP, bob: bob) { putCucumbersOn() }
+            let d = SGeo.toDoll(toolP)
+            if SGeo.inHead(d, pad: 65) {
+                putCucumbersOn()
+            }
         } else if tool == .sheepTowel {
-            if SGeo.reachesHead(finger: toolFinger, tip: toolP, bob: bob) { putSheepTowelOn() }
-        } else if tool == .towel {
-            // A quick, well-aimed pat can end before the simulation's next frame.
-            // Keep a mirror wipe distinct; it must not also wrap the guest.
-            let finger = SGeo.toDoll(toolFinger, bob: bob)
-            let tip = SGeo.toDoll(toolP, bob: bob)
-            let onGuest = SGeo.onHer(tip, pad: 24) || SGeo.onHer(finger, pad: 18)
-            let onMirror = SGeo.mirror.insetBy(dx: -34, dy: -34).contains(toolP)
-            if onGuest && !onMirror && (!cozyActive || !beads.isEmpty) { applyCozyTowel() }
+            let d = SGeo.toDoll(toolP)
+            if SGeo.inHead(d, pad: 75) {
+                putSheepTowelOn()
+            }
         }
         tool = nil
     }
 
     private func stepTool(_ d: CGFloat) {
         guard let t = tool else { return }
-        let old = previousToolPoint
-        previousToolPoint = toolP
+        let old = toolP
+        let k = min(1, d * 26)
+        toolP = CGPoint(x: toolP.x + (toolTarget.x - toolP.x) * k, y: toolP.y + (toolTarget.y - toolP.y) * k)
         let v = CGVector(dx: (toolP.x - old.x) / d, dy: (toolP.y - old.y) / d)
         toolV = CGVector(dx: toolV.dx * 0.6 + v.dx * 0.4, dy: toolV.dy * 0.6 + v.dy * 0.4)
         let speed = hypot(toolV.dx, toolV.dy)
@@ -2680,7 +2490,6 @@ final class SpaSim {
                 // Towel gently pats her dry & wraps cozy warmth — NEVER erases her face mask!
                 if !cozyActive || cozyUntil - time < 3.6 {
                     cozyUntil = time + 4.5
-                    play(.chime, 0.48, gap: 0.9)
                     spawnHearts(at: SGeo.fromDoll(CGPoint(x: 300, y: 260)), count: 2)
                     discover(.cozyWrap, at: SGeo.fromDoll(CGPoint(x: 300, y: 400)))
                     fulfillWish(.cozyTowel)

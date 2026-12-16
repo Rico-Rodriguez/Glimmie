@@ -272,7 +272,7 @@ struct ColoringMixer: View {
             .overlay(Circle().stroke(.white, lineWidth: 5))
             .overlay {
                 if picked == nil {
-                    ChromeIcon(name: "hand.point.up.left.fill", size: 26).foregroundStyle(Theme.ink.opacity(0.35))
+                    Image(systemName: "hand.point.up.left.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(Theme.ink.opacity(0.35))
                 }
             }
             .shadow(color: Theme.ink.opacity(0.2), radius: 3, y: 2)
@@ -306,19 +306,13 @@ struct ColoringMixer: View {
                     travelled += hypot(p.x - l.x, p.y - l.y)
                     if travelled > 14 { travelled = 0; Sound.shared.play(.bubble, volume: 0.25) }
                 }
-                if let live = well.color(at: p) {
-                    picked = live
-                }
                 last = p
             }
             .onEnded { v in
-                let clamped = CGPoint(
-                    x: min(CGFloat(well.cols) - 1, max(0, v.location.x * k)),
-                    y: min(CGFloat(well.rows) - 1, max(0, v.location.y * k))
-                )
+                let p = CGPoint(x: v.location.x * k, y: v.location.y * k)
                 last = nil
-                // Where her finger lifts, pick up that paint — keeping the current mix if lifted on clean border space.
-                if let c = well.color(at: clamped) {
+                // Where her finger lifts, the brush picks up that paint.
+                if let c = well.color(at: p) {
                     picked = c
                     Sound.shared.play(.pop, volume: 0.5)
                 }

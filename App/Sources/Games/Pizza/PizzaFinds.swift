@@ -18,7 +18,6 @@ enum PizzaFind: String, CaseIterable {
 
     /// Drawn centered in a 100x100 square (-50...50).
     func drawSticker(_ g: GraphicsContext) {
-        if PizzaFlat.shared.draw(rawValue, g) { return }
         switch self {
         case .firstPizza:
             drawFirstPizza(g)

@@ -392,7 +392,6 @@ enum AquaFishPainter {
         g.scaleBy(x: sc, y: sc)
         StorybookArt.thoughtBubble(g, center: .zero, radius: 28, tailToward: tailOffset)
 
-        if let flat = AquariumFlat.shared { return flat.treat(g, .flakes) }
         let flakes: [(CGFloat, CGFloat, CGFloat, UInt32)] = [
             (-9, -4, -0.35, 0xFF7B54),
             (8, -6, 0.42, 0xFFC94A),
@@ -421,9 +420,6 @@ enum AquaFishPainter {
         baby: Bool = false,
         sleeping: Bool = false
     ) {
-        if let flat = AquariumFlat.shared {
-            return flat.fish(g, kind, variant: variant, gulp: gulp, puff: puff, sleeping: sleeping)
-        }
         let c = colors(kind, variant)
         switch kind {
         case .goldfish: goldfish(g, c, phase, amp, gulp, time, baby: baby, sleeping: sleeping)

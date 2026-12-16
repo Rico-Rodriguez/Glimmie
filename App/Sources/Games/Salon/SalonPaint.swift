@@ -11,8 +11,7 @@ enum HairPainter {
     // MARK: Colors
 
     static func wetColor(_ c: RGB, _ wet: CGFloat) -> RGB {
-        if SalonFlat.isAvailable { return flatWet(c, wet) }
-        return wet <= 0.01 ? c : c.mix(Shades.deep(c), Double(wet) * 0.45)
+        wet <= 0.01 ? c : c.mix(Shades.deep(c), Double(wet) * 0.45)
     }
 
     // MARK: Ribbons
@@ -204,9 +203,6 @@ enum HairPainter {
             g.stroke(offsetLine(l.line, by: l.width * 0.4, from: 0, to: 1), with: .color(l.shade),
                      style: StrokeStyle(lineWidth: l.width * 0.3, lineCap: .round, lineJoin: .round))
         }
-        var paintedHair = cap?.path ?? Path()
-        for lock in locks { paintedHair.addPath(lock.shape) }
-        SalonIllustrations.surface("hair-texture", on: paintedHair, opacity: 0.55, in: ctx)
         // one fine strand line down every other section
         var tex = ctx
         tex.opacity = 0.3
@@ -315,10 +311,6 @@ enum HairPainter {
 
     /// The fine strands of one side of her head (behind it, or in front of it).
     static func drawStrands(_ sim: HairSim, front: Bool, in ctx: GraphicsContext) {
-        if SalonFlat.isAvailable {
-            flatStrands(sim, front: front, in: ctx)
-            return
-        }
         let list = pairs(sim, front: front)
         guard !list.isEmpty else { return }
         var under = Path()
@@ -472,13 +464,6 @@ enum HairPainter {
         if piece.age > 30 { g.opacity = max(0, 1 - (piece.age - 30) / 6) }
         let n = piece.p.count
         guard n >= 2 else { return }
-        if SalonFlat.isAvailable {
-            let line = centerline(piece.p, pinned: 0, curl: { piece.curl.indices.contains($0) ? piece.curl[$0] : 0 },
-                                  tangle: piece.tangle, jitter: piece.jitter, phase: piece.phase)
-            flatRibbon(line, colors: piece.color, width: piece.width, wet: piece.wet, gloss: 0,
-                       fringe: false, accent: false, in: g)
-            return
-        }
         let dir = (piece.p[n - 1] - piece.p[0]).unit.perp
         var b = Buckets()
         for j in 0..<6 {
@@ -553,18 +538,8 @@ enum HairPainter {
         }
         let edge = StrokeStyle(lineWidth: 40, lineCap: .round, lineJoin: .round)
         let fill = StrokeStyle(lineWidth: 34, lineCap: .round, lineJoin: .round)
-        if SalonFlat.isAvailable {
-            // Round off the tiny notch between the first pair of pinned roots.
-            ctx.fill(Path(ellipseIn: CGRect(x: 245, y: 127, width: 110, height: 58)),
-                     with: .color(average(sim).color))
-            for b in bands { ctx.stroke(b.0, with: .color(b.1), style: fill) }
-            return
-        }
         for b in bands { ctx.stroke(b.0, with: .color(b.2), style: edge) }
         for b in bands { ctx.stroke(b.0, with: .color(b.1), style: fill) }
-        var top = Path()
-        for band in bands { top.addPath(band.0.strokedPath(fill)) }
-        SalonIllustrations.surface("hair-texture", on: top, opacity: 0.55, in: ctx)
     }
 
     /// A braid or a bun at a scrunchie (a ponytail is just its locks).
@@ -591,7 +566,6 @@ enum HairPainter {
                            endAngle: .radians(Double(k) + 3.6), clockwise: false)
                 g.stroke(arc, with: .color(deep), lineWidth: 2.5)
             }
-            if SalonFlat.isAvailable && s.gloss <= 0.72 { return }
             var sh = ctx
             sh.opacity = 0.5
             sh.stroke(Path { p in
@@ -693,12 +667,6 @@ enum HairPainter {
             shade.addEllipse(in: CGRect(x: c.x - r * 0.75, y: c.y - r * 0.1, width: r * 1.5, height: r * 1.0))
             shine.addEllipse(in: CGRect(x: c.x - r * 0.55, y: c.y - r * 0.6, width: r * 0.45, height: r * 0.4))
         }
-        if SalonFlat.isAvailable {
-            ctx.fill(rim, with: .color(Color(hex: 0x74B3E0)))
-            ctx.fill(body, with: .color(Theme.cream))
-            ctx.fill(shade, with: .color(Color(hex: 0xDCEEFB)))
-            return
-        }
         ctx.fill(rim, with: .color(Color(hex: 0xB8CFE6)))
         ctx.fill(body, with: .color(.white))
         var s = ctx
@@ -744,21 +712,12 @@ enum ClientPainter {
         for (layer, p, item) in layers(look, e) where z.contains(layer.z) {
             if item.id == "body" || item.id == "under" { continue }
             ArtPainter.draw(layer.shapes, p, in: ctx)
-            if item.category == "face" { paintSkin(layer, in: ctx) }
         }
-    }
-
-    private static func paintSkin(_ layer: ArtLayer, in ctx: GraphicsContext) {
-        guard !SalonFlat.isAvailable else { return }
-        var mask = Path()
-        for shape in layer.shapes { mask.addPath(shape.path) }
-        SalonIllustrations.surface("client-skin", on: mask, opacity: 0.85, in: ctx)
     }
 
     /// Her, turned by `yaw`: her head keeps its round shape, her eyes, nose, mouth and brows slide around
     /// it and narrow (and are gone when she has her back to us), her shoulders and clothes narrow.
-    static func drawTurned(_ look: Look, _ e: Expression, z: ClosedRange<Int>, yaw: CGFloat,
-                           scalp: HairSim? = nil, in ctx: GraphicsContext) {
+    static func drawTurned(_ look: Look, _ e: Expression, z: ClosedRange<Int>, yaw: CGFloat, in ctx: GraphicsContext) {
         let c = cos(yaw)
         let sn = sin(yaw)
         var face = ctx
@@ -782,12 +741,6 @@ enum ClientPainter {
             switch item.category {
             case "face":
                 ArtPainter.draw(layer.shapes, p, in: ctx)
-                paintSkin(layer, in: ctx)
-                if SalonFlat.isAvailable, let scalp {
-                    var silhouette = Path()
-                    for shape in layer.shapes { silhouette.addPath(shape.path) }
-                    HairPainter.flatScalp(scalp, silhouette: silhouette, in: ctx)
-                }
             case "hat":
                 if layer.z < 10 && c < 0 { continue }
                 ArtPainter.draw(layer.shapes, p, in: hat)
@@ -810,15 +763,6 @@ enum SalonFurniture {
         ctx.translateBy(x: 300, y: 0)
         ctx.scaleBy(x: sx, y: 1)
         ctx.translateBy(x: -300, y: 0)
-
-        let chairID = facing >= 0 ? "chair-front" : "chair-back"
-        if let flat = SalonFlat.shared {
-            flat.draw(chairID, in: ctx)
-            return
-        }
-        let artTop: CGFloat = facing >= 0 ? 408 : 426
-        let chairRect = CGRect(x: 115, y: artTop, width: 370, height: 714 - artTop)
-        if SalonIllustrations.draw(chairID, fitting: chairRect, in: ctx, maxPixelSize: 840) { return }
 
         let chairOutline = Color(hex: 0x6C4F9C)
 
@@ -881,11 +825,6 @@ enum SalonFurniture {
     }
 
     static func drawChairBase(in ctx: GraphicsContext) {
-        if let flat = SalonFlat.shared {
-            flat.draw("chair-base", in: ctx)
-            return
-        }
-        if SalonIllustrations.draw("chair-base", fitting: CGRect(x: 212, y: 698, width: 176, height: 66), in: ctx) { return }
         let pole = Path(roundedRect: CGRect(x: 284, y: 700, width: 32, height: 46), cornerRadius: 8)
         ctx.fill(pole, with: .linearGradient(Gradient(colors: [Color(hex: 0xE9EDF5), Color(hex: 0x9EA6BA), Color(hex: 0xE9EDF5)]),
                                              startPoint: CGPoint(x: 284, y: 0), endPoint: CGPoint(x: 316, y: 0)))
@@ -930,14 +869,7 @@ enum SalonFurniture {
         ctx.translateBy(x: 300, y: 0)
         ctx.scaleBy(x: SalonBody.bodyScale(yaw), y: 1)
         ctx.translateBy(x: -300, y: 0)
-        if let flat = SalonFlat.shared {
-            flat.draw("cape", in: ctx, tint: color)
-            return
-        }
         let cape = capePath()
-        let capeBounds = cape.boundingRect.union(CGRect(x: 262, y: 426, width: 76, height: 20))
-        if SalonIllustrations.drawLayers("cape", fitting: capeBounds, in: ctx,
-                                         tints: ["fabric": .color(color.color)], maxPixelSize: 840) { return }
         ctx.fill(cape, with: .linearGradient(Gradient(colors: [color.color, Shades.shade(color).color]),
                                              startPoint: CGPoint(x: 0, y: 436), endPoint: CGPoint(x: 0, y: 730)))
         // little polka dots
@@ -1019,11 +951,6 @@ enum ClipPainter {
     /// Draws a clip centered at the origin of `ctx` (about 50 units across).
     static func draw(_ kind: HairClip.Kind, color ci: Int, in ctx: GraphicsContext) {
         let c = clipColor(ci)
-        if let flat = SalonFlat.shared {
-            flat.draw("clip-" + kind.rawValue, in: ctx, tint: c)
-            return
-        }
-        if drawIllustratedClip(kind, color: c, in: ctx) { return }
         switch kind {
         case .bow, .ribbon:
             let big: CGFloat = kind == .ribbon ? 1.15 : 1
@@ -1312,40 +1239,8 @@ enum ClipPainter {
         }
     }
 
-    private static func drawIllustratedClip(_ kind: HairClip.Kind, color: RGB, in ctx: GraphicsContext) -> Bool {
-        let id = "clip-\(kind.rawValue)"
-        let bounds: CGRect
-        switch kind {
-        case .bow: bounds = CGRect(x: -28, y: -18, width: 56, height: 36)
-        case .flower, .daisy: bounds = CGRect(x: -22, y: -22, width: 44, height: 44)
-        case .star, .heart: bounds = CGRect(x: -20, y: -19, width: 40, height: 39)
-        case .butterfly: bounds = CGRect(x: -26, y: -23, width: 52, height: 46)
-        case .pearl: bounds = CGRect(x: -21, y: -8, width: 42, height: 18)
-        case .ribbon: bounds = CGRect(x: -32, y: -21, width: 64, height: 59)
-        case .daenggi: bounds = CGRect(x: -18, y: -14, width: 36, height: 42)
-        case .royalDaenggi: bounds = CGRect(x: -23, y: -19, width: 46, height: 62)
-        case .pastelBow: bounds = CGRect(x: -26, y: -18, width: 52, height: 43)
-        case .heartJewel: bounds = CGRect(x: -26, y: -17, width: 52, height: 39)
-        case .leaf: bounds = CGRect(x: -17, y: -10, width: 34, height: 20)
-        case .twig: bounds = CGRect(x: -21, y: -14, width: 42, height: 22)
-        }
-        switch kind {
-        case .pearl, .daisy, .royalDaenggi, .leaf, .twig:
-            return SalonIllustrations.draw(id, fitting: bounds, in: ctx)
-        default:
-            return SalonIllustrations.drawLayers(id, fitting: bounds, in: ctx, tints: ["tinted": .color(color.color)])
-        }
-    }
-
     static func drawScrunchie(color ci: Int, in ctx: GraphicsContext) {
         let c = clipColor(ci)
-        if let flat = SalonFlat.shared {
-            flat.draw("clip-scrunchie", in: ctx, tint: c)
-            return
-        }
-        let bounds = CGRect(x: -24, y: -17, width: 48, height: 34)
-        if SalonIllustrations.drawLayers("clip-scrunchie", fitting: bounds, in: ctx,
-                                         tints: ["tinted": .color(c.color)]) { return }
         let n = 9
         for i in 0..<n {
             let a = CGFloat(i) / CGFloat(n) * 2 * .pi

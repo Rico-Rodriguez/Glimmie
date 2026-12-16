@@ -49,8 +49,9 @@ enum PotionGeometry {
 
     /// Unified bottom ingredient dock.
     static let dockY: CGFloat = GameChromeLayout.dockY
-    static func dockSlotCenter(_ index: Int, pitch: CGFloat = 94) -> CGPoint {
+    static func dockSlotCenter(_ index: Int) -> CGPoint {
         let count = CGFloat(PIngredient.allCases.count)
+        let pitch: CGFloat = 94
         let startX = stageWidth / 2 - (count - 1) * pitch / 2
         return CGPoint(x: startX + CGFloat(index) * pitch, y: dockY)
     }
@@ -212,7 +213,7 @@ enum BurnerLevel: Int, CaseIterable, Codable {
 
     var next: BurnerLevel {
         switch self {
-        case .off: return .boil
+        case .off: return .simmer
         case .simmer: return .boil
         case .boil: return .off
         }
@@ -228,6 +229,7 @@ enum BurnerLevel: Int, CaseIterable, Codable {
 
     static func clamped(_ raw: Int) -> BurnerLevel {
         if raw <= 0 { return .off }
+        if raw == 1 { return .simmer }
         return .boil
     }
 }
@@ -403,18 +405,9 @@ enum PotionKind: String, CaseIterable, Codable, Identifiable {
     static func match(
         ingredients: [PIngredient: Int],
         heat: BurnerLevel,
-        moonlit: Bool,
-        pinned: PotionKind? = nil
+        moonlit: Bool
     ) -> PotionKind? {
         let present = Set(ingredients.compactMap { $0.value > 0 ? $0.key : nil })
-        if let pinned {
-            let recipe = pinned.recipe
-            let enough = recipe.distinctMinimum.map { present.count >= $0 }
-                ?? present.isSuperset(of: recipe.ingredients)
-            if enough && (!recipe.requiresBoil || heat == .boil) && (!recipe.requiresMoonlit || moonlit) {
-                return pinned
-            }
-        }
         if present.isSuperset(of: [.rainbowMane, .fairyRose, .mermaidWave]) { return .rainbow }
         if present.isSuperset(of: [.starGlitter, .fairyRose, .dragonChili]) { return .golden }
         if present.isSuperset(of: [.starGlitter, .sleepyLavender, .mermaidWave]) { return .galaxy }
@@ -690,19 +683,7 @@ struct PotionBottle: Codable, Equatable, Identifiable {
     }
 }
 
-/// A recipe or wish may reach disk one transaction before the shared purse.
-/// Restrict the amount to the same two awards the room already grants.
-struct PotionPayout: Codable, Equatable {
-    enum Reason: Int, Codable { case wish = 3, discovery = 4 }
-    let receipt: UUID
-    let reason: Reason
-}
-
-struct PotionSave: Codable, Equatable {
-    var pendingPayouts: [PotionPayout] = []
-    // Avoid adding keys to a legacy brew when no discovery is pending.
-    var pendingFinds: [String]? = nil
-    var discoveries: [String]? = nil
+struct PotionSave: Codable {
     var bottles: [PotionBottle] = []
     var nextID: Int = 1
     var volume: Double = 0
@@ -716,9 +697,6 @@ struct PotionSave: Codable, Equatable {
     var made: Int = 0
     var ingredients: [String: Int] = [:]
     var creature: String = LabCreature.unicorn.rawValue
-    var creatureWish: PotionKind? = nil
-    var pinnedRecipe: PotionKind? = nil
-    var mixProgress: CGFloat? = nil
     var moonlit: Bool? = nil
 
     init(
@@ -755,16 +733,12 @@ struct PotionSave: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case bottles, nextID, volume, pr, pg, pb, pa, doses, lightsOn, heat, made
-        case ingredients, creature, moonlit, creatureWish, mixProgress, pendingPayouts, pinnedRecipe
-        case pendingFinds, discoveries
+        case ingredients, creature, moonlit
     }
 
     /// Decodes both redesigned saves and legacy `potionlab.json` saves cleanly.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        pendingPayouts = try c.decodeIfPresent([PotionPayout].self, forKey: .pendingPayouts) ?? []
-        pendingFinds = try c.decodeIfPresent([String].self, forKey: .pendingFinds)
-        discoveries = try c.decodeIfPresent([String].self, forKey: .discoveries)
         bottles = (try? c.decodeIfPresent([PotionBottle].self, forKey: .bottles)) ?? []
         nextID = (try? c.decodeIfPresent(Int.self, forKey: .nextID)) ?? 1
         volume = (try? c.decodeIfPresent(Double.self, forKey: .volume)) ?? 0
@@ -776,9 +750,6 @@ struct PotionSave: Codable, Equatable {
         lightsOn = (try? c.decodeIfPresent(Bool.self, forKey: .lightsOn)) ?? true
         heat = (try? c.decodeIfPresent(Int.self, forKey: .heat)) ?? 0
         made = (try? c.decodeIfPresent(Int.self, forKey: .made)) ?? 0
-        creatureWish = try c.decodeIfPresent(PotionKind.self, forKey: .creatureWish)
-        pinnedRecipe = try c.decodeIfPresent(PotionKind.self, forKey: .pinnedRecipe)
-        mixProgress = try c.decodeIfPresent(CGFloat.self, forKey: .mixProgress)
         ingredients = (try? c.decodeIfPresent([String: Int].self, forKey: .ingredients)) ?? [:]
         creature = (try? c.decodeIfPresent(String.self, forKey: .creature)) ?? LabCreature.unicorn.rawValue
         moonlit = try? c.decodeIfPresent(Bool.self, forKey: .moonlit)

@@ -3,7 +3,7 @@ import Foundation
 
 // MARK: - Pizza kitchen simulation
 
-enum PizzaStep: Int, CaseIterable, Codable {
+enum PizzaStep: Int, CaseIterable {
     case dough, prep, bake, slice
 }
 
@@ -108,11 +108,11 @@ enum CheeseKind: String, CaseIterable, Codable {
     case mozzarella, cornCheese
 }
 
-enum PrepTab: Int, CaseIterable, Codable {
+enum PrepTab: Int, CaseIterable {
     case sauces, cheeses, toppings
 }
 
-enum SliceMode: String, Equatable, Codable {
+enum SliceMode: Equatable {
     case cut, serve
 }
 
@@ -176,7 +176,7 @@ struct RollingPinState {
     }
 }
 
-struct PizzaTopping: Codable {
+struct PizzaTopping {
     var kind: ToppingKind
     var x: CGFloat
     var y: CGFloat
@@ -249,7 +249,7 @@ struct LiftedSlice {
     static let duration: Double = 1.05
 }
 
-struct PizzaOrder: Equatable, Codable {
+struct PizzaOrder: Equatable {
     var customer: Int
     var wants: [ToppingKind]
 
@@ -269,99 +269,19 @@ struct PizzaOrder: Equatable, Codable {
 
     static let enough = 2
 
-    func has(
-        _ k: ToppingKind,
-        _ toppings: [PizzaTopping],
-        gogumaSauceCoverage: Double = 0,
-        cheeseKind: CheeseKind = .mozzarella,
-        cheeseCoverage: Double = 0
-    ) -> Bool {
-        if toppings.filter({ $0.kind == k }).count >= PizzaOrder.enough {
-            return true
-        }
-        switch k {
-        case .goguma:
-            return gogumaSauceCoverage >= 0.25
-        case .cornCheese:
-            return cheeseKind == .cornCheese && cheeseCoverage >= 0.25
-        default:
-            return false
-        }
+    func has(_ k: ToppingKind, _ toppings: [PizzaTopping]) -> Bool {
+        toppings.filter { $0.kind == k }.count >= PizzaOrder.enough
     }
 
-    func stars(
-        _ toppings: [PizzaTopping],
-        gogumaSauceCoverage: Double = 0,
-        cheeseKind: CheeseKind = .mozzarella,
-        cheeseCoverage: Double = 0
-    ) -> Int {
-        let n = wants.filter {
-            has($0, toppings, gogumaSauceCoverage: gogumaSauceCoverage, cheeseKind: cheeseKind, cheeseCoverage: cheeseCoverage)
-        }.count
+    func stars(_ toppings: [PizzaTopping]) -> Int {
+        let n = wants.filter { has($0, toppings) }.count
         return n == wants.count ? 3 : n > 0 ? 2 : 1
-    }
-}
-
-/// The pinned order offers one real next job, or a passive picture while waiting.
-enum PizzaOrderGuide: Equatable {
-    case roll, prep, sauce, topping(ToppingKind), oven, baking, pull, cut, serve, delivering, nextGuest
-
-    var actionable: Bool { self != .baking && self != .delivering }
-}
-
-struct PizzaDraft: Codable {
-    let order: PizzaOrder
-    let stage: PizzaStep
-    let shape: CrustShape
-    let tab: PrepTab
-    let selectedSauce: SauceKind
-    let selectedCheese: CheeseKind
-    let selectedTopping: ToppingKind
-    let sliceMode: SliceMode
-    let ball: Bool
-    let roll: CGFloat
-    let radii: [CGFloat]
-    let target: [CGFloat]
-    let sauce: Data
-    let saucePalette: Data
-    let cheese: Data
-    let browned: Data
-    let cheeseKind: CheeseKind
-    let toppings: [PizzaTopping]
-    let bake: Double
-    let inOven: Bool
-    let cuts: [Double]
-    let eaten: [[Double]]
-    let stars: Int?
-
-    static func bytes(_ paint: [Float]) -> Data {
-        Data(paint.map { UInt8((min(1, max(0, $0)) * 255).rounded()) })
-    }
-
-    static func paint(_ data: Data) -> [Float] {
-        data.map { Float($0) / 255 }
-    }
-}
-
-struct PizzaPayout: Codable {
-    let receipt: UUID
-    let stars: Int
-    var pulledCheese: Bool? = nil
-
-    func finds(pizzas: Int, varieties: Int) -> [String] {
-        var ids = [PizzaFind.firstPizza.rawValue]
-        if stars == 3 { ids.append(PizzaFind.threeStarPizzaiolo.rawValue) }
-        if pizzas >= 3 || varieties >= 3 { ids.append(PizzaFind.masterChef.rawValue) }
-        if pulledCheese == true { ids.append(PizzaFind.cheesePull.rawValue) }
-        return ids
     }
 }
 
 struct PizzaSave: Codable {
     var hearts = 0
     var pizzas = 0
-    var draft: PizzaDraft? = nil
-    var pendingPayout: PizzaPayout? = nil
 }
 
 private enum SliceGestureKind {
@@ -385,7 +305,6 @@ final class PizzaSim {
     var happyUntil: Double = 0
     var chewUntil: Double = 0
     var wiggleAt: Double = -10
-    var customerEnterAt: Double = -10
     var ovenNudgeAt: Double = -10
     var cutterNudgeAt: Double = -10
     var onAutoNewPizza: (() -> Void)?
@@ -463,7 +382,6 @@ final class PizzaSim {
     var lifted: LiftedSlice?
     var draggedSlice: DraggedSlice?
     private var newPizzaAt: Double?
-    var manualNextCustomer = false
 
     // MARK: held tool
     var tool: PizzaTool?
@@ -492,80 +410,12 @@ final class PizzaSim {
         for _ in 0..<6 { lumps = PizzaSim.smoothed(lumps, 0.5) }
         let lo = lumps.min() ?? 0, hi = lumps.max() ?? 1
         lumps = lumps.map { ($0 - lo) / max(0.001, hi - lo) * 2 - 1 }
-        if load, let s = GameStorage.load(PizzaSave.self, game: PizzaSim.gameID, file: "pizza.json") {
-            save = s
-            if let draft = s.draft { restore(draft) }
-        }
+        if load, let s = GameStorage.load(PizzaSave.self, game: PizzaSim.gameID, file: "pizza.json") { save = s }
     }
 
-    func currentDraft() -> PizzaDraft {
-        PizzaDraft(order: order, stage: stage, shape: crustShape, tab: prepTab,
-                   selectedSauce: selectedSauce, selectedCheese: selectedCheese, selectedTopping: selectedTopping,
-                   sliceMode: sliceMode, ball: ball, roll: rollProgress, radii: r, target: rest,
-                   sauce: PizzaDraft.bytes(sauce), saucePalette: Data(saucePalette), cheese: PizzaDraft.bytes(cheese),
-                   browned: PizzaDraft.bytes(browned), cheeseKind: cheeseKind, toppings: toppings,
-                   bake: bake, inOven: inOven, cuts: cuts, eaten: eaten.map { [$0.0, $0.1] }, stars: stars)
-    }
-
-    func restore(_ draft: PizzaDraft) {
-        if PizzaOrder.customers.indices.contains(draft.order.customer) && !draft.order.wants.isEmpty {
-            order = draft.order
-        }
-        stage = draft.stage
-        crustShape = draft.shape
-        prepTab = draft.tab
-        selectedSauce = draft.selectedSauce
-        selectedCheese = draft.selectedCheese
-        selectedTopping = draft.selectedTopping
-        sliceMode = draft.sliceMode
-        ball = draft.ball
-        rollProgress = min(1, max(0, draft.roll))
-        if draft.radii.count == Self.n, draft.target.count == Self.n {
-            r = draft.radii
-            rest = draft.target
-        }
-        if draft.sauce.count == sauce.count, draft.saucePalette.count == saucePalette.count {
-            sauce = PizzaDraft.paint(draft.sauce)
-            saucePalette = Array(draft.saucePalette)
-        }
-        if draft.cheese.count == cheese.count { cheese = PizzaDraft.paint(draft.cheese) }
-        if draft.browned.count == browned.count { browned = PizzaDraft.paint(draft.browned) }
-        sauceCoverage = coverage(sauce, above: 0.14)
-        cheeseCoverage = coverage(cheese, above: 0.14)
-        sauceVersion &+= 1
-        cheeseVersion &+= 1
-        cheeseKind = draft.cheeseKind
-        toppings = draft.toppings.map { topping in
-            var settled = topping
-            settled.born = time - 5
-            settled.from = nil
-            return settled
-        }
-        bake = min(1, max(0, draft.bake))
-        inOven = draft.inOven && stage == .bake
-        ovenSlide = inOven ? 1 : 0
-        cuts = draft.cuts
-        eaten = draft.eaten.compactMap { $0.count == 2 ? ($0[0], $0[1]) : nil }
-        stars = draft.stars
-        paidThisPizza = stars != nil
-    }
-
-    @discardableResult
-    func persist() -> Bool {
-        guard !demo else { return true }
-        save.draft = currentDraft()
-        return GameStorage.save(save, game: PizzaSim.gameID, file: "pizza.json")
-    }
-
-    func reconcilePayout() {
-        guard !demo, let payout = save.pendingPayout else { return }
-        // A kill between the order checkpoint and either ledger can replay both.
-        let ids = payout.finds(pizzas: save.pizzas, varieties: Set(toppings.map { $0.kind }).count)
-        guard StickerBook.shared.checkpoint(game: Self.gameID, ids: ids) else { return }
-        guard Coins.shared.earnOnce(Coins.reward(stars: payout.stars), receipt: payout.receipt, game: Self.gameID,
-                                    from: CGPoint(x: PGeo.customer.x, y: PGeo.customer.y + 40)) else { return }
-        save.pendingPayout = nil
-        _ = persist()
+    func persist() {
+        guard !demo else { return }
+        GameStorage.save(save, game: PizzaSim.gameID, file: "pizza.json")
     }
 
     private func notifyStateChange() {
@@ -878,13 +728,12 @@ final class PizzaSim {
                 PizzaSound.shared.play(.sprinkle, volume: 0.65, gap: 0.25)
             case .toppings:
                 let clamped = clampedInsideDough(p, inset: PGeo.rim + 12)
-                if place(selectedTopping, at: clamped, from: nil) {
-                    draggingToppingIndex = toppings.count - 1
-                }
+                place(selectedTopping, at: clamped, from: nil)
+                draggingToppingIndex = toppings.count - 1
             }
 
         case .bake:
-            if bake >= 0.95 && onOvenPizza(p) {
+            if canPullFromOven && onOvenPizza(p) {
                 go(.slice)
                 return
             }
@@ -1085,23 +934,6 @@ final class PizzaSim {
         return CGPoint(x: PGeo.center.x + CGFloat(cos(a)) * maxD, y: PGeo.center.y + CGFloat(sin(a)) * maxD)
     }
 
-    // Interruption is not a release: retain painted work without cutting, serving
-    // or dropping an ingredient that was still travelling above the counter.
-    func cancelGesture() {
-        doughGestureActive = false
-        prepGestureActive = false
-        draggingToppingIndex = nil
-        sliceGestureKind = .none
-        draggedSlice = nil
-        pressing = false
-        rollPin.dragging = false
-        tool = nil
-        toolDown = false
-        stroke.removeAll(keepingCapacity: true)
-        spreadSpeed = 0
-        sprinkleRate = 0
-    }
-
     // MARK: - Tools (dock drag-and-drop for toppings + test/demo hooks)
 
     func pickUp(_ t: PizzaTool, finger p: CGPoint) {
@@ -1142,25 +974,14 @@ final class PizzaSim {
         tip = CGPoint(x: p.x + (l.x - p.x) * liftK, y: p.y + (l.y - p.y) * liftK)
     }
 
-    // The child may aim with either the lifted picture or the actual fingertip.
-    // Use one target for hover and release, then seat it inside the real crust.
-    private var toppingTarget: CGPoint? {
-        guard !ball, stage == .prep else { return nil }
-        for p in [tip, finger] where onDough(p, inset: -22) {
-            return clampedInsideDough(p, inset: PGeo.rim + 8)
-        }
-        return nil
-    }
-
     func release() {
         guard let t = tool else { return }
         switch t {
         case .cutter:
             finishCut()
         case .topping(let k):
-            if let target = toppingTarget {
-                place(k, at: target, from: nil)
-                if !demo { Sound.shared.pop() }
+            if !ball && onDough(tip, inset: 8) && stage != .bake {
+                place(k, at: clampedInsideDough(tip, inset: PGeo.rim + 8), from: nil)
             } else {
                 flourPuff(at: tip, count: 3, spread: 16)
                 PizzaSound.shared.play(.whoosh, volume: 0.4)
@@ -1195,13 +1016,6 @@ final class PizzaSim {
         notifyStateChange()
     }
 
-    func addAccessibleTopping(_ kind: ToppingKind) {
-        guard stage == .prep, tool == nil, toppings.count < Self.toppingCapacity else { return }
-        selectTopping(kind)
-        place(kind, at: randomSpot(0.66), from: nil)
-        persist()
-    }
-
     func randomSpot(_ frac: CGFloat) -> CGPoint {
         let a = rng.unit() * 2 * .pi
         let edgeR = max(30, edge(a) - PGeo.rim)
@@ -1209,13 +1023,8 @@ final class PizzaSim {
         return CGPoint(x: PGeo.center.x + CGFloat(cos(a)) * d, y: PGeo.center.y + CGFloat(sin(a)) * d)
     }
 
-    static let toppingCapacity = 90
-
-    @discardableResult
-    func place(_ k: ToppingKind, at p: CGPoint, from: CGPoint?) -> Bool {
-        guard toppings.count < Self.toppingCapacity else { return false }
-        let requested = order.wants.contains(k)
-        let alreadyMet = requested && orderHas(k)
+    func place(_ k: ToppingKind, at p: CGPoint, from: CGPoint?) {
+        if toppings.count >= 90 { toppings.removeFirst() }
         let seed = rng.int(10_000)
         let rot = rng.unit() * 360
         toppings.append(PizzaTopping(kind: k, x: p.x, y: p.y, rot: rot, scale: 0.92 + CGFloat(rng.unit()) * 0.16,
@@ -1225,9 +1034,8 @@ final class PizzaSim {
         } else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { PizzaSound.shared.play(.plop, volume: 0.7) }
         }
-        if requested && !alreadyMet && orderHas(k) { happyUntil = time + 1.2 }
+        if order.wants.contains(k) { happyUntil = time + 1.2 }
         notifyStateChange()
-        return true
     }
 
     private func stepTool(_ dt: CGFloat) {
@@ -1243,7 +1051,7 @@ final class PizzaSim {
                 liftK = min(1, liftK + dt / 0.14)
                 carry(finger)
             }
-            toolDown = toppingTarget != nil
+            toolDown = !ball && onDough(tip, inset: 8)
         } else if !prepGestureActive && sliceGestureKind != .cutting {
             // Support direct programmatic holdTool(...) calls in demos/tests
             if liftK < 1 {
@@ -1519,34 +1327,6 @@ final class PizzaSim {
             }
         }
         return inside == 0 ? 0 : Double(covered) / Double(inside)
-    }
-
-    var gogumaSauceCoverage: Double {
-        guard !ball else { return 0 }
-        var inside = 0, covered = 0
-        let g = PGeo.grid
-        let targetPalette = SauceKind.goguma.paletteID
-        for y in stride(from: 0, to: g, by: 2) {
-            for x in stride(from: 0, to: g, by: 2) {
-                guard inSauceArea(cellCenter(x, y), inset: PGeo.rim + 6) else { continue }
-                inside += 1
-                let i = gridIndex(x, y)
-                if sauce[i] > 0.14 && saucePalette[i] == targetPalette {
-                    covered += 1
-                }
-            }
-        }
-        return inside == 0 ? 0 : Double(covered) / Double(inside)
-    }
-
-    func orderHas(_ k: ToppingKind) -> Bool {
-        order.has(
-            k,
-            toppings,
-            gogumaSauceCoverage: gogumaSauceCoverage,
-            cheeseKind: cheeseKind,
-            cheeseCoverage: cheeseCoverage
-        )
     }
 
     // MARK: - Cheese (generous instant shower + 1-tap burst + Mozzarella & Corn-Cheese)
@@ -2018,16 +1798,6 @@ final class PizzaSim {
         launchServe(slice: (ds.a0, ds.a1), startOffset: ds.offset, existingStrings: ds.strings)
     }
 
-    /// Button and touch both use the same serving/reward path.
-    func serveFromBell() {
-        guard stage == .slice, canServe, lifted == nil, draggedSlice == nil,
-              let ready = slices.first(where: { !isEaten(($0.0 + $0.1) / 2) }) else { return }
-        let a = (ready.0 + ready.1) / 2
-        let r = edge(a) * 0.60
-        serveSlice(at: CGPoint(x: PGeo.center.x + CGFloat(cos(a)) * r,
-                               y: PGeo.center.y + CGFloat(sin(a)) * r))
-    }
-
     func serveSlice(at p: CGPoint) {
         guard lifted == nil, draggedSlice == nil, !ball, !inOven else { return }
         // Never allow serving an uncut pie!
@@ -2057,33 +1827,24 @@ final class PizzaSim {
             PizzaSound.shared.play(strings.isEmpty ? .whoosh : .stretchy, volume: 0.85)
         }
         if stars == nil {
-            let st = order.stars(
-                toppings,
-                gogumaSauceCoverage: gogumaSauceCoverage,
-                cheeseKind: cheeseKind,
-                cheeseCoverage: cheeseCoverage
-            )
-            reconcilePayout()
-            guard save.pendingPayout == nil else { lifted = nil; return }
-            let beforeServe = save
+            let st = order.stars(toppings)
             stars = st
             save.hearts += st
             save.pizzas += 1
-            if !demo {
-                save.pendingPayout = PizzaPayout(receipt: UUID(), stars: st, pulledCheese: !strings.isEmpty)
-            }
-            guard persist() else {
-                stars = nil
-                save = beforeServe
-                lifted = nil
-                return
-            }
-            paidThisPizza = true
-            if demo {
+            persist()
+            if !paidThisPizza {
+                paidThisPizza = true
                 Coins.shared.earn(Coins.reward(stars: st), game: PizzaSim.gameID,
                                   from: CGPoint(x: PGeo.customer.x, y: PGeo.customer.y + 40))
-            } else {
-                reconcilePayout()
+            }
+            if !demo {
+                StickerBook.shared.find(game: PizzaSim.gameID, id: PizzaFind.firstPizza.rawValue)
+                if st == 3 {
+                    StickerBook.shared.find(game: PizzaSim.gameID, id: PizzaFind.threeStarPizzaiolo.rawValue)
+                }
+                if save.pizzas >= 3 || Set(toppings.map { $0.kind }).count >= 3 {
+                    StickerBook.shared.find(game: PizzaSim.gameID, id: PizzaFind.masterChef.rawValue)
+                }
             }
         }
         if !demo && !strings.isEmpty {
@@ -2155,13 +1916,14 @@ final class PizzaSim {
                 ))
             }
             if allEaten {
-                PizzaSound.shared.play(.yay, volume: 0.72)
-                if demo && !paidThisPizza {
+                PizzaSound.shared.play(.yay)
+                Sound.shared.play(.fanfare, volume: 0.5)
+                if !paidThisPizza {
                     paidThisPizza = true
                     Coins.shared.earn(Coins.reward(stars: stars ?? 1), game: PizzaSim.gameID,
                                       from: CGPoint(x: PGeo.customer.x, y: PGeo.customer.y + 40))
                 }
-                if !manualNextCustomer { newPizzaAt = time + 2.8 }
+                newPizzaAt = time + 2.8
             }
             notifyStateChange()
         }
@@ -2176,13 +1938,10 @@ final class PizzaSim {
     // MARK: - Fresh Pizza & Stage Flow
 
     func newPizza() {
-        reconcilePayout()
-        guard save.pendingPayout == nil else { return }
         var next = Int.random(in: 0..<PizzaOrder.customers.count)
         if next == order.customer { next = (next + 1) % PizzaOrder.customers.count }
         order = PizzaOrder.random(customer: next)
         reset()
-        customerEnterAt = time
         Sound.shared.play(.pop, volume: 0.6)
         notifyStateChange()
     }
@@ -2245,21 +2004,6 @@ final class PizzaSim {
         newPizzaAt = nil
     }
 
-    /// The cutter is always visible. An early tap puts the pie in the oven
-    /// or stokes its fire, then the normal pull threshold opens the slice board.
-    func chooseStation(_ target: PizzaStep) {
-        guard lifted == nil, draggedSlice == nil else { return }
-        if target == .slice && !canPullFromOven && stage != .slice {
-            if stage != .bake { go(.bake) }
-            ovenNudgeAt = time
-            stoke()
-        } else if target == .bake && stage == .bake {
-            pullFromOven()
-        } else {
-            go(target)
-        }
-    }
-
     func go(_ s: PizzaStep) {
         guard s != stage else { return }
         tool = nil
@@ -2279,64 +2023,16 @@ final class PizzaSim {
         notifyStateChange()
     }
 
-    var orderGuide: PizzaOrderGuide {
-        switch stage {
-        case .dough:
-            if tossStart != nil { return .delivering }
-            return ready(.dough) ? .prep : .roll
-        case .prep:
-            if toppings.count >= Self.toppingCapacity { return .oven }
-            if sauceCoverage <= 0.3 && cheeseCoverage <= 0.3 && toppings.isEmpty { return .sauce }
-            if let missing = order.wants.first(where: { !orderHas($0) }) { return .topping(missing) }
-            if order.wants.isEmpty && toppings.count < 3 { return .topping(.basil) }
-            return .oven
-        case .bake:
-            return canPullFromOven ? .pull : .baking
-        case .slice:
-            if lifted != nil || draggedSlice != nil { return .delivering }
-            if stars != nil { return .nextGuest }
-            if isUnbakedEmptyDough { return .oven }
-            if cuts.isEmpty { return .cut }
-            return canServe ? .serve : .oven
-        }
-    }
-
-    /// Reject taps on a stale picture and run the same actions as the physical tools.
-    func followOrderGuide(_ expected: PizzaOrderGuide) {
-        guard expected == orderGuide, expected.actionable else { return }
-        switch expected {
-        case .roll: rollTap(at: PGeo.center)
-        case .prep: go(.prep)
-        case .sauce: swirlFillSauce()
-        case .topping(let kind):
-            prepTab = .toppings
-            selectTopping(kind)
-            // Spread matching pieces across fresh spots; don't confiscate earlier toppings.
-            let needed = order.wants.isEmpty ? 3 - toppings.count :
-                PizzaOrder.enough - toppings.filter { $0.kind == kind }.count
-            for _ in 0..<max(0, needed) {
-                place(kind, at: randomSpot(0.66), from: nil)
-            }
-        case .oven: go(.bake)
-        case .pull: pullFromOven()
-        case .cut: _ = quickSlice()
-        case .serve: serveFromBell()
-        case .nextGuest: newPizza()
-        case .baking, .delivering: break
-        }
-        persist()
-    }
-
     func ready(_ s: PizzaStep) -> Bool {
         switch s {
         case .dough:
             return !ball && rollProgress >= 0.72 && tossStart == nil
         case .prep:
             let hasBase = sauceCoverage > 0.3 || cheeseCoverage > 0.3 || !toppings.isEmpty
-            let matchesOrder = order.wants.isEmpty ? toppings.count >= 3 : order.wants.allSatisfy { orderHas($0) }
+            let matchesOrder = order.wants.isEmpty ? toppings.count >= 3 : order.wants.allSatisfy { order.has($0, toppings) }
             return hasBase && matchesOrder
         case .bake:
-            return canPullFromOven
+            return bake >= 1.0
         case .slice:
             return stars != nil
         }
@@ -2469,36 +2165,6 @@ final class ShredLayer {
         path.move(to: CGPoint(x: x - dx, y: y - dy))
         path.addQuadCurve(to: CGPoint(x: x + dx, y: y + dy), control: CGPoint(x: x + nx, y: y + ny))
         let t = s.tone
-        // This cached bitmap is the only raw-cheese painter. Keep the same
-        // simulated curl, position, corn thresholds and version invalidation.
-        if PizzaFlat.shared.isAvailable {
-            c.saveGState()
-            c.addPath(path)
-            c.setStrokeColor(CGColor(red: 244/255, green: 207/255, blue: 101/255, alpha: 1))
-            c.setLineWidth(5.2)
-            c.strokePath()
-            c.addPath(path)
-            c.setStrokeColor(CGColor(red: 253/255, green: 242/255, blue: 204/255, alpha: 1))
-            c.setLineWidth(3.2)
-            c.strokePath()
-            if s.corn && t > 0.58 {
-                c.translateBy(x: x + nx*0.5, y: y + ny*0.5)
-                c.rotate(by: CGFloat(s.ang))
-                let kernel = CGRect(x: -4.2, y: -3.2, width: 8.4, height: 6.4)
-                c.addPath(CGPath(roundedRect: kernel, cornerWidth: 2.8, cornerHeight: 2.8, transform: nil))
-                c.setFillColor(CGColor(red: 244/255, green: 207/255, blue: 101/255, alpha: 1))
-                c.setStrokeColor(CGColor(red: 217/255, green: 174/255, blue: 59/255, alpha: 1))
-                c.setLineWidth(1.2)
-                c.drawPath(using: .fillStroke)
-                if t > 0.86 {
-                    c.setFillColor(CGColor(red: 140/255, green: 184/255, blue: 142/255, alpha: 1))
-                    c.fill(CGRect(x: 4.5, y: -1.5, width: 3.2, height: 2.2))
-                }
-            }
-            c.restoreGState()
-            version += 1
-            return
-        }
         // soft shadow, shred body, cream highlight
         c.addPath(path)
         c.setStrokeColor(CGColor(red: 0.45, green: 0.3, blue: 0.1, alpha: 0.22))

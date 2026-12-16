@@ -41,13 +41,6 @@ enum IceCreamFind: String, CaseIterable {
 
     /// Drawn centered in a 100x100 square (-50...50).
     func drawSticker(_ g: GraphicsContext) {
-        if let flat = IceCreamFlat.shared {
-            if self == .smoothiePop || self == .rainbowSundae {
-                g.fill(ICArt.circle(.zero, 49), with: .color(Theme.lemonWash))
-            }
-            flat.draw("find_" + rawValue, g)
-            return
-        }
         switch self {
         case .scoopMaster:
             drawScoopMaster(g)

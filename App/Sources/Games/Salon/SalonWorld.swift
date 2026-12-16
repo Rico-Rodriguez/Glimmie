@@ -16,20 +16,11 @@ enum SalonSFX: String, CaseIterable {
 final class SalonSound {
     static let shared = SalonSound()
     private let queue = DispatchQueue(label: "glimmie.salon.sound", qos: .userInitiated)
-    private let lock = NSLock()
     private var players: [SalonSFX: [AVAudioPlayer]] = [:]
     private var last: [String: Date] = [:]
-    private var pauseObserver: NSObjectProtocol?
 
     private init() {
         _ = Sound.shared
-        pauseObserver = NotificationCenter.default.addObserver(
-            forName: Sound.pauseLoopsNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            self?.stopAll()
-        }
     }
 
     static func url(for s: SalonSFX) -> URL? {
@@ -37,16 +28,11 @@ final class SalonSound {
     }
 
     func play(_ s: SalonSFX, volume: Float = 0.8, gap: Double = 0) {
-        guard !Sound.isMuted else { return }
         queue.async {
-            guard !Sound.isMuted else { return }
             if gap > 0 {
                 let now = Date()
-                self.lock.lock()
-                let tooSoon = self.last[s.rawValue].map { now.timeIntervalSince($0) < gap } ?? false
-                if !tooSoon { self.last[s.rawValue] = now }
-                self.lock.unlock()
-                if tooSoon { return }
+                if let t = self.last[s.rawValue], now.timeIntervalSince(t) < gap { return }
+                self.last[s.rawValue] = now
             }
             let pool: [AVAudioPlayer]
             if let existing = self.players[s] {
@@ -72,24 +58,11 @@ final class SalonSound {
     }
 
     func play(_ s: SFX, volume: Float = 0.8, gap: Double) {
-        guard !Sound.isMuted else { return }
         queue.async {
-            guard !Sound.isMuted else { return }
             let now = Date()
-            self.lock.lock()
-            let tooSoon = self.last["shared." + s.rawValue].map { now.timeIntervalSince($0) < gap } ?? false
-            if !tooSoon { self.last["shared." + s.rawValue] = now }
-            self.lock.unlock()
-            if tooSoon { return }
+            if let t = self.last["shared." + s.rawValue], now.timeIntervalSince(t) < gap { return }
+            self.last["shared." + s.rawValue] = now
             Sound.shared.play(s, volume: volume)
-        }
-    }
-
-    func stopAll() {
-        queue.async {
-            for pool in self.players.values {
-                for p in pool where p.isPlaying { p.stop() }
-            }
         }
     }
 }
@@ -175,71 +148,9 @@ struct SalonVisit: Codable, Identifiable {
     var cape: Int
     var hat: String?
     var saved = Date()
-    var styled: Bool? = nil
-    var pendingCredit: Bool? = nil
-}
-
-enum SalonVisitorAction: Equatable {
-    case comb, clip, rinse
-
-    var tool: SalonTool {
-        switch self {
-        case .comb: return .comb
-        case .clip: return .clips
-        case .rinse: return .shower
-        }
-    }
-
-    var label: String {
-        switch self {
-        case .comb: return "Comb the client's hair"
-        case .clip: return "Place a bow or clip in the client's hair"
-        case .rinse: return "Rinse the client's hair"
-        }
-    }
-}
-
-struct SalonRoutine {
-    private static let visits: [[SalonVisitorAction]] = [
-        [.comb, .clip], [.rinse, .comb], [.clip], [.rinse, .comb, .clip]
-    ]
-    private var index = 0
-    private(set) var tasks = visits[0]
-    private(set) var progress = 0
-    var action: SalonVisitorAction? { tasks.indices.contains(progress) ? tasks[progress] : nil }
-    var complete: Bool { !tasks.isEmpty && progress == tasks.count }
-
-    mutating func record(_ step: SalonVisitorAction) {
-        if action == step { progress += 1 }
-    }
-
-    mutating func next() {
-        index = (index + 1) % Self.visits.count
-        tasks = Self.visits[index]
-        progress = 0
-    }
-
-    mutating func freePlay() {
-        tasks = []
-        progress = 0
-    }
 }
 
 final class SalonWorld {
-    private(set) var routine = SalonRoutine()
-    var visitorAction: SalonVisitorAction? { routine.action }
-    var visitorDelighted: Bool { routine.complete }
-
-    /// These come from actual hair contact or an attached clip, not from picker taps.
-    private func noteVisitorAction(_ action: SalonVisitorAction) {
-        guard visitorAction == action else { return }
-        routine.record(action)
-        if visitorDelighted {
-            cheer()
-            sparkle(at: HairV(300, 144), count: 16)
-            SalonSound.shared.play(.chime, volume: 0.65)
-        }
-    }
     // layout (design space is DesignCanvas's, 834 tall)
     static let k: CGFloat = 1.02
     static let headY: CGFloat = 298
@@ -310,8 +221,6 @@ final class SalonWorld {
     private var lastTip: HairV?
     private var downAt = Date.distantPast
     private var movedSinceDown: CGFloat = 0
-    private var pressOrigin: CGPoint = .zero
-    private(set) var exceededTapSlop = false
 
     // effects
     private(set) var bits: [SalonBit] = []
@@ -332,48 +241,6 @@ final class SalonWorld {
     private(set) var hasBeenStyled = false
     private(set) var hasUnrewardedStyling = false
     private(set) var savedSinceStyle = false
-    private(set) var hasPendingCredit = false
-
-    // undo stack
-    private var undoStack: [HairSim.Save] = []
-    var canUndo: Bool { !undoStack.isEmpty }
-
-    func pushUndo() {
-        undoStack.append(sim.save(positions: true))
-        if undoStack.count > 16 { undoStack.removeFirst() }
-    }
-
-    @discardableResult
-    func undo() -> Bool {
-        guard let prev = undoStack.popLast() else { return false }
-        sim = HairSim(save: prev, palette: Self.hairPalette)
-        turnTarget = sim.yaw
-        moving = nil
-        movingOffset = .zero
-        tappedTie = nil
-        scissorsFlash = nil
-        cancelCarry()
-        Sound.shared.play(.boing, volume: 0.35)
-        Sound.shared.tap()
-        changed = true
-        return true
-    }
-
-    func faceFront() {
-        let twoPi = CGFloat.pi * 2
-        let k = (sim.yaw / twoPi).rounded()
-        turnTarget = k * twoPi
-        SalonSound.shared.play(.boing, volume: 0.3, gap: 0.15)
-        changed = true
-    }
-
-    var isTurnedFromFront: Bool {
-        let rem = turnTarget.truncatingRemainder(dividingBy: .pi * 2)
-        let norm = abs(rem > .pi ? rem - .pi * 2 : (rem < -.pi ? rem + .pi * 2 : rem))
-        let simRem = sim.yaw.truncatingRemainder(dividingBy: .pi * 2)
-        let simNorm = abs(simRem > .pi ? simRem - .pi * 2 : (simRem < -.pi ? simRem + .pi * 2 : simRem))
-        return max(norm, simNorm) > 0.12
-    }
 
     static let dyeColors: [RGB] = [
         RGB(hex: "#FF5C9A"), RGB(hex: "#FF9EC0"), RGB(hex: "#E8475A"), RGB(hex: "#FFA24C"), RGB(hex: "#FFE27A"),
@@ -399,9 +266,6 @@ final class SalonWorld {
             cape = v.cape
             hat = v.hat
             visitID = v.id
-            hasBeenStyled = v.styled ?? false
-            hasPendingCredit = v.pendingCredit ?? false
-            hasUnrewardedStyling = hasPendingCredit
         } else {
             let c = SalonWorld.makeClient()
             look = c.0
@@ -458,26 +322,21 @@ final class SalonWorld {
     static func makeMyDollClient(defaults: UserDefaults = .standard) -> (Look, HairSim) {
         let art = DressUpArt.shared
         var look = Look.starter
-        if defaults === UserDefaults.standard,
-           let savedLook = GameStorage.load(Look.self, game: "dressup", file: "current.json") {
-            look = savedLook.sanitized(art)
-        } else {
-            look.skin = SalonDollDefaults.nearestIndex(
-                hex: defaults.string(forKey: SalonDollDefaults.skinHexKey),
-                in: art.skin,
-                fallback: SalonDollDefaults.defaultSkinIndex
-            )
-            look.hair = SalonDollDefaults.nearestIndex(
-                hex: defaults.string(forKey: SalonDollDefaults.hairHexKey),
-                in: art.hair,
-                fallback: SalonDollDefaults.defaultHairIndex
-            )
-            look.eye = SalonDollDefaults.nearestIndex(
-                hex: defaults.string(forKey: SalonDollDefaults.eyeHexKey),
-                in: art.eye,
-                fallback: SalonDollDefaults.defaultEyeIndex
-            )
-        }
+        look.skin = SalonDollDefaults.nearestIndex(
+            hex: defaults.string(forKey: SalonDollDefaults.skinHexKey),
+            in: art.skin,
+            fallback: SalonDollDefaults.defaultSkinIndex
+        )
+        look.hair = SalonDollDefaults.nearestIndex(
+            hex: defaults.string(forKey: SalonDollDefaults.hairHexKey),
+            in: art.hair,
+            fallback: SalonDollDefaults.defaultHairIndex
+        )
+        look.eye = SalonDollDefaults.nearestIndex(
+            hex: defaults.string(forKey: SalonDollDefaults.eyeHexKey),
+            in: art.eye,
+            fallback: SalonDollDefaults.defaultEyeIndex
+        )
         look = look.sanitized(art)
         for cat in ["hairBack", "hairFront", "hat", "dress", "top", "bottom", "shoes", "socks"] { look.picks[cat] = nil }
         let recipe = HairRecipe(seed: 108, color: look.hair, length: 2, fringe: 4, curl: 0.15, tangle: 0.05)
@@ -487,14 +346,12 @@ final class SalonWorld {
     }
 
     func loadMyDoll(defaults: UserDefaults = .standard) {
-        routine.freePlay()
         let c = SalonWorld.makeMyDollClient(defaults: defaults)
         look = c.0
         sim = c.1
         cape = 3
         hat = nil
         visitID = UUID()
-        undoStack.removeAll()
         bits.removeAll()
         moving = nil
         movingOffset = .zero
@@ -504,20 +361,17 @@ final class SalonWorld {
         turnTarget = 0
         hasBeenStyled = false
         hasUnrewardedStyling = false
-        hasPendingCredit = false
         savedSinceStyle = false
         changed = true
     }
 
     func newClient() {
-        routine.next()
         let c = SalonWorld.makeClient()
         look = c.0
         sim = c.1
         cape = SalonWorld.capeColors.randomElement() ?? 3
         hat = nil
         visitID = UUID()
-        undoStack.removeAll()
         bits.removeAll()
         moving = nil
         movingOffset = .zero
@@ -527,20 +381,17 @@ final class SalonWorld {
         turnTarget = 0
         hasBeenStyled = false
         hasUnrewardedStyling = false
-        hasPendingCredit = false
         savedSinceStyle = false
         changed = true
     }
 
     func load(_ v: SalonVisit) {
-        routine.freePlay()
         look = v.look
         sim = HairSim(save: v.hair, palette: SalonWorld.hairPalette)
         cape = v.cape
         hat = v.hat
         look.picks["hat"] = hat
         visitID = UUID()
-        undoStack.removeAll()
         bits.removeAll()
         moving = nil
         movingOffset = .zero
@@ -550,7 +401,6 @@ final class SalonWorld {
         turnTarget = sim.yaw
         hasBeenStyled = false
         hasUnrewardedStyling = false
-        hasPendingCredit = false
         savedSinceStyle = false
         changed = true
     }
@@ -562,16 +412,9 @@ final class SalonWorld {
         changed = true
     }
 
-    func requestCredit() -> Bool {
-        guard hasUnrewardedStyling else { return false }
-        hasPendingCredit = true
-        return true
-    }
-
     func consumeCoinReward() -> Bool {
         guard hasUnrewardedStyling else { return false }
         hasUnrewardedStyling = false
-        hasPendingCredit = false
         return true
     }
 
@@ -582,8 +425,7 @@ final class SalonWorld {
     func visit(positions: Bool) -> SalonVisit {
         var l = look
         l.picks["hat"] = nil
-        return SalonVisit(id: visitID, look: l, hair: sim.save(positions: positions), cape: cape, hat: hat,
-                          styled: hasBeenStyled, pendingCredit: hasPendingCredit)
+        return SalonVisit(id: visitID, look: l, hair: sim.save(positions: positions), cape: cape, hat: hat)
     }
 
     func wearHat(_ id: String?) {
@@ -608,13 +450,7 @@ final class SalonWorld {
         tool == nil ? f : FingerLift.point(f, lift: toolLift, bottom: DesignCanvas<EmptyView>.designHeight, width: centerX * 2 + 50)
     }
 
-    private var toolLift: CGFloat {
-        switch tool {
-        case .shower?: return FingerLift.pour
-        case .scissors?: return 0
-        default: return FingerLift.tool
-        }
-    }
+    private var toolLift: CGFloat { tool == .shower ? FingerLift.pour : FingerLift.tool }
 
     /// The finger point that puts the tool tip at design point d (away from the top edge).
     func fingerFor(tip d: CGPoint) -> CGPoint {
@@ -624,27 +460,20 @@ final class SalonWorld {
     func tip(_ finger: CGPoint) -> HairV { toArt(tipDesign(finger)) }
 
     func press(_ p: CGPoint) {
-        if carry == nil { pushUndo() }
         finger = p
         path = [p]
         lastTip = tip(p)
         downAt = Date()
-        pressOrigin = p
-        exceededTapSlop = false
         movedSinceDown = 0
         if tool == .clips && carry == nil {
             grabClip(near: toArt(p), fingerDesign: p)
         } else if tool == nil && carry == nil {
             grabTie(near: toArt(p))
-            if tappedTie == nil {
-                grabClip(near: toArt(p), fingerDesign: p)
-            }
         }
     }
 
     func move(_ p: CGPoint) {
         if let f = finger { movedSinceDown += hypot(p.x - f.x, p.y - f.y) }
-        if hypot(p.x - pressOrigin.x, p.y - pressOrigin.y) >= ToolTap.slop { exceededTapSlop = true }
         finger = p
         if moving != nil && movedSinceDown > 4 {
             let target = FingerLift.offset(p, lift: FingerLift.item, bottom: DesignCanvas<EmptyView>.designHeight)
@@ -694,22 +523,6 @@ final class SalonWorld {
         changed = true
     }
 
-    /// The display tick usually drains the path. A quick sweep can finish
-    /// between ticks; consume only the as-yet unprocessed tip segments.
-    func finishGesture(at end: CGPoint, discarding: Bool = false, tap: Bool = false) {
-        guard let current = finger else { return }
-        if current != end { move(end) }
-        if !tap && !discarding && path.count > 1 && moving == nil && carry == nil && tappedTie == nil {
-            switch tool {
-            case nil, .comb?, .scissors?, .straightener?:
-                useTool(at: end, dt: 1.0 / 120.0, now: Date())
-            default:
-                break
-            }
-        }
-        release(discarding: discarding)
-    }
-
     func release(discarding: Bool = false) {
         guard finger != nil else { return }
         let f = finger ?? CGPoint(x: centerX, y: SalonWorld.headY)
@@ -733,14 +546,7 @@ final class SalonWorld {
                 moving = nil
                 movingOffset = .zero
                 if !sim.attach(c.kind, color: c.color, at: dropArt) {
-                    // Missing a lock isn't a discard gesture. Keep the exact
-                    // former anchor, tint and tilt if that lock still exists.
-                    if let home = sim.clipPosition(c) {
-                        sim.clips.append(c)
-                        sparkle(at: home, count: 3)
-                    } else {
-                        fall(c, at: dropArt, v: HairV(0, -60))
-                    }
+                    fall(HairClip(kind: c.kind, color: c.color, strand: 0, node: 0, dx: 0, dy: 0), at: dropArt, v: HairV(0, -60))
                 } else {
                     SalonSound.shared.play(.clip)
                     markStyled()
@@ -767,8 +573,7 @@ final class SalonWorld {
         let q = toArt(targetDesign)
         switch c {
         case .clip(let kind, let color):
-            if sim.attach(kind, color: color, at: q, beforeEdit: pushUndo) {
-                noteVisitorAction(.clip)
+            if sim.attach(kind, color: color, at: q) {
                 SalonSound.shared.play(.clip)
                 sparkle(at: q, count: 6)
                 cheerSmall()
@@ -779,16 +584,17 @@ final class SalonWorld {
         case .scrunchie(let color):
             if tryTie(at: q, color: color) {
                 break
-            } else if sim.attach(.ribbon, color: color, at: q, beforeEdit: pushUndo) {
+            } else if sim.attach(.ribbon, color: color, at: q) {
                 SalonSound.shared.play(.clip)
                 markStyled()
             }
         }
+        changed = true
     }
 
     /// Ties a scrunchie at q (art space) if there is enough hair there.
     func tryTie(at q: HairV, color: Int) -> Bool {
-        guard sim.tie(at: q, color: color, beforeEdit: pushUndo) else { return false }
+        guard sim.tie(at: q, color: color) else { return false }
         SalonSound.shared.play(.clip)
         SalonSound.shared.play(.boing, volume: 0.4, gap: 0.2)
         sparkle(at: q, count: 8)
@@ -825,23 +631,6 @@ final class SalonWorld {
         }
     }
 
-    func applyTieStyle(_ style: HairTie.Style, color: Int = 3) {
-        pushUndo()
-        if sim.ties.isEmpty {
-            let at = cos(sim.yaw) < 0 ? HairV(300, 390) : HairV(168, 400)
-            if !sim.tie(at: at, color: color, style: style) {
-                let fallbackSpots = [HairV(300, 390), HairV(432, 400), HairV(168, 440), HairV(432, 440)]
-                _ = fallbackSpots.first { sim.tie(at: $0, color: color, style: style) }
-            }
-        }
-        for i in sim.ties.indices {
-            sim.ties[i].style = style
-        }
-        if let first = sim.ties.first {
-            finishRestyle(style, at: first.at)
-        }
-    }
-
     /// A tap on a scrunchie: ponytail, then braid, then bun, then back to a ponytail.
     private func restyle(at q: HairV) -> Bool {
         guard let style = sim.restyle(near: q) else { return false }
@@ -875,7 +664,6 @@ final class SalonWorld {
     /// One crisp horizontal 70pt scissors snip centered on a tap in design space.
     @discardableResult
     func tapSnip(at designPoint: CGPoint) -> [HairV] {
-        pushUndo()
         scissorsFlash = (designPoint, Date())
         scissorsOpen = 0
         return tapSnip(atArt: toArt(designPoint))
@@ -981,7 +769,6 @@ final class SalonWorld {
                 caught = sim.comb(from: q0, to: q, radius: 42 * FingerLift.spread, detangle: 0.25, gloss: 0.12, looseChance: 0.6)
             }
             if caught > 0 {
-                noteVisitorAction(.comb)
                 SalonSound.shared.play(.comb, volume: 0.55, gap: 0.22)
                 markStyled()
                 if Double.random(in: 0..<1, using: &rng) < 0.22 {
@@ -1208,7 +995,7 @@ final class SalonWorld {
                         let s = sim.strands[si]
                         if s.p.contains(where: { $0.dist(next) < s.width * 0.55 }) {
                             sim.makeWet(si, 0.022)
-                            if b.hits == 0 { markStyled(); noteVisitorAction(.rinse) }
+                            if b.hits == 0 { markStyled() }
                             if sim.rinse(next, radius: 28) > 0 {
                                 SalonSound.shared.play(.bloop, volume: 0.25, gap: 0.2)
                                 SalonFind.bubbleWash.unlock()
@@ -1220,7 +1007,7 @@ final class SalonWorld {
                             break
                         }
                     }
-                    if !rinsed && (!sim.foam.isEmpty || !sim.flakes.isEmpty) && sim.rinse(next, radius: 28) > 0 {
+                    if !rinsed && !sim.foam.isEmpty && sim.rinse(next, radius: 28) > 0 {
                         SalonSound.shared.play(.bloop, volume: 0.25, gap: 0.2)
                         SalonFind.bubbleWash.unlock()
                         markStyled()

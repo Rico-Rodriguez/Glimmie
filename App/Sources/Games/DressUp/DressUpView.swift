@@ -49,59 +49,26 @@ enum MeSubTab: String, CaseIterable, Identifiable {
     }
 }
 
-enum DressingRoom {
-    static let left: [DressUpActivity] = [.makeup, .nails, .pets]
-    static let right: [DressUpActivity] = [.runway, .gallery, .playhouse]
-    static let stationSize: CGFloat = 128
-
-    static func doorSize(in viewport: CGSize) -> CGFloat {
-        max(98, ceil(50 / GameStageMap(size: viewport).scale))
-    }
-
-    static func itemLabel(_ id: String, category: String) -> String {
-        let item = id.split(separator: "_", maxSplits: 1).last.map(String.init) ?? id
-        let group = category == "bg" ? "Scene" : AccessColor.words(category)
-        return AccessColor.words(item) + " " + group
-    }
-
-    static func nextDress(after current: String?, available: [String]) -> String? {
-        guard let current, let index = available.firstIndex(of: current) else { return available.first }
-        return available[(index + 1) % available.count]
-    }
-
-    static func wardrobeShelf(_ saved: String, in art: DressUpArt) -> (group: String, category: String) {
-        if saved == "sets" { return ("sets", "sets") }
-        if let category = art.category(saved) { return (category.group, category.id) }
-        return ("me", "hairBack")
-    }
-}
-
 struct DressUpView: View {
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let exit: () -> Void
     @StateObject private var store = LookStore()
     @State private var group = "me"
     @State private var cat = "hairBack"
-    @AppStorage("dressup.lastWardrobeShelf") private var lastWardrobeShelf = "hairBack"
     @State private var expression: Expression = .normal
     @State private var hop = false
     @State private var burst = 0
     @State private var flash = false
+    @State private var showActivityHub = false
     @State private var showGallery = false
     /// The photo she just took, open in the sticker studio.
     @State private var studio: Look?
-    @State private var recentSnap: Look?
-    @State private var recentSnapToken = UUID()
-    @State private var albumFailure = false
     @State private var galleryBounce = false
     @State private var showPets = false
     @State private var showStory = false
     /// The makeup or nail studio, when open.
     @State private var beauty: BeautyWorld.Mode?
     @State private var danceID = 0
-    @State private var musicTask: Task<Void, Never>?
-    @State private var showRunway = false
+    @State private var battle: BattleState?
     @State private var showBook = false
     /// Her skirt and hair swing (a class: it changes every frame).
     @State private var motion = DollMotion()
@@ -122,7 +89,8 @@ struct DressUpView: View {
     }
 
     private var isStageCovered: Bool {
-        showGallery || studio != nil || showPets || showStory || beauty != nil || showRunway || showBook
+        showActivityHub || showGallery || studio != nil || showPets || showStory || beauty != nil
+            || battle?.phase == .intro || battle?.phase == .runway || showBook
     }
 
     var body: some View {
@@ -131,25 +99,37 @@ struct DressUpView: View {
                 .ignoresSafeArea()
                 .id(store.current.bg)
                 .transition(.opacity)
-            SceneLife(bg: store.current.bg, paused: isStageCovered || reduceMotion)
+            SceneLife(bg: store.current.bg, paused: isStageCovered)
                 .ignoresSafeArea()
                 .id("life." + store.current.bg)
-            GeometryReader { viewport in
-                DesignCanvas {
-                    HStack(spacing: 0) {
-                        stage(doorSize: DressingRoom.doorSize(in: viewport.size))
-                        Tray(store: store, group: $group, cat: $cat, onPick: celebrate)
-                            .frame(width: 480)
-                            .padding(.top, 18)
-                            .padding(.bottom, 32)
-                            .padding(.trailing, 18)
-                    }
-                    .coinPurse(game: LookStore.game)
+            DesignCanvas {
+                HStack(spacing: 0) {
+                    stage
+                    Tray(store: store, group: $group, cat: $cat, onPick: celebrate)
+                        .frame(width: 480)
+                        .padding(.top, 18)
+                        .padding(.bottom, 32)
+                        .padding(.trailing, 18)
                 }
+                .coinPurse(game: LookStore.game)
             }
-            .accessibilityHidden(isStageCovered)
-            if flash && !reduceMotion {
+            if flash {
                 Color.white.ignoresSafeArea().transition(.opacity)
+            }
+            if showActivityHub {
+                DressUpActivityHub(
+                    look: store.current,
+                    latestPhoto: store.gallery.first,
+                    hasGalleryItems: store.hasGalleryItems,
+                    close: {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                            showActivityHub = false
+                        }
+                    },
+                    select: openActivity
+                )
+                .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                .zIndex(3)
             }
             if showGallery {
                 GalleryView(store: store, close: { withAnimation(.spring(response: 0.4)) { showGallery = false } },
@@ -168,7 +148,7 @@ struct DressUpView: View {
                         withAnimation(.spring(response: 0.4)) { studio = nil }
                     },
                     done: { look in
-                        guard store.update(look) else { albumFailure = true; return }
+                        store.update(look)
                         withAnimation(.spring(response: 0.4)) { studio = nil }
                         galleryBounce = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
@@ -179,12 +159,28 @@ struct DressUpView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .zIndex(2)
             }
-            if showRunway {
-                WardrobeRunway(look: store.current) {
-                    withAnimation(.easeInOut(duration: 0.25)) { showRunway = false }
-                }
-                .transition(.opacity)
-                .zIndex(4)
+            if let b = battle, b.phase == .intro {
+                BattleIntroView(state: b,
+                                mine: store.current,
+                                start: {
+                                    Sound.shared.play(.sparkle)
+                                    store.current.bg = b.theme.scene
+                                    withAnimation(.spring(response: 0.4)) { battle?.phase = .dressing }
+                                },
+                                cancel: { withAnimation(.spring(response: 0.4)) { battle = nil } },
+                                reroll: {
+                                    Sound.shared.play(.ding)
+                                    withAnimation(.spring(response: 0.4)) { battle = .new() }
+                                })
+                    .transition(.opacity)
+                    .zIndex(4)
+            }
+            if let b = battle, b.phase == .runway {
+                RunwayView(state: b, mine: store.current,
+                           again: { withAnimation(.spring(response: 0.4)) { battle = .new() } },
+                           done: { withAnimation(.spring(response: 0.4)) { battle = nil } })
+                    .transition(.opacity)
+                    .zIndex(4)
             }
             if let mode = beauty {
                 BeautyStudio(
@@ -250,44 +246,24 @@ struct DressUpView: View {
             }
         }
         .defersSystemGestures(on: .bottom)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: store.current.bg)
-        .transaction { if reduceMotion { $0.animation = nil } }
+        .animation(.easeInOut(duration: 0.35), value: store.current.bg)
         .task { await blinkLoop() }
-        .onAppear {
-            let shelf = DressingRoom.wardrobeShelf(lastWardrobeShelf, in: art)
-            group = shelf.group
-            cat = shelf.category
-            applyLaunchArguments()
-        }
-        .onChange(of: cat) { shelf in
-            // Screenshot-only tab overrides must not replace the child's shelf.
-            if !ProcessInfo.processInfo.arguments.contains("-tab") { lastWardrobeShelf = shelf }
-        }
-        .onChange(of: isStageCovered) { if $0 { stopDance() } }
-        .onChange(of: scenePhase) { if $0 != .active { stopDance(); store.flush() } }
-        .onDisappear { stopDance(); store.flush() }
-        .alert("Picture not saved", isPresented: $albumFailure) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Your work is still here. Check space on this device. If the album is full, remove a picture you no longer want before taking another.")
-        }
+        .onAppear(perform: applyLaunchArguments)
+        .onDisappear { store.flush() }
     }
 
-    private func stage(doorSize: CGFloat) -> some View {
+    private var stage: some View {
         GeometryReader { geo in
-            let dollSize = Self.fittedDollSize(in: CGSize(width: max(1, geo.size.width - 2 * doorSize - 12),
-                                                          height: geo.size.height))
+            let dollSize = Self.fittedDollSize(in: geo.size)
             ZStack(alignment: .bottom) {
-                if !DressUpFlat.isAvailable {
-                    Ellipse()
-                        .fill(Theme.ink.opacity(0.18))
-                        .frame(width: min(250, dollSize.width * 0.44), height: 40)
-                        .offset(y: -6)
-                }
+                Ellipse()
+                    .fill(Theme.ink.opacity(0.18))
+                    .frame(width: min(250, dollSize.width * 0.44), height: 40)
+                    .offset(y: -6)
                 // Frame her from hat tip to shoe soles above the lifted bottom bar without clipping into the tray.
                 LiveDollView(look: store.current, expression: expression, box: Self.stageBox, motion: motion,
                              windy: ["bg_park", "bg_beach", "bg_garden", "bg_snow", "bg_sunset", "bg_forest", "bg_rainbow"].contains(store.current.bg),
-                             paused: isStageCovered || reduceMotion)
+                             paused: isStageCovered)
                     .frame(width: dollSize.width, height: dollSize.height)
                     .offset(y: hop ? -26 : 0)
                     .contentShape(Rectangle())
@@ -298,22 +274,20 @@ struct DressUpView: View {
                             .onEnded { _ in motion.endDrag() }
                     )
                     .accessibilityLabel("Dance")
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction { tapDoll() }
                 if let resolved = PinnedFairySpec.resolve(fairyID: pinnedFairyID, lookData: pinnedFairyLookData) {
-                    PinnedFairyCompanionView(spec: resolved.spec, look: resolved.look, paused: isStageCovered || reduceMotion)
+                    PinnedFairyCompanionView(spec: resolved.spec, look: resolved.look, paused: isStageCovered)
                         .frame(width: 112, height: 112)
                         .position(
                             x: min(geo.size.width - 66, geo.size.width * 0.5 + dollSize.width * 0.36),
                             y: max(156, geo.size.height - dollSize.height * 0.72)
                         )
                 }
-                if burst > 0 && !reduceMotion {
+                if burst > 0 {
                     TwinkleBurst()
                         .id(burst)
                         .offset(y: -380)
                 }
-                if danceID > 0 && !reduceMotion {
+                if danceID > 0 {
                     MusicNotes().id(danceID).offset(y: -350)
                 }
             }
@@ -336,15 +310,22 @@ struct DressUpView: View {
             .padding(.horizontal, 22)
             .padding(.top, 18)
         }
-        .overlay {
-            HStack {
-                doorwayRail(DressingRoom.left, size: doorSize)
-                Spacer(minLength: 0)
-                doorwayRail(DressingRoom.right, size: doorSize)
+        .overlay(alignment: .top) {
+            if let b = battle, b.phase == .dressing {
+                BattleBanner(
+                    state: b,
+                    cancel: {
+                        withAnimation(.spring(response: 0.4)) { battle = nil }
+                    },
+                    done: {
+                        Sound.shared.play(.fanfare, volume: 0.7)
+                        store.flush()
+                        withAnimation(.spring(response: 0.5)) { battle?.phase = .runway }
+                    }
+                )
+                .padding(.top, 98)
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
-            .padding(.horizontal, 6)
-            .padding(.top, 44)
-            .padding(.bottom, 132)
         }
         .overlay(alignment: .bottom) {
             bottomControlBar
@@ -352,81 +333,62 @@ struct DressUpView: View {
         }
     }
 
-    private func doorwayRail(_ activities: [DressUpActivity], size: CGFloat) -> some View {
-        VStack(spacing: 16) {
-            ForEach(activities) { activity in
-                Button { openActivity(activity) } label: {
-                    DressUpDoorway(activity: activity, look: store.current,
-                                   latestPhoto: store.gallery.first, size: size)
-                }
-                .buttonStyle(Squish())
-                .accessibilityLabel(activity.accessibilityLabel)
-                .accessibilityIdentifier("dressup.door." + activity.rawValue)
-            }
-        }
-    }
-
     private var bottomControlBar: some View {
         GameTrayCard(cornerRadius: 42, paddingH: 12, paddingV: 10) {
             HStack(spacing: 12) {
+                Button {
+                    Sound.shared.play(.whoosh, volume: 0.65)
+                    Sound.shared.tap()
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                        showActivityHub = true
+                    }
+                } label: {
+                    PlayHubButtonArt()
+                        .frame(width: 118, height: 64)
+                        .background(
+                            Capsule()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [Color(hex: 0xD8BEFF), Color(hex: 0xFFA7CF)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                        )
+                        .overlay(Capsule().stroke(.white, lineWidth: 4))
+                        .shadow(color: Theme.ink.opacity(0.22), radius: 6, y: 4)
+                }
+                .buttonStyle(Squish())
+                .scaleEffect(galleryBounce ? 1.12 : 1)
+                .accessibilityLabel("Activities")
+
                 Button(action: snap) {
-                    ChromeIcon(name: "camera.fill", size: 28)
-                        .foregroundStyle(Theme.cream)
+                    Image(systemName: "camera.fill")
+                        .font(.system(size: 28, weight: .bold))
+                        .foregroundStyle(.white)
                         .frame(width: 64, height: 64)
-                        .background(Circle().fill(Theme.pink))
-                        .overlay(Circle().stroke(Theme.cream, lineWidth: 4))
-                        .shadow(color: Theme.ledge, radius: 0, y: 4)
+                        .background(Circle().fill(Color(hex: 0xF45C9A)))
+                        .overlay(Circle().stroke(.white, lineWidth: 4))
+                        .shadow(color: Theme.ink.opacity(0.22), radius: 6, y: 4)
                 }
                 .buttonStyle(Squish())
                 .accessibilityLabel("Take Photo")
 
-                if let previewLook = recentSnap {
-                    Button {
-                        Sound.shared.tap()
-                        Sound.shared.play(.pop, volume: 0.7)
-                        recentSnap = nil
-                        withAnimation(.spring(response: 0.4)) { studio = previewLook }
-                    } label: {
-                        DollView(look: previewLook, expression: .happy, box: CGRect(x: 90, y: 40, width: 420, height: 420))
-                            .frame(width: 58, height: 58)
-                            .background(Circle().fill(Theme.cream))
-                            .clipShape(Circle())
-                            .overlay(Circle().stroke(Theme.cream, lineWidth: 3.5))
-                            .overlay(alignment: .bottomTrailing) {
-                                ChromeIcon(name: "sparkles", size: 13)
-                                    .foregroundStyle(Theme.cream)
-                                    .frame(width: 22, height: 22)
-                                    .background(Circle().fill(Theme.lemon))
-                                    .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
-                                    .offset(x: 4, y: 4)
-                            }
-                            .shadow(color: Theme.ledge, radius: 0, y: 4)
-                    }
-                    .buttonStyle(Squish())
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
-                    .accessibilityLabel("Edit Photo")
-                }
-
                 HStack(spacing: 10) {
-                    Button(action: surprise) {
-                        ChromeIcon(name: "dice.fill", size: 30)
-                            .foregroundStyle(Theme.cream)
-                            .frame(width: 64, height: 64)
-                            .background(Circle().fill(Theme.mintShade))
-                            .overlay(Circle().stroke(Theme.cream, lineWidth: 4))
-                            .paperLedge(Theme.ledge)
+                    RoundButton(symbol: "dice.fill", tint: Color(hex: 0x9B79E0), size: 64) {
+                        surprise()
                     }
-                    .buttonStyle(Squish())
                     .accessibilityLabel("Surprise Outfit")
 
                     if store.canUndo {
                         Button(action: undoLook) {
-                            ChromeIcon(name: "arrow.uturn.backward", size: 30)
-                                .foregroundStyle(Theme.cream)
-                                .frame(width: 64, height: 64)
-                                .background(Circle().fill(Theme.sky))
-                                .overlay(Circle().stroke(Theme.cream, lineWidth: 4))
-                                .shadow(color: Theme.ledge, radius: 0, y: 4)
+                            Image(systemName: "arrow.uturn.backward")
+                                .font(.system(size: 25, weight: .black))
+                                .foregroundStyle(.white)
+                                .frame(width: 58, height: 58)
+                                .background(Circle().fill(Color(hex: 0x67B7FF)))
+                                .overlay(Circle().stroke(.white, lineWidth: 4))
+                                .shadow(color: Theme.ink.opacity(0.2), radius: 6, y: 4)
                         }
                         .buttonStyle(Squish())
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
@@ -453,7 +415,8 @@ struct DressUpView: View {
             p.colors = ["hat": 16, "neck": 4]
             store.current.pet = p
         }
-        if args.contains("-demoBattle") || args.contains("-demoRunway") { showRunway = true }
+        if args.contains("-demoBattle") { battle = .new() }
+        if args.contains("-demoRunway") { var b = BattleState.new(); b.phase = .runway; battle = b }
         if args.contains("-demoDance") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { dance() }
         }
@@ -497,7 +460,7 @@ struct DressUpView: View {
             showStory = true
         }
         if args.contains("-demoStudio") {
-            guard var photo = store.saveToGallery() else { return }
+            var photo = store.saveToGallery()
             photo.stickers = Self.demoStickers + [PhotoSticker(kind: "pet:bunny", x: 0.2, y: 0.62, size: 0.28, turn: -6)]
             photo.frame = "stars"
             store.update(photo)
@@ -517,6 +480,7 @@ struct DressUpView: View {
     private func openActivity(_ activity: DressUpActivity) {
         Sound.shared.play(.whoosh)
         withAnimation(.spring(response: 0.4)) {
+            showActivityHub = false
             switch activity {
             case .makeup:
                 beauty = .makeup
@@ -528,7 +492,7 @@ struct DressUpView: View {
                 store.flush()
                 showStory = true
             case .runway:
-                showRunway = true
+                battle = .new()
             case .gallery:
                 showGallery = true
             }
@@ -537,12 +501,9 @@ struct DressUpView: View {
 
     private func celebrate() {
         burst += 1
-        guard !reduceMotion else { return }
-        let event = burst
         motion.hop()
         withAnimation(.spring(response: 0.22, dampingFraction: 0.5)) { hop = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
-            guard burst == event else { return }
             withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) { hop = false }
         }
     }
@@ -552,9 +513,8 @@ struct DressUpView: View {
         Sound.shared.tap()
         expression = .happy
         celebrate()
-        let event = burst
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-            if burst == event && expression == .happy { expression = .normal }
+            if expression == .happy { expression = .normal }
         }
     }
 
@@ -569,42 +529,24 @@ struct DressUpView: View {
 
     /// A little dance with music; her pet dances along.
     private func dance() {
-        guard !isStageCovered, scenePhase == .active else { return }
-        musicTask?.cancel()
         Sound.shared.tap()
-        if !reduceMotion { motion.startDance(at: Date().timeIntervalSinceReferenceDate) }
+        motion.startDance(at: Date().timeIntervalSinceReferenceDate)
         danceID += 1
         let id = danceID
         let tune: [SFX] = [.note1, .note3, .note2, .note4, .note1, .note3, .note4, .note2,
                            .note3, .note1, .note2, .note4, .note3, .note2, .note1, .ding]
         let step = DollMotion.danceLength / Double(tune.count)
-        musicTask = Task { @MainActor in
-            let start = ProcessInfo.processInfo.systemUptime
-            for (i, n) in tune.enumerated() {
-                let due = start + Double(i) * step
-                let wait = due - ProcessInfo.processInfo.systemUptime
-                if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
-                guard !Task.isCancelled, danceID == id else { return }
-                // Don't fire an audible backlog when the UI resumes after a stall.
-                if ProcessInfo.processInfo.systemUptime - due >= step { continue }
+        for (i, n) in tune.enumerated() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * step) {
+                guard danceID == id else { return }
                 Sound.shared.play(n, volume: 0.7)
                 if i % 4 == 2 { expression = .happy }
                 if i % 4 == 3, expression == .happy { expression = .normal }
             }
-            let rest = start + DollMotion.danceLength - ProcessInfo.processInfo.systemUptime
-            if rest > 0 { try? await Task.sleep(nanoseconds: UInt64(rest * 1_000_000_000)) }
-            guard !Task.isCancelled, danceID == id else { return }
-            expression = .normal
-            musicTask = nil
         }
-    }
-
-    private func stopDance() {
-        musicTask?.cancel()
-        musicTask = nil
-        motion.stopDance()
-        danceID = 0
-        expression = .normal
+        DispatchQueue.main.asyncAfter(deadline: .now() + DollMotion.danceLength) {
+            if danceID == id { expression = .normal }
+        }
     }
 
     private func surprise() {
@@ -626,21 +568,15 @@ struct DressUpView: View {
         celebrate()
     }
 
-
     private func snap() {
-        guard let photo = store.saveToGallery(reward: true) else { albumFailure = true; return }
         Sound.shared.play(.fanfare, volume: 0.8)
         Sound.shared.tap()
+        let photo = store.saveToGallery()
+        let earned = store.awardGallerySaveCoins(for: photo, from: CGPoint(x: 260, y: 420))
         withAnimation(.easeOut(duration: 0.08)) { flash = true }
-        let token = UUID()
-        recentSnapToken = token
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.72)) {
-            recentSnap = photo
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 9.0) {
-            if recentSnapToken == token {
-                withAnimation(.easeOut(duration: 0.3)) { recentSnap = nil }
-            }
+        // Let earned Play Coins fly into the purse before opening the sticker studio.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (earned > 0 ? 1.15 : 0.9)) {
+            withAnimation(.spring(response: 0.45)) { studio = photo }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             withAnimation(.easeIn(duration: 0.35)) { flash = false }
@@ -697,7 +633,7 @@ private struct Tray: View {
         VStack(spacing: 14) {
             groupTabs
             categoryChips
-            ScrollView(showsIndicators: group == "extras") {
+            ScrollView(showsIndicators: false) {
                 if group == "sets" {
                     setsGrid
                 } else if group == "me" {
@@ -711,10 +647,9 @@ private struct Tray: View {
             swatches
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.oat))
+        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream.opacity(0.96)))
         .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.blush, lineWidth: 4))
-        .shadow(color: Theme.ledge, radius: 0, y: 4)
-        .accessibilityHidden(mixing)
+        .shadow(color: Theme.ink.opacity(0.18), radius: 16, y: 8)
         .overlay {
             if mixing {
                 let mixerCat = effectiveSwatchCategory ?? cat
@@ -722,7 +657,6 @@ private struct Tray: View {
                     palette: ColorMixer.palette(forCategory: mixerCat, art: art),
                     close: { withAnimation(.spring(response: 0.35)) { mixing = false } }
                 ) { hex in
-                    store.pushUndoSnapshot()
                     store.current.mixed[mixKey] = hex
                     store.mixes.removeAll { $0 == hex }
                     store.mixes.insert(hex, at: 0)
@@ -741,27 +675,38 @@ private struct Tray: View {
         HStack(spacing: 10) {
             ForEach(Self.groups, id: \.id) { g in
                 Button {
-                    guard group != g.id else { return }
                     Sound.shared.play(.tap)
                     group = g.id
                     cat = g.first
                 } label: {
-                    DressUpGlyph(id: g.id)
-                        .frame(width: 58, height: 58)
+                    groupIcon(g.id)
+                        .frame(width: 78, height: 78)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 82)
-                        .background(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                            .fill(group == g.id ? Theme.skyWash : Theme.oat))
-                        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                            .stroke(group == g.id ? Theme.skyShade : Theme.blush,
-                                    lineWidth: group == g.id ? 4 : 2.5))
-                        .paperLedge(group == g.id ? Theme.skyShade : Theme.ledge, depth: 3)
+                        .frame(height: 92)
+                        .background(RoundedRectangle(cornerRadius: 26, style: .continuous)
+                            .fill(group == g.id ? Theme.pink.opacity(0.9) : Theme.blush.opacity(0.7)))
                 }
                 .buttonStyle(Squish())
                 .accessibilityLabel(g.label)
-                .accessibilityIdentifier("dressup.wardrobe." + g.id)
-                .accessibilityAddTraits(group == g.id ? .isSelected : [])
             }
+        }
+    }
+
+    @ViewBuilder private func groupIcon(_ id: String) -> some View {
+        switch id {
+        case "me":
+            DollView(look: store.current, box: CGRect(x: 120, y: 70, width: 360, height: 380))
+        case "clothes":
+            ItemThumb(item: "d_princess", look: Look.starter)
+        case "sets":
+            OutfitSetsGroupIcon()
+        case "extras":
+            AccessoriesGroupIcon()
+        default:
+            SceneView(bg: store.current.bg)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white, lineWidth: 3))
+                .padding(4)
         }
     }
 
@@ -777,53 +722,25 @@ private struct Tray: View {
                         Sound.shared.play(.tap, volume: 0.7)
                         cat = tab.primaryCategoryID
                     } label: {
-                        DressUpGlyph(id: tab.rawValue)
-                            .frame(width: 50, height: 50)
+                        MeSubTabIcon(tab: tab, look: store.current)
+                            .padding(8)
                             .frame(maxWidth: .infinity)
                             .frame(height: 74)
-                            .background(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .fill(isSelected ? Theme.skyWash : Theme.cream))
+                            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(.white))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                    .stroke(isSelected ? Theme.skyShade : Theme.blush, lineWidth: isSelected ? 4 : 2.5)
+                                    .stroke(isSelected ? Theme.pink : Theme.blush, lineWidth: isSelected ? 6 : 3)
                             )
-                            .paperLedge(isSelected ? Theme.skyShade : Theme.ledge, depth: 2.5)
                     }
                     .buttonStyle(Squish())
                     .accessibilityLabel(tab.accessibilityLabel)
-                    .accessibilityIdentifier("dressup.wardrobe.me." + tab.rawValue)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
             .padding(.horizontal, 2)
             .frame(height: 82)
         } else {
             let cats = categoriesInGroup
-            if cats.count > 1 && cats.count <= 6 {
-                HStack(spacing: 8) {
-                    ForEach(cats) { c in
-                        Button {
-                            Sound.shared.play(.tap, volume: 0.7)
-                            cat = c.id
-                        } label: {
-                            DressUpGlyph(id: c.id)
-                                .padding(3)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 74)
-                                .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                    .fill(cat == c.id ? Theme.skyWash : Theme.cream))
-                                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
-                                    .stroke(cat == c.id ? Theme.skyShade : Theme.blush, lineWidth: cat == c.id ? 4 : 2.5))
-                                .paperLedge(cat == c.id ? Theme.skyShade : Theme.ledge, depth: 2.5)
-                        }
-                        .buttonStyle(Squish())
-                        .accessibilityLabel(categoryLabel(for: c.id))
-                        .accessibilityAddTraits(cat == c.id ? .isSelected : [])
-                    }
-                }
-                .padding(.horizontal, 2)
-                .frame(height: 76)
-            } else if cats.count > 6 {
+            if cats.count > 1 {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(cats) { c in
@@ -831,16 +748,14 @@ private struct Tray: View {
                                 Sound.shared.play(.tap, volume: 0.7)
                                 cat = c.id
                             } label: {
-                                DressUpGlyph(id: c.id)
+                                chipIcon(c)
                                     .padding(8)
                                     .frame(width: 74, height: 74)
-                                    .background(Circle().fill(cat == c.id ? Theme.skyWash : Theme.cream))
-                                    .overlay(Circle().stroke(cat == c.id ? Theme.skyShade : Theme.blush, lineWidth: cat == c.id ? 4 : 2.5))
-                                    .paperLedge(cat == c.id ? Theme.skyShade : Theme.ledge, depth: 2.5)
+                                    .background(Circle().fill(.white))
+                                    .overlay(Circle().stroke(cat == c.id ? Theme.pink : Theme.blush, lineWidth: cat == c.id ? 6 : 3))
                             }
                             .buttonStyle(Squish())
                             .accessibilityLabel(categoryLabel(for: c.id))
-                            .accessibilityAddTraits(cat == c.id ? .isSelected : [])
                         }
                     }
                     .padding(.horizontal, 4)
@@ -869,6 +784,14 @@ private struct Tray: View {
         }
     }
 
+    @ViewBuilder private func chipIcon(_ c: ArtCategory) -> some View {
+        if c.id == "skin" {
+            DollView(look: store.current, box: CGRect(x: 140, y: 130, width: 320, height: 320))
+        } else if let icon = c.icon {
+            ItemThumb(item: store.current.picks[c.id] ?? icon, look: store.current)
+        }
+    }
+
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
 
     @ViewBuilder private var meContent: some View {
@@ -888,19 +811,25 @@ private struct Tray: View {
     }
 
     private func meSectionDivider(for categoryID: String) -> some View {
+        let fallback = art.category(categoryID)?.icon
+        let thumbItem = store.current.picks[categoryID] ?? fallback
         return HStack(spacing: 10) {
             Capsule()
                 .fill(Theme.blush)
                 .frame(height: 3)
             HStack(spacing: 6) {
-                DressUpGlyph(id: categoryID)
-                    .frame(width: 30, height: 30)
+                if let item = thumbItem {
+                    ItemThumb(item: item, look: store.current)
+                        .frame(width: 30, height: 30)
+                }
                 if categoryID == "hairFront" {
-                    ChromeIcon(name: "sparkles", size: 13)
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(Theme.pink)
                 } else if categoryID == "hairBack" {
-                    ChromeIcon(name: "wind", size: 13)
-                        .foregroundStyle(Theme.lilac)
+                    Image(systemName: "wind")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(Color(hex: 0x9B79E0))
                 } else if categoryID == "makeup" {
                     Twinkle()
                         .fill(Theme.lemon)
@@ -909,7 +838,7 @@ private struct Tray: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 4)
-            .background(Capsule().fill(Theme.cream))
+            .background(Capsule().fill(.white))
             .overlay(Capsule().stroke(Theme.blush, lineWidth: 2.5))
             Capsule()
                 .fill(Theme.blush)
@@ -919,54 +848,32 @@ private struct Tray: View {
         .padding(.top, 2)
     }
 
-    // Give small collections an entire shelf. Larger collections retain
-    // the compact scrolling grid, including the grouped face sections.
-    private var smallShelf: Bool {
-        group != "me" && group != "sets" && (art.category(cat)?.availableItems.count ?? 0) <= 8
-    }
-
-    private var shelfColumns: [GridItem] {
-        guard smallShelf else { return columns }
-        let count = art.category(cat)?.availableItems.count ?? 0
-        return Array(repeating: GridItem(.flexible(), spacing: 14), count: count <= 5 ? 2 : 3)
-    }
-
     private func itemGrid(for categoryID: String) -> some View {
         let c = art.category(categoryID)
         let selected = categoryID == "bg" ? store.current.bg : store.current.picks[categoryID]
-        return LazyVGrid(columns: shelfColumns, spacing: smallShelf ? 16 : 12) {
+        return LazyVGrid(columns: columns, spacing: 12) {
             if let c, !c.required {
                 cell(selected: selected == nil) {
-                    ChromeIcon(name: "xmark", size: 34)
+                    Image(systemName: "xmark")
+                        .font(.system(size: 34, weight: .heavy))
                         .foregroundStyle(Theme.pink.opacity(0.7))
                 } action: {
                     Sound.shared.play(.whoosh, volume: 0.6)
                     cat = categoryID
-                    if store.current.picks[categoryID] != nil {
-                        store.pushUndoSnapshot()
-                        store.current.takeOff(categoryID)
-                    }
+                    store.current.takeOff(categoryID)
                 }
-                .accessibilityLabel("Remove " + AccessColor.words(categoryLabel(for: categoryID)))
+                .accessibilityLabel("None")
             }
             ForEach(c?.availableItems ?? [], id: \.self) { id in
-                cell(selected: selected == id, scene: categoryID == "bg", pale: id == "w_angel") {
-                    if id.hasSuffix("_none") {
-                        ChromeIcon(name: "xmark", size: 34).foregroundStyle(Theme.cocoa)
-                    } else {
-                        ItemThumb(item: id, look: store.current)
-                    }
+                cell(selected: selected == id, scene: categoryID == "bg") {
+                    ItemThumb(item: id, look: store.current)
                 } action: {
                     Sound.shared.play(.pop)
                     Sound.shared.tap()
                     cat = categoryID
-                    if (categoryID == "bg" ? store.current.bg : store.current.picks[categoryID]) != id {
-                        store.pushUndoSnapshot()
-                    }
                     store.current.wear(id, in: categoryID)
                     onPick()
                 }
-                .accessibilityLabel(DressingRoom.itemLabel(id, category: categoryID))
             }
         }
         .padding(4)
@@ -993,7 +900,7 @@ private struct Tray: View {
                     DressUpFind.outfitSet.unlock()
                     onPick()
                 }
-                .accessibilityLabel(AccessColor.words(set.id))
+                .accessibilityLabel(set.id)
             }
         }
         .padding(4)
@@ -1007,16 +914,12 @@ private struct Tray: View {
         LazyVGrid(columns: columns, spacing: 12) {
             ForEach(art.skin.indices, id: \.self) { i in
                 cell(selected: store.current.skin == i) {
-                    ItemThumb(item: store.current.picks["face"] ?? "face_round", look: withSkin(i))
+                    DollView(look: withSkin(i), box: CGRect(x: 140, y: 130, width: 320, height: 320))
                 } action: {
                     Sound.shared.play(.pop)
-                    if store.current.skin != i {
-                        store.pushUndoSnapshot()
-                        store.current.skin = i
-                    }
+                    store.current.skin = i
                     onPick()
                 }
-                .accessibilityLabel("Skin tone \(i + 1), \(AccessColor.name(rgb: art.skin[i]))")
             }
         }
         .padding(4)
@@ -1028,23 +931,19 @@ private struct Tray: View {
         return l
     }
 
-    private func cell<Content: View>(selected: Bool, scene: Bool = false, pale: Bool = false,
-                                     @ViewBuilder content: () -> Content,
+    private func cell<Content: View>(selected: Bool, scene: Bool = false, @ViewBuilder content: () -> Content,
                                      action: @escaping () -> Void) -> some View {
         Button(action: action) {
             content()
-                .padding(scene ? 0 : (smallShelf ? 5 : 8))
-                .frame(height: smallShelf ? (group == "extras" ? 108 : 134) : 98)
+                .padding(scene ? 0 : 8)
+                .frame(height: 98)
                 .frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(selected ? Theme.skyWash : (pale ? Theme.peachWash : Theme.cream)))
+                .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(selected ? Theme.blush : Color(hex: 0xFFF7FA)))
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .stroke(selected ? Theme.skyShade : Theme.blush, lineWidth: selected ? 4 : 2.5))
-                .paperLedge(selected ? Theme.skyShade : Theme.ledge, depth: 2.5)
+                    .stroke(selected ? Theme.pink : Color(hex: 0xF5DDE8), lineWidth: selected ? 6 : 3))
         }
         .buttonStyle(Squish())
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     // MARK: Colors and patterns
@@ -1099,64 +998,52 @@ private struct Tray: View {
         let key = mixKey
         let mine = store.current.mixed[key]
         let selected = mine == nil ? index : -1
-        return HStack(spacing: 8) {
-            Button {
-                Sound.shared.play(.whoosh, volume: 0.6)
-                withAnimation(.spring(response: 0.35)) { mixing = true }
-            } label: {
-                ChromeIcon(name: "paintpalette.fill", size: 26)
-                    .foregroundStyle(Theme.cream)
-                    .frame(width: 50, height: 50)
-                    .background(Circle().fill(Theme.pink))
-                    .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
-                    .padding(4)
-            }
-            .buttonStyle(Squish())
-            .accessibilityLabel("Mix Color")
-
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(store.mixes, id: \.self) { hex in
-                            let c = RGB(hex: hex)
-                            Button {
-                                Sound.shared.play(.ding, volume: 0.6)
-                                if store.current.mixed[key] != hex {
-                                    store.pushUndoSnapshot()
-                                }
-                                store.current.mixed[key] = hex
-                            } label: {
-                                swatch(c, on: mine == hex)
-                                    .overlay(alignment: .bottomTrailing) {
-                                        ChromeIcon(name: "drop.fill", size: 13).foregroundStyle(Theme.cream)
-                                            .padding(3).background(Circle().fill(Theme.ink.opacity(0.45))).offset(x: 2, y: 2)
-                                    }
-                            }
-                            .buttonStyle(Squish())
-                            .accessibilityLabel("My mix, " + AccessColor.name(hex: hex))
-                            .accessibilityAddTraits(mine == hex ? .isSelected : [])
-                        }
-                        ForEach(palette.indices, id: \.self) { i in
-                            Button {
-                                Sound.shared.play(.ding, volume: 0.6)
-                                if selected != i || store.current.mixed[key] != nil {
-                                    store.pushUndoSnapshot()
-                                }
-                                pick(i)
-                                store.current.mixed[key] = nil
-                            } label: {
-                                swatch(palette[i], on: selected == i)
-                            }
-                            .buttonStyle(Squish())
-                            .accessibilityLabel("\(AccessColor.name(rgb: palette[i])), shade \(i + 1)")
-                            .accessibilityAddTraits(selected == i ? .isSelected : [])
-                            .id(i)
-                        }
+        return ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    Button {
+                        Sound.shared.play(.whoosh, volume: 0.6)
+                        withAnimation(.spring(response: 0.35)) { mixing = true }
+                    } label: {
+                        Image(systemName: "paintpalette.fill")
+                            .font(.system(size: 26, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 50, height: 50)
+                            .background(Circle().fill(AngularGradient(colors: [Theme.pink, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac, Theme.pink], center: .center)))
+                            .overlay(Circle().stroke(.white, lineWidth: 3))
+                            .padding(4)
                     }
-                    .padding(.horizontal, 4)
+                    .buttonStyle(Squish())
+                    .accessibilityLabel("Mix Color")
+                    ForEach(store.mixes, id: \.self) { hex in
+                        let c = RGB(hex: hex)
+                        Button {
+                            Sound.shared.play(.ding, volume: 0.6)
+                            store.current.mixed[key] = hex
+                        } label: {
+                            swatch(c, on: mine == hex)
+                                .overlay(alignment: .bottomTrailing) {
+                                    Image(systemName: "drop.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                                        .padding(3).background(Circle().fill(Theme.ink.opacity(0.45))).offset(x: 2, y: 2)
+                                }
+                        }
+                        .buttonStyle(Squish())
+                    }
+                    ForEach(palette.indices, id: \.self) { i in
+                        Button {
+                            Sound.shared.play(.ding, volume: 0.6)
+                            pick(i)
+                            store.current.mixed[key] = nil
+                        } label: {
+                            swatch(palette[i], on: selected == i)
+                        }
+                        .buttonStyle(Squish())
+                        .id(i)
+                    }
                 }
-                .onAppear { if selected >= 0 { proxy.scrollTo(selected, anchor: .center) } }
+                .padding(.horizontal, 4)
             }
+            .onAppear { if selected >= 0 { proxy.scrollTo(selected, anchor: .center) } }
         }
         .frame(height: 64)
     }
@@ -1166,7 +1053,7 @@ private struct Tray: View {
             .fill(c.color)
             .frame(width: 50, height: 50)
             .overlay(Circle().stroke(Shades.outline(c).color.opacity(0.5), lineWidth: 2))
-            .overlay(Circle().stroke(Theme.cream, lineWidth: on ? 5 : 0).padding(3))
+            .overlay(Circle().stroke(.white, lineWidth: on ? 5 : 0).padding(3))
             .overlay(Circle().stroke(Theme.pink, lineWidth: on ? 4 : 0).padding(-3))
             .padding(4)
     }
@@ -1180,11 +1067,7 @@ private struct Tray: View {
                 ForEach(names, id: \.self) { name in
                     Button {
                         Sound.shared.play(.ding, volume: 0.6)
-                        let nextPattern = name == "none" ? nil : name
-                        if store.current.patterns[categoryID] != nextPattern {
-                            store.pushUndoSnapshot()
-                            store.current.patterns[categoryID] = nextPattern
-                        }
+                        store.current.patterns[categoryID] = name == "none" ? nil : name
                     } label: {
                         PatternSwatch(name: name, base: base)
                             .frame(width: 50, height: 50)
@@ -1192,13 +1075,239 @@ private struct Tray: View {
                             .padding(4)
                     }
                     .buttonStyle(Squish())
-                    .accessibilityLabel(name == "none" ? "Plain fabric" : AccessColor.words(name))
-                    .accessibilityAddTraits(name == current ? .isSelected : [])
                 }
             }
             .padding(.horizontal, 4)
         }
         .frame(height: 64)
+    }
+}
+
+// MARK: - Group Tab & Consolidated Me Sub-Tab Icons
+
+/// Sparkling twin-star Hanbok costume card icon for the Full Outfits group tab.
+private struct OutfitSetsGroupIcon: View {
+    private static let hanbokLook: Look = {
+        OutfitSet.all.first { $0.id == "hanbok" }?.apply(to: Look.starter).sanitized() ?? Look.starter
+    }()
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color(hex: 0xFFF4D9), Color(hex: 0xFFE6F4)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(.white, lineWidth: 3)
+                )
+                .padding(5)
+
+            DollView(look: Self.hanbokLook, box: CGRect(x: 150, y: 422, width: 300, height: 336))
+                .padding(8)
+
+            Twinkle()
+                .fill(Theme.lemon)
+                .overlay(Twinkle().stroke(Color(hex: 0xE29B2E), lineWidth: 1.5))
+                .frame(width: 22, height: 22)
+                .offset(x: -24, y: -23)
+
+            Twinkle()
+                .fill(.white)
+                .overlay(Twinkle().stroke(Theme.pink, lineWidth: 1.4))
+                .frame(width: 18, height: 18)
+                .offset(x: 24, y: 22)
+        }
+    }
+}
+
+/// Sparkling golden crown + butterfly wings badge for the Accessories group tab.
+private struct AccessoriesGroupIcon: View {
+    var body: some View {
+        ZStack {
+            ItemThumb(item: "w_butterfly", look: Look.starter)
+                .scaleEffect(0.95)
+                .offset(y: 6)
+            ItemThumb(item: "h_crown", look: Look.starter)
+                .scaleEffect(0.84)
+                .offset(y: -8)
+            Twinkle()
+                .fill(Theme.lemon)
+                .frame(width: 16, height: 16)
+                .offset(x: 23, y: -22)
+            Twinkle()
+                .fill(.white)
+                .frame(width: 13, height: 13)
+                .offset(x: -24, y: -16)
+        }
+    }
+}
+
+/// Five unmistakable, non-repetitive custom icons for the consolidated Face & Hair strip.
+private struct MeSubTabIcon: View {
+    let tab: MeSubTab
+    let look: Look
+
+    private var art: DressUpArt { DressUpArt.shared }
+
+    private var skinRGB: RGB {
+        art.skin[safe: look.skin] ?? RGB(hex: "#FFDCCB")
+    }
+
+    private var hairRGB: RGB {
+        look.mixed["hair"].map(RGB.init(hex:)) ?? art.hair[safe: look.hair] ?? RGB(hex: "#C98A55")
+    }
+
+    private var eyeRGB: RGB {
+        look.mixed["eye"].map(RGB.init(hex:)) ?? art.eye[safe: look.eye] ?? RGB(hex: "#5C9BEB")
+    }
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            let cx = w * 0.5
+            let cy = h * 0.5
+            let s = min(w, h)
+
+            switch tab {
+            case .skin:
+                // Fan of 3 distinct skin-tone droplets so it never looks like another face crop
+                let tones: [(CGFloat, CGFloat, RGB)] = [
+                    (-s * 0.25, s * 0.06, art.skin[safe: 0] ?? RGB(hex: "#FFE7D9")),
+                    (0, -s * 0.08, art.skin[safe: 3] ?? RGB(hex: "#E8B692")),
+                    (s * 0.25, s * 0.06, art.skin[safe: 6] ?? RGB(hex: "#9B6244")),
+                ]
+                let r = s * 0.23
+                for (dx, dy, tone) in tones {
+                    let c = CGPoint(x: cx + dx, y: cy + dy)
+                    let drop = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+                    StorybookArt.fillAndStroke(ctx, drop, fill: tone.color, stroke: Shades.outline(tone).color, width: 2.4)
+                    StorybookArt.highlight(ctx, in: CGRect(x: c.x - r * 0.55, y: c.y - r * 0.62, width: r * 0.55, height: r * 0.36), opacity: 0.5)
+                }
+                StorybookArt.heart(ctx, at: CGPoint(x: cx, y: cy + s * 0.28), size: s * 0.22, color: Theme.pink)
+
+            case .hair:
+                // Stylized wavy hairstyle sweep + cute pink ribbon bow in live hair color
+                let hc = hairRGB
+                var hair = Path()
+                hair.move(to: CGPoint(x: cx - s * 0.36, y: cy + s * 0.36))
+                hair.addCurve(
+                    to: CGPoint(x: cx, y: cy - s * 0.40),
+                    control1: CGPoint(x: cx - s * 0.46, y: cy - s * 0.14),
+                    control2: CGPoint(x: cx - s * 0.26, y: cy - s * 0.42)
+                )
+                hair.addCurve(
+                    to: CGPoint(x: cx + s * 0.36, y: cy + s * 0.36),
+                    control1: CGPoint(x: cx + s * 0.26, y: cy - s * 0.42),
+                    control2: CGPoint(x: cx + s * 0.46, y: cy - s * 0.14)
+                )
+                hair.addQuadCurve(to: CGPoint(x: cx + s * 0.14, y: cy + s * 0.26), control: CGPoint(x: cx + s * 0.24, y: cy + s * 0.42))
+                hair.addQuadCurve(to: CGPoint(x: cx, y: cy - s * 0.04), control: CGPoint(x: cx + s * 0.12, y: cy + s * 0.02))
+                hair.addQuadCurve(to: CGPoint(x: cx - s * 0.14, y: cy + s * 0.26), control: CGPoint(x: cx - s * 0.12, y: cy + s * 0.02))
+                hair.addQuadCurve(to: CGPoint(x: cx - s * 0.36, y: cy + s * 0.36), control: CGPoint(x: cx - s * 0.24, y: cy + s * 0.42))
+                hair.closeSubpath()
+                StorybookArt.fillAndStroke(ctx, hair, fill: hc.color, stroke: Shades.outline(hc).color, width: 2.6)
+
+                // Gloss highlight arc on hair crown
+                var shine = Path()
+                shine.move(to: CGPoint(x: cx - s * 0.18, y: cy - s * 0.16))
+                shine.addQuadCurve(to: CGPoint(x: cx + s * 0.14, y: cy - s * 0.18), control: CGPoint(x: cx - s * 0.02, y: cy - s * 0.30))
+                ctx.stroke(shine, with: .color(.white.opacity(0.6)), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+
+                // Cute bow accent on upper right of hair
+                let bx = cx + s * 0.20
+                let by = cy - s * 0.26
+                let bowL = Path(ellipseIn: CGRect(x: bx - 12, y: by - 6, width: 12, height: 11))
+                let bowR = Path(ellipseIn: CGRect(x: bx, y: by - 6, width: 12, height: 11))
+                StorybookArt.fillAndStroke(ctx, bowL, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xF45C9A), width: 2)
+                StorybookArt.fillAndStroke(ctx, bowR, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xF45C9A), width: 2)
+                ctx.fill(Path(ellipseIn: CGRect(x: bx - 3.5, y: by - 3.5, width: 7, height: 7)), with: .color(Theme.lemon))
+
+            case .eyes:
+                // Big sparkling storybook eye with curved brow & catchlights in live eye color
+                var brow = Path()
+                brow.move(to: CGPoint(x: cx - s * 0.30, y: cy - s * 0.30))
+                brow.addQuadCurve(to: CGPoint(x: cx + s * 0.30, y: cy - s * 0.28), control: CGPoint(x: cx, y: cy - s * 0.44))
+                ctx.stroke(brow, with: .color(Shades.outline(hairRGB).color), style: StrokeStyle(lineWidth: 3.4, lineCap: .round))
+
+                let sclera = Path(ellipseIn: CGRect(x: cx - s * 0.38, y: cy - s * 0.18, width: s * 0.76, height: s * 0.56))
+                StorybookArt.fillAndStroke(ctx, sclera, fill: .white, stroke: Theme.ink, width: 2.8)
+
+                let irisR = s * 0.22
+                let iris = Path(ellipseIn: CGRect(x: cx - irisR, y: cy - irisR + s * 0.08, width: irisR * 2, height: irisR * 2))
+                StorybookArt.fillAndStroke(ctx, iris, fill: eyeRGB.color, stroke: Shades.outline(eyeRGB).color, width: 2.2)
+
+                let pupilR = s * 0.11
+                ctx.fill(Path(ellipseIn: CGRect(x: cx - pupilR, y: cy - pupilR + s * 0.08, width: pupilR * 2, height: pupilR * 2)), with: .color(Theme.ink))
+                ctx.fill(Path(ellipseIn: CGRect(x: cx - irisR * 0.62, y: cy - irisR * 0.52 + s * 0.08, width: s * 0.13, height: s * 0.13)), with: .color(.white))
+                ctx.fill(Path(ellipseIn: CGRect(x: cx + irisR * 0.22, y: cy + irisR * 0.22 + s * 0.08, width: s * 0.07, height: s * 0.07)), with: .color(.white))
+
+                // Upper lash flourish
+                var lash = Path()
+                lash.move(to: CGPoint(x: cx - s * 0.39, y: cy + s * 0.04))
+                lash.addQuadCurve(to: CGPoint(x: cx + s * 0.40, y: cy + s * 0.02), control: CGPoint(x: cx, y: cy - s * 0.26))
+                ctx.stroke(lash, with: .color(Theme.ink), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+
+            case .mouthAndBlush:
+                // Twin rosy blush hearts + happy smiling rosy lips + sparkle
+                ctx.fill(Path(ellipseIn: CGRect(x: cx - s * 0.44, y: cy - s * 0.18, width: s * 0.28, height: s * 0.18)), with: .color(Color(hex: 0xFFA4C2).opacity(0.65)))
+                ctx.fill(Path(ellipseIn: CGRect(x: cx + s * 0.16, y: cy - s * 0.18, width: s * 0.28, height: s * 0.18)), with: .color(Color(hex: 0xFFA4C2).opacity(0.65)))
+
+                var lips = Path()
+                lips.move(to: CGPoint(x: cx - s * 0.30, y: cy + s * 0.04))
+                lips.addQuadCurve(to: CGPoint(x: cx - s * 0.08, y: cy - s * 0.04), control: CGPoint(x: cx - s * 0.18, y: cy - s * 0.07))
+                lips.addQuadCurve(to: CGPoint(x: cx, y: cy + s * 0.02), control: CGPoint(x: cx - s * 0.03, y: cy + s * 0.02))
+                lips.addQuadCurve(to: CGPoint(x: cx + s * 0.08, y: cy - s * 0.04), control: CGPoint(x: cx + s * 0.03, y: cy + s * 0.02))
+                lips.addQuadCurve(to: CGPoint(x: cx + s * 0.30, y: cy + s * 0.04), control: CGPoint(x: cx + s * 0.18, y: cy - s * 0.07))
+                lips.addQuadCurve(to: CGPoint(x: cx - s * 0.30, y: cy + s * 0.04), control: CGPoint(x: cx, y: cy + s * 0.36))
+                lips.closeSubpath()
+                StorybookArt.fillAndStroke(ctx, lips, fill: Color(hex: 0xF45C9A), stroke: StorybookArt.outline(for: 0xD63E7F), width: 2.5)
+                StorybookArt.highlight(ctx, in: CGRect(x: cx - s * 0.10, y: cy + s * 0.10, width: s * 0.16, height: s * 0.07), opacity: 0.65)
+                StorybookArt.sparkle(ctx, at: CGPoint(x: cx + s * 0.28, y: cy - s * 0.30), radius: 7, color: Theme.lemon)
+
+            case .faceShape:
+                // Clean soft face-contour outline + cute button nose & chin guide sparkles
+                let sc = skinRGB
+                var contour = Path()
+                contour.move(to: CGPoint(x: cx, y: cy - s * 0.36))
+                contour.addCurve(
+                    to: CGPoint(x: cx + s * 0.34, y: cy + s * 0.04),
+                    control1: CGPoint(x: cx + s * 0.28, y: cy - s * 0.36),
+                    control2: CGPoint(x: cx + s * 0.36, y: cy - s * 0.14)
+                )
+                contour.addCurve(
+                    to: CGPoint(x: cx, y: cy + s * 0.38),
+                    control1: CGPoint(x: cx + s * 0.32, y: cy + s * 0.24),
+                    control2: CGPoint(x: cx + s * 0.16, y: cy + s * 0.38)
+                )
+                contour.addCurve(
+                    to: CGPoint(x: cx - s * 0.34, y: cy + s * 0.04),
+                    control1: CGPoint(x: cx - s * 0.16, y: cy + s * 0.38),
+                    control2: CGPoint(x: cx - s * 0.32, y: cy + s * 0.24)
+                )
+                contour.addCurve(
+                    to: CGPoint(x: cx, y: cy - s * 0.36),
+                    control1: CGPoint(x: cx - s * 0.36, y: cy - s * 0.14),
+                    control2: CGPoint(x: cx - s * 0.28, y: cy - s * 0.36)
+                )
+                contour.closeSubpath()
+                StorybookArt.fillAndStroke(ctx, contour, fill: sc.color, stroke: Shades.outline(sc).color, width: 2.8)
+
+                // Cute button nose dot in center
+                var nose = Path()
+                nose.move(to: CGPoint(x: cx - s * 0.05, y: cy + s * 0.02))
+                nose.addQuadCurve(to: CGPoint(x: cx + s * 0.05, y: cy + s * 0.02), control: CGPoint(x: cx, y: cy + s * 0.10))
+                ctx.stroke(nose, with: .color(Shades.outline(sc).color), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
+
+                StorybookArt.sparkle(ctx, at: CGPoint(x: cx - s * 0.34, y: cy - s * 0.26), radius: 6, color: Theme.pink)
+                StorybookArt.sparkle(ctx, at: CGPoint(x: cx + s * 0.34, y: cy + s * 0.26), radius: 6, color: Theme.lemon)
+            }
+        }
     }
 }
 
@@ -1227,8 +1336,9 @@ private struct MusicNotes: View {
     var body: some View {
         ZStack {
             ForEach(0..<10, id: \.self) { i in
-                ChromeIcon(name: "music.note", size: CGFloat(30 + (i % 3) * 10))
-                    .foregroundStyle([Theme.pink, Theme.mintShade, Theme.lilac, Theme.lemonShade][i % 4])
+                Image(systemName: i % 2 == 0 ? "music.note" : "music.quarternote.3")
+                    .font(.system(size: CGFloat(30 + (i % 3) * 10), weight: .bold))
+                    .foregroundStyle([Theme.pink, Color(hex: 0x46B7B0), Color(hex: 0x9B79E0), Color(hex: 0xF2B83E)][i % 4])
                     .offset(x: CGFloat((i * 97) % 360 - 180) + (go ? CGFloat(i % 2 == 0 ? 30 : -30) : 0),
                             y: go ? -200 - CGFloat(i * 14) : 120)
                     .opacity(go ? 0 : 1)
@@ -1237,197 +1347,5 @@ private struct MusicNotes: View {
         }
         .allowsHitTesting(false)
         .onAppear { go = true }
-    }
-}
-
-private struct DressUpDoorway: View {
-    let activity: DressUpActivity
-    let look: Look
-    let latestPhoto: Look?
-    let size: CGFloat
-
-    private var tint: Color {
-        switch activity {
-        case .makeup, .runway: return Theme.berryWash
-        case .nails: return Theme.peachWash
-        case .pets, .playhouse: return Theme.eucalyptusWash
-        case .gallery: return Theme.skyWash
-        }
-    }
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: 24)
-            .fill(tint)
-            .overlay {
-                // The illustrations use an authored card coordinate system.
-                DressUpActivityPicture(activity: activity, look: look, latestPhoto: latestPhoto)
-                    .frame(width: 222, height: 184)
-                    .scaleEffect(size / 222)
-                    .allowsHitTesting(false)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 24))
-            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(Theme.timber, lineWidth: 3))
-            .overlay(alignment: .bottom) {
-                Capsule().fill(Theme.timberShade).frame(height: 8).offset(y: 4)
-            }
-            .overlay(alignment: .topTrailing) {
-                if activity == .gallery && latestPhoto != nil {
-                    Circle().fill(Theme.lemon).frame(width: 16, height: 16)
-                        .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
-                }
-            }
-            .frame(width: size, height: size)
-            .contentShape(Rectangle())
-    }
-}
-
-/// Keep the stage fantasy and remove rival, votes, scores and rerolls.
-/// Changing a runway look is local; it cannot overwrite the player's saved doll.
-private struct WardrobeRunway: View {
-    let look: Look
-    let close: () -> Void
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var choice: String?
-    @State private var walked = false
-    @State private var pose = false
-    @State private var finishTask: Task<Void, Never>?
-    @State private var replayPending = false
-    @State private var burst = 0
-
-    private var dresses: [String] {
-        DressUpArt.shared.categories.first { $0.id == "dress" }?.availableItems ?? []
-    }
-    private var preview: Look {
-        var copy = look
-        if let choice { copy.wear(choice, in: "dress") }
-        return copy
-    }
-
-    var body: some View {
-        GeometryReader { viewport in
-            runway(button: DressingRoom.doorSize(in: viewport.size))
-        }
-        .ignoresSafeArea()
-        .onChange(of: scenePhase) { phase in
-            if phase != .active { cancelWalk() }
-        }
-        .onDisappear { cancelWalk() }
-    }
-
-    private func cancelWalk() {
-        finishTask?.cancel()
-        finishTask = nil
-        replayPending = false
-        if !pose { walked = false }
-    }
-
-    private func runway(button: CGFloat) -> some View {
-        GameStage(background: { SceneView(bg: "bg_stage") }) {
-            ZStack {
-                Canvas { ctx, _ in
-                    let w = GameChromeLayout.width
-                    let h = GameChromeLayout.height
-                    var carpet = Path()
-                    carpet.move(to: CGPoint(x: w * 0.44, y: h * 0.49))
-                    carpet.addLine(to: CGPoint(x: w * 0.56, y: h * 0.49))
-                    carpet.addLine(to: CGPoint(x: w * 0.73, y: h * 0.86))
-                    carpet.addLine(to: CGPoint(x: w * 0.27, y: h * 0.86))
-                    carpet.closeSubpath()
-                    ctx.fill(carpet, with: .color(Theme.berryShade))
-                    ctx.stroke(carpet, with: .color(Theme.berry), lineWidth: 7)
-                }
-                .allowsHitTesting(false)
-                DollView(look: preview, expression: pose ? .happy : .normal, box: DressUpView.stageBox)
-                    .frame(width: walked ? 366 : 290, height: walked ? 516 : 410)
-                    .position(x: GameChromeLayout.width * (walked ? 0.53 : 0.50),
-                              y: GameChromeLayout.height * (walked ? 0.47 : 0.42))
-                    .allowsHitTesting(false)
-                if pose {
-                    HStack(spacing: 18) {
-                        ChromeIcon(name: "hands.clap.fill", size: 35)
-                        ChromeIcon(name: "heart.fill", size: 30)
-                    }
-                    .foregroundStyle(Theme.ink)
-                    .padding(14)
-                    .background(Capsule().fill(Theme.cream))
-                    .position(x: GameChromeLayout.width * 0.76, y: GameChromeLayout.height * 0.60)
-                    .accessibilityLabel("The audience loves your outfit")
-                    .allowsHitTesting(false)
-                    if !reduceMotion {
-                        SparkleBurst(colors: [Theme.lemon, Theme.berry, Theme.cream], count: 9, radius: 156)
-                            .id(burst)
-                            .position(x: GameChromeLayout.width * 0.53, y: GameChromeLayout.height * 0.36)
-                            .allowsHitTesting(false)
-                    }
-                }
-                VStack {
-                    HStack {
-                        RoundButton(symbol: "arrow.left", tint: Theme.skyShade, size: button, action: close)
-                            .accessibilityLabel("Back to dressing room")
-                        Spacer()
-                    }
-                    Spacer()
-                    GameTrayCard(cornerRadius: 29, paddingH: 18, paddingV: 12) {
-                        HStack(spacing: 18) {
-                            if pose {
-                                RoundButton(symbol: "arrow.counterclockwise", tint: Theme.berry, size: button) {
-                                    // Replay preserves her chosen look. Only the shirt changes it.
-                                    pose = false
-                                    walked = false
-                                    replayPending = true
-                                    finishTask = Task { @MainActor in
-                                        if !reduceMotion { try? await Task.sleep(nanoseconds: 100_000_000) }
-                                        guard !Task.isCancelled, scenePhase == .active else { return }
-                                        replayPending = false
-                                        walk()
-                                    }
-                                }
-                                .accessibilityLabel("Walk again")
-                                RoundButton(symbol: "tshirt.fill", tint: Theme.skyShade, size: button) {
-                                    tryNextDress()
-                                    walked = false
-                                    pose = false
-                                    Sound.shared.play(.pop, volume: 0.55)
-                                }
-                                .accessibilityLabel("Try another outfit")
-                                RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: button, action: close)
-                                    .accessibilityLabel("Back to dressing room")
-                            } else {
-                                RoundButton(symbol: "tshirt.fill", tint: Theme.berry, size: button) {
-                                    tryNextDress()
-                                    Sound.shared.play(.pop, volume: 0.55)
-                                }
-                                .accessibilityLabel("Try another outfit")
-                                .disabled(walked || replayPending)
-                                RoundButton(symbol: "figure.walk", tint: Theme.eucalyptusShade, size: button, action: walk)
-                                    .accessibilityLabel("Walk down the runway")
-                                    .disabled(walked || replayPending)
-                            }
-                        }
-                    }
-                }
-                .padding(18)
-            }
-            .frame(width: GameChromeLayout.width, height: GameChromeLayout.height)
-        }
-    }
-
-    private func tryNextDress() {
-        choice = DressingRoom.nextDress(after: choice ?? look.picks["dress"], available: dresses)
-    }
-
-    private func walk() {
-        guard !walked, scenePhase == .active else { return }
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.65)) { walked = true }
-        finishTask = Task { @MainActor in
-            if !reduceMotion { try? await Task.sleep(nanoseconds: 650_000_000) }
-            guard !Task.isCancelled, scenePhase == .active else { return }
-            Sound.shared.play(.note4, volume: 0.55)
-            Sound.shared.tap()
-            DressUpFind.runwayStar.unlock()
-            pose = true
-            burst += 1
-        }
     }
 }

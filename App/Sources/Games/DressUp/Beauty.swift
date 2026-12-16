@@ -87,7 +87,7 @@ struct NailPaint: Codable, Equatable {
     }
 
     var painted: Bool { color != nil && NailGrid.decode(mask).contains(true) }
-    var hasArt: Bool { painted || glitter || !gems.isEmpty }
+    var hasArt: Bool { painted || !gems.isEmpty }
 }
 
 /// The coverage grid on a nail: `cols` across by `rows` from cuticle to tip.
@@ -103,8 +103,8 @@ enum NailGrid {
     /// Cells inside the rounded nail outline (the corners of the grid are outside it).
     static let inside: [Bool] = (0..<count).map { i in
         let (u, v) = center(i)
-        // rounded at the cuticle and at the free edge, like the nail bed
-        let e = v < 0.22 ? (v - 0.22) / 0.22 : (v > 0.8 ? (v - 0.8) / 0.2 * 0.85 : 0)
+        // rounded at the cuticle and at the free edge
+        let e = v < 0.3 ? (v - 0.3) / 0.3 : (v > 0.62 ? (v - 0.62) / 0.38 : 0)
         return u * u + e * e <= 1.02
     }
 
@@ -178,10 +178,8 @@ final class BeautySound {
 
     /// Plays `s`, at most once every `gap` seconds (for sounds repeated while a finger moves).
     func play(_ s: BeautySFX, volume: Float = 0.8, gap: Double = 0) {
-        guard !Sound.isMuted else { return }
         let now = Date()
         queue.async {
-            guard !Sound.isMuted else { return }
             if gap > 0, let t = self.last[s], now.timeIntervalSince(t) < gap { return }
             self.last[s] = now
             guard let p = self.player(for: s) else { return }
@@ -220,11 +218,11 @@ enum BeautyPainter {
     /// eyes and clothes), lipstick under the mouth line, glitter over the eye makeup.
     static let skinZ = 20.5, lipZ = 40.5, glitterZ = 42.5, heldHandZ = 70.5
 
-    static let lipsCenter = CGPoint(x: 300, y: 368)
+    static let lipsCenter = CGPoint(x: 300, y: 388)
     static let lipsSize = CGSize(width: 64, height: 30)
     static var lipsPath: Path { Path(ellipseIn: CGRect(x: lipsCenter.x - lipsSize.width / 2, y: lipsCenter.y - lipsSize.height / 2,
                                                        width: lipsSize.width, height: lipsSize.height)) }
-    static let eyes = [CGPoint(x: 240, y: 318), CGPoint(x: 360, y: 318)]
+    static let eyes = [CGPoint(x: 238, y: 326), CGPoint(x: 362, y: 326)]
     static let hands = [CGPoint(x: 221, y: 548), CGPoint(x: 379, y: 548)]
 
     /// Draws every pass whose place lies in (from, to].
@@ -318,23 +316,26 @@ enum BeautyPainter {
         }
     }
 
-    // Lip coordinates in saves remain centered at 388. Use the same exact
-    // translation when drawing, adding points and wiping; never infer a
-    // stroke's age from its position or change any stored points in place.
-    static let lipOffset: CGFloat = 388 - lipsCenter.y
-    static func lipLine(_ stroke: BeautyStroke) -> Path {
-        smooth(stroke.points).applying(CGAffineTransform(translationX: 0, y: -lipOffset))
-    }
-
+    /// Lipstick: only inside the lips, satiny, with a glossy highlight where it is.
     static func lips(_ look: Look, in ctx: GraphicsContext) {
         let strokes = look.makeup.filter { $0.tool == "lip" }
         guard !strokes.isEmpty else { return }
         var g = ctx
         g.clip(to: faceClip(look))
         g.clip(to: lipsPath)
-        for stroke in strokes {
-            g.stroke(lipLine(stroke), with: .color(RGB(hex: stroke.color).color.opacity(0.9)),
-                     style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
+        g.drawLayer { l in
+            l.addFilter(.blur(radius: 1.2))
+            for s in strokes {
+                let c = RGB(hex: s.color)
+                l.stroke(smooth(s.points), with: .color(c.color.opacity(0.9)),
+                         style: StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round))
+            }
+            // the gloss shows only on the painted parts
+            l.blendMode = .sourceAtop
+            l.fill(Path(ellipseIn: CGRect(x: lipsCenter.x - 20, y: lipsCenter.y - 11, width: 22, height: 7)),
+                   with: .color(.white.opacity(0.45)))
+            l.fill(Path(ellipseIn: CGRect(x: lipsCenter.x + 6, y: lipsCenter.y + 4, width: 12, height: 4)),
+                   with: .color(.white.opacity(0.3)))
         }
     }
 
@@ -384,97 +385,24 @@ enum BeautyPainter {
         return Int(x & 0x7FFFFFFF)
     }
 
-    /// Flat-doll version of interleave: makeup strokes were painted on the
-    /// old face, so skin/lip/glitter passes draw under the old->flat face
-    /// transform and nails land on the flat hands.
-    static func interleaveFlat<T>(_ layers: [T], z: (T) -> Int, look: Look, t: Double = 0,
-                                  in ctx: GraphicsContext, draw: (T) -> Void) {
-        var prev = -Double.infinity
-        for l in layers {
-            let zz = Double(z(l))
-            passesFlat(look, from: prev, to: zz, t: t, in: ctx)
-            prev = zz
-            draw(l)
-        }
-        passesFlat(look, from: prev, to: .infinity, t: t, in: ctx)
-    }
-
-    static func passesFlat(_ look: Look, from a: Double, to b: Double, t: Double = 0,
-                           in ctx: GraphicsContext) {
-        guard !look.makeup.isEmpty || !look.nails.isEmpty else { return }
-        func hit(_ z: Double) -> Bool { a < z && z <= b }
-        // The flat head sits in front of the neckline at z36. Hand and
-        // nail coordinates, unlike makeup, stay in the original body rig.
-        let flatSkinZ = 36.5
-        if !look.makeup.isEmpty && (hit(flatSkinZ) || hit(lipZ) || hit(glitterZ)) {
-            var g = ctx
-            g.concatenate(DressUpFace.head)
-            let face = look.picks["face"] ?? "face_round"
-            if let art = DressUpFlatArt.shared,
-               let i = art.manifest.items[face]?.parts.firstIndex(where: { $0.tintRole == "complexion" }),
-               let contour = art.paths(item: face)[safe: i] {
-                g.clip(to: contour)
-            }
-            if hit(flatSkinZ) { flatCosmetics(look, tools: ["blush", "shadow"], in: g) }
-            if hit(lipZ) { flatCosmetics(look, tools: ["lip"], in: g) }
-            if hit(glitterZ) {
-                g.concatenate(DressUpFlat.faceTransform)
-                glitter(look.makeup, t: t, in: g)
-            }
-        }
-        if hit(skinZ) {
-            dollNails(look, hands: [0, 1], centers: DressUpFlat.flatHands, scale: 1.7, in: ctx)
-        }
-        if hit(heldHandZ), look.picks["hold"] != nil {
-            dollNails(look, hands: [1], centers: DressUpFlat.flatHands, scale: 1.7, in: ctx)
-        }
-    }
-
-    /// Preserve every saved path and hue, but transform the points before
-    /// stroking so the wide, short face mapping cannot flatten round dabs
-    /// into horizontal streaks. No airbrush blur or glossy lip highlight.
-    private static func flatCosmetics(_ look: Look, tools: [String], in ctx: GraphicsContext) {
-        for tool in tools {
-            let strokes = look.makeup.filter { $0.tool == tool && $0.hasPoints }
-            guard !strokes.isEmpty else { continue }
-            var g = ctx
-            if tool == "lip" { g.clip(to: lipsPath.applying(DressUpFlat.faceTransform)) }
-            let width: CGFloat = tool == "blush" ? 34 : (tool == "shadow" ? 16 : 11)
-            g.opacity *= tool == "blush" ? 0.32 : (tool == "shadow" ? 0.38 : 0.85)
-            g.drawLayer { paint in
-                for stroke in strokes {
-                    let line = (tool == "lip" ? lipLine(stroke) : smooth(stroke.points))
-                        .applying(DressUpFlat.faceTransform)
-                    paint.stroke(line, with: .color(RGB(hex: stroke.color).color),
-                                 style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
-                }
-            }
-        }
-    }
-
     /// Four tiny painted fingertips at the bottom of each little doll hand.
-    static func dollNails(_ look: Look, hands which: [Int], centers: [CGPoint]? = nil,
-                          scale: CGFloat = 1, in ctx: GraphicsContext) {
+    static func dollNails(_ look: Look, hands which: [Int], in ctx: GraphicsContext) {
         guard look.nails.contains(where: \.painted) else { return }
         for h in which {
-            let c = (centers ?? hands)[h]
+            let c = hands[h]
             let side: CGFloat = h == 0 ? 1 : -1
             for (k, ang) in [62.0, 84.0, 106.0, 128.0].enumerated() {
-                guard let nail = look.nails[safe: k + 1], nail.hasArt else { continue }
+                guard let nail = look.nails[safe: k + 1], nail.painted, let hex = nail.color else { continue }
                 let a = (side > 0 ? ang : 180 - ang) * .pi / 180
-                let p = CGPoint(x: c.x + CGFloat(cos(a)) * 13.5 * scale,
-                                y: c.y + CGFloat(sin(a)) * 13.5 * scale)
+                let p = CGPoint(x: c.x + CGFloat(cos(a)) * 13.5, y: c.y + CGFloat(sin(a)) * 13.5)
                 var g = ctx
                 g.translateBy(x: p.x, y: p.y)
-                if scale != 1 { g.scaleBy(x: scale, y: scale) }
                 g.rotate(by: .radians(a + .pi / 2))
-                if nail.painted, let hex = nail.color {
-                    let col = RGB(hex: hex)
-                    let r = CGRect(x: -2.6, y: -3.4, width: 5.2, height: 6.8)
-                    g.fill(Path(ellipseIn: r), with: .color(col.color))
-                    g.stroke(Path(ellipseIn: r), with: .color(Shades.outline(col).color.opacity(0.6)), lineWidth: 0.8)
-                    g.fill(Path(ellipseIn: CGRect(x: -1.4, y: -2.4, width: 1.3, height: 2.6)), with: .color(.white.opacity(0.7)))
-                }
+                let col = RGB(hex: hex)
+                let r = CGRect(x: -2.6, y: -3.4, width: 5.2, height: 6.8)
+                g.fill(Path(ellipseIn: r), with: .color(col.color))
+                g.stroke(Path(ellipseIn: r), with: .color(Shades.outline(col).color.opacity(0.6)), lineWidth: 0.8)
+                g.fill(Path(ellipseIn: CGRect(x: -1.4, y: -2.4, width: 1.3, height: 2.6)), with: .color(.white.opacity(0.7)))
                 if nail.glitter || !nail.gems.isEmpty {
                     g.fill(Path(ellipseIn: CGRect(x: 0.4, y: 0.6, width: 1.4, height: 1.4)), with: .color(.white))
                 }
@@ -485,57 +413,46 @@ enum BeautyPainter {
 
 // MARK: - The close-up hand (nail studio)
 
-/// A big hand, back up, fingers spread: in its own 600x760 space. The studio
-/// shows the 520x650 window at (40, 70) (`BeautyWorld.handBox`), so the wrist
-/// runs off the bottom of the towel. One cubic silhouette with a natural
-/// thumb; the nails are small and rounded, inset from every fingertip, so
-/// polish (clipped to the nail) never reaches the skin. Saved nail
-/// coordinates are unchanged: u -1...1 across, v 0 at the cuticle, 1 at the tip.
+/// A big hand, back up, fingers spread: in its own 600x720 space.
 enum CloseHand {
-    static let size = CGSize(width: 600, height: 760)
+    static let size = CGSize(width: 600, height: 720)
 
     struct Finger { let base: CGPoint; let tip: CGPoint; let width: CGFloat }
 
-    /// Centre, width, length and rotation of each nail bed, thumb first.
-    struct NailSpec { let center: CGPoint; let width: CGFloat; let length: CGFloat; let degrees: Double }
-    static let nailSpecs = [
-        NailSpec(center: CGPoint(x: 94, y: 330), width: 38, length: 33, degrees: -37),
-        NailSpec(center: CGPoint(x: 204, y: 182), width: 40, length: 35, degrees: -6),
-        NailSpec(center: CGPoint(x: 308, y: 144), width: 41, length: 36, degrees: 0),
-        NailSpec(center: CGPoint(x: 406, y: 176), width: 39, length: 34, degrees: 5),
-        NailSpec(center: CGPoint(x: 491, y: 247), width: 33, length: 29, degrees: 13),
+    static let fingers = [
+        Finger(base: CGPoint(x: 212, y: 540), tip: CGPoint(x: 112, y: 392), width: 80),
+        Finger(base: CGPoint(x: 244, y: 430), tip: CGPoint(x: 214, y: 168), width: 72),
+        Finger(base: CGPoint(x: 306, y: 420), tip: CGPoint(x: 306, y: 122), width: 74),
+        Finger(base: CGPoint(x: 368, y: 430), tip: CGPoint(x: 396, y: 168), width: 70),
+        Finger(base: CGPoint(x: 424, y: 462), tip: CGPoint(x: 478, y: 264), width: 60),
     ]
-
-    /// Cuticle centre, tip centre and nail width for each finger.
-    static let fingers: [Finger] = nailSpecs.map { s in
-        let a = CGFloat(s.degrees * .pi / 180)
-        let dir = CGPoint(x: sin(a), y: -cos(a))
-        return Finger(base: CGPoint(x: s.center.x - dir.x * s.length / 2,
-                                    y: s.center.y - dir.y * s.length / 2),
-                      tip: CGPoint(x: s.center.x + dir.x * s.length / 2,
-                                   y: s.center.y + dir.y * s.length / 2),
-                      width: s.width)
-    }
+    static let palm = CGRect(x: 172, y: 380, width: 290, height: 420)
 
     /// Maps nail coordinates (u -1...1 across, v 0...1 cuticle to tip) into hand space.
     static func nailTransform(_ i: Int) -> CGAffineTransform {
-        let s = nailSpecs[i]
-        let a = CGFloat(s.degrees * .pi / 180)
-        // (u, v) -> centre + rotated (u * width / 2, (1 - 2v) * length / 2)
-        return CGAffineTransform(a: s.width * cos(a) / 2, b: s.width * sin(a) / 2,
-                                 c: s.length * sin(a), d: -s.length * cos(a),
-                                 tx: s.center.x - s.length * sin(a) / 2,
-                                 ty: s.center.y + s.length * cos(a) / 2)
+        let f = fingers[i]
+        let dx = f.tip.x - f.base.x, dy = f.tip.y - f.base.y
+        let len = max(1, sqrt(dx * dx + dy * dy))
+        let dir = CGPoint(x: dx / len, y: dy / len)
+        let perp = CGPoint(x: -dir.y, y: dir.x)
+        let nailLen = f.width * 1.02
+        let half = f.width * 0.34
+        let tipIn = f.width * 0.08
+        let cuticle = CGPoint(x: f.tip.x - dir.x * (nailLen + tipIn), y: f.tip.y - dir.y * (nailLen + tipIn))
+        // (u, v) -> cuticle + perp*u*half + dir*v*nailLen
+        return CGAffineTransform(a: perp.x * half, b: perp.y * half, c: dir.x * nailLen, d: dir.y * nailLen,
+                                 tx: cuticle.x, ty: cuticle.y)
     }
 
-    /// The nail outline in nail coordinates: a short, broad, rounded bed.
+    /// The nail outline in nail coordinates.
     static let nailShape: Path = {
         var p = Path()
-        p.move(to: CGPoint(x: 0, y: 1))
-        p.addCurve(to: CGPoint(x: 1, y: 0.585), control1: CGPoint(x: 0.76, y: 1), control2: CGPoint(x: 1, y: 0.93))
-        p.addCurve(to: CGPoint(x: 0, y: 0), control1: CGPoint(x: 1, y: 0.19), control2: CGPoint(x: 0.69, y: 0))
-        p.addCurve(to: CGPoint(x: -1, y: 0.585), control1: CGPoint(x: -0.69, y: 0), control2: CGPoint(x: -1, y: 0.19))
-        p.addCurve(to: CGPoint(x: 0, y: 1), control1: CGPoint(x: -1, y: 0.93), control2: CGPoint(x: -0.76, y: 1))
+        p.move(to: CGPoint(x: -1, y: 0.3))
+        p.addCurve(to: CGPoint(x: 0, y: 0), control1: CGPoint(x: -1, y: 0.1), control2: CGPoint(x: -0.55, y: 0))
+        p.addCurve(to: CGPoint(x: 1, y: 0.3), control1: CGPoint(x: 0.55, y: 0), control2: CGPoint(x: 1, y: 0.1))
+        p.addLine(to: CGPoint(x: 1, y: 0.62))
+        p.addCurve(to: CGPoint(x: 0, y: 1), control1: CGPoint(x: 1, y: 0.86), control2: CGPoint(x: 0.6, y: 1))
+        p.addCurve(to: CGPoint(x: -1, y: 0.62), control1: CGPoint(x: -0.6, y: 1), control2: CGPoint(x: -1, y: 0.86))
         p.closeSubpath()
         return p
     }()
@@ -552,137 +469,83 @@ enum CloseHand {
         CGPoint(x: u, y: v).applying(nailTransform(i))
     }
 
-    /// The nail under `p`, with `slack` (in nail units) around it. The small
-    /// beds need generous slack to stay easy to touch; when the slack of two
-    /// nails overlaps, the nearer bed wins.
+    /// The nail under `p` (with a little slack around it).
     static func nail(at p: CGPoint, slack: Double = 0.15) -> Int? {
-        var best: (dist: CGFloat, i: Int)?
-        for i in nailSpecs.indices {
+        for i in fingers.indices {
             let (u, v) = toNail(i, p)
-            guard abs(u) <= 1 + slack, v >= -slack, v <= 1 + slack else { continue }
-            let c = nailSpecs[i].center
-            let dist = hypot(p.x - c.x, p.y - c.y)
-            if best == nil || dist < best!.dist { best = (dist, i) }
+            if abs(u) <= 1 + slack, v >= -slack, v <= 1 + slack { return i }
         }
-        return best?.i
+        return nil
     }
 
-    /// The one-piece hand silhouette: wrist, outer thumb, web, index through
-    /// little finger, heel of palm.
-    static func contourPath() -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: 210, y: 760))
-        p.addCurve(to: CGPoint(x: 190, y: 540), control1: CGPoint(x: 213, y: 648), control2: CGPoint(x: 224, y: 587))
-        p.addCurve(to: CGPoint(x: 120, y: 448), control1: CGPoint(x: 172, y: 515), control2: CGPoint(x: 141, y: 494))
-        p.addCurve(to: CGPoint(x: 64, y: 351), control1: CGPoint(x: 104, y: 413), control2: CGPoint(x: 89, y: 385))
-        p.addCurve(to: CGPoint(x: 70, y: 294), control1: CGPoint(x: 47, y: 328), control2: CGPoint(x: 52, y: 306))
-        p.addCurve(to: CGPoint(x: 124, y: 308), control1: CGPoint(x: 89, y: 281), control2: CGPoint(x: 108, y: 288))
-        p.addCurve(to: CGPoint(x: 163, y: 366), control1: CGPoint(x: 142, y: 330), control2: CGPoint(x: 148, y: 349))
-        p.addCurve(to: CGPoint(x: 187, y: 353), control1: CGPoint(x: 177, y: 382), control2: CGPoint(x: 190, y: 375))
-        p.addCurve(to: CGPoint(x: 163, y: 191), control1: CGPoint(x: 181, y: 303), control2: CGPoint(x: 166, y: 239))
-        p.addCurve(to: CGPoint(x: 201, y: 142), control1: CGPoint(x: 163, y: 163), control2: CGPoint(x: 177, y: 144))
-        p.addCurve(to: CGPoint(x: 244, y: 185), control1: CGPoint(x: 226, y: 140), control2: CGPoint(x: 241, y: 158))
-        p.addCurve(to: CGPoint(x: 255, y: 289), control1: CGPoint(x: 248, y: 221), control2: CGPoint(x: 250, y: 253))
-        p.addCurve(to: CGPoint(x: 266, y: 288), control1: CGPoint(x: 257, y: 302), control2: CGPoint(x: 266, y: 301))
-        p.addCurve(to: CGPoint(x: 266, y: 150), control1: CGPoint(x: 267, y: 244), control2: CGPoint(x: 264, y: 191))
-        p.addCurve(to: CGPoint(x: 308, y: 103), control1: CGPoint(x: 268, y: 121), control2: CGPoint(x: 283, y: 103))
-        p.addCurve(to: CGPoint(x: 349, y: 151), control1: CGPoint(x: 334, y: 103), control2: CGPoint(x: 349, y: 123))
-        p.addCurve(to: CGPoint(x: 348, y: 286), control1: CGPoint(x: 349, y: 201), control2: CGPoint(x: 347, y: 241))
-        p.addCurve(to: CGPoint(x: 359, y: 286), control1: CGPoint(x: 348, y: 298), control2: CGPoint(x: 357, y: 300))
-        p.addCurve(to: CGPoint(x: 368, y: 179), control1: CGPoint(x: 363, y: 248), control2: CGPoint(x: 365, y: 217))
-        p.addCurve(to: CGPoint(x: 410, y: 136), control1: CGPoint(x: 370, y: 153), control2: CGPoint(x: 386, y: 134))
-        p.addCurve(to: CGPoint(x: 445, y: 187), control1: CGPoint(x: 435, y: 138), control2: CGPoint(x: 447, y: 158))
-        p.addCurve(to: CGPoint(x: 435, y: 309), control1: CGPoint(x: 442, y: 231), control2: CGPoint(x: 436, y: 266))
-        p.addCurve(to: CGPoint(x: 448, y: 315), control1: CGPoint(x: 434, y: 343), control2: CGPoint(x: 443, y: 345))
-        p.addCurve(to: CGPoint(x: 459, y: 246), control1: CGPoint(x: 452, y: 291), control2: CGPoint(x: 454, y: 271))
-        p.addCurve(to: CGPoint(x: 498, y: 212), control1: CGPoint(x: 464, y: 221), control2: CGPoint(x: 479, y: 208))
-        p.addCurve(to: CGPoint(x: 522, y: 260), control1: CGPoint(x: 519, y: 216), control2: CGPoint(x: 527, y: 234))
-        p.addCurve(to: CGPoint(x: 494, y: 398), control1: CGPoint(x: 514, y: 304), control2: CGPoint(x: 500, y: 348))
-        p.addCurve(to: CGPoint(x: 450, y: 522), control1: CGPoint(x: 487, y: 454), control2: CGPoint(x: 473, y: 488))
-        p.addCurve(to: CGPoint(x: 427, y: 760), control1: CGPoint(x: 417, y: 571), control2: CGPoint(x: 423, y: 621))
-        p.closeSubpath()
-        return p
-    }
-
-    /// Warm shade planes: one along the little finger and wrist, small
-    /// tapered returns under the finger pads, and the thumb's underside.
-    static func planePaths() -> [Path] {
-        [
-            {
+    static func skinPath() -> (fingers: [Path], palm: Path) {
+        let fp = fingers.map { f -> Path in
             var p = Path()
-            p.move(to: CGPoint(x: 406, y: 762))
-            p.addCurve(to: CGPoint(x: 430, y: 514), control1: CGPoint(x: 402, y: 605), control2: CGPoint(x: 394, y: 567))
-            p.addCurve(to: CGPoint(x: 476, y: 382), control1: CGPoint(x: 461, y: 469), control2: CGPoint(x: 469, y: 432))
-            p.addCurve(to: CGPoint(x: 500, y: 209), control1: CGPoint(x: 484, y: 321), control2: CGPoint(x: 530, y: 238))
-            p.addCurve(to: CGPoint(x: 543, y: 760), control1: CGPoint(x: 560, y: 196), control2: CGPoint(x: 552, y: 484))
-            p.closeSubpath()
+            p.move(to: f.base)
+            p.addLine(to: f.tip)
             return p
-            }(),
-            {
-            var p = Path()
-            p.move(to: CGPoint(x: 222, y: 146))
-            p.addCurve(to: CGPoint(x: 264, y: 299), control1: CGPoint(x: 245, y: 175), control2: CGPoint(x: 226, y: 270))
-            p.addCurve(to: CGPoint(x: 222, y: 146), control1: CGPoint(x: 256, y: 258), control2: CGPoint(x: 252, y: 159))
-            p.closeSubpath()
-            return p
-            }(),
-            {
-            var p = Path()
-            p.move(to: CGPoint(x: 329, y: 107))
-            p.addCurve(to: CGPoint(x: 355, y: 298), control1: CGPoint(x: 351, y: 142), control2: CGPoint(x: 316, y: 266))
-            p.addCurve(to: CGPoint(x: 329, y: 107), control1: CGPoint(x: 361, y: 241), control2: CGPoint(x: 363, y: 115))
-            p.closeSubpath()
-            return p
-            }(),
-            {
-            var p = Path()
-            p.move(to: CGPoint(x: 430, y: 141))
-            p.addCurve(to: CGPoint(x: 442, y: 337), control1: CGPoint(x: 450, y: 175), control2: CGPoint(x: 393, y: 301))
-            p.addCurve(to: CGPoint(x: 430, y: 141), control1: CGPoint(x: 448, y: 268), control2: CGPoint(x: 462, y: 155))
-            p.closeSubpath()
-            return p
-            }(),
-            {
-            var p = Path()
-            p.move(to: CGPoint(x: 57, y: 314))
-            p.addCurve(to: CGPoint(x: 123, y: 426), control1: CGPoint(x: 58, y: 345), control2: CGPoint(x: 96, y: 368))
-            p.addCurve(to: CGPoint(x: 181, y: 530), control1: CGPoint(x: 150, y: 483), control2: CGPoint(x: 154, y: 492))
-            p.addCurve(to: CGPoint(x: 57, y: 314), control1: CGPoint(x: 97, y: 495), control2: CGPoint(x: 27, y: 348))
-            p.closeSubpath()
-            return p
-            }()
-        ]
+        }
+        return (fp, Path(roundedRect: palm, cornerRadius: 120))
     }
 
     /// Whether `p` is on her skin (for spills and gems that miss a nail).
-    static func onSkin(_ p: CGPoint) -> Bool { contourPath().contains(p) }
+    static func onSkin(_ p: CGPoint) -> Bool {
+        if Path(roundedRect: palm, cornerRadius: 120).contains(p) { return true }
+        for f in fingers {
+            let dx = f.tip.x - f.base.x, dy = f.tip.y - f.base.y
+            let len2 = dx * dx + dy * dy
+            let t = max(0, min(1, ((p.x - f.base.x) * dx + (p.y - f.base.y) * dy) / len2))
+            let cx = f.base.x + dx * t, cy = f.base.y + dy * t
+            if (p.x - cx) * (p.x - cx) + (p.y - cy) * (p.y - cy) <= f.width * f.width / 4 { return true }
+        }
+        return false
+    }
 
-    static func shade(_ skin: RGB) -> RGB { skin.mul(0.92, 0.87, 0.80) }
-    static func edge(_ skin: RGB) -> RGB { shade(skin).mix(RGB(hex: "#5B534C"), 0.53) }
-    static func bare(_ skin: RGB) -> RGB { skin.mix(RGB(1, 209.0 / 255, 219.0 / 255), 0.55) }
-    static func nailEdge(_ skin: RGB) -> RGB { edge(skin).mix(RGB(178.0 / 255, 96.0 / 255, 122.0 / 255), 0.3) }
-
-    /// `strokeScale` thickens the outlines when the hand is drawn small
-    /// (the activity-menu card), where hand-space widths would vanish.
-    static func drawHand(skin: RGB, strokeScale: CGFloat = 1, in ctx: GraphicsContext) {
-        let contour = contourPath()
-        ctx.fill(contour, with: .color(skin.color))
-        var g = ctx
-        g.clip(to: contour)
-        for plane in planePaths() { g.fill(plane, with: .color(shade(skin).color)) }
-        ctx.stroke(contour, with: .color(edge(skin).color),
-                   style: StrokeStyle(lineWidth: 3.5 * strokeScale, lineJoin: .round))
-        // bare nails, inset on every fingertip
-        for i in nailSpecs.indices {
+    static func drawHand(skin: RGB, in ctx: GraphicsContext) {
+        let (fp, palmPath) = skinPath()
+        let outline = Shades.outline(skin).color
+        let lw: CGFloat = 6
+        // outline pass, then skin pass, so fingers and palm merge into one hand
+        ctx.fill(palmPath.strokedPath(StrokeStyle(lineWidth: lw * 2)), with: .color(outline))
+        for (i, p) in fp.enumerated() {
+            ctx.stroke(p, with: .color(outline), style: StrokeStyle(lineWidth: fingers[i].width + lw * 2, lineCap: .round))
+        }
+        ctx.fill(palmPath, with: .color(skin.color))
+        for (i, p) in fp.enumerated() {
+            ctx.stroke(p, with: .color(skin.color), style: StrokeStyle(lineWidth: fingers[i].width, lineCap: .round))
+        }
+        // soft shading down one side of each finger, and knuckle creases
+        let shade = Shades.shade(skin).color
+        for (i, f) in fingers.enumerated() {
+            var g = ctx
+            g.clip(to: fp[i].strokedPath(StrokeStyle(lineWidth: f.width, lineCap: .round)))
+            g.stroke(fp[i].applying(CGAffineTransform(translationX: f.width * 0.32, y: 0)), with: .color(shade.opacity(0.45)),
+                     style: StrokeStyle(lineWidth: f.width * 0.3, lineCap: .round))
+            for k in [0.32, 0.55] where i > 0 || k == 0.32 {
+                let c = CGPoint(x: f.base.x + (f.tip.x - f.base.x) * k, y: f.base.y + (f.tip.y - f.base.y) * k)
+                var crease = Path()
+                crease.move(to: CGPoint(x: c.x - f.width * 0.2, y: c.y + 2))
+                crease.addQuadCurve(to: CGPoint(x: c.x + f.width * 0.2, y: c.y + 2), control: CGPoint(x: c.x, y: c.y - 5))
+                ctx.stroke(crease, with: .color(outline.opacity(0.35)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            }
+        }
+        // bare nails
+        for i in fingers.indices {
             let p = nailPath(i)
-            ctx.fill(p, with: .color(bare(skin).color))
-            ctx.stroke(p, with: .color(nailEdge(skin).color), lineWidth: 2 * strokeScale)
+            ctx.fill(p, with: .color(skin.mix(RGB(1, 0.82, 0.86), 0.55).mix(Shades.white, 0.2).color))
+            ctx.stroke(p, with: .color(outline.opacity(0.8)), lineWidth: 3)
+            // the pale half moon at the base
+            var g = ctx
+            g.clip(to: p)
+            let m = CloseHand.fromNail(i, u: 0, v: 0.05)
+            let r = fingers[i].width * 0.22
+            g.fill(Path(ellipseIn: CGRect(x: m.x - r, y: m.y - r, width: r * 2, height: r * 2)), with: .color(.white.opacity(0.35)))
         }
     }
 
     /// One finished or wet nail: its polish cells, gloss, glitter and gems.
     static func drawPolish(_ i: Int, cells: [Double], colors: [RGB], coats: Int, glitter: Bool, wet: Double,
-                           gems: [NailGem], t: Double, skin: RGB = RGB(1, 0.86, 0.8), in ctx: GraphicsContext) {
+                           gems: [NailGem], t: Double, in ctx: GraphicsContext) {
         let path = nailPath(i)
         let tr = nailTransform(i)
         let f = fingers[i]
@@ -703,24 +566,31 @@ enum CloseHand {
                            with: .color(colors[k].color.opacity(op)))
                 }
             }
+            if glitter {
+                for k in cells.indices where cells[k] > 0.3 {
+                    for j in 0..<2 {
+                        let h = BeautyPainter.hash(i * 1000 + k * 7 + j)
+                        let (u, v) = NailGrid.center(k)
+                        let jit = CGPoint(x: u + Double(h & 0xFF) / 255 * 0.2 - 0.1, y: v + Double((h >> 8) & 0xFF) / 255 * 0.07 - 0.035)
+                        BeautyPainter.fleck(at: jit.applying(tr), index: h, color: j == 0 ? "#FFFFFF" : "rainbow", t: t, scale: 1.6, in: g)
+                    }
+                }
+            }
+            // gloss: a long highlight down one side, wobbling while wet
+            let wob = wet > 0 ? 0.04 * sin(t * 5 + Double(i)) * wet : 0
+            var hl = Path()
+            hl.move(to: CGPoint(x: -0.52 + wob, y: 0.22).applying(tr))
+            hl.addLine(to: CGPoint(x: -0.46 + wob, y: 0.78).applying(tr))
+            var gl = g
+            gl.blendMode = .screen
+            gl.stroke(hl, with: .color(.white.opacity(0.45 + 0.3 * wet)), style: StrokeStyle(lineWidth: f.width * 0.09, lineCap: .round))
+            let dot = CGPoint(x: 0.45, y: 0.3).applying(tr)
+            gl.fill(Path(ellipseIn: CGRect(x: dot.x - 3, y: dot.y - 3, width: 6, height: 6)), with: .color(.white.opacity(0.5 + 0.3 * wet)))
             if wet > 0.02 {
                 // fresh polish looks thick and wet at the edges
                 g.stroke(path, with: .color(.white.opacity(0.25 * wet)), lineWidth: 4)
             }
         }
-        if glitter {
-            for k in cells.indices where NailGrid.inside[k] && (hasPaint ? cells[k] > 0.15 : true) {
-                if !hasPaint && k % 2 != 0 { continue }
-                for j in 0..<2 {
-                    let h = BeautyPainter.hash(i * 1000 + k * 7 + j)
-                    let (u, v) = NailGrid.center(k)
-                    let jit = CGPoint(x: u + Double(h & 0xFF) / 255 * 0.2 - 0.1, y: v + Double((h >> 8) & 0xFF) / 255 * 0.07 - 0.035)
-                    BeautyPainter.fleck(at: jit.applying(tr), index: h, color: j == 0 ? "#FFFFFF" : "rainbow", t: t, scale: 1.6, in: g)
-                }
-            }
-        }
-        // the bed outline over the coat, so polish always reads as contained
-        ctx.stroke(path, with: .color(nailEdge(skin).color), lineWidth: 2)
         for gem in gems {
             let p = CGPoint(x: Double(gem.u), y: Double(gem.v)).applying(tr)
             drawGem(gem.kind, color: RGB(hex: gem.color), at: p, size: f.width * 0.3, turn: Double(gem.turn), t: t, in: ctx)

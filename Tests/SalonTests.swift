@@ -2,72 +2,8 @@ import XCTest
 @testable import Glimmie
 
 final class SalonTests: XCTestCase {
-    func testAccessibleContactsAndWallCapacityProtectLastPortrait() {
-        XCTAssertEqual(SalonContact.allCases.count, 3)
-        XCTAssertLessThan(SalonContact.left.point.x, SalonContact.crown.point.x)
-        XCTAssertLessThan(SalonContact.crown.point.x, SalonContact.right.point.x)
-        XCTAssertTrue(SalonStore.wallHasSpace(SalonStore.maxPhotos - 1))
-        XCTAssertFalse(SalonStore.wallHasSpace(SalonStore.maxPhotos))
-        XCTAssertFalse(SalonStore.wallHasSpace(SalonStore.maxPhotos + 1))
-    }
-
-    func testPendingStylingCreditRetainsTheSameVisitIdentity() throws {
-        let world = SalonWorld(visit: nil)
-        XCTAssertFalse(world.requestCredit())
-        world.markStyled()
-        XCTAssertTrue(world.requestCredit())
-        let initial = world.visit(positions: false)
-        let roundTrip = try JSONDecoder().decode(SalonVisit.self, from: JSONEncoder().encode(initial))
-        let restored = SalonWorld(visit: roundTrip)
-        XCTAssertTrue(restored.hasPendingCredit)
-        XCTAssertEqual(restored.visit(positions: false).id, initial.id)
-        XCTAssertTrue(restored.consumeCoinReward())
-        XCTAssertFalse(restored.hasPendingCredit)
-        XCTAssertFalse(restored.consumeCoinReward())
-    }
-
     private func sim(_ seed: UInt64 = 3) -> HairSim {
         HairSim(recipe: HairRecipe(seed: seed, color: 2, length: 2, fringe: 4, curl: 0, tangle: 0.5), palette: DressUpArt.shared.hair)
-    }
-
-    func testSalonToolsFitBesideTheChairAtTouchSize() {
-        for viewport in [CGSize(width: 568, height: 320), CGSize(width: 667, height: 375),
-                         CGSize(width: 844, height: 390), CGSize(width: 1024, height: 768),
-                         CGSize(width: 1194, height: 834)] {
-            let layout = SalonLayout(viewport: viewport)
-            let scale = min(viewport.width / 1024, viewport.height / 834)
-            let rows = CGFloat((SalonTool.allCases.count + layout.columns - 1) / layout.columns)
-            XCTAssertLessThanOrEqual(rows * (layout.toolSize + 10) + 10, layout.height)
-            XCTAssertGreaterThanOrEqual(layout.toolSize * scale, 48)
-            XCTAssertGreaterThanOrEqual(layout.trayScale * 68 * scale, 48)
-            XCTAssertGreaterThanOrEqual(layout.headerScale * 64 * scale, 48)
-            XCTAssertLessThan(layout.shelfRight, 287 - layout.toolSize / 2)
-            XCTAssertGreaterThan(layout.trayLeft, 687 + layout.toolSize / 2)
-        }
-    }
-
-    func testSalonRoutineRequiresOrderedContactsAndRotatesAfterCompletion() {
-        var visit = SalonRoutine()
-        visit.record(.clip)
-        XCTAssertEqual(visit.progress, 0)
-        visit.record(.comb)
-        visit.record(.comb)
-        XCTAssertEqual(visit.action, .clip)
-        visit.record(.clip)
-        XCTAssertTrue(visit.complete)
-        XCTAssertNil(visit.action)
-        visit.next()
-        XCTAssertEqual(visit.action, .rinse)
-        XCTAssertEqual(visit.progress, 0)
-        visit.freePlay()
-        XCTAssertFalse(visit.complete)
-        XCTAssertNil(visit.action)
-        visit.next()
-        XCTAssertEqual(visit.tasks, [.clip])
-        visit.next()
-        XCTAssertEqual(visit.tasks, [.rinse, .comb, .clip])
-        visit.next()
-        XCTAssertEqual(visit.tasks, [.comb, .clip])
     }
 
     func testHairSettlesAndStaysFinite() {
@@ -153,40 +89,6 @@ final class SalonTests: XCTestCase {
             }
         }
         XCTAssertEqual(back.clips.count, 1)
-    }
-
-    func testAssistedClipsUseLiveHairAndKeepTheGripClose() throws {
-        let s = sim()
-        s.settle(seconds: 1)
-        let point = try XCTUnwrap(s.suggestedClipPoint())
-        XCTAssertTrue(s.attach(.bow, color: 4, at: point + HairV(8, -8)))
-        let clip = try XCTUnwrap(s.clips.last)
-        XCTAssertLessThanOrEqual(hypot(clip.dx, clip.dy), 5.001)
-        if let next = s.suggestedClipPoint() {
-            XCTAssertGreaterThanOrEqual(next.dist(try XCTUnwrap(s.clipPosition(clip))), 34)
-        }
-    }
-
-    func testMissesDoNotConsumeUndoOrDirtySalon() throws {
-        let world = SalonWorld(visit: nil)
-        world.sim.settle(seconds: 1)
-        let point = try XCTUnwrap(world.sim.suggestedClipPoint())
-        let initialClips = world.sim.clips.count
-        world.carry = .clip(.bow, 4)
-        world.dropCarry(at: SalonWorld.carrying(to: world.toDesign(point)))
-        XCTAssertTrue(world.canUndo)
-        XCTAssertEqual(world.sim.clips.count, initialClips + 1)
-        world.changed = false
-        let outside = HairV(300, 890)
-        for _ in 0..<20 {
-            world.carry = .clip(.bow, 4)
-            world.dropCarry(at: SalonWorld.carrying(to: world.toDesign(outside)))
-            XCTAssertFalse(world.tryTie(at: outside, color: 3))
-        }
-        XCTAssertFalse(world.changed)
-        XCTAssertTrue(world.undo())
-        XCTAssertFalse(world.canUndo)
-        XCTAssertEqual(world.sim.clips.count, initialClips)
     }
 
     /// A clip holds its bit of hair where it was clipped, even when the rest swings.
@@ -481,8 +383,6 @@ final class SalonTests: XCTestCase {
         XCTAssertEqual(world.look.hair, wantHair)
         XCTAssertEqual(world.look.eye, wantEye)
         XCTAssertFalse(world.hasBeenStyled)
-        XCTAssertNil(world.visitorAction)
-        XCTAssertFalse(world.visitorDelighted)
 
         // Malformed hex falls back safely without crashing.
         defaults.set("not-a-hex", forKey: SalonDollDefaults.skinHexKey)
@@ -537,27 +437,5 @@ final class SalonTests: XCTestCase {
         XCTAssertEqual(SalonView.turnButtonY(floorDesign: SalonWorld.floorDesignDefault), 726, accuracy: 0.5)
         XCTAssertEqual(SalonView.trayBottomInset, 44)
         XCTAssertEqual(SalonView.returnDropPoint.y, 740)
-    }
-
-    func testGlitterFlakesPersistAndWashAwayAndWorldUndoRestores() throws {
-        let s = sim(14)
-        s.settle(seconds: 1)
-        _ = s.sprinkleGlitter(HairV(300, 220), color: RGB(1, 0.7, 0.9))
-        XCTAssertFalse(s.flakes.isEmpty)
-
-        let data = try JSONEncoder().encode(s.save(positions: true))
-        let decoded = try JSONDecoder().decode(HairSim.Save.self, from: data)
-        let restored = HairSim(save: decoded, palette: DressUpArt.shared.hair)
-        XCTAssertEqual(restored.flakes.count, s.flakes.count, "glitter flakes must persist in HairSim.Save")
-
-        _ = restored.towel(HairV(300, 220), dt: 0.5)
-        XCTAssertLessThan(restored.flakes.count, s.flakes.count, "towel removes glitter flakes")
-
-        let world = SalonWorld(visit: SalonVisit(look: SalonWorld.makeClient(seed: 14).0, hair: s.save(positions: true), cape: 3, hat: nil))
-        let clipsBefore = world.sim.clips.count
-        world.applyTieStyle(.braid)
-        XCTAssertTrue(world.canUndo)
-        XCTAssertTrue(world.undo())
-        XCTAssertEqual(world.sim.clips.count, clipsBefore)
     }
 }

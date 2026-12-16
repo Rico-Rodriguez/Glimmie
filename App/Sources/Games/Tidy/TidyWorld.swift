@@ -93,18 +93,7 @@ final class TidyBody {
         invInertia = 1 / (m * (s.width * s.width + s.height * s.height) / 12)
     }
 
-    // A contact pass revisits the same circle chain many times. Cache only the
-    // rotation basis: impulses still move pos between contacts.
-    private var basisAngle: CGFloat = .nan
-    private var basis = TVec(1, 0)
-    func world(_ c: TCircle) -> TVec {
-        if basisAngle != angle {
-            basis = TVec(cos(angle), sin(angle))
-            basisAngle = angle
-        }
-        return pos + TVec(c.c.x * basis.x - c.c.y * basis.y,
-                          c.c.x * basis.y + c.c.y * basis.x)
-    }
+    func world(_ c: TCircle) -> TVec { pos + c.c.rotated(angle) }
 
     /// Is the design-space point on this item (with a forgiving margin for small things)?
     func contains(_ p: TVec) -> Bool {
@@ -141,8 +130,6 @@ final class TidyWorld: ObservableObject {
     private(set) var isDone = false
 
     private(set) var bodies: [TidyBody] = []
-    private var looseContacts: [TidyBody] = []
-    private var lastImpactSound = -1.0
     /// Which body fills each slot.
     private(set) var filled: [Int?]
     private(set) var particles: [TidyParticle] = []
@@ -154,13 +141,6 @@ final class TidyWorld: ObservableObject {
     private(set) var hover: Int?
     private(set) var hint: (body: Int, slot: Int, at: Double)?
     private(set) var celebrateAt: Double?
-    private(set) var finishedAt: Double?
-    @Published private(set) var selectedBodyID: Int?
-    // A lift isn't a move until the child releases. Keep the last committed
-    // home across backgrounding, and publish actual input rather than frames.
-    private var liftedSlot: Int?
-    @Published private(set) var placementRevision = 0
-    var reduceMotion = false
 
     var size = CGSize(width: 1024, height: 834)
     private var lastDate: Date?
@@ -171,15 +151,13 @@ final class TidyWorld: ObservableObject {
     private var combo = 0
     private(set) var lastPlace: Double = -10
     private var zCounter = 0
-    // Keep paint order for the bounded pile; only launch and pickup change z.
-    private(set) var drawOrder: [TidyBody] = []
     private var heldVel = TVec.zero
     private var didReward = false
     private var launchRNG: TidySeededRNG?
 
     static let gravity: CGFloat = 2300
     static let sub: Double = 1.0 / 240
-    /// Unified base snap & hover radius, plus a little extra reach for thin, hard-to-grab pieces.
+    /// Unified snap & hover magnet radius so fast flick drops always match glowing slots.
     static let snapRadius: CGFloat = 120
     static let completionRewardCoins = 4
     static let starBroomTreasureID = "tidy/starBroom"
@@ -187,34 +165,13 @@ final class TidyWorld: ObservableObject {
     static var hasStarBroom: Bool { Coins.shared.owns(starBroomTreasureID) }
     static var hasPlushBear: Bool { Coins.shared.owns(plushBearTreasureID) }
 
-    /// Stable across resets/launches, separate for each classic level, bonus seed and Unpacking room.
-    static func rewardReceipt(roomIndex: Int, seed: UInt64? = nil, unpacking: Bool = false) -> UUID {
-        let kind: UInt8 = unpacking ? 2 : (seed == nil ? 0 : 1)
-        let n = seed ?? 0
-        return UUID(uuid: (0x54, 0x49, 0x44, 0x59, 0, 0, kind, UInt8(truncatingIfNeeded: roomIndex),
-                          UInt8(truncatingIfNeeded: n >> 56), UInt8(truncatingIfNeeded: n >> 48),
-                          UInt8(truncatingIfNeeded: n >> 40), UInt8(truncatingIfNeeded: n >> 32),
-                          UInt8(truncatingIfNeeded: n >> 24), UInt8(truncatingIfNeeded: n >> 16),
-                          UInt8(truncatingIfNeeded: n >> 8), UInt8(truncatingIfNeeded: n)))
-    }
-
     var floorY: CGFloat { size.height - 62 }
     var origin: TVec { TVec((size.width - TidyScene.size.width) / 2, 92) }
     var boxRect: CGRect { CGRect(x: 18, y: floorY - 118, width: 150, height: 118) }
-    var placedCount: Int { filled.reduce(0) { $0 + ($1 == nil ? 0 : 1) } }
+    var placedCount: Int { filled.compactMap { $0 }.count }
 
-    private let rewardReceipt: UUID
-    private let submitReward: (Int, UUID) -> Bool
-
-    init(level: TidyLevel, prefill: Int = 0, rewardReceipt: UUID? = nil, alreadyEarned: Bool = false,
-         submitReward: @escaping (Int, UUID) -> Bool = {
-             Coins.shared.earnOnce($0, receipt: $1, game: TidyGame.id)
-         }) {
+    init(level: TidyLevel, prefill: Int = 0) {
         self.level = level
-        self.submitReward = submitReward
-        self.rewardReceipt = rewardReceipt ?? TidyLevels.all.firstIndex(where: { $0.id == level.id })
-            .map { Self.rewardReceipt(roomIndex: $0, seed: level.scatterSeed) } ?? UUID()
-        didReward = alreadyEarned
         filled = Array(repeating: nil, count: level.slots.count)
         // One item per slot, shuffled so the pile comes out of the box mixed up.
         var order = Array(level.slots.indices)
@@ -278,88 +235,11 @@ final class TidyWorld: ObservableObject {
         level.slots.indices.filter { isOpen($0) && fits(b, $0) }
     }
 
-    func mark(for b: TidyBody) -> TidyMatchMark? {
-        level.slots.contains { $0.strict && $0.kind == b.kind && $0.color == b.color }
-            ? TidyMatchMark(color: b.color) : nil
-    }
-
-    private func snapReach(for body: TidyBody) -> CGFloat {
-        min(body.size.width, body.size.height) < 44 ? Self.snapRadius + 12 : Self.snapRadius
-    }
-
-    func selectBody(_ id: Int) {
-        guard bodies.indices.contains(id), bodies[id].state == .loose, held == nil, !isDone else { return }
-        selectedBodyID = id
-        hint = nil
-        lastAction = time
-    }
-
-    /// A tap never lifts a placed item. Tapping a home follows the same rules and snap as drag.
-    func tapStage(_ point: CGPoint) {
-        let pos = TVec(point)
-        if let body = pick(pos), body.state == .loose {
-            selectBody(body.id)
-            return
-        }
-        if let selected = selectedBodyID {
-            let body = bodies[selected]
-            let nearby = level.slots.indices.filter { i in
-                let size = level.slots[i].kind.size
-                return (slotPos(i) - pos).len <= max(42, max(size.width, size.height) * 0.52)
-            }
-            // Favor the closest open matching home, but don't silently accept an obviously
-            // aimed wrong mark. Overlapping entries in a stack should still be forgiving.
-            let closest = nearby.min { (slotPos($0) - pos).len < (slotPos($1) - pos).len }
-            let nearestFit = nearby.filter { isOpen($0) && fits(body, $0) }
-                .min { (slotPos($0) - pos).len < (slotPos($1) - pos).len }
-            if let nearestFit, let closest,
-               (slotPos(nearestFit) - pos).len <= (slotPos(closest) - pos).len + 14 {
-                _ = tapSlot(nearestFit)
-                return
-            }
-            if let closest {
-                _ = tapSlot(closest)
-                return
-            }
-        }
-    }
-
-    @discardableResult
-    func tapSlot(_ i: Int) -> Bool {
-        guard level.slots.indices.contains(i), let id = selectedBodyID, held == nil,
-              bodies[id].state == .loose, !isDone else { return false }
-        let body = bodies[id]
-        guard isOpen(i), fits(body, i) else {
-            if let match = eligible(for: body).min(by: {
-                (slotPos($0) - slotPos(i)).len < (slotPos($1) - slotPos(i)).len
-            }) {
-                hint = (id, match, time)
-                body.squashVel += 2.6
-            }
-            return false
-        }
-        startSnap(body, into: i)
-        return true
-    }
-
-    private func startSnap(_ body: TidyBody, into slot: Int) {
-        body.state = .snapping
-        body.slot = slot
-        filled[slot] = body.id
-        placementRevision &+= 1
-        body.vel = body.vel * 0.4
-        selectedBodyID = nil
-        hint = nil
-        lastAction = time
-    }
-
-    private func nearestSlot(for b: TidyBody, within r: CGFloat, at point: TVec? = nil) -> Int? {
+    private func nearestSlot(for b: TidyBody, within r: CGFloat) -> Int? {
         var best: Int?
-        var bestD = r * r
-        let origin = point ?? b.pos
-        for i in level.slots.indices where fits(b, i) && isOpen(i) {
-            let delta = slotPos(i) - origin
-            let d = delta.dot(delta)
+        var bestD = r
+        for i in eligible(for: b) {
+            let d = (slotPos(i) - b.pos).len
             if d < bestD { bestD = d; best = i }
         }
         return best
@@ -367,12 +247,12 @@ final class TidyWorld: ObservableObject {
 
     /// Detects a near-miss drop on a wrong-color `strict` slot or a locked upper `stack` slot,
     /// returning the open slot that `b` actually belongs in so we can highlight it.
-    private func rejectedHintSlot(for b: TidyBody, within r: CGFloat, at point: TVec? = nil) -> Int? {
+    private func rejectedHintSlot(for b: TidyBody, within r: CGFloat) -> Int? {
         var nearWrong: Int?
         var bestD = r
         for i in level.slots.indices where filled[i] == nil && level.slots[i].kind == b.kind {
             if isOpen(i) && fits(b, i) { continue }
-            let d = (slotPos(i) - (point ?? b.pos)).len
+            let d = (slotPos(i) - b.pos).len
             if d < bestD {
                 bestD = d
                 nearWrong = i
@@ -382,7 +262,7 @@ final class TidyWorld: ObservableObject {
         let slot = level.slots[rejected]
         if let stackGroup = slot.stack, !isOpen(rejected) {
             if let base = level.slots.indices.first(where: {
-                isOpen($0) && level.slots[$0].stack == stackGroup
+                isOpen($0) && level.slots[$0].stack == stackGroup && fits(b, $0)
             }) {
                 return base
             }
@@ -399,20 +279,18 @@ final class TidyWorld: ObservableObject {
         lastAction = time
         hint = nil
         guard held == nil, let b = pick(v) else { return }
-        selectedBodyID = nil
-        liftedSlot = b.slot
         if let s = b.slot {
             filled[s] = nil
             b.slot = nil
-            celebrateAt = nil
-            if isDone { isDone = false; complete = false; finishedAt = nil }
+            if isDone { isDone = false; complete = false; celebrateAt = nil }
         }
         b.state = .held
         b.onFloor = false
         held = b.id
         grab = b.pos - carried(b, finger: v)
         heldVel = .zero
-        raiseForDrawing(b)
+        zCounter += 1
+        b.z = zCounter
         b.squashVel += 3
         TidySound.shared.play(.pickup, volume: 0.7, rate: Float(1.15 - min(0.3, b.size.height / 600)))
         TidySound.shared.haptic(.light)
@@ -427,18 +305,15 @@ final class TidyWorld: ObservableObject {
         finger = TVec(p)
         lastAction = time
         guard let h = held else { return }
-        if liftedSlot != nil { placementRevision &+= 1 }
-        liftedSlot = nil
         held = nil
         let b = bodies[h]
-        // A quick swipe may finish between display ticks. Prefer the final
-        // lifted target for a close hit; retain the visible hover as fallback.
-        let aim = carried(b, finger: finger)
-        let near = nearestSlot(for: b, within: 32, at: aim)
-            ?? nearestSlot(for: b, within: snapReach(for: b))
+        let near = hover ?? nearestSlot(for: b, within: Self.snapRadius)
         hover = nil
         if let s = near, isOpen(s), fits(b, s) {
-            startSnap(b, into: s)
+            b.state = .snapping
+            b.slot = s
+            filled[s] = b.id
+            b.vel = b.vel * 0.4
             TidySound.shared.play(.whoosh, volume: 0.25, rate: 1.3)
         } else {
             b.state = .loose
@@ -447,12 +322,7 @@ final class TidyWorld: ObservableObject {
             if sp > 2600 { v = v * (2600 / sp) }
             b.vel = v
             b.spin += v.x * 0.002
-            if let guideSlot = rejectedHintSlot(for: b, within: Self.snapRadius, at: aim)
-                ?? rejectedHintSlot(for: b, within: Self.snapRadius) {
-                // Keep the correction legible instead of flinging the item out
-                // from under its own dotted guide after a quick wrong drop.
-                b.vel = b.vel * 0.25
-                b.spin *= 0.5
+            if let guideSlot = rejectedHintSlot(for: b, within: Self.snapRadius) {
                 hint = (b.id, guideSlot, time)
                 b.squashVel += 2.6
                 TidySound.shared.play(.boop, volume: 0.45, rate: 0.92)
@@ -464,27 +334,14 @@ final class TidyWorld: ObservableObject {
     }
 
     private func pick(_ p: TVec) -> TidyBody? {
-        var nearest: TidyBody?
-        var best = CGFloat.greatestFiniteMagnitude
-        var placed: TidyBody?
-        for b in bodies {
-            switch b.state {
-            case .snapping, .loose:
-                guard b.contains(p) else { continue }
-                let delta = b.pos - p
-                let d = delta.dot(delta)
-                if d < best || (d == best && b.z > (nearest?.z ?? 0)) {
-                    nearest = b
-                    best = d
-                }
-            case .placed:
-                if let slot = b.slot, slot > (placed?.slot ?? -1), b.contains(p), canLift(slot) {
-                    placed = b
-                }
-            default: break
-            }
+        let snapping = bodies.filter { $0.state == .snapping }
+        let loose = bodies.filter { $0.state == .loose }.sorted { $0.z > $1.z }
+        let placed = bodies.filter { $0.state == .placed }.sorted { ($0.slot ?? 0) > ($1.slot ?? 0) }
+        for b in snapping + loose where b.contains(p) { return b }
+        for b in placed where b.contains(p) {
+            if let s = b.slot, canLift(s) { return b }
         }
-        return nearest ?? placed
+        return nil
     }
 
     // MARK: Time
@@ -537,13 +394,6 @@ final class TidyWorld: ObservableObject {
         }
     }
 
-    private func raiseForDrawing(_ b: TidyBody) {
-        zCounter += 1
-        b.z = zCounter
-        if let i = drawOrder.firstIndex(where: { $0.id == b.id }) { drawOrder.remove(at: i) }
-        drawOrder.append(b)
-    }
-
     private func launch(_ b: TidyBody) {
         b.state = .loose
         let r = boxRect
@@ -564,7 +414,8 @@ final class TidyWorld: ObservableObject {
             b.angle = CGFloat.random(in: -0.6...0.6)
             b.spin = CGFloat.random(in: -7...7)
         }
-        raiseForDrawing(b)
+        zCounter += 1
+        b.z = zCounter
         boxKick = 1
         TidySound.shared.play(.pop, volume: 0.45, rate: Float.random(in: 0.9...1.25))
         for k in 0..<5 {
@@ -590,20 +441,19 @@ final class TidyWorld: ObservableObject {
     }
 
     private func integrateHeld(_ b: TidyBody, _ dt: CGFloat) {
-        grab = grab * (1 - min(1, dt * 10))
+        grab = grab * (1 - min(1, dt * 7))
         var target = carried(b, finger: finger) + grab
         var baseRot: CGFloat = 0
-        let reach = snapReach(for: b)
-        hover = nearestSlot(for: b, within: reach)
+        hover = nearestSlot(for: b, within: Self.snapRadius)
         if let s = hover {
             let sp = slotPos(s)
             let d = (sp - b.pos).len
-            let k = max(0, 1 - d / reach)
+            let k = max(0, 1 - d / Self.snapRadius)
             target = target + (sp - target) * (0.38 * k)
             baseRot = level.slots[s].rot * min(1, k * 1.6)
         }
         let old = b.pos
-        b.pos = b.pos + (target - b.pos) * min(1, dt * 44)
+        b.pos = b.pos + (target - b.pos) * min(1, dt * 30)
         let inst = (b.pos - old) * (1 / dt)
         heldVel = heldVel * 0.85 + inst * 0.15
         b.vel = heldVel
@@ -728,10 +578,8 @@ final class TidyWorld: ObservableObject {
     }
 
     private func solveContacts(_ dt: CGFloat) {
-        looseContacts.removeAll(keepingCapacity: true)
-        for body in bodies where body.state == .loose { looseContacts.append(body) }
-        guard !looseContacts.isEmpty else { return }
-        let loose = looseContacts
+        let loose = bodies.filter { $0.state == .loose }
+        if loose.isEmpty { return }
         let box = boxRect
         for _ in 0..<2 {
             for b in loose {
@@ -747,9 +595,8 @@ final class TidyWorld: ObservableObject {
                     if w.x + c.r > size.width { resolve(b, nil, point: TVec(size.width, w.y), n: TVec(-1, 0), pen: w.x + c.r - size.width) }
                     let q = TVec(max(box.minX, min(box.maxX, w.x)), max(box.minY, min(box.maxY, w.y)))
                     let d = w - q
-                    let distanceSquared = d.dot(d)
-                    if distanceSquared < c.r * c.r {
-                        let dl = distanceSquared.squareRoot()
+                    let dl = d.len
+                    if dl < c.r {
                         if dl > 0.01 {
                             hit = max(hit, resolve(b, nil, point: q, n: d * (1 / dl), pen: c.r - dl))
                         } else {
@@ -764,19 +611,15 @@ final class TidyWorld: ObservableObject {
                 let a = loose[i]
                 for j in (i + 1)..<loose.count {
                     let b = loose[j]
-                    let separation = a.pos - b.pos
-                    let reach = a.bound + b.bound
-                    if separation.dot(separation) > reach * reach { continue }
+                    if (a.pos - b.pos).len > a.bound + b.bound { continue }
                     var hit: CGFloat = 0
                     for ca in a.circles {
                         let wa = a.world(ca)
                         for cb in b.circles {
                             let wb = b.world(cb)
                             let d = wa - wb
-                            let distanceSquared = d.dot(d)
-                            let radii = ca.r + cb.r
-                            if distanceSquared >= radii * radii { continue }
-                            let dl = distanceSquared.squareRoot()
+                            let dl = d.len
+                            if dl >= ca.r + cb.r { continue }
                             let n = dl > 0.01 ? d * (1 / dl) : TVec(0, -1)
                             let pen = ca.r + cb.r - dl
                             hit = max(hit, resolve(a, b, point: wb + n * (cb.r - pen / 2), n: n, pen: pen))
@@ -795,12 +638,8 @@ final class TidyWorld: ObservableObject {
     private func bump(_ b: TidyBody, _ impulse: CGFloat) {
         guard impulse > 260, time - b.lastSound > 0.12 else { return }
         b.lastSound = time
-        // Coalesce the noisy contact solver, never the deliberate snap cue.
-        if time - lastImpactSound >= 0.055 {
-            lastImpactSound = time
-            let v = Float(min(1, (impulse - 260) / 1200))
-            TidySound.shared.place(b.kind.material, volume: 0.15 + 0.32 * v, rate: Float.random(in: 0.86...1.0))
-        }
+        let v = Float(min(1, (impulse - 260) / 1200))
+        TidySound.shared.place(b.kind.material, volume: 0.15 + 0.4 * v, rate: Float.random(in: 0.8...1.0))
         if impulse > 700 { addPuff(TVec(b.pos.x, min(floorY, b.pos.y + b.bound * 0.6)), big: true) }
     }
 
@@ -842,34 +681,27 @@ final class TidyWorld: ObservableObject {
             celebrate()
         }
         // A hint after a quiet while: a loose item hops and its slot glows.
-        if !isDone && held == nil && selectedBodyID == nil && time - lastAction > 8 && (hint == nil || time - (hint?.at ?? 0) > 6) {
+        if !isDone && held == nil && time - lastAction > 8 && (hint == nil || time - (hint?.at ?? 0) > 6) {
             if let b = bodies.filter({ $0.state == .loose && $0.onFloor }).randomElement(), let s = eligible(for: b).first {
                 hint = (b.id, s, time)
-                if !reduceMotion {
-                    b.vel.y -= 520
-                    b.spin += CGFloat.random(in: -3...3)
-                    b.squashVel += 4
-                }
+                b.vel.y -= 520
+                b.spin += CGFloat.random(in: -3...3)
+                b.squashVel += 4
                 TidySound.shared.play(.boop, volume: 0.5, rate: 1.2)
             }
         }
     }
 
     private func celebrate() {
-        // The saved, full layout is retryable. Do not publish completion,
-        // clear Shuffle's seed, or consume the replay until both writes land.
-        if !didReward {
-            let stamps = TidyFind.unlocks(for: level).map(\.rawValue)
-            guard submitReward(Self.completionRewardCoins, rewardReceipt),
-                  StickerBook.shared.checkpoint(game: TidyGame.id, ids: stamps) else {
-                celebrateAt = time + 3
-                return
-            }
-            didReward = true
-        }
         isDone = true
         celebrateAt = nil
-        finishedAt = time
+        if !didReward {
+            didReward = true
+            Coins.shared.earn(Self.completionRewardCoins, game: TidyGame.id, from: CGPoint(x: 512, y: 380))
+            for find in TidyFind.unlocks(for: level) {
+                StickerBook.shared.find(game: TidyGame.id, id: find.rawValue)
+            }
+        }
         DispatchQueue.main.async { [weak self] in self?.complete = self?.isDone ?? false }
         TidySound.shared.play(.chime, volume: 0.9)
         TidySound.shared.success()
@@ -890,63 +722,6 @@ final class TidyWorld: ObservableObject {
                                           vel: TVec(CGFloat.random(in: -120...120), CGFloat.random(in: 40...260)),
                                           born: time, life: Double.random(in: 2.4...3.6), size: CGFloat.random(in: 8...14),
                                           color: colors[k % 8], rot: CGFloat.random(in: 0...6), spin: CGFloat.random(in: -9...9)))
-        }
-    }
-
-    /// Keep the dotted path and assisted tap on the same legal correction.
-    func placementTarget(bodyID: Int? = nil) -> (body: TidyBody, slot: Int)? {
-        guard held == nil, !isDone else { return nil }
-        let requested = bodyID ?? selectedBodyID
-        if let h = hint, time - h.at < 2.5, requested == nil || requested == h.body,
-           bodies.indices.contains(h.body), level.slots.indices.contains(h.slot) {
-            let b = bodies[h.body]
-            if b.state == .loose, isOpen(h.slot), fits(b, h.slot) { return (b, h.slot) }
-        }
-        for b in bodies where b.state == .loose && (requested == nil || requested == b.id) {
-            if let s = level.slots.indices.first(where: { isOpen($0) && fits(b, $0) }) {
-                return (b, s)
-            }
-        }
-        return nil
-    }
-
-    @discardableResult
-    func assistPlacement(bodyID: Int? = nil) -> Bool {
-        guard let target = placementTarget(bodyID: bodyID) else { return false }
-        target.body.vel = .zero
-        startSnap(target.body, into: target.slot)
-        return true
-    }
-
-    var placedColors: [Int: Int] {
-        var result = [Int: Int]()
-        if let held, let liftedSlot { result[liftedSlot] = bodies[held].color }
-        for (slot, id) in filled.enumerated() {
-            if let id { result[slot] = bodies[id].color }
-        }
-        return result
-    }
-
-    func restorePlacements(_ colors: [Int: Int], alreadyComplete: Bool = false) {
-        let slots = colors.keys.filter { filled.indices.contains($0) }
-            .sorted { level.slots[$0].pos.y > level.slots[$1].pos.y }
-        for slot in slots where isOpen(slot) {
-            guard let body = bodies.first(where: {
-                $0.state == .waiting && $0.color == colors[slot] && fits($0, slot)
-            }) else { continue }
-            filled[slot] = body.id
-            body.slot = slot
-            body.state = .placed
-            body.pos = slotPos(slot)
-            body.angle = level.slots[slot].rot
-        }
-        if !filled.isEmpty && placedCount == filled.count {
-            if alreadyComplete {
-                isDone = true
-                complete = true
-            } else {
-                celebrateAt = time + 0.25
-            }
         }
     }
 

@@ -27,33 +27,15 @@ enum ICArt {
     /// Draws everything on the stand, with its rim center at `S`.
     static func drawBuild(_ g: GraphicsContext, _ b: ICBuild, at S: CGPoint, time t: CGFloat) {
         guard let base = b.base else { return }
-        let flat = IceCreamFlat.shared
-        if let flat {
-            flat.base(base, g, at: S, front: false)
-            if base == .glass { flat.glass(g, b, S) }
-            if b.snowLevel > 0.02 { flat.snow(g, b, at: S, rainbow: hasRainbowBingsu, time: t) }
-        } else {
-            baseBack(g, base, S)
-            if base == .glass { glassInside(g, b, S, t) }
-            if b.snowLevel > 0.02 { bingsuSnow(g, b, S, time: t) }
-        }
-        var contents = g
-        if flat != nil {
-            contents.clip(to: Path(CGRect(x: S.x-350, y: S.y-1000, width: 700, height: 1010)))
-        }
-        rope(contents, b, S, front: false)
+        baseBack(g, base, S)
+        if base == .glass { glassInside(g, b, S, t) }
+        if b.snowLevel > 0.02 { bingsuSnow(g, b, S, time: t) }
+        rope(g, b, S, front: false)
         for s in b.scoops {
             scoop(g, s, at: CGPoint(x: S.x + s.dx + s.wob, y: S.y - s.h), seed: s.id)
         }
-        rope(contents, b, S, front: true)
-        if let flat {
-            if base != .glass { flat.base(base, g, at: S, front: true) }
-            if base.isCone && hasUnicornCone {
-                drawUnicornConeCharm(g, at: S, time: t)
-            }
-        } else {
-            baseFront(g, base, S, b, time: t)
-        }
+        rope(g, b, S, front: true)
+        baseFront(g, base, S, b, time: t)
         for sc in b.sauces { sauce(g, sc, b, S) }
         for piece in b.bingsuPieces {
             bingsuPiece(g, piece, at: CGPoint(x: S.x + piece.dx, y: S.y - piece.h))
@@ -65,7 +47,7 @@ enum ICArt {
         if let w = b.wafer { wafer(g, at: CGPoint(x: S.x + w.dx, y: S.y - w.h), angle: w.angle) }
         if let st = b.straw, base != .glass { straw(g, at: CGPoint(x: S.x + st.dx, y: S.y - st.h), angle: st.angle, length: 150) }
         if let c = b.cherry { cherry(g, at: CGPoint(x: S.x + c.dx, y: S.y - c.h), wob: c.wob) }
-        if base == .glass && flat == nil { glassFront(g, b, S) }
+        if base == .glass { glassFront(g, b, S) }
     }
 
     // MARK: Bases
@@ -283,18 +265,14 @@ enum ICArt {
         horn.addLine(to: CGPoint(x: 0, y: -16))
         horn.addLine(to: CGPoint(x: 7, y: 7))
         horn.closeSubpath()
-        if IceCreamFlat.isAvailable {
-            charm.fill(horn, with: .color(Theme.lemon))
-        } else {
-            charm.fill(
-                horn,
-                with: .linearGradient(
-                    Gradient(colors: [Color(hex: 0xFFF4AD), Color(hex: 0xFFCF4A), Color(hex: 0xE59B20)]),
-                    startPoint: CGPoint(x: 0, y: -16),
-                    endPoint: CGPoint(x: 0, y: 7)
-                )
+        charm.fill(
+            horn,
+            with: .linearGradient(
+                Gradient(colors: [Color(hex: 0xFFF4AD), Color(hex: 0xFFCF4A), Color(hex: 0xE59B20)]),
+                startPoint: CGPoint(x: 0, y: -16),
+                endPoint: CGPoint(x: 0, y: 7)
             )
-        }
+        )
         charm.stroke(horn, with: .color(goldEdge), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         for k in 1...3 {
             let f = CGFloat(k) / 4
@@ -470,11 +448,6 @@ enum ICArt {
     }
 
     static func drawBingsuChunk(_ g: GraphicsContext, _ t: ICTopping, seed: Int) {
-        if let flat = IceCreamFlat.shared {
-            let width: CGFloat = t == .redBean ? 46 : 28
-            flat.draw("top_" + t.rawValue, g, CGRect(x: -width/2, y: -width/3, width: width, height: width*2/3))
-            return
-        }
         switch t {
         case .redBean:
             let pat = ICColor(0x7B3243)
@@ -555,10 +528,6 @@ enum ICArt {
     }
 
     static func bingsuCluster(_ g: GraphicsContext, _ t: ICTopping) {
-        if let flat = IceCreamFlat.shared {
-            flat.draw("top_" + t.rawValue, g, CGRect(x: -30, y: -20, width: 60, height: 40))
-            return
-        }
         switch t {
         case .redBean:
             var c = g
@@ -681,10 +650,6 @@ enum ICArt {
 
     static func scoopBall(_ g: GraphicsContext, center c: CGPoint, rx: CGFloat, ry: CGFloat, flavor: ICFlavor, swirl: ICFlavor?,
                           seed: Int, ball: CGFloat) {
-        if let flat = IceCreamFlat.shared {
-            flat.scoop(g, c, rx, ry, flavor, swirl)
-            return
-        }
         let col = flavor.color
         // lumpy round top
         var body = Path()
@@ -784,7 +749,7 @@ enum ICArt {
         for b in beads {
             pts.append((CGPoint(x: S.x + b.x, y: S.y - b.h + b.z * 0.3), b.z > -0.5, b.r, 0))
         }
-        let cream = ICColor(IceCreamFlat.isAvailable ? 0xF4EBD9 : 0xFFFDF8)
+        let cream = ICColor(0xFFFDF8)
         drawRuns(g, pts, front: false, color: { _ in cream })
         drawRuns(g, pts, front: true, color: { _ in cream })
     }
@@ -825,7 +790,6 @@ enum ICArt {
         g.stroke(path, with: .color(base.shade(-0.1).color), style: StrokeStyle(lineWidth: r * 2, lineCap: .round, lineJoin: .round))
         g.stroke(path.offsetBy(dx: 0, dy: -r * 0.16), with: .color(base.color),
                  style: StrokeStyle(lineWidth: r * 1.55, lineCap: .round, lineJoin: .round))
-        if IceCreamFlat.isAvailable { return }
         // ridges from the star nozzle
         g.stroke(path.offsetBy(dx: 0, dy: r * 0.42), with: .color(base.shade(-0.28).color(0.45)),
                  style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
@@ -838,10 +802,8 @@ enum ICArt {
     // MARK: Toppings
 
     private static func sauce(_ g: GraphicsContext, _ s: ICSauce, _ b: ICBuild, _ S: CGPoint) {
+        let col = s.topping.sauceColor ?? ICColor(0x5A2F1F)
         let isMilk = s.topping == .condensedMilk
-        let paperMilk = isMilk && IceCreamFlat.isAvailable
-        let col = paperMilk ? ICColor(0xF4EBD9) : (s.topping.sauceColor ?? ICColor(0x5A2F1F))
-        let edgeInk = paperMilk ? Theme.timberShade : ICColor(0xE2C894).color(0.7)
         var i = 0
         let n = ICBuild.columns
         while i < n {
@@ -867,7 +829,7 @@ enum ICArt {
                 for q in bottom.reversed() { p.addLine(to: q) }
                 p.closeSubpath()
                 if isMilk {
-                    g.stroke(p, with: .color(edgeInk), style: StrokeStyle(lineWidth: paperMilk ? 3 : 2, lineJoin: .round))
+                    g.stroke(p, with: .color(ICColor(0xE2C894).color(0.7)), lineWidth: 2)
                 }
                 g.fill(p, with: .color(col.color))
                 // drip ends
@@ -875,12 +837,11 @@ enum ICArt {
                     let a = bottom[k - 1].y, m = bottom[k].y, c = bottom[k + 1].y
                     if m > a && m >= c && m - top[k].y > 14 {
                         if isMilk {
-                            g.stroke(circle(CGPoint(x: bottom[k].x, y: m - 1), 3.8), with: .color(edgeInk), lineWidth: paperMilk ? 2.4 : 1.4)
+                            g.stroke(circle(CGPoint(x: bottom[k].x, y: m - 1), 3.8), with: .color(ICColor(0xE2C894).color(0.7)), lineWidth: 1.4)
                         }
                         g.fill(circle(CGPoint(x: bottom[k].x, y: m - 1), 3.6), with: .color(col.color))
                     }
                 }
-                if IceCreamFlat.isAvailable { i = j + 1; continue }
                 var shine = Path()
                 shine.move(to: CGPoint(x: top[0].x, y: top[0].y + 3))
                 for q in top.dropFirst() { shine.addLine(to: CGPoint(x: q.x, y: q.y + 3)) }
@@ -896,23 +857,11 @@ enum ICArt {
         s.translateBy(x: p.x, y: p.y)
         s.rotate(by: .radians(Double(rot)))
         let r = Path(roundedRect: CGRect(x: -4, y: -1.4, width: 8, height: 2.8), cornerRadius: 1.4)
-        if IceCreamFlat.isAvailable, let index = ICPalette.candy.firstIndex(of: color) {
-            let colors: [Color] = [Theme.pink, Theme.lemon, Theme.sky, Theme.mint, Theme.lilac, Theme.cream]
-            s.fill(r, with: .color(colors[index]))
-            return
-        }
         s.fill(r, with: .color(color.color))
         s.stroke(r, with: .color(color.shade(-0.3).color(0.6)), lineWidth: 0.7)
     }
 
     static func cherry(_ g: GraphicsContext, at p: CGPoint, wob: CGFloat) {
-        if let flat = IceCreamFlat.shared {
-            var c = g
-            c.translateBy(x: p.x, y: p.y)
-            c.rotate(by: .radians(Double(wob)))
-            flat.draw("top_cherry", c, CGRect(x: -12, y: -22, width: 34, height: 35))
-            return
-        }
         let red = ICColor(0xE5223F)
         var stem = Path()
         stem.move(to: CGPoint(x: p.x + 1, y: p.y - 9))
@@ -925,13 +874,6 @@ enum ICArt {
     }
 
     static func wafer(_ g: GraphicsContext, at p: CGPoint, angle: CGFloat) {
-        if let flat = IceCreamFlat.shared {
-            var w = g
-            w.translateBy(x: p.x, y: p.y)
-            w.rotate(by: .radians(Double(angle)-0.18))
-            flat.draw("top_wafer", w, CGRect(x: -10, y: -84, width: 38, height: 86))
-            return
-        }
         var w = g
         w.translateBy(x: p.x, y: p.y)
         w.rotate(by: .radians(Double(angle)))
@@ -953,13 +895,6 @@ enum ICArt {
     }
 
     static func straw(_ g: GraphicsContext, at p: CGPoint, angle: CGFloat, length: CGFloat) {
-        if let flat = IceCreamFlat.shared {
-            var w = g
-            w.translateBy(x: p.x, y: p.y)
-            w.rotate(by: .radians(Double(angle)-0.14))
-            flat.draw("top_straw", w, CGRect(x: -6, y: -length, width: length*0.32, height: length), stretch: true)
-            return
-        }
         var w = g
         w.translateBy(x: p.x, y: p.y)
         w.rotate(by: .radians(Double(angle)))
@@ -976,13 +911,6 @@ enum ICArt {
     // MARK: Fruit
 
     static func fruit(_ g: GraphicsContext, _ f: ICFruit, at p: CGPoint, r: CGFloat, rot: CGFloat, seed: Int) {
-        if let flat = IceCreamFlat.shared {
-            var w = g
-            w.translateBy(x: p.x, y: p.y)
-            w.rotate(by: .radians(Double(rot)))
-            flat.draw("fruit_\(f)", w, CGRect(x: -r, y: -r, width: 2*r, height: 2*r))
-            return
-        }
         var w = g
         w.translateBy(x: p.x, y: p.y)
         w.rotate(by: .radians(Double(rot)))
@@ -1061,10 +989,6 @@ enum ICArt {
 
     /// The dipper, drawn with its bowl (the tip) at the origin and its handle going down.
     static func dipper(_ g: GraphicsContext, ball: CGFloat, flavor: ICFlavor?, swirl: ICFlavor?, time t: CGFloat) {
-        if let flat = IceCreamFlat.shared {
-            flat.dipper(g, ball: ball, flavor: flavor, swirl: swirl)
-            return
-        }
         let steel = ICColor(0xC9D3DE)
         var neck = Path()
         neck.move(to: CGPoint(x: 0, y: 8))
@@ -1192,10 +1116,6 @@ enum ICArt {
 
     /// The milk jug, drawn around its middle, spout at the top right.
     static func milkJug(_ g: GraphicsContext) {
-        if let flat = IceCreamFlat.shared {
-            flat.milk(g)
-            return
-        }
         let white = ICColor(0xFFFFFF)
         var body = Path()
         body.move(to: CGPoint(x: -24, y: -44))

@@ -67,32 +67,14 @@ final class PourFlow {
     }
 }
 
-enum BakeLayout {
-    static func fillingCenter(_ index: Int) -> CGPoint {
-        CGPoint(x: 718 + CGFloat(index % 2) * 150, y: 242 + CGFloat(index / 2) * 144)
-    }
-
-    static let rimY: CGFloat = 110
-    static let lipDepth: CGFloat = 28
-    static let overlap: CGFloat = 6
-    static func batterCenter(_ spread: CGFloat) -> CGFloat {
-        rimY + (lipDepth + overlap - 26) * spread
-    }
-}
-
 struct BakeStepView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var treat: Treat
     @Binding var done: Bool
 
-    @Binding var resume: BakeryKitchenProgress.Oven
-    private typealias Phase = BakeryKitchenProgress.Oven.Phase
-    private let checkpointClock = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
+    private enum Phase { case choose, pour, ready, baking, done }
     @State private var phase: Phase = .choose
     @State private var flow = PourFlow()
     @State private var pourToken = 0
-    @GestureState private var pourTouchDown = false
-    @State private var startedTouchPour = false
     @State private var everPressed = false
     @State private var bowlInAt = Date.distantPast
     @State private var bowlOutAt: Date?
@@ -101,13 +83,12 @@ struct BakeStepView: View {
     @State private var panHidden = false
     @State private var bakeAt: Date?
     @State private var doneAt: Date?
-    @State private var bakeCompletionToken = 0
     @State private var burst = 0
     @State private var nudge = false
     @State private var ovenNudge = false
     @State private var frozenAt: Date?
 
-    static let bakeTime = 3.0
+    static let bakeTime = 4.6
     private let ovenC = CGPoint(x: 320, y: 500)
     private let windowC = CGPoint(x: 320, y: 540)
     private let panSpot = CGPoint(x: 800, y: 650)
@@ -120,43 +101,7 @@ struct BakeStepView: View {
         TimelineView(.animation(minimumInterval: nil, paused: !animating)) { tl in
             scene(frozenAt ?? tl.date)
         }
-        .onAppear { restoreOven(); demo() }
-        .onChange(of: phase) { _ in checkpointOven() }
-        .onReceive(checkpointClock) { _ in
-            if phase == .pour || phase == .baking { checkpointOven() }
-        }
-    }
-
-    private func restoreOven() {
-        let saved = resume
-        let now = Date()
-        phase = saved.phase
-        flow.acc = min(PourFlow.fullTime, max(0, saved.pouredSeconds))
-        if phase != .choose { bowlInAt = now.addingTimeInterval(-2) }
-        if phase == .pour, flow.level(now) >= 0.999 { poured() }
-        if phase == .ready || phase == .baking || phase == .done {
-            bowlOutAt = now.addingTimeInterval(-2)
-            panPos = CGPoint(x: windowC.x, y: windowC.y + 10)
-            panScale = 0.85
-        }
-        if phase == .baking {
-            let elapsed = min(Self.bakeTime, max(0, saved.bakedSeconds))
-            bakeAt = now.addingTimeInterval(-elapsed)
-            scheduleBakeCompletion(delay: max(0.1, Self.bakeTime + 0.2 - elapsed))
-        } else if phase == .done {
-            panHidden = true
-            doneAt = now
-            done = true
-        }
-    }
-
-    private func checkpointOven() {
-        guard frozenAt == nil else { return }
-        let now = Date()
-        let poured = min(PourFlow.fullTime, floor(flow.seconds(now) * 8) / 8)
-        let baked = bakeAt.map { min(Self.bakeTime, floor(now.timeIntervalSince($0) * 4) / 4) } ?? 0
-        let updated = BakeryKitchenProgress.Oven(phase: phase, pouredSeconds: poured, bakedSeconds: baked)
-        if resume != updated { resume = updated }
+        .onAppear(perform: demo)
     }
 
     @ViewBuilder private func scene(_ now: Date) -> some View {
@@ -183,46 +128,28 @@ struct BakeStepView: View {
                 .frame(width: 480, height: 460)
                 .position(ovenC)
                 .allowsHitTesting(false)
-            if BakeryFlat.isAvailable {
-                // Flat dial face stays put; the old needle rotates over it.
-                Sprite("dial", box: Box.oven)
-                    .frame(width: 480, height: 460)
-                    .position(ovenC)
-                    .allowsHitTesting(false)
-                Canvas { ctx, size in
-                    var g = ctx
-                    BakeryArt.fit(&g, box: Box.oven, into: size)
-                    BakeryArt.shared.drawOld("dial", in: g)
-                }
+            Sprite("dial", box: Box.oven)
                 .frame(width: 480, height: 460)
                 .rotationEffect(.degrees(dialAt(now)), anchor: UnitPoint(x: 240.0 / 480, y: 64.0 / 460))
                 .position(ovenC)
                 .allowsHitTesting(false)
-            } else {
-                Sprite("dial", box: Box.oven)
-                    .frame(width: 480, height: 460)
-                    .rotationEffect(.degrees(dialAt(now)), anchor: UnitPoint(x: 240.0 / 480, y: 64.0 / 460))
-                    .position(ovenC)
-                    .allowsHitTesting(false)
-            }
             if phase == .ready {
                 ZStack {
                     RoundedRectangle(cornerRadius: 34, style: .continuous)
                         .stroke(Color(hex: 0xFFD24A), lineWidth: 9)
                         .frame(width: 344, height: 224)
                         .scaleEffect(ovenNudge ? 1.07 : 0.96)
-                        .opacity(1)
+                        .opacity(ovenNudge ? 0.22 : 0.95)
                         .position(windowC)
                     Circle().stroke(Color(hex: 0xFFE38A), lineWidth: 7)
                         .frame(width: 86, height: 86)
                         .scaleEffect(ovenNudge ? 1.25 : 0.9)
-                        .opacity(1)
+                        .opacity(ovenNudge ? 0.2 : 0.95)
                         .position(x: ovenC.x, y: ovenC.y - 230 + 64)
                 }
                 .allowsHitTesting(false)
                 .onAppear {
                     ovenNudge = false
-                    guard !reduceMotion else { return }
                     withAnimation(.easeOut(duration: 0.95).repeatForever(autoreverses: false)) { ovenNudge = true }
                 }
                 .onDisappear { ovenNudge = false }
@@ -230,18 +157,7 @@ struct BakeStepView: View {
             Color.clear
                 .frame(width: 480, height: 460)
                 .contentShape(Rectangle())
-                .onTapGesture {
-                    if phase == .ready { bake() }
-                    else if phase == .baking { stokeOven() }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(phase == .ready ? "Start baking" : "Warm the oven")
-                .accessibilityHidden(phase != .ready && phase != .baking)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction {
-                    if phase == .ready { bake() }
-                    else if phase == .baking { stokeOven() }
-                }
+                .onTapGesture { if phase == .ready { bake() } }
                 .position(ovenC)
 
             switch phase {
@@ -265,7 +181,6 @@ struct BakeStepView: View {
                     TreatView(treat: { var t = Treat(kind: .cake); t.flavor = treat.flavor; t.tiers = n; return t }(), plate: false)
                         .padding(16)
                 }
-                .accessibilityLabel("Cake with \(n) layers")
                 .position(x: n == 2 ? 900 : 720, y: CGFloat(170 + n * 160) - (n == 2 ? 80 : 0))
             }
         } else if treat.kind == .bungeoppang {
@@ -281,8 +196,7 @@ struct BakeStepView: View {
                     }
                     .padding(10)
                 }
-                .accessibilityLabel("\(String(describing: f)) filling")
-                .position(BakeLayout.fillingCenter(i))
+                .position(CGPoint(x: 724 + CGFloat(i % 2) * 144, y: 248 + CGFloat(i / 2) * 136))
             }
         } else {
             ForEach(0..<BakeryPalette.liners.count, id: \.self) { i in
@@ -290,7 +204,6 @@ struct BakeStepView: View {
                     Sprite("liner", color: BakeryPalette.liners[i], box: CGRect(x: 160, y: 404, width: 280, height: 140))
                         .padding(10)
                 }
-                .accessibilityLabel(Text(BakeryPalette.linerNames[i] + " liner"))
                 .position(gridSpotBake(i))
             }
         }
@@ -353,30 +266,17 @@ struct BakeStepView: View {
                 Circle().stroke(Color.white, lineWidth: 8)
                     .frame(width: 170, height: 170)
                     .scaleEffect(nudge ? 1.2 : 0.85)
-                    .opacity(1)
+                    .opacity(nudge ? 0.15 : 0.9)
                     .position(x: 660, y: 400)
                     .allowsHitTesting(false)
-                    .onAppear { guard !reduceMotion else { return }; withAnimation(.easeOut(duration: 1.0).repeatForever(autoreverses: false)) { nudge = true } }
+                    .onAppear { withAnimation(.easeOut(duration: 1.0).repeatForever(autoreverses: false)) { nudge = true } }
             }
             Color.clear
                 .frame(width: 440, height: 560)
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0)
-                    .updating($pourTouchDown) { _, active, _ in active = true }
-                    .onChanged { _ in
-                        guard !startedTouchPour else { return }
-                        startedTouchPour = true
-                        startPour()
-                    }
-                    .onEnded { _ in finishTouchPour() })
-                .onChange(of: pourTouchDown) { active in
-                    if !active { finishTouchPour() }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Pour batter")
-                .accessibilityHint("Fills the pan without holding.")
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { startPour() }
+                    .onChanged { _ in startPour() }
+                    .onEnded { _ in endPour() })
                 .position(x: 760, y: 470)
         }
     }
@@ -462,14 +362,13 @@ struct BakeStepView: View {
         b.rotate(by: .degrees(Double(52 * tilt)))
         b.scaleBy(x: 0.75, y: 0.75)
         b.translateBy(x: -372, y: -112)
-        BowlGeo.drawBowl(in: b) { inside in
-            let left = max(0.15, 1 - 0.8 * level)
-            var bt = inside
-            bt.translateBy(x: 200 + 90 * tilt * (1 - left * 0.5), y: 120)
-            bt.scaleBy(x: left, y: left)
-            bt.translateBy(x: -200, y: -120)
-            art.draw("batter", col, in: bt)
-        }
+        art.draw("bowl_back", in: b)
+        let left = max(0.15, 1 - 0.8 * level)
+        var bt = b
+        bt.translateBy(x: 200 + 90 * tilt * (1 - left * 0.5), y: 120)
+        bt.scaleBy(x: left, y: left)
+        bt.translateBy(x: -200, y: -120)
+        art.draw("batter", col, in: bt)
         if tilt > 0.4 {
             var tongue = Path()
             tongue.move(to: CGPoint(x: 300, y: 112))
@@ -480,27 +379,11 @@ struct BakeStepView: View {
             tg.opacity = alpha * Double(min(1, (tilt - 0.4) / 0.4))
             tg.fill(tongue, with: .color(col.color))
         }
-    }
-
-    private func finishTouchPour() {
-        guard startedTouchPour else { return }
-        startedTouchPour = false
-        endPour()
+        art.draw("bowl_front", in: b)
     }
 
     private func startPour() {
-        guard phase == .pour, bowlOutAt == nil, flow.level(Date()) < 1 else { return }
-        if flow.pressAt != nil {
-            // Re-tapping while a quick tap-burst is finishing smoothly tops up into a full pour.
-            pourToken += 1
-            let token = pourToken
-            let remaining = (1 - Double(flow.level(Date()))) * PourFlow.fullTime + PourFlow.delay
-            DispatchQueue.main.asyncAfter(deadline: .now() + remaining) {
-                guard token == pourToken, flow.pressAt != nil else { return }
-                stopFlow()
-            }
-            return
-        }
+        guard phase == .pour, bowlOutAt == nil, flow.pressAt == nil, flow.level(Date()) < 1 else { return }
         let now = Date()
         flow.press(now)
         everPressed = true
@@ -519,10 +402,7 @@ struct BakeStepView: View {
     private func endPour() {
         guard let p = flow.pressAt else { return }
         let token = pourToken
-        let held = Date().timeIntervalSince(p)
-        // Quick tap delivers a generous 1.45s pour (~52%) so two easy taps fill the pan cleanly.
-        let minBurst = held < 0.35 ? 1.45 : 0.8
-        let wait = p.addingTimeInterval(minBurst).timeIntervalSinceNow
+        let wait = p.addingTimeInterval(0.8).timeIntervalSinceNow
         if wait > 0 {
             DispatchQueue.main.asyncAfter(deadline: .now() + wait) { if token == pourToken { stopFlow() } }
         } else {
@@ -557,9 +437,8 @@ struct BakeStepView: View {
                 panPos = CGPoint(x: windowC.x, y: windowC.y + 10)
                 panScale = 0.85
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
-                phase = .ready
-                bake()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) {
+                withAnimation(.spring()) { phase = .ready }
             }
         }
     }
@@ -594,33 +473,16 @@ struct BakeStepView: View {
         for k in 0..<ticks {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(k) * 0.3) { BakerySound.shared.play(.tick, volume: 0.6) }
         }
-        for t in [1.0, 2.0] {
+        for t in [1.3, 2.8] {
             DispatchQueue.main.asyncAfter(deadline: .now() + t) {
                 BakerySound.shared.play(.oven, volume: 0.6)
                 BakerySound.shared.play(.sizzle, volume: 0.7)
-                if treat.kind == .bungeoppang && t > 1.5 {
+                if treat.kind == .bungeoppang && t > 2.0 {
                     Sound.shared.play(.flip, volume: 0.65)
                 }
             }
         }
-        scheduleBakeCompletion(delay: BakeStepView.bakeTime + 0.2)
-    }
-
-    private func stokeOven() {
-        guard phase == .baking, let b = bakeAt else { return }
-        let shifted = b.addingTimeInterval(-0.55)
-        bakeAt = shifted
-        Sound.shared.play(.sparkle, volume: 0.5)
-        Sound.shared.tap()
-        let remaining = max(0.05, BakeStepView.bakeTime + 0.1 - Date().timeIntervalSince(shifted))
-        scheduleBakeCompletion(delay: remaining)
-    }
-
-    private func scheduleBakeCompletion(delay: Double) {
-        bakeCompletionToken += 1
-        let token = bakeCompletionToken
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            guard token == bakeCompletionToken, phase == .baking else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + BakeStepView.bakeTime + 0.2) {
             Sound.shared.play(.ding)
             BakerySound.shared.play(.magic, volume: 0.8)
             Sound.shared.tap()
@@ -643,8 +505,8 @@ struct BakeStepView: View {
                 .allowsHitTesting(false)
             SparkleBurst(count: 16, radius: 240).id(burst)
         }
-        .position(x: 790, y: 480 - (treat.kind == .bungeoppang ? BungeoppangArt.plateOffset * 430 / Box.stage.height : 0))
-                    .transition(.identity)
+        .position(x: 790, y: 480)
+        .transition(.scale(scale: 0.2).combined(with: .opacity))
     }
 
     /// Screenshot hooks (-bakeryDemo pourpan | bake).
@@ -680,9 +542,7 @@ struct PanView: View {
     var time: Double = 0
 
     /// The batter surface's y in the pan view (300 x 190) as it fills.
-    static func cakeSurfaceY(_ level: CGFloat) -> CGFloat {
-        BakeLayout.batterCenter(min(1, max(0.12, level / 0.45)))
-    }
+    static func cakeSurfaceY(_ level: CGFloat) -> CGFloat { 113 - 6 * level }
     static func linerSurfaceY(_ level: CGFloat) -> CGFloat { 80 - 4 * level }
     static func bungeoppangSurfaceY(_ level: CGFloat) -> CGFloat { 108 - 8 * level }
 
@@ -699,16 +559,13 @@ struct PanView: View {
         let flavor = TreatPainter.flavor(treat.flavor).color
         let raw = flavor.mix(RGB(1, 1, 1), 0.1)
         let spread = min(1, max(0.12, fill / 0.45))
-        let baseY: CGFloat = treat.kind == .cake ? 179 : (treat.kind == .bungeoppang ? 167 : 188)
-        TreatPainter.contact(g, center: CGPoint(x: 150, y: baseY), width: 230, height: 14)
         if treat.kind == .cake {
             var p = g
             p.translateBy(x: 0, y: 40)
             art.draw("pan", in: p)
-            let rim = BakeLayout.rimY
+            let rim: CGFloat = 110
             if fill > 0 {
                 let cy = cakeSurfaceY(fill)
-                TreatPainter.contact(g, center: CGPoint(x: 150, y: cy + 12), width: 256 * spread, height: 28 * spread)
                 let rx = 128 * spread, ry = 26 * spread
                 let H = ry + rise * 62
                 var shape = Path()
@@ -724,30 +581,22 @@ struct PanView: View {
                 }
                 shape.closeSubpath()
                 let top = raw.mix(flavor.mix(RGB(hex: "#C9803F"), 0.32), Double(bake))
-                let edge = Shades.shade(raw).mix(flavor.mix(RGB(hex: "#9C5A2A"), 0.45), Double(bake))
-                g.fill(shape, with: .color(edge.color))
-                var surface = g
-                surface.clip(to: shape)
-                surface.fill(shape.applying(CGAffineTransform(translationX: -rx * 0.09, y: -ry * 0.38)),
-                             with: .color(top.color))
+                let edge = raw.mix(flavor.mix(RGB(hex: "#9C5A2A"), 0.45), Double(bake))
+                g.fill(shape, with: .radialGradient(Gradient(colors: [top.color, edge.color]),
+                                                    center: CGPoint(x: 132, y: cy - H * 0.55), startRadius: 4, endRadius: rx * 1.15))
+                g.stroke(shape, with: .color(Shades.outline(edge).color), lineWidth: 3.5)
+                var sh = g
+                sh.opacity = 0.2 + 0.5 * Double(1 - bake)
+                sh.fill(Path(ellipseIn: CGRect(x: 150 - rx * 0.62, y: cy - H * 0.62 - 4, width: rx * 0.5, height: 7 + H * 0.12)),
+                        with: .color(Shades.light(top).color))
                 drawBubbles(center: CGPoint(x: 150, y: cy - H * 0.45), rx: rx * 0.7, ry: H * 0.3, rise: rise, bake: bake,
                             time: time, color: top, in: g)
                 drawCracks(center: CGPoint(x: 150, y: cy - H * 0.82), w: rx, bake: bake, color: top, in: g)
             }
-                // The same foreground lip masks the food at every oven scale.
-                let lip = CGAffineTransform(a: 140, b: 0, c: 0, d: BakeLayout.lipDepth, tx: 150, ty: rim)
-                var arc = Path()
-                arc.addArc(center: .zero, radius: 1, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
-                let edgePath = arc.applying(lip)
-                var mask = edgePath
-                mask.addLine(to: CGPoint(x: 10, y: 190))
-                mask.addLine(to: CGPoint(x: 290, y: 190))
-                mask.closeSubpath()
-                var front = g
-                front.clip(to: mask)
-                front.translateBy(x: 0, y: 40)
-                art.draw("pan", in: front)
-                g.stroke(edgePath, with: .color(Shades.outline(RGB(hex: "#C9C6D9")).color), lineWidth: 6)
+            var arc = Path()
+            arc.addArc(center: .zero, radius: 1, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
+            g.stroke(arc.applying(CGAffineTransform(a: 140, b: 0, c: 0, d: 30, tx: 150, ty: rim)),
+                     with: .color(Shades.outline(RGB(hex: "#C9C6D9")).color), lineWidth: 6)
         } else if treat.kind == .bungeoppang {
             paintBungeoppangIron(treat, fill: fill, rise: rise, bake: bake, time: time, raw: raw, flavor: flavor, in: g)
         } else {
@@ -771,7 +620,7 @@ struct PanView: View {
                 d.scaleBy(x: 1, y: max(0.05, rise))
                 d.translateBy(x: 0, y: -top)
                 let col = raw.mix(TreatPainter.baked(flavor, 1), Double(bake))
-                TreatPainter.cupcakeBread(col, in: d)
+                art.draw("cupcake_top", col, in: d)
                 drawBubbles(center: CGPoint(x: 300, y: top - 50 * rise), rx: 70, ry: 18 * rise, rise: rise, bake: bake,
                             time: time, color: col, in: s)
                 drawCracks(center: CGPoint(x: 300, y: top - 82 * rise), w: 70, bake: bake, color: col, in: s)

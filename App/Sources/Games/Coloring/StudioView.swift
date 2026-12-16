@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The sketchbook stays on the table while tools and their context change underneath it.
+/// The coloring screen: tools on the left, the sketchbook page in the middle, colors/stickers on the right.
 struct ColoringStudioView: View {
     @ObservedObject var studio: ColoringStudio
     let onBack: () -> Void
@@ -16,31 +16,16 @@ struct ColoringStudioView: View {
     var body: some View {
         VStack(spacing: 10) {
             topBar
-            HStack(spacing: 14) {
-                toolRack
-                canvas
-            }
-            .padding(.horizontal, 18)
-            HStack(spacing: 8) {
-                optionsRow.layoutPriority(1)
-                contextualTray
-            }
-            .frame(height: 81)
-            .padding(.horizontal, 18)
-            .padding(.bottom, 12)
-        }
-        .background {
-            // Surround only. Leave the sketchbook, color layer and exports alone.
-            if let flat = ColoringFlat.shared {
-                GeometryReader { geo in
-                    Image(uiImage: flat.plate)
-                        .resizable().scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height)
-                        .clipped()
+            HStack(alignment: .center, spacing: 14) {
+                toolColumn
+                VStack(spacing: 10) {
+                    canvas
+                    optionsRow
                 }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+                rightColumn
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
         }
         .overlay { if askClear { clearConfirm } }
         .overlay {
@@ -52,9 +37,6 @@ struct ColoringStudioView: View {
             }
         }
         .overlay { ColoringConfetti(trigger: celebrate).allowsHitTesting(false) }
-        // The saved picture and its on-screen seal must agree until Pages returns.
-        .disabled(finishing)
-        .allowsHitTesting(!finishing)
     }
 
     // MARK: Top bar
@@ -95,20 +77,17 @@ struct ColoringStudioView: View {
                 CoinCounter(game: ColoringGallery.gameID, height: GameChromeLayout.buttonSize)
                 ColoringButton(icon: "checkmark", tint: Theme.mint, size: 70) {
                     guard !finishing else { return }
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.73)) { finishing = true }
+                    finishing = true
                     if studio.hasEdits {
                         let unlocked = studio.completeArtwork()
-                        let awardedCoins = studio.consumeDoneCoinReward()
-                        if awardedCoins {
-                            Coins.shared.earn(4, game: ColoringGallery.gameID, from: CGPoint(x: 512, y: 420))
-                        }
+                        Coins.shared.earn(4, game: ColoringGallery.gameID, from: CGPoint(x: 512, y: 420))
                         if unlocked.isEmpty {
                             Sound.shared.play(.fanfare, volume: 0.8)
                         } else {
                             Sound.shared.play(.cheer, volume: 0.7)
                         }
                         celebrate += 1
-                        DispatchQueue.main.asyncAfter(deadline: .now() + (awardedCoins ? 1.85 : 1.0)) { onDone() }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.85) { onDone() }
                     } else {
                         Sound.shared.play(.pop, volume: 0.6)
                         onDone()
@@ -124,24 +103,26 @@ struct ColoringStudioView: View {
 
     // MARK: Tools
 
-    /// All ten tools remain visible. Only the longer paint and sticker
-    /// collections scroll, and switching tools never moves the paper.
-    private var toolRack: some View {
-        let columns = Array(repeating: GridItem(.fixed(100), spacing: 12), count: 2)
-        return GameTrayCard(cornerRadius: 28, paddingH: 10, paddingV: 10) {
-            LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(ColoringTool.allCases, id: \.self) { t in
-                    ColoringToolButton(tool: t, selected: studio.tool == t,
-                                       color: studio.color, stampShape: studio.stampShape) {
-                        studio.tool = t
+    private var toolColumn: some View {
+        GameTrayCard(cornerRadius: 26, paddingH: 8, paddingV: 8) {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 5) {
+                    ForEach(ColoringTool.allCases, id: \.self) { t in
+                        ColoringToolButton(
+                            tool: t,
+                            selected: studio.tool == t,
+                            color: studio.color,
+                            stampShape: studio.stampShape
+                        ) {
+                            studio.tool = t
+                        }
                     }
-                    .accessibilityLabel(t.rawValue.capitalized)
-                    .accessibilityIdentifier("coloring.tool." + t.rawValue)
-                    .accessibilityAddTraits(studio.tool == t ? .isSelected : [])
                 }
+                .padding(.vertical, 3)
+                .padding(.horizontal, 2)
             }
-            .frame(width: 212)
         }
+        .frame(width: 82)
     }
 
     // MARK: Canvas
@@ -171,25 +152,12 @@ struct ColoringStudioView: View {
             .clipShape(pageShape)
             .overlay(pageShape.stroke(.white, lineWidth: 3).allowsHitTesting(false))
             .overlay(SketchbookPageCorners().allowsHitTesting(false))
-            .overlay(alignment: .bottomTrailing) {
-                if finishing && studio.hasEdits {
-                    ChromeIcon(name: "checkmark.seal.fill", size: 49)
-                        .foregroundStyle(Theme.eucalyptusShade)
-                        .frame(width: 78, height: 78)
-                        .background(Circle().fill(Theme.cream))
-                        .overlay(Circle().strokeBorder(Theme.timber, lineWidth: 3))
-                        .padding(16)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                        .transition(.scale.combined(with: .opacity))
-                }
-            }
             .background(
                 matShape
-                    .fill(Theme.cream)
-                    .overlay(matShape.stroke(Theme.blush, lineWidth: 3))
+                    .fill(Color(hex: 0xFAF0E4))
+                    .overlay(matShape.stroke(StorybookArt.outline(for: 0xE2C4A0), lineWidth: 3.5))
                     .padding(-10)
-                    .paperLedge()
+                    .shadow(color: Theme.ink.opacity(0.2), radius: 10, y: 6)
             )
             .frame(width: geo.size.width, height: geo.size.height)
         }
@@ -219,15 +187,16 @@ struct ColoringStudioView: View {
                     }
                 case .stickers:
                     if let id = studio.selected {
-                        ColoringButton(icon: "arrow.down.right.and.arrow.up.left", tint: Theme.sky, size: 54) { resize(id, 0.8) }
-                        ColoringButton(icon: "arrow.up.left.and.arrow.down.right", tint: Theme.sky, size: 54) { resize(id, 1.25) }
+                        ColoringButton(icon: "minus.magnifyingglass", tint: Theme.sky, size: 54) { resize(id, 0.8) }
+                        ColoringButton(icon: "plus.magnifyingglass", tint: Theme.sky, size: 54) { resize(id, 1.25) }
                         ColoringButton(icon: "rotate.right.fill", tint: Theme.lilac, size: 54) { rotate(id) }
                         ColoringButton(icon: "trash.fill", tint: Theme.peach, size: 54) { studio.removeSticker(id) }
                     } else {
                         HStack(spacing: 10) {
                             ColoringStickerArtView(id: "star", showShadow: false)
                                 .frame(width: 44, height: 44)
-                            ChromeIcon(name: "hand.point.up.left.fill", size: 28)
+                            Image(systemName: "hand.point.up.left.fill")
+                                .font(.system(size: 28, weight: .bold))
                                 .foregroundStyle(Theme.ink.opacity(0.45))
                         }
                         .padding(.horizontal, 10)
@@ -243,7 +212,7 @@ struct ColoringStudioView: View {
                             GameDockTile(
                                 size: 54,
                                 selected: studio.stampShape == shape,
-                                tint: studio.stampShape == shape ? Theme.skyWash : Theme.cream,
+                                tint: studio.stampShape == shape ? Theme.blush.opacity(0.45) : .white,
                                 cornerRadius: 16
                             ) {
                                 StampShapeIcon(shape: shape, color: studio.color)
@@ -324,41 +293,37 @@ struct ColoringStudioView: View {
 
     // MARK: Colors / sticker tray
 
-    private var contextualTray: some View {
-        GameTrayCard(cornerRadius: 23, paddingH: 9, paddingV: 5) {
+    private var rightColumn: some View {
+        GameTrayCard(cornerRadius: 28, paddingH: 10, paddingV: 10) {
             if studio.tool == .stickers {
-                ScrollView(.horizontal, showsIndicators: true) {
-                    LazyHStack(spacing: 8) {
+                ScrollView(showsIndicators: false) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(58), spacing: 6), count: 3), spacing: 6) {
                         ForEach(ColoringStickers.available, id: \.self) { id in
-                            let bonus = ColoringVectorStickers.sticker(for: id)?.isBonusTreasure == true
+                            let isBonus = ColoringVectorStickers.sticker(for: id)?.isBonusTreasure == true
                             Button { studio.addSticker(id) } label: {
                                 ColoringStickerArtView(id: id, showShadow: false)
-                                    .padding(6)
-                                    .frame(width: 57, height: 57)
-                                    .background(RoundedRectangle(cornerRadius: 15).fill(bonus ? Theme.lemonWash : Theme.cream))
-                                    .overlay(RoundedRectangle(cornerRadius: 15)
-                                        .strokeBorder(bonus ? Theme.lemonShade : Theme.blush, lineWidth: 2.5))
+                                    .padding(4)
+                                    .frame(width: 58, height: 58)
+                                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(isBonus ? Color(hex: 0xFFFDF0) : .white))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                            .stroke(isBonus ? Color(hex: 0xFFD966) : Theme.blush, lineWidth: isBonus ? 2.8 : 2)
+                                    )
                             }
                             .buttonStyle(Squish())
-                            .accessibilityLabel(id)
                         }
                     }
-                    .padding(.horizontal, 4)
                     .padding(.vertical, 4)
                 }
             } else {
-                HStack(spacing: 8) {
-                    mixerRow.frame(width: studio.customColor == nil ? 54 : 110)
+                VStack(spacing: 10) {
                     ColoringHueSlider(studio: studio)
-                        .frame(width: 112)
-                        .accessibilityLabel("Hue")
-                    colorStrip
+                    mixerRow
+                    colorGrid
                 }
             }
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 80)
-        .accessibilityIdentifier(studio.tool == .stickers ? "coloring.stickerTray" : "coloring.paintTray")
+        .frame(width: 210)
     }
 
     private var mixerRow: some View {
@@ -368,14 +333,23 @@ struct ColoringStudioView: View {
                 withAnimation(.spring(response: 0.35)) { mixing = true }
             } label: {
                 ZStack {
-                    Capsule().fill(Theme.cream)
+                    Capsule().fill(.white)
                     MixerPaletteIcon()
                         .frame(width: 44, height: 44)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .overlay(Capsule().stroke(Theme.blush, lineWidth: 3))
-                .paperLedge()
+                .overlay(
+                    Capsule().stroke(
+                        LinearGradient(
+                            colors: [Theme.pink, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        lineWidth: 3.5
+                    )
+                )
+                .shadow(color: Theme.ink.opacity(0.12), radius: 3, y: 2)
             }
             .buttonStyle(Squish())
             .accessibilityLabel("Mix paint")
@@ -387,8 +361,10 @@ struct ColoringStudioView: View {
                 } label: {
                     ZStack(alignment: .topTrailing) {
                         ColoringColorDot(color: custom, selected: studio.color == custom)
-                        ChromeIcon(name: "sparkle", size: 13)
+                        Image(systemName: "sparkle")
+                            .font(.system(size: 13, weight: .black))
                             .foregroundStyle(Theme.lemon)
+                            .shadow(color: Theme.ink.opacity(0.35), radius: 1)
                             .offset(x: 2, y: -2)
                     }
                 }
@@ -400,24 +376,21 @@ struct ColoringStudioView: View {
         .animation(.spring(response: 0.3, dampingFraction: 0.7), value: studio.customColor)
     }
 
-    private var colorStrip: some View {
-        ScrollView(.horizontal, showsIndicators: true) {
-            LazyHStack(spacing: 10) {
-                ForEach(Array(ColoringPalette.colors.enumerated()), id: \.offset) { index, color in
+    private var colorGrid: some View {
+        ScrollView(showsIndicators: false) {
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(54), spacing: 8), count: 3), spacing: 8) {
+                ForEach(0..<ColoringPalette.colors.count, id: \.self) { i in
+                    let c = ColoringPalette.colors[i]
                     Button {
                         Sound.shared.play(.tap, volume: 0.4)
-                        studio.pickColor(color)
+                        studio.pickColor(c)
                     } label: {
-                        ColoringColorDot(color: color, selected: studio.color == color)
-                            .frame(width: 53, height: 54)
+                        ColoringColorDot(color: c, selected: studio.color == c)
                     }
                     .buttonStyle(Squish())
-                    .accessibilityLabel("Paint color " + String(index + 1))
-                    .accessibilityAddTraits(studio.color == color ? .isSelected : [])
                 }
             }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 6)
+            .padding(.vertical, 4)
         }
     }
 
@@ -427,7 +400,7 @@ struct ColoringStudioView: View {
         ZStack {
             Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { askClear = false }
             VStack(spacing: 24) {
-                ChromeIcon(name: "trash.fill", size: 60).foregroundStyle(Theme.ink)
+                Image(systemName: "trash.fill").font(.system(size: 60, weight: .bold)).foregroundStyle(Theme.ink)
                 HStack(spacing: 40) {
                     ColoringButton(icon: "xmark", tint: Theme.mint, size: 96) { askClear = false }
                     ColoringButton(icon: "checkmark", tint: Theme.peach, size: 96) {
@@ -459,14 +432,14 @@ private struct ColoringToolButton: View {
             action()
         } label: {
             GameDockTile(
-                size: 100,
+                size: 62,
                 selected: selected,
-                tint: selected ? Theme.skyWash : Theme.cream,
-                cornerRadius: 26
+                tint: selected ? Theme.blush.opacity(0.55) : (starlightRainbow ? Color(hex: 0xFFF9FF) : .white),
+                cornerRadius: 18
             ) {
                 ZStack {
                     ColoringToolIcon(tool: tool, color: color, stampShape: stampShape)
-                        .padding(9)
+                        .padding(5)
                     if tool == .glitter {
                         ColoringTwinkles(count: 4).allowsHitTesting(false)
                     } else if starlightRainbow {
@@ -477,8 +450,15 @@ private struct ColoringToolButton: View {
             .overlay {
                 if starlightRainbow {
                     RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .stroke(Theme.lemonShade, lineWidth: selected ? 4 : 3)
+                        .stroke(
+                            AngularGradient(
+                                colors: [Theme.pink, Theme.peach, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac, Theme.pink],
+                                center: .center
+                            ),
+                            lineWidth: selected ? 4 : 3
+                        )
                         .padding(-2)
+                        .shadow(color: Theme.pink.opacity(0.45), radius: 5)
                         .allowsHitTesting(false)
                 }
             }
@@ -505,8 +485,8 @@ private struct SketchbookPageCorners: View {
                 p.addLine(to: b)
                 p.addLine(to: c)
                 p.closeSubpath()
-                ctx.fill(p, with: .color(Theme.lemonWash))
-                ctx.stroke(p, with: .color(Theme.ledge), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+                ctx.fill(p, with: .color(StorybookArt.color(0xFFE5EE, alpha: 0.85)))
+                ctx.stroke(p, with: .color(StorybookArt.outline(for: 0xE2C4A0).opacity(0.5)), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -522,8 +502,9 @@ private struct ColoringColorDot: View {
             .fill(Color(.sRGB, red: color.r, green: color.g, blue: color.b))
             .frame(width: 48, height: 48)
             .overlay(Circle().stroke(.white, lineWidth: 3.5))
-            .overlay(Circle().strokeBorder(selected ? Theme.skyShade : Theme.ink.opacity(0.22), lineWidth: selected ? 4 : 1))
-            .paperLedge()
+            .overlay(Circle().stroke(selected ? Theme.pink : Theme.ink.opacity(0.15), lineWidth: selected ? 4 : 1).padding(selected ? -4.5 : 0))
+            .scaleEffect(selected ? 1.08 : 1)
+            .shadow(color: Theme.ink.opacity(0.18), radius: 3, y: 2)
     }
 }
 
@@ -542,7 +523,7 @@ private struct ColoringFillSwatch: View {
             .overlay(Circle().stroke(.white, lineWidth: 3.5))
             .overlay(Circle().stroke(selected ? Theme.pink : .clear, lineWidth: 4).padding(-4.5))
             .scaleEffect(selected ? 1.08 : 1)
-            .paperLedge()
+            .shadow(color: Theme.ink.opacity(0.18), radius: 3, y: 2)
     }
 
     private static var cache: [String: UIImage] = [:]
@@ -575,6 +556,7 @@ struct ColoringTwinkles: View {
         TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
             Canvas { ctx, size in
                 let t = tl.date.timeIntervalSinceReferenceDate
+                ctx.addFilter(.shadow(color: .black.opacity(0.35), radius: 1.5))
                 for i in 0..<count {
                     var r = PaintRandom(seed: UInt64(i * 31 + 5))
                     let x = 0.15 + 0.7 * r.next(), y = 0.15 + 0.7 * r.next()
@@ -586,9 +568,7 @@ struct ColoringTwinkles: View {
                     let rad = CGFloat(3 + 6 * k) * min(size.width, size.height) / 64
                     ctx.fill(Path(ellipseIn: CGRect(x: c.x - rad * 0.6, y: c.y - rad * 0.6, width: rad * 1.2, height: rad * 1.2)),
                              with: .color(.white.opacity(0.4 * k)))
-                    if ColoringFlat.shared?.twinkle(in: ctx, center: c, radius: rad) != true {
-                        ctx.fill(Path(PaintShapes.twinkle(center: c, radius: rad)), with: .color(.white.opacity(0.95)))
-                    }
+                    ctx.fill(Path(PaintShapes.twinkle(center: c, radius: rad)), with: .color(.white.opacity(0.95)))
                 }
             }
         }
@@ -658,12 +638,13 @@ private struct ColoringStickerItem: View {
                 Button {
                     studio.removeSticker(sticker.id)
                 } label: {
-                    ChromeIcon(name: "xmark", size: 14)
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .black))
                         .foregroundStyle(.white)
                         .frame(width: 30, height: 30)
                         .background(Circle().fill(Theme.pink))
                         .overlay(Circle().stroke(.white, lineWidth: 3))
-                        .paperLedge()
+                        .shadow(color: Theme.ink.opacity(0.25), radius: 3, y: 2)
                 }
                 .buttonStyle(Squish())
                 .offset(x: 10, y: -10)
@@ -729,7 +710,8 @@ private struct ColoringFillPop: View {
                 .frame(width: go ? 160 : 20, height: go ? 160 : 20)
             ForEach(0..<8, id: \.self) { i in
                 let a = Double(i) / 8 * 2 * .pi
-                ChromeIcon(name: "sparkle", size: 18)
+                Image(systemName: "sparkle")
+                    .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(i % 2 == 0 ? Color.white : c)
                     .shadow(color: .black.opacity(0.25), radius: 1)
                     .offset(x: go ? CGFloat(cos(a) * 80) : 0, y: go ? CGFloat(sin(a) * 80) : 0)

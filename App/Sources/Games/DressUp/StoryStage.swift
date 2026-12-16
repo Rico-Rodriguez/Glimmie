@@ -80,11 +80,6 @@ struct PlayhouseActor: Identifiable, Equatable {
 
     var isLiving: Bool { look != nil || pet != nil }
     var isFrozen: Bool { freezePose != nil }
-
-    mutating func nudge(dx: Double, dy: Double) {
-        x = min(0.95, max(0.05, x + dx))
-        y = min(0.98, max(0.32, y + dy))
-    }
 }
 
 struct KeepyUppyBalloon: Equatable {
@@ -146,13 +141,6 @@ struct PlayhouseStepEvents: Equatable {
 struct PlayhouseState {
     var bg: String = PlayhouseBackdrop.porch
     var actors: [PlayhouseActor] = []
-    static let castCapacity = 16
-
-    mutating func addActor(_ actor: PlayhouseActor) -> Bool {
-        guard actors.count < Self.castCapacity else { return false }
-        actors.append(actor)
-        return true
-    }
     var balloon: KeepyUppyBalloon?
     var treats: [PlayhouseTreat] = []
     var particles: [PlayhouseParticle] = []
@@ -205,14 +193,6 @@ struct PlayhouseState {
             balloon = KeepyUppyBalloon(x: startX, y: startY, vx: 48, vy: -90, colorIndex: color, squash: 1.15)
             emitSparkles(at: CGPoint(x: startX, y: startY), count: 9, kind: .sparkle)
         }
-    }
-
-    @discardableResult
-    mutating func popBalloon() -> Bool {
-        guard let b = balloon else { return false }
-        balloon = nil
-        emitSparkles(at: CGPoint(x: b.x, y: b.y), count: 14, kind: .confetti)
-        return true
     }
 
     @discardableResult
@@ -329,21 +309,6 @@ struct PlayhouseState {
     }
 
     // MARK: Magic Xylophone
-
-    /// Plays a xylophone note without freezing actors.
-    mutating func playXylophoneNote(bar: Int, stageSize: CGSize) {
-        let clampedBar = max(0, min(3, bar))
-        activeXylophoneBar = clampedBar
-        xylophonePulseAge = 0
-
-        let barColors: [Color] = [Color(hex: 0xFF7B9C), Color(hex: 0xFFE066), Color(hex: 0x7FE0B8), Color(hex: 0x82C8FF)]
-        let noteColor = barColors[clampedBar]
-        for a in actors where a.isLiving {
-            let px = stageSize.width * a.x
-            let py = stageSize.height * a.y - 170
-            emitNotes(at: CGPoint(x: px, y: py), color: noteColor, count: 3)
-        }
-    }
 
     /// Toggles dolls and pets between hilarious frozen statue poses and unfrozen joyful bounces.
     /// Returns `true` when actors were frozen, `false` when unfrozen.
@@ -597,11 +562,8 @@ struct StoryStage: View {
     @State private var movingActor: (id: UUID, x: Double, y: Double)?
     @State private var movingTreat: (id: UUID, x: Double, y: Double)?
     @State private var overBin = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var flash = false
     @State private var snapBurst = 0
-    @State private var photoNeedsRetry = false
-    @State private var stageIsFull = false
     @State private var lastSnapPreview: UIImage?
     @State private var lastTickDate: Date?
     @State private var currentStageSize = CGSize(width: 1024, height: 606)
@@ -642,7 +604,7 @@ struct StoryStage: View {
                 .id(playhouse.bg)
                 .transition(.opacity)
             if !PlayhouseBackdrop.isCustom(playhouse.bg) {
-                SceneLife(bg: playhouse.bg, paused: reduceMotion)
+                SceneLife(bg: playhouse.bg)
                     .ignoresSafeArea()
                     .id("life." + playhouse.bg)
             }
@@ -663,13 +625,12 @@ struct StoryStage: View {
                 .overlay(alignment: .top) { topBar }
                 .coinPurse(game: LookStore.game)
             }
-            if flash && !reduceMotion {
+            if flash {
                 Color.white.ignoresSafeArea().transition(.opacity)
             }
         }
         .defersSystemGestures(on: .bottom)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: playhouse.bg)
-        .transaction { if reduceMotion { $0.animation = nil } }
+        .animation(.easeInOut(duration: 0.35), value: playhouse.bg)
     }
 
     // MARK: Top bar & toy dock
@@ -681,7 +642,7 @@ struct StoryStage: View {
                 close()
             }
 
-            // Keepy Uppy Balloon toy button (with quick X badge to pop when floating)
+            // Keepy Uppy Balloon toy button
             Button {
                 Sound.shared.play(.boing, volume: 0.75)
                 Sound.shared.tap()
@@ -695,27 +656,6 @@ struct StoryStage: View {
                 }
             }
             .buttonStyle(Squish())
-            .accessibilityLabel(playhouse.balloon == nil ? "Bring out balloon" : "Bounce balloon")
-            .overlay(alignment: .topTrailing) {
-                if playhouse.balloon != nil {
-                    Button {
-                        if playhouse.popBalloon() {
-                            Sound.shared.play(.pop, volume: 0.85)
-                            Sound.shared.tap()
-                            lastTickDate = Date()
-                        }
-                    } label: {
-                        ChromeIcon(name: "xmark", size: 13)
-                            .foregroundStyle(.white)
-                            .frame(width: 26, height: 26)
-                            .background(Circle().fill(Color(hex: 0xE8475A)))
-                            .overlay(Circle().stroke(.white, lineWidth: 2.5))
-                    }
-                    .buttonStyle(Squish())
-                    .offset(x: 6, y: -6)
-                    .accessibilityLabel("Pop Balloon")
-                }
-            }
 
             // Backyard Tea Party picnic basket button
             Button {
@@ -732,7 +672,6 @@ struct StoryStage: View {
                 }
             }
             .buttonStyle(Squish())
-            .accessibilityLabel("Set out tea party")
 
             Spacer()
 
@@ -764,16 +703,6 @@ struct StoryStage: View {
         }
         .padding(.horizontal, 22)
         .padding(.top, 18)
-        .alert("Picture not saved", isPresented: $photoNeedsRetry) {
-            Button("OK", role: .cancel) {}
-        } message: {
-                Text("Your playhouse is still here. Check device space. If the album is full, remove a picture you no longer want before trying again.")
-        }
-        .alert("🎭 The stage is full", isPresented: $stageIsFull) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Everyone stays where they are. Move someone to the bin to make room.")
-        }
     }
 
     // MARK: Interactive Playhouse Stage
@@ -796,7 +725,7 @@ struct StoryStage: View {
                     if let b = playhouse.balloon {
                         PlayhouseBalloonPainter.draw(balloon: b, scale: 1, in: ctx)
                     }
-                    if !reduceMotion { PlayhouseParticlePainter.draw(playhouse.particles, in: ctx, size: canvasSize) }
+                    PlayhouseParticlePainter.draw(playhouse.particles, in: ctx, size: canvasSize)
                 }
                 .onChange(of: tl.date) { now in
                     advancePhysics(to: now, size: size)
@@ -804,19 +733,12 @@ struct StoryStage: View {
             }
             .allowsHitTesting(false)
 
-            // Generous tap (bop) or double-tap (pop) hitbox over the Keepy Uppy Balloon
+            // Generous tap hitbox over the Keepy Uppy Balloon
             if let b = playhouse.balloon {
                 Color.clear
                     .frame(width: 148, height: 158)
                     .contentShape(Circle())
                     .position(x: b.x, y: b.y)
-                    .onTapGesture(count: 2) {
-                        if playhouse.popBalloon() {
-                            Sound.shared.play(.pop, volume: 0.85)
-                            Sound.shared.tap()
-                            lastTickDate = Date()
-                        }
-                    }
                     .onTapGesture {
                         if playhouse.tapBalloon(at: CGPoint(x: b.x, y: b.y + 12)) {
                             let sfx: SFX = (playhouse.balloon?.bounces ?? 0) % 3 == 0 ? .pop : .boing
@@ -827,29 +749,29 @@ struct StoryStage: View {
                     }
             }
 
-            // Compact rainbow 4-bar Magic Xylophone + dedicated Statue Freeze button at bottom-left
+            // Compact rainbow 4-bar Magic Xylophone at the deck edge
             magicXylophone(in: size)
-                .position(x: 162, y: size.height - 52)
+                .position(x: size.width - 134, y: size.height - 52)
 
-            if snapBurst > 0 && !reduceMotion {
+            if snapBurst > 0 {
                 TwinkleBurst(colors: [.white, Theme.lemon, Theme.pink, Theme.mint], count: 16, radius: 220)
                     .id(snapBurst)
                     .position(x: size.width / 2, y: size.height * 0.45)
             }
 
             if movingActor != nil || movingTreat != nil {
-                ChromeIcon(name: overBin ? "trash.fill" : "trash", size: overBin ? 40 : 32)
+                Image(systemName: overBin ? "trash.fill" : "trash")
+                    .font(.system(size: overBin ? 40 : 32, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 88, height: 88)
-                    .background(Circle().fill(overBin ? Color(hex: 0xE8475A) : Theme.ink))
+                    .background(Circle().fill(overBin ? Color(hex: 0xE8475A) : Theme.ink.opacity(0.45)))
                     .overlay(Circle().stroke(.white, lineWidth: 4))
                     .position(binCenter(size))
                     .allowsHitTesting(false)
-                    .transition(.scale)
+                    .transition(.scale.combined(with: .opacity))
             }
         }
         .frame(width: size.width, height: size.height)
-        .coordinateSpace(name: "playhouse-stage")
     }
 
     private func advancePhysics(to now: Date, size: CGSize) {
@@ -866,7 +788,7 @@ struct StoryStage: View {
     }
 
     private func binCenter(_ size: CGSize) -> CGPoint {
-        CGPoint(x: size.width - 78, y: size.height - 64)
+        CGPoint(x: 78, y: size.height - 64)
     }
 
     // MARK: Magic Xylophone Toy
@@ -893,12 +815,15 @@ struct StoryStage: View {
                     Button {
                         Sound.shared.play(notes[i], volume: 0.85)
                         Sound.shared.tap()
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.58)) {
-                            playhouse.playXylophoneNote(bar: i, stageSize: size)
+                        let nowFrozen = withAnimation(.spring(response: 0.28, dampingFraction: 0.58)) {
+                            playhouse.triggerXylophone(bar: i, stageSize: size)
                         }
                         lastTickDate = Date()
-                        for a in playhouse.actors where a.isLiving && !a.isFrozen {
-                            bounceActor(a.id, armsUp: false)
+                        if !nowFrozen {
+                            Sound.shared.play(.boing, volume: 0.55)
+                            for a in playhouse.actors where a.isLiving {
+                                bounceActor(a.id, armsUp: false)
+                            }
                         }
                     } label: {
                         VStack(spacing: 0) {
@@ -921,7 +846,6 @@ struct StoryStage: View {
                         }
                     }
                     .buttonStyle(Squish())
-                    .accessibilityLabel("Xylophone note \(i + 1)")
                 }
             }
             .padding(.horizontal, 12)
@@ -929,29 +853,14 @@ struct StoryStage: View {
         }
         .frame(width: 214, height: 80)
         .overlay(alignment: .topTrailing) {
-            Button {
-                Sound.shared.play(frozen ? .boing : .sparkle, volume: 0.85)
-                Sound.shared.tap()
-                let nowFrozen = withAnimation(.spring(response: 0.28, dampingFraction: 0.58)) {
-                    playhouse.triggerXylophone(bar: 0, stageSize: size)
-                }
-                lastTickDate = Date()
-                if !nowFrozen {
-                    for a in playhouse.actors where a.isLiving {
-                        bounceActor(a.id, armsUp: false)
-                    }
-                }
-            } label: {
-                ChromeIcon(name: frozen ? "snowflake" : "pause.fill", size: 18)
-                    .foregroundStyle(.white)
-                    .frame(width: 42, height: 42)
-                    .background(Circle().fill(frozen ? Color(hex: 0x62B6FF) : Color(hex: 0x9B79E0)))
-                    .overlay(Circle().stroke(.white, lineWidth: 3))
-                    .shadow(color: Theme.ink.opacity(0.22), radius: 4, y: 2)
-            }
-            .buttonStyle(Squish())
-            .offset(x: 16, y: -16)
-            .accessibilityLabel(frozen ? "Unfreeze" : "Freeze Statue")
+            Image(systemName: frozen ? "snowflake" : "music.note")
+                .font(.system(size: 16, weight: .black))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(frozen ? Color(hex: 0x62B6FF) : Theme.pink))
+                .overlay(Circle().stroke(.white, lineWidth: 2.5))
+                .offset(x: 8, y: -10)
+                .allowsHitTesting(false)
         }
     }
 
@@ -986,15 +895,17 @@ struct StoryStage: View {
                 .overlay(alignment: .top) {
                     if a.isFrozen {
                         HStack(spacing: 4) {
-                            ChromeIcon(name: "sparkles", size: 20)
-                            ChromeIcon(name: "music.note", size: 20)
+                            Image(systemName: "sparkles")
+                            Image(systemName: "music.note")
                         }
+                        .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(Color(hex: 0x70C6FF))
                         .shadow(color: .white, radius: 2)
                         .offset(y: -18 - freezeLift)
                         .allowsHitTesting(false)
                     } else if a.armsUp {
-                        ChromeIcon(name: "sparkle", size: 22)
+                        Image(systemName: "sparkle")
+                            .font(.system(size: 22, weight: .black))
                             .foregroundStyle(Theme.lemon)
                             .shadow(color: .white, radius: 2)
                             .offset(y: -24 - bounceLift)
@@ -1006,7 +917,7 @@ struct StoryStage: View {
         .onTapGesture(count: 2) { flip(a.id) }
         .onTapGesture { poke(a.id) }
         .gesture(
-            DragGesture(minimumDistance: 4, coordinateSpace: .named("playhouse-stage"))
+            DragGesture(minimumDistance: 4)
                 .onChanged { v in
                     guard let i = index(a.id) else { return }
                     if movingActor?.id != a.id {
@@ -1014,30 +925,15 @@ struct StoryStage: View {
                         movingActor = (a.id, playhouse.actors[i].x, playhouse.actors[i].y)
                         Sound.shared.play(.tap, volume: 0.6)
                     }
-                    placeActor(a.id, translation: v.translation, in: size)
+                    guard let m = movingActor else { return }
+                    playhouse.actors[i].x = m.x + v.translation.width / size.width
+                    playhouse.actors[i].y = m.y + v.translation.height / size.height
+                    let bin = inBin(x: playhouse.actors[i].x, y: playhouse.actors[i].y, size: size)
+                    if bin != overBin { withAnimation(.spring(response: 0.25)) { overBin = bin } }
                 }
-                .onEnded { v in
-                    placeActor(a.id, translation: v.translation, in: size)
-                    dropActor(a.id, size)
-                }
+                .onEnded { _ in dropActor(a.id, size) }
         )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(AccessColor.words(a.thing ?? a.pet?.kind ?? "Friend")) \((index(a.id) ?? 0) + 1)")
-        .accessibilityValue("Across \(Int(a.x * 100)) percent, down \(Int(a.y * 100)) percent")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { poke(a.id) }
-        .accessibilityAction(named: "Turn around") { flip(a.id) }
-        .accessibilityAction(named: "Move left") { nudge(a.id, -0.1, 0) }
-        .accessibilityAction(named: "Move right") { nudge(a.id, 0.1, 0) }
-        .accessibilityAction(named: "Move up") { nudge(a.id, 0, -0.1) }
-        .accessibilityAction(named: "Move down") { nudge(a.id, 0, 0.1) }
         .position(x: size.width * a.x, y: size.height * a.y - h / 2)
-    }
-
-    private func nudge(_ id: UUID, _ dx: Double, _ dy: Double) {
-        guard let i = index(id), movingActor == nil else { return }
-        selectedActor = id
-        playhouse.actors[i].nudge(dx: dx, dy: dy)
     }
 
     private func treatView(_ treat: PlayhouseTreat, in size: CGSize) -> some View {
@@ -1052,61 +948,22 @@ struct StoryStage: View {
                 feedNearestActor(treatID: treat.id, preferredActor: selectedActor, in: size)
             }
             .gesture(
-                DragGesture(minimumDistance: 4, coordinateSpace: .named("playhouse-stage"))
+                DragGesture(minimumDistance: 4)
                     .onChanged { v in
                         guard let i = playhouse.treats.firstIndex(where: { $0.id == treat.id }) else { return }
                         if movingTreat?.id != treat.id {
                             movingTreat = (treat.id, playhouse.treats[i].x, playhouse.treats[i].y)
                             Sound.shared.play(.tap, volume: 0.5)
                         }
-                        placeTreat(treat.id, translation: v.translation, in: size)
+                        guard let m = movingTreat else { return }
+                        playhouse.treats[i].x = m.x + v.translation.width / size.width
+                        playhouse.treats[i].y = m.y + v.translation.height / size.height
+                        let bin = inBin(x: playhouse.treats[i].x, y: playhouse.treats[i].y, size: size)
+                        if bin != overBin { withAnimation(.spring(response: 0.25)) { overBin = bin } }
                     }
-                    .onEnded { v in
-                        placeTreat(treat.id, translation: v.translation, in: size)
-                        dropTreat(treat.id, in: size)
-                    }
+                    .onEnded { _ in dropTreat(treat.id, in: size) }
             )
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Feed \(AccessColor.words(treat.kind.rawValue))")
-            .accessibilityValue("\(treat.bitesLeft) bites left")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { feedNearestActor(treatID: treat.id, preferredActor: selectedActor, in: size) }
             .position(x: size.width * treat.x, y: size.height * treat.y - itemSize * 0.35)
-    }
-
-    // Keep the grab origin in the fixed stage, not in a moving child's
-    // local coordinates. Lift depends on travel, not display or event rate.
-    private func contact(x: Double, y: Double, translation: CGSize, lift: Bool, in size: CGSize) -> CGPoint {
-        let p = CGPoint(x: CGFloat(x) * size.width + translation.width,
-                        y: CGFloat(y) * size.height + translation.height)
-        guard lift else { return p }
-        let k = min(1, hypot(translation.width, translation.height) / 60)
-        let offset = FingerLift.offset(p, lift: FingerLift.item, top: 20, bottom: size.height, width: size.width)
-        return CGPoint(x: p.x + k * offset.width, y: p.y + k * offset.height)
-    }
-
-    private func placeActor(_ id: UUID, translation: CGSize, in size: CGSize) {
-        guard let m = movingActor, m.id == id, let i = index(id), size.width > 0, size.height > 0 else { return }
-        let p = contact(x: m.x, y: m.y, translation: translation, lift: playhouse.actors[i].thing != nil, in: size)
-        let x = Double(p.x / size.width), y = Double(p.y / size.height)
-        playhouse.actors[i].x = x
-        playhouse.actors[i].y = y
-        updateBinHover(x: x, y: y, size: size)
-    }
-
-    private func placeTreat(_ id: UUID, translation: CGSize, in size: CGSize) {
-        guard let m = movingTreat, m.id == id, size.width > 0, size.height > 0,
-              let i = playhouse.treats.firstIndex(where: { $0.id == id }) else { return }
-        let p = contact(x: m.x, y: m.y, translation: translation, lift: true, in: size)
-        let x = Double(p.x / size.width), y = Double(p.y / size.height)
-        playhouse.treats[i].x = x
-        playhouse.treats[i].y = y
-        updateBinHover(x: x, y: y, size: size)
-    }
-
-    private func updateBinHover(x: Double, y: Double, size: CGSize) {
-        let bin = inBin(x: x, y: y, size: size)
-        if bin != overBin { withAnimation(.spring(response: 0.25, dampingFraction: 0.8)) { overBin = bin } }
     }
 
     // MARK: Actions
@@ -1123,8 +980,8 @@ struct StoryStage: View {
     private func dropActor(_ id: UUID, _ size: CGSize) {
         defer { withAnimation(.spring(response: 0.3)) { movingActor = nil; overBin = false } }
         guard let i = index(id) else { return }
-        // Dropping past the edge is a miss, not a request to remove a friend.
-        if inBin(x: playhouse.actors[i].x, y: playhouse.actors[i].y, size: size) {
+        if inBin(x: playhouse.actors[i].x, y: playhouse.actors[i].y, size: size)
+            || playhouse.actors[i].x < -0.05 || playhouse.actors[i].x > 1.05 {
             Sound.shared.play(.whoosh, volume: 0.7)
             withAnimation(.spring(response: 0.3)) {
                 playhouse.actors.remove(at: i)
@@ -1150,13 +1007,14 @@ struct StoryStage: View {
         }
 
         // If dropped near any doll or pet, let them take a happy sparkly nibble!
-        func distance(_ actor: PlayhouseActor) -> CGFloat {
-            let dx = CGFloat(actor.x - treat.x) * size.width
-            let dy = CGFloat(actor.y - 0.18 - treat.y) * size.height
-            return hypot(dx, dy)
-        }
-        let nearest = playhouse.actors.filter { $0.isLiving }.min { distance($0) < distance($1) }
-        if let target = nearest, distance(target) < 165 {
+        let nearActor = playhouse.actors
+            .filter { $0.isLiving }
+            .first { a in
+                let dx = CGFloat(a.x - treat.x) * size.width
+                let dy = CGFloat(a.y - 0.18 - treat.y) * size.height
+                return hypot(dx, dy) < 165
+            }
+        if let target = nearActor {
             feedNearestActor(treatID: treatID, preferredActor: target.id, in: size)
             return
         }
@@ -1245,7 +1103,12 @@ struct StoryStage: View {
     /// Renders the live Backyard Playhouse scene into a real UIImage and saves it into Dress Up's gallery.
     @MainActor
     private func snapStage() {
-
+        Sound.shared.play(.fanfare, volume: 0.8)
+        Sound.shared.tap()
+        snapBurst += 1
+        playhouse.emitConfetti(in: currentStageSize)
+        lastTickDate = Date()
+        DressUpFind.storyDirector.unlock()
 
         if let image = PlayhouseSnapshotRenderer.render(
             bg: playhouse.bg,
@@ -1255,31 +1118,28 @@ struct StoryStage: View {
             me: me,
             sourceStageSize: currentStageSize
         ) {
-            let album = store ?? LookStore()
-            guard album.savePlayhouseSnapshot(image, signature: playhouse.sceneSignature) != nil else {
-                photoNeedsRetry = true
-                return
+            if let store {
+                store.savePlayhouseSnapshot(image)
+                store.awardPlayhouseSnapCoins(
+                    signature: playhouse.sceneSignature,
+                    from: CGPoint(x: 512, y: 360)
+                )
+            } else {
+                let fallbackStore = LookStore()
+                fallbackStore.savePlayhouseSnapshot(image)
+                fallbackStore.awardPlayhouseSnapCoins(
+                    signature: playhouse.sceneSignature,
+                    from: CGPoint(x: 512, y: 360)
+                )
             }
-            Sound.shared.play(.fanfare, volume: 0.8)
-            Sound.shared.tap()
-            if !reduceMotion {
-                snapBurst += 1
-                playhouse.emitConfetti(in: currentStageSize)
-            }
-            lastTickDate = Date()
-            DressUpFind.storyDirector.unlock()
             withAnimation(.spring(response: 0.35, dampingFraction: 0.65)) {
                 lastSnapPreview = image
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
                 withAnimation(.easeOut(duration: 0.35)) { lastSnapPreview = nil }
             }
-        } else {
-            photoNeedsRetry = true
-            return
         }
 
-        guard !reduceMotion else { return }
         withAnimation(.easeOut(duration: 0.08)) { flash = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             withAnimation(.easeIn(duration: 0.35)) { flash = false }
@@ -1290,6 +1150,8 @@ struct StoryStage: View {
     }
 
     private func bringOn(look: Look? = nil, pet: PetLook? = nil, thing: String? = nil) {
+        Sound.shared.play(.sparkle, volume: 0.7)
+        Sound.shared.tap()
         let yRange: ClosedRange<Double> = look != nil ? 0.84...0.95 : (pet != nil ? 0.86...0.96 : 0.45...0.92)
         var a = PlayhouseActor(
             look: look,
@@ -1299,13 +1161,11 @@ struct StoryStage: View {
             y: .random(in: yRange)
         )
         a.flip = a.x > 0.5
-        let added = withAnimation(.spring(response: 0.4, dampingFraction: 0.65)) {
-            playhouse.addActor(a)
-        }
-        guard added else { stageIsFull = true; return }
         selectedActor = a.id
-        Sound.shared.play(.sparkle, volume: 0.7)
-        Sound.shared.tap()
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.65)) {
+            playhouse.actors.append(a)
+            if playhouse.actors.count > 16 { playhouse.actors.removeFirst(playhouse.actors.count - 16) }
+        }
     }
 
     // MARK: Bottom Tray (Backdrops, Saved Dolls, PetCorner Pets, Props)
@@ -1346,8 +1206,8 @@ struct StoryStage: View {
             Sound.shared.play(.tap)
             tab = i
         } label: {
-            ChromeIcon(name: symbol, size: 24)
-                .accessibilityLabel(["Scenes", "People", "Pets", "Props"][i])
+            Image(systemName: symbol)
+                .font(.system(size: 24, weight: .bold))
                 .foregroundStyle(tab == i ? .white : tint)
                 .frame(width: 66, height: 68)
                 .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
@@ -1378,8 +1238,6 @@ struct StoryStage: View {
                 Sound.shared.play(.ding, volume: 0.7)
                 playhouse.bg = id
             }
-            .accessibilityLabel(AccessColor.words(id))
-            .accessibilityAddTraits(playhouse.bg == id ? .isSelected : [])
         }
     }
 
@@ -1389,7 +1247,6 @@ struct StoryStage: View {
                 DollView(look: l, box: CGRect(x: 110, y: 30, width: 380, height: 540))
                     .padding(6)
             } action: { bringOn(look: l) }
-            .accessibilityLabel(l.id == me.id ? "Add me" : "Add friend \((friends.firstIndex { $0.id == l.id } ?? 0) + 1)")
         }
     }
 
@@ -1400,7 +1257,6 @@ struct StoryStage: View {
                 PetThumb(pet: dressed)
                     .padding(8)
             } action: { bringOn(pet: dressed) }
-            .accessibilityLabel("Add \(AccessColor.words(kind))")
         }
     }
 
@@ -1409,7 +1265,6 @@ struct StoryStage: View {
             card(width: 110) {
                 StickerView(kind: kind, look: me).padding(18)
             } action: { bringOn(thing: kind) }
-            .accessibilityLabel("Add \(AccessColor.words(kind))")
         }
     }
 }
@@ -1478,16 +1333,23 @@ struct PlayhouseBackdropView: View {
         // Warm sunny Queensland sky
         ctx.fill(
             Path(CGRect(origin: .zero, size: size)),
-            with: .color(Theme.skyWash)
+            with: .linearGradient(
+                Gradient(colors: [Color(hex: 0x8ED8FF), Color(hex: 0xD2F1FF), Color(hex: 0xFFF7DA)]),
+                startPoint: .zero,
+                endPoint: CGPoint(x: 0, y: h * 0.62)
+            )
         )
 
         // Glowing warm sun in top-right sky
         let sunC = CGPoint(x: w * 0.84, y: h * 0.16)
         ctx.fill(
             Path(ellipseIn: CGRect(x: sunC.x - 110, y: sunC.y - 110, width: 220, height: 220)),
-            with: .color(Theme.lemonWash.opacity(0.45))
+            with: .radialGradient(
+                Gradient(colors: [Color(hex: 0xFFF3A8).opacity(0.65), .clear]),
+                center: sunC, startRadius: 12, endRadius: 110
+            )
         )
-        StorybookArt.shape(ctx, Path(ellipseIn: CGRect(x: sunC.x - 36, y: sunC.y - 36, width: 72, height: 72)), hex: 0xF4CF65, width: 3.5)
+        StorybookArt.shape(ctx, Path(ellipseIn: CGRect(x: sunC.x - 36, y: sunC.y - 36, width: 72, height: 72)), hex: 0xFFE378, width: 3.5)
 
         // Fluffy storybook clouds
         for (cx, cy, s) in [(w * 0.22, h * 0.14, 1.0), (w * 0.56, h * 0.11, 0.82)] as [(CGFloat, CGFloat, CGFloat)] {
@@ -1505,7 +1367,7 @@ struct PlayhouseBackdropView: View {
         hillBack.addLine(to: CGPoint(x: w, y: h))
         hillBack.addLine(to: CGPoint(x: 0, y: h))
         hillBack.closeSubpath()
-        ctx.fill(hillBack, with: .color(Color(hex: 0x8CB88E)))
+        ctx.fill(hillBack, with: .color(Color(hex: 0xA8E39B)))
 
         var lawn = Path()
         lawn.move(to: CGPoint(x: 0, y: h * 0.53))
@@ -1513,22 +1375,22 @@ struct PlayhouseBackdropView: View {
         lawn.addLine(to: CGPoint(x: w, y: h))
         lawn.addLine(to: CGPoint(x: 0, y: h))
         lawn.closeSubpath()
-        ctx.fill(lawn, with: .color(Theme.eucalyptusShade))
+        ctx.fill(lawn, with: .color(Color(hex: 0x8ED985)))
 
         // Flowering backyard blossom / poinciana tree on the left
         let trunk = Path(roundedRect: CGRect(x: w * 0.08, y: h * 0.25, width: w * 0.045, height: h * 0.32), cornerRadius: 12)
-        StorybookArt.shape(ctx, trunk, hex: 0xA8825A, width: 3.5)
+        StorybookArt.shape(ctx, trunk, hex: 0xB87E56, width: 3.5)
         for (px, py, r, col) in [
-            (w * 0.05, h * 0.24, 62.0, 0x67946A),
-            (w * 0.13, h * 0.20, 74.0, 0x8CB88E),
-            (w * 0.20, h * 0.26, 56.0, 0x67946A),
+            (w * 0.05, h * 0.24, 62.0, 0x80CE7A),
+            (w * 0.13, h * 0.20, 74.0, 0x95DC8B),
+            (w * 0.20, h * 0.26, 56.0, 0x7BC974),
         ] as [(CGFloat, CGFloat, CGFloat, UInt32)] {
             StorybookArt.shape(ctx, Path(ellipseIn: CGRect(x: px - r, y: py - r * 0.78, width: r * 2, height: r * 1.56)), hex: col, width: 3.5)
         }
         // Little pink blossom clusters in the tree canopy
         for (bx, by) in [(w * 0.07, h * 0.22), (w * 0.14, h * 0.16), (w * 0.18, h * 0.25), (w * 0.11, h * 0.27)] as [(CGFloat, CGFloat)] {
-            ctx.fill(DressUpCulturalOutfits.flowerPath(center: CGPoint(x: bx, y: by), radius: 13), with: .color(Color(hex: 0xF9DCD9)))
-            ctx.fill(Path(ellipseIn: CGRect(x: bx - 4, y: by - 4, width: 8, height: 8)), with: .color(Color(hex: 0xF4CF65)))
+            ctx.fill(DressUpCulturalOutfits.flowerPath(center: CGPoint(x: bx, y: by), radius: 13), with: .color(Color(hex: 0xFFC2DC)))
+            ctx.fill(Path(ellipseIn: CGRect(x: bx - 4, y: by - 4, width: 8, height: 8)), with: .color(Color(hex: 0xFFE680)))
         }
 
         // Cozy cream picket garden fence across backyard
@@ -1536,42 +1398,46 @@ struct PlayhouseBackdropView: View {
         let picketW: CGFloat = max(24, w / 34)
         for x in stride(from: CGFloat(0), to: w + picketW, by: picketW * 1.25) {
             let p = Path(roundedRect: CGRect(x: x, y: fenceY, width: picketW * 0.9, height: h * 0.14), cornerRadius: 6)
-            StorybookArt.fillAndStroke(ctx, p, fill: Color(hex: 0xFDF8EE), stroke: Color(hex: 0xD8C5A3), width: 2.2)
+            StorybookArt.fillAndStroke(ctx, p, fill: Color(hex: 0xFFF7EA), stroke: Color(hex: 0xDFC7AA), width: 2.2)
         }
         let fenceRail = Path(roundedRect: CGRect(x: 0, y: fenceY + h * 0.04, width: w, height: 12), cornerRadius: 4)
-        StorybookArt.fillAndStroke(ctx, fenceRail, fill: Color(hex: 0xFDF8EE), stroke: Color(hex: 0xD8C5A3), width: 2.2)
+        StorybookArt.fillAndStroke(ctx, fenceRail, fill: Color(hex: 0xFFFDF8), stroke: Color(hex: 0xDFC7AA), width: 2.2)
 
         // Warm honey-cedar timber veranda deck floor
         let deckY = h * 0.61
         let deckRect = CGRect(x: 0, y: deckY, width: w, height: h - deckY)
         ctx.fill(
             Path(deckRect),
-            with: .color(Theme.timber)
+            with: .linearGradient(
+                Gradient(colors: [Color(hex: 0xF5C994), Color(hex: 0xE7B076)]),
+                startPoint: CGPoint(x: 0, y: deckY),
+                endPoint: CGPoint(x: 0, y: h)
+            )
         )
         for row in 0..<7 {
             let py = deckY + CGFloat(row) * ((h - deckY) / 6.5)
             var plank = Path()
             plank.move(to: CGPoint(x: 0, y: py))
             plank.addLine(to: CGPoint(x: w, y: py))
-            ctx.stroke(plank, with: .color(Color(hex: 0xA8825A).opacity(0.45)), style: StrokeStyle(lineWidth: 2.5))
+            ctx.stroke(plank, with: .color(Color(hex: 0xC68B53).opacity(0.45)), style: StrokeStyle(lineWidth: 2.5))
         }
 
         // White veranda deck railing posts & rail
         let railTopY = deckY - h * 0.10
         let topBeam = Path(roundedRect: CGRect(x: 0, y: railTopY, width: w, height: 14), cornerRadius: 6)
-        StorybookArt.fillAndStroke(ctx, topBeam, fill: Color(hex: 0xFDF8EE), stroke: Color(hex: 0xD8C5A3), width: 2.6)
+        StorybookArt.fillAndStroke(ctx, topBeam, fill: Color(hex: 0xFFFDF9), stroke: Color(hex: 0xD8C2B0), width: 2.6)
         for i in 0...14 {
             let bx = CGFloat(i) * (w / 14)
             let baluster = Path(roundedRect: CGRect(x: bx - 5, y: railTopY + 12, width: 10, height: h * 0.10), cornerRadius: 4)
-            StorybookArt.fillAndStroke(ctx, baluster, fill: Color(hex: 0xFDF8EE), stroke: Color(hex: 0xD8C5A3), width: 2)
+            StorybookArt.fillAndStroke(ctx, baluster, fill: Color(hex: 0xFFFBF3), stroke: Color(hex: 0xD8C2B0), width: 2)
         }
 
         // Festive pastel porch bunting flags overhead
         var stringPath = Path()
         stringPath.move(to: CGPoint(x: 0, y: h * 0.04))
         stringPath.addQuadCurve(to: CGPoint(x: w, y: h * 0.04), control: CGPoint(x: w * 0.5, y: h * 0.15))
-        ctx.stroke(stringPath, with: .color(Color(hex: 0xD8C5A3)), style: StrokeStyle(lineWidth: 2.5))
-        let flagHexes: [UInt32] = [0xE2857E, 0xF4CF65, 0x8EC7BA, 0x74B3E0, 0xE3E8F8]
+        ctx.stroke(stringPath, with: .color(Color(hex: 0xC8A89A)), style: StrokeStyle(lineWidth: 2.5))
+        let flagHexes: [UInt32] = [0xFF9EC0, 0xFFE38A, 0x9FE3CF, 0x9CCBFF, 0xD2C0FF]
         for i in 1..<11 {
             let u = CGFloat(i) / 11.0
             let fx = w * u
@@ -1589,16 +1455,16 @@ struct PlayhouseBackdropView: View {
         StorybookArt.fillAndStroke(
             ctx,
             Path(ellipseIn: rugRect),
-            fill: Color(hex: 0xFDF8EE),
-            stroke: Color(hex: 0xF3B397),
+            fill: Color(hex: 0xFFF3E2),
+            stroke: Color(hex: 0xE4A57B),
             width: 4
         )
         let innerRug = rugRect.insetBy(dx: 24, dy: 14)
         StorybookArt.fillAndStroke(
             ctx,
             Path(ellipseIn: innerRug),
-            fill: Color(hex: 0xF9DCD9),
-            stroke: Color(hex: 0x8EC7BA),
+            fill: Color(hex: 0xFFE0EC),
+            stroke: Color(hex: 0xA8E8CF),
             width: 5
         )
 
@@ -1611,9 +1477,9 @@ struct PlayhouseBackdropView: View {
                 p.addLine(to: CGPoint(x: px - 18, y: deckY + 24))
                 p.closeSubpath()
             }
-            StorybookArt.shape(ctx, pot, hex: 0xD78F71, width: 3)
+            StorybookArt.shape(ctx, pot, hex: 0xE68A66, width: 3)
             let bush = Path(ellipseIn: CGRect(x: px - 26, y: deckY - 40, width: 52, height: 34))
-            StorybookArt.shape(ctx, bush, hex: 0x8CB88E, width: 3)
+            StorybookArt.shape(ctx, bush, hex: 0x7ED389, width: 3)
             ctx.fill(DressUpCulturalOutfits.flowerPath(center: CGPoint(x: px - 8, y: deckY - 26), radius: 9), with: .color(.white))
             ctx.fill(DressUpCulturalOutfits.flowerPath(center: CGPoint(x: px + 10, y: deckY - 22), radius: 9), with: .color(Theme.lemon))
         }
@@ -1625,32 +1491,40 @@ struct PlayhouseBackdropView: View {
         // Creamy sunlit living room walls
         ctx.fill(
             Path(CGRect(origin: .zero, size: size)),
-            with: .color(Theme.cream)
+            with: .linearGradient(
+                Gradient(colors: [Color(hex: 0xFFF7E9), Color(hex: 0xFFEEDB)]),
+                startPoint: .zero,
+                endPoint: CGPoint(x: 0, y: h * 0.65)
+            )
         )
 
         // Soft cream wainscoting paneling on lower wall
         let wainscotY = h * 0.44
-        ctx.fill(Path(CGRect(x: 0, y: wainscotY, width: w, height: h * 0.22)), with: .color(Theme.oat))
+        ctx.fill(Path(CGRect(x: 0, y: wainscotY, width: w, height: h * 0.22)), with: .color(Color(hex: 0xFFFDF8)))
         var trim = Path()
         trim.move(to: CGPoint(x: 0, y: wainscotY))
         trim.addLine(to: CGPoint(x: w, y: wainscotY))
-        ctx.stroke(trim, with: .color(Color(hex: 0xD8C5A3)), style: StrokeStyle(lineWidth: 5))
+        ctx.stroke(trim, with: .color(Color(hex: 0xE2CBB2)), style: StrokeStyle(lineWidth: 5))
 
         // Big sunny bay window looking out onto the garden
         let winRect = CGRect(x: w * 0.28, y: h * 0.08, width: w * 0.44, height: h * 0.36)
         ctx.fill(
             Path(roundedRect: winRect, cornerRadius: 24),
-            with: .color(Theme.skyWash)
+            with: .linearGradient(
+                Gradient(colors: [Color(hex: 0x99DCFF), Color(hex: 0xDCF5FF)]),
+                startPoint: CGPoint(x: winRect.midX, y: winRect.minY),
+                endPoint: CGPoint(x: winRect.midX, y: winRect.maxY)
+            )
         )
         // Green tree & cloud glimpsed through the window
         var winCtx = ctx
         winCtx.clip(to: Path(roundedRect: winRect, cornerRadius: 24))
-        winCtx.fill(Path(ellipseIn: CGRect(x: winRect.minX - 20, y: winRect.maxY - 68, width: 170, height: 110)), with: .color(Color(hex: 0x8CB88E)))
-        winCtx.fill(Path(ellipseIn: CGRect(x: winRect.maxX - 130, y: winRect.maxY - 54, width: 160, height: 90)), with: .color(Color(hex: 0x67946A)))
+        winCtx.fill(Path(ellipseIn: CGRect(x: winRect.minX - 20, y: winRect.maxY - 68, width: 170, height: 110)), with: .color(Color(hex: 0x95DC8B)))
+        winCtx.fill(Path(ellipseIn: CGRect(x: winRect.maxX - 130, y: winRect.maxY - 54, width: 160, height: 90)), with: .color(Color(hex: 0x82CE7C)))
         winCtx.fill(Path(ellipseIn: CGRect(x: winRect.midX - 40, y: winRect.minY + 26, width: 90, height: 34)), with: .color(.white.opacity(0.9)))
 
         ctx.stroke(Path(roundedRect: winRect, cornerRadius: 24), with: .color(.white), style: StrokeStyle(lineWidth: 10))
-        ctx.stroke(Path(roundedRect: winRect, cornerRadius: 24), with: .color(Color(hex: 0xD8C5A3)), style: StrokeStyle(lineWidth: 3))
+        ctx.stroke(Path(roundedRect: winRect, cornerRadius: 24), with: .color(Color(hex: 0xDBC5AE)), style: StrokeStyle(lineWidth: 3))
         var paneCross = Path()
         paneCross.move(to: CGPoint(x: winRect.midX, y: winRect.minY))
         paneCross.addLine(to: CGPoint(x: winRect.midX, y: winRect.maxY))
@@ -1668,21 +1542,25 @@ struct PlayhouseBackdropView: View {
                 p.addQuadCurve(to: CGPoint(x: cx - side * 8, y: winRect.maxY + 18), control: CGPoint(x: cx + side * 10, y: winRect.maxY + 32))
                 p.closeSubpath()
             }
-            StorybookArt.fillAndStroke(ctx, drape, fill: Color(hex: 0xF9DCD9, alpha: 0.9), stroke: Color(hex: 0xD4829C), width: 2.8)
+            StorybookArt.fillAndStroke(ctx, drape, fill: Color(hex: 0xFFE5EE, alpha: 0.9), stroke: Color(hex: 0xE6B0C6), width: 2.8)
         }
 
         // Warm honey timber floorboards
         let floorY = h * 0.62
         ctx.fill(
             Path(CGRect(x: 0, y: floorY, width: w, height: h - floorY)),
-            with: .color(Theme.timber)
+            with: .linearGradient(
+                Gradient(colors: [Color(hex: 0xF4CFA0), Color(hex: 0xE5B682)]),
+                startPoint: CGPoint(x: 0, y: floorY),
+                endPoint: CGPoint(x: 0, y: h)
+            )
         )
         for row in 0..<7 {
             let py = floorY + CGFloat(row) * ((h - floorY) / 6.5)
             var line = Path()
             line.move(to: CGPoint(x: 0, y: py))
             line.addLine(to: CGPoint(x: w, y: py))
-            ctx.stroke(line, with: .color(Color(hex: 0xA8825A).opacity(0.38)), style: StrokeStyle(lineWidth: 2.5))
+            ctx.stroke(line, with: .color(Color(hex: 0xC68E58).opacity(0.38)), style: StrokeStyle(lineWidth: 2.5))
         }
 
         // Soft diagonal sunbeam falling across the living room floor
@@ -1694,22 +1572,26 @@ struct PlayhouseBackdropView: View {
         beam.closeSubpath()
         ctx.fill(
             beam,
-            with: .color(Theme.lemonWash.opacity(0.24))
+            with: .linearGradient(
+                Gradient(colors: [Color(hex: 0xFFF7C4).opacity(0.36), Color(hex: 0xFFF7C4).opacity(0.06)]),
+                startPoint: CGPoint(x: w * 0.5, y: winRect.maxY),
+                endPoint: CGPoint(x: w * 0.5, y: h)
+            )
         )
 
         // Cozy plush pastel sofa on the left-center
         let sofaRect = CGRect(x: w * 0.14, y: floorY - 92, width: w * 0.36, height: 96)
-        StorybookArt.shape(ctx, Path(roundedRect: sofaRect, cornerRadius: 28), hex: 0x74B3E0, width: 3.5)
+        StorybookArt.shape(ctx, Path(roundedRect: sofaRect, cornerRadius: 28), hex: 0xAED7FF, width: 3.5)
         let cushionRect = CGRect(x: sofaRect.minX + 18, y: sofaRect.midY - 8, width: sofaRect.width - 36, height: 48)
-        StorybookArt.shape(ctx, Path(roundedRect: cushionRect, cornerRadius: 18), hex: 0xDCEEFB, width: 3)
+        StorybookArt.shape(ctx, Path(roundedRect: cushionRect, cornerRadius: 18), hex: 0xC9E6FF, width: 3)
         // Polka-dot throw cushions
-        StorybookArt.shape(ctx, Path(roundedRect: CGRect(x: sofaRect.minX + 26, y: sofaRect.minY + 18, width: 48, height: 44), cornerRadius: 14), hex: 0xE2857E, width: 2.8)
-        StorybookArt.shape(ctx, Path(roundedRect: CGRect(x: sofaRect.maxX - 74, y: sofaRect.minY + 18, width: 48, height: 44), cornerRadius: 14), hex: 0xF4CF65, width: 2.8)
+        StorybookArt.shape(ctx, Path(roundedRect: CGRect(x: sofaRect.minX + 26, y: sofaRect.minY + 18, width: 48, height: 44), cornerRadius: 14), hex: 0xFFB6D2, width: 2.8)
+        StorybookArt.shape(ctx, Path(roundedRect: CGRect(x: sofaRect.maxX - 74, y: sofaRect.minY + 18, width: 48, height: 44), cornerRadius: 14), hex: 0xFFE58A, width: 2.8)
 
         // Wooden playroom cubby shelf with stacked pastel blocks on the right
         let shelfRect = CGRect(x: w * 0.72, y: floorY - 88, width: w * 0.19, height: 92)
-        StorybookArt.shape(ctx, Path(roundedRect: shelfRect, cornerRadius: 14), hex: 0xC9A47A, width: 3.2)
-        let blockColors: [UInt32] = [0xE2857E, 0xF4CF65, 0x8EC7BA]
+        StorybookArt.shape(ctx, Path(roundedRect: shelfRect, cornerRadius: 14), hex: 0xE6B98A, width: 3.2)
+        let blockColors: [UInt32] = [0xFF9EC0, 0xFFE38A, 0x9FE3CF]
         for (i, hex) in blockColors.enumerated() {
             let b = CGRect(x: shelfRect.minX + 18 + CGFloat(i) * 38, y: shelfRect.minY - 26, width: 30, height: 26)
             StorybookArt.shape(ctx, Path(roundedRect: b, cornerRadius: 6), hex: hex, width: 2.5)
@@ -1717,8 +1599,8 @@ struct PlayhouseBackdropView: View {
 
         // Round braided sunny playroom rug
         let rug = CGRect(x: w * 0.20, y: h * 0.72, width: w * 0.60, height: h * 0.21)
-        StorybookArt.fillAndStroke(ctx, Path(ellipseIn: rug), fill: Color(hex: 0xFDF2CC), stroke: Color(hex: 0xF3B397), width: 5)
-        StorybookArt.fillAndStroke(ctx, Path(ellipseIn: rug.insetBy(dx: 28, dy: 14)), fill: Color(hex: 0xFDF8EE), stroke: Color(hex: 0x8EC7BA), width: 4)
+        StorybookArt.fillAndStroke(ctx, Path(ellipseIn: rug), fill: Color(hex: 0xFFECC6), stroke: Color(hex: 0xF5A882), width: 5)
+        StorybookArt.fillAndStroke(ctx, Path(ellipseIn: rug.insetBy(dx: 28, dy: 14)), fill: Color(hex: 0xFFF8E8), stroke: Color(hex: 0x9FE3CF), width: 4)
     }
 }
 

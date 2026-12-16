@@ -2,49 +2,6 @@ import XCTest
 @testable import Glimmie
 
 final class DrawerLayoutTests: XCTestCase {
-    func testCompactReturnCoversDirectStationRoutes() {
-        for id in ["tidy", "puffy-stickers", "window-fog", "bubble-garden"] {
-            XCTAssertEqual(GameRegistry.drawerEntries.filter { $0.id == id }.count, 1)
-            XCTAssertEqual(DrawerLayout.stationReturnTarget(id), id)
-        }
-        XCTAssertFalse(GameRegistry.drawerEntries.contains { $0.id == "water-paint" })
-        for id in ["petvet", "bakery", "tidy", "garden", "aquarium", "icecream", "pizza", "potionlab"] {
-            XCTAssertTrue(GameRegistry.all.contains { $0.id == id })
-            XCTAssertEqual(DrawerLayout.stationReturnTarget(id), id)
-        }
-        XCTAssertNil(DrawerLayout.stationReturnTarget(nil))
-        XCTAssertNil(DrawerLayout.stationReturnTarget("not-a-room"))
-    }
-    func testCollectionReturnTargetsCannotCollideWithChapterIDs() {
-        let targets: Set<DrawerFocus> = [.shop, .book, .chapter("shop"), .chapter("book")]
-        XCTAssertEqual(targets.count, 4)
-    }
-
-    func testTopBarReservesRealTouchAreaInShortLandscapes() {
-        for window in [CGSize(width: 568, height: 320), CGSize(width: 667, height: 375),
-                       CGSize(width: 724, height: 354), CGSize(width: 1194, height: 790)] {
-            let s = GameStageMap(size: window).scale
-            let home = GameChromeLayout.controlSide(64, scale: s, minimum: 48)
-            let side = GameChromeLayout.controlSide(64, scale: s)
-            let gap = GameChromeLayout.controlGap(scale: s)
-            XCTAssertGreaterThanOrEqual(home * s, 48)
-            XCTAssertGreaterThanOrEqual(side * s, 44)
-            XCTAssertGreaterThanOrEqual(gap * s, 7)
-            XCTAssertLessThan((home + 4 * side + 4 * gap + 44) * s, window.width)
-        }
-        XCTAssertEqual(GameChromeLayout.controlSide(76, scale: 1), 76)
-        XCTAssertEqual(GameChromeLayout.spokenAction("xmark"), "Close")
-        XCTAssertEqual(GameChromeLayout.spokenAction("arrow.uturn.backward"), "Undo")
-    }
-
-    func testDrawerSpeaksEarnedStateWithoutReadingAnIcon() {
-        XCTAssertEqual(DrawerLayout.purseLabel(1, affordable: false), "1 coin")
-        XCTAssertEqual(DrawerLayout.purseLabel(8, affordable: true), "8 coins, treasure available")
-        XCTAssertEqual(DrawerLayout.chapterValue(newSticker: true, newTreasure: true, complete: true),
-                       "New sticker, New treasure, Sticker page complete")
-        XCTAssertEqual(DrawerLayout.chapterValue(newSticker: false, newTreasure: false, complete: false), "")
-    }
-
     /// Grid area on an 11-inch iPad in landscape, under the title.
     private let ipad11 = CGSize(width: 1194, height: 760)
     /// Grid area on an iPad mini in landscape, under the title.
@@ -53,7 +10,7 @@ final class DrawerLayoutTests: XCTestCase {
     /// Every game in the drawer today is on one screen, with no scrolling, even on the smallest iPad.
     func testAllGamesFitOnOneScreen() {
         for size in [ipad11, mini] {
-            let n = GameRegistry.drawerEntries.count
+            let n = GameRegistry.all.count
             let layout = DrawerLayout.best(count: n, in: size)
             XCTAssertGreaterThanOrEqual(layout.tile, DrawerLayout.minFitTile, "\(size)")
             let rows = (n + layout.columns - 1) / layout.columns
@@ -72,23 +29,6 @@ final class DrawerLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(height, ipad11.height)
     }
 
-    func testShortLandscapeWindowsKeepTheWholeCatalogInReach() {
-        for size in [CGSize(width: 568, height: 230), CGSize(width: 667, height: 285),
-                     CGSize(width: 724, height: 272), CGSize(width: 746, height: 287),
-                     CGSize(width: 960, height: 625)] {
-            for count in [4, 9, 12, 13, GameRegistry.drawerEntries.count] {
-                let grid = DrawerLayout.best(count: count, in: size)
-                let rows = DrawerLayout.rows(count: count, columns: grid.columns)
-                XCTAssertFalse(grid.needsScroll)
-                XCTAssertGreaterThanOrEqual(grid.tile, 64)
-                let width = CGFloat(grid.columns) * (grid.tile + grid.columnGap) - grid.columnGap
-                let height = CGFloat(rows.count) * (grid.tile + grid.rowGap + DrawerLayout.labelHeight) - grid.rowGap
-                XCTAssertLessThanOrEqual(width + 2 * grid.gutter, size.width)
-                XCTAssertLessThanOrEqual(height + 2 * grid.verticalInset, size.height)
-            }
-        }
-    }
-
     func testManyGamesKeepBigTilesAndScroll() {
         let layout = DrawerLayout.best(count: 24, in: ipad11)
         XCTAssertGreaterThanOrEqual(layout.tile, DrawerLayout.scrollTile)
@@ -99,7 +39,7 @@ final class DrawerLayoutTests: XCTestCase {
         for size in [ipad11, CGSize(width: 834, height: 1050), CGSize(width: 1366, height: 880), CGSize(width: 700, height: 600)] {
             for count in [1, 4, 9, 12, 20] {
                 let l = DrawerLayout.best(count: count, in: size)
-                let width = CGFloat(l.columns) * l.tile + CGFloat(l.columns - 1) * l.columnGap
+                let width = CGFloat(l.columns) * l.tile + CGFloat(l.columns - 1) * DrawerLayout.columnSpacing
                 XCTAssertLessThanOrEqual(width, size.width, "\(count) games in \(size)")
                 XCTAssertLessThanOrEqual(l.tile, DrawerLayout.maxTile)
             }
@@ -135,16 +75,6 @@ final class DrawerLayoutTests: XCTestCase {
                     + CGFloat(rows.count - 1) * DrawerLayout.rowSpacing + DrawerLayout.verticalPadding * 2
                 XCTAssertLessThanOrEqual(height, size.height, "\(count) in \(size)")
             }
-        }
-    }
-
-    func testSimplePickerCatalogExcludesRetiredModes() {
-        let ids = GameRegistry.drawerEntries.map(\.id)
-        XCTAssertEqual(Set(ids).count, ids.count)
-        XCTAssertFalse(ids.contains("felt-board"))
-        XCTAssertFalse(ids.contains("water-paint"))
-        for id in ["puffy-stickers", "window-fog", "bubble-garden"] {
-            XCTAssertTrue(ids.contains(id), id)
         }
     }
 }

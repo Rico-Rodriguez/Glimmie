@@ -68,7 +68,6 @@ final class ColoringGallery: ObservableObject {
         items.removeAll { $0.id == art.id }
         thumbs.removeObject(forKey: art.id as NSString)
         persist()
-        if ColoringCustom.isCustom(art.page) { ColoringCustom.shared.releaseUnusedPage(art.page) }
     }
 
     private func persist() { GameStorage.save(items, game: Self.gameID, file: "gallery.json") }
@@ -95,9 +94,9 @@ final class ColoringGallery: ObservableObject {
     }
 
     /// The finished picture at full size, for saving to Photos.
-    func fullPicture(_ art: ColoringArtwork, width: CGFloat = 2048) -> UIImage? {
+    func fullPicture(_ art: ColoringArtwork) -> UIImage? {
         guard let color = colorLayer(art.id) else { return nil }
-        return ColoringRender.picture(color: color, page: art.page, stickers: stickers(art.id), width: width)
+        return ColoringRender.picture(color: color, page: art.page, stickers: stickers(art.id), width: 2048)
     }
 }
 
@@ -174,7 +173,8 @@ struct ColoringGalleryView: View {
             HStack(spacing: 16) {
                 ColoringButton(icon: "chevron.backward", tint: Theme.lilac, size: GameChromeLayout.buttonSize, action: onBack)
                 Spacer()
-                ChromeIcon(name: "photo.on.rectangle.angled", size: 38)
+                Image(systemName: "photo.on.rectangle.angled")
+                    .font(.system(size: 38, weight: .bold))
                     .foregroundStyle(Theme.ink)
                 Spacer()
                 Color.clear.frame(width: GameChromeLayout.buttonSize, height: GameChromeLayout.buttonSize)
@@ -203,7 +203,6 @@ struct ColoringGalleryView: View {
                 }
             }
         }
-        .accessibilityHidden(viewing != nil)
         .overlay {
             if let art = viewing {
                 ColoringArtViewer(art: art, onClose: { viewing = nil }, onContinue: { viewing = nil; onOpen(art) })
@@ -225,7 +224,7 @@ private struct ColoringArtThumb: View {
         }
         .aspectRatio(4 / 3, contentMode: .fit)
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(Theme.blush, lineWidth: 3))
-        .paperLedge()
+        .shadow(color: Theme.ink.opacity(0.18), radius: 6, y: 4)
     }
 }
 
@@ -235,7 +234,6 @@ private struct ColoringArtViewer: View {
     let onContinue: () -> Void
     @State private var askDelete = false
     @State private var saveState: PhotoSaveState = .idle
-    @State private var puzzleImage: CGImage?
 
     private var saveIcon: String {
         switch saveState {
@@ -254,14 +252,6 @@ private struct ColoringArtViewer: View {
     }
 
     var body: some View {
-        if let puzzleImage {
-            ColoringPuzzleView(image: puzzleImage, close: { self.puzzleImage = nil })
-        } else {
-            viewer
-        }
-    }
-
-    private var viewer: some View {
         ZStack {
             Color.black.opacity(0.45).ignoresSafeArea().onTapGesture(perform: onClose)
             VStack(spacing: 20) {
@@ -274,11 +264,6 @@ private struct ColoringArtViewer: View {
                 HStack(spacing: 28) {
                     ColoringButton(icon: "xmark", tint: Theme.lilac, action: onClose)
                     ColoringButton(icon: "paintbrush.pointed.fill", tint: Theme.pink, size: 96, action: onContinue)
-                    ColoringButton(icon: "puzzlepiece.fill", tint: Theme.lilac) {
-                        let gallery = ColoringGallery.shared
-                        puzzleImage = (gallery.fullPicture(art, width: 960) ?? gallery.thumbnail(art.id))?.cgImage
-                    }
-                    .accessibilityLabel("Play picture puzzle")
                     ColoringButton(icon: saveIcon, tint: saveTint) {
                         saveToPhotos()
                     }
@@ -290,7 +275,7 @@ private struct ColoringArtViewer: View {
             if askDelete {
                 Color.black.opacity(0.3).ignoresSafeArea()
                 VStack(spacing: 24) {
-                    ChromeIcon(name: "trash.fill", size: 60).foregroundStyle(Theme.ink)
+                    Image(systemName: "trash.fill").font(.system(size: 60, weight: .bold)).foregroundStyle(Theme.ink)
                     HStack(spacing: 40) {
                         ColoringButton(icon: "xmark", tint: Theme.mint, size: 96) { askDelete = false }
                         ColoringButton(icon: "checkmark", tint: Theme.peach, size: 96) {
@@ -336,12 +321,13 @@ struct ColoringButton: View {
             Sound.shared.play(.tap, volume: 0.5)
             action()
         } label: {
-            ChromeIcon(name: icon, size: size * 0.42)
+            Image(systemName: icon)
+                .font(.system(size: size * 0.42, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: size, height: size)
                 .background(Circle().fill(tint))
                 .overlay(Circle().stroke(selected ? Theme.ink : .white, lineWidth: selected ? 6 : 5))
-                .paperLedge()
+                .shadow(color: Theme.ink.opacity(0.25), radius: 6, y: 4)
         }
         .buttonStyle(Squish())
     }

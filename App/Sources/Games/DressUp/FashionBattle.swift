@@ -38,8 +38,7 @@ struct BattleTheme: Identifiable, Equatable {
     ]
 
     func points(_ look: Look) -> Int {
-        let matched = look.picks.values.filter { items.contains($0) }.count
-        var p = matched * 2
+        var p = look.picks.values.filter { items.contains($0) }.count * 2
         if look.bg == scene { p += 1 }
         let dressed = look.picks["dress"] != nil || (look.picks["top"] != nil && look.picks["bottom"] != nil)
         if dressed { p += 1 }
@@ -55,10 +54,8 @@ struct BattleTheme: Identifiable, Equatable {
     }
 
     func stars(_ look: Look, luck: [Int]) -> [Int] {
-        let matched = look.picks.values.filter { items.contains($0) }.count
-        let cap = matched >= 2 ? 5 : (matched == 1 ? 3 : 2)
-        let base = matched == 0 ? 1 : (2 + min(3, points(look) / 3))
-        return (0..<3).map { min(cap, max(1, base + luck[$0])) }
+        let base = 2 + min(3, points(look) / 3)
+        return (0..<3).map { min(5, max(1, base + luck[$0])) }
     }
 
     /// Play coins earned from a runway show (3...5 coins: everyone earns, higher stars earn more).
@@ -127,7 +124,7 @@ struct BattleIntroView: View {
             DesignCanvas {
                 VStack(spacing: 20) {
                     HStack(spacing: 18) {
-                        ChromeIcon(name: "trophy.fill", size: 56).foregroundStyle(Theme.lemon)
+                        Image(systemName: "trophy.fill").foregroundStyle(Theme.lemon)
                         ZStack {
                             SceneView(bg: state.theme.scene)
                             HStack(spacing: 6) {
@@ -143,7 +140,7 @@ struct BattleIntroView: View {
                         .frame(width: 420, height: 224)
                         .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).stroke(.white, lineWidth: 7))
-                        ChromeIcon(name: "trophy.fill", size: 56).foregroundStyle(Theme.lemon)
+                        Image(systemName: "trophy.fill").foregroundStyle(Theme.lemon)
                     }
                     .font(.system(size: 56))
 
@@ -171,14 +168,15 @@ struct BattleIntroView: View {
                     }
 
                     HStack(spacing: 28) {
-                        RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Theme.lilac, size: 80) { reroll() }
+                        RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Color(hex: 0x9B79E0), size: 80) { reroll() }
                         Button(action: start) {
-                            ChromeIcon(name: "play.fill", size: 48)
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 48, weight: .bold))
                                 .foregroundStyle(.white)
                                 .frame(width: 196, height: 94)
-                                .background(Capsule().fill(Theme.eucalyptusShade))
-                                .overlay(Capsule().stroke(Theme.cream, lineWidth: 6))
-                                .paperLedge(Theme.eucalyptus, depth: 5)
+                                .background(Capsule().fill(Color(hex: 0x6CCB8B).gradient))
+                                .overlay(Capsule().stroke(.white, lineWidth: 6))
+                                .shadow(color: Theme.ink.opacity(0.28), radius: 10, y: 6)
                         }
                         .buttonStyle(Squish())
                         RoundButton(symbol: "xmark", tint: Theme.pink, size: 80) { cancel() }
@@ -226,8 +224,8 @@ private struct BattleStarEmblem: View {
                 StorybookArt.fillAndStroke(
                     g,
                     burst,
-                    fill: Theme.peach,
-                    stroke: Theme.pinkShade,
+                    fill: StorybookArt.color(0xFF9AC0),
+                    stroke: StorybookArt.outline(for: 0xF45C9A),
                     width: 3
                 )
 
@@ -258,7 +256,6 @@ struct BattleBanner: View {
     let state: BattleState
     var cancel: () -> Void = {}
     let done: () -> Void
-    var onSelectHint: ((String) -> Void)? = nil
     @State private var pulse = false
 
     var body: some View {
@@ -267,34 +264,23 @@ struct BattleBanner: View {
                 Sound.shared.play(.whoosh, volume: 0.6)
                 cancel()
             }
-            Button {
-                Sound.shared.tap()
-                onSelectHint?(state.theme.hints[0])
-            } label: {
-                ZStack {
-                    SceneView(bg: state.theme.scene)
-                    ItemThumb(item: state.theme.hints[0], look: state.rival).padding(8)
-                }
-                .frame(width: 74, height: 74)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(.white, lineWidth: 4))
+            ZStack {
+                SceneView(bg: state.theme.scene)
+                ItemThumb(item: state.theme.hints[0], look: state.rival).padding(8)
             }
-            .buttonStyle(Squish())
+            .frame(width: 74, height: 74)
+            .clipShape(Circle())
+            .overlay(Circle().stroke(.white, lineWidth: 4))
             ForEach(state.theme.hints.dropFirst(), id: \.self) { id in
-                Button {
-                    Sound.shared.tap()
-                    onSelectHint?(id)
-                } label: {
-                    ItemThumb(item: id, look: state.rival)
-                        .padding(6)
-                        .frame(width: 58, height: 58)
-                        .background(Circle().fill(.white.opacity(0.95)))
-                        .overlay(Circle().stroke(Theme.blush, lineWidth: 2.5))
-                }
-                .buttonStyle(Squish())
+                ItemThumb(item: id, look: state.rival)
+                    .padding(6)
+                    .frame(width: 58, height: 58)
+                    .background(Circle().fill(.white.opacity(0.95)))
+                    .overlay(Circle().stroke(Theme.blush, lineWidth: 2.5))
             }
             Button(action: done) {
-                ChromeIcon(name: "checkmark", size: 32)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 32, weight: .black))
                     .foregroundStyle(.white)
                     .frame(width: 74, height: 74)
                     .background(Circle().fill(Color(hex: 0x6CCB8B).gradient))
@@ -357,8 +343,8 @@ struct RunwayView: View {
                         HStack(spacing: 24) {
                             judgesRow
                             HStack(spacing: 16) {
-                                RoundButton(symbol: "arrow.clockwise", tint: Theme.lilac, size: 78) { again() }
-                                RoundButton(symbol: "checkmark", tint: Theme.eucalyptusShade, size: 78) { done() }
+                                RoundButton(symbol: "arrow.clockwise", tint: Color(hex: 0x9B79E0), size: 78) { again() }
+                                RoundButton(symbol: "checkmark", tint: Color(hex: 0x6CCB8B), size: 78) { done() }
                             }
                             .opacity(finished ? 1 : 0)
                             .scaleEffect(finished ? 1 : 0.6)
@@ -382,13 +368,15 @@ struct RunwayView: View {
         VStack(spacing: 8) {
             ZStack {
                 if winner {
-                    ChromeIcon(name: "crown.fill", size: 68)
+                    Image(systemName: "crown.fill")
+                        .font(.system(size: 68))
                         .foregroundStyle(Theme.lemon)
                         .shadow(color: Color(hex: 0xD98D26).opacity(0.55), radius: 6, y: 2)
                         .transition(.scale.combined(with: .move(edge: .top)))
                     SparkleBurst(colors: [Theme.lemon, .white, Theme.pink], count: 16, radius: 220)
                 } else if finished {
-                    ChromeIcon(name: "rosette", size: 56)
+                    Image(systemName: "rosette")
+                        .font(.system(size: 56))
                         .foregroundStyle(Color(hex: 0x5C9BEB))
                         .transition(.scale)
                 }
@@ -422,7 +410,8 @@ struct RunwayView: View {
                 if idx < scores.count {
                     HStack(spacing: 1.5) {
                         ForEach(0..<scores[idx], id: \.self) { _ in
-                            ChromeIcon(name: "star.fill", size: 13)
+                            Image(systemName: "star.fill")
+                                .font(.system(size: 13, weight: .black))
                                 .foregroundStyle(Color(hex: 0xF5B92E))
                         }
                     }
@@ -432,7 +421,8 @@ struct RunwayView: View {
                     .overlay(Capsule().stroke(Theme.lemon, lineWidth: 2))
                     .transition(.scale.combined(with: .opacity))
                 } else {
-                    ChromeIcon(name: "star", size: 15)
+                    Image(systemName: "star")
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(Theme.ink.opacity(0.22))
                         .frame(width: 34, height: 24)
                 }
@@ -450,8 +440,8 @@ struct RunwayView: View {
             ForEach(0..<3, id: \.self) { i in
                 VStack(spacing: 6) {
                     HStack(spacing: 8) {
-                        card(i < shown ? myStars[safe: i] : nil, tint: Theme.pink)
-                        card(i < shown ? rivalStars[safe: i] : nil, tint: Theme.sky)
+                        card(i < shown ? myStars[safe: i] : nil, tint: Color(hex: 0xF45C9A))
+                        card(i < shown ? rivalStars[safe: i] : nil, tint: Color(hex: 0x5C9BEB))
                     }
                     PetThumb(pet: PetLook(kind: Self.judges[i]), box: CGRect(x: 60, y: 0, width: 480, height: 480),
                              pose: judgeFace(i))
@@ -481,7 +471,8 @@ struct RunwayView: View {
             if let count = n {
                 starCluster(count)
             } else {
-                ChromeIcon(name: "sparkle", size: 20)
+                Image(systemName: "sparkle")
+                    .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(.white.opacity(0.75))
             }
         }
@@ -494,7 +485,8 @@ struct RunwayView: View {
         if clamped <= 3 {
             HStack(spacing: 2) {
                 ForEach(0..<clamped, id: \.self) { _ in
-                    ChromeIcon(name: "star.fill", size: 13)
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 13, weight: .black))
                         .foregroundStyle(Theme.lemon)
                 }
             }
@@ -504,13 +496,15 @@ struct RunwayView: View {
             VStack(spacing: 2) {
                 HStack(spacing: 3) {
                     ForEach(0..<top, id: \.self) { _ in
-                        ChromeIcon(name: "star.fill", size: 12)
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 12, weight: .black))
                             .foregroundStyle(Theme.lemon)
                     }
                 }
                 HStack(spacing: 2) {
                     ForEach(0..<bottom, id: \.self) { _ in
-                        ChromeIcon(name: "star.fill", size: 12)
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 12, weight: .black))
                             .foregroundStyle(Theme.lemon)
                     }
                 }

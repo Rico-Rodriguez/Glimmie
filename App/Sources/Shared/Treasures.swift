@@ -99,9 +99,9 @@ enum TreasureArt {
     static let sky = Theme.sky
     static let lilac = Theme.lilac
     static let peach = Theme.peach
-    static let line = StorybookArt.outline(for: 0x8E9ED6)
-    static let gold = Theme.lemon
-    static let goldLine = StorybookArt.outline(for: 0xD9AE3B)
+    static let line = StorybookArt.outline(for: 0xC9B6FF)
+    static let gold = Color(hex: 0xFFCF4A)
+    static let goldLine = StorybookArt.outline(for: 0xFFCF4A)
 
     static func oval(_ cx: CGFloat, _ cy: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> Path {
         Path(ellipseIn: CGRect(x: cx - rx, y: cy - ry, width: rx * 2, height: ry * 2))
@@ -244,7 +244,7 @@ enum TreasureArt {
             p.addCurve(to: CGPoint(x: 6, y: -73), control1: CGPoint(x: 8, y: -21), control2: CGPoint(x: -30, y: -53))
             p.closeSubpath()
         }
-        g.stroke(band, with: .color(StorybookArt.outline(for: 0x8E9ED6)), style: StrokeStyle(lineWidth: 14, lineCap: .round))
+        g.stroke(band, with: .color(StorybookArt.outline(for: 0xC9B6FF)), style: StrokeStyle(lineWidth: 14, lineCap: .round))
         g.stroke(band, with: .color(lilac), style: StrokeStyle(lineWidth: 9, lineCap: .round))
         blob(g, moon, lemon, goldLine)
     }
@@ -279,7 +279,7 @@ enum TreasureArt {
                 g.stroke(ridge, with: .color(aquaLine.opacity(0.45)), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
             }
             for px in [-37.0, 37.0] as [CGFloat] {
-                blob(g, oval(px, -17, 5, 5), Theme.cream, Color(hex: 0xD4829C), 1.8)
+                blob(g, oval(px, -17, 5, 5), Color(hex: 0xFFF2F8), Color(hex: 0xD998B8), 1.8)
                 g.fill(oval(px - 1.5, -18.5, 1.8, 1.4), with: .color(.white))
             }
         } else {
@@ -306,7 +306,7 @@ enum TreasureArt {
             fin.addQuadCurve(to: CGPoint(x: 8, y: -68), control: CGPoint(x: -6, y: -74))
             fin.addLine(to: CGPoint(x: 24, y: -76))
             fin.closeSubpath()
-            blob(g, fin, Color(hex: 0x74B3E0), aquaLine, 2.4)
+            blob(g, fin, Color(hex: 0x7CE6F4), aquaLine, 2.4)
             for (sx, sy, ex, ey) in [(22.0, -108.0, 9.0, -104.0), (19.0, -94.0, 4.0, -88.0), (16.0, -80.0, 7.0, -73.0)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
                 var ray = Path()
                 ray.move(to: CGPoint(x: sx, y: sy))
@@ -334,7 +334,7 @@ enum TreasureArt {
             g.stroke(s, with: .color(goldLine.opacity(0.7)), lineWidth: 1.6)
         }
         let mane: [(CGFloat, CGFloat, CGFloat, Color)] = underwater
-            ? [(30, -112, 8, Color(hex: 0x74B3E0)), (24, -100, 8, mint), (20, -88, 8, sky),
+            ? [(30, -112, 8, Color(hex: 0x7CE6F4)), (24, -100, 8, mint), (20, -88, 8, sky),
                (16, -76, 7.5, lilac), (13, -65, 7, pink)]
             : [(30, -112, 8, pink), (24, -100, 8, peach), (20, -88, 8, lemon),
                (16, -76, 7.5, mint), (13, -65, 7, sky)]
@@ -413,19 +413,19 @@ enum TreasureArt {
             p.stroke(body, with: .color(edge), style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
         }
         if underwater {
-            crystal(-20, 20, 42, -18, mint, StorybookArt.outline(for: 0x8EC7BA))
-            crystal(22, 18, 38, 20, sky, StorybookArt.outline(for: 0x74B3E0))
-            crystal(0, 24, 66, 0, Color(hex: 0x74B3E0), StorybookArt.outline(for: 0x74B3E0))
-            blob(g, oval(0, -3, 34, 7), Color(hex: 0xDCEEFB), StorybookArt.outline(for: 0xDCEEFB), 2.5)
+            crystal(-20, 20, 42, -18, mint, StorybookArt.outline(for: 0x9FE3CF))
+            crystal(22, 18, 38, 20, sky, StorybookArt.outline(for: 0x9CCBFF))
+            crystal(0, 24, 66, 0, Color(hex: 0x7CE6F4), StorybookArt.outline(for: 0x7CE6F4))
+            blob(g, oval(0, -3, 34, 7), Color(hex: 0xA8DCE8), StorybookArt.outline(for: 0xA8DCE8), 2.5)
             for (bx, by, br) in [(-33.0, -14.0, 5.2), (-25.0, -30.0, 3.6), (32.0, -16.0, 5.6),
                                  (25.0, -34.0, 3.8), (-12.0, -11.0, 3.2), (14.0, -10.0, 3.4)] as [(CGFloat, CGFloat, CGFloat)] {
                 aquaBubble(g, cx: bx, cy: by, r: br)
             }
         } else {
-            crystal(-20, 20, 42, -18, lilac, StorybookArt.outline(for: 0x8E9ED6))
-            crystal(22, 18, 38, 20, sky, StorybookArt.outline(for: 0x74B3E0))
-            crystal(0, 24, 66, 0, pink, StorybookArt.outline(for: 0xE2857E))
-            blob(g, oval(0, -3, 34, 7), Color(hex: 0xB8B5C8), StorybookArt.outline(for: 0x8E9ED6), 2.5)
+            crystal(-20, 20, 42, -18, lilac, StorybookArt.outline(for: 0xC9B6FF))
+            crystal(22, 18, 38, 20, sky, StorybookArt.outline(for: 0x9CCBFF))
+            crystal(0, 24, 66, 0, pink, StorybookArt.outline(for: 0xFF8FB8))
+            blob(g, oval(0, -3, 34, 7), Color(hex: 0xBDB1D6), StorybookArt.outline(for: 0xBDB1D6), 2.5)
         }
         for (x, y, r) in [(-30.0, -52.0, 5.0), (30.0, -58.0, 4.0), (6.0, -74.0, 4.5)] as [(CGFloat, CGFloat, CGFloat)] {
             let s = Twinkle().path(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
@@ -441,11 +441,11 @@ enum TreasureArt {
     static func rainbowCoral(_ g: GraphicsContext, sway: CGFloat) {
         let branches: [(CGFloat, CGFloat, CGFloat, Color, Color)] = [
             // angle (deg from straight up), length, start x, color, outline
-            (-58, 58, -10, pink, StorybookArt.outline(for: 0xE2857E)),
-            (-28, 80, -5, peach, StorybookArt.outline(for: 0xD78F71)),
-            (0, 96, 0, lemon, StorybookArt.outline(for: 0xD9AE3B)),
-            (28, 82, 5, mint, StorybookArt.outline(for: 0x66A395)),
-            (56, 60, 10, sky, StorybookArt.outline(for: 0x4E8EC0)),
+            (-58, 58, -10, pink, StorybookArt.outline(for: 0xFF8FB8)),
+            (-28, 80, -5, peach, StorybookArt.outline(for: 0xFFC09F)),
+            (0, 96, 0, lemon, StorybookArt.outline(for: 0xFFE38A)),
+            (28, 82, 5, mint, StorybookArt.outline(for: 0x9FE3CF)),
+            (56, 60, 10, sky, StorybookArt.outline(for: 0x9CCBFF)),
         ]
         for (i, b) in branches.enumerated() {
             let a = (b.0 + sway * 12 * (CGFloat(i % 2) * 0.6 + 0.7)) * .pi / 180

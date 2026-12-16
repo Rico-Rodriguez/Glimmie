@@ -56,7 +56,7 @@ enum VetAilment: String, CaseIterable, Codable {
 
     var steps: [VetStep] {
         switch self {
-        case .mud: return [VetStep(tool: .sponge, action: .rub(240)), VetStep(tool: .shower, action: .hold(0.85))]
+        case .mud: return [VetStep(tool: .sponge, action: .rub(240)), VetStep(tool: .shower, action: .rub(160))]
         case .thorns: return [VetStep(tool: .tweezers, action: .touch)]
         case .scrape: return [VetStep(tool: .swab, action: .rub(150)), VetStep(tool: .bandage, action: .touch)]
         case .cold: return [VetStep(tool: .thermometer, action: .hold(1.5), anchor: "mouth"),
@@ -137,41 +137,6 @@ struct VetSpot: Identifiable, Codable, Equatable {
     let anchor: String
     var stage = 0
     var progress = 0.0
-    var noseWiped = false
-    var tissueProgress = 0.0
-
-    enum CodingKeys: String, CodingKey {
-        case id, ailment, anchor, stage, progress, noseWiped, tissueProgress
-    }
-
-    init(
-        id: Int,
-        ailment: VetAilment,
-        anchor: String,
-        stage: Int = 0,
-        progress: Double = 0.0,
-        noseWiped: Bool = false,
-        tissueProgress: Double = 0.0
-    ) {
-        self.id = id
-        self.ailment = ailment
-        self.anchor = anchor
-        self.stage = stage
-        self.progress = progress
-        self.noseWiped = noseWiped
-        self.tissueProgress = tissueProgress
-    }
-
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        id = try c.decode(Int.self, forKey: .id)
-        ailment = try c.decode(VetAilment.self, forKey: .ailment)
-        anchor = try c.decode(String.self, forKey: .anchor)
-        stage = (try? c.decodeIfPresent(Int.self, forKey: .stage)) ?? 0
-        progress = (try? c.decodeIfPresent(Double.self, forKey: .progress)) ?? 0
-        noseWiped = (try? c.decodeIfPresent(Bool.self, forKey: .noseWiped)) ?? false
-        tissueProgress = (try? c.decodeIfPresent(Double.self, forKey: .tissueProgress)) ?? 0
-    }
 
     var healed: Bool { stage >= ailment.steps.count }
     var step: VetStep? { healed ? nil : ailment.steps[stage] }
@@ -255,22 +220,6 @@ struct VetVisit: Codable, Equatable {
     /// How close (in art points) the tool tip must be to a spot: well past her fingertip (`FingerLift.spread`).
     static let reach: CGFloat = 78 * FingerLift.spread
 
-    /// For contact-only care, a finger landing directly on a visible spot
-    /// counts even when the raised tool graphic passes just above it.
-    func directTouchTarget(_ tool: VetTool, finger: CGPoint) -> CGPoint? {
-        let candidates = spots.compactMap { spot -> CGPoint? in
-            guard let step = spot.step, step.tool == tool, case .touch = step.action else { return nil }
-            let p = spot.target
-            return hypot(finger.x - p.x, finger.y - p.y) <= 55 ? p : nil
-        }
-        return candidates.min { hypot(finger.x - $0.x, finger.y - $0.y) < hypot(finger.x - $1.x, finger.y - $1.y) }
-    }
-
-    static func showerReaches(_ point: CGPoint, from nozzle: CGPoint) -> Bool {
-        abs(point.x - nozzle.x) < 64 * FingerLift.spread &&
-            point.y > nozzle.y - 30 * FingerLift.spread && point.y < nozzle.y + 220
-    }
-
     /// The tool tip is at `tip` (patient art coordinates), moved `moved` points and was held `dt`
     /// seconds since the last call. Works on the nearest spot that needs this tool.
     mutating func use(_ tool: VetTool, at tip: CGPoint, moved: CGFloat, dt: Double) -> [Event] {
@@ -279,29 +228,7 @@ struct VetVisit: Codable, Equatable {
         for (i, s) in spots.enumerated() where s.step?.tool == tool {
             let t = s.target
             let d = hypot(t.x - tip.x, t.y - tip.y)
-            let reaches = tool == .shower ? Self.showerReaches(t, from: tip) : d < Self.reach
-            if reaches && d < bestD { best = i; bestD = d }
-        }
-        // Allow towel to finish rinsing/drying sudsy mud spots on stage 1, and tissue to wipe runny nose from stage 0.
-        if best == nil && tool == .towel {
-            for (i, s) in spots.enumerated() where s.ailment == .mud && s.stage == 1 && !s.healed {
-                let t = s.target
-                let d = hypot(t.x - tip.x, t.y - tip.y)
-                if d < VetVisit.reach && d < bestD { best = i; bestD = d }
-            }
-        }
-        if best == nil && tool == .tissue {
-            if let i = spots.firstIndex(where: { $0.ailment == .cold && !$0.healed && !$0.noseWiped }) {
-                let d = hypot(VetAnchors.point("nose").x - tip.x, VetAnchors.point("nose").y - tip.y)
-                if d < VetVisit.reach && moved > 0 {
-                    spots[i].tissueProgress += Double(moved / 140)
-                    if spots[i].tissueProgress >= 1 {
-                        spots[i].tissueProgress = 1
-                        spots[i].noseWiped = true
-                    }
-                    return [.working(spot: spots[i].id, tool: .tissue)]
-                }
-            }
+            if d < VetVisit.reach && d < bestD { best = i; bestD = d }
         }
         guard let i = best, let step = spots[i].step else { return [] }
         let gain: Double
@@ -320,11 +247,6 @@ struct VetVisit: Codable, Equatable {
             spots[i].stage += 1
             spots[i].progress = 0
             events.append(.stepDone(spot: id, ailment: spots[i].ailment, step: done))
-            if spots[i].ailment == .cold && spots[i].stage == 2 && spots[i].noseWiped {
-                let noseDone = spots[i].stage
-                spots[i].stage += 1
-                events.append(.stepDone(spot: id, ailment: .cold, step: noseDone))
-            }
             if spots[i].healed { events.append(.spotHealed(spot: id, ailment: spots[i].ailment)) }
         }
         if !wasHealed && healed { events.append(.allHealed) }
@@ -333,19 +255,8 @@ struct VetVisit: Codable, Equatable {
 }
 
 /// What she has done in the clinic. Saved in Application Support/Games/petvet/clinic.json.
-struct VetReward: Codable, Equatable {
-    let id: UUID
-    let finds: [String]
-}
-
 struct VetClinicSave: Codable, Equatable {
-    /// Legacy clinics never re-award already healed visits.
-    var pendingRewards: [VetReward]? = nil
     var healed: [String: Int] = [:]
     var stickers: [String: [VetSticker]] = [:]
     var visits: [String: VetVisit] = [:]
-    /// Older clinics have no cursor. Their first unfinished case leads the bench.
-    var lastPatient: String?
-    /// First healed portrait by patient. Optional so older saves decode.
-    var patientCards: [String: [VetSticker]]?
 }

@@ -363,14 +363,12 @@ struct AquaFishSave: Codable, Equatable {
     var growthStage: Int
     var growthBites: Int
     var grewUp: Bool
-    var residentID: Int?
 
     private enum CodingKeys: String, CodingKey {
-        case kind, variant, growthStage, growthBites, grewUp, residentID
+        case kind, variant, growthStage, growthBites, grewUp
     }
 
-    init(kind: FishKind, variant: Int, growthStage: Int = 2, growthBites: Int = 0, grewUp: Bool = false, residentID: Int? = nil) {
-        self.residentID = residentID
+    init(kind: FishKind, variant: Int, growthStage: Int = 2, growthBites: Int = 0, grewUp: Bool = false) {
         self.kind = kind
         self.variant = variant
         self.growthStage = max(0, min(2, growthStage))
@@ -385,17 +383,6 @@ struct AquaFishSave: Codable, Equatable {
         growthStage = max(0, min(2, try c.decodeIfPresent(Int.self, forKey: .growthStage) ?? 2))
         growthBites = max(0, try c.decodeIfPresent(Int.self, forKey: .growthBites) ?? 0)
         grewUp = try c.decodeIfPresent(Bool.self, forKey: .grewUp) ?? false
-        residentID = (try? c.decodeIfPresent(Int.self, forKey: .residentID)) ?? nil
-    }
-
-    func encode(to encoder: Encoder) throws {
-        var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(kind, forKey: .kind)
-        try c.encode(variant, forKey: .variant)
-        try c.encode(growthStage, forKey: .growthStage)
-        try c.encode(growthBites, forKey: .growthBites)
-        try c.encode(grewUp, forKey: .grewUp)
-        try c.encodeIfPresent(residentID, forKey: .residentID)
     }
 }
 
@@ -460,7 +447,6 @@ struct AquaDecorSave: Codable, Equatable {
     var kind: AquaDecorKind
     var x: CGFloat
     var flip: Bool
-    var residentID: Int? = nil
 }
 
 struct AquaSave: Codable {
@@ -471,21 +457,14 @@ struct AquaSave: Codable {
     var pump: Bool
     var eggs: [AquaEggSave]
 
-    var pendingAwards: [UUID: Int] = [:]
-    var pendingStickerIDs: [String] = []
-    var returnedFish: AquaFishSave?
-    var returnedDecor: AquaDecorSave?
-
     private enum CodingKeys: String, CodingKey {
-        case fish, decor, moss, algae, night, pump, eggs, pendingAwards, returnedFish, returnedDecor
-        case pendingStickerIDs
+        case fish, decor, moss, algae, night, pump, eggs
     }
 
     private struct RawDecorSave: Decodable {
         var kind: String
         var x: CGFloat
         var flip: Bool
-        var residentID: Int?
     }
 
     init(fish: [AquaFishSave], decor: [AquaDecorSave], moss: [Float], night: Bool, pump: Bool, eggs: [AquaEggSave] = []) {
@@ -504,7 +483,7 @@ struct AquaSave: Codable {
         // Silently drop retired decor kinds (e.g. legacy pillar/slate) so old aquarium.json saves migrate cleanly.
         decor = rawDecor.compactMap { raw in
             guard let kind = AquaDecorKind(rawValue: raw.kind) else { return nil }
-            return AquaDecorSave(kind: kind, x: raw.x, flip: raw.flip, residentID: raw.residentID)
+            return AquaDecorSave(kind: kind, x: raw.x, flip: raw.flip)
         }
         if let savedMoss = try c.decodeIfPresent([Float].self, forKey: .moss), savedMoss.count == AGeo.mossPresets.count {
             moss = savedMoss
@@ -520,10 +499,6 @@ struct AquaSave: Codable {
         night = try c.decodeIfPresent(Bool.self, forKey: .night) ?? false
         pump = try c.decodeIfPresent(Bool.self, forKey: .pump) ?? true
         eggs = try c.decodeIfPresent([AquaEggSave].self, forKey: .eggs) ?? []
-        pendingAwards = try c.decodeIfPresent([UUID: Int].self, forKey: .pendingAwards) ?? [:]
-        pendingStickerIDs = try c.decodeIfPresent([String].self, forKey: .pendingStickerIDs) ?? []
-        returnedFish = try c.decodeIfPresent(AquaFishSave.self, forKey: .returnedFish)
-        returnedDecor = try c.decodeIfPresent(AquaDecorSave.self, forKey: .returnedDecor)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -534,10 +509,6 @@ struct AquaSave: Codable {
         try c.encode(night, forKey: .night)
         try c.encode(pump, forKey: .pump)
         try c.encode(eggs, forKey: .eggs)
-        if !pendingAwards.isEmpty { try c.encode(pendingAwards, forKey: .pendingAwards) }
-        if !pendingStickerIDs.isEmpty { try c.encode(pendingStickerIDs, forKey: .pendingStickerIDs) }
-        try c.encodeIfPresent(returnedFish, forKey: .returnedFish)
-        try c.encodeIfPresent(returnedDecor, forKey: .returnedDecor)
     }
 }
 
@@ -549,9 +520,8 @@ enum AquaStorage {
         GameStorage.load(AquaSave.self, game: AquariumSim.gameID, file: file)
     }
 
-    @discardableResult
-    static func save(_ s: AquaSave) -> Bool {
-        saveQueue.sync { GameStorage.save(s, game: AquariumSim.gameID, file: file) }
+    static func save(_ s: AquaSave) {
+        GameStorage.save(s, game: AquariumSim.gameID, file: file)
     }
 
     static func saveAsync(_ s: AquaSave) {

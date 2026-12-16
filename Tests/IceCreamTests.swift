@@ -2,138 +2,6 @@ import XCTest
 @testable import Glimmie
 
 final class IceCreamTests: XCTestCase {
-    func testTicketGuidesSnowHeroBeforeSauce() {
-        let order = ICOrder(customer: 0, kind: .bingsu, base: .bowl,
-                            flavors: [ICBingsuHero.mango.rawValue], topping: .condensedMilk)
-        let sim = freshSim()
-        sim.resume(nil, at: .bingsu)
-        XCTAssertNil(order.guidedDecoration(at: .bingsu, build: sim.build))
-        sim.build.snowLevel = 0.75
-        XCTAssertEqual(order.guidedDecoration(at: .bingsu, build: sim.build), .mangoCubes)
-        sim.autoTopping(.mangoCubes)
-        XCTAssertEqual(order.guidedDecoration(at: .bingsu, build: sim.build), .condensedMilk)
-        XCTAssertEqual(sim.build.base, .bowl)
-    }
-
-    func testParticleCompactionKeepsSurvivorsInOrderAndAgesRestingFood() {
-        let sim = freshSim()
-        sim.parts = [
-            ICPart(kind: .sprinkle, p: .zero, v: .zero, life: 0, size: 1, color: ICColor(0)),
-            ICPart(kind: .sprinkle, p: CGPoint(x: 200, y: 250), v: .zero, life: 1,
-                   size: 2, color: ICColor(0), resting: true),
-            ICPart(kind: .sparkle, p: CGPoint(x: 250, y: 250), v: .zero, life: 1,
-                   size: 3, color: ICColor(0))
-        ]
-        sim.step(dt: 1.0 / 60)
-        XCTAssertEqual(sim.parts.map(\.size), [2, 3])
-        XCTAssertEqual(sim.parts.first?.age, 1.0 / 60)
-        XCTAssertEqual(sim.parts.first?.p.y, 250)
-    }
-
-    func testAccessibleStationTargetsAndOrderWords() {
-        XCTAssertEqual(ICGeo.tubs.count, ICFlavor.allCases.count)
-        XCTAssertEqual(ICGeo.softButtons.count, ICSoft.allCases.count)
-        XCTAssertEqual(ICGeo.bins.count, ICFruit.allCases.count)
-        for kind in ICKind.allCases {
-            let order = ICOrder.random(customer: 0, seed: 13, kind: kind)
-            XCTAssertTrue(order.spokenWish.contains(order.topping.spokenName))
-            XCTAssertFalse(order.spokenWish.contains("Optional"))
-        }
-        for size in [CGSize(width: 667, height: 375), CGSize(width: 1024, height: 768)] {
-            let map = ICMap(size: size)
-            for point in ICGeo.tubs + ICGeo.bins + ICGeo.softButtons + [ICGeo.snowButton, ICGeo.milkHome, ICGeo.blendButton] {
-                let center = CGPoint(x: map.ox + point.x * map.s, y: map.oy + point.y * map.s)
-                XCTAssertTrue(CGRect(origin: .zero, size: size).insetBy(dx: 22, dy: 22).contains(center))
-            }
-        }
-    }
-
-    func testStationSwitchRestoresFallingFoodWithoutReplayingGesture() throws {
-        let sim = freshSim()
-        sim.placeBase(.waffle)
-        sim.dropScoop(flavor: .vanilla, swirl: nil, size: 1, dx: 0, fromY: 200)
-        run(sim, seconds: 1.5)
-        sim.autoTopping(.sprinkles)
-        sim.autoTopping(.chocoSauce)
-        let draft = ICWork(sim, order: ICOrder.random(customer: 0, kind: .scoops))
-        let data = try JSONEncoder().encode(draft)
-        let restored = try JSONDecoder().decode(ICWork.self, from: data)
-        sim.resume(nil, at: .soft)
-        XCTAssertTrue(sim.parts.isEmpty)
-        sim.resume(restored, at: .scoop)
-        XCTAssertTrue(sim.parts.contains { $0.kind == .sprinkle })
-        XCTAssertTrue(sim.parts.contains { $0.kind == .sauce })
-        XCTAssertNil(sim.held)
-        run(sim, seconds: 3)
-        XCTAssertTrue(sim.build.has(.sprinkles))
-        XCTAssertTrue(sim.build.has(.chocoSauce))
-    }
-
-    func testAirborneFruitRetainsVelocityOnResume() throws {
-        let sim = freshSim()
-        sim.resume(nil, at: .smoothie)
-        sim.tossFruit(.mango)
-        let first = try XCTUnwrap(sim.chunks.first)
-        let draft = ICWork(sim, order: ICOrder.random(customer: 0, kind: .smoothie))
-        sim.resume(draft, at: .smoothie)
-        let next = try XCTUnwrap(sim.chunks.first)
-        XCTAssertEqual(next.v.dx, first.v.dx)
-        XCTAssertEqual(next.v.dy, first.v.dy)
-        XCTAssertEqual(next.spin, first.spin)
-    }
-
-    func testLiftUsesTravelNotFrameCountAndReturnIsNotATap() {
-        let hand = IceHand()
-        hand.begin(at: .zero)
-        hand.offset = CGSize(width: 8, height: -4)
-        let p = CGPoint(x: 24, y: 0)
-        let target = CGPoint(x: 24, y: -64)
-        hand.track(p)
-        let first = hand.carried(p, toward: target)
-        XCTAssertEqual(first, CGPoint(x: 28, y: -34))
-        for _ in 0..<120 {
-            hand.track(p)
-            XCTAssertEqual(hand.carried(p, toward: target), first)
-        }
-        hand.track(CGPoint(x: 72, y: 0))
-        hand.track(.zero)
-        XCTAssertEqual(hand.excursion, 72)
-        XCTAssertEqual(hand.carried(p, toward: target), target)
-        hand.begin(at: p)
-        XCTAssertEqual(hand.excursion, 0)
-    }
-
-    func testStationAndPendingPayoutRoundTripTogether() throws {
-        let sim = freshSim()
-        let order = ICOrder.random(customer: 1, seed: 17, kind: .scoops)
-        sim.build = order.picture()
-        let cone = sim.build
-        var work = ICWorkShelf(station: .scoop)
-        work.work[.scoop] = ICWork(sim, order: order)
-        let encoder = JSONEncoder()
-        let decoder = JSONDecoder()
-        var state = try decoder.decode(ICSave.self, from: encoder.encode(ICSave(shelf: work)))
-        let draft = try XCTUnwrap(state.shelf?.work[.scoop])
-        sim.resume(draft, at: .scoop)
-        XCTAssertEqual(sim.build, cone)
-        XCTAssertEqual(draft.order, order)
-        let receipt = UUID()
-        state.serve(cone, stars: 3, station: .scoop, receipt: receipt)
-        state.serve(cone, stars: 3, station: .scoop, receipt: receipt)
-        let reloaded = try decoder.decode(ICSave.self, from: encoder.encode(state))
-        XCTAssertNil(reloaded.shelf?.work[.scoop])
-        XCTAssertEqual(reloaded.hearts, 3)
-        XCTAssertEqual(reloaded.served, 1)
-        XCTAssertEqual(reloaded.pending?.map(\.id), [receipt])
-    }
-
-    func testLegacyCountersDecodeWithoutDraftOrReceipt() throws {
-        let state = try JSONDecoder().decode(ICSave.self, from: Data("{\"hearts\":5,\"served\":2}".utf8))
-        XCTAssertEqual(state.hearts, 5)
-        XCTAssertNil(state.shelf)
-        XCTAssertNil(state.pending)
-    }
-
     private func freshSim() -> IceSim {
         let sim = IceSim()
         sim.demo = true
@@ -448,22 +316,6 @@ final class IceCreamTests: XCTestCase {
         for s in IceSFX.allCases { XCTAssertNotNil(IceSound.url(for: s), s.rawValue) }
     }
 
-    func testFullBingsuRetainsFirstDecorationsAndPartiallyFitsLastPour() {
-        let sim = freshSim()
-        sim.setStation(.bingsu)
-        sim.dropBingsuPieces(.redBean, at: nil)
-        for _ in 0..<11 { sim.dropBingsuPieces(.mangoCubes, at: nil) }
-        let original = sim.build.bingsuPieces
-        XCTAssertEqual(original.count, 45)
-        sim.dropBingsuPieces(.injeolmi, at: nil)
-        let full = sim.build.bingsuPieces
-        XCTAssertEqual(full.count, IceSim.bingsuPieceCapacity)
-        XCTAssertEqual(Array(full.prefix(original.count)), original)
-        XCTAssertEqual(full.first?.topping, .redBean)
-        sim.dropBingsuPieces(.strawberries, at: nil)
-        XCTAssertEqual(sim.build.bingsuPieces, full)
-    }
-
     func testBingsuShavesSnowTopsAndScoresThreeStars() {
         let sim = freshSim()
         sim.setStation(.bingsu)
@@ -670,28 +522,5 @@ final class IceCreamTests: XCTestCase {
         XCTAssertFalse(ICArt.hasUnicornCone)
         XCTAssertTrue(Coins.shared.buy("icecream/unicornCone", price: 10))
         XCTAssertTrue(ICArt.hasUnicornCone)
-    }
-
-    func testSupersetScoopAndIceSmoothieScoringDoNotPenalizeStars() {
-        let scoopOrder = ICOrder(customer: 0, kind: .scoops, base: .waffle, flavors: [ICFlavor.strawberry.rawValue], topping: .sprinkles)
-        var scoopBuild = ICBuild()
-        scoopBuild.base = .waffle
-        scoopBuild.scoops = [
-            ICScoop(id: 1, flavor: .strawberry, swirl: nil, r: 44, dx: 0, h: 26),
-            ICScoop(id: 2, flavor: .chocolate, swirl: nil, r: 42, dx: 2, h: 74)
-        ]
-        scoopBuild.sprinkles = (0..<6).map { i in
-            ICStuck(dx: CGFloat(i - 2) * 8, dy: 40, rot: 0, color: i, onTop: true)
-        }
-        XCTAssertEqual(scoopOrder.stars(for: scoopBuild), 3, "extra creative scoops must not lose stars")
-
-        let smoothieOrder = ICOrder(customer: 1, kind: .smoothie, base: .glass, flavors: [ICFruit.mango.rawValue], topping: .straw)
-        var smoothieBuild = ICBuild()
-        smoothieBuild.base = .glass
-        smoothieBuild.layers = [ICLayer(top: 0.7, color: ICFruit.mango.juice)]
-        smoothieBuild.fruitIn[ICFruit.mango.rawValue] = 0.25
-        smoothieBuild.fruitIn[ICFruit.ice.rawValue] = 1.5
-        smoothieBuild.straw = ICStick(dx: 10, h: 14, angle: 0.2)
-        XCTAssertEqual(smoothieOrder.stars(for: smoothieBuild), 3, "ice cubes must not dilute smoothie fruit matching")
     }
 }

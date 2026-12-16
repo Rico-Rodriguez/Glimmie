@@ -20,7 +20,6 @@ enum SpaFind: String, CaseIterable {
 
     /// Drawn centered in a 100x100 square (-50...50).
     func drawSticker(_ g: GraphicsContext) {
-        if let art = SpaFlat.shared { art.draw("find-" + rawValue, g); return }
         switch self {
         case .rainbowBath:
             drawRainbowBath(g)

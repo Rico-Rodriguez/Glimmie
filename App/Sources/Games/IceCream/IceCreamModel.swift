@@ -58,7 +58,7 @@ struct ICColor: Equatable, Codable {
 }
 
 /// Pigment that adds up: each pour or chopped fruit adds its color with a weight.
-struct ICPaint: Equatable, Codable {
+struct ICPaint: Equatable {
     var r: Double = 0
     var g: Double = 0
     var b: Double = 0
@@ -80,7 +80,7 @@ struct ICPaint: Equatable, Codable {
 
 // MARK: Choices
 
-enum ICStation: String, CaseIterable, Codable {
+enum ICStation: String, CaseIterable {
     case scoop, soft, smoothie, bingsu
 }
 
@@ -226,18 +226,6 @@ enum ICTopping: String, CaseIterable, Codable {
     case sprinkles, chocoSauce, berrySauce, whip, cherry, wafer, straw
     case redBean, mangoCubes, strawberries, injeolmi, condensedMilk
 
-    var spokenName: String {
-        switch self {
-        case .chocoSauce: return "chocolate sauce"
-        case .berrySauce: return "berry sauce"
-        case .redBean: return "red bean"
-        case .mangoCubes: return "mango cubes"
-        case .condensedMilk: return "condensed milk"
-        case .whip: return "whipped cream"
-        default: return rawValue
-        }
-    }
-
     static let parlor: [ICTopping] = [.sprinkles, .chocoSauce, .berrySauce, .whip, .cherry, .wafer, .straw]
     static let smoothie: [ICTopping] = [.whip, .cherry, .sprinkles, .straw]
     static let bingsu: [ICTopping] = [.redBean, .mangoCubes, .strawberries, .injeolmi, .condensedMilk]
@@ -256,13 +244,13 @@ enum ICTopping: String, CaseIterable, Codable {
     }
 }
 
-enum ICKind: String, CaseIterable, Codable {
+enum ICKind: String, Codable {
     case scoops, soft, smoothie, bingsu
 }
 
 // MARK: - Orders
 
-struct ICOrder: Equatable, Codable {
+struct ICOrder: Equatable {
     var customer: Int
     var kind: ICKind
     var base: ICBase
@@ -272,20 +260,6 @@ struct ICOrder: Equatable, Codable {
 
     enum Part: CaseIterable { case base, flavor, topping }
 
-    var spokenWish: String {
-        let ingredients: [String] = flavors.compactMap { index in
-            switch kind {
-            case .scoops: return ICFlavor(rawValue: index).map { String(describing: $0) }
-            case .soft: return ICSoft(rawValue: index).map { String(describing: $0) }
-            case .smoothie: return ICFruit(rawValue: index).map { String(describing: $0) }
-            case .bingsu: return ICBingsuHero(rawValue: index)?.topping.spokenName
-            }
-        }
-        let container = base == .choco ? "chocolate cone" : base == .waffle ? "waffle cone" : base.rawValue
-        let style = kind == .soft ? "soft serve" : kind.rawValue
-        return ([style, container] + ingredients + [topping.spokenName]).joined(separator: ", ")
-    }
-
     static func random(customer: Int, seed: Int = Int.random(in: 0..<1_000_000), kind requested: ICKind? = nil) -> ICOrder {
         var r = ICRandom(seed)
         let kinds: [ICKind] = [.scoops, .soft, .smoothie, .bingsu]
@@ -293,12 +267,8 @@ struct ICOrder: Equatable, Codable {
         switch kind {
         case .scoops:
             let n = 1 + r.int(2)
-            var available = Array(0..<ICFlavor.allCases.count)
             var f: [Int] = []
-            for _ in 0..<n where !available.isEmpty {
-                let idx = r.int(available.count)
-                f.append(available.remove(at: idx))
-            }
+            for _ in 0..<n { f.append(r.int(ICFlavor.allCases.count)) }
             let bases: [ICBase] = [.waffle, .choco, .cup]
             let tops: [ICTopping] = [.sprinkles, .chocoSauce, .berrySauce, .cherry, .wafer, .whip]
             return ICOrder(customer: customer, kind: kind, base: bases[r.int(3)], flavors: f, topping: tops[r.int(tops.count)])
@@ -324,16 +294,6 @@ struct ICOrder: Equatable, Codable {
         }
     }
 
-    /// A bare cone has no swirl yet, so ICBuild.kind still reports scoops.
-    /// Advance the picture prompt as soon as the right base is seated, without
-    /// changing the final order scoring or the snow requirement for bingsu.
-    func needs(_ part: Part, at station: ICStation, build: ICBuild) -> Bool {
-        if part == .base && kind == .soft && station == .soft && build.base == base {
-            return false
-        }
-        return !matches(part, build)
-    }
-
     func matches(_ p: Part, _ b: ICBuild) -> Bool {
         switch p {
         case .base:
@@ -344,19 +304,14 @@ struct ICOrder: Equatable, Codable {
         case .flavor:
             switch kind {
             case .scoops:
-                var counts: [Int: Int] = [:]
-                for s in b.scoops { counts[s.flavor.rawValue, default: 0] += 1 }
-                var needed: [Int: Int] = [:]
-                for f in flavors { needed[f, default: 0] += 1 }
-                return !b.scoops.isEmpty && needed.allSatisfy { counts[$0.key, default: 0] >= $0.value }
+                let have = b.scoops.map { $0.flavor.rawValue }.sorted()
+                return !have.isEmpty && have == flavors.sorted()
             case .soft:
                 return b.softFlavor?.rawValue == flavors.first
             case .smoothie:
-                let total = b.fruitIn.enumerated().reduce(CGFloat(0)) { sum, pair in
-                    pair.offset == ICFruit.ice.rawValue ? sum : sum + pair.element
-                }
+                let total = b.fruitIn.reduce(0, +)
                 guard total > 0.01 else { return false }
-                return flavors.allSatisfy { f in f < b.fruitIn.count && b.fruitIn[f] / total > 0.10 }
+                return flavors.allSatisfy { f in f < b.fruitIn.count && b.fruitIn[f] / total > 0.18 }
             case .bingsu:
                 let hero = ICBingsuHero(rawValue: flavors.first ?? 0) ?? .redBean
                 return b.has(hero.topping)
@@ -364,14 +319,6 @@ struct ICOrder: Equatable, Codable {
         case .topping:
             return b.has(topping)
         }
-    }
-
-    /// Decoration help must apply the picture before it can advance to serving.
-    func guidedDecoration(at station: ICStation, build: ICBuild) -> ICTopping? {
-        if kind == .bingsu && station == .bingsu && build.snowLevel >= 0.5 && !matches(.flavor, build) {
-            return (ICBingsuHero(rawValue: flavors.first ?? 0) ?? .redBean).topping
-        }
-        return matches(.flavor, build) && !matches(.topping, build) ? topping : nil
     }
 
     func stars(for b: ICBuild) -> Int {
@@ -445,46 +392,24 @@ struct ICRandom {
 // MARK: - Saves
 
 /// shop.json in the game's save folder.
-struct ICServeReceipt: Codable, Equatable {
-    let id: UUID
-    let treat: ICBuild
-    let stars: Int
-    let servedCount: Int
-}
-
 struct ICSave: Codable, Equatable {
     var hearts: Int = 0
     var served: Int = 0
-    var shelf: ICWorkShelf? = nil
-    var pending: [ICServeReceipt]? = nil
-
-    mutating func serve(_ treat: ICBuild, stars: Int, station: ICStation, receipt: UUID = UUID()) {
-        if pending?.contains(where: { $0.id == receipt }) == true { return }
-        hearts += max(1, stars)
-        served += 1
-        shelf?.work[station] = nil
-        pending = (pending ?? []) + [ICServeReceipt(id: receipt, treat: treat, stars: stars, servedCount: served)]
-    }
 }
 
 enum ICStorage {
     static func load() -> ICSave { GameStorage.load(ICSave.self, game: IceSim.gameID, file: "shop.json") ?? ICSave() }
-    @discardableResult
-    static func save(_ s: ICSave) -> Bool { GameStorage.save(s, game: IceSim.gameID, file: "shop.json") }
+    static func save(_ s: ICSave) { GameStorage.save(s, game: IceSim.gameID, file: "shop.json") }
 }
 
 final class IceCreamStore: ObservableObject {
     @Published var hearts: Int
     @Published var served: Int
-    private(set) var shelf: ICWorkShelf?
-    private var pending: [ICServeReceipt]
 
     init() {
         let s = ICStorage.load()
         hearts = s.hearts
         served = s.served
-        shelf = s.shelf
-        pending = s.pending ?? []
     }
 
     func recordServe(hearts earned: Int) {
@@ -493,45 +418,9 @@ final class IceCreamStore: ObservableObject {
         save()
     }
 
-    @discardableResult
-    func saveWork(_ work: ICWorkShelf) -> Bool {
-        guard shelf != work else { return true }
-        var updated = snapshot()
-        updated.shelf = work
-        guard ICStorage.save(updated) else { return false }
-        shelf = work
-        return true
+    func save() {
+        ICStorage.save(ICSave(hearts: hearts, served: served))
     }
-
-    @discardableResult
-    func serve(_ treat: ICBuild, stars: Int, station: ICStation, work: ICWorkShelf) -> Bool {
-        var updated = snapshot()
-        updated.shelf = work
-        updated.serve(treat, stars: stars, station: station)
-        guard ICStorage.save(updated) else { return false }
-        shelf = updated.shelf
-        pending = updated.pending ?? []
-        hearts = updated.hearts
-        served = updated.served
-        reconcileRewards()
-        return true
-    }
-
-    func reconcileRewards() {
-        for receipt in pending {
-            guard Coins.shared.earnOnce(Coins.reward(stars: receipt.stars), receipt: receipt.id, game: IceSim.gameID,
-                                        from: CGPoint(x: ICGeo.customer.x, y: ICGeo.customer.y - 20)) else { break }
-            for find in IceCreamFind.earned(for: receipt.treat, stars: receipt.stars, totalServed: receipt.servedCount) {
-                StickerBook.shared.find(game: IceSim.gameID, id: find.rawValue)
-            }
-            pending.removeAll { $0.id == receipt.id }
-            // Replaying this receipt is harmless if the game is interrupted before deleting it.
-            save()
-        }
-    }
-
-    private func snapshot() -> ICSave { ICSave(hearts: hearts, served: served, shelf: shelf, pending: pending.isEmpty ? nil : pending) }
-    func save() { ICStorage.save(snapshot()) }
 }
 
 // MARK: - Sounds
@@ -554,8 +443,6 @@ final class IceSound {
     private var loopLevel: [IceSFX: Float] = [:]
     private var loopSent: [IceSFX: Float] = [:]
     private var rateSent: [IceSFX: Float] = [:]
-    private let loopLock = NSLock()
-    private var pauseObserver: NSObjectProtocol?
     /// Starting and fading players can stall for milliseconds, so it happens here, never on a drawing frame.
     private let queue = DispatchQueue(label: "icecream.sound", qos: .userInitiated)
 
@@ -565,19 +452,10 @@ final class IceSound {
 
     private init() {
         _ = Sound.shared // sets up the audio session
-        pauseObserver = NotificationCenter.default.addObserver(
-            forName: Sound.pauseLoopsNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            self?.stopLoops()
-        }
     }
 
     func play(_ s: IceSFX, volume: Float = 0.9, gap: Double = 0, rate: Float = 1) {
-        guard !Sound.isMuted else { return }
         queue.async {
-            guard !Sound.isMuted else { return }
             let now = Date()
             if gap > 0, let t = self.last[s], now.timeIntervalSince(t) < gap { return }
             self.last[s] = now
@@ -592,22 +470,16 @@ final class IceSound {
     /// Fades a loop toward `volume` (and its speed toward `rate`); it pauses when silent. Called every frame,
     /// but only reaches the player when the level has moved enough to hear.
     func setLoop(_ s: IceSFX, volume: Float, rate: Float = 1) {
-        let targetVolume = Sound.isMuted ? 0 : volume
-        loopLock.lock()
         let old = loopLevel[s] ?? 0
-        let v = old + (targetVolume - old) * 0.2
+        let v = old + (volume - old) * 0.2
         loopLevel[s] = v
         let sent = loopSent[s] ?? 0
-        let on = v > 0.01 && !Sound.isMuted
+        let on = v > 0.01
         let rs = rateSent[s] ?? 1
         let rateMoved = abs(rate - rs) > 0.04
-        let shouldUpdate = abs(v - sent) > 0.01 || (on != (sent > 0.01)) || (on && rateMoved)
-        if shouldUpdate {
-            loopSent[s] = on ? v : 0
-            if rateMoved { rateSent[s] = rate }
-        }
-        loopLock.unlock()
-        guard shouldUpdate else { return }
+        guard abs(v - sent) > 0.01 || (on != (sent > 0.01)) || (on && rateMoved) else { return }
+        loopSent[s] = on ? v : 0
+        if rateMoved { rateSent[s] = rate }
         queue.async {
             if on {
                 guard let p = self.loopPlayer(for: s) else { return }
@@ -622,11 +494,9 @@ final class IceSound {
     }
 
     func stopLoops() {
-        loopLock.lock()
         loopLevel.removeAll()
         loopSent.removeAll()
         rateSent.removeAll()
-        loopLock.unlock()
         queue.async {
             for p in self.loops.values {
                 p.pause()

@@ -42,12 +42,4 @@ enum GameRegistry {
         TidyGame.entry,
         FairiesGame.entry,
     ]
-
-    // The standalone sticker activity has no wallet or collectible page.
-    // Keep the legacy catalog used by Treasure Shop and Sticker Book unchanged.
-    // Puffy leads the home grid (row 1); the rest keep their order.
-    static let drawerEntries: [GameEntry] = [PuffyStickerGame.entry] + all + [
-        WindowFogGame.entry,
-        BubbleGardenGame.entry,
-    ]
 }

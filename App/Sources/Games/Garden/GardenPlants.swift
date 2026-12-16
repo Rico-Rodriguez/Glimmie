@@ -90,10 +90,6 @@ enum GardenPlants {
         path.move(to: .zero)
         path.addQuadCurve(to: CGPoint(x: length, y: curl), control: CGPoint(x: length * 0.42, y: -width))
         path.addQuadCurve(to: .zero, control: CGPoint(x: length * 0.52, y: width * 0.9 + curl * 0.5))
-        if GardenFlat.isAvailable {
-            g.fill(path, with: .color(Color(hex: 0x669A7A)))
-            return
-        }
         let grad = Gradient(colors: [color.shade(-0.26).color, color.shade(0.14).color])
         g.fill(path, with: .linearGradient(grad, startPoint: .zero, endPoint: CGPoint(x: length, y: -width * 0.3)))
         g.stroke(path, with: .color(color.shade(-0.46).color(0.9)), lineWidth: 1.4)
@@ -110,94 +106,8 @@ enum GardenPlants {
 
     static func shadow(_ ctx: GraphicsContext, at p: CGPoint, width: CGFloat) {
         let r = CGRect(x: p.x - width / 2, y: p.y - 4, width: width, height: 9)
-        if GardenFlat.isAvailable {
-            ctx.fill(Path(ellipseIn: r), with: .color(Color(hex: 0x5B534C).opacity(0.18)))
-            return
-        }
         ctx.fill(Path(ellipseIn: r), with: .radialGradient(Gradient(colors: [Color.black.opacity(0.2), Color.black.opacity(0)]),
                                                          center: p, startRadius: 0, endRadius: width / 2))
-    }
-
-    // Head center and first row of stem below the petals, in fractions
-    // of the trimmed silhouette. Keep the petals round at sim.head(plot:).
-    private static let heads: [String: (center: CGFloat, split: CGFloat)] = [
-        "plant_sunflower": (0.194, 0.4), "plant_tulip": (0.17, 0.34),
-        "plant_daisy": (0.20, 0.41), "plant_lavender": (0.19, 0.39),
-        "hybrid_starlightRose": (0.31, 0.64), "hybrid_cottonSunflower": (0.32, 0.65),
-        "hybrid_moonberryTulip": (0.32, 0.62), "hybrid_rainbowLavender": (0.18, 0.41)
-    ]
-
-    private static func flatTints(_ tint: GRGB?) -> [String: Color] {
-        guard let tint else { return [:] }
-        // Retain a readable second plane even for white strawberry on paper.
-        let shade = GRGB(r: tint.r * 0.79, g: tint.g * 0.79, b: tint.b * 0.79)
-        return ["bloom": tint.color, "shade": shade.color]
-    }
-
-    private static func flatPlant(_ ctx: GraphicsContext, plant: Plant, hybrid: HybridKind?,
-                                  base: CGPoint, bend: CGFloat, pull: CGFloat, time: CGFloat) -> Bool {
-        guard let flat = GardenFlat.shared else { return false }
-        var g = ctx
-        g.translateBy(x: base.x, y: base.y)
-        let progress = gdClamp(CGFloat(plant.growth))
-        if progress < 0.50 {
-            let stage: String
-            let h: CGFloat
-            if progress < 0.15 {
-                stage = "growth_sprout"
-                h = 16 * progress / 0.15
-            } else if progress < 0.25 {
-                stage = "growth_seedling"
-                h = 16 + 9 * (progress - 0.15) / 0.10
-            } else {
-                stage = "growth_bud"
-                h = 25 + 11 * (progress - 0.25) / 0.25
-            }
-            g.rotate(by: .radians(Double(bend)))
-            return GardenFlat.draw(g, stage, in: CGRect(x: -50, y: -h, width: 100, height: h), bottom: true)
-        }
-
-        let key = hybrid.map { "hybrid_" + $0.rawValue } ?? "plant_" + plant.kind.rawValue
-        guard let size = flat.manifest.items[key]?.repo else { return false }
-        let box = CGRect(x: -size[0] / 2, y: -size[1], width: size[0], height: size[1])
-        let fit = GardenFlat.fittedRect(key, in: box, bottom: true)
-        let head = heads[key]
-        let height = head.map { size[1] + fit.height * $0.center } ?? fit.height
-        let giant: CGFloat
-        if plant.giant && key == "plant_pumpkin" {
-            giant = 1.52 + 0.03 * sin(time * 4)
-        } else {
-            giant = plant.giant && hybrid == .crystalPumpkin ? 1.24 : 1
-        }
-        // The bud reaches 36pt; the whole stack starts at that exact height.
-        let u = gdEase((progress - 0.50) / 0.45)
-        let scale = 36 / height + (giant - 36 / height) * u
-        let colors = flatTints(hybrid == nil ? plant.specialTint : nil)
-        // As in drawRoots, only the lifted carrot owns the root above soil.
-        if key == "plant_carrot" && pull > 0.02 { carrotRoot(g, plant, base: .zero) }
-        g.rotate(by: .radians(Double(bend)))
-        g.scaleBy(x: scale, y: scale)
-        if let head {
-            return GardenFlat.drawWithStem(g, key, in: box, split: head.split, height: height, tints: colors)
-        }
-        return GardenFlat.draw(g, key, in: box, bottom: true, tints: colors)
-    }
-
-    // The sliced carrot stops at the shoulder. Continue its tapered root
-    // with the existing carrotShape for crops, stickers and wish bubbles.
-    static func flatCrop(_ ctx: GraphicsContext, id: String, size: CGFloat, tint: GRGB?) -> Bool {
-        guard GardenFlat.isAvailable else { return false }
-        let square = CGRect(x: -size / 2, y: -size / 2, width: size, height: size)
-        let colors = flatTints(tint)
-        guard id == "plant_carrot" else { return GardenFlat.draw(ctx, id, in: square, tints: colors) }
-        let crown = CGRect(x: -44, y: -90, width: 88, height: 90)
-        let h = GardenFlat.fittedRect(id, in: crown).height
-        let s = size / (h + 62)
-        var g = ctx
-        g.scaleBy(x: s, y: s)
-        g.translateBy(x: 0, y: (h - 62) / 2)
-        carrotShape(g, top: .zero, length: 62, width: 24, angle: 0, tint: tint)
-        return GardenFlat.draw(g, id, in: crown, bottom: true, tints: colors)
     }
 
     // MARK: Whole plants (above the soil)
@@ -222,7 +132,6 @@ enum GardenPlants {
             drawHybrid(g, hybrid: hybrid, plant: plant, base: lift, bend: bendEff, time: time, leafSag: leafSag)
             return
         }
-        if flatPlant(g, plant: plant, hybrid: nil, base: lift, bend: bendEff, pull: pull, time: time) { return }
         switch plant.kind {
         case .sunflower: sunflower(g, plant, lift, bendEff, time, leafSag: leafSag)
         case .tulip: tulip(g, plant, lift, bendEff, leafSag: leafSag)
@@ -364,13 +273,6 @@ enum GardenPlants {
         var g = ctx
         g.translateBy(x: p.x, y: p.y)
         g.rotate(by: .radians(Double(spin)))
-        if GardenFlat.isAvailable {
-            let r = 22 * size
-            let box = CGRect(x: -r, y: -r, width: 2 * r, height: r * 5)
-            g.clip(to: Path(CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r)))
-            GardenFlat.draw(g, "plant_daisy", in: box, tints: ["bloom": color.color, "shade": color.shade(-0.16).color])
-            return
-        }
         if open < 0.05 {
             g.fill(Path(ellipseIn: CGRect(x: -5 * size, y: -5 * size, width: 10 * size, height: 10 * size)), with: .color(GRGB(0x6BAA44).color))
             return
@@ -493,13 +395,6 @@ enum GardenPlants {
 
     static func carrotRoot(_ ctx: GraphicsContext, _ p: Plant, base: CGPoint) {
         let g = gdEase(CGFloat(p.growth))
-        if GardenFlat.isAvailable {
-            let progress = gdEase((CGFloat(p.growth) - 0.25) / 0.70)
-            if progress > 0 {
-                carrotShape(ctx, top: base, length: 62 * progress, width: 24 * progress, angle: 0, tint: p.specialTint)
-            }
-            return
-        }
         let len = 14 + 54 * g
         let w = 5 + 16 * g
         carrotShape(ctx, top: base, length: len, width: w, angle: 0, tint: p.kind.bloom(p.variant))
@@ -514,14 +409,6 @@ enum GardenPlants {
         path.addQuadCurve(to: CGPoint(x: w / 2, y: 0), control: CGPoint(x: 0, y: -w * 0.35))
         path.addCurve(to: CGPoint(x: 0, y: len), control1: CGPoint(x: w * 0.5, y: len * 0.4), control2: CGPoint(x: w * 0.1, y: len * 0.85))
         path.addCurve(to: CGPoint(x: -w / 2, y: 0), control1: CGPoint(x: -w * 0.1, y: len * 0.85), control2: CGPoint(x: -w * 0.5, y: len * 0.4))
-        if GardenFlat.isAvailable {
-            let body = tint ?? GRGB(0xF2A45A)
-            g.fill(path, with: .color(body.color))
-            g.clip(to: path)
-            g.fill(Path(CGRect(x: w * 0.14, y: -w, width: w, height: len + w)),
-                   with: .color(body.shade(-0.16).color))
-            return
-        }
         let grad = tint.map { Gradient(colors: [$0.shade(0.2).color, $0.color, $0.shade(-0.3).color]) }
             ?? Gradient(colors: [GRGB(0xFFA24A).color, GRGB(0xF07A1A).color, GRGB(0xC85A10).color])
         g.fill(path, with: .linearGradient(grad, startPoint: CGPoint(x: -w / 2, y: 0), endPoint: CGPoint(x: w / 2, y: 0)))
@@ -827,9 +714,7 @@ enum GardenPlants {
                 ctx.stroke(hair, with: .color(GRGB(0xEFDDB8).color(0.5)), lineWidth: 0.7)
             }
         }
-        if plant.kind == .carrot && pull <= 0.02 && g >= 0.15 && (!GardenFlat.isAvailable || plant.hybrid == nil) {
-            carrotRoot(ctx, plant, base: b)
-        }
+        if plant.kind == .carrot && pull <= 0.02 && g >= 0.15 { carrotRoot(ctx, plant, base: b) }
     }
 
     // MARK: Weeds
@@ -898,11 +783,6 @@ enum GardenPlants {
             p.addLine(to: CGPoint(x: x - length * 0.12, y: w))
         }
         p.closeSubpath()
-        if GardenFlat.isAvailable {
-            g.fill(p, with: .color(Color(hex: 0x8CB88E)))
-            g.stroke(p, with: .color(Color(hex: 0x547C59)), lineWidth: 1.1)
-            return
-        }
         let grad = Gradient(colors: [olive.shade(-0.3).color, olive.shade(0.1).color])
         g.fill(p, with: .linearGradient(grad, startPoint: .zero, endPoint: CGPoint(x: length, y: 0)))
         g.stroke(p, with: .color(olive.shade(-0.48).color(0.75)), lineWidth: 1.1)
@@ -928,7 +808,6 @@ enum GardenPlants {
         time: CGFloat,
         leafSag: CGFloat
     ) {
-        if flatPlant(ctx, plant: p, hybrid: hybrid, base: base, bend: bend, pull: 0, time: time) { return }
         switch hybrid {
         case .starlightRose:
             starlightRose(ctx, p, base, bend, time, leafSag: leafSag)
@@ -1306,7 +1185,6 @@ enum GardenPlants {
         g.translateBy(x: p.x, y: p.y)
         g.rotate(by: .radians(Double(rot)))
         g.scaleBy(x: s, y: s)
-        if flatCrop(g, id: "hybrid_" + hybrid.rawValue, size: 48, tint: nil) { return }
         switch hybrid {
         case .starlightRose:
             starlightRoseHead(g, at: .zero, angle: 0, scale: 0.72, time: time)
@@ -1353,20 +1231,6 @@ enum GardenPlants {
     ) {
         var g = ctx
         g.rotate(by: .radians(Double(angle)))
-        if GardenFlat.isAvailable {
-            let key = hybrid.map { "hybrid_" + $0.rawValue } ?? "plant_" + kind.rawValue
-            let tint = hybrid == nil && variant >= Plant.specialVariant ? kind.specialColor : nil
-            let h = stemLength + 12
-            let box = CGRect(x: -22, y: -h, width: 44, height: h)
-            if let head = heads[key] {
-                let fit = GardenFlat.fittedRect(key, in: box)
-                GardenFlat.drawWithStem(g, key, in: box, split: head.split,
-                                        height: stemLength + fit.height * head.center, tints: flatTints(tint))
-            } else {
-                GardenFlat.draw(g, key, in: box, bottom: true, tints: flatTints(tint))
-            }
-            return
-        }
         let st = stem(base: .zero, height: stemLength, bend: angle * 0.18)
         drawStem(g, st, width: 3.2, color: stemGreen)
         leaf(g, at: st.at(0.45), angle: -.pi / 2 + (angle >= 0 ? 0.65 : -0.65), length: 18, width: 6, color: leafGreen)
@@ -1401,8 +1265,6 @@ enum GardenPlants {
         g.rotate(by: .radians(Double(rot)))
         let isSpecial = variant >= Plant.specialVariant
         let col = kind.bloom(variant)
-        let scale: CGFloat = kind == .pumpkin && giant ? 1.32 : 1
-        if flatCrop(g, id: "plant_" + kind.rawValue, size: 48 * s * scale, tint: isSpecial ? col : nil) { return }
         switch kind {
         case .tomato:
             tomatoFruit(g, at: .zero, r: 13 * s, ripe: 1, tint: col)
@@ -1448,7 +1310,7 @@ enum GardenPlants {
             drawCrop(ctx, kind: kind, variant: variant, at: p, size: s, rot: rot, giant: isGiant)
         case .hybrid(let hybrid, let isGiant):
             let scale = s * (isGiant ? 1.16 : 1.0)
-            if isGiant && !GardenFlat.isAvailable {
+            if isGiant {
                 let r = 28 * scale
                 ctx.fill(
                     Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)),

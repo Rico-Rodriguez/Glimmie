@@ -1,1 +1,0 @@
-export const path=["scoop:2","reload","tops","page:1","top:4","snap","serve","reload","next","station:1","soft:2","soft:2","reload","serve","next","station:2","fruit:0","fruit:2","blend","reload","blend","pour","serve","next","station:3","snow","snow","top:7","snap2","serve","reload","next","album","peek:0"];

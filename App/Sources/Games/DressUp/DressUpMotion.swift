@@ -53,9 +53,7 @@ final class DollMotion {
     func drag(_ p: CGPoint) {
         let t = Date().timeIntervalSinceReferenceDate
         if let l = lastDrag, t - l.t > 0.001, t - l.t < 0.2 {
-            // Match the original 60 Hz impulse per point of travel, rather
-            // than doubling it when the screen reports twice as many samples.
-            let vx = Double(p.x - l.p.x) * 60
+            let vx = Double(p.x - l.p.x) / (t - l.t)
             skirtA.v += max(-0.5, min(0.5, vx * 0.00022))
             hairA.v += max(-0.4, min(0.4, vx * 0.00016))
         }
@@ -77,8 +75,6 @@ final class DollMotion {
     }
 
     var dancing: Bool { dance != nil }
-
-    func stopDance() { dance = nil; endDrag() }
 
     /// Sideways shift, lift, lean (degrees) and mirror (1 ... -1) at time `t`.
     func danceMove(_ t: Double) -> (dx: CGFloat, dy: CGFloat, lean: Double, flip: CGFloat) {
@@ -182,12 +178,6 @@ enum LiveDollPainter {
     /// Paints the whole doll, alive, at time `t`.
     static func paint(_ look: Look, _ expression: Expression, motion m: DollMotion, t: Double, box: CGRect,
                       in ctx: inout GraphicsContext, size: CGSize) {
-        // Flat girl with the same breath/dance/sway/wings motion; the old
-        // band-sway doll below is the manifest-missing fallback.
-        if DressUpFlatPainter.paintDoll(look, expression, box: box, in: &ctx,
-                                        size: size, t: t, motion: m) {
-            return
-        }
         let art = DressUpArt.shared
         ArtPainter.fit(&ctx, box: box, into: size)
         // a breath: she grows a touch taller and back, from the feet
@@ -404,8 +394,6 @@ struct SceneLife: View {
 
     private enum Kind { case stars, snow, bubbles, petals, leaves, none }
     private var kind: Kind {
-        // The storybook plates already have weather and planted details.
-        if DressUpFlatArt.shared?.backgroundImage(bg) != nil { return .none }
         switch bg {
         case "bg_night", "bg_space", "bg_castle", "bg_stage", "bg_rainbow", "bg_candy": return .stars
         case "bg_snow": return .snow

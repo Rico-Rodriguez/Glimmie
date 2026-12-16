@@ -2,163 +2,10 @@ import XCTest
 @testable import Glimmie
 
 final class AquariumTests: XCTestCase {
-    func testCalmTankRetainsCompletionWithoutWishBurst() throws {
-        let sim = freshSim()
-        sim.spawn(.goldfish, variant: 0)
-        _ = sim.addDecor(.koiBridge, x: 530)
-        sim.beginGuidedPlayWishes()
-        sim.activeWish = nil
-        _ = try XCTUnwrap(sim.spawnPlayWish(kind: .decorPlay(.koiBridge, .swimThrough)))
-        sim.calmTank = true
-        let prior = sim.particles.count
-        sim.fulfillWishIfMatching({ $0 == .decorPlay(.koiBridge, .swimThrough) }, at: CGPoint(x: 530, y: 500))
-        XCTAssertNil(sim.activeWish)
-        XCTAssertTrue(sim.wishDelighted)
-        XCTAssertEqual(sim.particles.count, prior)
-    }
-
-    func testDecorationWishTracksSettledPropAndRetiresWithoutAwardWhenRemoved() {
-        let sim = freshSim()
-        sim.spawn(.goldfish, variant: 0)
-        XCTAssertNil(sim.guidedDecorWish())
-        let index = sim.addDecor(.koiBridge, x: 530)
-        let id = sim.decor[index].id
-        XCTAssertEqual(sim.guidedDecorWish()?.0, .koiBridge)
-        XCTAssertEqual(sim.guidedDecorWish()?.1, .swimThrough)
-        sim.beginGuidedPlayWishes()
-        sim.activeWish = nil
-        let wish = sim.spawnPlayWish(kind: .decorPlay(.koiBridge, .swimThrough))
-        sim.decor[index].held = true
-        XCTAssertNil(sim.guidedDecorWish())
-        sim.assistDecorationWish(.koiBridge)
-        sim.step(dt: 1 / 60)
-        XCTAssertEqual(sim.activeWish?.id, wish?.id)
-        sim.decor[index].held = false
-        let before = Coins.shared.balance
-        XCTAssertTrue(sim.returnResident(id: id))
-        sim.step(dt: 1 / 60)
-        XCTAssertNil(sim.activeWish)
-        XCTAssertFalse(sim.wishDelighted)
-        XCTAssertEqual(Coins.shared.balance, before)
-    }
-    func testGuidedFocusTracksOneFishAndExpandsInCalmMode() throws {
-        let sim = freshSim()
-        let i = sim.spawn(.goldfish, variant: 0, at: CGPoint(x: 420, y: 380))
-        sim.beginGuidedPlayWishes()
-        let center = try XCTUnwrap(sim.focusPoint)
-        XCTAssertEqual(center, sim.fish[i].p)
-        let nearby = CGPoint(x: center.x + 60, y: center.y)
-        XCTAssertFalse(sim.hitsFocus(nearby))
-        sim.calmTank = true
-        XCTAssertTrue(sim.hitsFocus(nearby))
-        sim.fish[i].caught = true
-        XCTAssertNil(sim.focusPoint)
-    }
-
-    func testCalmHatchUsesStableEggAndNeverOffersImpossibleHatch() {
-        let sim = freshSim()
-        sim.guidedPlayWishes = true
-        sim.calmTank = true
-        sim.eggs = [AquaEgg(id: 501, x: 410, y: 610, palette: .pinkSpeckle, species: .axolotl),
-                    AquaEgg(id: 502, x: 620, y: 610, palette: .mintSwirl, species: .goldfish)]
-        XCTAssertEqual(sim.focusPoint, CGPoint(x: 410, y: 588))
-        for _ in 0..<4 { sim.tapFocusedEgg(id: 501) }
-        XCTAssertEqual(sim.fish.count, 1)
-        XCTAssertEqual(sim.focusEgg?.id, 502)
-        XCTAssertEqual(sim.focusEgg?.taps, 0)
-        for _ in 1..<AquariumSim.maxFish {
-            _ = sim.spawn(.goldfish, variant: 0, at: CGPoint(x: 400, y: 320))
-        }
-        XCTAssertNil(sim.focusEgg)
-        sim.tapFocusedEgg(id: 502)
-        XCTAssertEqual(sim.eggs.first?.taps, 0)
-    }
-
-    func testResidentIDsRoundTripWithLegacyOptionalFields() throws {
-        let sim = freshSim()
-        sim.addFish(.goldfish, x: 300, y: 300)
-        _ = sim.addDecor(.castle, x: 550)
-        let saved = sim.makeSave()
-        let decoded = try JSONDecoder().decode(AquaSave.self, from: JSONEncoder().encode(saved))
-        XCTAssertEqual(decoded.fish.compactMap(\.residentID), sim.fish.map(\.id))
-        XCTAssertEqual(decoded.decor.compactMap(\.residentID), sim.decor.map(\.id))
-    }
-
     override func setUp() {
         super.setUp()
         Coins.shared.resetForTests()
         StickerBook.shared.resetForTests()
-    }
-
-    func testCatalogClearsDockAndToolOriginsMatchTheSevenSlots() {
-        XCTAssertLessThan(AquaSlot.catalogY + 70 + 12, AGeo.dockY - 68)
-        for (index, slot) in AquaSlot.allCases.enumerated() {
-            XCTAssertEqual(slot.spot.x, AquaSlot.dockCenterX + CGFloat(index - 2) * 125)
-        }
-        XCTAssertGreaterThanOrEqual(115.0 * 320.0 / 834.0, 44)
-        XCTAssertGreaterThan(AquaSlot.dockCenterX - 3 * 125 - 58, 0)
-        XCTAssertLessThan(AquaSlot.drawer.spot.x + 58, 1024)
-    }
-
-    func testRecoveryDoesNotReissuePaidReceiptWhenJournalClearFails() throws {
-        let id = UUID()
-        var saved = freshSim().makeSave()
-        saved.pendingAwards = [id: 3]
-        let encoded = try JSONEncoder().encode(saved)
-        let first = AquariumSim(save: try JSONDecoder().decode(AquaSave.self, from: encoded))
-        first.reconcileAwards(commit: { _ in false })
-        XCTAssertEqual(Coins.shared.balance, 0)
-        XCTAssertEqual(first.makeSave().pendingAwards[id], 3)
-        first.reconcileAwards(commit: { !$0.pendingAwards.isEmpty })
-        XCTAssertEqual(Coins.shared.balance, 3)
-        let replay = AquariumSim(save: saved)
-        replay.reconcileAwards(commit: { _ in true })
-        XCTAssertTrue(replay.makeSave().pendingAwards.isEmpty)
-        XCTAssertEqual(Coins.shared.balance, 3)
-    }
-
-    func testNamedReturnByIDAndUndoSurviveReopening() throws {
-        let sim = freshSim()
-        let i = sim.spawn(.goldfish, variant: 0, growthStage: 1, growthBites: 2)
-        let id = sim.fish[i].id
-        let other = sim.spawn(.clownfish, variant: 0)
-        let otherID = sim.fish[other].id
-        XCTAssertTrue(sim.returnResident(id: id))
-        XCTAssertFalse(sim.returnResident(id: id))
-        let saved = try JSONDecoder().decode(AquaSave.self, from: JSONEncoder().encode(sim.makeSave()))
-        let resumed = AquariumSim(save: saved)
-        resumed.demo = true
-        XCTAssertEqual(resumed.fish.map(\.id), [otherID])
-        XCTAssertTrue(resumed.canUndoReturn)
-        resumed.undoReturn()
-        resumed.undoReturn()
-        XCTAssertEqual(resumed.fish.map(\.id), [otherID, id])
-        XCTAssertEqual(resumed.fish.last?.growthStage, 1)
-        XCTAssertEqual(resumed.fish.last?.growthBites, 2)
-        let d = resumed.addDecor(.castle, x: 440)
-        let decoration = resumed.decor[d].id
-        resumed.moveDecoration(id: decoration, by: 72)
-        let x = resumed.decor[d].x
-        XCTAssertEqual(x, 512, accuracy: 0.01)
-        XCTAssertTrue(resumed.returnResident(id: decoration))
-        let reloaded = AquariumSim(save: resumed.makeSave())
-        reloaded.demo = true
-        reloaded.undoReturn()
-        XCTAssertEqual(reloaded.decor.first?.x, x)
-        XCTAssertEqual(reloaded.decor.first?.id, decoration)
-        XCTAssertFalse(reloaded.canUndoReturn)
-    }
-
-    func testReefJournalRetainsUnacknowledgedStickerIDs() throws {
-        var save = freshSim().makeSave()
-        save.pendingStickerIDs = [AquaFind.pearl.rawValue]
-        let resumed = AquariumSim(save: try JSONDecoder().decode(AquaSave.self, from: JSONEncoder().encode(save)))
-        resumed.reconcileAwards(commit: { _ in false })
-        XCTAssertEqual(resumed.makeSave().pendingStickerIDs, save.pendingStickerIDs)
-        XCTAssertFalse(StickerBook.shared.has(game: AquariumSim.gameID, id: AquaFind.pearl.rawValue))
-        resumed.reconcileAwards(commit: { _ in true })
-        XCTAssertTrue(resumed.makeSave().pendingStickerIDs.isEmpty)
-        XCTAssertTrue(StickerBook.shared.has(game: AquariumSim.gameID, id: AquaFind.pearl.rawValue))
     }
 
     private func freshSim() -> AquariumSim {
@@ -315,42 +162,6 @@ final class AquariumTests: XCTestCase {
         XCTAssertGreaterThan(liftedFood.y, AGeo.waterY + 150, "food shaker follows FingerLift.pour smoothly instead of snapping to waterY - 16")
     }
 
-    func testFastNetReleaseOffReturnKeepsFishWithoutAnotherFrame() {
-        let sim = freshSim()
-        let spot = CGPoint(x: 420, y: 380)
-        sim.spawn(.goldfish, variant: 0, at: spot)
-        let id = sim.fish[0].id
-        sim.pickUp(.net, at: spot)
-        XCTAssertEqual(sim.caught, id)
-        sim.carry(to: AGeo.returnBadgeCenter, hand: AGeo.returnBadgeCenter)
-        sim.step(dt: 1.0 / 60)
-        sim.carry(to: spot, hand: spot)
-        sim.release(home: CGPoint(x: 608, y: AGeo.dockY))
-        XCTAssertEqual(sim.fish.map(\.id), [id])
-        XCTAssertFalse(sim.fish.first?.caught ?? true)
-    }
-
-    func testReefDepthOrderSurvivesCrossingsCatchAndRemoval() {
-        let sim = freshSim()
-        for i in 0..<AquariumSim.maxFish {
-            let j = sim.spawn(.goldfish, variant: 0, at: CGPoint(x: 440, y: 350))
-            sim.fish[j].z = CGFloat(i % 4) / 4
-        }
-        func check() {
-            let expected = sim.fish.indices.filter { !sim.fish[$0].caught }
-                .sorted { sim.fish[$0].z < sim.fish[$1].z }
-            XCTAssertEqual(sim.visibleFishInDepthOrder(), expected)
-        }
-        check()
-        sim.fish[3].z = 0
-        sim.fish[5].caught = true
-        check()
-        sim.fish.remove(at: 2)
-        check()
-        sim.fish.removeAll()
-        check()
-    }
-
     func testNetScoopAndExplicitReturnZonePreventSilentDeletion() {
         let sim = freshSim()
         let p = CGPoint(x: 420, y: 400)
@@ -378,42 +189,6 @@ final class AquariumTests: XCTestCase {
         XCTAssertTrue(sim.isHoveringReturnZone)
         sim.release(home: CGPoint(x: 608, y: AGeo.dockY))
         XCTAssertTrue(sim.fish.isEmpty)
-    }
-
-    func testInterruptedDirectDecorDragRestoresHomeWithoutReturningIt() {
-        let sim = freshSim()
-        let i = sim.addDecor(.castle, x: 340)
-        let original = sim.decor[i]
-        let start = CGPoint(x: original.x, y: original.y - 60)
-        sim.handBegan(start)
-        sim.handMoved(CGPoint(x: start.x + 25, y: start.y), dt: 1.0 / 60)
-        sim.handMoved(AGeo.returnBadgeCenter, dt: 1.0 / 60)
-        sim.step(dt: 1.0 / 60)
-        XCTAssertTrue(sim.isHoveringReturnZone)
-        sim.cancelDirectHand()
-        XCTAssertEqual(sim.decor.map(\.id), [original.id])
-        XCTAssertEqual(sim.decor[0].x, original.x)
-        XCTAssertEqual(sim.decor[0].y, original.y)
-        XCTAssertFalse(sim.decor[0].held)
-        XCTAssertFalse(sim.isHoveringReturnZone)
-        XCTAssertNil(sim.hand)
-    }
-
-    func testQuickDecorReleaseUsesFinalContactWithoutFrameTick() {
-        let sim = freshSim()
-        let i = sim.addDecor(.castle, x: 340)
-        let start = CGPoint(x: sim.decor[i].x, y: sim.decor[i].y - 60)
-        sim.handBegan(start)
-        sim.handMoved(CGPoint(x: start.x + 24, y: start.y), dt: 1.0 / 60)
-        XCTAssertTrue(sim.decor[i].held)
-        sim.handMoved(AGeo.returnBadgeCenter, dt: 1.0 / 60)
-        // At this interior point the carried art sits 42 left and 100 up
-        // from the finger. No last move/tick delivers this new contact.
-        sim.handEnded(CGPoint(x: 602, y: 600), tap: false)
-        XCTAssertEqual(sim.decor.count, 1)
-        XCTAssertEqual(sim.decor[0].x, 560, accuracy: 0.001)
-        XCTAssertEqual(sim.decor[0].y, 500, accuracy: 0.001)
-        XCTAssertFalse(sim.decor[0].held)
     }
 
     func testDecorDragRequiresExplicitReturnZoneToRemove() {
@@ -954,14 +729,13 @@ final class AquariumTests: XCTestCase {
 
         let hullTouch = CGPoint(x: 300, y: 360)
         let dragFinger = CGPoint(x: 540, y: 490)
-        let hullOrigin = sim.submarine.p
         sim.handBegan(hullTouch)
         XCTAssertTrue(sim.isGrabbingSubmarine)
         sim.handMoved(dragFinger, dt: 1.0 / 60)
-        let expected = CGPoint(x: hullOrigin.x + dragFinger.x - hullTouch.x,
-                               y: hullOrigin.y + dragFinger.y - hullTouch.y)
+        let expected = sim.liftedSubmarineTarget(for: dragFinger)
         XCTAssertEqual(sim.submarine.target.x, expected.x, accuracy: 2.0)
         XCTAssertEqual(sim.submarine.target.y, expected.y, accuracy: 2.0)
+        XCTAssertLessThan(sim.submarine.target.y, dragFinger.y - 40, "FingerLift lifts submarine above finger")
         sim.handEnded(dragFinger, tap: false)
         XCTAssertFalse(sim.isGrabbingSubmarine)
     }
@@ -1014,12 +788,6 @@ final class AquariumTests: XCTestCase {
         sim.handBegan(spotPos)
         sim.handEnded(spotPos, tap: true)
         XCTAssertEqual(Coins.shared.balance, 1)
-
-        let sleepingPos = CGPoint(x: sim.hiddenSpots[1].p.x, y: sim.hiddenSpots[1].p.y - 16)
-        sim.handBegan(sleepingPos)
-        sim.handEnded(sleepingPos, tap: true)
-        XCTAssertGreaterThan(sim.hiddenSpots[1].awakeUntil, sim.time, "tapping blinking sand eyes wakes the hidden friend without startling glass")
-        XCTAssertEqual(Coins.shared.balance, 1, "peeking a sleeping hidden spot does not pay early")
     }
 
     func testActiveDiscoveryRequiresTapForRareReefBabiesVisitorsAndChestPearl() {
@@ -1174,7 +942,7 @@ final class AquariumTests: XCTestCase {
             StickerBook.shared.has(game: AquariumSim.gameID, id: AquaFind.pearl.rawValue),
             "tapping dock net must never steal pearl sticker from a closed chest"
         )
-        XCTAssertEqual(Coins.shared.balance, 0)
+        XCTAssertEqual(Coins.shared.balance, 2)
         XCTAssertEqual(sim.fish.count, 1)
         XCTAssertFalse(sim.fish[0].caught)
 
@@ -1251,7 +1019,7 @@ final class AquariumTests: XCTestCase {
         XCTAssertEqual(Coins.shared.balance, 9)
     }
 
-    func testFullTankPreservesEveryResident() {
+    func testSmartEvictionSparesRareAndGrownFromEggFish() {
         let sim = freshSim()
         var rareIDs: Set<Int> = []
         var grownIDs: Set<Int> = []
@@ -1274,8 +1042,7 @@ final class AquariumTests: XCTestCase {
         let survivingIDs = Set(sim.fish.map(\.id))
         XCTAssertTrue(rareIDs.isSubset(of: survivingIDs), "all original rare fish survive eviction")
         XCTAssertTrue(grownIDs.isSubset(of: survivingIDs), "all original grown-from-egg fish survive eviction")
-        XCTAssertTrue(ordIDs.isSubset(of: survivingIDs))
-        XCTAssertFalse(sim.hasRoom(for: .goldfish))
+        XCTAssertTrue(survivingIDs.isDisjoint(with: ordIDs), "oldest ordinary fish are evicted first")
 
         for i in sim.fish.indices { sim.fish[i].grewUp = true }
         let protectedIDs = Set(sim.fish.map(\.id))

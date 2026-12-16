@@ -72,7 +72,6 @@ struct PFlyer {
     var standIndex: Int?
     var spin: CGFloat
     var pouringOnCreature: Bool = false
-    var returnsToStand = false
 }
 
 struct CreatureState {
@@ -100,55 +99,6 @@ final class PotionSim: ObservableObject {
     static let NY = PotionGeometry.NY
 
     /// Published discrete state for declarative SwiftUI controls (never mutated per-frame).
-    @Published private(set) var creatureWish: PotionKind = .love
-    @Published private(set) var benchDelight: PotionKind?
-    @Published private(set) var pinnedBenchRecipe: PotionKind?
-    var benchRecipe: PotionKind { benchDelight ?? pinnedBenchRecipe ?? creatureWish }
-
-    func chooseBenchRecipe(_ kind: PotionKind?) {
-        pinnedBenchRecipe = kind
-        benchDelight = nil
-        if canBottle { evaluateRecipe() }
-        save()
-    }
-
-    enum BenchStep: Equatable {
-        case next, add(PIngredient), heat, moon, stir, bottle, serve(Int), waiting
-    }
-
-    var benchStep: BenchStep {
-        if benchDelight != nil {
-            return flyers.contains(where: { $0.pouringOnCreature }) ? .waiting : .next
-        }
-        let kind = benchRecipe
-        if let slot = stand.lastIndex(where: { $0.potion == kind }) {
-            return hiddenStandIndices.contains(slot) ? .waiting : .serve(slot)
-        }
-        if draining { return .waiting }
-        if let wanted = kind.recipe.ingredients.first(where: { (ingredients[$0] ?? 0) == 0 }) {
-            return .add(wanted)
-        }
-        if kind.recipe.requiresBoil && burner != .boil { return .heat }
-        if kind.recipe.requiresMoonlit && !moonlit { return .moon }
-        return canBottle ? .bottle : .stir
-    }
-
-    /// The display refreshes periodically. A previous tap or a moving bottle
-    /// may already have consumed the action pictured on the button.
-    func performBenchStep(_ shown: BenchStep) {
-        guard shown == benchStep else { return }
-        switch shown {
-        case .next: chooseBenchRecipe(nil)
-        case .add(let ingredient): addIngredient(ingredient)
-        case .heat: setBurner(.boil)
-        case .moon: toggleMoonlit()
-        case .stir: stir()
-        case .bottle: bottleCurrentBrew()
-        case .serve(let slot): serveBottle(at: slot)
-        case .waiting: break
-        }
-    }
-
     @Published var moonlit: Bool = false
     @Published var burner: BurnerLevel = .off
     @Published var creature: LabCreature = .unicorn
@@ -230,13 +180,9 @@ final class PotionSim: ObservableObject {
     }
 
     // MARK: Mixing & Discovery
-    var mixProgress: CGFloat = 1 {
-        didSet { if (oldValue >= 1) != (mixProgress >= 1) { objectWillChange.send() } }
-    }
+    var mixProgress: CGFloat = 1
     var discoveredInBrew: Set<PotionKind> = []
     private(set) var rewardedRecipesInSession: Set<PotionKind> = []
-    private var pendingPayouts: [PotionPayout] = []
-    private var pendingFinds = Set<String>()
     private(set) var unlockedStickersInSession: Set<String> = []
     var turn: CGFloat = 0
     var flash: CGFloat = 0
@@ -262,13 +208,13 @@ final class PotionSim: ObservableObject {
     var harpNotes: [SFX] = []
     private var cueAt: [PotionSFX: Double] = [:]
 
-    var canBottle: Bool { !ingredients.isEmpty && !draining && mixProgress >= 1 }
+    var canBottle: Bool { !ingredients.isEmpty && !draining }
 
     var hiddenStandIndices: Set<Int> {
         var s = Set<Int>()
         if let drag = draggedStandBottle { s.insert(drag.index) }
-        for f in flyers {
-            if let i = stand.firstIndex(where: { $0.id == f.bottle.id }) { s.insert(i) }
+        for f in flyers where !f.pouringOnCreature {
+            if let i = f.standIndex { s.insert(i) }
         }
         return s
     }
@@ -292,8 +238,6 @@ final class PotionSim: ObservableObject {
         level = PotionGeometry.level(for: volume)
 
         if let sv = save {
-            pendingPayouts = sv.pendingPayouts
-            pendingFinds = Set(sv.pendingFinds ?? [])
             stand = Array(sv.bottles.suffix(PotionGeometry.standCapacity))
             nextID = max(1, sv.nextID)
             made = max(0, sv.made)
@@ -318,12 +262,6 @@ final class PotionSim: ObservableObject {
                 }
             }
             ingredients = restored
-            if !restored.isEmpty {
-                discoveredInBrew = Set((sv.discoveries ?? []).compactMap(PotionKind.init(rawValue:)))
-            }
-            creatureWish = sv.creatureWish ?? .love
-            pinnedBenchRecipe = sv.pinnedRecipe
-            mixProgress = restored.isEmpty ? 1 : min(1, max(0, sv.mixProgress ?? 0.35))
 
             let savedVol = CGFloat(sv.volume)
             volume = savedVol > 500 ? min(PotionGeometry.capacity * 0.9, savedVol) : PotionGeometry.baseVolume
@@ -346,7 +284,7 @@ final class PotionSim: ObservableObject {
                 }
             }
 
-            if mixProgress >= 1, let matched = PotionKind.match(ingredients: ingredients, heat: burner, moonlit: moonlit, pinned: pinnedBenchRecipe) {
+            if let matched = PotionKind.match(ingredients: ingredients, heat: burner, moonlit: moonlit) {
                 rare = matched
                 discoveredInBrew.insert(matched)
                 turn = 1
@@ -372,7 +310,7 @@ final class PotionSim: ObservableObject {
             ingMap[k.rawValue] = count
             legacyDoses[k.rawValue] = Double(count)
         }
-        var snapshot = PotionSave(
+        return PotionSave(
             bottles: stand,
             nextID: nextID,
             volume: Double(volume),
@@ -388,47 +326,11 @@ final class PotionSim: ObservableObject {
             creature: creature.rawValue,
             moonlit: moonlit
         )
-        snapshot.pendingPayouts = pendingPayouts
-        snapshot.pendingFinds = pendingFinds.isEmpty ? nil : pendingFinds.sorted()
-        snapshot.discoveries = discoveredInBrew.isEmpty ? nil : discoveredInBrew.map(\.rawValue).sorted()
-        snapshot.creatureWish = creatureWish
-        snapshot.pinnedRecipe = pinnedBenchRecipe
-        snapshot.mixProgress = mixProgress
-        return snapshot
     }
 
-    private var lastWrittenSnapshot: PotionSave?
-
-    func save(write: (PotionSave) -> Bool = {
-        GameStorage.save($0, game: PotionSim.gameID, file: "potionlab.json")
-    }) {
-        if !demo {
-            let snapshot = makeSave()
-            if snapshot != lastWrittenSnapshot {
-                // Only successful writes can be deduplicated. The comparison
-                // includes creation, wish, find and payment state.
-                guard write(snapshot) else { return }
-                lastWrittenSnapshot = snapshot
-            }
-        }
-        reconcilePayouts()
-    }
-
-    /// Called only for a loaded or successfully saved checkpoint. The next
-    /// ordinary save compacts paid receipts, avoiding a second room write here.
-    func reconcilePayouts() {
-        guard trackRewards else { return }
-        if !pendingFinds.isEmpty {
-            guard StickerBook.shared.checkpoint(game: Self.gameID, ids: pendingFinds.sorted()) else { return }
-            pendingFinds.removeAll()
-        }
-        guard !pendingPayouts.isEmpty else { return }
-        pendingPayouts.removeAll { payout in
-            let from = payout.reason == .wish
-                ? CGPoint(x: PotionGeometry.creatureFeet.x + 28, y: PotionGeometry.creatureFeet.y - 210)
-                : PotionGeometry.cauldronCenter
-            return Coins.shared.earnOnce(payout.reason.rawValue, receipt: payout.receipt, game: Self.gameID, from: from)
-        }
+    func save() {
+        guard !demo else { return }
+        GameStorage.save(makeSave(), game: PotionSim.gameID, file: "potionlab.json")
     }
 
     // MARK: - Player Actions
@@ -443,7 +345,6 @@ final class PotionSim: ObservableObject {
             volume = PotionGeometry.baseVolume
             updateLiquid()
         }
-        rare = nil
         ingredients[kind, default: 0] += 1
         volume = min(PotionGeometry.capacity * 0.86, volume + 3600)
         updateLiquid()
@@ -646,7 +547,7 @@ final class PotionSim: ObservableObject {
 
     @discardableResult
     func evaluateRecipe() -> PotionKind? {
-        let matched = PotionKind.match(ingredients: ingredients, heat: burner, moonlit: moonlit, pinned: pinnedBenchRecipe)
+        let matched = PotionKind.match(ingredients: ingredients, heat: burner, moonlit: moonlit)
         if matched != rare {
             rare = matched
             turn = 0
@@ -670,51 +571,25 @@ final class PotionSim: ObservableObject {
 
         if trackRewards {
             unlockedStickersInSession.insert(kind.rawValue)
-            pendingFinds.insert(kind.rawValue)
+            StickerBook.shared.find(game: PotionSim.gameID, id: kind.rawValue)
             if rewardedRecipesInSession.insert(kind).inserted {
-                pendingPayouts.append(PotionPayout(receipt: UUID(), reason: .discovery))
+                Coins.shared.earn(4, game: PotionSim.gameID, from: PotionGeometry.cauldronCenter)
             }
         }
-        save()
+        bottleCurrentBrew(forcedKind: kind)
         return kind
     }
 
     @discardableResult
-    func bottleCurrentBrew(replacingOldest expectedID: Int? = nil, write: (PotionSave) -> Bool = {
-        GameStorage.save($0, game: PotionSim.gameID, file: "potionlab.json")
-    }) -> PotionBottle? {
-        guard canBottle else { return nil }
-        if stand.count >= PotionGeometry.standCapacity {
-            guard let expectedID, stand.first?.id == expectedID else { return nil }
-        } else if expectedID != nil {
-            return nil
-        }
-        let kind = rare
+    func bottleCurrentBrew(forcedKind: PotionKind? = nil) -> PotionBottle? {
+        let kind = forcedKind ?? rare
+        guard kind != nil || !ingredients.isEmpty else { return nil }
 
-        let bottle = makeBottleFromCurrentBrew(forcedKind: kind, advance: false)
-        var updatedStand = stand
-        if updatedStand.count >= PotionGeometry.standCapacity {
-            updatedStand.removeFirst()
+        let bottle = makeBottleFromCurrentBrew(forcedKind: kind)
+        if stand.count >= PotionGeometry.standCapacity {
+            stand.removeFirst()
         }
-        updatedStand.append(bottle)
-        if !demo {
-            // A failed replacement keeps the old rack and the full brew intact.
-            var snapshot = makeSave()
-            snapshot.bottles = updatedStand
-            snapshot.nextID = nextID + 1
-            snapshot.made = made + 1
-            snapshot.volume = Double(PotionGeometry.baseVolume)
-            snapshot.pr = 0; snapshot.pg = 0; snapshot.pb = 0; snapshot.pa = 0
-            snapshot.doses = [:]
-            snapshot.ingredients = [:]
-            snapshot.discoveries = nil
-            snapshot.mixProgress = 1
-            guard write(snapshot) else { return nil }
-            lastWrittenSnapshot = snapshot
-        }
-        nextID += 1
-        made += 1
-        stand = updatedStand
+        stand.append(bottle)
         let slotIndex = stand.count - 1
         let target = PotionGeometry.standSlots[min(slotIndex, PotionGeometry.standSlots.count - 1)]
         flyers.append(PFlyer(
@@ -727,16 +602,11 @@ final class PotionSim: ObservableObject {
         cue(.cork, gap: 0.05)
         if kind == nil { cue(.chime, gap: 0.1) }
         sparkleBurst(at: target, color: bottle.color, n: kind == nil ? 10 : 16)
-        clearCauldronClean()
-        volume = PotionGeometry.baseVolume
-        level = PotionGeometry.level(for: volume)
-        pourArcs.removeAll()
-        updateLiquid()
-        reconcilePayouts()
+        save()
         return bottle
     }
 
-    private func makeBottleFromCurrentBrew(forcedKind: PotionKind?, advance: Bool = true) -> PotionBottle {
+    private func makeBottleFromCurrentBrew(forcedKind: PotionKind?) -> PotionBottle {
         var mag: [String: Double] = [:]
         var total = 0
         for (ing, count) in ingredients where count > 0 {
@@ -777,10 +647,8 @@ final class PotionSim: ObservableObject {
             glow: glow,
             sparkle: sparkle
         )
-        if advance {
-            nextID += 1
-            made += 1
-        }
+        nextID += 1
+        made += 1
         return bottle
     }
 
@@ -802,13 +670,7 @@ final class PotionSim: ObservableObject {
 
     @discardableResult
     func serveBottle(at index: Int, from origin: CGPoint? = nil) -> TransformationEffect? {
-        guard let bottle = stand[safe: index],
-              !flyers.contains(where: { $0.bottle.id == bottle.id && ($0.pouringOnCreature || $0.returnsToStand) })
-        else { return nil }
-        let reusable = bottle.potion != creatureWish
-        // Scene/demo callers can taste a bottle immediately after it was made.
-        // Remove its incoming flight so there still is only one visible copy.
-        flyers.removeAll { $0.bottle.id == bottle.id }
+        guard let bottle = stand[safe: index] else { return nil }
         let start = origin ?? PotionGeometry.standSlots[min(index, PotionGeometry.standSlots.count - 1)]
         let overCreature = CGPoint(x: PotionGeometry.creatureFeet.x + 28, y: PotionGeometry.creatureFeet.y - 210 + creatureState.floatY)
         flyers.append(PFlyer(
@@ -817,23 +679,8 @@ final class PotionSim: ObservableObject {
             bottle: bottle,
             standIndex: nil,
             spin: -1.4,
-            pouringOnCreature: true,
-            returnsToStand: reusable
+            pouringOnCreature: true
         ))
-        if let kind = bottle.potion, kind == (pinnedBenchRecipe ?? creatureWish) {
-            benchDelight = kind
-        }
-        if bottle.potion == creatureWish {
-            if trackRewards, let find = bottle.effect.unlocksStickerID(for: creature) {
-                pendingFinds.insert(find)
-            }
-            stand.remove(at: index)
-            let recipes = PotionKind.allCases
-            let current = recipes.firstIndex(of: creatureWish) ?? 0
-            creatureWish = recipes[(current + 1) % recipes.count]
-            if trackRewards { pendingPayouts.append(PotionPayout(receipt: UUID(), reason: .wish)) }
-            save()
-        }
         return applyToCreature(bottle)
     }
 
@@ -885,22 +732,13 @@ final class PotionSim: ObservableObject {
         return effect
     }
 
-    /// A queued switch scan can outlive a change in stand order. Never taste
-    /// the new occupant of an old slot, or a bottle still in flight.
-    @discardableResult
-    func tasteFromStand(slot: Int, expectedID: Int) -> Bool {
-        guard stand.indices.contains(slot), stand[slot].id == expectedID,
-              !hiddenStandIndices.contains(slot) else { return false }
-        return serveBottle(at: slot) != nil
-    }
-
     /// Tapping the creature serves the newest ready Tasting Stand bottle, or cauldron brew, or gives a giggle-hop!
     func tapCreature() {
         if let lastIndex = stand.indices.last {
-            _ = tasteFromStand(slot: lastIndex, expectedID: stand[lastIndex].id)
+            serveBottle(at: lastIndex)
             return
         }
-        if canBottle {
+        if !ingredients.isEmpty {
             let taste = makeBottleFromCurrentBrew(forcedKind: rare)
             applyToCreature(taste)
             return
@@ -1714,17 +1552,6 @@ final class PotionSim: ObservableObject {
         for f0 in flyers {
             var f = f0
             f.t += d / 0.5
-            if f.returnsToStand, let index = stand.firstIndex(where: { $0.id == f.bottle.id }) {
-                if f.pouringOnCreature, f.t >= 1 {
-                    keep.append(PFlyer(from: f.to, to: PotionGeometry.standSlots[index],
-                                       bottle: f.bottle, standIndex: index,
-                                       spin: f.spin, returnsToStand: true))
-                    continue
-                }
-                if !f.pouringOnCreature { f.to = PotionGeometry.standSlots[index] }
-            } else if f.returnsToStand && !f.pouringOnCreature {
-                continue
-            }
             if f.t >= 1 {
                 if !f.pouringOnCreature { cue(.clink, gap: 0.1) }
                 continue

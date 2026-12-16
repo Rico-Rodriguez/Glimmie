@@ -13,11 +13,6 @@ enum TidySceneArt {
     static let warmPlum = Color(hex: 0x3A2248)
 
     static func back(_ scene: TidyScene, _ ctx: GraphicsContext) {
-        if TidyFlat.drawSceneBack(scene, in: ctx) { return }
-        backLegacy(scene, ctx)
-    }
-
-    static func backLegacy(_ scene: TidyScene, _ ctx: GraphicsContext) {
         switch scene {
         case .fridge: fridgeBack(ctx)
         case .bookshelf: shelfUnit(ctx, x: 120, w: 520, shelves: [160, 320, 480], paint: wood, inside: TRGB(0xC98F5C))
@@ -35,11 +30,6 @@ enum TidySceneArt {
     }
 
     static func front(_ scene: TidyScene, _ ctx: GraphicsContext) {
-        if TidyFlat.drawSceneFront(scene, in: ctx) { return }
-        frontLegacy(scene, ctx)
-    }
-
-    static func frontLegacy(_ scene: TidyScene, _ ctx: GraphicsContext) {
         switch scene {
         case .fridge: fridgeFront(ctx)
         case .drawer, .socks: drawerFront(ctx)
@@ -299,14 +289,14 @@ enum TidySceneArt {
     // MARK: Pencil case
 
     static func pencilCaseBack(_ ctx: GraphicsContext) {
-        let fabric = TRGB(0x8E9ED6)
+        let fabric = TRGB(0xC9B6FF)
         box(ctx, CGRect(x: 100, y: 30, width: 560, height: 440), fabric, radius: 48)
         // Zipper around the edge.
         let zip = Path(roundedRect: CGRect(x: 112, y: 42, width: 536, height: 416), cornerRadius: 40)
         ctx.stroke(zip, with: .color(Color(hex: 0x8C97A8)), style: StrokeStyle(lineWidth: 6, dash: [4, 3]))
         let pull = Path(roundedRect: CGRect(x: 640, y: 210, width: 20, height: 44), cornerRadius: 6)
         TPaint.metal(ctx, pull, pull.boundingRect)
-        inside(ctx, CGRect(x: 134, y: 66, width: 492, height: 368), TRGB(0xE3E8F8), radius: 30)
+        inside(ctx, CGRect(x: 134, y: 66, width: 492, height: 368), TRGB(0xF1EBFF), radius: 30)
     }
 
     static func pencilCaseFront(_ ctx: GraphicsContext) {
@@ -430,53 +420,39 @@ enum TidySceneArt {
 
     /// Wall, skirting board and a wooden floor with a rug. Drawn across the whole screen.
     static func room(_ scene: TidyScene, _ ctx: GraphicsContext, size: CGSize, floorY: CGFloat) {
+        let (a, b) = scene.wall
+        ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(Gradient(colors: [a.color, b.color]),
+                                                                               startPoint: .zero, endPoint: CGPoint(x: 0, y: floorY)))
+        // Soft wallpaper dots.
+        var row = 0
+        var y: CGFloat = 30
+        while y < floorY - 200 {
+            var x: CGFloat = row % 2 == 0 ? 30 : 75
+            while x < size.width {
+                TPaint.dot(ctx, x, y, 5, b.shade.color(0.22))
+                x += 90
+            }
+            y += 78
+            row += 1
+        }
+        // A warm window light.
+        ctx.fill(Path(ellipseIn: CGRect(x: size.width * 0.5 - 520, y: -260, width: 1040, height: 700)),
+                 with: .radialGradient(Gradient(colors: [Color.white.opacity(0.45), .clear]), center: CGPoint(x: size.width * 0.5, y: 90),
+                                       startRadius: 0, endRadius: 520))
         let floorTop = floorY - 190
-        func rect(_ r: CGRect, _ color: Color) { ctx.fill(Path(r), with: .color(color)) }
-        rect(CGRect(origin: .zero, size: size), Theme.oat)
-        for x in stride(from: CGFloat(0), to: size.width, by: 84) {
-            rect(CGRect(x: x, y: 0, width: 2, height: max(0, floorTop)), Theme.blush)
-        }
-        // Keep the sash clear of the 760pt furniture plate, even on iPad.
-        let wing = max(80, (size.width - TidyScene.size.width) * 0.5)
-        let window = CGRect(x: 21, y: floorTop * 0.24,
-                            width: max(48, wing - 46), height: max(1, floorTop * 0.54))
-        rect(window.insetBy(dx: -7, dy: -7), Theme.timber)
-        var view = ctx
-        view.clip(to: Path(window))
-        view.fill(Path(window), with: .color(Theme.skyWash))
-        for (offset, rise, color) in [(CGFloat(-0.45), CGFloat(0.53), Theme.eucalyptus),
-                                     (CGFloat(0.25), CGFloat(0.65), Theme.eucalyptusShade)] {
-            let hill = CGRect(x: window.minX + window.width * offset, y: window.minY + window.height * rise,
-                              width: window.width * 1.5, height: window.height)
-            view.fill(Path(ellipseIn: hill), with: .color(color))
-        }
-        // A gum tree beyond the sash, clipped with the hills to the window opening.
-        let treeX = window.minX + window.width * 0.73
-        let treeY = window.minY + window.height * 0.41
-        view.fill(Path(CGRect(x: treeX - 2, y: treeY, width: 4, height: window.height * 0.34)),
-                  with: .color(Theme.timberShade))
-        view.fill(Path(ellipseIn: CGRect(x: treeX - window.width * 0.17, y: treeY - window.height * 0.08,
-                                         width: window.width * 0.34, height: window.height * 0.18)),
-                  with: .color(Theme.eucalyptusShade))
-        rect(CGRect(x: window.midX - 2, y: window.minY, width: 4, height: window.height), Theme.cream)
-        rect(CGRect(x: window.minX, y: window.midY - 2, width: window.width, height: 4), Theme.cream)
-        rect(CGRect(x: 0, y: floorTop, width: size.width, height: max(0, size.height - floorTop)), Theme.timber)
+        let boards = TRGB(0xE7B988)
+        ctx.fill(Path(CGRect(x: 0, y: floorTop, width: size.width, height: size.height - floorTop)),
+                 with: .linearGradient(Gradient(colors: [boards.shade.color, boards.color, boards.light.color]),
+                                       startPoint: CGPoint(x: 0, y: floorTop), endPoint: CGPoint(x: 0, y: size.height)))
         for i in 0..<6 {
-            let y = floorTop + 18 + CGFloat(i * i) * 7
-            rect(CGRect(x: 0, y: y, width: size.width, height: 2), Theme.timberShade)
+            let ly = floorTop + 18 + CGFloat(i * i) * 7
+            TPaint.stroke(ctx, [CGPoint(x: 0, y: ly), CGPoint(x: size.width, y: ly)], boards.shade.color(0.35), 2)
         }
-        rect(CGRect(x: 0, y: floorTop - 12, width: size.width, height: 12), Theme.cream)
-        var beam = Path()
-        beam.move(to: CGPoint(x: window.minX, y: window.maxY))
-        beam.addLine(to: CGPoint(x: window.maxX, y: window.maxY))
-        beam.addLine(to: CGPoint(x: window.maxX + size.width * 0.35, y: size.height))
-        beam.addLine(to: CGPoint(x: window.minX + size.width * 0.35, y: size.height))
-        beam.closeSubpath()
-        ctx.fill(beam, with: .color(Theme.cream.opacity(0.24)))
+        plank(ctx, -4, floorTop - 14, size.width + 8, 16, TRGB(0xFBFAF7))
+        // Rug.
         let rug = CGRect(x: size.width * 0.5 - 380, y: floorY - 54, width: 760, height: 66)
-        ctx.fill(Path(ellipseIn: rug), with: .color(Theme.eucalyptusWash))
-        ctx.stroke(Path(ellipseIn: rug.insetBy(dx: 16, dy: 8)), with: .color(Theme.eucalyptus),
-                   style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
+        ctx.fill(Path(ellipseIn: rug), with: .color(TidyPalette.c(7).light.color(0.8)))
+        ctx.stroke(Path(ellipseIn: rug.insetBy(dx: 16, dy: 8)), with: .color(.white.opacity(0.8)), style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
     }
 
     /// The cardboard moving box the items come out of.
@@ -509,35 +485,14 @@ enum TidySceneArt {
         let idleSway = sin(time * 2.4) * 0.035
         let hopY = CGFloat(clampedCheer) * -10
         let squash = CGFloat(sin(clampedCheer * .pi)) * 0.06
+        let furOutline = StorybookArt.outline(for: 0xCF915B)
+        let pinkOutline = StorybookArt.outline(for: 0xF271A1)
+        let lemonOutline = StorybookArt.outline(for: 0xE5C35B)
 
         var g = ctx
         g.translateBy(x: base.x, y: base.y + hopY)
         g.scaleBy(x: 1 - squash * 0.5, y: 1 + squash)
         g.rotate(by: .radians(idleSway + sin(time * 12) * 0.05 * clampedCheer))
-        let armLift = 0.82 * clampedCheer + 0.12 * sin(time * 3.2)
-        let armMotion: [String: TidyCharacterArt.Motion] = [
-            "left-arm": .init(pivot: CGPoint(x: -22, y: -58), radians: armLift),
-            "right-arm": .init(pivot: CGPoint(x: 22, y: -58), radians: -armLift),
-        ]
-        let bounds = CGRect(x: -48, y: -104, width: 96, height: 104)
-        if !TidyCharacterArt.draw("hanbok-bear", fitting: bounds, in: g, motions: armMotion,
-                                  expression: clampedCheer > 0.2 ? "happy" : nil) {
-            drawHanbokBearFallback(g, time: time, cheer: clampedCheer)
-        }
-
-        // Cheer sparkles & tiny pink heart floating overhead whenever an item lands home.
-        if clampedCheer > 0.08 {
-            let rise = CGFloat(clampedCheer) * 12
-            StorybookArt.heart(g, at: CGPoint(x: -24, y: -112 - rise * 0.7), size: 11, color: Color(hex: 0xFF70A6), opacity: clampedCheer * 0.95)
-            StorybookArt.sparkle(g, at: CGPoint(x: 24, y: -114 - rise), radius: 8.5, color: Theme.lemon, opacity: clampedCheer)
-            StorybookArt.sparkle(g, at: CGPoint(x: 0, y: -120 - rise * 0.85), radius: 6.5, color: .white, opacity: clampedCheer * 0.9)
-        }
-    }
-
-    private static func drawHanbokBearFallback(_ g: GraphicsContext, time: Double, cheer clampedCheer: Double) {
-        let furOutline = StorybookArt.outline(for: 0xCF915B)
-        let pinkOutline = StorybookArt.outline(for: 0xF271A1)
-        let lemonOutline = StorybookArt.outline(for: 0xE5C35B)
 
         // Little plush paws peeking below the chima hem.
         for side in [-1.0, 1.0] {
@@ -557,7 +512,7 @@ enum TidySceneArt {
         chima.addCurve(to: CGPoint(x: 20, y: -48), control1: CGPoint(x: 38, y: -22), control2: CGPoint(x: 33, y: -38))
         chima.closeSubpath()
         g.fill(chima, with: .linearGradient(
-            Gradient(colors: [Color(hex: 0xF6C6C1), Color(hex: 0xE2857E), Color(hex: 0xC2655E)]),
+            Gradient(colors: [Color(hex: 0xFFBCD4), Color(hex: 0xFF8FB8), Color(hex: 0xF271A1)]),
             startPoint: CGPoint(x: 0, y: -48), endPoint: CGPoint(x: 0, y: -4)
         ))
         // Soft skirt pleats and golden embroidered hem inside the chima silhouette.
@@ -567,12 +522,12 @@ enum TidySceneArt {
             var pleat = Path()
             pleat.move(to: CGPoint(x: px * 0.55, y: -46))
             pleat.addQuadCurve(to: CGPoint(x: px * 1.45, y: -6), control: CGPoint(x: px * 1.15, y: -26))
-            hemCtx.stroke(pleat, with: .color(Color(hex: 0xC2655E).opacity(0.28)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            hemCtx.stroke(pleat, with: .color(Color(hex: 0xD94E84).opacity(0.28)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
         }
         var hemBand = Path()
         hemBand.move(to: CGPoint(x: -40, y: -14))
         hemBand.addQuadCurve(to: CGPoint(x: 40, y: -14), control: CGPoint(x: 0, y: -6))
-        hemCtx.stroke(hemBand, with: .color(Theme.lemon), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+        hemCtx.stroke(hemBand, with: .color(Color(hex: 0xFFD66E)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
         for bx: CGFloat in [-24, -12, 0, 12, 24] {
             hemCtx.fill(Path(ellipseIn: CGRect(x: bx - 2.2, y: -13.2, width: 4.4, height: 4.4)), with: .color(.white.opacity(0.85)))
         }
@@ -580,7 +535,7 @@ enum TidySceneArt {
 
         // Colorful saekdong rainbow-striped sleeves that lift happily while cheering.
         let stripeColors: [Color] = [
-            Theme.mint, Theme.sky, Theme.lilac, Theme.peach, Theme.lemon
+            Color(hex: 0x8FE3C2), Color(hex: 0x94CEFF), Color(hex: 0xCFA8FF), Color(hex: 0xFFA2C4), Color(hex: 0xFFE57F)
         ]
         for side in [-1.0, 1.0] {
             let s = CGFloat(side)
@@ -610,7 +565,7 @@ enum TidySceneArt {
         // Soft lemon-cream Hanbok jeogori (jacket).
         let jeogori = Path(roundedRect: CGRect(x: -22, y: -61, width: 44, height: 22), cornerRadius: 10)
         g.fill(jeogori, with: .linearGradient(
-            Gradient(colors: [Theme.lemonWash, Theme.lemon]),
+            Gradient(colors: [Color(hex: 0xFFF6C6), Color(hex: 0xFFE38E)]),
             startPoint: CGPoint(x: 0, y: -61), endPoint: CGPoint(x: 0, y: -39)
         ))
         g.stroke(jeogori, with: .color(lemonOutline), lineWidth: 2.2)
@@ -704,5 +659,12 @@ enum TidySceneArt {
             g.stroke(smile, with: .color(eyeColor), style: StrokeStyle(lineWidth: 2, lineCap: .round))
         }
 
+        // Cheer sparkles & tiny pink heart floating overhead whenever an item lands home.
+        if clampedCheer > 0.08 {
+            let rise = CGFloat(clampedCheer) * 12
+            StorybookArt.heart(g, at: CGPoint(x: -24, y: -112 - rise * 0.7), size: 11, color: Color(hex: 0xFF70A6), opacity: clampedCheer * 0.95)
+            StorybookArt.sparkle(g, at: CGPoint(x: 24, y: -114 - rise), radius: 8.5, color: Theme.lemon, opacity: clampedCheer)
+            StorybookArt.sparkle(g, at: CGPoint(x: 0, y: -120 - rise * 0.85), radius: 6.5, color: .white, opacity: clampedCheer * 0.9)
+        }
     }
 }

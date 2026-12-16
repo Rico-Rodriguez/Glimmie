@@ -1,172 +1,10 @@
 import SwiftUI
-import UIKit
 
-// MARK: - Crisp 4x Retina Unpacking Item Sprite Cache
-
-final class UnpackingItemSpriteCache {
-    static let shared = UnpackingItemSpriteCache()
-    private var images: [String: UIImage] = [:]
-    private var missing: Set<String> = []
-
-    func sprite(for kind: UnpackingItemKind, colorIndex ci: Int) -> UIImage? {
-        let paletteCount = max(1, TidyPalette.families.count)
-        let normColor = ((ci % paletteCount) + paletteCount) % paletteCount
-        let variantKey = "\(kind.rawValue)-c\(normColor)"
-        if let img = load(name: variantKey) { return img }
-        return load(name: kind.rawValue)
-    }
-
-    private func load(name: String) -> UIImage? {
-        if let cached = images[name] { return cached }
-        if missing.contains(name) { return nil }
-        let sub = "Games/Tidy/unpacking-items"
-        let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: sub)
-            ?? Bundle(for: UnpackingItemSpriteCache.self).url(forResource: name, withExtension: "png", subdirectory: sub)
-        guard let url, let img = UIImage(contentsOfFile: url.path) else {
-            missing.insert(name)
-            return nil
-        }
-        images[name] = img
-        return img
-    }
-}
-
-// MARK: - Unpacking Item Art
+// MARK: - Unpacking Item Vector Art
 
 enum UnpackingItemArt {
     /// Draws any Unpacking item centered on `(0, 0)` at its `kind.size`.
-    /// Prefers crisp 4x Retina flat Bluey picture-book PNG cutouts, falling back
-    /// cleanly to `TidyFlat` vector art and legacy SwiftUI paths.
     static func draw(
-        _ kind: UnpackingItemKind,
-        color ci: Int,
-        in ctx: GraphicsContext,
-        isLit: Bool = false,
-        interactPhase: Double = 0,
-        time: Double = 0
-    ) {
-        if let sprite = UnpackingItemSpriteCache.shared.sprite(for: kind, colorIndex: ci) {
-            if isLit { drawLitGlow(kind, in: ctx, time: time) }
-            var g = ctx
-            if interactPhase > 0.01 {
-                switch kind {
-                case .wateringCan:
-                    g.rotate(by: .radians(-0.26 * sin(interactPhase * .pi)))
-                case .alarmClock:
-                    g.rotate(by: .radians(sin(time * 42) * 0.14 * interactPhase))
-                case .wallClock, .musicBox, .riceCooker, .kettle, .teapot:
-                    g.rotate(by: .radians(sin(interactPhase * .pi * 3) * 0.13 * interactPhase))
-                case .plushBunny, .plushCat, .teddy, .hanbokDoll, .duck:
-                    let hop = CGFloat(sin(interactPhase * .pi)) * 8
-                    let sway = sin(interactPhase * .pi * 3) * 0.12 * interactPhase
-                    g.translateBy(x: 0, y: -hop)
-                    g.rotate(by: .radians(sway))
-                default:
-                    break
-                }
-            }
-            let s = kind.size
-            let target = CGRect(x: -s.width * 0.5, y: -s.height * 0.5, width: s.width, height: s.height)
-            g.draw(Image(uiImage: sprite).interpolation(.high), in: target)
-            if interactPhase > 0.01 {
-                drawInteractSparkle(kind, in: ctx, phase: interactPhase)
-                if kind == .storyGlobe {
-                    let swirl = CGFloat(sin(time * 10) * 7 * interactPhase)
-                    let snowPts: [(CGFloat, CGFloat)] = [(-12, -16), (10, -20), (0, -24), (14, -6), (-14, -4)]
-                    for (sx, sy) in snowPts {
-                        let dot = CGRect(x: sx + swirl - 2.2, y: sy - abs(swirl) * 0.3 - 2.2, width: 4.4, height: 4.4)
-                        ctx.fill(Path(ellipseIn: dot), with: .color(.white.opacity(0.9 * interactPhase)))
-                    }
-                }
-            }
-            return
-        }
-
-        // Sunlit flat art at the exact Unpacking rect, with the lit glow and
-        // interact sparkle the old vector art drew baked into its shapes.
-        if let art = TidyFlatArt.shared, art.manifest.items[kind.rawValue] != nil {
-            if isLit { drawLitGlow(kind, in: ctx, time: time) }
-            if TidyFlat.drawItem(kind.rawValue, colorIndex: ci, size: kind.size,
-                                 in: ctx, art: art) {
-                if interactPhase > 0.01 {
-                    drawInteractSparkle(kind, in: ctx, phase: interactPhase)
-                }
-                return
-            }
-        }
-        drawLegacy(kind, color: ci, in: ctx, isLit: isLit,
-                   interactPhase: interactPhase, time: time)
-    }
-
-    private static func drawLitGlow(_ kind: UnpackingItemKind,
-                                    in ctx: GraphicsContext, time: Double) {
-        let s = kind.size
-        let pulse = 0.92 + 0.08 * sin(time * 3.2)
-        let r = max(s.width, s.height) * 0.90
-        let rect = CGRect(x: -r, y: -r, width: r * 2, height: r * 2)
-        ctx.fill(
-            Path(ellipseIn: rect),
-            with: .radialGradient(
-                Gradient(colors: [
-                    Color(hex: 0xFFF3B0, alpha: 0.54 * pulse),
-                    Color(hex: 0xFFE38A, alpha: 0.18 * pulse),
-                    Color(hex: 0xFFE38A, alpha: 0),
-                ]),
-                center: .zero, startRadius: 4, endRadius: r
-            )
-        )
-        if kind == .deskLamp {
-            let minY = -s.height * 0.5
-            let maxY = s.height * 0.5
-            var cone = Path()
-            cone.move(to: CGPoint(x: -14, y: minY + 34))
-            cone.addLine(to: CGPoint(x: 24, y: minY + 34))
-            cone.addLine(to: CGPoint(x: 54, y: maxY + 6))
-            cone.addLine(to: CGPoint(x: -42, y: maxY + 6))
-            cone.closeSubpath()
-            ctx.fill(
-                cone,
-                with: .linearGradient(
-                    Gradient(colors: [
-                        Color(hex: 0xFFF3B0, alpha: 0.52 * pulse),
-                        Color(hex: 0xFFE38A, alpha: 0.16 * pulse),
-                        Color(hex: 0xFFE38A, alpha: 0),
-                    ]),
-                    startPoint: CGPoint(x: 4, y: minY + 34),
-                    endPoint: CGPoint(x: 4, y: maxY + 6)
-                )
-            )
-        } else if kind == .fairyLights {
-            // Lit bulbs gently glowing along the draped fairy-light wire.
-            for i in 0..<6 {
-                let u = (CGFloat(i) + 0.5) / 6
-                let x = -s.width / 2 + s.width * u
-                let sag = sin(u * .pi) * s.height * 0.24
-                let y = -s.height * 0.08 + sag
-                ctx.fill(Path(ellipseIn: CGRect(x: x - 11, y: y - 11, width: 22, height: 22)),
-                         with: .color(Color(hex: 0xFFE38A, alpha: 0.36 * pulse)))
-                ctx.fill(Path(ellipseIn: CGRect(x: x - 5, y: y - 5, width: 10, height: 10)),
-                         with: .color(Color(hex: 0xFFF6C4, alpha: 0.92 * pulse)))
-            }
-        }
-    }
-
-    private static func drawInteractSparkle(_ kind: UnpackingItemKind,
-                                            in ctx: GraphicsContext,
-                                            phase: Double) {
-        let s = kind.size
-        let r = max(s.width, s.height) * CGFloat(0.32 + 0.3 * min(1, phase))
-        let alpha = max(0, 1 - phase)
-        for i in 0..<4 {
-            let a = Double(i) * .pi / 2 + phase * 2.2
-            let p = CGPoint(x: cos(a) * Double(r), y: sin(a) * Double(r) * 0.8)
-            let star = CGRect(x: p.x - 7, y: p.y - 7, width: 14, height: 14)
-            ctx.fill(Twinkle().path(in: star),
-                     with: .color(Color(hex: 0xFFE38A, alpha: 0.85 * alpha)))
-        }
-    }
-
-    private static func drawLegacy(
         _ kind: UnpackingItemKind,
         color ci: Int,
         in ctx: GraphicsContext,
@@ -180,7 +18,7 @@ enum UnpackingItemArt {
             let scale = min(target.width / max(1, natural.width), target.height / max(1, natural.height))
             var c = ctx
             c.scaleBy(x: scale, y: scale)
-            TidyArt.drawLegacy(tidyKind, color: ci, in: c)
+            TidyArt.draw(tidyKind, color: ci, in: c)
             return
         }
 
@@ -225,262 +63,8 @@ enum UnpackingItemArt {
             drawPlushCat(ctx, r, c, interactPhase: interactPhase, time: time)
         case .musicBox:
             drawMusicBox(ctx, r, c, interactPhase: interactPhase, time: time)
-        case .foldedTowel, .soapPump, .bathSponge, .wateringCan, .seedPacket, .handTrowel,
-             .dressHanger, .coatHanger, .foldedSweater, .sunHat, .rainBoots,
-             .storyGlobe, .nightLight, .teaCaddy, .wallClock, .paintCup:
-            if isLit { drawLitGlow(kind, in: ctx, time: time) }
-            drawAuthoredItem(kind, color: c, in: ctx, rect: r, isLit: isLit, interactPhase: interactPhase, time: time)
         default:
             break
-        }
-    }
-
-    private static func drawAuthoredItem(
-        _ kind: UnpackingItemKind,
-        color c: TRGB,
-        in ctx: GraphicsContext,
-        rect: CGRect,
-        isLit: Bool,
-        interactPhase: Double,
-        time: Double
-    ) {
-        var g = ctx
-        if interactPhase > 0.01 && (kind == .wallClock || kind == .wateringCan) {
-            let tilt = sin(interactPhase * .pi * 3) * (kind == .wateringCan ? 0.22 : 0.14) * interactPhase
-            g.rotate(by: .radians(tilt))
-        }
-        g.translateBy(x: rect.minX, y: rect.minY)
-        g.scaleBy(x: rect.width / 100, y: rect.height / 100)
-        let outline = Color(hex: 0x7A5944)
-        func panel(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ radius: CGFloat, _ ink: UInt32) {
-            let p = Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: radius)
-            g.fill(p, with: .color(Color(hex: ink)))
-            g.stroke(p, with: .color(outline), lineWidth: 2.5)
-        }
-        func panelColor(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ radius: CGFloat, _ col: Color) {
-            let p = Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: radius)
-            g.fill(p, with: .color(col))
-            g.stroke(p, with: .color(outline), lineWidth: 2.5)
-        }
-        func dot(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat, _ color: UInt32) {
-            TPaint.dot(g, x, y, radius, Color(hex: color))
-        }
-        switch kind {
-        case .foldedTowel:
-            panel(4, 10, 92, 42, 13, 0xE2857E)
-            panel(2, 46, 96, 53, 14, 0xF3B397)
-            panel(13, 63, 60, 8, 3, 0xFDF8EE)
-            panel(13, 78, 60, 8, 3, 0xFDF8EE)
-        case .soapPump:
-            panel(35, 4, 42, 11, 4, 0xC9A47A)
-            panel(40, 14, 22, 22, 3, 0xF4EBD9)
-            panel(12, 33, 76, 66, 17, 0x8EC7BA)
-            panel(25, 51, 50, 28, 6, 0xFDF8EE)
-            dot(49, 65, 7, 0x66A395)
-        case .bathSponge:
-            panel(3, 13, 94, 86, 25, 0xF4CF65)
-            for (x, y) in [(22, 36), (48, 57), (72, 34), (29, 78), (70, 78)] {
-                dot(CGFloat(x), CGFloat(y), 4.5, 0xD6833A)
-            }
-        case .wateringCan:
-            panel(6, 8, 40, 58, 19, 0x66A395)
-            panel(14, 16, 25, 44, 11, 0xFDF8EE)
-            let spout = TPaint.poly([CGPoint(x: 65, y: 80), CGPoint(x: 92, y: 28),
-                                    CGPoint(x: 98, y: 41), CGPoint(x: 82, y: 86)])
-            g.fill(spout, with: .color(Color(hex: 0x66A395)))
-            g.stroke(spout, with: .color(outline), lineWidth: 2.5)
-            panel(21, 37, 60, 62, 17, 0x8EC7BA)
-            panel(30, 31, 43, 12, 5, 0xDCF2EC)
-            dot(48, 69, 9, 0xFDF2CC)
-        case .seedPacket:
-            panel(4, 4, 92, 95, 9, 0xF4CF65)
-            panel(13, 24, 74, 58, 6, 0xFDF8EE)
-            let stem = TPaint.poly([CGPoint(x: 47, y: 72), CGPoint(x: 47, y: 51), CGPoint(x: 55, y: 51), CGPoint(x: 55, y: 72)])
-            g.fill(stem, with: .color(Color(hex: 0x67946A)))
-            for x in [38, 62] as [CGFloat] { dot(x, 48, 11, 0x8CB88E) }
-        case .handTrowel:
-            panel(28, 4, 44, 41, 16, 0xD78F71)
-            dot(50, 16, 6, 0xFDF8EE)
-            panel(41, 43, 18, 21, 4, 0x8E9ED6)
-            let blade = TPaint.poly([CGPoint(x: 11, y: 61), CGPoint(x: 89, y: 61), CGPoint(x: 71, y: 85),
-                                    CGPoint(x: 50, y: 99), CGPoint(x: 29, y: 85)])
-            g.fill(blade, with: .color(Color(hex: 0xDCEEFB)))
-            g.stroke(blade, with: .color(outline), lineWidth: 2.5)
-
-        // MARK: 10 New Sunlit Storybook Treasures
-
-        case .dressHanger:
-            // Brass hanger hook & honey-oak shoulders
-            var hook = Path()
-            hook.move(to: CGPoint(x: 50, y: 18))
-            hook.addLine(to: CGPoint(x: 50, y: 10))
-            hook.addCurve(to: CGPoint(x: 41, y: 4), control1: CGPoint(x: 50, y: 4), control2: CGPoint(x: 43, y: 2))
-            g.stroke(hook, with: .color(Color(hex: 0xD9AE3B)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-            let shoulders = TPaint.poly([CGPoint(x: 50, y: 17), CGPoint(x: 84, y: 30), CGPoint(x: 16, y: 30)])
-            g.stroke(shoulders, with: .color(Color(hex: 0xC9A47A)), style: StrokeStyle(lineWidth: 5, lineJoin: .round))
-            // Puffy sleeves & flared storybook pinafore dress
-            panelColor(10, 29, 24, 22, 10, c.light.color)
-            panelColor(66, 29, 24, 22, 10, c.light.color)
-            let dress = TPaint.poly([
-                CGPoint(x: 28, y: 27), CGPoint(x: 72, y: 27),
-                CGPoint(x: 88, y: 96), CGPoint(x: 12, y: 96),
-            ])
-            g.fill(dress, with: .color(c.color))
-            g.stroke(dress, with: .color(outline), style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))
-            // Crisp cream Peter Pan collar & waist sash
-            panel(36, 26, 28, 10, 5, 0xFDF8EE)
-            panel(23, 52, 54, 10, 4, 0xFDF2CC)
-            dot(50, 57, 4.5, 0xF4CF65)
-            // Cute polka hem dots
-            for dx in [26, 42, 58, 74] as [CGFloat] { dot(dx, 84, 3.8, 0xFDF8EE) }
-
-        case .coatHanger:
-            // Brass hanger hook & timber bar
-            var hook = Path()
-            hook.move(to: CGPoint(x: 50, y: 17))
-            hook.addLine(to: CGPoint(x: 50, y: 9))
-            hook.addCurve(to: CGPoint(x: 41, y: 4), control1: CGPoint(x: 50, y: 4), control2: CGPoint(x: 43, y: 2))
-            g.stroke(hook, with: .color(Color(hex: 0xD9AE3B)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-            // Cozy buttercup raincoat with sleeves, hood collar & wooden toggle buttons!
-            let coatCol = Color(hex: 0xF4CF65)
-            let coatShade = Color(hex: 0xD9AE3B)
-            let lSleeve = TPaint.poly([CGPoint(x: 24, y: 28), CGPoint(x: 8, y: 68), CGPoint(x: 22, y: 72), CGPoint(x: 34, y: 42)])
-            let rSleeve = TPaint.poly([CGPoint(x: 76, y: 28), CGPoint(x: 92, y: 68), CGPoint(x: 78, y: 72), CGPoint(x: 66, y: 42)])
-            for sl in [lSleeve, rSleeve] {
-                g.fill(sl, with: .color(coatShade))
-                g.stroke(sl, with: .color(outline), style: StrokeStyle(lineWidth: 2.5, lineJoin: .round))
-            }
-            let body = TPaint.poly([CGPoint(x: 24, y: 25), CGPoint(x: 76, y: 25), CGPoint(x: 82, y: 95), CGPoint(x: 18, y: 95)])
-            g.fill(body, with: .color(coatCol))
-            g.stroke(body, with: .color(outline), style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))
-            panel(32, 22, 36, 13, 6, 0xFDF2CC)
-            // Center placket + wooden buttons + patch pockets
-            g.stroke(Path { p in p.move(to: CGPoint(x: 50, y: 35)); p.addLine(to: CGPoint(x: 50, y: 95)) }, with: .color(outline), lineWidth: 2.0)
-            for by in [45, 62, 79] as [CGFloat] { dot(50, by, 3.6, 0x7A5944) }
-            panel(25, 68, 18, 17, 5, 0xFDF2CC)
-            panel(57, 68, 18, 17, 5, 0xFDF2CC)
-
-        case .foldedSweater:
-            // Stacked cozy knitted sweater with cable stripe & collar fold
-            panelColor(6, 48, 88, 48, 14, c.shade.color)
-            panelColor(4, 12, 92, 46, 14, c.color)
-            // Cream knitted chest band + tiny stitched diamond dots
-            panel(12, 27, 76, 15, 5, 0xFDF8EE)
-            for sx in [24, 38, 52, 66, 78] as [CGFloat] { dot(sx, 34.5, 3.2, 0xE2857E) }
-            panel(34, 8, 32, 11, 5, 0xF4EBD9)
-
-        case .sunHat:
-            // Wide woven straw brim + buttercup crown + berry ribbon bow
-            let brim = Path(ellipseIn: CGRect(x: 3, y: 54, width: 94, height: 38))
-            g.fill(brim, with: .color(Color(hex: 0xF4CF65)))
-            g.stroke(brim, with: .color(outline), lineWidth: 2.6)
-            g.stroke(Path(ellipseIn: CGRect(x: 11, y: 60, width: 78, height: 26)),
-                     with: .color(Color(hex: 0xD9AE3B)), style: StrokeStyle(lineWidth: 2.0, dash: [6, 5]))
-            panel(22, 14, 56, 52, 24, 0xF7DA84)
-            // Terracotta ribbon band & bow
-            panel(21, 50, 58, 13, 5, 0xE2857E)
-            dot(74, 57, 7.5, 0xE2857E)
-            dot(74, 57, 3.2, 0xFDF8EE)
-
-        case .rainBoots:
-            // Pair of adorable buttercup puddle boots with white soles!
-            for dx in [0, 44] as [CGFloat] {
-                panel(dx + 12, 10, 30, 68, 9, 0xF4CF65)
-                panel(dx + 10, 62, 42, 28, 12, 0xF4CF65)
-                panel(dx + 8, 84, 46, 12, 5, 0xFDF8EE)
-                // Little cream cuff & shiny splash dot
-                panel(dx + 10, 10, 34, 11, 4, 0xFDF2CC)
-                dot(dx + 22, 36, 4.0, 0xFFFFFF)
-            }
-
-        case .storyGlobe:
-            // Wooden storybook base + glass snow/star globe with cozy cottage & swirling snow!
-            panel(18, 72, 64, 24, 9, 0xC9A47A)
-            panel(26, 78, 48, 10, 4, 0xF4CF65)
-            let glass = Path(ellipseIn: CGRect(x: 10, y: 4, width: 80, height: 74))
-            g.fill(glass, with: .color(Color(hex: 0xDCEEFB)))
-            // Tiny sage hill & storybook house inside globe
-            var clip = g
-            clip.clip(to: glass)
-            clip.fill(Path(ellipseIn: CGRect(x: 12, y: 50, width: 76, height: 34)), with: .color(Color(hex: 0x8CB88E)))
-            clip.fill(Path(roundedRect: CGRect(x: 38, y: 36, width: 24, height: 22), cornerRadius: 3), with: .color(Color(hex: 0xFDF8EE)))
-            let roof = TPaint.poly([CGPoint(x: 33, y: 38), CGPoint(x: 50, y: 22), CGPoint(x: 67, y: 38)])
-            clip.fill(roof, with: .color(Color(hex: 0xE2857E)))
-            // Snowflakes (swirl gently when tapped!)
-            let swirl = CGFloat(interactPhase > 0.01 ? sin(time * 9) * 8 * interactPhase : 0)
-            for (sx, sy) in [(28, 24), (66, 20), (48, 15), (72, 40), (26, 44)] as [(CGFloat, CGFloat)] {
-                TPaint.dot(clip, sx + swirl, sy - abs(swirl) * 0.4, 3.0, .white)
-            }
-            g.stroke(glass, with: .color(outline), lineWidth: 2.6)
-            // Crisp glass crescent sheen
-            g.stroke(Path { p in p.addArc(center: CGPoint(x: 50, y: 41), radius: 31, startAngle: .degrees(205), endAngle: .degrees(255), clockwise: false) },
-                     with: .color(.white.opacity(0.8)), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-
-        case .nightLight:
-            // Adorable smiling buttercup crescent moon lamp on cream cloud base!
-            panel(14, 72, 72, 24, 12, 0xFDF8EE)
-            let moonColor = isLit ? Color(hex: 0xFFF2AE) : Color(hex: 0xF4CF65)
-            var moon = Path()
-            moon.addArc(center: CGPoint(x: 50, y: 42), radius: 34, startAngle: .degrees(25), endAngle: .degrees(305), clockwise: false)
-            moon.addArc(center: CGPoint(x: 62, y: 38), radius: 26, startAngle: .degrees(290), endAngle: .degrees(45), clockwise: true)
-            moon.closeSubpath()
-            g.fill(moon, with: .color(moonColor))
-            g.stroke(moon, with: .color(outline), style: StrokeStyle(lineWidth: 2.6, lineJoin: .round))
-            // Sleepy cute Bluey face on moon!
-            dot(31, 42, 3.0, 0x2E4057)
-            dot(25, 48, 3.8, 0xF3B397)
-            var smile = Path()
-            smile.move(to: CGPoint(x: 34, y: 48))
-            smile.addQuadCurve(to: CGPoint(x: 42, y: 48), control: CGPoint(x: 38, y: 52))
-            g.stroke(smile, with: .color(Color(hex: 0x2E4057)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
-
-        case .teaCaddy:
-            // Cozy veranda-mint ceramic tea tin with honey-oak knob lid & botanical leaf label
-            panel(14, 24, 72, 72, 12, 0x8EC7BA)
-            panel(10, 14, 80, 14, 6, 0xFDF8EE)
-            panel(40, 4, 20, 12, 6, 0xC9A47A)
-            panel(26, 44, 48, 34, 7, 0xFDF8EE)
-            // Little eucalyptus sprig emblem
-            let leaf1 = Path(ellipseIn: CGRect(x: 36, y: 54, width: 15, height: 9))
-            let leaf2 = Path(ellipseIn: CGRect(x: 49, y: 54, width: 15, height: 9))
-            g.fill(leaf1, with: .color(Color(hex: 0x8CB88E)))
-            g.fill(leaf2, with: .color(Color(hex: 0x67946A)))
-
-        case .wallClock:
-            // Charming round honey-oak & cream wall clock with friendly dial
-            let outer = Path(ellipseIn: CGRect(x: 6, y: 6, width: 88, height: 88))
-            g.fill(outer, with: .color(Color(hex: 0xF4CF65)))
-            g.stroke(outer, with: .color(outline), lineWidth: 2.8)
-            let dial = Path(ellipseIn: CGRect(x: 16, y: 16, width: 68, height: 68))
-            g.fill(dial, with: .color(Color(hex: 0xFDF8EE)))
-            g.stroke(dial, with: .color(Color(hex: 0xD8C5A3)), lineWidth: 2.0)
-            for k in 0..<4 {
-                let a = Double(k) * .pi / 2
-                dot(50 + CGFloat(cos(a)) * 25, 50 + CGFloat(sin(a)) * 25, 3.2, 0x2E4057)
-            }
-            g.stroke(Path { p in p.move(to: CGPoint(x: 50, y: 50)); p.addLine(to: CGPoint(x: 50, y: 31)) },
-                     with: .color(Color(hex: 0x2E4057)), style: StrokeStyle(lineWidth: 4.0, lineCap: .round))
-            g.stroke(Path { p in p.move(to: CGPoint(x: 50, y: 50)); p.addLine(to: CGPoint(x: 67, y: 45)) },
-                     with: .color(Color(hex: 0xE2857E)), style: StrokeStyle(lineWidth: 3.4, lineCap: .round))
-            dot(50, 50, 4.5, 0xC9A47A)
-
-        case .paintCup:
-            // Colorful storybook paintbrushes tucked into a cream ceramic studio crock
-            let brushes: [(CGFloat, CGFloat, UInt32, UInt32)] = [
-                (28, 10, 0xE2857E, 0xC9A47A),
-                (50, 4, 0x74B3E0, 0xDFBA8E),
-                (70, 12, 0xF4CF65, 0xA8825A),
-            ]
-            for (bx, topY, tipHex, handleHex) in brushes {
-                panel(bx - 5, topY + 14, 10, 46, 4, handleHex)
-                let tip = Path(ellipseIn: CGRect(x: bx - 7, y: topY, width: 14, height: 18))
-                g.fill(tip, with: .color(Color(hex: tipHex)))
-                g.stroke(tip, with: .color(outline), lineWidth: 2.2)
-            }
-            panel(14, 48, 72, 50, 12, 0xFDF8EE)
-            panel(18, 66, 64, 14, 4, 0x8EC7BA)
-            dot(50, 73, 4.0, 0xFDF8EE)
-        default: break
         }
     }
 
@@ -558,7 +142,6 @@ enum UnpackingItemArt {
             g.translateBy(x: 0, y: -CGFloat(sin(interactPhase * .pi)) * 8)
             g.rotate(by: .radians(sway))
         }
-        if TidyCharacterArt.draw("hanbok-doll", fitting: r.insetBy(dx: 3, dy: 4), in: g, tints: ["skirt": c.color]) { return }
 
         let skirtColor = c
         let jacketColor = TRGB(0xFFF1B8)
@@ -680,17 +263,7 @@ enum UnpackingItemArt {
             )
         )
 
-        var photo = ctx
-        photo.clip(to: Path(roundedRect: inner, cornerRadius: 4))
-        let portraitBounds = CGRect(x: inner.minX + 3, y: inner.minY + 13, width: inner.width - 6, height: inner.height - 9)
-        if !TidyCharacterArt.draw("portrait", fitting: portraitBounds, in: photo) {
-            drawFamilyTrio(ctx)
-        }
-        StorybookArt.heart(ctx, at: CGPoint(x: 0, y: inner.minY + 11), size: 11, color: Theme.pink)
-        ctx.stroke(Path(roundedRect: inner, cornerRadius: 4), with: .color(Color(hex: 0xB87E49)), lineWidth: 1.8)
-    }
-
-    private static func drawFamilyTrio(_ ctx: GraphicsContext) {
+        // Cheerful family trio: parent left, parent right, little girl center with pink bow
         let people: [(CGFloat, CGFloat, CGFloat, UInt32, UInt32)] = [
             (-17, 3, 9.5, 0x8AC7FF, 0x5B3F4C),
             (17, 2, 10, 0xFFA2C4, 0x5B3F4C),
@@ -707,12 +280,14 @@ enum UnpackingItemArt {
             TPaint.dot(ctx, px - hr * 0.35, py + 1, 1.3, Color(hex: 0x452A3E))
             TPaint.dot(ctx, px + hr * 0.35, py + 1, 1.3, Color(hex: 0x452A3E))
         }
+        // Little heart overhead
+        StorybookArt.heart(ctx, at: CGPoint(x: 0, y: inner.minY + 11), size: 11, color: Theme.pink)
+        ctx.stroke(Path(roundedRect: inner, cornerRadius: 4), with: .color(Color(hex: 0xB87E49)), lineWidth: 1.8)
     }
 
     // MARK: - 5. Pastel Piggy Bank
 
     private static func drawPiggyBank(_ ctx: GraphicsContext, _ r: CGRect, _ c: TRGB) {
-        if TidyCharacterArt.draw("piggy-bank", fitting: r, in: ctx) { return }
         let pig = TRGB(0xFFA6C8)
         // Little feet
         for fx: CGFloat in [-16, 10] {
@@ -753,8 +328,6 @@ enum UnpackingItemArt {
     // MARK: - 6. Cozy Succulent Pot
 
     private static func drawSucculentPot(_ ctx: GraphicsContext, _ r: CGRect, _ c: TRGB) {
-        if TidyCharacterArt.draw("succulent-pot", fitting: r.insetBy(dx: 4, dy: 0),
-                                 in: ctx, tints: ["pot": c.color]) { return }
         let leafA = TRGB(0x7FD6A8)
         let leafB = TRGB(0x5AB88B)
         // Rosette petals radiating up
@@ -873,12 +446,6 @@ enum UnpackingItemArt {
     private static func drawPlushBunny(_ ctx: GraphicsContext, _ r: CGRect, _ c: TRGB, interactPhase: Double) {
         var g = ctx
         let earBounce = CGFloat(sin(interactPhase * .pi * 2)) * 0.22 * CGFloat(interactPhase)
-        let earMotions: [String: TidyCharacterArt.Motion] = [
-            "left-ear": .init(pivot: CGPoint(x: -11, y: -20), radians: -Double(earBounce)),
-            "right-ear": .init(pivot: CGPoint(x: 11, y: -20), radians: Double(earBounce)),
-        ]
-        let bounds = CGRect(x: -26, y: -49, width: 52, height: 91)
-        if TidyCharacterArt.draw("plush-bunny", fitting: bounds, in: g, tints: ["bow": c.color], motions: earMotions) { return }
         let fur = TRGB(0xFFF6F0)
         let innerEar = TRGB(0xFFB3CF)
 
@@ -976,33 +543,6 @@ enum UnpackingItemArt {
     // MARK: - 11. Cute Pastel Korean Rice Cooker
 
     private static func drawRiceCooker(_ ctx: GraphicsContext, _ r: CGRect, _ c: TRGB, interactPhase: Double, time: Double) {
-        let bounds = CGRect(x: -38, y: -35, width: 76, height: 71)
-        let layered = TidyCharacterArt.draw("rice-cooker", fitting: bounds, in: ctx, tints: ["body": c.color])
-        if !layered {
-            drawRiceCookerShell(ctx, r, c)
-        }
-        let indicator = Color(hex: interactPhase > 0.05 ? 0xFF77AB : 0x9FE3CF)
-        if layered {
-            TPaint.dot(ctx, 8.4, 20.5, 1.3, indicator)
-        } else {
-            TPaint.dot(ctx, 0, 15, 3, indicator)
-        }
-
-        if interactPhase > 0.05 {
-            // Cozy steam puffs rising above the vent
-            for i in 0..<3 {
-                let rise = CGFloat(1 - interactPhase) * 26 + CGFloat(i) * 8
-                let ox = CGFloat(sin(time * 8 + Double(i) * 1.6)) * 6
-                let rad = 5 + CGFloat(i) * 2.5
-                ctx.fill(
-                    Path(ellipseIn: CGRect(x: ox - rad, y: -34 - rise - rad, width: rad * 2, height: rad * 2)),
-                    with: .color(.white.opacity(0.65 * interactPhase))
-                )
-            }
-        }
-    }
-
-    private static func drawRiceCookerShell(_ ctx: GraphicsContext, _ r: CGRect, _ c: TRGB) {
         // Carry handle arch behind lid
         var handle = Path()
         handle.move(to: CGPoint(x: -28, y: -12))
@@ -1039,7 +579,22 @@ enum UnpackingItemArt {
         ledSmile.addQuadCurve(to: CGPoint(x: 3, y: 6.8), control: CGPoint(x: 0, y: 9.2))
         ctx.stroke(ledSmile, with: .color(Color(hex: 0xFFE38A)), style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
 
+        // Cook button dot
+        TPaint.dot(ctx, 0, 15, 3, interactPhase > 0.05 ? Color(hex: 0xFF77AB) : Color(hex: 0x9FE3CF))
         TPaint.gloss(ctx, CGRect(x: -27, y: -12, width: 12, height: 6), 0.55)
+
+        if interactPhase > 0.05 {
+            // Cozy steam puffs rising above the vent
+            for i in 0..<3 {
+                let rise = CGFloat(1 - interactPhase) * 26 + CGFloat(i) * 8
+                let ox = CGFloat(sin(time * 8 + Double(i) * 1.6)) * 6
+                let rad = 5 + CGFloat(i) * 2.5
+                ctx.fill(
+                    Path(ellipseIn: CGRect(x: ox - rad, y: -34 - rise - rad, width: rad * 2, height: rad * 2)),
+                    with: .color(.white.opacity(0.65 * interactPhase))
+                )
+            }
+        }
     }
 
     // MARK: - 12. Pastel Enamel Kettle
@@ -1119,8 +674,6 @@ enum UnpackingItemArt {
             let ox = CGFloat(side) * 21
             var g = ctx
             g.translateBy(x: ox, y: 4)
-            let bounds = CGRect(x: -19, y: -23, width: 38, height: 40)
-            if TidyCharacterArt.draw("bunny-slippers", fitting: bounds, in: g, tints: ["fabric": c.color]) { continue }
 
             // Tiny bunny ears sticking up
             for earSide in [-1.0, 1.0] {
@@ -1187,8 +740,6 @@ enum UnpackingItemArt {
             StorybookArt.sparkle(clipped, at: CGPoint(x: 15, y: 20), radius: 7, color: Theme.pink)
         default:
             // Smiling daisy bouquet
-            let bounds = CGRect(x: -22, y: -31, width: 44, height: 69)
-            if TidyCharacterArt.draw("daisy-portrait", fitting: bounds, in: clipped) { break }
             TPaint.stroke(clipped, [CGPoint(x: 0, y: 6), CGPoint(x: 0, y: 36)], Color(hex: 0x6EC47E), 3.5)
             for i in 0..<8 {
                 let a = Double(i) * (.pi / 4)
@@ -1250,19 +801,12 @@ enum UnpackingItemArt {
     // MARK: - 17. Cozy Plush Cat
 
     private static func drawPlushCat(_ ctx: GraphicsContext, _ r: CGRect, _ c: TRGB, interactPhase: Double, time: Double) {
-        let wag = CGFloat(sin(time * 7) * 5 * max(0.2, interactPhase))
-        let tailMotion = TidyCharacterArt.Motion(pivot: CGPoint(x: 25, y: 15), radians: Double(wag / 24))
-        let bounds = CGRect(x: -29, y: -34, width: 68, height: 66)
-        if TidyCharacterArt.draw("plush-cat", fitting: bounds, in: ctx, motions: ["tail": tailMotion],
-                                 expression: interactPhase > 0.1 ? "happy" : nil) {
-            drawPlushCatCollar(ctx, c)
-            return
-        }
         let fur = TRGB(0xFFE5C4)
         let stripe = TRGB(0xE8AA6F)
 
         // Curled wagging tail
         var tail = Path()
+        let wag = CGFloat(sin(time * 7) * 5 * max(0.2, interactPhase))
         tail.move(to: CGPoint(x: 20, y: 20))
         tail.addCurve(to: CGPoint(x: 34, y: -4 + wag), control1: CGPoint(x: 34, y: 18), control2: CGPoint(x: 36, y: 6 + wag))
         ctx.stroke(tail, with: .color(fur.line.color), style: StrokeStyle(lineWidth: 10, lineCap: .round))
@@ -1293,7 +837,11 @@ enum UnpackingItemArt {
         }
 
         // Collar & tiny bell
-        drawPlushCatCollar(ctx, c)
+        var collar = Path()
+        collar.move(to: CGPoint(x: -14, y: 5))
+        collar.addQuadCurve(to: CGPoint(x: 12, y: 5), control: CGPoint(x: -1, y: 11))
+        ctx.stroke(collar, with: .color(c.color), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+        TPaint.dot(ctx, -1, 10, 4, Color(hex: 0xFFE074))
 
         // Happy eyes, nose & whiskers
         if interactPhase > 0.1 {
@@ -1316,14 +864,6 @@ enum UnpackingItemArt {
             TPaint.stroke(ctx, [CGPoint(x: s * 13 - 1, y: -7), CGPoint(x: s * 22 - 1, y: -9)], Color(hex: 0x7A5742), 1.3)
             TPaint.stroke(ctx, [CGPoint(x: s * 13 - 1, y: -4), CGPoint(x: s * 22 - 1, y: -3)], Color(hex: 0x7A5742), 1.3)
         }
-    }
-
-    private static func drawPlushCatCollar(_ ctx: GraphicsContext, _ color: TRGB) {
-        var collar = Path()
-        collar.move(to: CGPoint(x: -14, y: 5))
-        collar.addQuadCurve(to: CGPoint(x: 12, y: 5), control: CGPoint(x: -1, y: 11))
-        ctx.stroke(collar, with: .color(color.color), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-        TPaint.dot(ctx, -1, 10, 4, Color(hex: 0xFFE074))
     }
 
     // MARK: - 18. Twirling Star Music Box

@@ -35,13 +35,9 @@ enum ICScene {
         g.translateBy(x: map.ox, y: map.oy)
         g.scaleBy(x: map.s, y: map.s)
         let r = map.visible
-        if let flat = IceCreamFlat.shared {
-            flat.backdrop(g, visible: r)
-            return
-        }
-        // sunlit wallpaper
-        let wall = station == .bingsu ? ICColor(0xEEF6FC) : ICColor(0xFDF8EE)
-        let stripe = station == .bingsu ? ICColor(0xDCEEFB) : ICColor(0xF4EBD9)
+        // striped wallpaper
+        let wall = station == .bingsu ? ICColor(0xF2F9FF) : ICColor(0xFFF4EC)
+        let stripe = station == .bingsu ? ICColor(0xDFF0FF) : ICColor(0xFFE2EC)
         g.fill(Path(r), with: .color(wall.color))
         var x = (r.minX / 64).rounded(.down) * 64
         while x < r.maxX {
@@ -49,7 +45,7 @@ enum ICScene {
             x += 64
         }
         // a scalloped awning along the top
-        let awn = station == .bingsu ? ICColor(0x74B3E0) : ICColor(0xE2857E)
+        let awn = station == .bingsu ? ICColor(0x88CCF4) : ICColor(0xFF8FB8)
         g.fill(Path(CGRect(x: r.minX, y: r.minY, width: r.width, height: 18 - r.minY)), with: .color(awn.color))
         var sc = Path()
         var ax = (r.minX / 56).rounded(.down) * 56
@@ -60,45 +56,45 @@ enum ICScene {
         g.fill(sc, with: .color(awn.color))
         var ax2 = (r.minX / 112).rounded(.down) * 112
         while ax2 < r.maxX {
-            g.fill(Path(ellipseIn: CGRect(x: ax2 + 4, y: -6, width: 48, height: 42)), with: .color(ICColor(0xFDF8EE).color(0.88)))
+            g.fill(Path(ellipseIn: CGRect(x: ax2 + 4, y: -6, width: 48, height: 42)), with: .color(ICColor(0xFFFFFF).color(0.85)))
             ax2 += 112
         }
-        // the serving window: sunlit sky, rolling eucalyptus hills and a tree outside
+        // the serving window: sky, a street and a tree outside
         let w = ICGeo.window
         var out = g
         let hole = Path(roundedRect: w, cornerRadius: 26)
         out.clip(to: hole)
-        out.fill(Path(w), with: .linearGradient(Gradient(colors: [ICColor(0x74B3E0).color, ICColor(0xDCEEFB).color]),
+        out.fill(Path(w), with: .linearGradient(Gradient(colors: [ICColor(0x8FD3FF).color, ICColor(0xDDF3FF).color]),
                                                 startPoint: CGPoint(x: 0, y: w.minY), endPoint: CGPoint(x: 0, y: w.maxY)))
         cloud(out, CGPoint(x: w.minX + 70, y: w.minY + 60), 1)
         cloud(out, CGPoint(x: w.maxX - 50, y: w.minY + 110), 0.7)
-        out.fill(Path(CGRect(x: w.minX, y: w.minY + 230, width: w.width, height: 200)), with: .color(ICColor(0x8CB88E).color))
-        out.fill(Path(CGRect(x: w.minX, y: w.minY + 262, width: w.width, height: 200)), with: .color(ICColor(0xE6D7BC).color))
+        out.fill(Path(CGRect(x: w.minX, y: w.minY + 230, width: w.width, height: 200)), with: .color(ICColor(0xA8E07A).color))
+        out.fill(Path(CGRect(x: w.minX, y: w.minY + 262, width: w.width, height: 200)), with: .color(ICColor(0xD8CFC4).color))
         let trunk = Path(roundedRect: CGRect(x: w.minX + 200, y: w.minY + 140, width: 16, height: 100), cornerRadius: 6)
-        out.fill(trunk, with: .color(ICColor(0xA8825A).color))
-        out.fill(Path(ellipseIn: CGRect(x: w.minX + 160, y: w.minY + 70, width: 96, height: 96)), with: .color(ICColor(0x67946A).color))
-        out.fill(Path(ellipseIn: CGRect(x: w.minX + 176, y: w.minY + 82, width: 40, height: 30)), with: .color(ICColor(0x8CB88E).color))
-        // warm honey-oak window frame
-        g.stroke(hole, with: .color(ICColor(0xFDF8EE).color), lineWidth: 16)
-        g.stroke(hole.offsetBy(dx: 0, dy: 0), with: .color((station == .bingsu ? ICColor(0x74B3E0) : ICColor(0xC9A47A)).color), lineWidth: 4)
+        out.fill(trunk, with: .color(ICColor(0x9A6A43).color))
+        out.fill(Path(ellipseIn: CGRect(x: w.minX + 160, y: w.minY + 70, width: 96, height: 96)), with: .color(ICColor(0x6CCB6B).color))
+        out.fill(Path(ellipseIn: CGRect(x: w.minX + 176, y: w.minY + 82, width: 40, height: 30)), with: .color(ICColor(0x9BE07F).color))
+        // window frame
+        g.stroke(hole, with: .color(ICColor(0xFFFFFF).color), lineWidth: 16)
+        g.stroke(hole.offsetBy(dx: 0, dy: 0), with: .color((station == .bingsu ? ICColor(0xA8D6F0) : ICColor(0xF3B6CC)).color), lineWidth: 4)
         // shelves for the fruit bins
         if station == .smoothie {
             for y in [CGFloat(364), 484] {
                 let shelf = Path(roundedRect: CGRect(x: 254, y: y, width: 276, height: 14), cornerRadius: 5)
-                g.fill(shelf, with: .color(ICColor(0xC9A47A).color))
-                g.stroke(shelf, with: .color(ICColor(0xA8825A).color), lineWidth: 2.5)
-                g.fill(Path(CGRect(x: 260, y: y + 14, width: 264, height: 6)), with: .color(ICColor(0x2E4057).color(0.08)))
+                g.fill(shelf, with: .color(ICColor(0xD9A56A).color))
+                g.stroke(shelf, with: .color(ICColor(0xA87440).color), lineWidth: 2.5)
+                g.fill(Path(CGRect(x: 260, y: y + 14, width: 264, height: 6)), with: .color(ICColor(0x5B3A68).color(0.08)))
             }
         }
         // decorative frosty snowflake medallions on the bingsu wall
         if station == .bingsu {
             for (sx, sy, sr) in [(CGFloat(116), CGFloat(198), CGFloat(24)), (CGFloat(228), CGFloat(266), CGFloat(18)), (CGFloat(154), CGFloat(344), CGFloat(15))] {
-                snowflake(g, at: CGPoint(x: sx, y: sy), radius: sr, color: ICColor(0x74B3E0).color(0.45), width: 3)
+                snowflake(g, at: CGPoint(x: sx, y: sy), radius: sr, color: ICColor(0xB4DDF6).color(0.55), width: 3)
             }
         }
         // a soft shadow line where the counter meets the wall
         g.fill(Path(CGRect(x: r.minX, y: ICGeo.counterY - 18, width: r.width, height: 18)),
-               with: .linearGradient(Gradient(colors: [ICColor(0x2E4057).color(0), ICColor(0x2E4057).color(0.1)]),
+               with: .linearGradient(Gradient(colors: [ICColor(0x5B3A68).color(0), ICColor(0x5B3A68).color(0.1)]),
                                      startPoint: CGPoint(x: 0, y: ICGeo.counterY - 18), endPoint: CGPoint(x: 0, y: ICGeo.counterY)))
     }
 
@@ -134,18 +130,13 @@ enum ICScene {
         g.scaleBy(x: map.s, y: map.s)
         let r = map.visible
         let t = CGFloat(sim.time)
-        if let flat = IceCreamFlat.shared {
-            flat.station(g, sim, t)
-            counter(g, r, sim)
-        } else {
-            sill(g, station: sim.station)
-            counter(g, r, sim)
-            switch sim.station {
-            case .scoop: cabinet(g, sim, t)
-            case .soft: machine(g, sim, t)
-            case .smoothie: smoothieBar(g, sim, t)
-            case .bingsu: bingsuStation(g, sim, t)
-            }
+        sill(g, station: sim.station)
+        counter(g, r, sim)
+        switch sim.station {
+        case .scoop: cabinet(g, sim, t)
+        case .soft: machine(g, sim, t)
+        case .smoothie: smoothieBar(g, sim, t)
+        case .bingsu: bingsuStation(g, sim, t)
         }
         stand(g, sim)
         ICArt.drawBuild(g, sim.build, at: sim.S, time: t)
@@ -168,43 +159,39 @@ enum ICScene {
     private static func sill(_ g: GraphicsContext, station: ICStation) {
         let w = ICGeo.window
         let sill = Path(roundedRect: CGRect(x: w.minX - 14, y: w.maxY - 22, width: w.width + 28, height: 30), cornerRadius: 8)
-        let c = station == .bingsu ? ICColor(0xDCEEFB) : ICColor(0xE8CEAA)
+        let c = station == .bingsu ? ICColor(0xCBEAFF) : ICColor(0xFFD3E2)
         g.fill(sill, with: .color(c.color))
         g.stroke(sill, with: .color(ICArt.outline(c)), lineWidth: 2.5)
-        let wallFill = station == .bingsu ? ICColor(0xEEF6FC) : ICColor(0xFDF8EE)
+        let wallFill = station == .bingsu ? ICColor(0xF2F9FF) : ICColor(0xFFF4EC)
         g.fill(Path(CGRect(x: w.minX - 8, y: w.maxY + 8, width: w.width + 16, height: ICGeo.counterY - w.maxY - 8)),
                with: .color(wallFill.color))
-        g.fill(Path(CGRect(x: w.minX - 8, y: w.maxY + 8, width: w.width + 16, height: 10)), with: .color(ICColor(0x2E4057).color(0.08)))
+        g.fill(Path(CGRect(x: w.minX - 8, y: w.maxY + 8, width: w.width + 16, height: 10)), with: .color(ICColor(0x5B3A68).color(0.08)))
     }
 
     private static func counter(_ g: GraphicsContext, _ r: CGRect, _ sim: IceSim) {
         let y = ICGeo.counterY
-        let top = ICColor(0xFDF8EE)
-        if IceCreamFlat.isAvailable {
-            g.fill(Path(CGRect(x: r.minX, y: y, width: r.width, height: 26)), with: .color(top.color))
-        } else {
-            g.fill(Path(CGRect(x: r.minX, y: y, width: r.width, height: 26)),
-                   with: .linearGradient(Gradient(colors: [top.color, ICColor(0xF4EBD9).color]),
-                                         startPoint: CGPoint(x: 0, y: y), endPoint: CGPoint(x: 0, y: y + 26)))
-        }
-        // warm marble veins
+        let top = ICColor(0xFFFFFF)
+        g.fill(Path(CGRect(x: r.minX, y: y, width: r.width, height: 26)),
+               with: .linearGradient(Gradient(colors: [top.color, ICColor(0xEEE6EF).color]),
+                                     startPoint: CGPoint(x: 0, y: y), endPoint: CGPoint(x: 0, y: y + 26)))
+        // marble veins
         var vein = Path()
         for k in 0..<8 {
             let x0 = r.minX + CGFloat(k) * r.width / 8
             vein.move(to: CGPoint(x: x0, y: y + 6 + icRand(k, 1) * 10))
             vein.addQuadCurve(to: CGPoint(x: x0 + 110, y: y + 4 + icRand(k, 2) * 16), control: CGPoint(x: x0 + 55, y: y + icRand(k, 3) * 24))
         }
-        g.stroke(vein, with: .color(ICColor(0xE6D7BC).color(0.7)), lineWidth: 1.4)
-        // the front: eucalyptus sage panels
+        g.stroke(vein, with: .color(ICColor(0xD9CFE0).color(0.6)), lineWidth: 1.4)
+        // the front: mint panels
         let front = CGRect(x: r.minX, y: y + 26, width: r.width, height: r.maxY - y - 26)
-        g.fill(Path(front), with: .color(ICColor(0x8EC7BA).color))
+        g.fill(Path(front), with: .color(ICColor(0x9FE3CF).color))
         var px = (r.minX / 120).rounded(.down) * 120
         while px < r.maxX {
             let panel = Path(roundedRect: CGRect(x: px + 12, y: y + 40, width: 96, height: r.maxY - y - 56), cornerRadius: 14)
-            g.stroke(panel, with: .color(ICColor(0x66A395).color), lineWidth: 4)
+            g.stroke(panel, with: .color(ICColor(0x7CCDB6).color), lineWidth: 4)
             px += 120
         }
-        g.fill(Path(CGRect(x: r.minX, y: y + 26, width: r.width, height: 8)), with: .color(ICColor(0x2E4057).color(0.12)))
+        g.fill(Path(CGRect(x: r.minX, y: y + 26, width: r.width, height: 8)), with: .color(ICColor(0x5B3A68).color(0.12)))
         // spills and fallen sprinkles on the counter
         for s in sim.spills {
             let a = Double(1 - icClamp((s.age - 10) / 6))
@@ -234,7 +221,7 @@ enum ICScene {
         // front panel with a frosty pink stripe
         let front = Path(roundedRect: CGRect(x: 24, y: 590, width: 432, height: ICGeo.counterY - 590 + 6), cornerRadius: 10)
         g.fill(front, with: .color(ICColor(0xFFFFFF).color))
-        g.fill(Path(CGRect(x: 24, y: 606, width: 432, height: 16)), with: .color(ICColor(0xE2857E).color))
+        g.fill(Path(CGRect(x: 24, y: 606, width: 432, height: 16)), with: .color(ICColor(0xFF8FB8).color))
         for k in 0..<6 {
             let x = 52 + CGFloat(k) * 74
             g.fill(Path(ellipseIn: CGRect(x: x, y: 632, width: 30, height: 14)), with: .color(ICColor(0xDDEFFA).color))
@@ -355,13 +342,13 @@ enum ICScene {
                                            startPoint: CGPoint(x: 96, y: 106), endPoint: CGPoint(x: 700, y: 280)))
         g.stroke(body, with: .color(ICArt.outline(steel)), lineWidth: 3.5)
 
-        // Terracotta-peach top crown with three hopper lids
+        // Pastel pink top crown with three hopper lids
         let top = Path(roundedRect: CGRect(x: 108, y: 112, width: 580, height: 38), cornerRadius: 18)
-        g.fill(top, with: .color(ICColor(0xF3B397).color))
+        g.fill(top, with: .color(ICColor(0xFF9EC4).color))
         for x in [CGFloat(190), 340, 490] {
             let lid = Path(ellipseIn: CGRect(x: x - 44, y: 118, width: 88, height: 24))
-            g.fill(lid, with: .color(ICColor(0xFCE5DA).color))
-            g.stroke(lid, with: .color(ICColor(0xD78F71).color), lineWidth: 2.5)
+            g.fill(lid, with: .color(ICColor(0xFFE3EE).color))
+            g.stroke(lid, with: .color(ICColor(0xE07AA4).color), lineWidth: 2.5)
         }
 
         // Decorative soft-serve cone emblem above the dispensing head
@@ -623,18 +610,14 @@ enum ICScene {
     private static func stand(_ g: GraphicsContext, _ sim: IceSim) {
         let S = sim.S
         let base = sim.build.base ?? (sim.station == .bingsu ? .bowl : .waffle)
-        let steel = ICColor(IceCreamFlat.isAvailable ? 0x74B3E0 : 0xC9D3DE)
+        let steel = ICColor(0xC9D3DE)
         let counterY = ICGeo.counterY
         let ringY = base.isCone ? S.y + 66 : S.y + base.depth
         let plate = Path(ellipseIn: CGRect(x: S.x - 46, y: counterY - 6, width: 92, height: 16))
         if ringY < counterY - 6 {
             let post = Path(roundedRect: CGRect(x: S.x - 7, y: ringY, width: 14, height: counterY - ringY), cornerRadius: 5)
-            if IceCreamFlat.isAvailable {
-                g.fill(post, with: .color(steel.color))
-            } else {
-                g.fill(post, with: .linearGradient(Gradient(colors: [steel.shade(0.4).color, steel.shade(-0.2).color]),
-                                                   startPoint: CGPoint(x: S.x - 7, y: 0), endPoint: CGPoint(x: S.x + 7, y: 0)))
-            }
+            g.fill(post, with: .linearGradient(Gradient(colors: [steel.shade(0.4).color, steel.shade(-0.2).color]),
+                                               startPoint: CGPoint(x: S.x - 7, y: 0), endPoint: CGPoint(x: S.x + 7, y: 0)))
             g.stroke(post, with: .color(ICArt.outline(steel)), lineWidth: 2)
         }
         g.fill(plate, with: .color(steel.color))
@@ -685,7 +668,7 @@ enum ICScene {
         base.addLine(to: CGPoint(x: b.x + 72, y: ICGeo.counterY))
         base.addLine(to: CGPoint(x: b.x - 72, y: ICGeo.counterY))
         base.closeSubpath()
-        let pink = ICColor(0xE2857E)
+        let pink = ICColor(0xFF8FB8)
         g.fill(base, with: .linearGradient(Gradient(colors: [pink.shade(0.25).color, pink.color]),
                                            startPoint: CGPoint(x: 0, y: b.y), endPoint: CGPoint(x: 0, y: ICGeo.counterY)))
         g.stroke(base, with: .color(ICArt.outline(pink)), lineWidth: 3)
@@ -698,7 +681,7 @@ enum ICScene {
             g.stroke(ICArt.circle(bt, pulse), with: .color(Theme.lemon.opacity(0.9)), lineWidth: 4.8)
         }
         g.fill(ICArt.circle(bt, 34), with: .color(.white.opacity(0.92)))
-        g.fill(button, with: .color(ICColor(0x8CB88E).mix(ICColor(0xF4CF65), CGFloat(glow)).color))
+        g.fill(button, with: .color(ICColor(0x7EDB8C).mix(ICColor(0xFFE27A), CGFloat(glow)).color))
         g.stroke(button, with: .color(ICColor(0x3E9B54).color), lineWidth: 3)
         // a whirl on the button
         var whirl = Path()
@@ -733,15 +716,14 @@ enum ICScene {
         outer.addLine(to: CGPoint(x: tw + 8, y: -H - 4))
         outer.addLine(to: CGPoint(x: -tw - 8, y: -H - 4))
         outer.closeSubpath()
-        let flat = IceCreamFlat.isAvailable
-        let edge = ICColor(flat ? 0x4E8EC0 : 0x9FC4DA)
+        let edge = ICColor(0x9FC4DA)
         // handle on the left
         var handle = Path()
         handle.move(to: CGPoint(x: -tw - 4, y: -H + 40))
         handle.addCurve(to: CGPoint(x: -bw - 6, y: -40), control1: CGPoint(x: -tw - 62, y: -H + 50), control2: CGPoint(x: -bw - 60, y: -60))
         w.stroke(handle, with: .color(edge.color), style: StrokeStyle(lineWidth: 16, lineCap: .round))
-        w.stroke(handle, with: .color(ICColor(flat ? 0xDCEEFB : 0xE9F6FF).color), style: StrokeStyle(lineWidth: 9, lineCap: .round))
-        w.fill(outer, with: .color(ICColor(flat ? 0xDCEEFB : 0xEAF6FF).color(flat ? 0.84 : 0.4)))
+        w.stroke(handle, with: .color(ICColor(0xE9F6FF).color), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+        w.fill(outer, with: .color(ICColor(0xEAF6FF).color(0.4)))
         // blades
         let blade = sim.bladeAngle
         var bl = Path()
@@ -778,12 +760,8 @@ enum ICScene {
             surf.addLine(to: CGPoint(x: x1, y: o.y + 300))
             surf.addLine(to: CGPoint(x: x0, y: o.y + 300))
             surf.closeSubpath()
-            if IceCreamFlat.isAvailable {
-                lq.fill(surf, with: .color(col.color(alpha)))
-            } else {
-                lq.fill(surf, with: .linearGradient(Gradient(colors: [col.shade(0.15).color(alpha), col.color(alpha), col.shade(-0.12).color(alpha)]),
-                                                    startPoint: CGPoint(x: o.x - tw, y: 0), endPoint: CGPoint(x: o.x + tw, y: 0)))
-            }
+            lq.fill(surf, with: .linearGradient(Gradient(colors: [col.shade(0.15).color(alpha), col.color(alpha), col.shade(-0.12).color(alpha)]),
+                                                startPoint: CGPoint(x: o.x - tw, y: 0), endPoint: CGPoint(x: o.x + tw, y: 0)))
             // foam and bubbles while it whirls
             if sim.motor > 0.1 {
                 for k in 0..<10 {
@@ -795,12 +773,10 @@ enum ICScene {
             }
         }
         // glass front
-        if !flat {
-            var hl = Path()
-            hl.move(to: CGPoint(x: -tw + 16, y: -H + 20))
-            hl.addLine(to: CGPoint(x: -bw + 14, y: -20))
-            w.stroke(hl, with: .color(.white.opacity(0.55)), style: StrokeStyle(lineWidth: 8, lineCap: .round))
-        }
+        var hl = Path()
+        hl.move(to: CGPoint(x: -tw + 16, y: -H + 20))
+        hl.addLine(to: CGPoint(x: -bw + 14, y: -20))
+        w.stroke(hl, with: .color(.white.opacity(0.55)), style: StrokeStyle(lineWidth: 8, lineCap: .round))
         for k in 1...4 {
             let y = -CGFloat(k) * 54
             w.stroke(Path(CGRect(x: ICGeo.jarHW(y) - 18, y: y, width: 12, height: 0.1)), with: .color(edge.color(0.8)), lineWidth: 2)
@@ -858,19 +834,6 @@ enum ICScene {
     private static func draw(_ g: GraphicsContext, _ h: ICHeld, at p: CGPoint, sim: IceSim, t: CGFloat, finger: CGPoint?, tilt: CGFloat) {
         var w = g
         w.translateBy(x: p.x, y: p.y)
-        if let finger, let flat = IceCreamFlat.shared {
-            switch h {
-            case .fruit, .topping(.cherry), .topping(.redBean), .topping(.strawberries),
-                 .topping(.mangoCubes), .topping(.injeolmi):
-                // Give small loose pieces a real carrier between the lift point
-                // and her finger. Neither the launch point nor drag logic moves.
-                var carrier = w
-                carrier.rotate(by: .radians(FingerLift.turn(tip: .zero, center: CGPoint(x: 0, y: 70),
-                                                           finger: finger, lifted: p)))
-                flat.dipper(carrier, ball: 0, flavor: nil, swirl: nil)
-            default: break
-            }
-        }
         switch h {
         case .scoop:
             var a: Double = 0.35
@@ -896,11 +859,6 @@ enum ICScene {
 
     /// A topping as it sits in the dock or in her hand.
     static func topping(_ g: GraphicsContext, _ t: ICTopping, held: Bool) {
-        if let flat = IceCreamFlat.shared {
-            if held { flat.heldTopping(g, t) }
-            else { flat.draw("top_" + t.rawValue, g) }
-            return
-        }
         switch t {
         case .sprinkles: ICArt.shaker(g)
         case .chocoSauce, .berrySauce, .condensedMilk: ICArt.bottle(g, t)

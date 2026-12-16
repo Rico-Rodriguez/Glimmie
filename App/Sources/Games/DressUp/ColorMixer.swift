@@ -37,9 +37,6 @@ struct ColorMixer: View {
     @State private var stirStart = Date.distantPast
     @State private var stirring = false
     @State private var stirToken = UUID()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.playCanvasScale) private var canvasScale
-    private var hit: CGFloat { max(52, 44 / max(0.1, canvasScale)) }
 
     static func palette(forCategory cat: String, art: DressUpArt = .shared) -> [RGB] {
         switch art.category(cat)?.palette {
@@ -61,25 +58,22 @@ struct ColorMixer: View {
                     Sound.shared.play(.whoosh, volume: 0.6)
                     close()
                 }
-                .accessibilityLabel("Close color mixer")
                 Spacer()
                 RoundButton(symbol: "checkmark", tint: Color(hex: 0x6CCB8B), size: 60) {
                     guard let r = result else { return }
                     Sound.shared.play(.sparkle)
                     done(PaintMix.hex(r))
                 }
-            .accessibilityLabel("Use mixed color")
-            .accessibilityValue(result.map { AccessColor.name(rgb: $0) } ?? "Pick a shade")
+                .opacity(result == nil ? 0.4 : 1)
                 .disabled(result == nil)
             }
             HStack(alignment: .center, spacing: 12) {
                 pot(0)
                 bowl.frame(width: 174, height: 174)
-                .accessibilityHidden(true)
                 pot(1)
             }
             ScrollView(showsIndicators: false) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: hit), spacing: 8)], spacing: 8) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
                     ForEach(palette.indices, id: \.self) { i in
                         Button { pick(palette[i]) } label: {
                             Circle()
@@ -92,11 +86,8 @@ struct ColorMixer: View {
                                         .offset(x: -8, y: -12)
                                 )
                                 .overlay(Circle().stroke(Shades.outline(palette[i]).color.opacity(0.6), lineWidth: 2.5))
-                                .frame(width: hit, height: hit).contentShape(Rectangle())
                         }
                         .buttonStyle(Squish())
-                        .accessibilityLabel("\(AccessColor.name(rgb: palette[i])), shade \(i + 1)")
-                        .accessibilityHint("Adds a drop to pot \(next + 1)")
                     }
                 }
                 .padding(.vertical, 4)
@@ -104,12 +95,11 @@ struct ColorMixer: View {
             Spacer(minLength: 0)
         }
         .padding(18)
-        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream))
+        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream.opacity(0.96)))
         .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.blush, lineWidth: 4))
     }
 
     private func startStir() {
-        guard !reduceMotion else { return }
         stirStart = Date()
         stirring = true
         let token = UUID()
@@ -158,20 +148,23 @@ struct ColorMixer: View {
                             .frame(width: 66, height: 70)
                             .offset(y: 6)
                     } else {
-                        ChromeIcon(name: "drop", size: 34)
+                        Image(systemName: "drop")
+                            .font(.system(size: 34, weight: .bold))
                             .foregroundStyle(Theme.pink.opacity(0.5))
                     }
                 }
                 .overlay(alignment: .top) {
                     if next == i {
-                        ChromeIcon(name: "arrowtriangle.down.fill", size: 18)
+                        Image(systemName: "arrowtriangle.down.fill")
+                            .font(.system(size: 18))
                             .foregroundStyle(Theme.pink)
                             .offset(y: -20)
                     }
                 }
                 HStack(spacing: 3) {
                     ForEach(0..<drops[i], id: \.self) { _ in
-                        ChromeIcon(name: "drop.fill", size: 14)
+                        Image(systemName: "drop.fill")
+                            .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(pots[i]?.color ?? Theme.blush)
                     }
                 }
@@ -179,11 +172,6 @@ struct ColorMixer: View {
             }
         }
         .buttonStyle(Squish())
-        .accessibilityLabel("Pot \(i + 1)")
-        .accessibilityValue(pots[i].map { "\(AccessColor.name(rgb: $0)), \(drops[i]) of 5 drops" } ?? "Empty")
-        .accessibilityHint("Cycles from one to five drops")
-        .accessibilityAction(named: "Clear pot") { pots[i] = nil; drops[i] = 1; next = i }
-        .disabled(pots[i] == nil)
     }
 
     private var bowl: some View {

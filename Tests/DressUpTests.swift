@@ -2,97 +2,7 @@ import XCTest
 @testable import Glimmie
 
 final class DressUpTests: XCTestCase {
-    func testFullPlayhousePreservesCastUntilExplicitRemoval() {
-        var scene = PlayhouseState()
-        for i in 0..<PlayhouseState.castCapacity {
-            var actor = PlayhouseActor(thing: "heart", x: Double(i) / 20, y: 0.72, flip: i % 2 == 0)
-            actor.freezePose = .oneLegTilt
-            XCTAssertTrue(scene.addActor(actor))
-        }
-        let original = scene.actors
-        let backdrop = scene.bg
-        let guest = PlayhouseActor(thing: "star", x: 0.8, y: 0.9)
-        XCTAssertFalse(scene.addActor(guest))
-        XCTAssertEqual(scene.actors, original)
-        XCTAssertEqual(scene.bg, backdrop)
-        scene.actors.remove(at: 1)
-        XCTAssertTrue(scene.addActor(guest))
-        XCTAssertEqual(scene.actors, [original[0]] + Array(original.dropFirst(2)) + [guest])
-    }
-
-    func testPlayhouseDirectionalActionsKeepActorAwayFromDeletion() {
-        var friend = PlayhouseActor(thing: "heart", x: 0.5, y: 0.5)
-        friend.nudge(dx: -1, dy: 1)
-        XCTAssertEqual(friend.x, 0.05)
-        XCTAssertEqual(friend.y, 0.98)
-        friend.nudge(dx: 1, dy: -1)
-        XCTAssertEqual(friend.x, 0.95)
-        XCTAssertEqual(friend.y, 0.32)
-    }
-
-    func testAccessibleWardrobeNamesAndGlitterWithoutAnimationFrames() {
-        XCTAssertEqual(DressingRoom.itemLabel("bg_park", category: "bg"), "park Scene")
-        XCTAssertNotEqual(DressingRoom.itemLabel("h_heart", category: "hat"), DressingRoom.itemLabel("g_heart", category: "glasses"))
-        let world = BeautyWorld(look: .starter, mode: .makeup)
-        world.size = CGSize(width: 600, height: 790)
-        world.tool = .glitter
-        world.color = "#FF88AB"
-        let old = world.look.makeup
-        world.assist(at: CGPoint(x: 300, y: 340))
-        XCTAssertGreaterThan(world.look.makeup.count, old.count)
-        XCTAssertEqual(world.look.makeup.last?.tool, "glitter")
-        world.undo()
-        XCTAssertEqual(world.look.makeup, old)
-    }
-
-    func testPhotoStickerAccessMovesAreBoundedAndFullPicturesKeepAllWork() {
-        var mark = PhotoSticker(kind: "heart.fill", x: 1.3, y: -0.2, size: 0.36)
-        mark.moveInside()
-        XCTAssertEqual(mark.x, 0.82, accuracy: 0.0001)
-        XCTAssertEqual(mark.y, 0.18, accuracy: 0.0001)
-        mark.moveInside(dx: -0.08, dy: 0.06)
-        XCTAssertEqual(mark.x, 0.74, accuracy: 0.0001)
-        XCTAssertEqual(mark.y, 0.24, accuracy: 0.0001)
-        XCTAssertFalse(mark.spokenName.isEmpty)
-        XCTAssertTrue(PhotoSticker.canAdd(to: Look.maxStickers - 1))
-        XCTAssertFalse(PhotoSticker.canAdd(to: Look.maxStickers))
-    }
-
     let art = DressUpArt.shared
-
-    func testWardrobeShelfRestoresPictorialLandmarkAndHandlesStalePreferences() {
-        let hair = DressingRoom.wardrobeShelf("hairFront", in: art)
-        XCTAssertEqual(hair.category, "hairFront")
-        XCTAssertEqual(hair.group, "me")
-        let outfits = DressingRoom.wardrobeShelf("sets", in: art)
-        XCTAssertEqual(outfits.category, "sets")
-        XCTAssertEqual(outfits.group, "sets")
-        XCTAssertEqual(DressingRoom.wardrobeShelf("removed-shelf", in: art).category, "hairBack")
-    }
-
-    func testEveryActivityHasOneLargeDirectDoor() {
-        let doors = DressingRoom.left + DressingRoom.right
-        XCTAssertEqual(doors.count, DressUpActivity.allCases.count)
-        for activity in DressUpActivity.allCases {
-            XCTAssertTrue(doors.contains(activity))
-        }
-        for viewport in [CGSize(width: 568, height: 320), CGSize(width: 844, height: 390),
-                         CGSize(width: 1024, height: 768)] {
-            let side = DressingRoom.doorSize(in: viewport)
-            let scale = min(viewport.width / 1024, viewport.height / 834)
-            XCTAssertGreaterThanOrEqual(side * scale, 48)
-            XCTAssertGreaterThanOrEqual(DressingRoom.stationSize * scale, 48)
-            XCTAssertLessThan(3 * side + 32, 834 - 132 - 100)
-        }
-    }
-
-    func testRunwayReplayUsesWholeWardrobeAndWraps() {
-        let options = ["a", "b", "c", "d", "e"]
-        XCTAssertEqual(DressingRoom.nextDress(after: "d", available: options), "e")
-        XCTAssertEqual(DressingRoom.nextDress(after: "e", available: options), "a")
-        XCTAssertEqual(DressingRoom.nextDress(after: nil, available: options), "a")
-        XCTAssertNil(DressingRoom.nextDress(after: "e", available: []))
-    }
 
     func testArtLoads() {
         XCTAssertGreaterThan(art.items.count, 150)
@@ -260,11 +170,7 @@ final class DressUpTests: XCTestCase {
         h.mixed = ["hair": "#3366CC", "eye": "#22AA55"]
         let hs = h.sanitized()
         XCTAssertEqual(hs.mixed.count, 2)
-        // Deterministic pick: dictionary order varies, and hair-colored face items
-        // (e.g. brows) blend the mixed color into face ink instead of using it raw.
-        let hair = try XCTUnwrap(art.items.values
-            .filter { $0.colorSource == .hair && ($0.category == "hairBack" || $0.category == "hairFront") }
-            .sorted { $0.id < $1.id }.first)
+        let hair = try XCTUnwrap(art.items.values.first { $0.colorSource == .hair })
         XCTAssertEqual(hs.paints(for: hair).main, RGB(hex: "#3366CC"))
         var p = PetLook(kind: "kitty")
         p.dye = 99; p.nails = -1; p.cheek = "moon"; p.glitter = true
@@ -319,10 +225,10 @@ final class DressUpTests: XCTestCase {
         XCTAssertNil(old.frame)
     }
 
-    func testGalleryPhotosStartPlainAndUpdate() throws {
+    func testGalleryPhotosStartPlainAndUpdate() {
         let store = LookStore()
         store.current.stickers = [PhotoSticker(kind: "star.fill", x: 0.5, y: 0.5)]
-        var photo = try XCTUnwrap(store.saveToGallery())
+        var photo = store.saveToGallery()
         XCTAssertTrue(photo.stickers.isEmpty)
         photo.frame = "gold"
         store.update(photo)
@@ -383,31 +289,6 @@ final class DressUpTests: XCTestCase {
             XCTAssertEqual(CloseHand.nail(at: p), i)
             XCTAssertTrue(CloseHand.onSkin(CloseHand.fromNail(i, u: 0, v: -0.3)))
         }
-    }
-
-    func testApprovedHandGeometry() {
-        // Small rounded beds, inset from every fingertip, thumb first.
-        XCTAssertEqual(CloseHand.nailSpecs.count, 5)
-        let contour = CloseHand.contourPath()
-        for i in CloseHand.nailSpecs.indices {
-            let bed = CloseHand.nailPath(i).boundingRect
-            XCTAssertLessThan(bed.width, 48, "\(i)")
-            XCTAssertLessThan(bed.height, 48, "\(i)")
-            // The whole bed sits on skin with margin to spare, so clipped
-            // polish is contained and never reaches the fingertip edge.
-            for u in [-1.0, -0.5, 0.0, 0.5, 1.0] {
-                for v in [0.0, 0.5, 1.0] {
-                    XCTAssertTrue(contour.contains(CloseHand.fromNail(i, u: u, v: v)), "\(i) \(u) \(v)")
-                }
-            }
-            XCTAssertTrue(CloseHand.onSkin(CloseHand.fromNail(i, u: 0, v: 1.3)), "\(i) past the tip is still skin")
-        }
-        // Generous touch targets resolve to the nearer bed, never the palm.
-        XCTAssertEqual(CloseHand.nail(at: CloseHand.fromNail(2, u: 1.6, v: 0.5), slack: 1.0), 2)
-        XCTAssertEqual(CloseHand.nail(at: CloseHand.fromNail(0, u: 0, v: 0.5), slack: 1.0), 0)
-        XCTAssertNil(CloseHand.nail(at: CGPoint(x: 310, y: 430), slack: 1.0))
-        XCTAssertTrue(CloseHand.onSkin(CGPoint(x: 310, y: 430)))
-        XCTAssertFalse(CloseHand.onSkin(CGPoint(x: 60, y: 120)))
     }
 
     func testPolishPaintsSpreadsAndDries() {
@@ -663,7 +544,7 @@ final class DressUpTests: XCTestCase {
         XCTAssertNil(PinnedFairySpec.pinned(from: defaults))
     }
 
-    func testStageDollFittingAndGalleryCoinGuard() throws {
+    func testStageDollFittingAndGalleryCoinGuard() {
         // 1024x834 landscape leaves 526pt for the stage column beside the 480+18pt wardrobe tray.
         let fitted = DressUpView.fittedDollSize(in: CGSize(width: 526, height: 834))
         XCTAssertLessThanOrEqual(fitted.width, 526)
@@ -681,31 +562,12 @@ final class DressUpTests: XCTestCase {
         Coins.shared.resetForTests(balance: 0)
         let store = LookStore()
         var look = Look.starter.sanitized()
-        let now = Date().addingTimeInterval(10)
-        look.mixed["dress"] = String(format: "#%06X", Int.random(in: 0...0xffffff))
-        store.current = look
-        let first = try XCTUnwrap(store.saveToGallery(reward: true, now: now))
-        defer { store.delete(first) }
-        XCTAssertEqual(first.earning?.pending, false)
+        let firstAward = store.awardGallerySaveCoins(for: look, now: t0)
+        XCTAssertEqual(firstAward, LookStore.galleryCoinReward)
         XCTAssertEqual(Coins.shared.balance, LookStore.galleryCoinReward)
-        let reopened = LookStore()
-        reopened.current = look
-        let duplicate = try XCTUnwrap(reopened.saveToGallery(reward: true, now: now.addingTimeInterval(10)))
-        defer { reopened.delete(duplicate) }
-        XCTAssertNil(duplicate.earning)
-        XCTAssertEqual(Coins.shared.balance, LookStore.galleryCoinReward)
-        look.skin += 1
-        reopened.current = look
-        let changed = try XCTUnwrap(reopened.saveToGallery(reward: true, now: now.addingTimeInterval(20)))
-        defer { reopened.delete(changed) }
-        XCTAssertEqual(Coins.shared.balance, 2 * LookStore.galleryCoinReward)
-    }
-
-    func testAlbumsRefuseAnExtraPictureWithoutEvictingOne() {
-        XCTAssertTrue(LookStore.hasRoom(59, playhouse: false))
-        XCTAssertFalse(LookStore.hasRoom(60, playhouse: false))
-        XCTAssertTrue(LookStore.hasRoom(39, playhouse: true))
-        XCTAssertFalse(LookStore.hasRoom(40, playhouse: true))
+        XCTAssertEqual(store.awardGallerySaveCoins(for: look, now: t0.addingTimeInterval(10)), 0)
+        look.wear("d_jewelfairy", in: "dress")
+        XCTAssertEqual(store.awardGallerySaveCoins(for: look, now: t0.addingTimeInterval(10)), LookStore.galleryCoinReward)
     }
 
     func testPlayhouseKeepyUppyBalloonXylophoneFreezeAndTeaParty() throws {
@@ -793,15 +655,15 @@ final class DressUpTests: XCTestCase {
         XCTAssertFalse((image.pngData() ?? Data()).isEmpty)
 
         let store = LookStore()
-        let saved = try XCTUnwrap(store.savePlayhouseSnapshot(image, signature: UUID().uuidString))
+        let saved = try XCTUnwrap(store.savePlayhouseSnapshot(image))
         defer { store.deletePlayhousePhoto(saved) }
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: saved.fileURL.path))
         XCTAssertTrue(store.playhousePhotos.contains(where: { $0.id == saved.id }))
         XCTAssertNotNil(saved.loadImage())
 
-        XCTAssertEqual(saved.earning?.pending, false)
-        _ = LookStore()
+        let coins = store.awardPlayhouseSnapCoins(signature: "porch-scene-1")
+        XCTAssertEqual(coins, LookStore.playhouseCoinReward)
         XCTAssertEqual(Coins.shared.balance, LookStore.playhouseCoinReward)
     }
 
@@ -886,7 +748,7 @@ final class DressUpTests: XCTestCase {
         XCTAssertEqual(store.current, original)
 
         // 4. Opening a saved gallery portrait pushes the previous look onto undoStack.
-        let savedPortrait = try XCTUnwrap(store.saveToGallery())
+        let savedPortrait = store.saveToGallery()
         defer { store.delete(savedPortrait) }
         store.applyOutfitSet(hanbok)
         let preGalleryLook = store.current
@@ -953,55 +815,5 @@ final class DressUpTests: XCTestCase {
             let tab = MeSubTab.tab(forCategory: category.id)
             XCTAssertTrue(tab.categoryIDs.contains(category.id), "Expected \(category.id) inside \(tab)")
         }
-    }
-
-    func testBeautyWorldUndoPreservedAcrossSwitchAndBareGlitter() {
-        let world = BeautyWorld(look: Look.starter.sanitized(), mode: .makeup)
-        world.size = CGSize(width: 600, height: 790)
-        world.tool = .blush
-        world.press(CGPoint(x: 300, y: 400))
-        world.move(CGPoint(x: 315, y: 405))
-        world.release()
-        XCTAssertTrue(world.canUndo)
-
-        // Switching Makeup <-> Nails keeps both undo stacks intact
-        world.switchMode(to: .nails)
-        XCTAssertEqual(world.mode, .nails)
-        world.tool = .polish
-        world.color = "glitter"
-        let k = min(600 / BeautyWorld.handBox.width, 790 / BeautyWorld.handBox.height)
-        let ox = (600 - BeautyWorld.handBox.width * k) / 2, oy = (790 - BeautyWorld.handBox.height * k) / 2
-        let centerNail = CloseHand.fromNail(2, u: 0, v: 0.5)
-        let nailOnStage = CGPoint(x: (centerNail.x - BeautyWorld.handBox.minX) * k + ox,
-                                  y: (centerNail.y - BeautyWorld.handBox.minY) * k + oy)
-        let stagePt = FingerLift.finger(for: nailOnStage, lift: world.lift, top: 0, bottom: 790, width: 600)
-        world.press(stagePt)
-        world.move(stagePt)
-        world.release()
-        XCTAssertTrue(world.glitterCoat[2], "glitter polish works on bare nails too")
-        let finished = world.finished()
-        XCTAssertEqual(finished.nails.count, 5)
-        XCTAssertTrue(finished.nails[2].glitter)
-        XCTAssertGreaterThanOrEqual(world.load, 0.35, "brush never stalls at zero load")
-        XCTAssertTrue(world.canUndo)
-
-        world.switchMode(to: .makeup)
-        XCTAssertTrue(world.canUndo, "makeup undo stack must survive switching modes")
-    }
-
-    func testBattleStarsCapOffThemeLooksAndPlayhouseXylophoneNotesKeepActorsUnfrozen() {
-        let theme = BattleTheme.all[0]
-        let offThemeLook = Look.starter.sanitized()
-        let offScores = theme.stars(offThemeLook, luck: [0, 0, 0])
-        XCTAssertTrue(offScores.allSatisfy { $0 <= 2 })
-
-        var state = PlayhouseState()
-        state.actors = [PlayhouseActor(look: Look.starter.sanitized(), x: 0.5, y: 0.9)]
-        state.playXylophoneNote(bar: 1, stageSize: CGSize(width: 900, height: 600))
-        XCTAssertFalse(state.isAnyFrozen, "musical notes must not toggle global freeze")
-        state.spawnOrBoostBalloon(stageSize: CGSize(width: 900, height: 600))
-        XCTAssertNotNil(state.balloon)
-        XCTAssertTrue(state.popBalloon())
-        XCTAssertNil(state.balloon)
     }
 }

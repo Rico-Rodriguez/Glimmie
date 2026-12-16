@@ -132,91 +132,6 @@ struct ICSpill {
     var age: CGFloat = 0
 }
 
-/// Save the food and the ticket together. Transient hand gestures and sounds
-/// are deliberately not restarted on return.
-struct ICWork: Codable, Equatable {
-    struct Fruit: Codable, Equatable {
-        var kind: ICFruit
-        var position: CGPoint
-        var radius: CGFloat
-        var rotation: CGFloat
-        var seed: Int
-        var inside: Bool
-        var velocity: CGPoint?
-        var spin: CGFloat?
-    }
-
-    // Only airborne food survives a station switch, not decorative FX.
-    struct Falling: Codable, Equatable {
-        let position: CGPoint
-        let velocity: CGPoint
-        let remaining: CGFloat
-        let size: CGFloat
-        let index: Int
-        let rotation: CGFloat
-        let spin: CGFloat
-        let bounces: Int
-        let sauce: ICTopping?
-
-        init?(_ part: ICPart) {
-            guard part.kind == .sprinkle || (part.kind == .sauce && part.topping != nil) else { return nil }
-            position = part.p
-            velocity = CGPoint(x: part.v.dx, y: part.v.dy)
-            remaining = max(0, part.life - part.age)
-            size = part.size
-            index = part.colorIndex
-            rotation = part.rot
-            spin = part.spin
-            bounces = part.bounces
-            sauce = part.topping
-        }
-
-        var particle: ICPart? {
-            guard ICPalette.candy.indices.contains(index) else { return nil }
-            return ICPart(kind: sauce == nil ? .sprinkle : .sauce, p: position,
-                          v: CGVector(dx: velocity.x, dy: velocity.y), life: remaining, size: size,
-                          color: sauce?.sauceColor ?? ICPalette.candy[index], colorIndex: index,
-                          rot: rotation, spin: spin, bounces: bounces, topping: sauce)
-        }
-    }
-
-    let falling: [Falling]?
-
-    let order: ICOrder
-    let build: ICBuild
-    let turn: Int
-    let radius: CGFloat
-    let full: Bool
-    let fruit: [Fruit]
-    let volume: CGFloat
-    let paint: ICPaint
-    let amounts: [CGFloat]
-
-    init(_ sim: IceSim, order: ICOrder) {
-        self.order = order
-        build = sim.build
-        turn = sim.prevTurn
-        radius = sim.rho
-        full = sim.softFull
-        let food = sim.parts.compactMap(Falling.init)
-        falling = food.isEmpty ? nil : food
-        fruit = sim.chunks.map {
-            Fruit(kind: $0.fruit, position: $0.p, radius: $0.r, rotation: $0.rot, seed: $0.seed, inside: $0.inside,
-                  velocity: CGPoint(x: $0.v.dx, y: $0.v.dy), spin: $0.spin)
-        }
-        volume = sim.jarVolume
-        paint = sim.jarPaint
-        amounts = sim.jarFruit
-    }
-}
-
-struct ICWorkShelf: Codable, Equatable {
-    var station: ICStation
-    var work: [ICStation: ICWork] = [:]
-
-
-}
-
 final class IceSim {
     static let gameID = "icecream"
     static let gravity: CGFloat = 1800
@@ -376,41 +291,6 @@ final class IceSim {
         standV.dy += ((t.y - S.y) * k - standV.dy * c) * dt
         S.x += standV.dx * dt
         S.y += standV.dy * dt
-    }
-
-    func resume(_ draft: ICWork?, at destination: ICStation) {
-        cancelInteraction()
-        served = nil
-        bites = 0
-        resetBlender()
-        parts.removeAll()
-        returning.removeAll()
-        baseDrop = nil
-        build = draft?.build ?? ICBuild()
-        resetSoft()
-        station = destination
-        if let draft {
-            prevTurn = draft.turn
-            rho = draft.radius
-            softFull = draft.full
-            nextScoopID = (build.scoops.map(\.id).max() ?? 0) + 1
-            parts = draft.falling?.compactMap(\.particle) ?? []
-            chunks = draft.fruit.map {
-                ICChunk(fruit: $0.kind, p: $0.position,
-                        v: CGVector(dx: $0.velocity?.x ?? 0, dy: $0.velocity?.y ?? 0), r: $0.radius,
-                        rot: $0.rotation, spin: $0.spin ?? 0, seed: $0.seed, inside: $0.inside)
-            }
-            jarVolume = draft.volume
-            jarPaint = draft.paint
-            jarFruit = ICFruit.allCases.indices.map { draft.amounts.indices.contains($0) ? draft.amounts[$0] : 0 }
-        }
-        if build.base == nil {
-            if destination == .smoothie { placeBase(.glass) }
-            if destination == .bingsu { placeBase(.bowl) }
-        }
-        profileDirty = true
-        S = standTarget()
-        standV = .zero
     }
 
     func setStation(_ s: ICStation) {
@@ -578,11 +458,8 @@ final class IceSim {
         }
     }
 
-    static let bingsuPieceCapacity = 48
-
     func dropBingsuPieces(_ t: ICTopping, at point: CGPoint?) {
-        let room = max(0, Self.bingsuPieceCapacity - build.bingsuPieces.count)
-        guard t.isBingsuChunk, room > 0 else { return }
+        guard t.isBingsuChunk else { return }
         if build.base == nil { placeBase(.bowl) }
         if profileDirty {
             build.rebuildProfile()
@@ -599,7 +476,7 @@ final class IceSim {
         default: count = 1
         }
 
-        for k in 0..<min(count, room) {
+        for k in 0..<count {
             bingsuSeed += 1
             let s = bingsuSeed
             let dx: CGFloat
@@ -629,6 +506,7 @@ final class IceSim {
             let rot: CGFloat = t == .redBean ? 0 : (icRand(s, 9) - 0.5) * 0.85
             let scale: CGFloat = t == .redBean ? (abs(dx) < 8 ? 1.05 : 0.84) : (0.88 + icRand(s, 11) * 0.24)
             build.bingsuPieces.append(ICBingsuPiece(topping: t, dx: dx, h: h, rot: rot, scale: scale, seed: s))
+            if build.bingsuPieces.count > 48 { build.bingsuPieces.removeFirst() }
         }
         IceSound.shared.play(.plop, volume: 0.65)
         Sound.shared.tap()
@@ -852,12 +730,11 @@ final class IceSim {
             scoopLockedTub = nil
         }
         guard ball > 0.2, let f = ballFlavor else { return }
-        // Over the stand (or released full inside the tub cabinet): drop the scoop onto the cone, auto-placing a waffle cone if empty
+        // Over the stand: drop the scoop, auto-placing a waffle cone if the stand is empty
         let dx = tip.x - S.x
-        let inTubCabinet = tip.x < 460 && tip.y > 360 && ball > 0.35
-        if (abs(dx) < 135 && tip.y < S.y + 60) || inTubCabinet {
+        if abs(dx) < 135, tip.y < S.y + 60 {
             if build.base == nil { placeBase(.waffle) }
-            dropScoop(flavor: f, swirl: ballSwirl, size: ball, dx: inTubCabinet ? 0 : dx, fromY: tip.y)
+            dropScoop(flavor: f, swirl: ballSwirl, size: ball, dx: dx, fromY: tip.y)
             return
         }
         IceSound.shared.play(.plop, volume: 0.35)
@@ -1151,17 +1028,12 @@ final class IceSim {
 
     private func stepParticles(_ dt: CGFloat) {
         guard !parts.isEmpty else { return }
-        // Stable compaction: retain the same draw/collision order without a fresh frame buffer.
-        var kept = 0
-        for index in parts.indices {
-            var q = parts[index]
+        var keep: [ICPart] = []
+        keep.reserveCapacity(parts.count)
+        for var q in parts {
             q.age += dt
             if q.age > q.life { continue }
-            if q.resting {
-                parts[kept] = q
-                kept += 1
-                continue
-            }
+            if q.resting { keep.append(q); continue }
             let gScale: CGFloat = q.kind == .steam ? -0.05 : (q.kind == .snow ? 0.16 : 1)
             q.v.dy += IceSim.gravity * gScale * dt
             if q.kind == .snow {
@@ -1215,10 +1087,9 @@ final class IceSim {
             default:
                 if q.p.y > ICGeo.counterY + 14 && q.kind != .steam { continue }
             }
-            parts[kept] = q
-            kept += 1
+            keep.append(q)
         }
-        if kept < parts.count { parts.removeLast(parts.count - kept) }
+        parts = keep
     }
 
     func mergeSpills() {
@@ -1253,17 +1124,6 @@ final class IceSim {
         snowBurstTime = 0
         shaving = false
         blendAutoPour = false
-        // Credit any in-flight sprinkles/sauce already hovering over the treat so an instant bell-tap doesn't lose stars.
-        for q in parts {
-            let dx = q.p.x - S.x
-            guard abs(dx) < 120 else { continue }
-            if q.kind == .sprinkle, build.top(dx) != nil {
-                build.sprinkles.append(ICStuck(dx: dx, dy: max(4, (build.top(dx) ?? 12)), rot: q.rot, color: q.colorIndex, onTop: true))
-                if build.sprinkles.count > 420 { build.sprinkles.removeFirst() }
-            } else if q.kind == .sauce, let tp = q.topping, build.top(dx) != nil {
-                addSauce(tp, at: dx)
-            }
-        }
         let b = build
         served = (b, S, time)
         bites = 0

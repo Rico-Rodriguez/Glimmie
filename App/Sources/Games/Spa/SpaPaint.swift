@@ -33,13 +33,12 @@ struct SpaBackdropView: View {
                 height: size.height / m.scale + 8
             )
             let floorTop: CGFloat = 614
-            if let art = SpaFlat.shared { art.background(g, v); return }
 
-            // Warm cream tiled storybook wall
+            // Warm pastel blush-pink tiled wall
             g.fill(
                 Path(CGRect(x: v.minX, y: v.minY, width: v.width, height: max(0, floorTop - v.minY))),
                 with: .linearGradient(
-                    Gradient(colors: [hx("#FDF8EE").c(), hx("#F4EBD9").c()]),
+                    Gradient(colors: [hx("#FFF0F6").c(), hx("#FCE0EC").c()]),
                     startPoint: CGPoint(x: 0, y: v.minY),
                     endPoint: CGPoint(x: 0, y: floorTop)
                 )
@@ -59,19 +58,19 @@ struct SpaBackdropView: View {
                 grout.addLine(to: CGPoint(x: x, y: floorTop))
                 x += tile
             }
-            g.stroke(grout, with: .color(hx("#E6D7BC").c(0.55)), lineWidth: 2.8)
+            g.stroke(grout, with: .color(.white.opacity(0.75)), lineWidth: 2.8)
 
-            // Soft eucalyptus dado band with cream molding
+            // Soft mint dado band with scalloped cream molding
             let bandY: CGFloat = 556
-            g.fill(Path(CGRect(x: v.minX, y: bandY, width: v.width, height: floorTop - bandY)), with: .color(hx("#DCF2EC").c()))
-            g.fill(Path(CGRect(x: v.minX, y: bandY - 5, width: v.width, height: 8)), with: .color(hx("#FDF8EE").c()))
-            g.fill(Path(CGRect(x: v.minX, y: bandY + 3, width: v.width, height: 2)), with: .color(hx("#8EC7BA").c(0.6)))
+            g.fill(Path(CGRect(x: v.minX, y: bandY, width: v.width, height: floorTop - bandY)), with: .color(hx("#C7F0E2").c()))
+            g.fill(Path(CGRect(x: v.minX, y: bandY - 5, width: v.width, height: 8)), with: .color(.white.opacity(0.92)))
+            g.fill(Path(CGRect(x: v.minX, y: bandY + 3, width: v.width, height: 2)), with: .color(hx("#9ED9C6").c(0.6)))
 
-            // Warm sandstone-oak bathroom floor
+            // Soft lavender tiled bathroom floor
             g.fill(
                 Path(CGRect(x: v.minX, y: floorTop, width: v.width, height: max(0, v.maxY - floorTop))),
                 with: .linearGradient(
-                    Gradient(colors: [hx("#EDE1CC").c(), hx("#DFCEB2").c()]),
+                    Gradient(colors: [hx("#ECDDF7").c(), hx("#D8C2EE").c()]),
                     startPoint: CGPoint(x: 0, y: floorTop),
                     endPoint: CGPoint(x: 0, y: v.maxY)
                 )
@@ -86,8 +85,8 @@ struct SpaBackdropView: View {
                 fl.move(to: CGPoint(x: v.minX, y: yy))
                 fl.addLine(to: CGPoint(x: v.maxX, y: yy))
             }
-            g.stroke(fl, with: .color(hx("#FDF8EE").c(0.42)), lineWidth: 2)
-            g.fill(Path(CGRect(x: v.minX, y: floorTop - 3, width: v.width, height: 6)), with: .color(hx("#C9A47A").c()))
+            g.stroke(fl, with: .color(.white.opacity(0.38)), lineWidth: 2)
+            g.fill(Path(CGRect(x: v.minX, y: floorTop - 3, width: v.width, height: 6)), with: .color(hx("#CCAEE2").c()))
         }
     }
 }
@@ -99,7 +98,6 @@ enum SpaPainter {
     static let deep = hx("#4FB4CF")
 
     static func draw(_ ctx: GraphicsContext, sim: SpaSim) {
-        if let art = SpaFlat.shared { art.scene(ctx, sim); return }
         let t = sim.time
         drawWallShelf(ctx, t: t)
         drawMirror(ctx, sim: sim)
@@ -236,15 +234,6 @@ enum SpaPainter {
         )
         mg.fill(Path(ellipseIn: CGRect(x: m.minX + 36, y: m.maxY - 88, width: 156, height: 120)), with: .color(hx("#F6CCE0").c(0.45)))
 
-        // Reuse her live doll layers so every mask, cucumber and towel appears in the glass.
-        var reflection = mg
-        reflection.opacity = 0.66
-        reflection.translateBy(x: m.midX, y: m.midY + 8)
-        reflection.scaleBy(x: -0.55, y: 0.55)
-        let face = SGeo.fromDoll(SGeo.nose)
-        reflection.translateBy(x: -face.x, y: -face.y)
-        drawGirl(reflection, sim: sim)
-
         var shine = Path()
         shine.move(to: CGPoint(x: m.minX + 26, y: m.minY + 136))
         shine.addLine(to: CGPoint(x: m.minX + 106, y: m.minY + 26))
@@ -374,7 +363,7 @@ enum SpaPainter {
         CGRect(x: 378, y: SGeo.lipY + 14, width: SGeo.tubR - 390, height: SGeo.tubBottom - SGeo.lipY - 26)
     }
 
-    static var tubWindowPath: Path {
+    private static var tubWindowPath: Path {
         Path(roundedRect: tubWindowRect, cornerRadius: 42)
     }
 
@@ -513,10 +502,6 @@ enum SpaPainter {
         )
 
         // Brass drain pull-chain and pink stopper
-        stopper(g, sim: sim, goldOutline: goldOutline)
-    }
-
-    static func stopper(_ g: GraphicsContext, sim: SpaSim, goldOutline: Color) {
         let ring = SGeo.plugRing
         let plug = sim.plugOut
             ? CGPoint(x: ring.x - 24, y: ring.y + 92)
@@ -529,11 +514,11 @@ enum SpaPainter {
             let pt = CGPoint(x: ring.x + (plug.x - ring.x) * u - sag, y: ring.y + (plug.y - ring.y) * u)
             chain.addEllipse(in: CGRect(x: pt.x - 2.4, y: pt.y - 2.4, width: 4.8, height: 4.8))
         }
-        g.stroke(chain, with: .color(hx(SpaFlat.isAvailable ? "#A8825A" : "#D8A64A").c()), lineWidth: 1.8)
+        g.stroke(chain, with: .color(hx("#D8A64A").c()), lineWidth: 1.8)
         let ringP = Path(ellipseIn: CGRect(x: ring.x - 9, y: ring.y - 9, width: 18, height: 18))
-        StorybookArt.fillAndStroke(g, ringP, fill: SpaFlat.isAvailable ? Theme.lemon : hx("#FFE6A8").c(), stroke: goldOutline, width: 2.2)
+        StorybookArt.fillAndStroke(g, ringP, fill: hx("#FFE6A8").c(), stroke: goldOutline, width: 2.2)
         let stopper = Path(roundedRect: CGRect(x: plug.x - 16, y: plug.y - 7, width: 32, height: 14), cornerRadius: 6)
-        StorybookArt.fillAndStroke(g, stopper, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xE2857E), width: 2.2)
+        StorybookArt.fillAndStroke(g, stopper, fill: Theme.pink, stroke: StorybookArt.outline(for: 0xFF8FB8), width: 2.2)
     }
 
     private static func drawClawFoot(_ g: GraphicsContext, at top: CGPoint, floorY: CGFloat, flip: CGFloat, outline: Color) {
@@ -570,7 +555,6 @@ enum SpaPainter {
     // MARK: - The doll (with full BeautyPainter makeup & live SpaExpression!)
 
     static func drawGirl(_ ctx: GraphicsContext, sim: SpaSim) {
-        if let art = SpaFlat.shared { art.girl(ctx, sim); return }
         let expr = sim.spaExpression()
         let dollExpr = sim.expression()
         guard let allLayers = sim.layers[dollExpr] else { return }
@@ -612,22 +596,19 @@ enum SpaPainter {
         if sim.cucumbersOn {
             for eye in SGeo.eyes {
                 var c = g
-                c.translateBy(x: eye.x, y: eye.y)
-                ToolPainter.cucumber(c, r: SGeo.cucumberRadius)
+                c.translateBy(x: eye.x, y: eye.y + 4)
+                ToolPainter.cucumber(c, r: 44)
             }
         }
 
-        // Bouncy silly foam puffs (crowns, bunny ears, bubble beard)
-        drawFoamPuffs(g, sim: sim)
-
-        // Jjimjilbang sheep-horn towel hat (양머리) sits snugly atop foam puffs
+        // Jjimjilbang sheep-horn towel hat (양머리) wrapped snugly above her brow
         if sim.sheepTowelOn {
             drawSheepTowelHat(g, tint: sim.sheepTowelTint, time: sim.time)
         }
 
         // Cozy pink spa-towel wrap glow around her shoulders
         if sim.cozyActive {
-            drawCozyTowelWrap(g)
+            drawCozyTowelWrap(g, time: sim.time)
         }
 
         // Shoulder suds
@@ -637,6 +618,9 @@ enum SpaPainter {
             sudBlobs.append((CGPoint(x: s.d.x, y: s.d.y + w), s.r))
         }
         foamBlobs(g, sudBlobs, color: RGB(1, 1, 1))
+
+        // Bouncy silly foam puffs (crowns, bunny ears, bubble beard)
+        drawFoamPuffs(g, sim: sim)
 
         // Water beads on her skin
         for b in sim.beads {
@@ -701,7 +685,17 @@ enum SpaPainter {
         }
     }
 
-    private static func drawCozyTowelWrap(_ g: GraphicsContext) {
+    private static func drawCozyTowelWrap(_ g: GraphicsContext, time: Double) {
+        let pulse = 0.85 + 0.15 * sin(time * 4)
+        g.fill(
+            Path(ellipseIn: CGRect(x: 168, y: 398, width: 264, height: 112)),
+            with: .radialGradient(
+                Gradient(colors: [Theme.pink.opacity(0.32 * pulse), Theme.pink.opacity(0)]),
+                center: CGPoint(x: 300, y: 454),
+                startRadius: 20,
+                endRadius: 132
+            )
+        )
         var wrap = Path()
         wrap.move(to: CGPoint(x: 198, y: 438))
         wrap.addQuadCurve(to: CGPoint(x: 300, y: 462), control: CGPoint(x: 246, y: 464))
@@ -821,7 +815,6 @@ enum SpaPainter {
     }
 
     static func drawMask(_ ctx: GraphicsContext, sim: SpaSim) {
-        if let art = SpaFlat.shared { art.mask(ctx, sim); return }
         guard sim.maskCov.contains(where: { $0 > 0.05 }) else { return }
         var g = ctx
         var clip = Path(ellipseIn: CGRect(
@@ -960,10 +953,6 @@ enum SpaPainter {
             )
         }
 
-        drainSwirl(g, sim: sim, t: t)
-    }
-
-    static func drainSwirl(_ g: GraphicsContext, sim: SpaSim, t: Double) {
         if sim.drainFlow > 0.05 && sim.vol > 2 {
             var sw = Path()
             let c = CGPoint(x: SGeo.drain.x, y: SGeo.drain.y - 6)
@@ -983,13 +972,6 @@ enum SpaPainter {
     }
 
     static func foamBlobs(_ g: GraphicsContext, _ blobs: [(CGPoint, CGFloat)], color: RGB) {
-        if SpaFlat.isAvailable {
-            var p = Path()
-            for (c, r) in blobs { p.addEllipse(in: CGRect(x: c.x-r, y: c.y-r, width: 2*r, height: 2*r)) }
-            g.fill(p.offsetBy(dx: 0, dy: 2.5), with: .color(Color(hex: 0xDCEEFB)))
-            g.fill(p, with: .color(color.color))
-            return
-        }
         guard !blobs.isEmpty else { return }
         var shade = Path(), main = Path(), hi = Path(), rims = Path()
         for (k, (c, r)) in blobs.enumerated() {
@@ -1018,7 +1000,7 @@ enum SpaPainter {
             (668, 16, 3.3),
             (772, 18, 4.9),
         ]
-        let rindOutline = SpaFlat.isAvailable ? Theme.lemonShade : StorybookArt.outline(for: 0xF5B82E, factor: 0.65)
+        let rindOutline = StorybookArt.outline(for: 0xF5B82E, factor: 0.65)
         for (idx, s) in slices.enumerated() {
             let drift = CGFloat(sin(t * 0.75 + s.phase)) * 16
             let x = max(SGeo.bodyR + 24, min(SGeo.tubR - 28, s.baseX + drift))
@@ -1033,11 +1015,11 @@ enum SpaPainter {
             c.scaleBy(x: 1, y: 0.52)
 
             let outer = Path(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2))
-            StorybookArt.fillAndStroke(c, outer, fill: SpaFlat.isAvailable ? Theme.lemon : Color(hex: 0xFFD23E), stroke: rindOutline, width: 2.2)
+            StorybookArt.fillAndStroke(c, outer, fill: Color(hex: 0xFFD23E), stroke: rindOutline, width: 2.2)
 
             let pithR = r * 0.82
             let pith = Path(ellipseIn: CGRect(x: -pithR, y: -pithR, width: pithR * 2, height: pithR * 2))
-            c.fill(pith, with: .color(SpaFlat.isAvailable ? Theme.cream : Color(hex: 0xFFF9DE)))
+            c.fill(pith, with: .color(Color(hex: 0xFFF9DE)))
 
             let pulpR = r * 0.68
             for seg in 0..<6 {
@@ -1047,7 +1029,7 @@ enum SpaPainter {
                 wedge.move(to: .zero)
                 wedge.addArc(center: .zero, radius: pulpR, startAngle: .radians(Double(a0)), endAngle: .radians(Double(a1)), clockwise: false)
                 wedge.closeSubpath()
-                c.fill(wedge, with: .color(SpaFlat.isAvailable ? Theme.lemon : Color(hex: 0xFFE266)))
+                c.fill(wedge, with: .color(Color(hex: 0xFFE266)))
             }
             c.fill(Path(ellipseIn: CGRect(x: -2.2, y: -2.2, width: 4.4, height: 4.4)), with: .color(.white))
 
@@ -1118,7 +1100,7 @@ enum SpaPainter {
         p.closeSubpath()
         g.fill(
             p,
-            with: SpaFlat.isAvailable ? .color(Color(hex: 0x74B3E0)) : .linearGradient(
+            with: .linearGradient(
                 Gradient(colors: [Color.white.opacity(0.9), water.c(0.75), Color.white.opacity(0.85)]),
                 startPoint: CGPoint(x: top.x - w, y: 0),
                 endPoint: CGPoint(x: top.x + w, y: 0)
@@ -1150,9 +1132,9 @@ enum SpaPainter {
             if d.kind == .soap { soapP.addPath(e) } else { waterP.addPath(e) }
             if r > 2 { glintP.addEllipse(in: CGRect(x: d.p.x - r * 0.4, y: d.p.y - r * 0.5, width: r * 0.6, height: r * 0.6)) }
         }
-        g.fill(waterP, with: .color(hx(SpaFlat.isAvailable ? "#74B3E0" : "#BDEBFF").c(0.85)))
+        g.fill(waterP, with: .color(hx("#BDEBFF").c(0.85)))
         g.stroke(waterP, with: .color(.white.opacity(0.8)), lineWidth: 0.8)
-        g.fill(soapP, with: .color(hx(SpaFlat.isAvailable ? "#D4829C" : "#FF9EC6").c(0.95)))
+        g.fill(soapP, with: .color(hx("#FF9EC6").c(0.95)))
         g.fill(glintP, with: .color(.white))
     }
 
@@ -1198,8 +1180,7 @@ enum SpaPainter {
             let u = min(1, heart.age / max(0.1, heart.life))
             let pop = min(1, heart.age / 0.18)
             let alpha = Double((1 - u * u) * 0.95)
-            StorybookArt.heart(g, at: heart.p, size: heart.size * (0.65 + 0.45 * pop),
-                               color: SpaFlat.isAvailable ? Theme.pink : heart.color.c(), opacity: alpha)
+            StorybookArt.heart(g, at: heart.p, size: heart.size * (0.65 + 0.45 * pop), color: heart.color.c(), opacity: alpha)
         }
     }
 
@@ -1214,8 +1195,7 @@ enum SpaPainter {
                     let c = CGPoint(x: p.p.x + cos(a) * r, y: p.p.y + sin(a) * r)
                     g.fill(
                         Twinkle().path(in: CGRect(x: c.x - s, y: c.y - s, width: s * 2, height: s * 2)),
-                        with: .color((k.isMultiple(of: 2) ? hx(SpaFlat.isAvailable ? "#F4CF65" : "#FFE38A")
-                                                       : hx(SpaFlat.isAvailable ? "#D4829C" : "#FF9EC6")).c(Double(1 - u)))
+                        with: .color((k.isMultiple(of: 2) ? hx("#FFE38A") : hx("#FF9EC6")).c(Double(1 - u)))
                     )
                 }
             } else {
@@ -1231,7 +1211,7 @@ enum SpaPainter {
     }
 
     static func drawHints(_ g: GraphicsContext, sim: SpaSim) {
-        if (sim.vol < 8 || sim.needsWaterForBombHint) && !sim.tapOn && sim.tool == nil {
+        if sim.vol < 8 && !sim.tapOn && sim.tool == nil {
             let u = CGFloat(0.5 + 0.5 * sin(sim.time * 4))
             let r = 50 + 8 * u
             g.stroke(
@@ -1252,7 +1232,6 @@ enum ThingPainter {
         g.rotate(by: .radians(Double(t.a)))
         let sq = max(-0.3, min(0.3, t.squash))
         g.scaleBy(x: (1 + sq) * (t.facing < 0 ? -1 : 1), y: 1 - sq)
-        if let art = SpaFlat.shared { art.thing(t, in: g, time: time); return }
         switch t.kind {
         case .toy(let k):
             switch k {
@@ -1269,42 +1248,7 @@ enum ThingPainter {
 
     static func outline(_ c: RGB) -> Color { Shades.outline(c).c() }
 
-    private static func drawToyRig(
-        _ id: String, in ctx: GraphicsContext, fitting rect: CGRect, flipperOffset: CGFloat = 0
-    ) -> Bool {
-        let atlas = SpriteAtlas.spa
-        guard let sprite = atlas.sprite(id), !sprite.layers.isEmpty else { return false }
-        let layers = atlas.layersInPaintOrder(id)
-        let images = layers.compactMap { atlas.image($0.image) }
-        guard images.count == layers.count else { return false }
-
-        let visibleBounds = layers.reduce(CGRect.null) { bounds, layer in
-            let part = layer.bounds
-            return bounds.union(CGRect(x: part.x, y: part.y, width: part.w, height: part.h))
-        }
-        guard !visibleBounds.isEmpty else { return false }
-        let xScale = rect.width / visibleBounds.width
-        let yScale = rect.height / visibleBounds.height
-        let canvas = CGRect(
-            x: rect.minX - visibleBounds.minX * xScale,
-            y: rect.minY - visibleBounds.minY * yScale,
-            width: atlas.canvas.width * xScale,
-            height: atlas.canvas.height * yScale
-        )
-        for (layer, image) in zip(layers, images) {
-            let paintRect = layer.role == "flippers" ? canvas.offsetBy(dx: flipperOffset, dy: 0) : canvas
-            ctx.draw(Image(uiImage: image), in: paintRect)
-        }
-        return true
-    }
-
     static func duck(_ g: GraphicsContext, body: RGB, scale s: CGFloat) {
-        drawDuck(g, body: body, scale: s, rig: "duck")
-    }
-
-    private static func drawDuck(_ g: GraphicsContext, body: RGB, scale s: CGFloat, rig: String) {
-        let rect = CGRect(x: -48 * s, y: -42 * s, width: 105 * s, height: 77 * s)
-        if drawToyRig(rig, in: g, fitting: rect) { return }
         var b = Path()
         b.move(to: CGPoint(x: -44 * s, y: -2 * s))
         b.addQuadCurve(to: CGPoint(x: -30 * s, y: -12 * s), control: CGPoint(x: -46 * s, y: -20 * s))
@@ -1354,7 +1298,7 @@ enum ThingPainter {
             )
         )
 
-        drawDuck(g, body: gold, scale: s, rig: "golden-duck")
+        duck(g, body: gold, scale: s)
 
         // Pearlescent wing highlight & rose-gold necklace ribbon
         g.fill(Path(ellipseIn: CGRect(x: -14 * s, y: 5 * s, width: 14 * s, height: 6 * s)), with: .color(.white.opacity(0.65)))
@@ -1439,7 +1383,6 @@ enum ThingPainter {
     }
 
     static func whale(_ g: GraphicsContext) {
-        if drawToyRig("whale", in: g, fitting: CGRect(x: -62, y: -33, width: 112, height: 65)) { return }
         let c = hx("#6FB6FF")
         var b = Path()
         b.move(to: CGPoint(x: 48, y: 6))
@@ -1467,10 +1410,8 @@ enum ThingPainter {
     }
 
     static func turtle(_ g: GraphicsContext, t: Double) {
-        let pad = CGFloat(sin(t * 5)) * 3
-        let rect = CGRect(x: -44, y: -17, width: 98, height: 43)
-        if drawToyRig("turtle", in: g, fitting: rect, flipperOffset: pad) { return }
         let skin = hx("#8EDB8A"), shell = hx("#3FAF78")
+        let pad = CGFloat(sin(t * 5)) * 3
         for (x, y) in [(-28, 14), (24, 14)] {
             g.fill(Path(ellipseIn: CGRect(x: CGFloat(x) - 10 + pad, y: CGFloat(y), width: 20, height: 12)), with: .color(skin.c()))
         }
@@ -1578,7 +1519,6 @@ enum ToolPainter {
         if over && tool != .soap && tool != .wand && tool != .mist {
             g.opacity = FingerLift.seeThrough + 0.25
         }
-        if let art = SpaFlat.shared { art.held(tool, sim: sim, in: g); return }
         switch tool {
         case .soap:
             var b = g
@@ -1796,7 +1736,7 @@ enum ToolPainter {
         let cap = Path(roundedRect: CGRect(x: -11, y: -32, width: 22, height: 20), cornerRadius: 6)
         StorybookArt.fillAndStroke(g, cap, fill: hx("#FFE494").c(), stroke: StorybookArt.outline(for: 0xD49438), width: 2.2)
         let spray = Path(roundedRect: CGRect(x: -18, y: -42, width: 28, height: 11), cornerRadius: 5)
-        StorybookArt.fillAndStroke(g, spray, fill: .white, stroke: StorybookArt.outline(for: 0x8E9ED6), width: 2.2)
+        StorybookArt.fillAndStroke(g, spray, fill: .white, stroke: StorybookArt.outline(for: 0xC9B6FF), width: 2.2)
         StorybookArt.sparkle(g, at: CGPoint(x: 0, y: 14), radius: 13, color: Theme.lemon)
         StorybookArt.highlight(g, in: CGRect(x: -17, y: -6, width: 8, height: 34), opacity: 0.45)
     }
@@ -1849,7 +1789,6 @@ enum ToolPainter {
 enum SpaIconPainter {
     /// Clean illustrated icons for the 4 bottom-dock category tabs (centered at 0,0 for ~56pt frame).
     static func drawCategory(_ category: SpaCategory, in g: GraphicsContext) {
-        if let art = SpaFlat.shared { art.category(category, in: g); return }
         switch category {
         case .fizz:
             var a = g; a.translateBy(x: -6, y: 6); a.scaleBy(x: 0.62, y: 0.62)
@@ -1903,7 +1842,6 @@ enum SpaIconPainter {
     }
 
     static func drawWish(_ wish: SpaWish, in g: GraphicsContext) {
-        if let art = SpaFlat.shared { art.wish(wish, in: g); return }
         switch wish {
         case .bathBomb:
             var b = g; b.scaleBy(x: 0.95, y: 0.95)

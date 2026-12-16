@@ -6,7 +6,7 @@ enum IceCreamGame {
     static let entry = GameEntry(
         id: IceSim.gameID,
         title: "Ice Cream",
-        tint: Color(hex: 0x74B3E0),
+        tint: Color(hex: 0x9BE7E0),
         icon: { AnyView(IceCreamTileIcon()) },
         play: { exit in AnyView(IceCreamView(exit: exit)) },
         stickers: IceCreamFind.stickers
@@ -20,17 +20,6 @@ struct IceCreamTileIcon: View {
             var g = ctx
             g.translateBy(x: (size.width - 240 * s) / 2, y: (size.height - 240 * s) / 2)
             g.scaleBy(x: s, y: s)
-            if IceCreamFlat.isAvailable {
-                let snow = ICOrder(customer: 0, kind: .bingsu, base: .bowl, flavors: [2], topping: .redBean)
-                let cone = ICOrder(customer: 0, kind: .scoops, base: .waffle, flavors: [3, 2], topping: .cherry)
-                var pair = g
-                pair.translateBy(x: 118, y: 128)
-                pair.scaleBy(x: 0.68, y: 0.68)
-                ICArt.drawBuild(pair, snow.picture(), at: CGPoint(x: 56, y: 30), time: 0)
-                pair.rotate(by: .degrees(-12))
-                ICArt.drawBuild(pair, cone.picture(), at: CGPoint(x: -70, y: -22), time: 0)
-                return
-            }
 
             // Soft sunlit parlor glow behind the treats
             g.fill(
@@ -168,42 +157,19 @@ final class IceHand {
     var tubTapped: Int?
     var leverTapped: Int?
     var toppingDragging = false
-    /// Lift by distance from pickup, never by the number of touch events.
+    /// The lifted thing's offset from her finger, eased so it glides up instead of jumping.
     var offset = CGSize.zero
-    private(set) var excursion: CGFloat = 0
-
-    func begin(at p: CGPoint) {
-        start = p
-        excursion = 0
-    }
-
-    func track(_ p: CGPoint) {
-        excursion = max(excursion, hypot(p.x - start.x, p.y - start.y))
-    }
-
-    func carried(_ p: CGPoint, toward target: CGPoint) -> CGPoint {
-        let t = min(1, excursion / 48)
-        let k = t * t * (3 - 2 * t)
-        let x = p.x + offset.width
-        let y = p.y + offset.height
-        return CGPoint(x: x + k * (target.x - x), y: y + k * (target.y - y))
-    }
 }
 
-struct ICDockPlate: View, Equatable {
+private struct ICDockPlate: View, Equatable {
     let topping: ICTopping
     let wanted: Bool
 
     var body: some View {
-        let pale = IceCreamFlat.isAvailable && IceCreamFlat.paleTopping("top_" + topping.rawValue)
-        GameDockTile(size: 82, selected: false, pulsing: false, tint: pale ? Theme.skyWash : .white, cornerRadius: 24) {
+        GameDockTile(size: 82, selected: false, pulsing: false, tint: .white, cornerRadius: 24) {
             Canvas { ctx, size in
                 var g = ctx
                 g.translateBy(x: size.width / 2, y: size.height / 2)
-                if let flat = IceCreamFlat.shared {
-                    flat.draw("top_" + topping.rawValue, g, CGRect(x: -30, y: -30, width: 60, height: 60))
-                    return
-                }
                 switch topping {
                 case .cherry:
                     g.translateBy(x: 0, y: 10)
@@ -231,7 +197,8 @@ struct ICDockPlate: View, Equatable {
         }
         .overlay(alignment: .topTrailing) {
             if wanted {
-                ChromeIcon(name: "heart.fill", size: 18)
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 18, weight: .black))
                     .foregroundStyle(Theme.pink)
                     .padding(5)
                     .background(Circle().fill(.white))
@@ -242,7 +209,7 @@ struct ICDockPlate: View, Equatable {
     }
 }
 
-struct ICBaseInlineButton: View {
+private struct ICBaseInlineButton: View {
     let base: ICBase
     let sim: IceSim
     let order: ICOrder
@@ -254,7 +221,7 @@ struct ICBaseInlineButton: View {
             let selected = sim.build.base == base
             let wanted = waiting && order.base == base && !selected
             Button(action: tap) {
-                GameDockTile(size: 76, selected: selected, pulsing: false, tint: IceCreamFlat.isAvailable ? Theme.skyWash : Color(hex: 0xFFF9F4), cornerRadius: 22) {
+                GameDockTile(size: 76, selected: selected, pulsing: false, tint: Color(hex: 0xFFF9F4), cornerRadius: 22) {
                     Canvas { ctx, size in
                         var g = ctx
                         var one = ICBuild()
@@ -268,7 +235,8 @@ struct ICBaseInlineButton: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     if wanted {
-                        ChromeIcon(name: "heart.fill", size: 16)
+                        Image(systemName: "heart.fill")
+                            .font(.system(size: 16, weight: .black))
                             .foregroundStyle(Theme.pink)
                             .padding(4)
                             .background(Circle().fill(.white))
@@ -279,8 +247,6 @@ struct ICBaseInlineButton: View {
             }
             .buttonStyle(Squish())
             .accessibilityLabel(label)
-            .accessibilityAddTraits(selected ? .isSelected : [])
-            .accessibilityValue(wanted ? "Customer's wish" : "")
         }
     }
 
@@ -294,23 +260,38 @@ struct ICBaseInlineButton: View {
     }
 }
 
-struct ICStationSwitcher: View {
+private struct ICStationSwitcher: View {
     let active: ICStation
-    var wantedStation: ICStation? = nil
     let disabled: Bool
     let select: (ICStation) -> Void
 
     var body: some View {
-        StationRail { side in
-            ForEach(ICStation.allCases, id: \.self) { s in
-                StationTile(side: side, selected: s == active, label: label(for: s),
-                            wanted: wantedStation == s && s != active, action: { select(s) }) {
-                    Canvas { ctx, size in
-                        drawIcon(ctx, size: size, station: s)
+        GameTrayCard(cornerRadius: 26, paddingH: 7, paddingV: 5) {
+            HStack(spacing: 5) {
+                ForEach(ICStation.allCases, id: \.self) { s in
+                    let isSelected = s == active
+                    Button {
+                        select(s)
+                    } label: {
+                        Canvas { ctx, size in
+                            drawIcon(ctx, size: size, station: s)
+                        }
+                        .frame(width: 50, height: 46)
+                        .background(
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .fill(isSelected ? Color.white : Theme.cream.opacity(0.65))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .stroke(isSelected ? Theme.pink : Theme.blush.opacity(0.6), lineWidth: isSelected ? 3.5 : 2)
+                        )
+                        .scaleEffect(isSelected ? 1.05 : 0.94)
+                        .animation(.spring(response: 0.28, dampingFraction: 0.65), value: isSelected)
                     }
+                    .buttonStyle(Squish())
+                    .disabled(disabled)
+                    .accessibilityLabel(label(for: s))
                 }
-                .disabled(disabled)
-                .accessibilityIdentifier("icecream.station." + s.rawValue)
             }
         }
     }
@@ -329,32 +310,6 @@ struct ICStationSwitcher: View {
         var g = ctx
         g.translateBy(x: (size.width - 48 * s) / 2, y: (size.height - 48 * s) / 2)
         g.scaleBy(x: s, y: s)
-        if let flat = IceCreamFlat.shared {
-            // Keep one silhouette per station, clear of the corner badge.
-            switch station {
-            case .scoop:
-                flat.draw("base_cup", g, CGRect(x: 7, y: 26, width: 34, height: 18), stretch: true)
-                flat.draw("shape_scoop", g, CGRect(x: 9, y: 5, width: 30, height: 25),
-                          tint: ICColor(0xD4829C), stretch: true)
-            case .soft:
-                flat.draw("base_waffle", g, CGRect(x: 14, y: 26, width: 20, height: 19), stretch: true)
-                flat.draw("swirl_twist", g, CGRect(x: 10, y: 3, width: 28, height: 27))
-            case .smoothie:
-                // Keep the wide handle above the base, trim the fruit bins below.
-                var blender = g
-                var silhouette = Path(CGRect(x: 7, y: 4, width: 34, height: 24))
-                silhouette.addRect(CGRect(x: 10.5, y: 27, width: 23, height: 17))
-                blender.clip(to: silhouette)
-                flat.draw("station_smoothie", blender, CGRect(x: 7, y: 4, width: 34, height: 40),
-                          crop: CGRect(x: 0.23, y: 0, width: 0.54, height: 1))
-            case .bingsu:
-                flat.draw("base_bowl", g, CGRect(x: 5, y: 27, width: 38, height: 16), stretch: true)
-                flat.draw("shape_snowMound", g, CGRect(x: 8, y: 9, width: 32, height: 21),
-                          tint: ICColor(0xFDF8EE), stretch: true)
-                flat.draw("snowflake", g, CGRect(x: 14, y: 5, width: 20, height: 20))
-            }
-            return
-        }
 
         switch station {
         case .scoop:
@@ -456,41 +411,38 @@ struct ICStationSwitcher: View {
     }
 }
 
-struct ICServeBellButton: View {
+private struct ICServeBellButton: View {
     let sim: IceSim
     let waiting: Bool
     let bob: Bool
-    var guided = true
     let action: () -> Void
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.15)) { _ in
             let canServe = waiting && sim.canServe
-            let highlight = canServe && guided && (sim.order.map { order in
-                ICOrder.Part.allCases.allSatisfy { !order.needs($0, at: sim.station, build: sim.build) }
-            } ?? false)
             Button {
                 guard canServe else { return }
                 action()
             } label: {
                 ZStack {
-                    if highlight {
+                    if canServe {
                         Circle()
-                            .stroke(style: StrokeStyle(lineWidth: 4, dash: [6, 3]))
-                            .foregroundStyle(Theme.ink)
+                            .stroke(Theme.lemon.opacity(0.85), lineWidth: 5)
                             .frame(width: 96, height: 96)
-                            .scaleEffect(1.14)
-                            .allowsHitTesting(false)
+                            .scaleEffect(bob ? 1.08 : 0.96)
                     }
-                    Circle().fill(canServe ? Theme.eucalyptusShade : Theme.timberShade)
-                    ChromeIcon(name: "bell.fill", size: 44)
+                    Circle().fill(canServe ? Color(hex: 0xFFD84A) : Color(hex: 0xE5DDD2))
+                    Image(systemName: "bell.fill")
+                        .font(.system(size: 36, weight: .bold))
                         .foregroundStyle(.white)
                 }
-                .frame(width: 96, height: 96)
+                .frame(width: 82, height: 82)
                 .overlay(Circle().stroke(.white, lineWidth: 5.5))
-                .shadow(color: Theme.ink.opacity(canServe ? 0.25 : 0.1), radius: IceCreamFlat.isAvailable ? 0 : 6, y: 4)
+                .shadow(color: Theme.ink.opacity(canServe ? 0.25 : 0.1), radius: 6, y: 4)
             }
             .buttonStyle(Squish())
+            .opacity(canServe ? 1 : 0.45)
+            .scaleEffect(bob && canServe ? 1.08 : 1)
             .disabled(!canServe)
             .accessibilityLabel("Serve Treat")
         }
@@ -509,13 +461,8 @@ struct IceCreamView: View {
 
     private enum Phase { case arriving, waiting, eating, happy, leaving }
 
-    @Environment(\.scenePhase) private var scenePhase
-    @ScaledMetric(relativeTo: .headline) private var heartPointSize: CGFloat = 22
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var store = IceCreamStore()
     @State private var sim = IceSim()
-    @State private var shelf = ICWorkShelf(station: .scoop)
-    private let draftClock = Timer.publish(every: 1.25, on: .main, in: .common).autoconnect()
     @State private var station: ICStation
     @State private var hand = IceHand()
     @GestureState private var handDown = false
@@ -533,7 +480,6 @@ struct IceCreamView: View {
     @State private var jarBounce = false
     @State private var carrying: ICTopping?
     @State private var started = false
-    @State private var roomVisible = false
     @State private var demoServe = false
 
     static func dockLayout(for s: ICStation) -> (hasBase: Bool, baseSpots: [CGPoint], toppings: [ICTopping], spots: [CGPoint]) {
@@ -574,7 +520,7 @@ struct IceCreamView: View {
                     .position(x: geo.size.width / 2, y: geo.size.height / 2)
                     .allowsHitTesting(false)
                 // Everything that moves, capped at 60 fps so 120 Hz screens do not double the work.
-                TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showStickers || scenePhase != .active)) { tl in
+                TimelineView(.animation(minimumInterval: 1.0 / 60)) { tl in
                     Canvas { ctx, _ in
                         sim.step(tl.date)
                         ICScene.draw(ctx, map: map, sim: sim)
@@ -582,30 +528,17 @@ struct IceCreamView: View {
                 }
                 .contentShape(Rectangle())
                 .gesture(handGesture(map))
-                .accessibilityChildren { stationActions(map) }
-                .accessibilityHidden(showStickers)
-                .allowsHitTesting(phase == .waiting || phase == .happy)
                 controls(map)
                     .frame(width: 1024, height: 834)
                     .coinPurse(game: IceSim.gameID)
-                    .environment(\.playCanvasScale, map.s)
-                    .accessibilityHidden(showStickers)
                     .scaleEffect(map.s)
                     .position(x: geo.size.width / 2, y: geo.size.height / 2)
 
-                ICStationSwitcher(
-                    active: station,
-                    wantedStation: phase == .waiting ? stationFor(order.kind) : nil,
-                    disabled: phase == .eating || phase == .leaving
-                ) { next in
-                    switchStation(to: next)
-                }
-                .accessibilityHidden(showStickers)
                 if showStickers {
                     StickerBookView(game: IceSim.gameID) {
                         withAnimation(.spring(response: 0.35)) { showStickers = false }
                     }
-                    .transition(.identity)
+                    .transition(.opacity)
                     .zIndex(5)
                 }
             }
@@ -613,29 +546,12 @@ struct IceCreamView: View {
         }
         .ignoresSafeArea()
         .defersSystemGestures(on: .bottom)
-        .onAppear {
-            roomVisible = true
-            start()
-        }
-        .onChange(of: scenePhase) { p in
-            if p != .active {
-                stopInteraction()
-                IceSound.shared.stopLoops()
-                saveWork()
-                store.save()
-            }
-        }
+        .onAppear(perform: start)
         .onDisappear {
-            roomVisible = false
             IceSound.shared.stopLoops()
-            saveWork()
             store.save()
         }
-        .onReceive(draftClock) { _ in
-            if scenePhase == .active && started { saveWork() }
-        }
         .onChange(of: handDown) { down in
-            if !down { saveWork() }
             if !down && hand.active {
                 sim.cancelInteraction()
                 hand.mode = .none
@@ -645,7 +561,6 @@ struct IceCreamView: View {
             }
         }
         .onChange(of: toppingDown) { down in
-            if !down { saveWork() }
             if !down && carrying != nil {
                 if hand.toppingDragging { sim.cancelInteraction() }
                 hand.toppingDragging = false
@@ -659,92 +574,11 @@ struct IceCreamView: View {
         guard !started else { return }
         started = true
         _ = IceSound.shared
-        if !ProcessInfo.processInfo.arguments.contains("-iceDemo") {
-            store.reconcileRewards()
-            if let saved = store.shelf ?? GameStorage.load(ICWorkShelf.self, game: IceSim.gameID, file: "work.json") {
-                shelf = saved
-                if let active = ([saved.station] + Array(ICStation.allCases)).first(where: { saved.work[$0] != nil }),
-                   let draft = saved.work[active] {
-                    station = active
-                    sim.resume(draft, at: active)
-                    order = draft.order
-                    sim.order = order
-                    picture = order.picture()
-                    arrive()
-                    return
-                }
-            }
-        }
         sim.setStation(initialStation)
         order = ICOrder.random(customer: Int.random(in: 0..<BakeryPalette.customers.count), kind: kindFor(station))
         picture = order.picture()
         applyLaunchArguments()
         if !demoServe { arrive() }
-    }
-
-    private func saveWork() {
-        guard !demoServe, !sim.demo, phase == .waiting || phase == .arriving else { return }
-        shelf.station = station
-        shelf.work[station] = ICWork(sim, order: order)
-        _ = store.saveWork(shelf)
-    }
-
-    private func stopInteraction() {
-        sim.cancelInteraction()
-        hand.active = false
-        hand.mode = .none
-        hand.toppingDragging = false
-        carrying = nil
-    }
-
-    // Distinct, spatially anchored Switch Control / VoiceOver actions.
-    // The order shelf remains a shortcut, not the only accessible recipe.
-    private func stationActions(_ map: ICMap) -> some View {
-        ZStack {
-            if phase == .waiting {
-                switch station {
-                case .scoop:
-                    ForEach(ICFlavor.allCases, id: \.rawValue) { flavor in
-                        stationAction("Scoop \(flavor)", ICGeo.tubs[flavor.rawValue], map) {
-                            sim.tapTub(flavor.rawValue)
-                        }
-                    }
-                case .soft:
-                    ForEach(ICSoft.allCases, id: \.rawValue) { flavor in
-                        stationAction("Dispense \(flavor) soft serve", ICGeo.softButtons[flavor.rawValue], map) {
-                            sim.triggerSoftBurst(flavor.rawValue)
-                        }
-                    }
-                case .smoothie:
-                    ForEach(ICFruit.allCases, id: \.rawValue) { fruit in
-                        stationAction("Add \(fruit)", ICGeo.bins[fruit.rawValue], map) {
-                            sim.tossFruit(fruit)
-                        }
-                    }
-                    stationAction("Add milk", ICGeo.milkHome, map) { sim.autoPourMilk() }
-                    stationAction("Blend and pour", ICGeo.blendButton, map) {
-                        if sim.blending { sim.cancelInteraction() }
-                        else { sim.tapBlend() }
-                    }
-                    stationAction("Pour jar into glass", CGPoint(x: ICGeo.jarHome.x, y: 420), map) { sim.autoPourJar() }
-                case .bingsu:
-                    stationAction("Shave ice", ICGeo.snowButton, map) { sim.tapShaver() }
-                }
-                stationAction("Tickle the customer", ICGeo.customer, map) { tickle() }
-            }
-        }
-        .frame(width: map.size.width, height: map.size.height)
-    }
-
-    private func stationAction(_ label: String, _ point: CGPoint, _ map: ICMap,
-                               action: @escaping () -> Void) -> some View {
-        Button(label) {
-            guard phase == .waiting, !showStickers, !hand.active, sim.held == nil, sim.autoPour == nil else { return }
-            action()
-            saveWork()
-        }
-        .frame(width: max(44, 86 * map.s), height: max(44, 86 * map.s))
-        .position(x: map.ox + point.x * map.s, y: map.oy + point.y * map.s)
     }
 
     private func switchStation(to next: ICStation) {
@@ -758,19 +592,22 @@ struct IceCreamView: View {
         hand.tubTapped = nil
         hand.leverTapped = nil
         sim.cancelInteraction()
-        saveWork()
-        let draft = shelf.work[next]
-        sim.resume(draft, at: next)
+        let incompatibleBase =
+            (next == .smoothie && sim.build.base != .glass) ||
+            (next != .smoothie && sim.build.base == .glass) ||
+            (next == .bingsu && sim.build.base != .bowl) ||
+            (next != .bingsu && sim.build.base == .bowl)
+        if incompatibleBase {
+            sim.build = ICBuild()
+            sim.baseDrop = nil
+            sim.resetSoft()
+            sim.profileDirty = true
+        }
+        sim.setStation(next)
         station = next
-        order = draft?.order ?? (order.kind == kindFor(next) && phase != .happy
-            ? order : ICOrder.random(customer: order.customer, kind: kindFor(next)))
+        order = ICOrder.random(customer: order.customer, kind: kindFor(next))
         picture = order.picture()
         sim.order = order
-        if phase == .happy {
-            phase = .arriving
-            arrive()
-        }
-        saveWork()
         if phase == .waiting {
             Sound.shared.play(.bubble, volume: 0.5)
         }
@@ -788,16 +625,15 @@ struct IceCreamView: View {
                     hand.beganAt = Date()
                     began(p)
                 } else {
-                    hand.track(p)
                     moved(p)
                 }
             }
             .onEnded { v in
                 guard hand.active else { return }
                 let p = map.design(v.location)
-                hand.track(p)
+                let dist = hypot(v.location.x - v.startLocation.x, v.location.y - v.startLocation.y) / map.s
                 let elapsed = Date().timeIntervalSince(hand.beganAt)
-                ended(p, dist: hand.excursion, elapsed: elapsed)
+                ended(p, dist: dist, elapsed: elapsed)
                 hand.active = false
                 hand.tubTapped = nil
                 hand.leverTapped = nil
@@ -805,15 +641,11 @@ struct IceCreamView: View {
     }
 
     private func began(_ p: CGPoint) {
-        guard phase == .waiting || (phase == .happy && ICGeo.window.contains(p)) else {
-            hand.active = false
-            return
-        }
         guard carrying == nil, sim.held == nil else {
             hand.active = false
             return
         }
-        hand.begin(at: p)
+        hand.start = p
         hand.tubTapped = nil
         hand.leverTapped = nil
         hand.wasBlendToggle = false
@@ -909,15 +741,16 @@ struct IceCreamView: View {
         case .held:
             guard let h = sim.held else { return }
             let target: CGPoint
-            if h == .scoop, p.x < 460 && p.y > 360 && p.y < 630 {
+            if h == .scoop, sim.scoopLockedTub != nil, p.x < 460 && p.y > 360 && p.y < 630 {
                 // Keep the dipper visually seated inside the touched tub so front-row scoops never jump upward into the back row.
                 target = CGPoint(x: p.x, y: p.y - 14)
             } else {
                 target = IceCreamView.lifted(p, h)
             }
-            sim.carry(to: hand.carried(p, toward: target), finger: p)
+            hand.offset = FingerLift.ease(hand.offset, toward: CGSize(width: target.x - p.x, height: target.y - p.y))
+            sim.carry(to: CGPoint(x: p.x + hand.offset.width, y: p.y + hand.offset.height), finger: p)
         case .bin(let i):
-            if hypot(p.x - hand.start.x, p.y - hand.start.y) > 26 {
+            if hypot(p.x - hand.start.x, p.y - hand.start.y) > 16 {
                 grab(.fruit(ICFruit.allCases[i]), at: p, from: ICGeo.bins[i])
             }
         default:
@@ -955,10 +788,6 @@ struct IceCreamView: View {
                 sim.blendAutoPour = false
             } else if dist < 36 && elapsed < 0.45 {
                 sim.tapBlend()
-            } else if elapsed >= 0.7 && sim.jarVolume > 0.01 {
-                sim.blendingToggle = false
-                sim.blending = false
-                sim.autoPourJar()
             } else {
                 sim.blendingToggle = false
                 sim.blending = false
@@ -994,28 +823,24 @@ struct IceCreamView: View {
         ZStack {
             HStack(spacing: 14) {
                 HomeButton(size: GameChromeLayout.buttonSize) {
-                    saveWork()
-                    roomVisible = false
-                    IceSound.shared.stopLoops()
                     store.save()
                     exit()
                 }
-                .environment(\.playCanvasScale, map.s)
+                .disabled(phase == .eating)
                 StickerBookButton(game: IceSim.gameID, size: GameChromeLayout.buttonSize) {
-                    stopInteraction()
-                    saveWork()
-                    IceSound.shared.stopLoops()
                     withAnimation(.spring(response: 0.35)) { showStickers = true }
                 }
+                ICStationSwitcher(active: station, disabled: phase == .eating) { next in
+                    switchStation(to: next)
+                }
                 Spacer(minLength: 12)
-                ProtectedResetButton(tint: Theme.mintShade, size: 58, accessibilityLabel: "Start over") {
+                RoundButton(symbol: "arrow.counterclockwise", tint: Color(hex: 0x46B7B0), size: 58) {
                     Sound.shared.play(.whoosh, volume: 0.6)
-                    stopInteraction()
                     sim.clearStand()
-                    saveWork()
                     carrying = nil
                     hand.toppingDragging = false
                 }
+                .accessibilityLabel("Start Over")
                 CoinCounter(game: IceSim.gameID, height: GameChromeLayout.buttonSize)
                 heartJar
             }
@@ -1023,33 +848,21 @@ struct IceCreamView: View {
             .padding(.top, 18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
 
-            if phase == .arriving || phase == .waiting || phase == .happy {
-                orderShelf
-                    .position(x: 870, y: 179)
-                    .transition(.scale)
+            if phase == .waiting || phase == .happy {
+                orderBubble
+                    .position(x: 879, y: 184)
+                    .transition(.scale(scale: 0.3).combined(with: .opacity))
             }
             ForEach(0..<floating, id: \.self) { i in
                 ICFloatingHeart(index: i).position(x: 879, y: 300)
             }
-            ICServeBellButton(sim: sim, waiting: phase == .waiting, bob: false, guided: station == stationFor(order.kind)) {
+            ICServeBellButton(sim: sim, waiting: phase == .waiting, bob: bob) {
                 serve()
             }
             .position(ICGeo.serveBell)
 
             dock(map)
-                .disabled(phase != .waiting)
-                .allowsHitTesting(phase == .waiting)
-                .accessibilityHidden(phase != .waiting)
             StickerToast(game: IceSim.gameID, target: GameChromeLayout.stickerTarget)
-        }
-    }
-
-    private func stationFor(_ k: ICKind) -> ICStation {
-        switch k {
-        case .scoops: return .scoop
-        case .soft: return .soft
-        case .smoothie: return .smoothie
-        case .bingsu: return .bingsu
         }
     }
 
@@ -1066,110 +879,35 @@ struct IceCreamView: View {
         ZStack(alignment: .bottomTrailing) {
             Sprite("heartjar", box: Box.thing).frame(width: 72, height: 72)
             Text("\(store.hearts)")
-                .font(.system(size: min(34, heartPointSize), weight: .heavy, design: .rounded))
-                .monospacedDigit()
-                .minimumScaleFactor(0.4)
-                .frame(maxWidth: 80)
-                .foregroundStyle(Theme.ink)
+                .font(.system(size: 22, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white)
                 .padding(.horizontal, 9).padding(.vertical, 2)
-                .background(Capsule().fill(Theme.cream))
-                .accessibilityLabel("Hearts: \(store.hearts)")
+                .background(Capsule().fill(Color(hex: 0xF45C9A)))
                 .offset(x: 6, y: 4)
         }
         .scaleEffect(jarBounce ? 1.3 : 1)
         .allowsHitTesting(false)
     }
 
-    private var orderShelf: some View {
-        let delighted = phase == .happy
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        return Button {
-            if delighted {
-                if !demoServe { leave() }
-            } else if station != stationFor(order.kind) {
-                switchStation(to: stationFor(order.kind))
-            } else if phase == .waiting {
-                helpWithOrder()
-            }
-            Sound.shared.tap()
-        } label: {
-            ZStack {
-                shape.fill(delighted ? Theme.eucalyptusWash : Theme.cream)
-                if delighted, let s = stars {
-                    VStack(spacing: 7) {
-                        StarRating(filled: s, size: 42)
-                        ChromeIcon(name: "arrow.right", size: 41).foregroundStyle(Theme.eucalyptusShade)
-                    }
-                } else {
-                    HStack(spacing: 10) {
-                        ICPictureView(build: picture)
-                            .equatable()
-                            .frame(width: 108, height: 128)
-                        ICOrderParts(order: order, sim: sim, showNext: phase == .waiting && station == stationFor(order.kind))
-                            .frame(width: 64)
-                    }
+    private var orderBubble: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 32, style: .continuous)
+                .fill(.white)
+                .shadow(color: Theme.ink.opacity(0.22), radius: 8, y: 5)
+            if phase == .happy, let s = stars {
+                StarRating(filled: s, size: 48)
+            } else {
+                HStack(spacing: 4) {
+                    ICPictureView(build: picture)
+                        .equatable()
+                        .frame(width: 108, height: 124)
+                    ICOrderParts(order: order, sim: sim)
+                        .frame(width: 88)
                 }
             }
-            .frame(width: 212, height: 145)
-            .overlay(shape.strokeBorder(delighted ? Theme.eucalyptusShade : Theme.timber, lineWidth: 3))
-            .background(alignment: .bottom) {
-                Capsule().fill(Theme.timberShade).frame(width: 225, height: 10).offset(y: 6)
-            }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(Squish())
-        .accessibilityIdentifier("icecream.orderShelf")
-        .accessibilityLabel(delighted ? "Next ice cream customer" : "Help make the pictured ice cream")
-        .accessibilityValue(Text(delighted ? "\(stars ?? 0) stars" : order.spokenWish))
-        .accessibilityHint(delighted ? "Welcomes a new customer." : "Completes the next part of the order.")
-        .disabled(phase == .arriving)
-    }
-
-    private func helpWithOrder() {
-        guard !hand.active, sim.held == nil else { return }
-        if sim.build.base == nil {
-            sim.placeBase(order.base)
-            saveWork()
-            return
-        }
-        switch station {
-        case .scoop:
-            if let next = order.flavors.first(where: { wanted in !sim.build.scoops.contains { $0.flavor.rawValue == wanted } }) {
-                sim.tapTub(next)
-                saveWork()
-                return
-            }
-        case .soft:
-            if sim.softBurstTime > 0 || sim.lever != nil { return }
-            if sim.build.rope.count < 20 && !sim.softFull {
-                sim.triggerSoftBurst(order.flavors.first ?? 0, duration: 1)
-                return
-            }
-        case .smoothie:
-            if sim.blending { return }
-            if !sim.build.hasTreat {
-                if let fruit = order.flavors.compactMap(ICFruit.init(rawValue:)).first(where: { f in
-                    !sim.chunks.contains { $0.fruit == f } && (sim.jarFruit.indices.contains(f.rawValue) ? sim.jarFruit[f.rawValue] : 0) < 0.01
-                }) {
-                    sim.tossFruit(fruit)
-                    saveWork()
-                } else {
-                    sim.tapBlend()
-                }
-                return
-            }
-        case .bingsu:
-            if sim.snowBurstTime > 0 { return }
-            if sim.build.snowLevel < 0.5 { sim.tapShaver(); return }
-        }
-        if let decoration = order.guidedDecoration(at: station, build: sim.build) {
-            // Let the last guided shower of sprinkles or sauce land before another.
-            guard !sim.parts.contains(where: { !$0.resting && ($0.kind == .sprinkle || $0.kind == .sauce) }) else { return }
-            sim.autoTopping(decoration)
-            saveWork()
-            return
-        }
-        serve()
+        .frame(width: 222, height: 134)
+        .scaleEffect(bob ? 1.03 : 0.98)
     }
 
     private func dock(_ map: ICMap) -> some View {
@@ -1187,7 +925,6 @@ struct IceCreamView: View {
                     ICBaseInlineButton(base: b, sim: sim, order: order, waiting: phase == .waiting) {
                         Sound.shared.tap()
                         sim.placeBase(b)
-                        saveWork()
                     }
                     .position(layout.baseSpots[i])
                 }
@@ -1202,19 +939,8 @@ struct IceCreamView: View {
                 let wanted = phase == .waiting && (order.topping == t || sim.wanted(bingsu: t))
                 ICDockPlate(topping: t, wanted: wanted)
                     .equatable()
-                    .scaleEffect(carrying == t && hand.toppingDragging ? 0.92 : 1)
+                    .opacity(carrying == t && hand.toppingDragging ? 0.35 : 1)
                     .gesture(toppingGesture(t, spot: spot, map: map))
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text("Add " + t.spokenName))
-                    .accessibilityValue(wanted ? "Customer's wish" : "")
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction {
-                        guard !hand.active, carrying == nil, sim.held == nil, phase == .waiting else { return }
-                        sim.dockHome[t] = spot
-                        Sound.shared.tap()
-                        sim.autoTopping(t)
-                        saveWork()
-                    }
                     .position(spot)
             }
         }
@@ -1229,34 +955,32 @@ struct IceCreamView: View {
                 if carrying == nil {
                     guard !hand.active, sim.held == nil else { return }
                     carrying = t
-                    hand.begin(at: map.design(v.startLocation))
                     hand.toppingDragging = false
                     sim.dockHome[t] = spot
                 }
                 guard carrying == t else { return }
-                hand.track(p)
                 // Wait until she drags past the tap threshold before picking up so touch-down never leaks sprinkles in the dock.
                 if !hand.toppingDragging && movedDist >= 14 {
                     hand.toppingDragging = true
-                    hand.offset = CGSize(width: spot.x - hand.start.x, height: spot.y - hand.start.y)
+                    hand.offset = CGSize(width: spot.x - p.x, height: spot.y - p.y)
                     Sound.shared.tap()
                     sim.pickUp(.topping(t), at: p)
                 }
                 guard hand.toppingDragging, let h = sim.held else { return }
                 let target = IceCreamView.lifted(p, h)
-                sim.carry(to: hand.carried(p, toward: target), finger: p)
+                hand.offset = FingerLift.ease(hand.offset, toward: CGSize(width: target.x - p.x, height: target.y - p.y))
+                sim.carry(to: CGPoint(x: p.x + hand.offset.width, y: p.y + hand.offset.height), finger: p)
             }
             .onEnded { v in
                 guard carrying == t else { return }
-                if !hand.toppingDragging {
+                let moved = hypot(v.location.x - v.startLocation.x, v.location.y - v.startLocation.y) / map.s
+                if !hand.toppingDragging || moved < 14 {
+                    if hand.toppingDragging { sim.held = nil }
                     Sound.shared.tap()
                     sim.autoTopping(t)
                 } else {
                     let p = map.design(v.location)
-                    hand.track(p)
-                    if let h = sim.held {
-                        sim.carry(to: hand.carried(p, toward: IceCreamView.lifted(p, h)), finger: p)
-                    }
+                    if let h = sim.held { sim.carry(to: IceCreamView.lifted(p, h), finger: p) }
                     sim.release()
                 }
                 hand.toppingDragging = false
@@ -1267,25 +991,21 @@ struct IceCreamView: View {
     // MARK: The customer
 
     private var customerLayer: some View {
-        Self.customer(order, eyes: eyes, mouth: mouth, bob: bob, custX: custX)
-    }
-
-    static func customer(_ order: ICOrder, eyes: String, mouth: String, bob: Bool, custX: CGFloat) -> some View {
         let name = BakeryPalette.customers[max(0, min(BakeryPalette.customers.count - 1, order.customer))]
-        return BakeryCustomerSprite(name: name, eyes: eyes, mouth: mouth)
+        return ZStack {
+            Sprite("cust_\(name)", box: Box.customer)
+            Sprite("eyes_\(eyes)", box: Box.customer)
+            Sprite("mouth_\(mouth)", box: Box.customer)
+        }
         .frame(width: 400, height: 440)
         .scaleEffect(ICGeo.customerScale)
         .offset(y: bob ? -5 : 4)
         .position(x: ICGeo.customer.x + custX, y: ICGeo.customer.y + 20)
-        .mask(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .frame(width: ICGeo.window.width + 60, height: ICGeo.window.height + 100)
-                .position(x: ICGeo.window.midX, y: ICGeo.window.midY - 20)
-        )
+        .opacity(phase == .leaving && custX < -100 ? 0 : 1)
     }
 
     private func arrive() {
-        custX = reduceMotion ? 0 : 420
+        custX = 420
         eyes = "open"
         mouth = "smile"
         stars = nil
@@ -1293,17 +1013,12 @@ struct IceCreamView: View {
         IceSound.shared.play(.door, volume: 0.7)
         withAnimation(.spring(response: 0.9, dampingFraction: 0.75)) { custX = 0 }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-            guard roomVisible else { return }
             withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { phase = .waiting }
-            if scenePhase == .active && !showStickers { Sound.shared.play(.bubble, volume: 0.6) }
+            Sound.shared.play(.bubble, volume: 0.6)
         }
     }
 
     private func tickle() {
-        if phase == .happy {
-            leave()
-            return
-        }
         guard phase == .waiting else { return }
         Sound.shared.play(.boing, volume: 0.7)
         Sound.shared.tap()
@@ -1315,78 +1030,59 @@ struct IceCreamView: View {
     }
 
     private func serve() {
-        guard phase == .waiting else { return }
-        let before = ICWork(sim, order: order)
-        guard let b = sim.serve() else { return }
-        let s = order.stars(for: b)
-        if !demoServe && !sim.demo {
-            guard store.serve(b, stars: s, station: station, work: shelf) else {
-                sim.resume(before, at: station)
-                return
-            }
-            shelf = store.shelf ?? shelf
-        }
+        guard phase == .waiting, let b = sim.serve() else { return }
         IceSound.shared.play(.bell, volume: 0.8)
         Sound.shared.tap()
+        let s = order.stars(for: b)
+        if !demoServe {
+            store.recordServe(hearts: s)
+        }
         phase = .eating
         eyes = "happy"
         mouth = "open"
         for k in 1...3 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45 + Double(k) * 0.6) {
-                guard roomVisible, phase == .eating else { return }
-                if scenePhase == .active && !showStickers {
-                    IceSound.shared.play(b.kind == .smoothie ? .slurp : .nom)
-                    Sound.shared.tap()
-                }
+                IceSound.shared.play(b.kind == .smoothie ? .slurp : .nom)
+                Sound.shared.tap()
                 mouth = "chew"
                 sim.bites = k
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                    if roomVisible && phase == .eating { mouth = "open" }
-                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { mouth = "open" }
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.6) {
-            guard roomVisible, phase == .eating else { return }
             sim.served = nil
+            Coins.shared.earn(Coins.reward(stars: s), game: IceSim.gameID, from: CGPoint(x: ICGeo.customer.x, y: ICGeo.customer.y - 20))
+            if !demoServe && !sim.demo {
+                for find in IceCreamFind.earned(for: b, stars: s, totalServed: store.served) {
+                    StickerBook.shared.find(game: IceSim.gameID, id: find.rawValue)
+                }
+            }
             withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) {
                 stars = s
                 phase = .happy
             }
             eyes = s == 3 ? "star" : "happy"
             mouth = "open"
-            if scenePhase == .active && !showStickers {
-                IceSound.shared.play(.yay)
-                Sound.shared.tap()
-            }
-            floating = reduceMotion ? 0 : 2 + s * 2
-            if !reduceMotion { withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { jarBounce = true } }
+            IceSound.shared.play(.yay)
+            Sound.shared.play(s == 3 ? .fanfare : .cheer, volume: 0.7)
+            floating = 2 + s * 2
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.4)) { jarBounce = true }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { jarBounce = false }
             }
-            // Keep the result in the scene; the shelf arrow calls the next customer.
+            if !demoServe { DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) { leave() } }
         }
     }
 
-    private func leave(preferred: ICKind? = nil) {
-        guard phase == .happy else { return }
+    private func leave() {
         withAnimation(.easeOut(duration: 0.25)) { phase = .leaving }
         floating = 0
         Sound.shared.play(.whoosh, volume: 0.5)
-        if !reduceMotion { withAnimation(.easeIn(duration: 0.6)) { custX = -440 } }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.85) {
-            guard roomVisible else { return }
+        withAnimation(.easeIn(duration: 0.6)) { custX = -700 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
             var next = Int.random(in: 0..<BakeryPalette.customers.count)
             if next == order.customer { next = (next + 1) % BakeryPalette.customers.count }
-            let nextKind: ICKind
-            if let preferred {
-                nextKind = preferred
-            } else if Int.random(in: 0..<100) < 55 {
-                nextKind = kindFor(station)
-            } else {
-                let others = ICKind.allCases.filter { $0 != kindFor(station) }
-                nextKind = others.randomElement() ?? kindFor(station)
-            }
-            order = ICOrder.random(customer: next, kind: nextKind)
+            order = ICOrder.random(customer: next, kind: kindFor(station))
             picture = order.picture()
             phase = .arriving
             arrive()
@@ -1394,12 +1090,9 @@ struct IceCreamView: View {
     }
 
     private func blinkLoop() async {
-        if !reduceMotion {
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { bob = true }
-        }
+        withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { bob = true }
         while !Task.isCancelled {
-            do { try await Task.sleep(nanoseconds: UInt64(Double.random(in: 2.2...4.2) * 1_000_000_000)) }
-            catch { return }
+            try? await Task.sleep(nanoseconds: UInt64(Double.random(in: 2.2...4.2) * 1_000_000_000))
             if eyes == "open" {
                 eyes = "blink"
                 try? await Task.sleep(nanoseconds: 140_000_000)
@@ -1530,16 +1223,13 @@ struct IceCreamView: View {
 // MARK: - Order card pieces
 
 /// The dreamed-of treat, drawn once.
-struct ICPictureView: View, Equatable {
+private struct ICPictureView: View, Equatable {
     let build: ICBuild
 
     var body: some View {
         Canvas { ctx, size in
             var g = ctx
-            var top = (build.profile.max() ?? 0) + (build.cherry != nil ? 30 : 0) + (build.straw != nil ? 40 : 0) + (build.wafer != nil ? 50 : 0)
-            if IceCreamFlat.isAvailable, let straw = build.straw {
-                top = max(top, straw.h + (build.base == .glass ? 210 : 150))
-            }
+            let top = (build.profile.max() ?? 0) + (build.cherry != nil ? 30 : 0) + (build.straw != nil ? 40 : 0) + (build.wafer != nil ? 50 : 0)
             let depth = build.base?.depth ?? 120
             let total = max(120, top + depth + 20)
             let k = min(0.6, size.height / total)
@@ -1551,74 +1241,37 @@ struct ICPictureView: View, Equatable {
 }
 
 /// The three parts of the order, each ticked green once the treat on the stand matches it.
-struct ICOrderParts: View {
+private struct ICOrderParts: View {
     let order: ICOrder
     let sim: IceSim
-    var showNext = true
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.3)) { _ in
-            let firstMissing = ICOrder.Part.allCases.firstIndex { order.needs($0, at: sim.station, build: sim.build) }
-            VStack(spacing: 4) {
-                ForEach(Array(ICOrder.Part.allCases.enumerated()), id: \.offset) { index, part in
-                    let ok = !order.needs(part, at: sim.station, build: sim.build)
-                    let next = showNext && firstMissing == index
+            VStack(spacing: 5) {
+                ForEach(Array(ICOrder.Part.allCases.enumerated()), id: \.offset) { _, part in
+                    let ok = order.matches(part, sim.build)
                     ZStack {
-                        Circle().fill(IceCreamFlat.isAvailable ? (ok ? Theme.mintWash : Theme.skyWash)
-                                      : (ok ? Color(hex: 0xD7F5DD) : Color(hex: 0xFFF1F6)))
+                        Circle().fill(ok ? Color(hex: 0xD7F5DD) : Color(hex: 0xFFF1F6))
                         Canvas { ctx, size in
                             var g = ctx
                             g.translateBy(x: size.width / 2, y: size.height / 2)
-                            g.scaleBy(x: 1.15, y: 1.15)
                             ICOrderParts.icon(g, part, order)
                         }
                         if ok {
-                            ChromeIcon(name: "checkmark.circle.fill", size: 18)
-                                .foregroundStyle(IceCreamFlat.isAvailable ? Theme.mintShade : Color(hex: 0x3EBE5E))
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 17, weight: .black))
+                                .foregroundStyle(Color(hex: 0x3EBE5E))
                                 .background(Circle().fill(.white))
-                                .offset(x: 16, y: -14)
+                                .offset(x: 13, y: -11)
                         }
                     }
-                    .frame(width: 46, height: 46)
-                    .overlay {
-                        if next {
-                            Circle().strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 3, dash: [5, 3]))
-                        }
-                    }
+                    .frame(width: 38, height: 38)
                 }
             }
         }
     }
 
     static func icon(_ g: GraphicsContext, _ p: ICOrder.Part, _ o: ICOrder) {
-        if let flat = IceCreamFlat.shared {
-            switch p {
-            case .topping:
-                let id = "top_" + o.topping.rawValue
-                if IceCreamFlat.paleTopping(id) {
-                    g.fill(ICArt.circle(.zero, 20), with: .color(Theme.skyWash))
-                }
-                flat.draw(id, g, CGRect(x: -16, y: -16, width: 32, height: 32))
-                return
-            case .flavor where o.kind == .scoops:
-                for (i, f) in o.flavors.enumerated() {
-                    let x: CGFloat = o.flavors.count == 1 ? 0 : (i == 0 ? -6 : 6)
-                    flat.scoop(g, CGPoint(x: x, y: 0), 10, 10, ICFlavor(rawValue: f) ?? .vanilla, nil)
-                }
-                return
-            case .flavor where o.kind == .soft:
-                let flavor = ICSoft(rawValue: o.flavors.first ?? 0) ?? .vanilla
-                let rect = CGRect(x: -15, y: -16, width: 30, height: 32)
-                flat.draw("shape_softSwirl", g, rect, tint: flavor.colors.0)
-                if flavor == .twist {
-                    var half = g
-                    half.clip(to: Path(CGRect(x: 0, y: -16, width: 15, height: 32)))
-                    flat.draw("shape_softSwirl", half, rect, tint: flavor.colors.1)
-                }
-                return
-            default: break
-            }
-        }
         switch p {
         case .base:
             var b = ICBuild()
@@ -1685,10 +1338,11 @@ private struct ICFloatingHeart: View {
 
     var body: some View {
         let dx = CGFloat((index * 37) % 120) - 60
-        ChromeIcon(name: "heart.fill", size: CGFloat(30 + (index % 3) * 8))
+        Image(systemName: "heart.fill")
+            .font(.system(size: CGFloat(30 + (index % 3) * 8), weight: .black))
             .foregroundStyle(index % 2 == 0 ? Theme.pink : Color(hex: 0xFF6FA8))
             .offset(x: go ? dx * 1.4 : dx * 0.3, y: go ? -220 : 0)
-            .scaleEffect(go ? 0 : 1)
+            .opacity(go ? 0 : 1)
             .allowsHitTesting(false)
             .onAppear {
                 withAnimation(.easeOut(duration: 1.6).delay(Double(index) * 0.12)) { go = true }

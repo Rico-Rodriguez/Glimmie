@@ -80,13 +80,6 @@ struct CompactTableTreat: Identifiable, Equatable {
     var nibbled: Bool
 }
 
-struct FairyVisitorGoal: Equatable {
-    let guest: FairyKind
-    let wish: FairyWish
-    var complete = false
-    var destination: FairyStation { wish.matchingStation ?? .stage }
-}
-
 struct FairiesUIState: Equatable {
     var station: FairyStation
     var selectedFairy: FairyKind
@@ -104,7 +97,6 @@ struct FairiesUIState: Equatable {
     var tea: FairiesTeaUIState
     var activeTransforms: [FairyKind: TeaTransformKind]
     var hasHanbokTea: Bool
-    var visitorGoal: FairyVisitorGoal?
 }
 
 enum SimSideEffect: Equatable {
@@ -147,16 +139,12 @@ final class FairiesSim {
     private(set) var activeTransforms: [FairyKind: ActiveTeaTransform] = [:]
     private(set) var lastTeaStars: Int = 3
 
-    private(set) var teaHintUntil: Double = -1
     var time: Double = 0
     private var lastTick: Date?
     private var inRenderStep = false
     private var nextEntityID = 1
 
     var particles: [FairyParticle] = []
-    var reduceMotion = false {
-        didSet { if reduceMotion { particles.removeAll(keepingCapacity: true) } }
-    }
     var compactActors: [CompactFairyActor] = []
     var compactBubbles: [CompactBubble] = []
     var compactTableTreats: [CompactTableTreat] = []
@@ -176,13 +164,6 @@ final class FairiesSim {
     var carouselBoostTimer: Double = 0
     var teaPourTimer: Double = 0
     var nextWishTimer: Double = 7.5
-    private(set) var visitorGoal: FairyVisitorGoal?
-    private var visitorTurn = 0
-    private var pendingWingCoins: [UUID: Int] = [:]
-    private var pendingFairyFinds = Set<String>()
-    // 840 is divisible by the seven wishes and every possible party size (1...8).
-    private var nextVisitorTurn: Int { (visitorTurn + 1) % 840 }
-    private var lastWipeSound = -Double.infinity
 
     var fallingGlitter: [FallingGlitterGrain] = []
     var salonToolPos: CGPoint?
@@ -253,19 +234,11 @@ final class FairiesSim {
         self.pinnedFairy = loaded.pinnedFairy
         self.totalCatches = loaded.totalCatches
         self.teasServed = loaded.teasServed
-        self.visitorTurn = loaded.visitorTurn
-        self.pendingWingCoins = loaded.pendingWingCoins
-        self.pendingFairyFinds = Set(loaded.pendingFairyFinds.filter { FairiesFind(rawValue: $0) != nil })
         self.wingDesigns = loaded.wingDesigns
         self.wands = loaded.wands
 
         let initialWish = Self.makeTeaWish(for: initialSelected, step: 0)
-        self.teaSession = loaded.teaProgress?.restingPhase ??
-            .awaitingPour(fairy: initialSelected, wish: initialWish, draft: TeaCupDraft())
-        if let tea = loaded.teaProgress {
-            self.selectedFairy = tea.fairy
-            self.station = .teaTable
-        }
+        self.teaSession = .awaitingPour(fairy: initialSelected, wish: initialWish, draft: TeaCupDraft())
 
         spawnInitialCompactActors(from: loaded)
         self.activeCompactFairies = compactActors.map(\.kind)
@@ -392,17 +365,12 @@ final class FairiesSim {
             currentWand: currentWand(),
             tea: teaUI,
             activeTransforms: transformMap,
-            hasHanbokTea: hasHanbokTea,
-            visitorGoal: visitorGoal
+            hasHanbokTea: hasHanbokTea
         )
     }
 
     private func enqueue(_ effect: SimSideEffect) {
         switch effect {
-        case .coins(let amount, _):
-            if amount > 0 && (!demo || Coins.shared.demo) { pendingWingCoins[UUID()] = amount }
-        case .sticker(let find):
-            if !demo || StickerBook.shared.demo { pendingFairyFinds.insert(find.rawValue) }
         case .save:
             outbox.removeAll { $0 == .save }
         case .uiState:
@@ -456,10 +424,14 @@ final class FairiesSim {
                 if !quiet {
                     Sound.shared.tap()
                 }
-            case .coins(_, let point):
-                settleWingCoins(at: point)
-            case .sticker:
-                settleWingCoins(at: FGeo.teaCupCenter)
+            case .coins(let amount, let point):
+                if amount > 0 && (!demo || Coins.shared.demo) {
+                    Coins.shared.earn(amount, game: Self.gameID, from: point)
+                }
+            case .sticker(let find):
+                if !demo || StickerBook.shared.demo {
+                    _ = StickerBook.shared.find(game: Self.gameID, id: find.rawValue)
+                }
             case .syncPinned(let fairyID, let look):
                 PinnedFairyCodec.write(fairyID: fairyID, look: look, to: userDefaults)
             case .save:
@@ -487,16 +459,7 @@ final class FairiesSim {
     // MARK: - Persistence & Dress Up Pinned Fairy Sync
 
     func currentSave() -> FairiesSave {
-        let unfinished: FairyTeaProgress?
-        switch teaSession {
-        case .sipping, .transformed: unfinished = nil
-        case .awaitingPour, .pouring, .ready:
-            unfinished = teaSession.draft.flatMap { cup in
-                guard cup.fillLevel > 0 || !cup.sugarStars.isEmpty || cup.platedTreat != nil else { return nil }
-                return FairyTeaProgress(fairy: teaSession.fairy, wish: teaSession.wish, draft: cup)
-            }
-        }
-        var room = FairiesSave(
+        FairiesSave(
             befriended: FairyKind.allCases,
             spotOccupants: spotOccupants,
             accessories: accessories,
@@ -505,46 +468,13 @@ final class FairiesSim {
             roamingFairies: compactActors.map(\.kind),
             wingDesigns: wingDesigns,
             wands: wands,
-            teasServed: teasServed,
-            teaProgress: unfinished
+            teasServed: teasServed
         )
-        // Leaving during the celebration must not replay a completed request.
-        room.visitorTurn = visitorGoal?.complete == true ? nextVisitorTurn : visitorTurn
-        room.pendingWingCoins = pendingWingCoins
-        room.pendingFairyFinds = pendingFairyFinds.sorted()
-        return room
     }
 
     func save() {
         guard persist, !demo else { return }
-        if pendingWingCoins.isEmpty && pendingFairyFinds.isEmpty {
-            GameStorage.save(currentSave(), game: storageGameID, file: Self.saveFile)
-        } else {
-            settleWingCoins(at: FGeo.teaCupCenter)
-        }
-    }
-
-    func recoverWingCoins() {
-        if !pendingWingCoins.isEmpty || !pendingFairyFinds.isEmpty { save() }
-    }
-
-    private func settleWingCoins(at point: CGPoint) {
-        guard !pendingWingCoins.isEmpty || !pendingFairyFinds.isEmpty else { return }
-        // The completion and its pending payments travel in one room document.
-        // A kill before the next save replays these same wallet receipts.
-        if persist && !demo {
-            guard GameStorage.save(currentSave(), game: storageGameID, file: Self.saveFile) else { return }
-        }
-        if (!demo || StickerBook.shared.demo),
-           StickerBook.shared.checkpoint(game: Self.gameID, ids: pendingFairyFinds.sorted()) {
-            pendingFairyFinds.removeAll()
-        }
-        guard !demo || Coins.shared.demo else { return }
-        for (id, amount) in Array(pendingWingCoins) where (1...7).contains(amount) {
-            if Coins.shared.earnOnce(amount, receipt: id, game: Self.gameID, from: point) {
-                pendingWingCoins[id] = nil
-            }
-        }
+        GameStorage.save(currentSave(), game: storageGameID, file: Self.saveFile)
     }
 
     private func saveAsync() {
@@ -1224,7 +1154,6 @@ final class FairiesSim {
             guard moved >= 12 else { return }
             salonDragActivated = true
         }
-        let previous = salonFingerPos ?? start
         salonFingerPos = current
         switch salonTool {
         case .brush(let color):
@@ -1250,17 +1179,14 @@ final class FairiesSim {
         case .glitter(let hex):
             let shaker = lift(current, by: FingerLift.pour)
             salonToolPos = shaker
-            // Emit by travel rather than event count. A short, deliberate
-            // flick gets glitter too, without doubling output at 120 Hz.
-            glitterShakeAccumulator += Double(hypot(current.x - previous.x, current.y - previous.y))
-            if glitterShakeAccumulator >= 12 {
-                let shakes = min(3, Int(glitterShakeAccumulator / 12))
-                glitterShakeAccumulator.formTruncatingRemainder(dividingBy: 12)
+            glitterShakeAccumulator += 1
+            if glitterShakeAccumulator >= 3 {
+                glitterShakeAccumulator = 0
                 if !salonGestureUndoPushed {
                     pendingGlitterUndo = true
                     salonGestureUndoPushed = true
                 }
-                shakeGlitter(at: shaker, colorHex: hex, count: 2 * shakes)
+                shakeGlitter(at: shaker, colorHex: hex, count: 2)
             }
 
         case .stamp:
@@ -1269,8 +1195,7 @@ final class FairiesSim {
         case .wipe:
             let sponge = lift(current, by: FingerLift.grip)
             salonToolPos = sponge
-            if eraseWingArt(at: sponge), time - lastWipeSound >= 0.14 {
-                lastWipeSound = time
+            if eraseWingArt(at: sponge) {
                 play(.bubble, volume: 0.45)
             }
 
@@ -1289,9 +1214,6 @@ final class FairiesSim {
     }
 
     private func handleSalonDragEnded(at current: CGPoint, isTap: Bool) {
-        if let previous = salonFingerPos, previous != current, salonDragActivated {
-            handleSalonDragChanged(start: previous, current: current)
-        }
         let wasDrag = salonDragActivated
         let hadStroke = salonStrokeActive
         let hadUndo = salonGestureUndoPushed
@@ -1473,7 +1395,7 @@ final class FairiesSim {
              .pouring(let fairy, let wish, var draft, _),
              .ready(let fairy, let wish, var draft):
             draft.nectar = nectar
-            draft.liquidHex = nectar.liquidHex
+            draft.liquidHex = draft.sugarStars.last?.fizzHex ?? nectar.liquidHex
             if draft.fillLevel >= 0.98 {
                 draft.fillLevel = 0.25
             }
@@ -1522,6 +1444,7 @@ final class FairiesSim {
         if draft.sugarStars.count > 3 {
             draft.sugarStars.removeFirst(draft.sugarStars.count - 3)
         }
+        draft.liquidHex = star.fizzHex
         draft.fizzTimer = 1.5
         play(.sparkle, volume: 0.78)
         play(.bubble, volume: 0.65)
@@ -1581,8 +1504,6 @@ final class FairiesSim {
             beginSipping(fairy: fairy, wish: wish, draft: draft)
             return true
         default:
-            teaHintUntil = time + 2.4
-            play(.pop, volume: 0.45)
             return false
         }
     }
@@ -1627,7 +1548,7 @@ final class FairiesSim {
                     draft.fillLevel = 0.25
                 }
                 draft.nectar = nectar
-                draft.liquidHex = nectar.liquidHex
+                draft.liquidHex = draft.sugarStars.last?.fizzHex ?? nectar.liquidHex
                 teaSession = .pouring(fairy: fairy, wish: wish, draft: draft, activeNectar: nectar)
             case .sipping, .transformed:
                 break
@@ -1714,7 +1635,7 @@ final class FairiesSim {
                 let rate: CGFloat = isAutoPouring ? 1.45 : 1.15
                 draft.fillLevel = min(1.0, draft.fillLevel + dt * rate)
                 draft.nectar = activeNectar
-                draft.liquidHex = activeNectar.liquidHex
+                draft.liquidHex = draft.sugarStars.last?.fizzHex ?? activeNectar.liquidHex
                 if draft.fillLevel >= 1.0 {
                     autoPourNectar = nil
                     play(.ding, volume: 0.6)
@@ -1772,17 +1693,19 @@ final class FairiesSim {
         )
         teaSession = .transformed(fairy: fairy, wish: wish, transform: transform, remaining: 3.2)
 
-        play(.note2, volume: 0.55)
+        play(.fanfare, volume: 0.72)
+        play(.cheer, volume: 0.5)
         hapticTap()
 
-        emitBurst(.star, at: FGeo.teaFairyCenter, count: 7, colorHex: transform.accentHex)
-        emitBurst(.heart, at: FGeo.teaFairyCenter, count: 4, colorHex: fairy.palette.emblem)
+        emitBurst(.star, at: FGeo.teaFairyCenter, count: 16, colorHex: transform.accentHex)
+        emitBurst(.heart, at: FGeo.teaFairyCenter, count: 12, colorHex: fairy.palette.emblem)
+        emitBurst(.confetti, at: FGeo.teaCupCenter, count: 14, colorHex: 0xFFB8DC)
 
         if fairy == .silk {
             discover(.silkFairy, at: FGeo.teaFairyCenter)
         }
         if let idx = compactActors.firstIndex(where: { $0.kind == fairy && $0.wish == .pixieTea }) {
-            let fulfilled = fulfillWish(for: compactActors[idx].kind, awardCoins: false, celebrate: false)
+            let fulfilled = fulfillWish(for: compactActors[idx].kind, awardCoins: false)
             if fulfilled && time - lastWishCoinTime >= Self.wishCoinCooldown {
                 lastWishCoinTime = time
                 totalReward += Self.wishCoinReward
@@ -2082,10 +2005,6 @@ final class FairiesSim {
     }
 
     private func stepCompactWishes(_ dt: CGFloat) {
-        if let goal = visitorGoal {
-            if !goal.complete && !isFairyInCompact(goal.guest) { prepareVisitorGoal(force: true) }
-            return  // guided wishes never expire while a child is working
-        }
         guard !compactActors.isEmpty else { return }
 
         var anyActiveWish = false
@@ -2106,48 +2025,6 @@ final class FairiesSim {
                 _ = spawnCompactWish()
                 nextWishTimer = Double.random(in: 8.0...12.0)
             }
-        }
-    }
-
-    /// Guided arrivals are transient: don't overwrite the player's saved fairy lineup.
-    func prepareVisitorGoal(force: Bool = false) {
-        guard force || visitorGoal == nil else { return }
-        if compactActors.isEmpty { _ = inviteFairyToCompact(selectedFairy) }
-        let guests = compactActors.map(\.kind)
-        guard !guests.isEmpty else { return }
-        let guest = guests[visitorTurn % guests.count]
-        let wishes: [FairyWish] = [.snack, .swing, .wingSalon, .pixieTea, .bubbles, .sleep, .dance]
-        let wish = wishes[visitorTurn % wishes.count]
-        for i in compactActors.indices { compactActors[i].wish = nil; compactActors[i].wishTimer = 0 }
-        visitorGoal = FairyVisitorGoal(guest: guest, wish: wish)
-        _ = spawnCompactWish(for: guest, wish: wish)
-        finishDirectInteraction()
-    }
-
-    func guideVisitorGoal() {
-        guard let goal = visitorGoal else { prepareVisitorGoal(); return }
-        if goal.complete {
-            pendingPlacementFairy = nil
-            visitorTurn = nextVisitorTurn
-            selectStation(.stage)
-            prepareVisitorGoal(force: true)
-            return
-        }
-        if goal.destination == .stage {
-            selectStation(.stage)
-            selectFairy(goal.guest, readyToPlace: true)
-            return
-        }
-
-        // Repeating a hint must leave a half-poured cup intact.
-        if station != goal.destination {
-            selectedFairy = goal.guest
-            selectStation(goal.destination)
-        } else if selectedFairy != goal.guest {
-            selectFairy(goal.guest)
-        }
-        if station == .salon, salonTool == .wandBuilder || salonTool == .wipe {
-            selectSalonTool(.brush(.rosePearl))
         }
     }
 
@@ -2175,27 +2052,22 @@ final class FairiesSim {
     }
 
     @discardableResult
-    func fulfillWish(for kind: FairyKind, awardCoins: Bool = true, celebrate: Bool = true) -> Bool {
+    func fulfillWish(for kind: FairyKind, awardCoins: Bool = true) -> Bool {
         guard let idx = compactActors.firstIndex(where: { $0.kind == kind }),
               compactActors[idx].wish != nil else { return false }
 
         let pos = compactActors[idx].position
         compactActors[idx].wish = nil
         compactActors[idx].wishTimer = 0
-        if visitorGoal?.guest == kind, visitorGoal?.complete == false {
-            visitorGoal?.complete = true
-            enqueue(.save)
-        }
         compactActors[idx].mood = .celebrate
         compactActors[idx].reactionUntil = time + 2.4
         nextWishTimer = Double.random(in: 8.0...12.0)
 
-        if celebrate {
-            play(.sparkle, volume: 0.48)
-            hapticTap()
-            emitBurst(.heart, at: pos, count: 5, colorHex: kind.palette.emblem)
-            emitBurst(.star, at: pos, count: 4, colorHex: 0xFFE38A)
-        }
+        play(.cheer, volume: 0.5)
+        play(.sparkle, volume: 0.8)
+        hapticTap()
+        emitBurst(.heart, at: pos, count: 14, colorHex: kind.palette.emblem)
+        emitBurst(.star, at: pos, count: 12, colorHex: 0xFFE38A)
 
         if awardCoins && time - lastWishCoinTime >= Self.wishCoinCooldown {
             lastWishCoinTime = time
@@ -2229,13 +2101,12 @@ final class FairiesSim {
     }
 
     @discardableResult
-    func inviteFairyToCompact(_ fairy: FairyKind, at position: CGPoint? = nil, commitArrival: Bool = true) -> Bool {
+    func inviteFairyToCompact(_ fairy: FairyKind, at position: CGPoint? = nil) -> Bool {
         if let idx = compactActors.firstIndex(where: { $0.kind == fairy }) {
             if let position {
                 let clamped = FGeo.clampToCompactInterior(position)
                 compactActors[idx].position = clamped
                 compactActors[idx].target = clamped
-                compactActors[idx].velocity = .zero
                 compactActors[idx].currentSpot = nil
                 compactActors[idx].ridingCarousel = false
             }
@@ -2243,10 +2114,8 @@ final class FairiesSim {
             compactActors[idx].mood = .giggle
             selectedFairy = fairy
             syncSpotOccupantsFromActors()
-            if commitArrival {
-                enqueue(.save)
-                finishDirectInteraction()
-            }
+            enqueue(.save)
+            finishDirectInteraction()
             return true
         }
 
@@ -2265,19 +2134,15 @@ final class FairiesSim {
         activeCompactFairies = compactActors.map(\.kind)
         syncSpotOccupantsFromActors()
 
-        if commitArrival {
-            play(.sparkle, volume: 0.7)
-            hapticTap()
-            emitBurst(.heart, at: spawnPos, count: 8, colorHex: fairy.palette.emblem)
-        }
+        play(.sparkle, volume: 0.7)
+        hapticTap()
+        emitBurst(.heart, at: spawnPos, count: 8, colorHex: fairy.palette.emblem)
 
         if compactActors.count >= 3 {
             discover(.compactParty, at: spawnPos)
         }
-        if commitArrival {
-            enqueue(.save)
-            finishDirectInteraction()
-        }
+        enqueue(.save)
+        finishDirectInteraction()
         return true
     }
 
@@ -2288,9 +2153,7 @@ final class FairiesSim {
         hapticTap()
 
         if station == .teaTable {
-            if teaSession.fairy != fairy {
-                startNextTeaOrder(for: fairy, silent: true)
-            }
+            startNextTeaOrder(for: fairy, silent: true)
             emitBurst(.star, at: FGeo.teaFairyCenter, count: 8, colorHex: fairy.palette.emblem)
             finishDirectInteraction()
             return
@@ -2342,7 +2205,6 @@ final class FairiesSim {
                 compactActors[displacedIdx].currentSpot = old
                 compactActors[displacedIdx].position = oldPos
                 compactActors[displacedIdx].target = oldPos
-                compactActors[displacedIdx].velocity = .zero
                 compactActors[displacedIdx].mood = old.mood
             } else {
                 compactActors[displacedIdx].currentSpot = nil
@@ -2697,7 +2559,7 @@ final class FairiesSim {
             }
         }
 
-        if hasChandelier && hypot(point.x - FGeo.chandelierCenter.x, point.y - FGeo.chandelierCenter.y) <= 68 {
+        if hypot(point.x - FGeo.chandelierCenter.x, point.y - FGeo.chandelierCenter.y) <= 68 {
             toggleNightMode()
             return
         }
@@ -2788,7 +2650,7 @@ final class FairiesSim {
         compactDragStartedInRoom = startedInRoom
         compactDragPos = liftedPoint
         compactReturnHovered = startedInRoom && isReturnDropTarget(liftedPoint: liftedPoint, finger: finger)
-        compactHoverSpot = compactReturnHovered ? nil : nearestCompactDropSpot(to: liftedPoint)
+        compactHoverSpot = compactReturnHovered ? nil : nearestCompactSpot(to: liftedPoint, maxRadius: 108)
         selectedFairy = fairy
         pendingPlacementFairy = nil
         play(.pop, volume: 0.5)
@@ -2802,18 +2664,10 @@ final class FairiesSim {
         let nextHoverReturn = compactDragStartedInRoom && isReturnDropTarget(liftedPoint: liftedPoint, finger: finger)
         let returnChanged = nextHoverReturn != compactReturnHovered
         compactReturnHovered = nextHoverReturn
-        compactHoverSpot = compactReturnHovered ? nil : nearestCompactDropSpot(to: liftedPoint)
+        compactHoverSpot = compactReturnHovered ? nil : nearestCompactSpot(to: liftedPoint, maxRadius: 108)
         if returnChanged {
             finishDirectInteraction()
         }
-    }
-
-    private func isCarouselDrop(_ point: CGPoint) -> Bool {
-        hasCarousel && hypot(point.x - FGeo.carouselCenter.x, point.y - FGeo.carouselCenter.y + 20) <= 68
-    }
-
-    func nearestCompactDropSpot(to point: CGPoint) -> CompactSpot? {
-        isCarouselDrop(point) ? nil : nearestCompactSpot(to: point, maxRadius: 112)
     }
 
     func endCompactDrag(at liftedPoint: CGPoint, finger: CGPoint? = nil) {
@@ -2831,16 +2685,12 @@ final class FairiesSim {
             return
         }
 
-        if isCarouselDrop(liftedPoint) {
-            let rider = compactActor(for: fairy)
-            let priorSeat = rider?.ridingCarousel == true ? rider?.carouselSeatIndex : nil
-            _ = inviteFairyToCompact(fairy, at: FGeo.carouselCenter, commitArrival: false)
+        if hasCarousel && hypot(liftedPoint.x - FGeo.carouselCenter.x, liftedPoint.y - FGeo.carouselCenter.y + 20) <= 68 {
+            _ = inviteFairyToCompact(fairy, at: FGeo.carouselCenter)
             if let idx = compactActors.firstIndex(where: { $0.kind == fairy }) {
                 let takenSeats = Set(compactActors.filter { $0.ridingCarousel && $0.kind != fairy }.map(\.carouselSeatIndex))
                 let chosenSeat: Int
-                if let priorSeat, (0..<4).contains(priorSeat), !takenSeats.contains(priorSeat) {
-                    chosenSeat = priorSeat
-                } else if let openSeat = (0..<4).first(where: { !takenSeats.contains($0) }) {
+                if let openSeat = (0..<4).first(where: { !takenSeats.contains($0) }) {
                     chosenSeat = openSeat
                 } else {
                     chosenSeat = 0
@@ -2860,13 +2710,11 @@ final class FairiesSim {
             }
             carouselBoostTimer = max(carouselBoostTimer, 3.0)
             play(.note3, volume: 0.7)
-            hapticTap()
-            enqueue(.save)
             finishDirectInteraction()
             return
         }
 
-        if let target = nearestCompactDropSpot(to: liftedPoint) {
+        if let target = nearestCompactSpot(to: liftedPoint, maxRadius: 112) {
             _ = placeFairy(fairy, at: target)
             return
         }
@@ -3079,7 +2927,6 @@ final class FairiesSim {
         size: CGFloat,
         colorHex: UInt32
     ) {
-        guard !reduceMotion else { return }
         particles.append(FairyParticle(
             kind: kind,
             pos: pos,

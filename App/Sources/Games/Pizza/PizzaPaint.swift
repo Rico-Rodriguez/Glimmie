@@ -36,8 +36,6 @@ enum PizzaPainter {
     static var hasStarCutter: Bool { Coins.shared.owns(starCutterTreasureID) }
 
     // MARK: colors
-    static var flat: Bool { PizzaFlat.shared.isAvailable }
-    static var shadowInk: Color { flat ? PizzaFlat.cocoa.color : .black }
 
     static let rawDough = RGB(0.96, 0.89, 0.74)
     static let bakedDough = RGB(0.89, 0.64, 0.34)
@@ -54,7 +52,6 @@ enum PizzaPainter {
         g.translateBy(x: map.ox, y: map.oy)
         g.scaleBy(x: map.s, y: map.s)
         let v = map.visible.insetBy(dx: -4, dy: -4)
-        if PizzaFlat.shared.counter(g, visible: v) { return }
         // butcher block strips
         let tones = [RGB(0.80, 0.61, 0.41), RGB(0.76, 0.56, 0.37), RGB(0.83, 0.65, 0.45), RGB(0.78, 0.58, 0.38)]
         var x = floor(v.minX / 58) * 58
@@ -160,6 +157,7 @@ enum PizzaPainter {
         }
         drawPuffs(g, sim: sim)
         drawCustomer(g, sim: sim)
+        drawCard(g, sim: sim)
         drawFalling(g, sim: sim)
         if oven < 0.3 {
             drawActiveRollingPin(g, sim: sim)
@@ -181,7 +179,7 @@ enum PizzaPainter {
         if h > 0 {
             let rr = sim.meanR * (1 - 0.25 * h)
             g.fill(Path(ellipseIn: CGRect(x: -rr + 8, y: -rr + 14, width: rr * 2, height: rr * 2)),
-                   with: .color(shadowInk.opacity(0.18 * Double(1 - 0.6 * h))))
+                   with: .color(.black.opacity(0.18 * Double(1 - 0.6 * h))))
             g.translateBy(x: 0, y: -h * 64)
             g.scaleBy(x: 1 + 0.32 * h, y: 1 + 0.32 * h)
             g.rotate(by: .radians(sim.spin))
@@ -242,7 +240,7 @@ enum PizzaPainter {
                 var guide = Path()
                 guide.move(to: CGPoint(x: -CGFloat(cos(ang)) * ext, y: -CGFloat(sin(ang)) * ext))
                 guide.addLine(to: CGPoint(x: CGFloat(cos(ang)) * ext, y: CGFloat(sin(ang)) * ext))
-                g.stroke(guide, with: .color((flat ? PizzaFlat.gold : Color(hex: 0xFFAA2C)).opacity(0.42)),
+                g.stroke(guide, with: .color(Color(hex: 0xFFAA2C).opacity(0.42)),
                          style: StrokeStyle(lineWidth: 8, lineCap: .round, dash: [14, 14]))
                 g.stroke(guide, with: .color(.white.opacity(0.92)),
                          style: StrokeStyle(lineWidth: 4, lineCap: .round, dash: [14, 14]))
@@ -285,7 +283,7 @@ enum PizzaPainter {
         var sh = sg
         sh.translateBy(x: 6, y: 16 + CGFloat(pose.u) * 28)
         sh.opacity = 0.22
-        sh.fill(wedge(a0, a1, sim.meanR), with: .color(shadowInk))
+        sh.fill(wedge(a0, a1, sim.meanR), with: .color(.black))
         sg.clip(to: wedge(a0, a1, PGeo.maxR + 40))
         drawDisc(sg, sim: sim, grids: grids, shadow: false, sliceRange: (a0, a1))
     }
@@ -338,7 +336,7 @@ enum PizzaPainter {
         let sq = sim.squash + idleBreath
         let sx = 1 + 0.22 * sq, sy = 1 - 0.16 * sq
         g.fill(Path(ellipseIn: CGRect(x: -R * sx * 1.02 + 10, y: -R * sy * 0.5 + R * sy * 0.62, width: R * sx * 2.04, height: R * sy * 0.9)),
-               with: .color(shadowInk.opacity(0.2)))
+               with: .color(.black.opacity(0.2)))
         g.translateBy(x: sim.ballShift.x * 0.6, y: sim.ballShift.y * 0.6)
         g.scaleBy(x: sx, y: sy)
         var pts: [CGPoint] = []
@@ -348,14 +346,6 @@ enum PizzaPainter {
             pts.append(CGPoint(x: CGFloat(cos(a)) * rr, y: CGFloat(sin(a)) * rr))
         }
         let body = smoothClosed(pts)
-        if flat {
-            g.fill(body, with: .color(PizzaFlat.inks["rawDough"]!.color))
-            var layer = g
-            layer.clip(to: body)
-            PizzaFlat.shared.draw("doughBall", layer, in: CGRect(x: -R, y: -R, width: R*2, height: R*2))
-            g.stroke(body, with: .color(PizzaFlat.shade), lineWidth: 2.5)
-            return
-        }
         g.fill(body, with: .radialGradient(
             Gradient(colors: [RGB(1.0, 0.97, 0.88).color, RGB(0.96, 0.88, 0.71).color, RGB(0.84, 0.71, 0.52).color]),
             center: CGPoint(x: -R * 0.32, y: -R * 0.38), startRadius: 4, endRadius: R * 1.45))
@@ -393,31 +383,22 @@ enum PizzaPainter {
         let rim = PGeo.rim
         let bake = sim.bake
         if shadow {
-            g.fill(path.offsetBy(dx: 5, dy: 10), with: .color(shadowInk.opacity(0.16)))
-            g.fill(path.offsetBy(dx: 2, dy: 4), with: .color(shadowInk.opacity(0.12)))
+            g.fill(path.offsetBy(dx: 5, dy: 10), with: .color(.black.opacity(0.16)))
+            g.fill(path.offsetBy(dx: 2, dy: 4), with: .color(.black.opacity(0.12)))
         }
-        let degree = sim.smooth(0.18, 1, bake)
-        let base = flat ? PizzaFlat.inks["rawDough"]!.mix(PizzaFlat.inks["bakedDough"]!, degree) : doughColor(sim)
+        let base = doughColor(sim)
+        g.fill(path, with: .radialGradient(
+            Gradient(colors: [base.mix(RGB(1, 1, 1), 0.12).color, base.color, base.mul(0.9, 0.86, 0.82).color]),
+            center: CGPoint(x: -R * 0.25, y: -R * 0.3), startRadius: 0, endRadius: R * 1.25))
         var inside = g
         inside.clip(to: path)
-        if flat {
-            g.fill(path, with: .color(base.color))
-            let edge = PizzaFlat.rawCrust.mix(PizzaFlat.inks["bakedRim"]!, degree)
-            inside.stroke(path, with: .color(edge.color), lineWidth: rim*2)
-            let inner = doughPath(sim, scale: max(0.5, (R-rim)/max(1,R)))
-            inside.stroke(inner, with: .color(PizzaFlat.shade.opacity(0.42)), lineWidth: 3)
-        } else {
-            g.fill(path, with: .radialGradient(
-                Gradient(colors: [base.mix(RGB(1, 1, 1), 0.12).color, base.color, base.mul(0.9, 0.86, 0.82).color]),
-                center: CGPoint(x: -R * 0.25, y: -R * 0.3), startRadius: 0, endRadius: R * 1.25))
-            // puffed rim
-            let rimC = rimColor(sim)
-            inside.stroke(path, with: .color(rimC.color), lineWidth: rim * 2.2)
-            let innerEdge = doughPath(sim, scale: max(0.5, (R - rim * 1.05) / max(1, R)))
-            inside.stroke(innerEdge, with: .color(rimC.mul(0.62, 0.52, 0.45).color.opacity(0.28)), lineWidth: 5)
-            let ridge = doughPath(sim, scale: max(0.5, (R - rim * 0.5) / max(1, R)))
-            inside.stroke(ridge.offsetBy(dx: -1.5, dy: -2.5), with: .color(.white.opacity(0.32 - 0.18 * bake)), lineWidth: 6)
-        }
+        // puffed rim
+        let rimC = rimColor(sim)
+        inside.stroke(path, with: .color(rimC.color), lineWidth: rim * 2.2)
+        let innerEdge = doughPath(sim, scale: max(0.5, (R - rim * 1.05) / max(1, R)))
+        inside.stroke(innerEdge, with: .color(rimC.mul(0.62, 0.52, 0.45).color.opacity(0.28)), lineWidth: 5)
+        let ridge = doughPath(sim, scale: max(0.5, (R - rim * 0.5) / max(1, R)))
+        inside.stroke(ridge.offsetBy(dx: -1.5, dy: -2.5), with: .color(.white.opacity(0.32 - 0.18 * bake)), lineWidth: 6)
 
         // flour dust on raw dough
         if bake < 0.9 {
@@ -453,7 +434,6 @@ enum PizzaPainter {
             let s = b.size * CGFloat(sqrt(sin(.pi * min(1, u * 1.15))))
             guard s > 0.5 else { continue }
             let e = CGRect(x: b.x - s, y: b.y - s, width: s * 2, height: s * 2)
-            if PizzaFlat.shared.draw("cheeseBubble", inside, in: e.insetBy(dx: -s*0.45, dy: -s*0.45)) { continue }
             inside.fill(Path(ellipseIn: e), with: .radialGradient(
                 Gradient(colors: [RGB(1, 0.97, 0.78).color, RGB(0.99, 0.84, 0.46).color]),
                 center: CGPoint(x: b.x - s * 0.3, y: b.y - s * 0.35), startRadius: 0, endRadius: s))
@@ -488,14 +468,11 @@ enum PizzaPainter {
                 spots.addEllipse(in: CGRect(x: c.x - s, y: c.y - s * 0.8, width: s * 2, height: s * 1.6))
                 if i % 3 == 0 { dark.addEllipse(in: CGRect(x: c.x - s * 0.5, y: c.y - s * 0.4, width: s, height: s * 0.8)) }
             }
-            inside.fill(spots, with: .color((flat ? PizzaFlat.shade : RGB(0.55, 0.3, 0.13).color).opacity(0.55 * brown)))
-            inside.fill(dark, with: .color((flat ? PizzaFlat.cocoa.color : RGB(0.24, 0.13, 0.07).color).opacity(0.7 * brown)))
+            inside.fill(spots, with: .color(RGB(0.55, 0.3, 0.13).color.opacity(0.55 * brown)))
+            inside.fill(dark, with: .color(RGB(0.24, 0.13, 0.07).color.opacity(0.7 * brown)))
         }
-        if !flat {
-            inside.fill(path, with: .linearGradient(Gradient(colors: [.white.opacity(0.10), .clear, .black.opacity(0.10)]),
-                                                    startPoint: CGPoint(x: -R, y: -R), endPoint: CGPoint(x: R, y: R)))
-        }
-        let cutInk = flat ? PizzaFlat.cocoa.color : RGB(0.35, 0.14, 0.06).color
+        inside.fill(path, with: .linearGradient(Gradient(colors: [.white.opacity(0.10), .clear, .black.opacity(0.10)]),
+                                                startPoint: CGPoint(x: -R, y: -R), endPoint: CGPoint(x: R, y: R)))
         // cuts
         if !sim.cuts.isEmpty {
             var cut = Path()
@@ -504,20 +481,20 @@ enum PizzaPainter {
                 cut.move(to: CGPoint(x: -dx, y: -dy))
                 cut.addLine(to: CGPoint(x: dx, y: dy))
             }
-            inside.stroke(cut, with: .color(cutInk.opacity(0.58)), lineWidth: 3.4)
+            inside.stroke(cut, with: .color(RGB(0.35, 0.14, 0.06).color.opacity(0.58)), lineWidth: 3.4)
             inside.stroke(cut.offsetBy(dx: -1, dy: -1.6), with: .color(.white.opacity(0.25)), lineWidth: 1.3)
         }
         let c = PGeo.center
         if sim.stroke.count > 1 {
             var p = Path()
             p.addLines(sim.stroke.map { CGPoint(x: $0.x - c.x, y: $0.y - c.y) })
-            inside.stroke(p, with: .color(cutInk.opacity(0.5)),
+            inside.stroke(p, with: .color(RGB(0.35, 0.14, 0.06).color.opacity(0.5)),
                           style: StrokeStyle(lineWidth: 3.2, lineCap: .round, lineJoin: .round))
         }
         if let gr = sim.groove, sim.time - gr.at < 0.6 {
             var p = Path()
             p.addLines(gr.pts.map { CGPoint(x: $0.x - c.x, y: $0.y - c.y) })
-            inside.stroke(p, with: .color(cutInk.opacity(0.5 * (1 - (sim.time - gr.at) / 0.6))),
+            inside.stroke(p, with: .color(RGB(0.35, 0.14, 0.06).color.opacity(0.5 * (1 - (sim.time - gr.at) / 0.6))),
                           style: StrokeStyle(lineWidth: 3.2, lineCap: .round, lineJoin: .round))
         }
         g.stroke(path, with: .color(base.mul(0.66, 0.55, 0.45).color.opacity(0.8)), lineWidth: 2.2)
@@ -553,23 +530,6 @@ enum PizzaPainter {
 
     static func topping(_ ctx: GraphicsContext, _ k: ToppingKind, seed: Int, bake: Double, lifted: CGFloat = 0) {
         var g = ctx
-        if flat {
-            let shrink: Double
-            switch k {
-            case .pepperoni, .mushroom: shrink = 0.08
-            case .basil: shrink = 0.14
-            case .tomato: shrink = 0.06
-            default: shrink = 0
-            }
-            let scale = CGFloat(1 - bake*shrink)
-            g.scaleBy(x: scale, y: scale)
-            if lifted > 0 {
-                let shadow = CGRect(x: -15, y: -11+lifted*14, width: 30, height: 22)
-                g.fill(Path(ellipseIn: shadow), with: .color(shadowInk.opacity(0.18)))
-            }
-            PizzaFlat.shared.draw(k.rawValue, g, roast: bake)
-            return
-        }
         var r = SeededRandom(seed)
         let b = bake
         let shadowOff = 2 + lifted * 14
@@ -807,14 +767,9 @@ enum PizzaPainter {
         strings: [CheeseString],
         pose: (u: Double, dx: CGFloat, dy: CGFloat, scale: CGFloat, cx: CGFloat, cy: CGFloat)
     ) {
-        let cheese: RGB
-        if flat {
-            cheese = PizzaFlat.inks["cream"]!.mix(PizzaFlat.inks["cheese"]!, sim.melt)
-        } else {
-            cheese = sim.cheeseKind == .cornCheese
-                ? RGB(1.0, 0.92, 0.58).mix(RGB(0.99, 0.84, 0.44), sim.melt)
-                : RGB(1.0, 0.88, 0.48).mix(RGB(0.98, 0.80, 0.38), sim.melt)
-        }
+        let cheese = sim.cheeseKind == .cornCheese
+            ? RGB(1.0, 0.92, 0.58).mix(RGB(0.99, 0.84, 0.44), sim.melt)
+            : RGB(1.0, 0.88, 0.48).mix(RGB(0.98, 0.80, 0.38), sim.melt)
         for s in strings {
             let a = s.at
             let b = CGPoint(x: pose.cx + pose.dx + (a.x - pose.cx) * pose.scale,
@@ -856,10 +811,6 @@ enum PizzaPainter {
         let v = map.visible.insetBy(dx: -4, dy: -4)
         let flicker = 0.5 + 0.25 * sin(t * 13) + 0.15 * sin(t * 29 + 1) + 0.1 * sin(t * 7.3)
         let glow = 0.75 + 0.25 * flicker + 0.5 * min(1.5, sim.flare)
-        if flat {
-            PizzaFlat.shared.oven(g, visible: v, sim: sim, grids: grids, glow: glow)
-            return
-        }
         g.fill(Path(v), with: .linearGradient(Gradient(colors: [RGB(0.62, 0.32, 0.22).color, RGB(0.5, 0.25, 0.17).color]),
                                               startPoint: CGPoint(x: 0, y: v.minY), endPoint: CGPoint(x: 0, y: v.maxY)))
         var mortar = Path()
@@ -1103,31 +1054,6 @@ enum PizzaPainter {
         let inOven = sim.ovenSlide > 0.5
         for p in sim.puffs where p.age >= 0 {
             let u = p.age / p.life
-            if flat {
-                var fx = g
-                fx.translateBy(x: p.x, y: p.y)
-                let d = p.r*2
-                var size = d
-                let key: String
-                switch p.kind {
-                case .flour:
-                    guard !inOven else { continue }
-                    key = "flourPuff"; fx.opacity *= 0.55*(1-u)
-                case .steam, .smoke:
-                    key = "steam"; size *= 1.3; fx.opacity *= 0.45*sin(.pi*u)
-                case .crumb:
-                    fx.fill(Path(ellipseIn: CGRect(x: -p.r, y: -p.r, width: d, height: d)),
-                            with: .color(PizzaFlat.shade.opacity(1-u)))
-                    continue
-                case .heart:
-                    key = "heartFX"; size *= CGFloat(1.6+0.6*sin(.pi*min(1,u*3))); fx.opacity *= 1-u*u
-                case .aroma:
-                    key = p.seed.isMultiple(of: 2) ? "sparkle" : "heartFX"
-                    size *= CGFloat(1.5+0.7*sin(.pi*u)); fx.opacity *= 0.72*sin(.pi*u)
-                }
-                PizzaFlat.shared.draw(key, fx, in: CGRect(x: -size/2, y: -size/2, width: size, height: size))
-                continue
-            }
             switch p.kind {
             case .flour:
                 guard !inOven else { continue }
@@ -1203,21 +1129,19 @@ enum PizzaPainter {
         outer.addLine(to: CGPoint(x: cx + archR + 12, y: sillY))
         outer.closeSubpath()
 
-        if !flat {
-            ctx.fill(outer.offsetBy(dx: 0, dy: 6), with: .color(Theme.ink.opacity(0.18)))
-            ctx.fill(outer, with: .linearGradient(
-                Gradient(colors: [StorybookArt.color(0xF2A384), StorybookArt.color(0xDC7A5C)]),
-                startPoint: CGPoint(x: cx, y: winTop), endPoint: CGPoint(x: cx, y: sillY)))
-            ctx.stroke(outer, with: .color(StorybookArt.outline(for: 0xDC7A5C)), lineWidth: 3.5)
+        ctx.fill(outer.offsetBy(dx: 0, dy: 6), with: .color(Theme.ink.opacity(0.18)))
+        ctx.fill(outer, with: .linearGradient(
+            Gradient(colors: [StorybookArt.color(0xF2A384), StorybookArt.color(0xDC7A5C)]),
+            startPoint: CGPoint(x: cx, y: winTop), endPoint: CGPoint(x: cx, y: sillY)))
+        ctx.stroke(outer, with: .color(StorybookArt.outline(for: 0xDC7A5C)), lineWidth: 3.5)
 
-            var brickRing = Path()
-            brickRing.move(to: CGPoint(x: cx - archR - 6, y: sillY - 4))
-            brickRing.addLine(to: CGPoint(x: cx - archR - 6, y: archCenterY))
-            brickRing.addQuadCurve(to: CGPoint(x: cx + archR + 6, y: archCenterY), control: CGPoint(x: cx, y: winTop - 20))
-            brickRing.addLine(to: CGPoint(x: cx + archR + 6, y: sillY - 4))
-            ctx.stroke(brickRing, with: .color(StorybookArt.color(0xFFF1E4).opacity(0.45)),
-                       style: StrokeStyle(lineWidth: 10, dash: [3, 20]))
-        }
+        var brickRing = Path()
+        brickRing.move(to: CGPoint(x: cx - archR - 6, y: sillY - 4))
+        brickRing.addLine(to: CGPoint(x: cx - archR - 6, y: archCenterY))
+        brickRing.addQuadCurve(to: CGPoint(x: cx + archR + 6, y: archCenterY), control: CGPoint(x: cx, y: winTop - 20))
+        brickRing.addLine(to: CGPoint(x: cx + archR + 6, y: sillY - 4))
+        ctx.stroke(brickRing, with: .color(StorybookArt.color(0xFFF1E4).opacity(0.45)),
+                   style: StrokeStyle(lineWidth: 10, dash: [3, 20]))
 
         var opening = Path()
         opening.move(to: CGPoint(x: cx - archR + 4, y: sillY))
@@ -1228,36 +1152,27 @@ enum PizzaPainter {
 
         var inside = ctx
         inside.clip(to: opening)
-        if flat {
-            PizzaFlat.shared.window(ctx, outer: outer, opening: opening)
-        } else {
-            inside.fill(Path(CGRect(x: cx - archR, y: winTop - 16, width: winW, height: sillY - winTop + 20)),
-                        with: .linearGradient(Gradient(colors: [StorybookArt.color(0xFFF6E8), StorybookArt.color(0xFFE3CE)]),
-                                              startPoint: CGPoint(x: cx, y: winTop), endPoint: CGPoint(x: cx, y: sillY)))
-        }
+        inside.fill(Path(CGRect(x: cx - archR, y: winTop - 16, width: winW, height: sillY - winTop + 20)),
+                    with: .linearGradient(Gradient(colors: [StorybookArt.color(0xFFF6E8), StorybookArt.color(0xFFE3CE)]),
+                                          startPoint: CGPoint(x: cx, y: winTop), endPoint: CGPoint(x: cx, y: sillY)))
 
         var g = inside
         let t = sim.time
         let name = PizzaOrder.customers[max(0, min(PizzaOrder.customers.count - 1, sim.order.customer))]
         let bob = CGFloat(sin(t * 2.2)) * 4
         let w = t - sim.wiggleAt
-        let enterElapsed = t - sim.customerEnterAt
-        let enterProgress = CGFloat(max(0, min(1, enterElapsed / 0.45)))
-        let enterEase = 1 - pow(1 - enterProgress, 3)
-        let enterX = (1 - enterEase) * 140
-        g.translateBy(x: PGeo.customer.x + enterX, y: PGeo.customer.y + 8 + bob)
+        g.translateBy(x: PGeo.customer.x, y: PGeo.customer.y + 8 + bob)
         if w < 0.5 { g.rotate(by: .radians(sin(w * 30) * 0.08 * (0.5 - w) * 2)) }
         g.scaleBy(x: 0.46, y: 0.46)
         g.translateBy(x: -200, y: -220)
         let art = BakeryArt.shared
+        art.draw("cust_\(name)", in: g)
         let chewing = t < sim.chewUntil
         let happy = t < sim.happyUntil || chewing
         let blink = t.truncatingRemainder(dividingBy: 4.3) < 0.13
-        let eyeName = happy ? "happy" : (blink ? "blink" : "open")
-        let mouthName = chewing ? (sin(t * 16) > 0 ? "chew" : "open") : (happy ? "open" : "smile")
-        art.drawCustomer(name, eyes: eyeName, mouth: mouthName, in: g)
-
-        if flat { PizzaFlat.shared.sill(ctx, opening: opening); return }
+        art.draw(happy ? "eyes_happy" : (blink ? "eyes_blink" : "eyes_open"), in: g)
+        let mouth = chewing ? (sin(t * 16) > 0 ? "mouth_chew" : "mouth_open") : (happy ? "mouth_open" : "mouth_smile")
+        art.draw(mouth, in: g)
 
         // mini red-and-cream pizzeria awning valance
         let stripeW: CGFloat = 23
@@ -1286,35 +1201,36 @@ enum PizzaPainter {
         let c = PGeo.card
         g.translateBy(x: c.x, y: c.y)
         let card = Path(roundedRect: CGRect(x: -96, y: -74, width: 192, height: 164), cornerRadius: 26)
-        let shelf = Path(roundedRect: CGRect(x: -107, y: 82, width: 214, height: 14), cornerRadius: 6)
-        g.fill(shelf, with: .color(Theme.timberShade))
-        g.fill(card, with: .color(flat ? PizzaFlat.paper : .white))
-        g.stroke(card, with: .color(flat ? PizzaFlat.rose : Theme.blush), lineWidth: 4)
+        var tail = Path()
+        tail.move(to: CGPoint(x: -16, y: -72))
+        tail.addLine(to: CGPoint(x: 0, y: -96))
+        tail.addLine(to: CGPoint(x: 16, y: -72))
+        tail.closeSubpath()
+        g.fill(card.offsetBy(dx: 0, dy: 5), with: .color(Theme.ink.opacity(0.18)))
+        g.fill(card, with: .color(.white.opacity(0.95)))
+        g.fill(tail, with: .color(.white.opacity(0.95)))
+        g.stroke(card, with: .color(Theme.blush), lineWidth: 4)
 
         var pg = g
         pg.translateBy(x: 0, y: -15)
         let R: CGFloat = 50
-        if flat {
-            PizzaFlat.shared.miniature(pg, radius: R, toppings: [])
-        } else {
-            pg.fill(Path(ellipseIn: CGRect(x: -R, y: -R, width: R * 2, height: R * 2)), with: .color(RGB(0.9, 0.66, 0.38).color))
-            pg.fill(Path(ellipseIn: CGRect(x: -R + 8, y: -R + 8, width: R * 2 - 16, height: R * 2 - 16)), with: .color(RGB(0.82, 0.24, 0.13).color))
-            var ch = Path()
-            var r = SeededRandom(3)
-            var pts: [CGPoint] = []
-            for i in 0..<16 {
-                let a = Double(i) / 16 * 2 * .pi
-                let rr = (R - 13) * CGFloat(0.9 + 0.12 * r.unit())
-                pts.append(CGPoint(x: CGFloat(cos(a)) * rr, y: CGFloat(sin(a)) * rr))
-            }
-            ch.addPath(smoothClosed(pts))
-            pg.fill(ch, with: .color(RGB(0.99, 0.84, 0.45).color))
-            pg.stroke(Path(ellipseIn: CGRect(x: -R, y: -R, width: R * 2, height: R * 2)), with: .color(RGB(0.62, 0.4, 0.2).color), lineWidth: 2)
+        pg.fill(Path(ellipseIn: CGRect(x: -R, y: -R, width: R * 2, height: R * 2)), with: .color(RGB(0.9, 0.66, 0.38).color))
+        pg.fill(Path(ellipseIn: CGRect(x: -R + 8, y: -R + 8, width: R * 2 - 16, height: R * 2 - 16)), with: .color(RGB(0.82, 0.24, 0.13).color))
+        var ch = Path()
+        var r = SeededRandom(3)
+        var pts: [CGPoint] = []
+        for i in 0..<16 {
+            let a = Double(i) / 16 * 2 * .pi
+            let rr = (R - 13) * CGFloat(0.9 + 0.12 * r.unit())
+            pts.append(CGPoint(x: CGFloat(cos(a)) * rr, y: CGFloat(sin(a)) * rr))
         }
+        ch.addPath(smoothClosed(pts))
+        pg.fill(ch, with: .color(RGB(0.99, 0.84, 0.45).color))
+        pg.stroke(Path(ellipseIn: CGRect(x: -R, y: -R, width: R * 2, height: R * 2)), with: .color(RGB(0.62, 0.4, 0.2).color), lineWidth: 2)
         let wants = sim.order.wants
         for (j, k) in wants.enumerated() {
-            for i in 0..<PizzaOrder.enough {
-                let a = Double(i) * .pi + Double(j) * .pi / Double(max(1, wants.count)) + 0.3
+            for i in 0..<3 {
+                let a = Double(i) * 2 * .pi / 3 + Double(j) * .pi / 3 + 0.3
                 let d: CGFloat = wants.count == 1 ? 20 : (j == 0 ? 23 : 16)
                 var tg = pg
                 tg.translateBy(x: CGFloat(cos(a)) * d, y: CGFloat(sin(a)) * d)
@@ -1329,16 +1245,9 @@ enum PizzaPainter {
             ig.translateBy(x: x - 10, y: 61)
             ig.scaleBy(x: 0.66, y: 0.66)
             topping(ig, k, seed: 3, bake: 0)
-            if !sim.orderHas(k) {
-                let placed = sim.toppings.filter { $0.kind == k }.count
-                for i in 0..<PizzaOrder.enough {
-                    let dot = Path(ellipseIn: CGRect(x: x + 9 + CGFloat(i) * 11, y: 56, width: 9, height: 9))
-                    g.fill(dot, with: .color(i < placed ? Theme.eucalyptusShade : Theme.cream))
-                    g.stroke(dot, with: .color(Theme.cocoa), lineWidth: 1.5)
-                }
-            } else {
+            if sim.order.has(k, sim.toppings) {
                 let tick = CGPoint(x: x + 15, y: 60)
-                g.fill(Path(ellipseIn: CGRect(x: tick.x - 11, y: tick.y - 11, width: 22, height: 22)), with: .color(Color(hex: flat ? 0x67946A : 0x4CC36A)))
+                g.fill(Path(ellipseIn: CGRect(x: tick.x - 11, y: tick.y - 11, width: 22, height: 22)), with: .color(Color(hex: 0x4CC36A)))
                 var tk = Path()
                 tk.move(to: CGPoint(x: tick.x - 5.5, y: tick.y))
                 tk.addLine(to: CGPoint(x: tick.x - 1.5, y: tick.y + 4.5))
@@ -1354,8 +1263,8 @@ enum PizzaPainter {
                 var s = sg
                 s.translateBy(x: CGFloat(i - 1) * 52, y: i == 1 ? -6 : 2)
                 let on = i < st
-                s.fill(star(23), with: .color(on ? Color(hex: flat ? 0xF4CF65 : 0xFFC83D) : Color(hex: flat ? 0xE6D7BC : 0xE8DDE6)))
-                s.stroke(star(23), with: .color(on ? Color(hex: flat ? 0xD9AE3B : 0xE09A12) : Color(hex: flat ? 0xD8C5A3 : 0xCFC0CC)),
+                s.fill(star(23), with: .color(on ? Color(hex: 0xFFC83D) : Color(hex: 0xE8DDE6)))
+                s.stroke(star(23), with: .color(on ? Color(hex: 0xE09A12) : Color(hex: 0xCFC0CC)),
                          style: StrokeStyle(lineWidth: 3, lineJoin: .round))
             }
         }
@@ -1381,11 +1290,11 @@ enum PizzaPainter {
                 kernels.addEllipse(in: CGRect(x: s.x - 4, y: s.y - lift - 3.2, width: 8, height: 6.4))
             }
         }
-        g.stroke(shadows, with: .color(shadowInk.opacity(0.12)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-        g.stroke(bodies, with: .color(flat ? PizzaFlat.gold : RGB(0.92, 0.76, 0.36).color), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-        g.stroke(bodies, with: .color(flat ? PizzaFlat.inks["cream"]!.color : RGB(1, 0.93, 0.64).color), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
+        g.stroke(shadows, with: .color(.black.opacity(0.12)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+        g.stroke(bodies, with: .color(RGB(0.92, 0.76, 0.36).color), style: StrokeStyle(lineWidth: 6, lineCap: .round))
+        g.stroke(bodies, with: .color(RGB(1, 0.93, 0.64).color), style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
         if !kernels.isEmpty {
-            g.fill(kernels, with: .color(Color(hex: flat ? 0xF4CF65 : 0xFFD82B)))
+            g.fill(kernels, with: .color(Color(hex: 0xFFD82B)))
         }
     }
 
@@ -1400,12 +1309,6 @@ enum PizzaPainter {
 
     /// Chunky wooden cartoon Rolling Pin centered at (0, 0), oriented along the x-axis.
     static func rollingPin(_ g: GraphicsContext, spin: Double) {
-        if PizzaFlat.shared.draw("rollingPin", g) {
-            let y = CGFloat(sin(spin))*15
-            let grain = Path(roundedRect: CGRect(x: -67, y: y-1.5, width: 134, height: 3), cornerRadius: 1.5)
-            g.fill(grain, with: .color(PizzaFlat.shade.opacity(0.68)))
-            return
-        }
         // drop shadow
         let shadowBody = Path(roundedRect: CGRect(x: -74, y: -14, width: 148, height: 42), cornerRadius: 18)
         g.fill(shadowBody.offsetBy(dx: 5, dy: 11), with: .color(.black.opacity(0.18)))
@@ -1417,9 +1320,9 @@ enum PizzaPainter {
             g.fill(stem, with: .color(StorybookArt.color(0xC98D54)))
             let grip = Path(roundedRect: CGRect(x: s > 0 ? 78 : -116, y: -14, width: 38, height: 28), cornerRadius: 13)
             g.fill(grip, with: .linearGradient(
-                Gradient(colors: [Color(hex: 0xF3B397), Color(hex: 0xE2857E), Color(hex: 0xC2655E)]),
+                Gradient(colors: [Color(hex: 0xFF9AC1), Color(hex: 0xEC6298), Color(hex: 0xCC4478)]),
                 startPoint: CGPoint(x: 0, y: -14), endPoint: CGPoint(x: 0, y: 14)))
-            g.stroke(grip, with: .color(StorybookArt.outline(for: 0xC2655E)), lineWidth: 2.8)
+            g.stroke(grip, with: .color(StorybookArt.outline(for: 0xE2568A)), lineWidth: 2.8)
             StorybookArt.highlight(g, in: CGRect(x: s > 0 ? 84 : -108, y: -9, width: 22, height: 5.5), opacity: 0.45)
         }
 
@@ -1476,7 +1379,7 @@ enum PizzaPainter {
             var sg = ctx
             sg.translateBy(x: tip.x + 10, y: tip.y + 22)
             sg.opacity = 0.25
-            sg.fill(Path(ellipseIn: CGRect(x: -22, y: -18, width: 44, height: 36)), with: .color(shadowInk))
+            sg.fill(Path(ellipseIn: CGRect(x: -22, y: -18, width: 44, height: 36)), with: .color(.black))
             g.translateBy(x: tip.x, y: tip.y)
             g.scaleBy(x: 1.18, y: 1.18)
             topping(g, k, seed: 11, bake: 0)
@@ -1486,18 +1389,6 @@ enum PizzaPainter {
     // MARK: - Pictorial Tool & Dock Icons
 
     static func crustShapeIcon(_ g: GraphicsContext, shape: CrustShape, radius: CGFloat = 26) {
-        if flat {
-            var b = g
-            let scale = radius/PGeo.maxR
-            b.scaleBy(x: scale, y: scale)
-            PizzaFlat.shared.draw(shape.rawValue, b)
-            let outline = shape.profile.enumerated().map { i, value -> CGPoint in
-                let a = Double(i)*2*Double.pi/Double(PizzaSim.n)
-                return CGPoint(x: CGFloat(cos(a))*value*PGeo.maxR, y: CGFloat(sin(a))*value*PGeo.maxR)
-            }
-            b.stroke(smoothClosed(outline), with: .color(PizzaFlat.shade), lineWidth: 2.4/scale)
-            return
-        }
         let prof = shape.profile
         let n = PizzaSim.n
         var pts: [CGPoint] = []
@@ -1525,10 +1416,6 @@ enum PizzaPainter {
     }
 
     static func sauceColors(for kind: SauceKind) -> (light: Color, mid: Color, deep: Color) {
-        if flat {
-            let color = PizzaFlat.inks[kind.rawValue]!.color
-            return (color, color, PizzaFlat.inks[kind.rawValue+"Shade"]!.color)
-        }
         switch kind {
         case .tomato:
             return (Color(hex: 0xF25C44), Color(hex: 0xD83520), Color(hex: 0x9E1E10))
@@ -1540,7 +1427,6 @@ enum PizzaPainter {
     }
 
     static func sauceBowl(_ g: GraphicsContext, kind: SauceKind) {
-        if PizzaFlat.shared.draw("sauceBowl", g, sauce: kind) { return }
         let cols = sauceColors(for: kind)
         let body = Path(roundedRect: CGRect(x: -29, y: -4, width: 58, height: 32), cornerRadius: 14)
         g.fill(body.offsetBy(dx: 2, dy: 4), with: .color(.black.opacity(0.15)))
@@ -1578,7 +1464,6 @@ enum PizzaPainter {
     }
 
     static func ladle(_ g: GraphicsContext, load: CGFloat, kind: SauceKind = .tomato) {
-        if PizzaFlat.shared.draw("sauceBrush", g, sauce: kind) { return }
         let handle = Path(roundedRect: CGRect(x: -8, y: 26, width: 16, height: 176), cornerRadius: 8)
         g.fill(handle.offsetBy(dx: 4, dy: 8), with: .color(.black.opacity(0.15)))
         g.fill(handle, with: .linearGradient(Gradient(colors: [RGB(0.92, 0.93, 0.95).color, RGB(0.64, 0.66, 0.7).color]),
@@ -1601,13 +1486,6 @@ enum PizzaPainter {
 
     static func cutter(_ g: GraphicsContext, spin: Double) {
         let starCutter = hasStarCutter
-        if PizzaFlat.shared.draw(starCutter ? "starCutter" : "cutter", g) {
-            var rotor = g
-            rotor.rotate(by: .radians(spin))
-            let tick = Path(roundedRect: CGRect(x: -2, y: -29, width: 4, height: 8), cornerRadius: 2)
-            rotor.fill(tick, with: .color(PizzaFlat.navy.opacity(0.55)))
-            return
-        }
         let handle = Path(roundedRect: CGRect(x: -14, y: 44, width: 28, height: 150), cornerRadius: 14)
         g.fill(handle.offsetBy(dx: 5, dy: 9), with: .color(.black.opacity(0.15)))
         let neck = Path(roundedRect: CGRect(x: -6, y: 0, width: 12, height: 56), cornerRadius: 5)
@@ -1617,11 +1495,11 @@ enum PizzaPainter {
             g.fill(handle, with: .linearGradient(
                 Gradient(colors: [Theme.pink, Theme.peach, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac]),
                 startPoint: CGPoint(x: 0, y: 44), endPoint: CGPoint(x: 0, y: 194)))
-            g.stroke(handle, with: .color(StorybookArt.outline(for: 0x8E9ED6)), lineWidth: 2.2)
+            g.stroke(handle, with: .color(StorybookArt.outline(for: 0xC9B6FF)), lineWidth: 2.2)
             let collar = Path(roundedRect: CGRect(x: -15, y: 43, width: 30, height: 12), cornerRadius: 6)
-            StorybookArt.fillAndStroke(g, collar, fill: Theme.lemon, stroke: StorybookArt.outline(for: 0xD9AE3B), width: 2)
+            StorybookArt.fillAndStroke(g, collar, fill: Color(hex: 0xFFDA66), stroke: StorybookArt.outline(for: 0xD9961E), width: 2)
         } else {
-            g.fill(handle, with: .linearGradient(Gradient(colors: [Theme.peach, Theme.pink]),
+            g.fill(handle, with: .linearGradient(Gradient(colors: [Color(hex: 0xFF9CC2), Color(hex: 0xE85B93)]),
                                                  startPoint: CGPoint(x: -14, y: 0), endPoint: CGPoint(x: 14, y: 0)))
         }
         g.fill(Path(roundedRect: CGRect(x: -8, y: 54, width: 5, height: 130), cornerRadius: 2.5), with: .color(.white.opacity(0.35)))
@@ -1651,12 +1529,11 @@ enum PizzaPainter {
             StorybookArt.sparkle(g, at: CGPoint(x: -22, y: -22), radius: 7, color: Color(hex: 0xFFF2A0), opacity: 0.95)
             StorybookArt.sparkle(g, at: CGPoint(x: 24, y: -16), radius: 5.5, color: .white, opacity: 0.9)
         } else {
-            g.fill(Path(ellipseIn: CGRect(x: -9, y: -9, width: 18, height: 18)), with: .color(Theme.pinkShade))
+            g.fill(Path(ellipseIn: CGRect(x: -9, y: -9, width: 18, height: 18)), with: .color(Color(hex: 0xE85B93)))
         }
     }
 
     static func cheeseBowl(_ g: GraphicsContext, kind: CheeseKind = .mozzarella) {
-        if PizzaFlat.shared.draw(kind == .cornCheese ? "cornCheeseBowl" : "cheeseShaker", g) { return }
         let bowl = Path(ellipseIn: CGRect(x: -62, y: -40, width: 124, height: 80))
         g.fill(bowl.offsetBy(dx: 5, dy: 10), with: .color(.black.opacity(0.18)))
         g.fill(bowl, with: .linearGradient(Gradient(colors: [RGB(0.72, 0.5, 0.3).color, RGB(0.5, 0.32, 0.18).color]),
@@ -1698,13 +1575,6 @@ enum PizzaPainter {
     }
 
     static func peelIcon(_ g: GraphicsContext, flame: Bool) {
-        if PizzaFlat.shared.draw("peel", g) {
-            var pie = g
-            pie.translateBy(x: 14, y: 0)
-            PizzaFlat.shared.miniature(pie, radius: 18, toppings: [.pepperoni, .pepperoni, .basil])
-            if flame { PizzaFlat.shared.draw("flame", g, in: CGRect(x: 8, y: -36, width: 36, height: 36)) }
-            return
-        }
         // Wooden pizza peel handle + paddle
         let handle = Path(roundedRect: CGRect(x: -44, y: -5, width: 30, height: 10), cornerRadius: 5)
         g.fill(handle, with: .color(Color(hex: 0xC88A4B)))
@@ -1720,7 +1590,7 @@ enum PizzaPainter {
         let pie = Path(ellipseIn: CGRect(x: -10, y: -18, width: 36, height: 36))
         g.fill(pie, with: .color(Color(hex: 0xE69A48)))
         g.fill(Path(ellipseIn: CGRect(x: -6, y: -14, width: 28, height: 28)), with: .color(Color(hex: 0xDE442E)))
-        g.fill(Path(ellipseIn: CGRect(x: -4, y: -12, width: 24, height: 24)), with: .color(Theme.lemon))
+        g.fill(Path(ellipseIn: CGRect(x: -4, y: -12, width: 24, height: 24)), with: .color(Color(hex: 0xFFE27A)))
         for (px, py) in [(CGFloat(3), CGFloat(-5)), (CGFloat(12), CGFloat(3)), (CGFloat(2), CGFloat(5))] {
             g.fill(Path(ellipseIn: CGRect(x: px - 3.5, y: py - 3.5, width: 7, height: 7)), with: .color(Color(hex: 0xD4382A)))
         }
@@ -1824,10 +1694,6 @@ final class PizzaGrids {
                        provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 
-    private func putFlat(_ i: Int, _ rgb: RGB, _ alpha: Float) {
-        put(i, Float(rgb.r), Float(rgb.g), Float(rgb.b), alpha)
-    }
-
     func sauce(_ sim: PizzaSim) -> CGImage? {
         let bakeKey = Int(sim.bake * 40)
         let key = "\(sim.sauceVersion)-\(bakeKey)"
@@ -1837,10 +1703,6 @@ final class PizzaGrids {
         samplePalette(sim.saucePalette, into: &paletteSample)
         let S = PizzaGrids.S
         let roast = Float(sim.brown) * 0.35
-        let flat = PizzaFlat.shared.isAvailable
-        let palette = SauceKind.allCases.map { kind in
-            (PizzaFlat.inks[kind.rawValue]!, PizzaFlat.inks[kind.rawValue+"Shade"]!)
-        }
         var any = false
         for y in 0..<S {
             for x in 0..<S {
@@ -1849,11 +1711,6 @@ final class PizzaGrids {
                 let alpha = PizzaGrids.smoothstep(0.06, 0.2, a)
                 if alpha <= 0.001 { put(i, 0, 0, 0, 0); continue }
                 any = true
-                if flat {
-                    let pair = palette[max(0, min(palette.count-1, Int(paletteSample[i])-1))]
-                    putFlat(i, a < 0.32 || roast > 0.24 ? pair.1 : pair.0, alpha)
-                    continue
-                }
                 let gx = heights[y * S + min(S - 1, x + 1)] - heights[y * S + max(0, x - 1)]
                 let gy = heights[min(S - 1, y + 1) * S + x] - heights[max(0, y - 1) * S + x]
                 let shade = max(-0.35, min(0.4, (gx + gy) * 1.6))
@@ -1902,23 +1759,12 @@ final class PizzaGrids {
         let melt = Float(sim.melt)
         let brown = Float(sim.brown)
         let isCorn = sim.cheeseKind == .cornCheese
-        let flat = PizzaFlat.shared.isAvailable
-        let butter = PizzaFlat.inks["cheese"]!, cream = PizzaFlat.inks["cream"]!
-        let parsley = PizzaFlat.inks["parsley"]!, toasted = PizzaFlat.inks["bakedDough"]!
         for y in 0..<S {
             for x in 0..<S {
                 let i = y * S + x
                 let a = heights[i]
                 let alpha = PizzaGrids.smoothstep(0.05, 0.2, a) * melt
                 if alpha <= 0.001 { put(i, 0, 0, 0, 0); continue }
-                if flat {
-                    let hot = brown * (blotch[i] + extra[i]) > 0.61
-                    var rgb = hot ? toasted : (a > 0.34 ? butter : cream)
-                    if isCorn && fleck[i] < 0.008 { rgb = parsley }
-                    if isCorn && fleck[i] > 0.94 { rgb = butter }
-                    putFlat(i, rgb, alpha)
-                    continue
-                }
                 let gx = heights[y * S + min(S - 1, x + 1)] - heights[y * S + max(0, x - 1)]
                 let gy = heights[min(S - 1, y + 1) * S + x] - heights[max(0, y - 1) * S + x]
                 let shade = max(-0.3, min(0.45, (gx + gy) * 2.4))

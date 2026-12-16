@@ -7,7 +7,7 @@ enum PotionGame {
     static let entry = GameEntry(
         id: PotionSim.gameID,
         title: "Potions",
-        tint: Color(hex: 0x8E9ED6),
+        tint: Color(hex: 0xC9A6FF),
         icon: { AnyView(PotionTileIcon()) },
         play: { exit in AnyView(PotionLabView(exit: exit)) },
         stickers: PotionFind.stickers
@@ -15,9 +15,8 @@ enum PotionGame {
 }
 
 private struct PotionTileIcon: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { tl in
             Canvas { ctx, size in
                 let t = CGFloat(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000))
                 var g = ctx
@@ -25,10 +24,6 @@ private struct PotionTileIcon: View {
                 g.translateBy(x: (size.width - 300 * k) / 2, y: (size.height - 300 * k) / 2)
                 g.scaleBy(x: k, y: k)
 
-                if let flat = PotionLabFlat.shared {
-                    flat.tile(g, time: t)
-                    return
-                }
                 // Soft magical aura behind the flask.
                 g.fill(
                     Path(ellipseIn: CGRect(x: 44, y: 58, width: 212, height: 212)),
@@ -162,7 +157,6 @@ final class PotionSound {
         let watery: Set<PotionSFX> = [.plop, .drip, .pop, .bloop, .splash, .glug, .tink, .clink]
         let rate: Float = watery.contains(s) ? Float.random(in: 0.88...1.14) : 1
         queue.async {
-            guard !Sound.isMuted else { return }
             let pool = self.playerPool(for: s)
             guard !pool.isEmpty else { return }
             let p = pool.first(where: { !$0.isPlaying }) ?? pool[0]
@@ -176,14 +170,14 @@ final class PotionSound {
     func setLoop(_ s: PotionSFX, volume: Float) {
         guard PotionSound.looping.contains(s) else { return }
         let old = loopLevel[s] ?? 0
-        let v = Sound.isMuted ? 0 : old + (volume - old) * 0.12
+        let v = old + (volume - old) * 0.12
         loopLevel[s] = v
         let sent = loopSent[s] ?? 0
         let on = v > 0.01
         guard abs(v - sent) > 0.01 || (on != (sent > 0.01)) else { return }
         loopSent[s] = on ? v : 0
         queue.async {
-            if on && !Sound.isMuted {
+            if on {
                 guard let p = self.loopPlayer(for: s) else { return }
                 p.volume = v
                 if !p.isPlaying { p.play() }
@@ -223,7 +217,7 @@ private final class StageHand {
     var active = false
     var grab: StageTouch = .none
     var start = CGPoint.zero
-    var ingredientFinger: CGPoint?
+    var lastCreatureTapAt: Date = .distantPast
 }
 
 // MARK: - Main Potion Lab Screen
@@ -232,93 +226,34 @@ struct PotionLabView: View {
     let exit: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.verticalSizeClass) private var verticalSize
-    private var compact: Bool { verticalSize == .compact }
-    private var dockPitch: CGFloat { compact ? 110 : 94 }
-    private var covered: Bool { showStickerBook || showSpellbook || replacement != nil }
     @StateObject private var sim = PotionSim()
     @State private var liquid = PotionLiquid()
     @State private var hand = StageHand()
     @State private var started = false
     @State private var showStickerBook = false
     @State private var showSpellbook = false
-    @State private var replacement: PotionBottle?
-    @State private var bottlingFailed = false
     @State private var draggedDockKind: PIngredient? = nil
+    @State private var bottlePulse = false
 
     var body: some View {
         ZStack {
             GameStage {
                 PotionBackdropView(moonlit: sim.moonlit)
-                    .overlay {
-                        if let flat = PotionLabFlat.shared {
-                            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: scenePhase != .active || covered || reduceMotion)) { _ in
-                                Canvas { ctx, size in
-                                    let (g, rect) = PotionBackdropView.stage(ctx, size)
-                                    flat.lights(g, rect: rect, sim: sim)
-                                }
-                            }
-                            .allowsHitTesting(false)
-                        }
-                    }
             } content: {
                 ZStack {
-                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active || showStickerBook || showSpellbook || replacement != nil)) { tl in
+                    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: showStickerBook || showSpellbook)) { tl in
                         Canvas { ctx, _ in
                             sim.step(tl.date)
                             playSounds()
-                            PotionPainter.drawStage(ctx, sim: sim, liquid: liquid, drawsBackground: false,
-                                                    ingredientFinger: hand.ingredientFinger)
+                            PotionPainter.drawStage(ctx, sim: sim, liquid: liquid)
                         }
                     }
                     .frame(width: PotionGeometry.stageWidth, height: PotionGeometry.stageHeight)
                     .contentShape(Rectangle())
                     .gesture(stageGesture)
-                    .accessibilityRepresentation { stageActions }
 
-                    waterReset
+                    creatureControls
                     bottleFillButton
-                    GameTrayCard(cornerRadius: 25, paddingH: 9, paddingV: 7) {
-                        HStack(spacing: 12) {
-                            Button {
-                                Sound.shared.play(.flip, volume: 0.6)
-                                PotionSound.shared.stopLoops()
-                                showSpellbook = true
-                            } label: {
-                                GameDockTile(size: 94, tint: Theme.lilacWash) {
-                                    ChromeIcon(name: "book.fill", size: 52).foregroundStyle(Theme.lilacShade)
-                                }
-                            }
-                            .buttonStyle(Squish())
-                            .accessibilityLabel("Spellbook")
-                            benchAction
-                                .accessibilitySortPriority(5)
-                        }
-                    }
-                    .position(x: 185, y: compact ? 292 : 270)
-                    Button {
-                        cancelInput()
-                        showSpellbook = true
-                        PotionSound.shared.stopLoops()
-                    } label: {
-                        HStack(spacing: 4) {
-                            ChromeIcon(name: sim.benchDelight != nil ? "checkmark.seal.fill" :
-                                       (sim.pinnedBenchRecipe == nil ? "heart.fill" : "pin.fill"), size: 22)
-                                .foregroundStyle(sim.benchDelight != nil ? Theme.eucalyptusShade : Theme.pink)
-                            PotionRecipeCard(kind: sim.benchRecipe, showBottle: true)
-                                .frame(width: 380)
-                        }
-                        .scaleEffect(0.86)
-                        .frame(width: 352, height: 81)
-                        .background(alignment: .bottom) {
-                            Capsule().fill(Theme.timberShade).frame(width: 288, height: 10).offset(y: 7)
-                        }
-                    }
-                    .buttonStyle(Squish())
-                    .position(x: 194, y: compact ? 180 : 156)
-                    .accessibilityLabel("Choose a brewing recipe")
-                    .accessibilityValue(sim.benchRecipe.spokenRecipe)
                     ingredientDock
 
                     GameTopBar(
@@ -331,11 +266,19 @@ struct PotionLabView: View {
                             exit()
                         },
                         onStickerBook: {
-                            cancelInput()
                             PotionSound.shared.stopLoops()
                             withAnimation(.easeOut(duration: 0.2)) { showStickerBook = true }
                         },
                         trailing: {
+                            RoundButton(symbol: "sparkles", tint: Theme.lilac, size: GameChromeLayout.buttonSize) {
+                                Sound.shared.play(.sparkle, volume: 0.65)
+                                Sound.shared.tap()
+                                PotionSound.shared.stopLoops()
+                                withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
+                                    showSpellbook = true
+                                }
+                            }
+                            .accessibilityLabel("Spellbook")
                             RoundButton(
                                 symbol: sim.moonlit ? "moon.stars.fill" : "sun.max.fill",
                                 tint: sim.moonlit ? Theme.lilac : Theme.lemon,
@@ -344,9 +287,7 @@ struct PotionLabView: View {
                                 Sound.shared.tap()
                                 sim.toggleMoonlit()
                             }
-                            .accessibilityLabel("Moonlight")
-                            .accessibilityValue(sim.moonlit ? "On" : "Off")
-                            .accessibilityHint("Switch between daylight and moonlight")
+                            .accessibilityLabel(sim.moonlit ? "Moonlight" : "Daylight")
                         }
                     )
 
@@ -355,24 +296,13 @@ struct PotionLabView: View {
                 .coordinateSpace(name: "potionStage")
                 .coinPurse(game: PotionSim.gameID)
             }
-            .accessibilityHidden(covered)
-
-            creatureRail
-                .accessibilityHidden(covered)
-
-            if let bottle = replacement {
-                replacementPrompt(bottle).zIndex(12)
-            }
 
             if showSpellbook {
-                PotionSpellbookView(pin: { kind in
-                    sim.chooseBenchRecipe(kind)
-                    showSpellbook = false
-                }) {
+                PotionSpellbookView {
                     Sound.shared.play(.flip, volume: 0.6)
                     withAnimation(.easeOut(duration: 0.2)) { showSpellbook = false }
                 }
-                .transition(.identity)
+                .transition(.opacity)
                 .zIndex(8)
             }
 
@@ -380,92 +310,32 @@ struct PotionLabView: View {
                 StickerBookView(game: PotionSim.gameID) {
                     withAnimation(.easeOut(duration: 0.2)) { showStickerBook = false }
                 }
-                .transition(.identity)
+                .transition(.opacity)
                 .zIndex(10)
             }
         }
         .ignoresSafeArea()
         .onAppear(perform: start)
-        .alert("Could not save the bottle", isPresented: $bottlingFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Your brew and bottles are still here. Check free space and try again.")
-        }
-        .onReceive(NotificationCenter.default.publisher(for: Sound.pauseLoopsNotification)) { _ in
-            PotionSound.shared.stopLoops()
-        }
         .onChange(of: scenePhase) { phase in
             if phase != .active {
-                replacement = nil
-                cancelInput()
                 sim.save()
                 PotionSound.shared.stopLoops()
             }
         }
         .onDisappear {
-            cancelInput()
             sim.save()
             PotionSound.shared.stopLoops()
         }
-    }
-
-    private func cancelInput() {
-        hand.active = false
-        hand.grab = .none
-        hand.ingredientFinger = nil
-        draggedDockKind = nil
-        sim.draggedIngredient = nil
-        sim.draggedStandBottle = nil
-        sim.endStir()
     }
 
     private func start() {
         guard !started else { return }
         started = true
         _ = PotionSound.shared
+        withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
+            bottlePulse = true
+        }
         applyLaunchArguments()
-        if !sim.demo { sim.reconcilePayouts() }
-    }
-
-    private func requestBottle() {
-        guard sim.canBottle else { return }
-        if sim.stand.count >= PotionGeometry.standCapacity {
-            cancelInput()
-            PotionSound.shared.stopLoops()
-            replacement = sim.stand.first
-        } else {
-            if sim.bottleCurrentBrew() == nil { bottlingFailed = true }
-        }
-    }
-
-    private func replacementPrompt(_ bottle: PotionBottle) -> some View {
-        ZStack {
-            Color.black.opacity(0.32).ignoresSafeArea().onTapGesture { replacement = nil }
-            HStack(spacing: 22) {
-                RoundButton(symbol: "xmark", tint: Theme.eucalyptus, size: 76) {
-                    replacement = nil
-                }
-                .accessibilityLabel("Keep the bottle and the brew")
-                .accessibilitySortPriority(3)
-                Canvas { g, size in
-                    PotionBottlePainter.draw(g, bottle: bottle,
-                        center: CGPoint(x: size.width / 2, y: size.height / 2),
-                        angle: 0, scale: 0.65, time: 0)
-                }.frame(width: 98, height: 126)
-                RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Theme.pink, size: 76) {
-                    guard replacement?.id == bottle.id, sim.stand.first?.id == bottle.id, sim.canBottle else { return }
-                    replacement = nil
-                    if sim.bottleCurrentBrew(replacingOldest: bottle.id) == nil { bottlingFailed = true }
-                }
-                .accessibilityLabel("Replace the oldest bottle with the new brew")
-                .accessibilityValue(bottle.potion?.rawValue.capitalized ?? "Custom potion")
-            }
-            .padding(22)
-            .background(Theme.cream, in: RoundedRectangle(cornerRadius: 28))
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isModal)
-            .accessibilityAction(.escape) { replacement = nil }
-        }
     }
 
     private func playSounds() {
@@ -485,143 +355,61 @@ struct PotionLabView: View {
         snd.setLoop(.stir, volume: Float(min(1, sim.stirSpeed / 580)) * 0.62)
     }
 
-    // Native button equivalents for objects drawn on the otherwise opaque Canvas.
-    private var stageActions: some View {
+    // MARK: Creature Switcher & Water Reset
+
+    private var creatureControls: some View {
         ZStack {
-            Button("Burner") { sim.cycleBurner() }
-                .accessibilityValue(String(describing: sim.burner))
-                .accessibilityHint("Change heat to " + String(describing: sim.burner.next))
-                .accessibilityIdentifier("potionlab.burner")
-                .position(PotionGeometry.dialCenter)
-            Button(sim.draining ? "Stop draining" : "Drain the cauldron") { sim.toggleDrain() }
-                .accessibilityHint(sim.draining ? "Keep the remaining brew" : "Empties this brew, but keeps bottled potions")
-                .accessibilityIdentifier("potionlab.drain")
-                .position(PotionGeometry.valveCenter)
-            Button(sim.creature.rawValue.capitalized) { sim.tapCreature() }
-                .accessibilityValue("Wants " + sim.creatureWish.rawValue)
-                .accessibilityHint(!sim.stand.isEmpty ? "Offer the newest bottle" : (sim.canBottle ? "Taste the brew" : "Play together"))
-                .position(PotionGeometry.cushionCenter)
-            ForEach(Array(sim.stand.enumerated()), id: \.offset) { index, bottle in
-                let name = bottle.potion?.rawValue.capitalized ?? "Custom"
-                Button("Offer " + name + " potion") {
-                    _ = sim.tasteFromStand(slot: index, expectedID: bottle.id)
-                }
-                .accessibilityValue("Bottle \(index + 1) of \(sim.stand.count)")
-                .accessibilityHint(bottle.potion == sim.creatureWish ? "Fulfills the wish and uses this bottle" : "Taste without using up the bottle")
-                .accessibilityIdentifier("potionlab.bottle.\(bottle.id)")
-                .position(PotionGeometry.standSlots[index])
-            }
-        }
-        .frame(width: PotionGeometry.stageWidth, height: PotionGeometry.stageHeight)
-        .accessibilityElement(children: .contain)
-    }
-
-    private var benchAction: some View {
-        TimelineView(.periodic(from: .now, by: 0.16)) { _ in
-            let step = sim.benchStep
-            let (symbol, label) = benchMark(step)
-            if case .waiting = step {
-                VStack(spacing: 2) {
-                    ChromeIcon(name: "eyes", size: 32).foregroundStyle(Theme.ink)
-                    ChromeIcon(name: "cup.and.saucer.fill", size: 22).foregroundStyle(Theme.lilacShade)
-                }
-                .frame(width: 108, height: 94)
-                .background(Theme.cream, in: RoundedRectangle(cornerRadius: 20))
-                .accessibilityLabel("The creature is watching the brew")
-            } else {
-                RoomPictureShelf(label: label, width: 108, height: 94, isNext: true, action: {
-                    Sound.shared.tap()
-                    if step == .bottle && sim.benchStep == step {
-                        requestBottle()
-                    } else {
-                        sim.performBenchStep(step)
-                    }
-                }) {
-                    if case .add(let ingredient) = step {
-                        IngredientIconView(kind: ingredient).frame(width: 64, height: 61)
-                    } else {
-                        ChromeIcon(name: symbol, size: 48).foregroundStyle(Theme.ink)
-                    }
-                }
-                .accessibilityIdentifier("potionlab.benchAction")
-            }
-        }
-    }
-
-    private func benchMark(_ step: PotionSim.BenchStep) -> (String, String) {
-        switch step {
-        case .next: return ("arrow.right", "Next brew")
-        case .add(let ingredient): return ("", "Add " + ingredient.accessibilityName)
-        case .heat: return ("flame.fill", "Bring the brew to a boil")
-        case .moon: return ("moon.stars.fill", "Turn on moonlight")
-        case .stir: return ("arrow.clockwise", "Stir the potion")
-        case .bottle: return ("drop.fill", "Bottle this brew")
-        case .serve: return ("bell.fill", "Offer the bottle to the creature")
-        case .waiting: return ("hourglass", "")
-        }
-    }
-
-    private var creatureRail: some View {
-        StationRail { side in
-            ForEach(LabCreature.allCases) { kind in
-                let selected = sim.creature == kind
-                StationTile(side: side, selected: selected, label: kind.rawValue.capitalized, action: {
-                    Sound.shared.tap()
-                    sim.selectCreature(kind)
-                }) {
-                    ZStack {
-                        if let flat = PotionLabFlat.shared {
-                            Circle().fill(selected ? Theme.skyWash : Theme.lilacWash)
-                            Canvas { g, size in
-                                // Rounded-up radial extents about (0, -330), including ears
-                                // and feet. Reserve 4pt for the ring and a paper margin.
-                                let radius: CGFloat
-                                switch kind {
-                                case .unicorn: radius = 340
-                                case .dragon: radius = 380
-                                case .kitty: radius = 395
-                                case .frog: radius = 424
-                                }
-                                let scale = (min(size.width, size.height) / 2 - 4) / radius
-                                let feet = CGPoint(x: size.width/2, y: size.height/2 + 330*scale)
-                                flat.creature(g, kind: kind, at: feet, scale: scale, pose: .still)
-                            }
-                        } else {
+            // 4-icon Creature Switcher strip right below the plush cushion.
+            HStack(spacing: 10) {
+                ForEach(LabCreature.allCases) { kind in
+                    let selected = sim.creature == kind
+                    Button {
+                        Sound.shared.tap()
+                        sim.selectCreature(kind)
+                    } label: {
+                        ZStack {
                             Circle().fill(kind.badgeTint.opacity(0.92))
-                            PetThumb(pet: kind.petLook, box: CGRect(x: 86, y: 58, width: 428, height: 420), preferredAtlas: .potionLab)
+                            PetThumb(pet: kind.petLook, box: CGRect(x: 86, y: 58, width: 428, height: 420))
                                 .padding(4)
                         }
+                        .frame(width: 50, height: 50)
+                        .clipShape(Circle())
+                        .overlay(Circle().stroke(selected ? Theme.pink : .white, lineWidth: selected ? 4.5 : 3))
+                        .shadow(color: Theme.ink.opacity(selected ? 0.28 : 0.14), radius: selected ? 6 : 3, y: 2)
+                        .scaleEffect(selected ? 1.12 : 1)
+                        .animation(.spring(response: 0.28, dampingFraction: 0.65), value: selected)
                     }
+                    .buttonStyle(Squish())
+                    .accessibilityLabel(kind.rawValue.capitalized)
                 }
-                .accessibilityIdentifier("potionlab.creature." + kind.rawValue)
             }
-        }
-    }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(Theme.cream.opacity(0.94)))
+            .overlay(Capsule().stroke(Theme.blush, lineWidth: 3))
+            .shadow(color: Theme.ink.opacity(0.16), radius: 7, y: 4)
+            .position(PotionGeometry.creatureSwitcherCenter)
 
-    private var waterReset: some View {
-        Button {
-            Sound.shared.tap()
-            sim.resetCreatureEffects()
-        } label: {
-            ZStack {
-                if let flat = PotionLabFlat.shared {
-                    Circle().fill(Color(hex: sim.hasActiveEffect ? 0xDCF2EC : 0xFDF8EE))
-                    Canvas { g, _ in flat.draw("tools/waterBucket", g, CGRect(x: 7, y: 5, width: 40, height: 44)) }
-                } else {
+            // Sparkling Water Drop Reset button beside the cushion.
+            Button {
+                Sound.shared.tap()
+                sim.resetCreatureEffects()
+            } label: {
+                ZStack {
                     Circle().fill(sim.hasActiveEffect ? Color(hex: 0x76DCFF) : Color.white.opacity(0.92))
-                    ChromeIcon(name: "drop.fill", size: 25)
+                    Image(systemName: "drop.fill")
+                        .font(.system(size: 25, weight: .bold))
                         .foregroundStyle(sim.hasActiveEffect ? .white : Color(hex: 0x56BFE8))
                 }
+                .frame(width: 54, height: 54)
+                .overlay(Circle().stroke(.white, lineWidth: 4))
+                .shadow(color: Theme.ink.opacity(0.2), radius: 5, y: 3)
+                .scaleEffect(sim.hasActiveEffect && bottlePulse ? 1.08 : 1.0)
             }
-            .frame(width: 54, height: 54)
-            .overlay(Circle().stroke(.white, lineWidth: 4))
-            .shadow(color: Theme.ink.opacity(0.2), radius: 5, y: 3)
-            .scaleEffect(!reduceMotion && sim.hasActiveEffect ? 1.08 : 1.0)
+            .buttonStyle(Squish())
+            .accessibilityLabel("Splash Clean")
+            .position(PotionGeometry.waterResetCenter)
         }
-        .buttonStyle(Squish())
-        .accessibilityLabel("Rinse the creature back to normal")
-        .accessibilityHint("Keeps your bottles and recipes")
-        .position(PotionGeometry.waterResetCenter)
     }
 
     // MARK: Bottle-Fill Sparkle Button
@@ -631,7 +419,7 @@ struct PotionLabView: View {
         if sim.canBottle {
             Button {
                 Sound.shared.tap()
-                requestBottle()
+                sim.bottleCurrentBrew()
             } label: {
                 ZStack {
                     Circle().fill(Theme.cream)
@@ -661,23 +449,15 @@ struct PotionLabView: View {
                         StorybookArt.sparkle(ctx, at: CGPoint(x: size.width - 14, y: 15), radius: 8, color: Theme.lemon)
                     }
                 }
-                .frame(width: compact ? 104 : 66, height: compact ? 104 : 66)
+                .frame(width: 66, height: 66)
                 .overlay(Circle().stroke(Theme.pink, lineWidth: 4.5))
                 .shadow(color: Theme.ink.opacity(0.24), radius: 7, y: 4)
+                .scaleEffect(bottlePulse ? 1.07 : 0.98)
             }
             .buttonStyle(Squish())
             .accessibilityLabel("Bottle Potion")
-            .accessibilityValue(sim.rare?.rawValue.capitalized ?? "Custom potion")
-            .accessibilityHint(sim.stand.count >= PotionGeometry.standCapacity ? "Stand full. Review the oldest bottle before replacing." : "Move this brew to the stand")
             .position(PotionGeometry.bottleFillCenter)
-            .transition(.identity)
-        } else if !sim.ingredients.isEmpty && !sim.draining {
-            RoundButton(symbol: "arrow.triangle.2.circlepath", tint: Theme.lilac, size: compact ? 104 : 66) {
-                sim.stir(by: 1)
-                sim.save()
-            }
-            .accessibilityLabel("Stir potion")
-            .position(PotionGeometry.bottleFillCenter)
+            .transition(.scale.combined(with: .opacity))
         }
     }
 
@@ -685,14 +465,14 @@ struct PotionLabView: View {
 
     private var ingredientDock: some View {
         GameTrayCard(cornerRadius: 32, paddingH: 18, paddingV: 10) {
-            HStack(spacing: compact ? 6 : 12) {
+            HStack(spacing: 12) {
                 ForEach(PIngredient.allCases) { kind in
                     let count = sim.ingredients[kind] ?? 0
                     let isDragging = draggedDockKind == kind
                     GameDockTile(
-                        size: compact ? 104 : 82,
+                        size: 82,
                         selected: count > 0 || isDragging,
-                        tint: PotionLabFlat.isAvailable ? Color(hex: 0xE3E8F8) : kind.tileTint,
+                        tint: kind.tileTint,
                         cornerRadius: 24
                     ) {
                         ZStack(alignment: .bottom) {
@@ -711,44 +491,31 @@ struct PotionLabView: View {
                             }
                         }
                     }
-                    .scaleEffect(isDragging ? 0.96 : 1)
-                    .contentShape(Rectangle())
+                    .opacity(isDragging ? 0.45 : 1)
                     .gesture(
                         DragGesture(minimumDistance: 0, coordinateSpace: .named("potionStage"))
                             .onChanged { value in
                                 let moved = hypot(value.translation.width, value.translation.height)
-                                if moved > 10 && (value.location.y < PotionGeometry.dockY - 12 || draggedDockKind == kind) {
+                                if moved > 14 && value.location.y < PotionGeometry.dockY - 52 {
                                     draggedDockKind = kind
                                     let lifted = FingerLift.point(value.location, lift: 74, bottom: PotionGeometry.stageHeight, width: PotionGeometry.stageWidth)
-                                    hand.ingredientFinger = value.location
                                     sim.draggedIngredient = (kind, lifted)
                                 }
                             }
                             .onEnded { value in
                                 let moved = hypot(value.translation.width, value.translation.height)
-                                let lifted = FingerLift.point(value.location, lift: 74, bottom: PotionGeometry.stageHeight, width: PotionGeometry.stageWidth)
-                                let origin = draggedDockKind == kind ? lifted : PotionGeometry.dockSlotCenter(kind.dockIndex, pitch: dockPitch)
+                                let origin = sim.draggedIngredient?.pos ?? PotionGeometry.dockSlotCenter(kind.dockIndex)
                                 draggedDockKind = nil
-                                hand.ingredientFinger = nil
                                 sim.draggedIngredient = nil
 
-                                // A short, hesitant tap and a deliberate lift each give one scoop.
-                                // A lateral swipe along the tray remains a harmless cancellation.
-                                if moved <= 24 || value.location.y < PotionGeometry.dockY - 34 {
+                                // Tap OR drag upward toward the cauldron adds a guaranteed integer scoop!
+                                if moved <= 18 || value.location.y < PotionGeometry.dockY - 56 {
                                     Sound.shared.tap()
                                     sim.addIngredient(kind, from: origin)
                                 }
                             }
                     )
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Add " + kind.accessibilityName)
-                    .accessibilityValue("\(count) scoops in the cauldron")
-                    .accessibilityIdentifier("potionlab.scoop." + kind.rawValue)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction {
-                        Sound.shared.tap()
-                        sim.addIngredient(kind, from: PotionGeometry.dockSlotCenter(kind.dockIndex, pitch: dockPitch))
-                    }
+                    .accessibilityLabel(kind.accessibilityName)
                 }
             }
         }
@@ -792,28 +559,32 @@ struct PotionLabView: View {
                 }
             }
             .onEnded { value in
-                guard hand.active else { return }
                 let p = value.location
                 let moved = hypot(p.x - hand.start.x, p.y - hand.start.y)
                 switch hand.grab {
                 case .stir:
                     sim.endStir()
-                    if !sim.ingredients.isEmpty { sim.save() }
                 case .dial:
-                    if moved <= 32 || PotionGeometry.dialHit(p) { sim.cycleBurner() }
+                    sim.cycleBurner()
                 case .valve:
-                    // Sliding off the valve must not discard a brew.
-                    if moved <= 24 || PotionGeometry.valveHit(p) { sim.toggleDrain() }
+                    sim.toggleDrain()
                 case .creature:
                     if moved < 24 {
-                        sim.tapCreature()
+                        let now = Date()
+                        if now.timeIntervalSince(hand.lastCreatureTapAt) < 0.38 {
+                            hand.lastCreatureTapAt = .distantPast
+                            sim.resetCreatureEffects()
+                        } else {
+                            hand.lastCreatureTapAt = now
+                            sim.tapCreature()
+                        }
                     }
                 case .standBottle(let idx):
-                    let dropPos = FingerLift.point(p, lift: 68, bottom: PotionGeometry.stageHeight, width: PotionGeometry.stageWidth)
+                    let dropPos = sim.draggedStandBottle?.pos ?? p
                     sim.draggedStandBottle = nil
-                    if moved <= 24 {
+                    if moved <= 16 {
                         sim.serveBottle(at: idx)
-                    } else if PotionGeometry.creatureDropZone.insetBy(dx: -48, dy: -38).contains(dropPos) || PotionGeometry.creatureDropZone.contains(p) {
+                    } else if p.x < 420 || PotionGeometry.creatureDropZone.contains(dropPos) {
                         sim.serveBottle(at: idx, from: dropPos)
                     } else if let b = sim.stand[safe: idx] {
                         let home = PotionGeometry.standSlots[min(idx, PotionGeometry.standSlots.count - 1)]
@@ -830,7 +601,7 @@ struct PotionLabView: View {
     private func hitTestStage(_ p: CGPoint) -> StageTouch {
         if PotionGeometry.dialHit(p) { return .dial }
         if PotionGeometry.valveHit(p) { return .valve }
-        if let idx = PotionGeometry.standSlotHit(p), sim.stand.indices.contains(idx), !sim.hiddenStandIndices.contains(idx) {
+        if let idx = PotionGeometry.standSlotHit(p), sim.stand.indices.contains(idx) {
             return .standBottle(idx)
         }
         if PotionGeometry.insideCauldronTouch(p) { return .stir }
@@ -868,19 +639,9 @@ private extension PIngredient {
     }
 }
 
-private extension PotionKind {
-    var spokenRecipe: String {
-        var steps = recipe.ingredients.map(\.accessibilityName)
-        if recipe.requiresBoil { steps.append("boil") }
-        if recipe.requiresMoonlit { steps.append("moonlight") }
-        return rawValue.capitalized + ": " + steps.joined(separator: ", ")
-    }
-}
-
 // MARK: - Spoiler-Free Picture Spellbook Overlay (Zero English Prose)
 
 struct PotionSpellbookView: View {
-    let pin: (PotionKind) -> Void
     let close: () -> Void
 
     private let columns = [
@@ -901,20 +662,16 @@ struct PotionSpellbookView: View {
                         HStack(spacing: 8) {
                             ForEach(PotionKind.allCases) { kind in
                                 let found = StickerBook.shared.has(game: PotionSim.gameID, id: kind.rawValue)
-                                ChromeIcon(name: found ? "star.fill" : "star", size: 22)
+                                Image(systemName: found ? "star.fill" : "star")
+                                    .font(.system(size: 22, weight: .bold))
                                     .foregroundStyle(found ? Theme.lemon : Theme.ink.opacity(0.2))
                                     .shadow(color: found ? Theme.ink.opacity(0.22) : .clear, radius: 1, y: 1)
                             }
                         }
-                        .accessibilityHidden(true)
 
                         LazyVGrid(columns: columns, spacing: 12) {
                             ForEach(PotionKind.allCases) { kind in
-                                Button { pin(kind) } label: { PotionRecipeCard(kind: kind) }
-                                    .buttonStyle(Squish())
-                                    .accessibilityLabel(kind.spokenRecipe)
-                                    .accessibilityValue(StickerBook.shared.has(game: PotionSim.gameID, id: kind.rawValue) ? "Discovered" : "Not discovered")
-                                    .accessibilityHint("Pin this recipe on the bench")
+                                PotionRecipeCard(kind: kind)
                             }
                         }
                     }
@@ -922,8 +679,9 @@ struct PotionSpellbookView: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     Button(action: close) {
-                        ChromeIcon(name: "xmark", size: 26)
-                            .foregroundStyle(Theme.ink)
+                        Image(systemName: "xmark")
+                            .font(.system(size: 26, weight: .heavy))
+                            .foregroundStyle(.white)
                             .frame(width: 62, height: 62)
                             .background(Circle().fill(Theme.pink))
                             .overlay(Circle().stroke(.white, lineWidth: 5))
@@ -935,15 +693,11 @@ struct PotionSpellbookView: View {
                 }
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape) { close() }
     }
 }
 
 private struct PotionRecipeCard: View {
     let kind: PotionKind
-    var showBottle = false
 
     var body: some View {
         let found = StickerBook.shared.has(game: PotionSim.gameID, id: kind.rawValue)
@@ -953,12 +707,13 @@ private struct PotionRecipeCard: View {
             HStack(spacing: 4) {
                 ForEach(Array(recipe.ingredients.enumerated()), id: \.offset) { idx, ing in
                     if idx > 0 {
-                        ChromeIcon(name: "plus", size: 13)
+                        Image(systemName: "plus")
+                            .font(.system(size: 13, weight: .black))
                             .foregroundStyle(Theme.ink.opacity(0.45))
                     }
                     ZStack {
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(PotionLabFlat.isAvailable ? Color(hex: 0xE3E8F8) : ing.tileTint)
+                            .fill(ing.tileTint)
                         IngredientIconView(kind: ing)
                             .padding(4)
                     }
@@ -967,28 +722,33 @@ private struct PotionRecipeCard: View {
                 }
 
                 if recipe.requiresBoil {
-                    ChromeIcon(name: "plus", size: 13)
+                    Image(systemName: "plus")
+                        .font(.system(size: 13, weight: .black))
                         .foregroundStyle(Theme.ink.opacity(0.45))
                     // Two bold flames visually match the 2-tap Boil setting on the burner dial.
                     ZStack {
-                        Capsule().fill(Color(hex: PotionLabFlat.isAvailable ? 0xFCE8D2 : 0xFFE3CA))
+                        Capsule().fill(Color(hex: 0xFFE3CA))
                         HStack(spacing: -2) {
-                            ChromeIcon(name: "flame.fill", size: 22)
-                                .foregroundStyle(Color(hex: PotionLabFlat.isAvailable ? 0xF2A45A : 0xFF6B3D))
-                            ChromeIcon(name: "flame.fill", size: 25)
-                                .foregroundStyle(Color(hex: PotionLabFlat.isAvailable ? 0xD6833A : 0xFF5228))
+                            Image(systemName: "flame.fill")
+                                .font(.system(size: 22, weight: .bold))
+                                .foregroundStyle(Color(hex: 0xFF6B3D))
+                            Image(systemName: "flame.fill")
+                                .font(.system(size: 25, weight: .bold))
+                                .foregroundStyle(Color(hex: 0xFF5228))
                         }
                     }
                     .frame(width: 58, height: 42)
-                    .overlay(Capsule().stroke(Color(hex: PotionLabFlat.isAvailable ? 0xD6833A : 0xFF8C52), lineWidth: 2.5))
+                    .overlay(Capsule().stroke(Color(hex: 0xFF8C52), lineWidth: 2.5))
                 }
 
                 if recipe.requiresMoonlit {
-                    ChromeIcon(name: "plus", size: 13)
+                    Image(systemName: "plus")
+                        .font(.system(size: 13, weight: .black))
                         .foregroundStyle(Theme.ink.opacity(0.45))
                     ZStack {
-                        Circle().fill(Color(hex: PotionLabFlat.isAvailable ? 0x2E4057 : 0x2F245C))
-                        ChromeIcon(name: "moon.stars.fill", size: 20)
+                        Circle().fill(Color(hex: 0x2F245C))
+                        Image(systemName: "moon.stars.fill")
+                            .font(.system(size: 20, weight: .bold))
                             .foregroundStyle(Theme.lemon)
                     }
                     .frame(width: 42, height: 42)
@@ -998,15 +758,16 @@ private struct PotionRecipeCard: View {
 
             Spacer(minLength: 4)
 
-            ChromeIcon(name: "arrow.right", size: 16)
+            Image(systemName: "arrow.right")
+                .font(.system(size: 16, weight: .black))
                 .foregroundStyle(Theme.ink.opacity(0.42))
 
             // Spoiler-free: unfound shows a uniform lavender mystery silhouette; found shows the gleaming bottle!
-            Group {
-                let t: CGFloat = 0
+            TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !found)) { tl in
+                let t = CGFloat(tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000))
                 Canvas { ctx, size in
                     let center = CGPoint(x: size.width / 2, y: size.height / 2 + 4)
-                    if found || showBottle {
+                    if found {
                         let bottle = PotionBottle(
                             id: 9,
                             r: kind.color.r,

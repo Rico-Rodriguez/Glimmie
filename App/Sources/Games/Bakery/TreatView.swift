@@ -8,19 +8,6 @@ import SwiftUI
 enum TreatPainter {
     static var art: BakeryArt { BakeryArt.shared }
 
-    static func contact(_ g: GraphicsContext, center: CGPoint, width: CGFloat, height: CGFloat) {
-        let footprint = CGRect(x: center.x - width / 2, y: center.y - height / 2, width: width, height: height)
-        g.fill(Path(ellipseIn: footprint), with: .color(Theme.ink.opacity(0.22)))
-    }
-
-    // Fill the join even where the curved sprite edge recedes from the liner.
-    // The liner is painted last, hiding the bottom of the bread inside its rim.
-    static func cupcakeBread(_ color: RGB, in g: GraphicsContext) {
-        g.fill(Path(ellipseIn: CGRect(x: 178, y: 389, width: 244, height: 60)), with: .color(color.color))
-        art.draw("cupcake_top", color, in: g)
-    }
-
-
     static func flavor(_ i: Int) -> Flavor { BakeryPalette.flavors[clamp(i, BakeryPalette.flavors.count)] }
     static func frosting(_ i: Int) -> RGB { BakeryPalette.frostings[clamp(i, BakeryPalette.frostings.count)] }
     static func liner(_ i: Int) -> RGB { BakeryPalette.liners[clamp(i, BakeryPalette.liners.count)] }
@@ -39,7 +26,6 @@ enum TreatPainter {
         switch t.kind {
         case .cake:
             if plate { art.draw("plate", in: ctx) }
-            if plate { contact(ctx, center: CGPoint(x: 300, y: 541), width: 336, height: 42) }
             let n = max(1, min(3, t.tiers))
             let strokes = t.swooshPoints
             for i in 0..<n {
@@ -58,9 +44,8 @@ enum TreatPainter {
             }
         case .cupcake:
             if plate { art.draw("plate", in: ctx) }
-            if plate { contact(ctx, center: CGPoint(x: 300, y: 530), width: 226, height: 28) }
-            cupcakeBread(baked(flavor(t.flavor).color, 1), in: ctx)
             art.draw("liner", liner(t.liner), in: ctx)
+            art.draw("cupcake_top", baked(flavor(t.flavor).color, 1), in: ctx)
             if let fr = t.frosting, t.frostStage > 0 {
                 art.draw("frost_\(t.frostStyle)\(min(3, t.frostStage))", frosting(fr), in: ctx)
             }
@@ -71,15 +56,7 @@ enum TreatPainter {
                 art.draw("frost_\(t.frostStyle)\(next)", frosting(fr), in: g)
             }
         case .bungeoppang:
-            if plate {
-                // Move only the dish. Glaze, bite masks and topping hit tests
-                // continue to share the original fish coordinates.
-                var dish = ctx
-                dish.translateBy(x: 0, y: BungeoppangArt.plateOffset)
-                art.draw("plate", in: dish)
-                contact(ctx, center: CGPoint(x: BungeoppangArt.contact.midX, y: BungeoppangArt.contact.midY),
-                        width: BungeoppangArt.contact.width, height: BungeoppangArt.contact.height)
-            }
+            if plate { art.draw("plate", in: ctx) }
             BungeoppangArt.draw(t, frostMask: frostMask, maskFade: maskFade, in: ctx)
         case .iceCream:
             var shadow = ctx
@@ -406,10 +383,6 @@ enum TreatPainter {
 // MARK: - Bungeoppang (Korean Fish-Shaped Waffle Pastry) Art
 
 enum BungeoppangArt {
-    // The dish spans y=492...586. Center its well under the lower crust.
-    static let contact = CGRect(x: 167, y: 483, width: 248, height: 28)
-    static let plateOffset: CGFloat = contact.midY - 539
-
     static let goldenTreasureID = "bakery/goldenBungeo"
     static var hasGoldenMold: Bool { Coins.shared.owns(goldenTreasureID) }
 
@@ -460,6 +433,9 @@ enum BungeoppangArt {
         let outline = Shades.outline(deepGold).color
 
         let body = bodyPath()
+
+        // Soft drop shadow on the plate
+        ctx.fill(Path(ellipseIn: CGRect(x: 142, y: 484, width: 320, height: 34)), with: .color(Theme.ink.opacity(0.14)))
 
         // Dorsal scalloped crest fin behind back
         var dorsal = Path()

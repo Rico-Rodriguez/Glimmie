@@ -20,91 +20,6 @@ final class GardenTests: XCTestCase {
         for _ in 0..<Int(seconds * 60) { sim.step(dt: 1.0 / 60) }
     }
 
-    func testSemanticBedActionsRespectEmptyPlotsAndPreserveAirborneSeed() throws {
-        let sim = freshSim()
-        for i in sim.plots.indices { sim.plots[i].plant = nil }
-        let plot = try XCTUnwrap(sim.tossSeed(.carrot, from: CGPoint(x: GGeo.plotX[0], y: GGeo.trayY)))
-        let save = try JSONDecoder().decode(GardenSave.self, from: JSONEncoder().encode(sim.makeSave()))
-        let resumed = GardenSim(save: save)
-        resumed.demo = true
-        XCTAssertEqual(resumed.plots[plot].plant?.kind, .carrot)
-        resumed.tendPlot(-1)
-        resumed.tendPlot(plot)
-        XCTAssertEqual(resumed.plots.filter { $0.plant != nil }.count, 1)
-        resumed.plots[plot].stage = .ripe(RipePlant(kind: .carrot, variant: 0, yieldLeft: 1))
-        resumed.tendPlot(plot)
-        resumed.tendPlot(plot)
-        XCTAssertEqual(resumed.inventory.last?.spokenName, "carrot")
-        XCTAssertTrue(resumed.plots[plot].isEmpty)
-        XCTAssertFalse(resumed.canCross(from: plot, to: plot))
-    }
-
-    func testDecorationCapacityMovementAndLanternStateSurviveReopening() throws {
-        let sim = freshSim()
-        sim.decor.removeAll()
-        let i = sim.placeDecorOnFreeSpot(.lantern)
-        let id = sim.decor[i].id
-        sim.pokeDecor(i)
-        sim.moveDecoration(id: id, by: 70)
-        let x = sim.decor[i].x
-        for _ in 1..<14 { _ = sim.placeDecorOnFreeSpot(.pinwheel) }
-        XCTAssertTrue(sim.currentUIState().decorFull)
-        XCTAssertEqual(sim.placeDecorOnFreeSpot(.mushroom), -1)
-        XCTAssertEqual(sim.decor.first?.id, id)
-        let saved = try JSONDecoder().decode(GardenSave.self, from: JSONEncoder().encode(sim.makeSave()))
-        let resumed = GardenSim(save: saved)
-        resumed.demo = true
-        XCTAssertEqual(resumed.decor.count, 14)
-        XCTAssertEqual(resumed.decor.first?.x, x)
-        XCTAssertEqual(resumed.decor.first?.lit, false)
-    }
-
-    func testColdRecoveryUsesPersistedIncidentalReceiptAndStickerExactlyOnce() throws {
-        let sim = GardenSim(save: nil)
-        sim.earnCoins(3, from: .zero)
-        sim.discover(.bunny, at: .zero)
-        sim.flushPendingEffects(commit: { _ in false })
-        XCTAssertEqual(Coins.shared.balance, 0)
-        let snapshot = sim.makeSave()
-        sim.demo = true
-        let bytes = try JSONEncoder().encode(snapshot)
-        let journal = try JSONDecoder().decode(GardenSave.self, from: bytes)
-        XCTAssertEqual(journal.pendingFarmstandAwards, snapshot.pendingFarmstandAwards)
-        XCTAssertEqual(journal.pendingStickerIDs, [GardenFind.bunny.rawValue])
-        for _ in 0..<2 {
-            let resumed = GardenSim(save: journal)
-            resumed.reconcileFarmstandPayouts { _ in true }
-            XCTAssertNil(resumed.makeSave().pendingFarmstandAwards)
-            XCTAssertNil(resumed.makeSave().pendingStickerIDs)
-        }
-        XCTAssertEqual(Coins.shared.balance, 3)
-        XCTAssertTrue(StickerBook.shared.has(game: GardenSim.gameID, id: GardenFind.bunny.rawValue))
-    }
-
-    func testSeedUsesLastDragPositionEvenBeforeNextDisplayFrame() {
-        let sim = freshSim()
-        for i in sim.plots.indices { sim.plots[i].plant = nil }
-        let dock = CGPoint(x: 559, y: GGeo.dockY)
-        sim.pickUp(.seeds(.tulip), at: dock)
-        sim.carry(to: CGPoint(x: GGeo.plotX[4], y: GGeo.soilY - 12))
-        sim.release(home: dock)
-        XCTAssertEqual(sim.plots[4].plant?.kind, .tulip)
-        XCTAssertEqual(sim.plots.filter { $0.plant != nil }.count, 1)
-    }
-
-    func testClodImpactPreservesNewbornCrumbUntilNextFrame() {
-        let sim = freshSim()
-        let x = GGeo.plotX[2]
-        sim.particles = [GParticle(kind: .clod, p: CGPoint(x: x, y: sim.surface(x)),
-                                   v: CGVector(dx: 0, dy: 720), life: 2, size: 9,
-                                   color: GRGB(0xA27A55), mass: 10)]
-        sim.step(dt: 1.0 / 60)
-        let pieces = sim.particles.filter { $0.kind == .clod }
-        XCTAssertEqual(pieces.count, 2)
-        XCTAssertEqual(pieces.reduce(CGFloat.zero) { $0 + $1.mass }, 10, accuracy: 0.001)
-        XCTAssertTrue(pieces.allSatisfy { $0.bounces == 1 })
-    }
-
     // MARK: Soil Conservation & Zero-Friction Planting
 
     func testSoilMassConservedAcrossDiggingAndLanding() {
@@ -519,12 +434,11 @@ final class GardenTests: XCTestCase {
         XCTAssertNil(sim.crossBreed(from: .tulip, ontoPlot: 1), "Already-hybrid plot cannot be re-hybridized")
         let remainingPairs: [(PlantKind, PlantKind, HybridKind)] = [
             (.lavender, .sunflower, .cottonSunflower),
-            (.daisy, .lavender, .rainbowLavender),
+            (.sunflower, .lavender, .rainbowLavender),
             (.daisy, .pumpkin, .crystalPumpkin),
             (.tomato, .strawberry, .sparkleBerryVine),
         ]
         for (donor, target, expected) in remainingPairs {
-            XCTAssertEqual(HybridKind.cross(from: target, onto: donor), expected)
             sim.plots[3].stage = .ripe(RipePlant(kind: target, variant: 0, yieldLeft: target.crop))
             XCTAssertEqual(sim.crossBreed(from: donor, ontoPlot: 3), expected)
         }
@@ -576,7 +490,6 @@ final class GardenTests: XCTestCase {
         let reqs: [HarvestRequirement] = [.anyFlower, .species(.tulip)]
         let both = FarmstandMatcher.match(requirements: reqs, items: [tulip, daisy])
         XCTAssertEqual(both.slotMatched, [true, true])
-        XCTAssertEqual(both.slotItems.map { $0?.id }, [daisy.id, tulip.id])
         XCTAssertTrue(both.allMatched)
 
         // Single tulip must match at most 1 slot (strict 1-to-1).
@@ -649,59 +562,6 @@ final class GardenTests: XCTestCase {
         }
     }
 
-    func testFarmstandPackAndServeKeepsPartialDraftAndPaysOnlyOnce() throws {
-        let sim = freshSim()
-        sim.setStation(.farmstand)
-        let order = FarmstandOrder(customer: .bunny, kind: .jamJar, requirements: [.species(.strawberry)])
-        let strawberry = HarvestItem(source: .plant(kind: .strawberry, variant: 0, isGiant: false))
-        sim.farmstandPhase = .crafting(order: order, draft: FarmstandDraft())
-        sim.inventory = [strawberry]
-        XCTAssertNil(sim.packageAndServeFarmstandOrder(), "An empty package cannot serve")
-        XCTAssertTrue(sim.addStockItemToDraft(strawberry.id))
-        sim.selectLid(.mintGingham)
-
-        let data = try JSONEncoder().encode(sim.makeSave())
-        let restored = GardenSim(save: try JSONDecoder().decode(GardenSave.self, from: data))
-        restored.demo = true
-        XCTAssertEqual(restored.station, .farmstand)
-        let packedShelf = restored.currentUIState()
-        XCTAssertTrue(restored.removeDraftItem(id: strawberry.id))
-        let returnedShelf = restored.currentUIState()
-        XCTAssertTrue(packedShelf.inventory.isEmpty)
-        XCTAssertEqual(packedShelf.packedItems.map(\.id), [strawberry.id])
-        XCTAssertTrue(returnedShelf.packedItems.isEmpty)
-        XCTAssertEqual(returnedShelf.inventory.map(\.id), [strawberry.id])
-        XCTAssertTrue(restored.addStockItemToDraft(strawberry.id))
-        XCTAssertEqual(restored.currentUIState().draftSlotItems.compactMap { $0?.id }, [strawberry.id])
-        XCTAssertEqual(restored.activeDraft?.lid, .mintGingham)
-        XCTAssertTrue(restored.inventory.isEmpty)
-
-        let coinsBefore = Coins.shared.balance
-        XCTAssertEqual(restored.packageAndServeFarmstandOrder(), 3)
-        XCTAssertNil(restored.packageAndServeFarmstandOrder())
-        restored.drainEffectsForTesting()
-        XCTAssertEqual(restored.farmstandServedCount, 1)
-        XCTAssertEqual(Coins.shared.balance, coinsBefore + Coins.reward(stars: 3))
-    }
-
-    func testGardenFrameClockResumesWithoutCatchUpAndSkipsHiddenCritterWork() {
-        let sim = freshSim()
-        let start = Date(timeIntervalSinceReferenceDate: 100)
-        sim.step(start)
-        sim.setStation(.farmstand)
-        let wormPhaseAtCounter = sim.worm.phase
-        let timeAtCounter = sim.time
-        run(sim, seconds: 1)
-        XCTAssertEqual(sim.worm.phase, wormPhaseAtCounter)
-        XCTAssertEqual(sim.time - timeAtCounter, 1, accuracy: 0.0001)
-        sim.setStation(.bed)
-        sim.resetFrameClock()
-        let beforeResume = sim.time
-        sim.step(start.addingTimeInterval(60))
-        XCTAssertEqual(sim.time - beforeResume, 1.0 / 60, accuracy: 0.0001)
-        XCTAssertGreaterThan(sim.worm.phase, wormPhaseAtCounter)
-    }
-
     func testJamPressThreeTapAndDragPlungerGinghamLidAndScoring() {
         let sim = freshSim()
         let berry = HarvestItem(source: .plant(kind: .strawberry, variant: 0, isGiant: false))
@@ -724,10 +584,6 @@ final class GardenTests: XCTestCase {
         sim.pressJamPlunger()
         XCTAssertEqual(sim.activeDraft?.pressProgress ?? 0, 1.0, accuracy: 0.001)
 
-        let press = CGPoint(x: GGeo.Farmstand.craftCenter.x, y: GGeo.Farmstand.plungerTopY + GGeo.Farmstand.plungerTravelY)
-        sim.handBegan(press)
-        sim.handEnded(press, tap: true)
-        XCTAssertEqual(sim.activeDraft?.items, [berry, tomato])
         let stars = sim.serveFarmstandOrder()
         sim.drainEffectsForTesting()
         XCTAssertEqual(stars, 3)
@@ -809,40 +665,6 @@ final class GardenTests: XCTestCase {
         XCTAssertEqual(restored.treehouseStage, 5)
         XCTAssertEqual(restored.inventory.first?.isGiant, true)
         XCTAssertEqual(restored.activeOrder?.id, sim.activeOrder?.id)
-    }
-
-    func testFarmstandJournalsConsumedStockBeforePayingAndResumesReceiptOnce() throws {
-        let sim = GardenSim(save: nil)
-        sim.reduceFarmstandMotion = true
-        defer { sim.demo = true }
-        let flower = HarvestItem(source: .plant(kind: .tulip, variant: 0, isGiant: false))
-        let order = FarmstandOrder(customer: .bunny, kind: .bouquet, requirements: [.species(.tulip)])
-        sim.farmstandPhase = .crafting(order: order, draft: FarmstandDraft(items: [flower]))
-        let before = Coins.shared.balance
-
-        XCTAssertNil(sim.serveFarmstandOrder(commit: { _ in false }))
-        XCTAssertEqual(sim.activeDraft?.items.map(\.id), [flower.id])
-        XCTAssertEqual(sim.farmstandServedCount, 0)
-        XCTAssertEqual(Coins.shared.balance, before)
-
-        var firstWrite: GardenSave?
-        let stars = try XCTUnwrap(sim.serveFarmstandOrder { draft in
-            if firstWrite == nil { firstWrite = draft }
-            return true
-        })
-        let journal = try XCTUnwrap(firstWrite)
-        XCTAssertTrue(sim.farmstandParticles.isEmpty, "reduced motion skips the celebration burst, not the served result")
-        XCTAssertEqual(journal.pendingFarmstandAwards?.count, 1)
-        XCTAssertNil(journal.savedDraft)
-        XCTAssertFalse(journal.resolvedInventory(maxCount: GardenSim.maxInventory).contains { $0.id == flower.id })
-        let data = try JSONEncoder().encode(journal)
-        XCTAssertEqual(try JSONDecoder().decode(GardenSave.self, from: data).pendingFarmstandAwards, journal.pendingFarmstandAwards)
-        for _ in 0..<2 {
-            let resumed = GardenSim(save: try JSONDecoder().decode(GardenSave.self, from: data))
-            resumed.reconcileFarmstandPayouts { _ in true }
-            XCTAssertEqual(resumed.farmstandServedCount, 1)
-        }
-        XCTAssertEqual(Coins.shared.balance, before + Coins.reward(stars: stars))
     }
 
     // MARK: Backyard Visitors, Picnic & Crowns Consume Real Inventory
@@ -937,7 +759,7 @@ final class GardenTests: XCTestCase {
         XCTAssertEqual(owl?.p.y ?? 0, GGeo.fenceTopY, accuracy: 1)
     }
 
-    func testCritterPicnicSharesProduceOnceAndUpgradesTreehouse() throws {
+    func testCritterPicnicConsumesRealProduceAndUpgradesTreehouse() throws {
         let sim = freshSim()
         let produceKinds: [HarvestSource] = [
             .plant(kind: .carrot, variant: 0, isGiant: false),
@@ -962,7 +784,7 @@ final class GardenTests: XCTestCase {
         sim.drainEffectsForTesting()
 
         XCTAssertEqual(sim.picnicFeedCount, 1)
-        XCTAssertEqual(sim.inventory.count, 11)
+        XCTAssertEqual(sim.inventory.count, 10)
         XCTAssertEqual(sim.picnicCritters.count, 1)
         XCTAssertEqual(Coins.shared.balance, coinsBefore + 3)
 
@@ -978,7 +800,7 @@ final class GardenTests: XCTestCase {
         }
         XCTAssertTrue(sim.servePicnicSnack())
         XCTAssertEqual(sim.treehouseStage, GardenSim.maxTreehouseStage)
-        XCTAssertFalse(sim.servePicnicSnack(), "Each harvest supplies one picnic serving")
+        XCTAssertFalse(sim.servePicnicSnack(), "Cannot serve picnic when produce inventory is empty")
 
         let dockRight: CGFloat = 512 + 196
         let picnicLeft = GGeo.picnic.x - GGeo.picnicSize.width / 2
@@ -986,7 +808,7 @@ final class GardenTests: XCTestCase {
         XCTAssertGreaterThan(GGeo.picnic.y - GGeo.picnicSize.height / 2, GGeo.bedBottom + 20)
     }
 
-    func testWeaveFlowerCrownPreservesThreeFlowersAndPlacesOnCritters() {
+    func testWeaveFlowerCrownConsumesThreeFlowersAndPlacesOnCritters() {
         let sim = freshSim()
         sim.inventory = [
             HarvestItem(source: .plant(kind: .tulip, variant: 0, isGiant: false)),
@@ -1001,8 +823,7 @@ final class GardenTests: XCTestCase {
         sim.handEnded(vaseTap, tap: true)
         XCTAssertTrue(sim.hasCraftedCrown)
         XCTAssertEqual(sim.craftedCrownColors.count, 5)
-        XCTAssertEqual(sim.inventory.count, 3)
-        XCTAssertEqual(GardenSim(save: sim.makeSave()).craftedCrownColors, sim.craftedCrownColors)
+        XCTAssertTrue(sim.inventory.isEmpty, "Weaving a flower crown must consume 3 real flowers")
 
         var bunny = GVisitor(kind: .bunny, p: CGPoint(x: 420, y: GGeo.yardY + 8), facing: 1)
         bunny.state = .staying
@@ -1059,9 +880,8 @@ final class GardenTests: XCTestCase {
         XCTAssertTrue(sim.isDraggingDecor)
         sim.handMoved(CGPoint(x: 420, y: 780))
         XCTAssertFalse(sim.overReturnBadge)
-        sim.handEnded(CGPoint(x: 448, y: 780), tap: false)
+        sim.handEnded(CGPoint(x: 420, y: 780), tap: false)
         XCTAssertEqual(sim.decor.count, 1)
-        XCTAssertEqual(sim.decor[0].x, 448, accuracy: 0.001, "release can arrive without a last move sample")
 
         let grabPt2 = CGPoint(x: sim.decor[0].x, y: sim.decor[0].y - 60)
         sim.handBegan(grabPt2)
@@ -1069,43 +889,6 @@ final class GardenTests: XCTestCase {
         XCTAssertTrue(sim.overReturnBadge)
         sim.handEnded(GGeo.returnBadge, tap: false)
         XCTAssertTrue(sim.decor.isEmpty)
-    }
-
-    func testCancelledGardenDragDoesNotReturnDecorAndNextContactWorks() {
-        let sim = freshSim()
-        sim.decor = []
-        sim.addDecor(.birdhouse, x: 448, falling: false)
-        let original = sim.decor[0]
-        let anchor = CGPoint(x: original.x, y: original.y - 60)
-        sim.handleSceneDragChanged(anchor, startLocation: anchor, dt: 1 / 60)
-        sim.handleSceneDragChanged(GGeo.returnBadge, startLocation: anchor, dt: 1 / 60)
-        XCTAssertTrue(sim.overReturnBadge)
-        sim.cancelSceneDrag()
-        XCTAssertEqual(sim.decor.map(\.id), [original.id])
-        XCTAssertEqual(sim.decor[0].x, original.x)
-        XCTAssertEqual(sim.decor[0].y, original.y)
-        XCTAssertFalse(sim.decor[0].held)
-        XCTAssertFalse(sim.overReturnBadge)
-        sim.handleSceneDragChanged(anchor, startLocation: anchor, dt: 1 / 60)
-        XCTAssertTrue(sim.isDraggingDecor)
-    }
-
-    func testCancelledJamPressKeepsProgressWithoutFinishingThePress() {
-        let sim = freshSim()
-        sim.setStation(.farmstand)
-        let order = FarmstandOrder(customer: .bunny, kind: .jamJar, requirements: [.species(.strawberry)])
-        let strawberry = HarvestItem(source: .plant(kind: .strawberry, variant: 0, isGiant: false))
-        sim.farmstandPhase = .crafting(order: order, draft: FarmstandDraft(items: [strawberry]))
-        let top = CGPoint(x: GGeo.Farmstand.craftCenter.x, y: GGeo.Farmstand.plungerTopY)
-        let midpoint = CGPoint(x: top.x, y: top.y + GGeo.Farmstand.plungerTravelY / 2)
-        sim.handleSceneDragChanged(top, startLocation: top, dt: 1 / 60)
-        sim.handleSceneDragChanged(midpoint, startLocation: top, dt: 1 / 60)
-        XCTAssertTrue(sim.farmstandPlungerHeld)
-        XCTAssertEqual(sim.activeDraft?.pressProgress, 0.5)
-        sim.cancelSceneDrag()
-        XCTAssertFalse(sim.farmstandPlungerHeld)
-        XCTAssertEqual(sim.activeDraft?.pressProgress, 0.5)
-        XCTAssertEqual(sim.activeDraft?.items.map(\.id), [strawberry.id])
     }
 
     func testShortDecorPlacedClearOfTallPlantsAndReachable() {
@@ -1126,11 +909,9 @@ final class GardenTests: XCTestCase {
     }
 
     func testBasketClearOfTrayBar() {
-        let trayBottom = GGeo.trayY + 68
+        let trayBottom = GGeo.trayY + 46
         let basketTop = GGeo.basket.y - 49
         XCTAssertGreaterThan(basketTop, trayBottom + 16)
-        XCTAssertLessThan(trayBottom, GGeo.dockY - 68)
-        XCTAssertGreaterThanOrEqual(115.0 * 320.0 / 834.0, 44)
     }
 
     func testSpecialPlantsLookDifferent() {
@@ -1465,26 +1246,15 @@ final class GardenTests: XCTestCase {
         // 5) Inventory total cap (inventory + draft) enforced on harvest without dropping draft items on save.
         let simCap = freshSim()
         simCap.inventory = (0..<58).map { HarvestItem(source: .plant(kind: .tulip, variant: $0 % 6, isGiant: false)) }
-        let keepsake = HarvestItem(source: .hybrid(kind: .cottonSunflower, isGiant: false))
-        simCap.inventory[0] = keepsake
         let d1 = HarvestItem(source: .plant(kind: .daisy, variant: 0, isGiant: false))
         let d2 = HarvestItem(source: .plant(kind: .daisy, variant: 1, isGiant: false))
         let bOrder = FarmstandOrder(customer: .owl, kind: .bouquet, requirements: [.anyFlower, .anyFlower])
         simCap.farmstandPhase = .crafting(order: bOrder, draft: FarmstandDraft(items: [d1, d2]))
         simCap.plots[0].stage = .ripe(RipePlant(kind: .sunflower, variant: 0, yieldLeft: 1))
-        XCTAssertTrue(simCap.currentUIState().stockFull)
-        XCTAssertNil(simCap.harvest(0))
-        XCTAssertEqual(simCap.inventory.first, keepsake)
-        guard case .ripe(let crop) = simCap.plots[0].stage else { return XCTFail("Lost ripe crop") }
-        XCTAssertEqual(crop.yieldLeft, 1)
+        XCTAssertNotNil(simCap.harvest(0))
         XCTAssertEqual(simCap.inventory.count + (simCap.activeDraft?.items.count ?? 0), GardenSim.maxInventory)
-        let saved = simCap.makeSave()
-        let resumed = GardenSim(save: saved)
-        XCTAssertEqual(resumed.activeDraft?.items, [d1, d2])
-        XCTAssertFalse(resumed.inventory.contains(d1) || resumed.inventory.contains(d2))
-        let savedInv = saved.harvestInventory ?? []
+        let savedInv = simCap.makeSave().harvestInventory ?? []
         XCTAssertEqual(savedInv.count, GardenSim.maxInventory)
-        XCTAssertTrue(savedInv.contains(keepsake))
         XCTAssertTrue(savedInv.contains(where: { $0.id == d1.id }))
         XCTAssertTrue(savedInv.contains(where: { $0.id == d2.id }))
     }

@@ -3,91 +3,6 @@ import XCTest
 @testable import Glimmie
 
 final class GameStorageTests: XCTestCase {
-    func testEquivalentKeyedCheckpointsKeepOlderRecoveryCopy() throws {
-        let game = "test-keyed-\(UUID().uuidString)"
-        let folder = GameStorage.folder(game)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let old = ["z": 1, "a": 0]
-        XCTAssertTrue(GameStorage.save(old, game: game, file: "state"))
-        XCTAssertTrue(GameStorage.save(["z": 3, "a": 9], game: game, file: "state"))
-        XCTAssertTrue(GameStorage.save(["a": 9, "z": 3], game: game, file: "state"))
-        let data = try Data(contentsOf: folder.appendingPathComponent("state.previous"))
-        XCTAssertEqual(try JSONDecoder().decode([String: Int].self, from: data), old)
-    }
-
-    func testDistinguishesMissingAndProtectedAndRefusesToOverwrite() throws {
-        let game = "test-recovery-\(UUID().uuidString)"
-        let folder = GameStorage.folder(game)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        if case .missing = GameStorage.read(Int.self, game: game, file: "state") {} else { XCTFail("expected new slot") }
-        let url = folder.appendingPathComponent("state")
-        let damaged = Data([0xff, 0x00])
-        try damaged.write(to: url)
-        if case .protected = GameStorage.read(Int.self, game: game, file: "state") {} else { XCTFail("expected protected slot") }
-        XCTAssertFalse(GameStorage.save(0, game: game, file: "state"))
-        GameStorage.saveAsync(1, game: game, file: "state")
-        GameStorage.flushAsyncSaves()
-        XCTAssertEqual(try Data(contentsOf: url), damaged)
-    }
-
-    func testRecoversPreviousGoodFileAndArchivesDamagedBytes() throws {
-        let game = "test-recovery-\(UUID().uuidString)"
-        let folder = GameStorage.folder(game)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        GameStorage.saveAsync(1, game: game, file: "state")
-        XCTAssertTrue(GameStorage.save(2, game: game, file: "state"))
-        let damaged = Data([0xff, 0x00])
-        try damaged.write(to: folder.appendingPathComponent("state"))
-        if case .recovered(let n) = GameStorage.read(Int.self, game: game, file: "state") {
-            XCTAssertEqual(n, 1)
-        } else { XCTFail("expected previous good snapshot") }
-        XCTAssertTrue(GameStorage.save(3, game: game, file: "state"))
-        XCTAssertEqual(GameStorage.load(Int.self, game: game, file: "state"), 3)
-        let archive = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-            .first { $0.lastPathComponent.contains(".damaged-") })
-        XCTAssertEqual(try Data(contentsOf: archive), damaged)
-    }
-
-    func testFirstDurableSaveAlreadyHasARecoveryPoint() throws {
-        let game = "test-first-\(UUID().uuidString)"
-        let folder = GameStorage.folder(game)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        XCTAssertTrue(GameStorage.save([1, 2], game: game, file: "state"))
-        try Data([0xff]).write(to: folder.appendingPathComponent("state"))
-        guard case .recovered(let value) = GameStorage.read([Int].self, game: game, file: "state") else {
-            return XCTFail("A single-save creation must have a recovery copy")
-        }
-        XCTAssertEqual(value, [1, 2])
-    }
-
-    func testRepeatedFlushKeepsTheLastDistinctRecoveryPoint() throws {
-        let game = "test-repeat-\(UUID().uuidString)"
-        let folder = GameStorage.folder(game)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        for value in [4, 7, 7] { GameStorage.saveAsync(value, game: game, file: "state") }
-        GameStorage.flushAsyncSaves()
-        let backup = folder.appendingPathComponent("state.previous")
-        XCTAssertEqual(try JSONDecoder().decode(Int.self, from: Data(contentsOf: backup)), 4)
-        XCTAssertEqual(GameStorage.load(Int.self, game: game, file: "state"), 7)
-    }
-
-    func testSuspensionBarrierIncludesRoomWriteAfterParentCallback() {
-        let game = "test-suspend-\(UUID().uuidString)"
-        let folder = GameStorage.folder(game)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let drained = expectation(description: "Room callback drained")
-        DispatchQueue.main.async {
-            GameStorage.saveAsync(1, game: game, file: "state")
-            GameStorage.flushForSuspension {
-                let data = try? Data(contentsOf: folder.appendingPathComponent("state"))
-                XCTAssertEqual(data, Data("2".utf8))
-                drained.fulfill()
-            }
-            GameStorage.saveAsync(2, game: game, file: "state")
-        }
-        wait(for: [drained], timeout: 3)
-    }
-
     func testEveryGameHasAUniqueId() {
         let ids = GameRegistry.all.map(\.id)
         XCTAssertEqual(ids.count, Set(ids).count)
@@ -199,10 +114,7 @@ final class GameStorageTests: XCTestCase {
         XCTAssertFalse(book.isPageComplete(game: "sample", stickers: stickers))
 
         XCTAssertTrue(book.find(game: "sample", id: "two"))
-        XCTAssertEqual(book.lastFind?.id, "one", "queued second sticker must wait for the first toast instead of clobbering it")
         XCTAssertEqual(book.progress(game: "sample", stickers: stickers), StickerBook.PageProgress(found: 2, total: 2))
         XCTAssertTrue(book.isPageComplete(game: "sample", stickers: stickers))
-
-        XCTAssertNil(AutoTool.point(from: .zero, to: CGPoint(x: 100, y: 100), at: AutoTool.tapGlide + AutoTool.tapPress + 0.01, style: .tap))
     }
 }

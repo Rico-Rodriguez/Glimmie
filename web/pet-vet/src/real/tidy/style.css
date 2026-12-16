@@ -1,9 +1,0 @@
-.sn[data-room=tidy] .td-room{aspect-ratio:1024/834;width:min(66%,96dvh)}
-.sn[data-room=tidy] .td-slot{border:2px dashed #965f45;border-radius:16%;background:#fff9e3}
-.sn[data-room=tidy] .td-slot svg{transform:scale(.62)}
-.sn[data-room=tidy] .td-hot{outline:5px solid #268370;background:#ffefa6}
-.sn[data-room=tidy] .td-board{cursor:crosshair;background:none}
-.sn[data-room=tidy] .sn-land{width:100%;height:100%}
-.sn[data-room=tidy] .td-zone{border:3px dashed #26715f;border-radius:14px;pointer-events:none}
-.sn[data-room=tidy] .td-lit{box-shadow:0 0 0 6px #ffd75c}
-@media(max-aspect-ratio:1/1){.sn[data-room=tidy] .td-room{width:min(94%,55dvh);left:50%;transform:translate(-50%,-50%)}}

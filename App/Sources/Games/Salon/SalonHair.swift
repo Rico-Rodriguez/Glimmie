@@ -293,11 +293,11 @@ struct HairStrand {
         return t / CGFloat(max(1, z.count))
     }
 
-    /// How curly point i looks and behaves now (wet waves keep most of their bounce so curling works on damp/wet hair too).
+    /// How curly point i looks and behaves now (water relaxes curls until the hair dries).
     func curlNow(_ i: Int) -> CGFloat {
         guard i >= pinned else { return 0 }
         let ramp = min(1, CGFloat(i - pinned + 1) / 2.5)
-        return curl[i] * (1 - 0.25 * wet) * ramp
+        return curl[i] * (1 - 0.7 * wet) * ramp
     }
 
     func segLen(_ i: Int) -> CGFloat { HairSim.seg * (1 - 0.4 * curlNow(i)) }
@@ -1293,7 +1293,7 @@ final class HairSim {
         var n = 0
         touch(q, radius: 34 * FingerLift.spread, freeOnly: true) { si, i, f in
             strands[si].curl[i] = min(1, strands[si].curl[i] + dt * 2.6 * (0.4 + f))
-            strands[si].wet = max(0, strands[si].wet - dt * 1.6)
+            strands[si].wet = max(0, strands[si].wet - dt * 0.4)
             n += 1
         }
         return n
@@ -1334,7 +1334,6 @@ final class HairSim {
         }
         let before = foam.count
         foam.removeAll { b in position(b.strand, b.node).map { ($0 + b.off).dist(q) < 60 } ?? true }
-        flakes.removeAll { f in position(f.strand, f.node).map { ($0 + f.off).dist(q) < 60 } ?? true }
         if foam.count < before { dropped.append((nil, q, HairV(0, 0), CGFloat(before - foam.count))) }
         knockLoose(near: q, radius: 60, chance: 0.05)
         return touched.count
@@ -1390,7 +1389,7 @@ final class HairSim {
         return dried
     }
 
-    /// Water washes foam and glitter flakes away near q. Returns how much was washed off.
+    /// Water washes foam away near q. Returns how much foam came off.
     func rinse(_ q: HairV, radius: CGFloat) -> Int {
         var off = 0
         var keep: [HairBubble] = []
@@ -1403,15 +1402,6 @@ final class HairSim {
             }
         }
         foam = keep
-        var keepFlakes: [HairFlake] = []
-        for f in flakes {
-            if let at = position(f.strand, f.node), (at + f.off).dist(q) < radius + 8, Double.random(in: 0..<1, using: &rng) < 0.75 {
-                off += 1
-            } else {
-                keepFlakes.append(f)
-            }
-        }
-        flakes = keepFlakes
         knockLoose(near: q, radius: radius, chance: 0.05)
         return off
     }
@@ -1432,28 +1422,11 @@ final class HairSim {
 
     // MARK: Clips and scrunchies
 
-    /// Prefer the actual live hair over fixed art-space accessory coordinates.
-    func suggestedClipPoint() -> HairV? {
-        let occupied = clips.compactMap(clipPosition)
-        let probes = [HairV(392, 196), HairV(208, 196), HairV(300, 160), HairV(432, 290),
-                      HairV(168, 290), HairV(350, 170), HairV(250, 170), HairV(440, 360), HairV(160, 360)]
-        for probe in probes {
-            guard let anchor = nearestNode(probe, radius: 76) else { continue }
-            let point = strands[anchor.strand].p[anchor.node]
-            if !occupied.contains(where: { $0.dist(point) < 34 }) { return point }
-        }
-        return nil
-    }
-
     /// Puts a clip on the hair at q. Returns false if there is no hair there.
-    func attach(_ kind: HairClip.Kind, color: Int, at q: HairV, beforeEdit: () -> Void = {}) -> Bool {
+    func attach(_ kind: HairClip.Kind, color: Int, at q: HairV) -> Bool {
         guard let hit = nearestNode(q, radius: 46) else { return false }
         let at = strands[hit.strand].p[hit.node]
-        // Forgiving reach should not place a clip 46 art points off its lock.
-        beforeEdit()
-        let fraction = min(1, 5 / max(hit.d, 1))
-        var c = HairClip(kind: kind, color: color, strand: hit.strand, node: hit.node,
-                         dx: (q.x - at.x) * fraction, dy: (q.y - at.y) * fraction,
+        var c = HairClip(kind: kind, color: color, strand: hit.strand, node: hit.node, dx: q.x - at.x, dy: q.y - at.y,
                          tilt: rand(-0.35, 0.35))
         // a clip on free hair holds it right there (so she can clip her bangs or a section aside)
         if c.holds && hit.node >= strands[hit.strand].pinned {
@@ -1470,7 +1443,7 @@ final class HairSim {
 
     /// Ties a scrunchie at q: every lock on this side of her head that passes close by, or is rooted near
     /// enough and long enough to reach, is gathered into it. Returns false if too little hair is there.
-    func tie(at q: HairV, color: Int, style: HairTie.Style = .pony, beforeEdit: () -> Void = {}) -> Bool {
+    func tie(at q: HairV, color: Int, style: HairTie.Style = .pony) -> Bool {
         var members: [HairTie.Member] = []
         var depth: CGFloat = 0
         let sideTie = abs(q.x - SalonBody.center.x) > 60
@@ -1499,7 +1472,6 @@ final class HairSim {
             }
         }
         guard members.count >= 3 else { return false }
-        beforeEdit()
         let z = depth / CGFloat(members.count) + 10
         ties.append(HairTie(at: q, z: z, local: SalonBody.toLocal(H3(q, z), yaw), color: color, members: members, style: style))
         return true
@@ -1533,22 +1505,11 @@ final class HairSim {
     /// 3 is the 3D head of hair; older saves had a different set of locks and only keep their recipe.
     static let layout = 3
 
-    struct FlakeSave: Codable, Equatable {
-        var strand: Int
-        var node: Int
-        var dx: Double
-        var dy: Double
-        var color: UInt32
-        var phase: Double
-        var size: Double
-    }
-
     struct Save: Codable {
         var recipe: HairRecipe
         var strands: [StrandSave]
         var clips: [HairClip]
         var ties: [TieSave]
-        var flakes: [FlakeSave]?
         var layout: Int?
         var yaw: Double?
     }
@@ -1574,13 +1535,9 @@ final class HairSim {
             return StrandSave(n: s.free, colors: colors, curls: curls, wet: Double(s.wet), tangle: Double(s.tangle),
                               gloss: Double(s.gloss), pts: pts, zs: zs)
         }
-        let savedFlakes = flakes.map {
-            FlakeSave(strand: $0.strand, node: $0.node, dx: Double($0.off.x), dy: Double($0.off.y),
-                      color: HairSim.hex($0.color), phase: Double($0.phase), size: Double($0.size))
-        }
         return Save(recipe: recipe, strands: ss, clips: clips,
                     ties: ties.map { TieSave(x: Double($0.at.x), y: Double($0.at.y), color: $0.color, style: $0.style) },
-                    flakes: savedFlakes, layout: HairSim.layout, yaw: Double(yaw))
+                    layout: HairSim.layout, yaw: Double(yaw))
     }
 
     /// Rebuilds hair from a save. Positions come back if saved, otherwise the hair is settled again.
@@ -1642,11 +1599,6 @@ final class HairSim {
         }
         boxes = strands.map(HairSim.box)
         clips = save.clips.filter { $0.strand < strands.count && $0.node < strands[$0.strand].p.count }
-        flakes = (save.flakes ?? []).compactMap { fs in
-            guard fs.strand >= 0, fs.strand < strands.count, fs.node >= 0, fs.node < strands[fs.strand].p.count else { return nil }
-            return HairFlake(strand: fs.strand, node: fs.node, off: HairV(CGFloat(fs.dx), CGFloat(fs.dy)),
-                             color: HairSim.rgb(fs.color), phase: CGFloat(fs.phase), size: CGFloat(fs.size))
-        }
         for t in save.ties { _ = tie(at: HairV(CGFloat(t.x), CGFloat(t.y)), color: t.color, style: t.style ?? .pony) }
         if settle && !hadPositions { self.settle(seconds: 2) }
     }

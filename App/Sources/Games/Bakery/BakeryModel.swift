@@ -12,14 +12,6 @@ struct Flavor {
 }
 
 enum BakeryPalette {
-    static let flavorNames = ["vanilla", "chocolate", "strawberry", "blueberry", "banana", "mint chip",
-                              "orange", "grape", "bubblegum", "red velvet", "pistachio", "cookies and cream"]
-    static let frostingNames = ["white", "cream", "blush", "rose", "lavender", "purple",
-                                "pale blue", "sky blue", "mint", "yellow", "peach", "chocolate"]
-    static let linerNames = ["peach", "sky blue", "yellow", "mint", "purple", "orange", "rose", "blue", "green", "cream"]
-    static let candyNames = ["rose", "pink", "red", "orange", "yellow", "mint", "green", "sky blue", "blue", "purple", "violet", "cream"]
-    static let trayNames = ["fruit", "candy", "cookies and sweets", "decorations", "sprinkles"]
-
     static let flavors: [Flavor] = [
         Flavor(color: RGB(hex: "#FFF0C8"), chips: 0, icon: "top_flower"),      // vanilla
         Flavor(color: RGB(hex: "#9B6146"), chips: 0, icon: "top_chocolate"),   // chocolate
@@ -39,16 +31,16 @@ enum BakeryPalette {
         Flavor(color: RGB(hex: "#FFC55C"), chips: 0, icon: "top_orange"),      // mango
     ]
 
-    static let frostings: [RGB] = ["#FFFFFF", "#FDF5E4", "#F6C6C1", "#E2857E", "#C9D0EE", "#8E9ED6",
-                                   "#DCEEFB", "#74B3E0", "#8EC7BA", "#F4CF65", "#F3B397", "#8A5A44"].map { RGB(hex: $0) }
+    static let frostings: [RGB] = ["#FFFFFF", "#FFF3DC", "#FFB3CC", "#FF7AAE", "#D2C0FF", "#A98BE6",
+                                   "#A9D8FF", "#7FB0F0", "#A8E8CF", "#FFE27A", "#FFC2A0", "#8A5A44"].map { RGB(hex: $0) }
 
-    static let liners: [RGB] = ["#F3B397", "#74B3E0", "#F4CF65", "#8EC7BA", "#8E9ED6", "#F2A45A",
-                                "#E2857E", "#4E8EC0", "#8CB88E", "#FDF8EE"].map { RGB(hex: $0) }
+    static let liners: [RGB] = ["#FF9EC0", "#A9D8FF", "#FFE27A", "#A8E8CF", "#D2C0FF", "#FFC2A0",
+                                "#F45C9A", "#5C9BEB", "#6CCB8B", "#FFFFFF"].map { RGB(hex: $0) }
 
-    static let candy: [RGB] = ["#E2857E", "#F6C6C1", "#C2655E", "#F2A45A", "#F4CF65", "#8EC7BA",
-                               "#8CB88E", "#74B3E0", "#4E8EC0", "#8E9ED6", "#6B7BB5", "#FDF8EE"].map { RGB(hex: $0) }
+    static let candy: [RGB] = ["#FF7AAE", "#FFB3CC", "#E8475A", "#FFA24C", "#FFE27A", "#9FE3CF",
+                               "#6CCB8B", "#7EC2F2", "#5C9BEB", "#C9B6FF", "#9B79E0", "#FFFFFF"].map { RGB(hex: $0) }
 
-    static let sauces: [RGB] = ["#6B3A2E", "#C2655E", "#D98C3A", "#6B7BB5", "#FDF8EE", "#8CB88E"].map { RGB(hex: $0) }
+    static let sauces: [RGB] = ["#6B3A2E", "#F0507A", "#D98C3A", "#6C7FE0", "#FFFFFF", "#6CCB8B"].map { RGB(hex: $0) }
 
     static let cones = ["waffle", "sugar", "choco", "pinkdip", "cup"]
     static let frostStyles = ["swirl", "cloud", "dome"]
@@ -71,7 +63,7 @@ enum BungeoppangFilling: Int, CaseIterable, Codable {
         switch self {
         case .redBean: return 0x7A2E3B
         case .custard: return 0xFFE07A
-        case .strawberry: return 0xE2857E
+        case .strawberry: return 0xFF8FB6
         case .sweetPotato: return 0xF5B942
         case .chocolate: return 0x6B3E2E
         case .matcha: return 0x8FD18B
@@ -126,7 +118,6 @@ struct Treat: Codable, Equatable {
     var toppings: [PlacedTopping] = []
     /// Spatula strokes in the cake frosting, as flat x, y pairs (stage units). nil in older saves.
     var swoosh: [[Int]]?
-    var spreadFinished: Bool?
     /// Bungeoppang filling (`BungeoppangFilling.rawValue`). nil in older saves.
     var filling: Int?
     /// Korean Strawberry Fresh-Cream Cake whipped-cream & sliced-strawberry crown. nil in older saves.
@@ -201,70 +192,16 @@ struct SeededRandom {
 
 // MARK: - Saved things: served treats and hearts
 
-struct BakeryKitchenProgress: Codable, Equatable {
-    struct Mixing: Codable, Equatable {
-        var added: [String] = []
-        var pours: [String: Double] = [:]
-        var flavorChosen = false
-        var mixed = 0.0
-        var done = false
-    }
-
-    struct Oven: Codable, Equatable {
-        enum Phase: String, Codable { case choose, pour, ready, baking, done }
-        var phase: Phase = .choose
-        var pouredSeconds = 0.0
-        var bakedSeconds = 0.0
-    }
-
-    var mixing = Mixing()
-    var oven = Oven()
-}
-
-struct BakeryDraft: Codable {
-    var treat: Treat
-    var order: BakeryOrder
-    var step: Int
-    var progress: BakeryKitchenProgress? = nil
-    var readyToServe: Bool? = nil
-}
-
-struct BakerySale: Codable {
-    let id: UUID
-    let treat: Treat
-    let stars: Int
-    let totalServed: Int
-}
-
 struct BakerySave: Codable {
-    var draft: BakeryDraft?
     var hearts = 0
     var served: [Treat] = []
     var importedIceCreamHearts: Bool?
-    var pendingSales: [BakerySale]? = nil
-    var lifetimeServed: Int? = nil
-    var knownServes: Int {
-        max(lifetimeServed ?? 0, served.count, pendingSales?.map(\.totalServed).max() ?? 0)
-    }
-
-    mutating func completeSale(_ treat: Treat, stars: Int, receipt: UUID = UUID()) {
-        guard pendingSales?.contains(where: { $0.id == receipt }) != true else { return }
-        draft = nil
-        hearts += max(1, stars)
-        let total = knownServes
-        let next = total == Int.max ? total : total + 1
-        lifetimeServed = next
-        served.insert(treat, at: 0)
-        pendingSales = (pendingSales ?? []) + [BakerySale(id: receipt, treat: treat, stars: stars, totalServed: next)]
-    }
 }
 
 final class BakeryStore: ObservableObject {
     static let game = "bakery"
-    private var lifetimeServed: Int
+    static let maxServed = 60
 
-    var draft: BakeryDraft?
-    private var pendingSales: [BakerySale]
     @Published var hearts: Int
     @Published var served: [Treat]
 
@@ -272,25 +209,20 @@ final class BakeryStore: ObservableObject {
         let s = GameStorage.load(BakerySave.self, game: BakeryStore.game, file: "bakery.json") ?? BakerySave()
         hearts = s.hearts
         served = s.served
-        lifetimeServed = s.knownServes
-        draft = s.draft
-        pendingSales = s.pendingSales ?? []
     }
 
     /// Serves a treat; the customer's stars go into the heart jar.
     func serve(_ t: Treat, hearts earned: Int = 1) {
         hearts += max(1, earned)
         served.insert(t, at: 0)
-        if lifetimeServed < Int.max { lifetimeServed += 1 }
+        if served.count > BakeryStore.maxServed { served.removeLast(served.count - BakeryStore.maxServed) }
         save()
     }
 
     func removeServed(at index: Int) {
         guard served.indices.contains(index) else { return }
-        var next = snapshot()
-        next.served.remove(at: index)
-        guard write(next) else { return }
-        served = next.served
+        served.remove(at: index)
+        save()
     }
 
     func earnHearts(_ earned: Int) {
@@ -298,40 +230,9 @@ final class BakeryStore: ObservableObject {
         save()
     }
 
-    func recordCounterSale(_ treat: Treat, stars: Int) -> Bool {
-        var next = snapshot()
-        next.completeSale(treat, stars: stars)
-        guard write(next) else { return false }
-        draft = next.draft
-        hearts = next.hearts
-        served = next.served
-        lifetimeServed = next.knownServes
-        pendingSales = next.pendingSales ?? []
-        reconcileSales()
-        return true
+    func save() {
+        GameStorage.save(BakerySave(hearts: hearts, served: served, importedIceCreamHearts: true), game: BakeryStore.game, file: "bakery.json")
     }
-
-    func reconcileSales() {
-        for sale in pendingSales {
-            guard Coins.shared.earnOnce(Coins.reward(stars: sale.stars), receipt: sale.id, game: Self.game,
-                                        from: CGPoint(x: 470, y: 360)) else { break }
-            for find in BakeryFind.earned(for: sale.treat, stars: sale.stars, totalServed: sale.totalServed) {
-                StickerBook.shared.find(game: Self.game, id: find.rawValue)
-            }
-            pendingSales.removeAll { $0.id == sale.id }
-            save()
-        }
-    }
-
-    private func snapshot() -> BakerySave {
-        BakerySave(draft: draft, hearts: hearts, served: served, importedIceCreamHearts: true, pendingSales: pendingSales, lifetimeServed: lifetimeServed)
-    }
-
-    private func write(_ snapshot: BakerySave) -> Bool {
-        GameStorage.save(snapshot, game: Self.game, file: "bakery.json")
-    }
-
-    func save() { _ = write(snapshot()) }
 }
 
 // MARK: - Sounds
@@ -360,9 +261,7 @@ final class BakerySound {
     }
 
     func play(_ s: BakeSFX, volume: Float = 1) {
-        guard !Sound.isMuted else { return }
         queue.async {
-            guard !Sound.isMuted else { return }
             guard let p = self.player(for: s) else { return }
             p.volume = volume
             p.currentTime = 0

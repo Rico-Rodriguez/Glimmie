@@ -7,20 +7,6 @@ final class CoinsTests: XCTestCase {
         Coins.shared.resetForTests()
     }
 
-    func testCollectionNamesAndReplayedFinds() {
-        XCTAssertEqual(CollectionSpeech.name("dressup/h_hanbokCrown"), "hanbok Crown")
-        XCTAssertEqual(CollectionSpeech.name("pizza/starCutter"), "star Cutter")
-        let book = StickerBook.shared
-        book.resetForTests()
-        defer { book.resetForTests() }
-        XCTAssertTrue(book.checkpoint(game: "pizza", ids: ["firstPizza", "firstPizza", "cheesePull"]))
-        XCTAssertEqual(book.count(game: "pizza"), 2)
-        XCTAssertEqual(book.consumeUnseen(game: "pizza").count, 2)
-        XCTAssertTrue(book.checkpoint(game: "pizza", ids: ["firstPizza", "cheesePull"]))
-        XCTAssertFalse(book.hasUnseen(game: "pizza"))
-        XCTAssertFalse(book.find(game: "pizza", id: "cheesePull"))
-    }
-
     func testEveryCustomerPaysAndHappierOnesPayMore() {
         XCTAssertEqual(Coins.reward(stars: 1), 3)
         XCTAssertEqual(Coins.reward(stars: 2), 4)
@@ -38,19 +24,6 @@ final class CoinsTests: XCTestCase {
         XCTAssertEqual(c.lastPay?.game, "pizza")
         c.earn(0, game: "pizza")
         XCTAssertEqual(c.balance, 9)
-    }
-
-    func testEveryLandingPreservesPendingCountWithoutMutatingTheWallet() throws {
-        let c = Coins.shared
-        c.earn(8, game: "bakery")
-        let start = try XCTUnwrap(c.lastPay?.at)
-        for i in 0..<8 {
-            let t = start.addingTimeInterval(Coins.land(i))
-            XCTAssertEqual(c.flying(game: "bakery", at: t.addingTimeInterval(-0.001)), 8 - i)
-            XCTAssertEqual(c.flying(game: "bakery", at: t.addingTimeInterval(0.001)), 7 - i)
-        }
-        XCTAssertEqual(c.balance, 8)
-        XCTAssertEqual(c.earned, 8)
     }
 
     func testCoinsCountOnlyOnceTheyLand() {
@@ -93,39 +66,6 @@ final class CoinsTests: XCTestCase {
         XCTAssertFalse(c.spend(5))
         XCTAssertTrue(c.spend(4))
         XCTAssertEqual(c.balance, 0)
-    }
-
-    func testPurchasePublishesOnlyAfterACombinedSnapshotSucceeds() {
-        let c = Coins.shared
-        c.resetForTests(balance: 10)
-        var writes = 0
-        XCTAssertFalse(c.buy("test/gift", price: 4) { proposal in
-            writes += 1
-            XCTAssertEqual(proposal.balance, 6)
-            XCTAssertEqual(proposal.owned, ["test/gift"])
-            XCTAssertEqual(proposal.unseenTreasures, ["test/gift"])
-            return false
-        })
-        XCTAssertEqual(c.balance, 10)
-        XCTAssertFalse(c.owns("test/gift"))
-        XCTAssertTrue(c.buy("test/gift", price: 4) { proposal in
-            writes += 1
-            XCTAssertEqual(proposal.balance, 6)
-            XCTAssertEqual(proposal.owned, ["test/gift"])
-            return true
-        })
-        XCTAssertTrue(c.buy("test/gift", price: 4) { _ in XCTFail("duplicate write"); return false })
-        XCTAssertEqual(writes, 2)
-        XCTAssertEqual(c.balance, 6)
-    }
-
-    func testReceiptPaysOnlyOnce() {
-        let c = Coins.shared
-        let receipt = UUID()
-        XCTAssertTrue(c.earnOnce(4, receipt: receipt, game: "icecream"))
-        XCTAssertTrue(c.earnOnce(4, receipt: receipt, game: "icecream"))
-        XCTAssertEqual(c.balance, 4)
-        XCTAssertEqual(c.activePayments.count, 1)
     }
 
     func testTheCoinSoundsShip() {
@@ -191,18 +131,5 @@ final class CoinsTests: XCTestCase {
         XCTAssertTrue(Coins.shared.buy("dressup/h_moonband", price: 10))
         XCTAssertEqual(DressUpArt.shared.items["h_moonband"]?.category, "hat")
         XCTAssertTrue(DressUpArt.shared.category("hat")?.availableItems.contains("h_moonband") ?? false)
-        XCTAssertTrue(Coins.shared.hasUnseenTreasure(game: "dressup"))
-        Coins.shared.markTreasuresSeen(game: "dressup")
-        XCTAssertFalse(Coins.shared.hasUnseenTreasure(game: "dressup"))
-    }
-
-    func testConcurrentPaymentsTrackFlyingCoinsWithoutDroppingEarlierPayment() {
-        let c = Coins.shared
-        c.earn(3, game: "bakery")
-        c.earn(4, game: "bakery")
-        let at = c.lastPay!.at
-        XCTAssertEqual(c.activePayments.count, 2)
-        XCTAssertEqual(c.flying(game: "bakery", at: at), 7)
-        XCTAssertTrue(c.isShowerAnimating(game: "bakery", at: at))
     }
 }

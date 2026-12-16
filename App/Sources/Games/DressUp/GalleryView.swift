@@ -4,15 +4,14 @@ struct GalleryView: View {
     @ObservedObject var store: LookStore
     let close: () -> Void
     let open: (Look) -> Void
-    @State private var exportRequest: CaregiverPhotoGate.Request?
-    @State private var exportResult: PhotoExportResult?
+    @State private var confirming: UUID?
+    @State private var confirmToken = UUID()
     @State private var savedToPhotos: Set<UUID> = []
     @State private var savingToPhotos: Set<UUID> = []
     @State private var decorating: Look?
     @State private var viewingScene: PlayhousePhoto?
-    @State private var albumFailure = false
 
-    private let columns = [GridItem(.adaptive(minimum: 172, maximum: 255), spacing: 22)]
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 22), count: 4)
 
     private enum Entry: Identifiable {
         case portrait(Look)
@@ -42,16 +41,16 @@ struct GalleryView: View {
         ZStack {
             Color(hex: 0xFFF1F6).ignoresSafeArea()
             DrawerBackground().opacity(0.6)
-            Group {
+            DesignCanvas {
                 VStack(spacing: 18) {
                     HStack {
                         RoundButton(symbol: "chevron.down", tint: Theme.pink, size: GameChromeLayout.buttonSize) {
                             Sound.shared.play(.whoosh, volume: 0.6)
                             close()
                         }
-                        .accessibilityLabel("Close gallery")
                         Spacer()
-                        ChromeIcon(name: "photo.on.rectangle.angled", size: 44)
+                        Image(systemName: "photo.on.rectangle.angled")
+                            .font(.system(size: 44, weight: .bold))
                             .foregroundStyle(Color(hex: 0x46B7B0))
                         Spacer()
                         Color.clear.frame(width: GameChromeLayout.buttonSize, height: GameChromeLayout.buttonSize)
@@ -61,26 +60,14 @@ struct GalleryView: View {
 
                     if entries.isEmpty {
                         Spacer()
-                        Button {
-                            Sound.shared.play(.whoosh, volume: 0.6)
-                            Sound.shared.tap()
-                            close()
-                        } label: {
-                            ZStack {
-                                Circle()
-                                    .fill(Color.white.opacity(0.92))
-                                    .frame(width: 176, height: 176)
-                                    .overlay(Circle().stroke(Theme.blush, lineWidth: 5))
-                                    .shadow(color: Theme.ink.opacity(0.14), radius: 10, y: 6)
-                                ChromeIcon(name: "camera.fill", size: 76)
-                                    .foregroundStyle(Theme.pink)
-                                ChromeIcon(name: "sparkles", size: 32)
-                                    .foregroundStyle(Theme.lemon)
-                                    .offset(x: 48, y: -44)
-                            }
+                        VStack(spacing: 20) {
+                            Image(systemName: "camera.fill")
+                                .font(.system(size: 90, weight: .bold))
+                                .foregroundStyle(Color(hex: 0xF45C9A).opacity(0.8))
+                            Image(systemName: "arrow.up")
+                                .font(.system(size: 40, weight: .heavy))
+                                .foregroundStyle(Theme.pink.opacity(0.5))
                         }
-                        .buttonStyle(Squish())
-                        .accessibilityLabel("Take Photo")
                         Spacer()
                     } else {
                         ScrollView(showsIndicators: false) {
@@ -100,7 +87,6 @@ struct GalleryView: View {
                     }
                 }
             }
-            .accessibilityHidden(decorating != nil || viewingScene != nil)
             if let d = decorating {
                 PhotoStudio(
                     look: d,
@@ -108,7 +94,7 @@ struct GalleryView: View {
                         withAnimation(.spring(response: 0.4)) { decorating = nil }
                     },
                     done: { look in
-                        guard store.update(look) else { albumFailure = true; return }
+                        store.update(look)
                         savedToPhotos.remove(look.id)
                         withAnimation(.spring(response: 0.4)) { decorating = nil }
                     }
@@ -122,34 +108,16 @@ struct GalleryView: View {
                     .zIndex(2)
             }
         }
-        .photoExportSheet($exportRequest, result: $exportResult)
-        .alert("Gallery not updated", isPresented: $albumFailure) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Check free space on this device and try again. Your previous picture is safe.")
-        }
     }
 
-    private func askToExport(_ id: UUID, image: @escaping @MainActor () -> UIImage?) {
-        guard !savingToPhotos.contains(id), !savedToPhotos.contains(id) else { return }
-        exportRequest = CaregiverPhotoGate.Request { authorization in
-            guard let rendered = image() else { exportResult = .failed; return }
-            savingToPhotos.insert(id)
-            PhotoSaver.save(image: rendered, authorization: authorization) { ok in
-                savingToPhotos.remove(id)
-                exportResult = ok
-                if ok == .saved {
-                    Sound.shared.play(.sparkle)
-                    savedToPhotos.insert(id)
-                }
-            }
+    private func armDelete(_ id: UUID) {
+        let token = UUID()
+        confirmToken = token
+        withAnimation(.spring(response: 0.3)) { confirming = id }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+            guard confirmToken == token, confirming == id else { return }
+            withAnimation(.spring(response: 0.3)) { confirming = nil }
         }
-    }
-
-    private func copyLabel(_ id: UUID) -> String {
-        if savedToPhotos.contains(id) { return "Copy already saved to Photos" }
-        if savingToPhotos.contains(id) { return "Saving a copy to Photos" }
-        return "Grown-ups: save a copy to Photos"
     }
 
     private func card(_ look: Look) -> some View {
@@ -166,21 +134,29 @@ struct GalleryView: View {
                     .shadow(color: Theme.ink.opacity(0.2), radius: 10, y: 6)
             }
             .buttonStyle(Squish())
-            .accessibilityLabel("Wear this saved outfit")
-            .accessibilityValue(look.saved.formatted(date: .abbreviated, time: .shortened))
 
             deleteButton(id: look.id) {
-                if !store.delete(look) { albumFailure = true }
+                store.delete(look)
             }
         }
         .overlay(alignment: .bottomLeading) {
             Button {
-                askToExport(look.id) { PhotoSaver.image(for: look) }
+                guard !savingToPhotos.contains(look.id) else { return }
+                savingToPhotos.insert(look.id)
+                Sound.shared.tap()
+                PhotoSaver.save(look) { ok in
+                    savingToPhotos.remove(look.id)
+                    if ok {
+                        Sound.shared.play(.sparkle)
+                        DressUpFind.photoQueen.unlock()
+                        withAnimation(.spring(response: 0.3)) { _ = savedToPhotos.insert(look.id) }
+                    } else {
+                        Sound.shared.play(.tap, volume: 0.5)
+                    }
+                }
             } label: {
                 saveBadge(id: look.id)
             }
-            .accessibilityLabel(copyLabel(look.id))
-            .disabled(savingToPhotos.contains(look.id) || savedToPhotos.contains(look.id))
             .buttonStyle(Squish())
             .offset(x: -6, y: 8)
         }
@@ -189,14 +165,14 @@ struct GalleryView: View {
                 Sound.shared.play(.whoosh, volume: 0.6)
                 withAnimation(.spring(response: 0.4)) { decorating = look }
             } label: {
-                ChromeIcon(name: "star.fill", size: 22)
+                Image(systemName: "star.fill")
+                    .font(.system(size: 22, weight: .heavy))
                     .foregroundStyle(.white)
                     .frame(width: 50, height: 50)
                     .background(Circle().fill(Color(hex: 0xFFB23E)))
                     .overlay(Circle().stroke(.white, lineWidth: 3))
             }
             .buttonStyle(Squish())
-            .accessibilityLabel("Edit stickers and frame")
             .offset(x: 6, y: 8)
         }
     }
@@ -214,7 +190,8 @@ struct GalleryView: View {
                             .resizable()
                             .scaledToFill()
                     } else {
-                        ChromeIcon(name: "theatermasks.fill", size: 46)
+                        Image(systemName: "theatermasks.fill")
+                            .font(.system(size: 46, weight: .bold))
                             .foregroundStyle(Theme.lilac)
                     }
                 }
@@ -225,39 +202,38 @@ struct GalleryView: View {
                 .shadow(color: Theme.ink.opacity(0.2), radius: 10, y: 6)
             }
             .buttonStyle(Squish())
-            .accessibilityLabel("Open playhouse picture")
-            .accessibilityValue(photo.saved.formatted(date: .abbreviated, time: .shortened))
-
-                Button { if !store.togglePlayhouseFavorite(photo.id) { albumFailure = true } } label: {
-                ChromeIcon(name: photo.favorite == true ? "heart.fill" : "heart", size: 24)
-                    .foregroundStyle(.white)
-                    .frame(width: 56, height: 56)
-                    .background(Circle().fill(Theme.berry))
-            }
-            .buttonStyle(Squish())
-            .accessibilityLabel(photo.favorite == true ? "Unfavorite playhouse photo" : "Keep this playhouse photo")
-            .padding(.trailing, 56)
 
             deleteButton(id: photo.id) {
-                if !store.deletePlayhousePhoto(photo) { albumFailure = true }
+                store.deletePlayhousePhoto(photo)
             }
         }
         .overlay(alignment: .bottomLeading) {
             Button {
-                askToExport(photo.id) { photo.loadImage() }
+                guard !savingToPhotos.contains(photo.id), let img = photo.loadImage() else { return }
+                savingToPhotos.insert(photo.id)
+                Sound.shared.tap()
+                PhotoSaver.save(image: img) { ok in
+                    savingToPhotos.remove(photo.id)
+                    if ok {
+                        Sound.shared.play(.sparkle)
+                        DressUpFind.photoQueen.unlock()
+                        withAnimation(.spring(response: 0.3)) { _ = savedToPhotos.insert(photo.id) }
+                    } else {
+                        Sound.shared.play(.tap, volume: 0.5)
+                    }
+                }
             } label: {
                 saveBadge(id: photo.id)
             }
-            .accessibilityLabel(copyLabel(photo.id))
-            .disabled(savingToPhotos.contains(photo.id) || savedToPhotos.contains(photo.id))
             .buttonStyle(Squish())
             .offset(x: -6, y: 8)
         }
         .overlay(alignment: .bottomTrailing) {
-            ChromeIcon(name: "house.fill", size: 20)
+            Image(systemName: "house.fill")
+                .font(.system(size: 20, weight: .heavy))
                 .foregroundStyle(.white)
                 .frame(width: 46, height: 46)
-                .background(Circle().fill(Theme.lilac))
+                .background(Circle().fill(Color(hex: 0x9B79E0)))
                 .overlay(Circle().stroke(.white, lineWidth: 3))
                 .offset(x: 6, y: 8)
                 .allowsHitTesting(false)
@@ -272,24 +248,31 @@ struct GalleryView: View {
                     Sound.shared.play(.whoosh, volume: 0.5)
                     withAnimation(.spring(response: 0.35)) { viewingScene = nil }
                 }
-            Group {
+            DesignCanvas {
                 VStack(spacing: 18) {
                     HStack {
                         RoundButton(symbol: "xmark", tint: Theme.pink, size: GameChromeLayout.buttonSize) {
                             Sound.shared.play(.whoosh, volume: 0.5)
                             withAnimation(.spring(response: 0.35)) { viewingScene = nil }
                         }
-                        .accessibilityLabel("Close playhouse picture")
                         Spacer()
                         RoundButton(
-                            symbol: savedToPhotos.contains(photo.id) ? "checkmark" : "lock.fill",
+                            symbol: savedToPhotos.contains(photo.id) ? "checkmark" : "square.and.arrow.down.fill",
                             tint: savedToPhotos.contains(photo.id) ? Color(hex: 0x6CCB8B) : Color(hex: 0x46B7B0),
                             size: GameChromeLayout.buttonSize
                         ) {
-                            askToExport(photo.id) { photo.loadImage() }
+                            guard !savingToPhotos.contains(photo.id), let img = photo.loadImage() else { return }
+                            savingToPhotos.insert(photo.id)
+                            Sound.shared.tap()
+                            PhotoSaver.save(image: img) { ok in
+                                savingToPhotos.remove(photo.id)
+                                if ok {
+                                    Sound.shared.play(.sparkle)
+                                    DressUpFind.photoQueen.unlock()
+                                    withAnimation(.spring(response: 0.3)) { _ = savedToPhotos.insert(photo.id) }
+                                }
+                            }
                         }
-                        .accessibilityLabel(copyLabel(photo.id))
-                        .disabled(savingToPhotos.contains(photo.id) || savedToPhotos.contains(photo.id))
                     }
                     .padding(.horizontal, 28)
                     .padding(.top, 20)
@@ -311,19 +294,37 @@ struct GalleryView: View {
     }
 
     private func deleteButton(id: UUID, performDelete: @escaping () -> Void) -> some View {
-        ProtectedResetButton(symbol: "trash.fill", tint: Theme.berry, size: 50,
-                             requiresConfirm: true, accessibilityLabel: "Delete picture") {
-            performDelete()
+        Button {
+            if confirming == id {
+                Sound.shared.play(.whoosh, volume: 0.6)
+                confirmToken = UUID()
+                withAnimation(.spring(response: 0.35)) {
+                    confirming = nil
+                    performDelete()
+                }
+            } else {
+                Sound.shared.play(.tap)
+                armDelete(id)
+            }
+        } label: {
+            Image(systemName: confirming == id ? "trash.fill" : "xmark")
+                .font(.system(size: confirming == id ? 24 : 18, weight: .heavy))
+                .foregroundStyle(.white)
+                .frame(width: confirming == id ? 58 : 42, height: confirming == id ? 58 : 42)
+                .background(Circle().fill(confirming == id ? Color(hex: 0xE8475A) : Theme.ink.opacity(0.35)))
+                .overlay(Circle().stroke(.white, lineWidth: 3))
         }
-        .disabled(savingToPhotos.contains(id))
+        .buttonStyle(Squish())
         .offset(x: 8, y: -8)
     }
 
     private func saveBadge(id: UUID) -> some View {
-        ChromeIcon(name: savedToPhotos.contains(id) ? "checkmark" : "lock.fill", size: 20)
+        Image(systemName: savedToPhotos.contains(id) ? "checkmark" : "square.and.arrow.down.fill")
+            .font(.system(size: 20, weight: .heavy))
             .foregroundStyle(.white)
             .frame(width: 50, height: 50)
             .background(Circle().fill(savedToPhotos.contains(id) ? Color(hex: 0x6CCB8B) : Color(hex: 0x46B7B0)))
             .overlay(Circle().stroke(.white, lineWidth: 3))
+            .opacity(savingToPhotos.contains(id) ? 0.65 : 1)
     }
 }

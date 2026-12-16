@@ -1,29 +1,24 @@
 import SwiftUI
-import UIKit
 
-// MARK: - Cozy Unpacking Room Specs
+// MARK: - 6 Cozy Unpacking Room Specs
 
 enum UnpackingRooms {
     static let all: [UnpackingRoomSpec] = [
         bedroom,
-        cozyWardrobe,
-        bathroom,
-        koreanKitchen,
-        livingRoom,
         artNook,
+        koreanKitchen,
         fairyPlayroom,
+        livingRoom,
         starlightBalcony,
-        gardenShed,
-        readingLoft,
     ]
 
     static func spec(for id: UnpackingRoomID) -> UnpackingRoomSpec {
         all.first { $0.id == id } ?? bedroom
     }
 
-    // MARK: 1. Storybook Bedroom (3 containers, 18 items)
+    // MARK: 1. Storybook Bedroom (3 boxes, 12 items)
 
-    static let bedroom: UnpackingRoomSpec = UnpackingRoomSpec(
+    static let bedroom = UnpackingRoomSpec(
         id: .bedroom,
         floorY: 748,
         surfaces: [
@@ -38,257 +33,40 @@ enum UnpackingRooms {
         boxes: [
             UnpackingBoxSpec(
                 id: "bed-box-1",
-                rect: CGRect(x: 112, y: 638, width: 134, height: 110),
+                rect: CGRect(x: 112, y: 638, width: 126, height: 108),
                 items: [
                     UnpackingItemSpec(id: "bed-0", kind: .plushBunny, color: 7),
                     UnpackingItemSpec(id: "bed-1", kind: .diaryBook, color: 6),
                     UnpackingItemSpec(id: "bed-2", kind: .alarmClock, color: 10),
                     UnpackingItemSpec(id: "bed-3", kind: .slippers, color: 7),
-                    UnpackingItemSpec(id: "bed-12", kind: .plushCat, color: 1),
-                    UnpackingItemSpec(id: "bed-13", kind: .musicBox, color: 7),
-                ],
-                container: .vintageSuitcase,
-                tintHex: 0xE2857E
+                ]
             ),
             UnpackingBoxSpec(
                 id: "bed-box-2",
-                rect: CGRect(x: 446, y: 640, width: 132, height: 108),
+                rect: CGRect(x: 448, y: 642, width: 126, height: 108),
                 items: [
                     UnpackingItemSpec(id: "bed-4", kind: .deskLamp, color: 2),
                     UnpackingItemSpec(id: "bed-5", kind: .hanbokDoll, color: 7),
                     UnpackingItemSpec(id: "bed-6", kind: .jewelCompact, color: 7),
-                    UnpackingItemSpec(id: "bed-7", kind: .nightLight, color: 2),
-                    UnpackingItemSpec(id: "bed-14", kind: .storyGlobe, color: 5),
-                    UnpackingItemSpec(id: "bed-15", kind: .mug, color: 0),
-                ],
-                container: .cardboardBox,
-                tintHex: 0xD4AB7B
+                    UnpackingItemSpec(id: "bed-7", kind: .book, color: 5),
+                ]
             ),
             UnpackingBoxSpec(
                 id: "bed-box-3",
-                rect: CGRect(x: 778, y: 638, width: 132, height: 110),
+                rect: CGRect(x: 780, y: 638, width: 126, height: 108),
                 items: [
                     UnpackingItemSpec(id: "bed-8", kind: .fairyLights, color: 2),
                     UnpackingItemSpec(id: "bed-9", kind: .familyPhoto, color: 1),
                     UnpackingItemSpec(id: "bed-10", kind: .succulentPot, color: 1),
                     UnpackingItemSpec(id: "bed-11", kind: .book, color: 7),
-                    UnpackingItemSpec(id: "bed-16", kind: .artPoster, color: 1),
-                    UnpackingItemSpec(id: "bed-17", kind: .flowerVase, color: 7),
-                ],
-                container: .cardboardBox,
-                tintHex: 0xCE9F6E
+                ]
             ),
         ]
     )
 
-    // MARK: 2. Cozy Wardrobe (2 containers, 16 items)
+    // MARK: 2. Sunny Art Nook (3 boxes, 12 items)
 
-    static let cozyWardrobe: UnpackingRoomSpec = UnpackingRoomSpec(
-        id: .cozyWardrobe,
-        floorY: 748,
-        surfaces: [
-            SurfaceZone(id: "ward-top-shelf", kind: .shelf, rect: CGRect(x: 120, y: 150, width: 466, height: 84), restY: 234),
-            SurfaceZone(id: "ward-rail", kind: .wardrobe, rect: CGRect(x: 120, y: 248, width: 466, height: 184), restY: 428),
-            SurfaceZone(id: "ward-shoe-shelf", kind: .shelf, rect: CGRect(x: 120, y: 454, width: 466, height: 106), restY: 560),
-            SurfaceZone(id: "ward-wall", kind: .wall, rect: CGRect(x: 648, y: 124, width: 304, height: 148), restY: 272),
-            SurfaceZone(id: "ward-bench", kind: .bed, rect: CGRect(x: 656, y: 452, width: 294, height: 84), restY: 536),
-            SurfaceZone(id: "ward-floor", kind: .floor, rect: CGRect(x: 76, y: 622, width: 872, height: 126), restY: 748),
-        ],
-        boxes: [
-            UnpackingBoxSpec(
-                id: "ward-box-1",
-                rect: CGRect(x: 158, y: 638, width: 140, height: 110),
-                items: [
-                    UnpackingItemSpec(id: "ward-0", kind: .dressHanger, color: 0),
-                    UnpackingItemSpec(id: "ward-1", kind: .coatHanger, color: 2),
-                    UnpackingItemSpec(id: "ward-2", kind: .foldedSweater, color: 5),
-                    UnpackingItemSpec(id: "ward-3", kind: .sunHat, color: 2),
-                    UnpackingItemSpec(id: "ward-4", kind: .rainBoots, color: 2),
-                    UnpackingItemSpec(id: "ward-10", kind: .dressHanger, color: 10),
-                    UnpackingItemSpec(id: "ward-11", kind: .hat, color: 7),
-                    UnpackingItemSpec(id: "ward-12", kind: .shoe, color: 0),
-                ],
-                container: .vintageSuitcase,
-                tintHex: 0xF4CF65
-            ),
-            UnpackingBoxSpec(
-                id: "ward-box-2",
-                rect: CGRect(x: 726, y: 638, width: 136, height: 110),
-                items: [
-                    UnpackingItemSpec(id: "ward-5", kind: .dressHanger, color: 6),
-                    UnpackingItemSpec(id: "ward-6", kind: .foldedSweater, color: 7),
-                    UnpackingItemSpec(id: "ward-7", kind: .jewelCompact, color: 7),
-                    UnpackingItemSpec(id: "ward-8", kind: .slippers, color: 0),
-                    UnpackingItemSpec(id: "ward-9", kind: .wallClock, color: 4),
-                    UnpackingItemSpec(id: "ward-13", kind: .coatHanger, color: 5),
-                    UnpackingItemSpec(id: "ward-14", kind: .flowerVase, color: 7),
-                    UnpackingItemSpec(id: "ward-15", kind: .plushBunny, color: 6),
-                ],
-                container: .wovenBasket,
-                tintHex: 0xD4A874
-            ),
-        ]
-    )
-
-    // MARK: 3. Sunlit Bathroom (2 containers, 14 items)
-
-    static let bathroom: UnpackingRoomSpec = UnpackingRoomSpec(
-        id: .bathroom,
-        floorY: 748,
-        surfaces: [
-            SurfaceZone(id: "bath-upper", kind: .shelf, rect: CGRect(x: 582, y: 174, width: 313, height: 106), restY: 280),
-            SurfaceZone(id: "bath-lower", kind: .shelf, rect: CGRect(x: 582, y: 298, width: 313, height: 106), restY: 404),
-            SurfaceZone(id: "bath-worktop", kind: .desk, rect: CGRect(x: 104, y: 357, width: 388, height: 115), restY: 472),
-            SurfaceZone(id: "bath-floor", kind: .floor, rect: CGRect(x: 65, y: 636, width: 894, height: 112), restY: 748),
-        ],
-        boxes: [
-            UnpackingBoxSpec(
-                id: "bath-box-1",
-                rect: CGRect(x: 154, y: 642, width: 132, height: 106),
-                items: [
-                    UnpackingItemSpec(id: "bath-0", kind: .foldedTowel, color: 5),
-                    UnpackingItemSpec(id: "bath-1", kind: .soapPump, color: 7),
-                    UnpackingItemSpec(id: "bath-2", kind: .bathSponge, color: 2),
-                    UnpackingItemSpec(id: "bath-3", kind: .duck, color: 3),
-                    UnpackingItemSpec(id: "bath-8", kind: .soapPump, color: 10),
-                    UnpackingItemSpec(id: "bath-9", kind: .mug, color: 5),
-                    UnpackingItemSpec(id: "bath-10", kind: .succulentPot, color: 3),
-                ],
-                container: .wovenBasket,
-                tintHex: 0x8EC7BA
-            ),
-            UnpackingBoxSpec(
-                id: "bath-box-2",
-                rect: CGRect(x: 742, y: 642, width: 132, height: 106),
-                items: [
-                    UnpackingItemSpec(id: "bath-4", kind: .plant, color: 5),
-                    UnpackingItemSpec(id: "bath-5", kind: .jar, color: 7),
-                    UnpackingItemSpec(id: "bath-6", kind: .slippers, color: 2),
-                    UnpackingItemSpec(id: "bath-7", kind: .foldedTowel, color: 3),
-                    UnpackingItemSpec(id: "bath-11", kind: .bathSponge, color: 7),
-                    UnpackingItemSpec(id: "bath-12", kind: .flowerVase, color: 10),
-                    UnpackingItemSpec(id: "bath-13", kind: .jar, color: 2),
-                ],
-                container: .cardboardBox,
-                tintHex: 0xD4AB7B
-            ),
-        ]
-    )
-
-    // MARK: 4. Warm Korean Kitchen (3 containers, 18 items)
-
-    static let koreanKitchen: UnpackingRoomSpec = UnpackingRoomSpec(
-        id: .koreanKitchen,
-        floorY: 748,
-        surfaces: [
-            SurfaceZone(id: "kit-fridge-door", kind: .wall, rect: CGRect(x: 72, y: 184, width: 166, height: 224), restY: 408),
-            SurfaceZone(id: "kit-wall", kind: .wall, rect: CGRect(x: 292, y: 116, width: 656, height: 128), restY: 244),
-            SurfaceZone(id: "kit-shelf", kind: .shelf, rect: CGRect(x: 294, y: 236, width: 648, height: 54), restY: 286),
-            SurfaceZone(id: "kit-counter", kind: .desk, rect: CGRect(x: 282, y: 382, width: 454, height: 76), restY: 452),
-            SurfaceZone(id: "kit-banquette", kind: .bed, rect: CGRect(x: 758, y: 472, width: 210, height: 74), restY: 540),
-            SurfaceZone(id: "kit-floor", kind: .floor, rect: CGRect(x: 76, y: 622, width: 872, height: 134), restY: 748),
-        ],
-        boxes: [
-            UnpackingBoxSpec(
-                id: "kit-box-1",
-                rect: CGRect(x: 116, y: 638, width: 132, height: 108),
-                items: [
-                    UnpackingItemSpec(id: "kit-0", kind: .riceCooker, color: 7),
-                    UnpackingItemSpec(id: "kit-1", kind: .kettle, color: 10),
-                    UnpackingItemSpec(id: "kit-2", kind: .teapot, color: 7),
-                    UnpackingItemSpec(id: "kit-3", kind: .teaCaddy, color: 4),
-                    UnpackingItemSpec(id: "kit-4", kind: .familyPhoto, color: 2),
-                    UnpackingItemSpec(id: "kit-13", kind: .wallClock, color: 1),
-                ],
-                container: .cardboardBox,
-                tintHex: 0xD4AB7B
-            ),
-            UnpackingBoxSpec(
-                id: "kit-box-2",
-                rect: CGRect(x: 450, y: 640, width: 132, height: 108),
-                items: [
-                    UnpackingItemSpec(id: "kit-5", kind: .plate, color: 5),
-                    UnpackingItemSpec(id: "kit-6", kind: .plate, color: 7),
-                    UnpackingItemSpec(id: "kit-7", kind: .bowl, color: 10),
-                    UnpackingItemSpec(id: "kit-8", kind: .mug, color: 7),
-                    UnpackingItemSpec(id: "kit-14", kind: .bowl, color: 2),
-                    UnpackingItemSpec(id: "kit-15", kind: .mug, color: 10),
-                ],
-                container: .cardboardBox,
-                tintHex: 0xCCA170
-            ),
-            UnpackingBoxSpec(
-                id: "kit-box-3",
-                rect: CGRect(x: 778, y: 638, width: 132, height: 108),
-                items: [
-                    UnpackingItemSpec(id: "kit-9", kind: .jar, color: 2),
-                    UnpackingItemSpec(id: "kit-10", kind: .jam, color: 0),
-                    UnpackingItemSpec(id: "kit-11", kind: .lunchbox, color: 4),
-                    UnpackingItemSpec(id: "kit-12", kind: .flowerVase, color: 2),
-                    UnpackingItemSpec(id: "kit-16", kind: .succulentPot, color: 3),
-                    UnpackingItemSpec(id: "kit-17", kind: .plushCat, color: 2),
-                ],
-                container: .wovenBasket,
-                tintHex: 0xD8B07E
-            ),
-        ]
-    )
-
-    // MARK: 5. Cozy Pastel Living Room (2 containers, 18 items)
-
-    static let livingRoom: UnpackingRoomSpec = UnpackingRoomSpec(
-        id: .livingRoom,
-        floorY: 748,
-        surfaces: [
-            SurfaceZone(id: "liv-wall", kind: .wall, rect: CGRect(x: 100, y: 120, width: 472, height: 196), restY: 316),
-            SurfaceZone(id: "liv-sofa", kind: .bed, rect: CGRect(x: 104, y: 396, width: 464, height: 82), restY: 472),
-            SurfaceZone(id: "liv-coffee", kind: .desk, rect: CGRect(x: 152, y: 522, width: 368, height: 66), restY: 584),
-            SurfaceZone(id: "liv-shelf-1", kind: .shelf, rect: CGRect(x: 642, y: 198, width: 310, height: 54), restY: 248),
-            SurfaceZone(id: "liv-shelf-2", kind: .shelf, rect: CGRect(x: 642, y: 332, width: 310, height: 54), restY: 382),
-            SurfaceZone(id: "liv-shelf-3", kind: .shelf, rect: CGRect(x: 642, y: 466, width: 310, height: 54), restY: 516),
-            SurfaceZone(id: "liv-floor", kind: .floor, rect: CGRect(x: 76, y: 626, width: 872, height: 130), restY: 748),
-        ],
-        boxes: [
-            UnpackingBoxSpec(
-                id: "liv-box-1",
-                rect: CGRect(x: 204, y: 640, width: 134, height: 108),
-                items: [
-                    UnpackingItemSpec(id: "liv-0", kind: .familyPhoto, color: 7),
-                    UnpackingItemSpec(id: "liv-1", kind: .wallClock, color: 2),
-                    UnpackingItemSpec(id: "liv-2", kind: .plushCat, color: 2),
-                    UnpackingItemSpec(id: "liv-3", kind: .teapot, color: 4),
-                    UnpackingItemSpec(id: "liv-4", kind: .mug, color: 7),
-                    UnpackingItemSpec(id: "liv-5", kind: .slippers, color: 4),
-                    UnpackingItemSpec(id: "liv-12", kind: .artPoster, color: 0),
-                    UnpackingItemSpec(id: "liv-13", kind: .plushBunny, color: 7),
-                    UnpackingItemSpec(id: "liv-14", kind: .book, color: 0),
-                ],
-                container: .cardboardBox,
-                tintHex: 0xD4AB7B
-            ),
-            UnpackingBoxSpec(
-                id: "liv-box-2",
-                rect: CGRect(x: 696, y: 640, width: 134, height: 108),
-                items: [
-                    UnpackingItemSpec(id: "liv-6", kind: .deskLamp, color: 7),
-                    UnpackingItemSpec(id: "liv-7", kind: .flowerVase, color: 6),
-                    UnpackingItemSpec(id: "liv-8", kind: .succulentPot, color: 10),
-                    UnpackingItemSpec(id: "liv-9", kind: .book, color: 4),
-                    UnpackingItemSpec(id: "liv-10", kind: .storyGlobe, color: 5),
-                    UnpackingItemSpec(id: "liv-11", kind: .piggyBank, color: 7),
-                    UnpackingItemSpec(id: "liv-15", kind: .musicBox, color: 2),
-                    UnpackingItemSpec(id: "liv-16", kind: .diaryBook, color: 3),
-                    UnpackingItemSpec(id: "liv-17", kind: .teaCaddy, color: 10),
-                ],
-                container: .wovenBasket,
-                tintHex: 0xCCA170
-            ),
-        ]
-    )
-
-    // MARK: 6. Sunny Art Nook (3 containers, 18 items)
-
-    static let artNook: UnpackingRoomSpec = UnpackingRoomSpec(
+    static let artNook = UnpackingRoomSpec(
         id: .artNook,
         floorY: 748,
         surfaces: [
@@ -303,52 +81,88 @@ enum UnpackingRooms {
         boxes: [
             UnpackingBoxSpec(
                 id: "art-box-1",
-                rect: CGRect(x: 118, y: 638, width: 134, height: 108),
+                rect: CGRect(x: 118, y: 638, width: 126, height: 108),
                 items: [
                     UnpackingItemSpec(id: "art-0", kind: .artPoster, color: 0),
-                    UnpackingItemSpec(id: "art-1", kind: .paintCup, color: 5),
-                    UnpackingItemSpec(id: "art-2", kind: .crayon, color: 0),
+                    UnpackingItemSpec(id: "art-1", kind: .crayon, color: 0),
+                    UnpackingItemSpec(id: "art-2", kind: .crayon, color: 5),
                     UnpackingItemSpec(id: "art-3", kind: .deskLamp, color: 4),
-                    UnpackingItemSpec(id: "art-12", kind: .crayon, color: 5),
-                    UnpackingItemSpec(id: "art-13", kind: .frame, color: 7),
-                ],
-                container: .vintageSuitcase,
-                tintHex: 0x74B3E0
+                ]
             ),
             UnpackingBoxSpec(
                 id: "art-box-2",
-                rect: CGRect(x: 450, y: 640, width: 132, height: 108),
+                rect: CGRect(x: 450, y: 642, width: 126, height: 108),
                 items: [
                     UnpackingItemSpec(id: "art-4", kind: .artPoster, color: 2),
                     UnpackingItemSpec(id: "art-5", kind: .flowerVase, color: 10),
                     UnpackingItemSpec(id: "art-6", kind: .mug, color: 2),
                     UnpackingItemSpec(id: "art-7", kind: .book, color: 6),
-                    UnpackingItemSpec(id: "art-14", kind: .diaryBook, color: 1),
-                    UnpackingItemSpec(id: "art-15", kind: .wallClock, color: 7),
-                ],
-                container: .cardboardBox,
-                tintHex: 0xD4AB7B
+                ]
             ),
             UnpackingBoxSpec(
                 id: "art-box-3",
-                rect: CGRect(x: 782, y: 638, width: 132, height: 108),
+                rect: CGRect(x: 782, y: 638, width: 126, height: 108),
                 items: [
                     UnpackingItemSpec(id: "art-8", kind: .plushCat, color: 7),
                     UnpackingItemSpec(id: "art-9", kind: .piggyBank, color: 7),
                     UnpackingItemSpec(id: "art-10", kind: .musicBox, color: 6),
                     UnpackingItemSpec(id: "art-11", kind: .plant, color: 3),
-                    UnpackingItemSpec(id: "art-16", kind: .succulentPot, color: 2),
-                    UnpackingItemSpec(id: "art-17", kind: .teddy, color: 0),
-                ],
-                container: .cardboardBox,
-                tintHex: 0xCCA170
+                ]
             ),
         ]
     )
 
-    // MARK: 7. Whimsical Fairy Playroom (3 containers, 18 items)
+    // MARK: 3. Warm Korean Kitchen (3 boxes, 13 items)
 
-    static let fairyPlayroom: UnpackingRoomSpec = UnpackingRoomSpec(
+    static let koreanKitchen = UnpackingRoomSpec(
+        id: .koreanKitchen,
+        floorY: 748,
+        surfaces: [
+            SurfaceZone(id: "kit-fridge-door", kind: .wall, rect: CGRect(x: 72, y: 184, width: 166, height: 224), restY: 408),
+            SurfaceZone(id: "kit-wall", kind: .wall, rect: CGRect(x: 292, y: 116, width: 656, height: 128), restY: 244),
+            SurfaceZone(id: "kit-shelf", kind: .shelf, rect: CGRect(x: 294, y: 236, width: 648, height: 54), restY: 286),
+            SurfaceZone(id: "kit-counter", kind: .desk, rect: CGRect(x: 282, y: 382, width: 454, height: 76), restY: 452),
+            SurfaceZone(id: "kit-banquette", kind: .bed, rect: CGRect(x: 758, y: 472, width: 210, height: 74), restY: 540),
+            SurfaceZone(id: "kit-floor", kind: .floor, rect: CGRect(x: 76, y: 622, width: 872, height: 134), restY: 748),
+        ],
+        boxes: [
+            UnpackingBoxSpec(
+                id: "kit-box-1",
+                rect: CGRect(x: 116, y: 638, width: 126, height: 108),
+                items: [
+                    UnpackingItemSpec(id: "kit-0", kind: .riceCooker, color: 7),
+                    UnpackingItemSpec(id: "kit-1", kind: .kettle, color: 10),
+                    UnpackingItemSpec(id: "kit-2", kind: .teapot, color: 7),
+                    UnpackingItemSpec(id: "kit-3", kind: .mug, color: 4),
+                    UnpackingItemSpec(id: "kit-4", kind: .familyPhoto, color: 2),
+                ]
+            ),
+            UnpackingBoxSpec(
+                id: "kit-box-2",
+                rect: CGRect(x: 452, y: 642, width: 126, height: 108),
+                items: [
+                    UnpackingItemSpec(id: "kit-5", kind: .plate, color: 5),
+                    UnpackingItemSpec(id: "kit-6", kind: .plate, color: 7),
+                    UnpackingItemSpec(id: "kit-7", kind: .bowl, color: 10),
+                    UnpackingItemSpec(id: "kit-8", kind: .mug, color: 7),
+                ]
+            ),
+            UnpackingBoxSpec(
+                id: "kit-box-3",
+                rect: CGRect(x: 778, y: 638, width: 126, height: 108),
+                items: [
+                    UnpackingItemSpec(id: "kit-9", kind: .jar, color: 2),
+                    UnpackingItemSpec(id: "kit-10", kind: .jam, color: 0),
+                    UnpackingItemSpec(id: "kit-11", kind: .lunchbox, color: 4),
+                    UnpackingItemSpec(id: "kit-12", kind: .flowerVase, color: 2),
+                ]
+            ),
+        ]
+    )
+
+    // MARK: 4. Whimsical Fairy Playroom (3 boxes, 14 items)
+
+    static let fairyPlayroom = UnpackingRoomSpec(
         id: .fairyPlayroom,
         floorY: 748,
         surfaces: [
@@ -364,52 +178,84 @@ enum UnpackingRooms {
         boxes: [
             UnpackingBoxSpec(
                 id: "play-box-1",
-                rect: CGRect(x: 108, y: 638, width: 134, height: 108),
+                rect: CGRect(x: 108, y: 638, width: 126, height: 108),
                 items: [
                     UnpackingItemSpec(id: "play-0", kind: .hanbokDoll, color: 6),
                     UnpackingItemSpec(id: "play-1", kind: .plushBunny, color: 6),
                     UnpackingItemSpec(id: "play-2", kind: .teddy, color: 7),
                     UnpackingItemSpec(id: "play-3", kind: .ball, color: 5),
                     UnpackingItemSpec(id: "play-4", kind: .slippers, color: 6),
-                    UnpackingItemSpec(id: "play-14", kind: .storyGlobe, color: 6),
-                ],
-                container: .vintageSuitcase,
-                tintHex: 0xD4829C
+                ]
             ),
             UnpackingBoxSpec(
                 id: "play-box-2",
-                rect: CGRect(x: 450, y: 640, width: 132, height: 108),
+                rect: CGRect(x: 450, y: 642, width: 126, height: 108),
                 items: [
                     UnpackingItemSpec(id: "play-5", kind: .fairyLights, color: 7),
                     UnpackingItemSpec(id: "play-6", kind: .musicBox, color: 7),
                     UnpackingItemSpec(id: "play-7", kind: .star, color: 2),
                     UnpackingItemSpec(id: "play-8", kind: .block, color: 0),
                     UnpackingItemSpec(id: "play-9", kind: .block, color: 4),
-                    UnpackingItemSpec(id: "play-15", kind: .nightLight, color: 2),
-                ],
-                container: .cardboardBox,
-                tintHex: 0xD4AB7B
+                ]
             ),
             UnpackingBoxSpec(
                 id: "play-box-3",
-                rect: CGRect(x: 790, y: 638, width: 132, height: 108),
+                rect: CGRect(x: 790, y: 638, width: 126, height: 108),
                 items: [
                     UnpackingItemSpec(id: "play-10", kind: .artPoster, color: 1),
                     UnpackingItemSpec(id: "play-11", kind: .plushCat, color: 4),
                     UnpackingItemSpec(id: "play-12", kind: .car, color: 0),
                     UnpackingItemSpec(id: "play-13", kind: .hat, color: 2),
-                    UnpackingItemSpec(id: "play-16", kind: .book, color: 6),
-                    UnpackingItemSpec(id: "play-17", kind: .duck, color: 2),
-                ],
-                container: .wovenBasket,
-                tintHex: 0xC9A47A
+                ]
             ),
         ]
     )
 
-    // MARK: 8. Dreamy Starlight Balcony (2 containers, 16 items)
+    // MARK: 5. Cozy Pastel Living Room (2 boxes, 12 items)
 
-    static let starlightBalcony: UnpackingRoomSpec = UnpackingRoomSpec(
+    static let livingRoom = UnpackingRoomSpec(
+        id: .livingRoom,
+        floorY: 748,
+        surfaces: [
+            SurfaceZone(id: "liv-wall", kind: .wall, rect: CGRect(x: 100, y: 120, width: 472, height: 196), restY: 316),
+            SurfaceZone(id: "liv-sofa", kind: .bed, rect: CGRect(x: 104, y: 396, width: 464, height: 82), restY: 472),
+            SurfaceZone(id: "liv-coffee", kind: .desk, rect: CGRect(x: 152, y: 522, width: 368, height: 66), restY: 584),
+            SurfaceZone(id: "liv-shelf-1", kind: .shelf, rect: CGRect(x: 642, y: 198, width: 310, height: 54), restY: 248),
+            SurfaceZone(id: "liv-shelf-2", kind: .shelf, rect: CGRect(x: 642, y: 332, width: 310, height: 54), restY: 382),
+            SurfaceZone(id: "liv-shelf-3", kind: .shelf, rect: CGRect(x: 642, y: 466, width: 310, height: 54), restY: 516),
+            SurfaceZone(id: "liv-floor", kind: .floor, rect: CGRect(x: 76, y: 626, width: 872, height: 130), restY: 748),
+        ],
+        boxes: [
+            UnpackingBoxSpec(
+                id: "liv-box-1",
+                rect: CGRect(x: 204, y: 640, width: 130, height: 108),
+                items: [
+                    UnpackingItemSpec(id: "liv-0", kind: .familyPhoto, color: 7),
+                    UnpackingItemSpec(id: "liv-1", kind: .artPoster, color: 0),
+                    UnpackingItemSpec(id: "liv-2", kind: .plushCat, color: 2),
+                    UnpackingItemSpec(id: "liv-3", kind: .teapot, color: 4),
+                    UnpackingItemSpec(id: "liv-4", kind: .mug, color: 7),
+                    UnpackingItemSpec(id: "liv-5", kind: .slippers, color: 4),
+                ]
+            ),
+            UnpackingBoxSpec(
+                id: "liv-box-2",
+                rect: CGRect(x: 696, y: 640, width: 130, height: 108),
+                items: [
+                    UnpackingItemSpec(id: "liv-6", kind: .deskLamp, color: 7),
+                    UnpackingItemSpec(id: "liv-7", kind: .flowerVase, color: 6),
+                    UnpackingItemSpec(id: "liv-8", kind: .succulentPot, color: 10),
+                    UnpackingItemSpec(id: "liv-9", kind: .book, color: 4),
+                    UnpackingItemSpec(id: "liv-10", kind: .book, color: 1),
+                    UnpackingItemSpec(id: "liv-11", kind: .piggyBank, color: 7),
+                ]
+            ),
+        ]
+    )
+
+    // MARK: 6. Dreamy Starlight Balcony (2 boxes, 11 items)
+
+    static let starlightBalcony = UnpackingRoomSpec(
         id: .starlightBalcony,
         floorY: 748,
         surfaces: [
@@ -423,7 +269,7 @@ enum UnpackingRooms {
         boxes: [
             UnpackingBoxSpec(
                 id: "bal-box-1",
-                rect: CGRect(x: 214, y: 640, width: 134, height: 108),
+                rect: CGRect(x: 214, y: 640, width: 130, height: 108),
                 items: [
                     UnpackingItemSpec(id: "bal-0", kind: .fairyLights, color: 2),
                     UnpackingItemSpec(id: "bal-1", kind: .plant, color: 3),
@@ -431,171 +277,46 @@ enum UnpackingRooms {
                     UnpackingItemSpec(id: "bal-3", kind: .plushBunny, color: 5),
                     UnpackingItemSpec(id: "bal-4", kind: .diaryBook, color: 7),
                     UnpackingItemSpec(id: "bal-5", kind: .slippers, color: 10),
-                    UnpackingItemSpec(id: "bal-11", kind: .plushCat, color: 6),
-                    UnpackingItemSpec(id: "bal-12", kind: .book, color: 5),
-                ],
-                container: .vintageSuitcase,
-                tintHex: 0x8E9ED6
+                ]
             ),
             UnpackingBoxSpec(
                 id: "bal-box-2",
-                rect: CGRect(x: 688, y: 640, width: 134, height: 108),
+                rect: CGRect(x: 688, y: 640, width: 130, height: 108),
                 items: [
                     UnpackingItemSpec(id: "bal-6", kind: .flowerVase, color: 5),
                     UnpackingItemSpec(id: "bal-7", kind: .teapot, color: 6),
                     UnpackingItemSpec(id: "bal-8", kind: .mug, color: 2),
-                    UnpackingItemSpec(id: "bal-9", kind: .nightLight, color: 2),
+                    UnpackingItemSpec(id: "bal-9", kind: .musicBox, color: 4),
                     UnpackingItemSpec(id: "bal-10", kind: .star, color: 2),
-                    UnpackingItemSpec(id: "bal-13", kind: .teaCaddy, color: 6),
-                    UnpackingItemSpec(id: "bal-14", kind: .storyGlobe, color: 5),
-                    UnpackingItemSpec(id: "bal-15", kind: .musicBox, color: 6),
-                ],
-                container: .wovenBasket,
-                tintHex: 0xCCA170
-            ),
-        ]
-    )
-
-    // MARK: 9. Cozy Garden Shed (2 containers, 14 items)
-
-    static let gardenShed: UnpackingRoomSpec = UnpackingRoomSpec(
-        id: .gardenShed,
-        floorY: 748,
-        surfaces: [
-            SurfaceZone(id: "shed-upper", kind: .shelf, rect: CGRect(x: 582, y: 174, width: 313, height: 106), restY: 280),
-            SurfaceZone(id: "shed-lower", kind: .shelf, rect: CGRect(x: 582, y: 298, width: 313, height: 106), restY: 404),
-            SurfaceZone(id: "shed-worktop", kind: .desk, rect: CGRect(x: 104, y: 357, width: 388, height: 115), restY: 472),
-            SurfaceZone(id: "shed-floor", kind: .floor, rect: CGRect(x: 65, y: 636, width: 894, height: 112), restY: 748),
-        ],
-        boxes: [
-            UnpackingBoxSpec(
-                id: "shed-box-1",
-                rect: CGRect(x: 154, y: 642, width: 132, height: 106),
-                items: [
-                    UnpackingItemSpec(id: "shed-0", kind: .wateringCan, color: 5),
-                    UnpackingItemSpec(id: "shed-1", kind: .seedPacket, color: 7),
-                    UnpackingItemSpec(id: "shed-2", kind: .handTrowel, color: 2),
-                    UnpackingItemSpec(id: "shed-3", kind: .plant, color: 3),
-                    UnpackingItemSpec(id: "shed-8", kind: .flowerVase, color: 2),
-                    UnpackingItemSpec(id: "shed-9", kind: .jar, color: 3),
-                    UnpackingItemSpec(id: "shed-10", kind: .mug, color: 1),
-                ],
-                container: .wovenBasket,
-                tintHex: 0x8CB88E
-            ),
-            UnpackingBoxSpec(
-                id: "shed-box-2",
-                rect: CGRect(x: 742, y: 642, width: 132, height: 106),
-                items: [
-                    UnpackingItemSpec(id: "shed-4", kind: .rainBoots, color: 2),
-                    UnpackingItemSpec(id: "shed-5", kind: .succulentPot, color: 7),
-                    UnpackingItemSpec(id: "shed-6", kind: .sunHat, color: 2),
-                    UnpackingItemSpec(id: "shed-7", kind: .seedPacket, color: 3),
-                    UnpackingItemSpec(id: "shed-11", kind: .jam, color: 0),
-                    UnpackingItemSpec(id: "shed-12", kind: .teaCaddy, color: 3),
-                    UnpackingItemSpec(id: "shed-13", kind: .plant, color: 1),
-                ],
-                container: .cardboardBox,
-                tintHex: 0xC9A47A
-            ),
-        ]
-    )
-
-    // MARK: 10. Sunlit Reading Loft (2 containers, 16 items)
-
-    static let readingLoft: UnpackingRoomSpec = UnpackingRoomSpec(
-        id: .readingLoft,
-        floorY: 748,
-        surfaces: [
-            SurfaceZone(id: "loft-shelf-1", kind: .shelf, rect: CGRect(x: 72, y: 182, width: 326, height: 84), restY: 266),
-            SurfaceZone(id: "loft-shelf-2", kind: .shelf, rect: CGRect(x: 72, y: 310, width: 326, height: 84), restY: 394),
-            SurfaceZone(id: "loft-shelf-3", kind: .shelf, rect: CGRect(x: 72, y: 438, width: 326, height: 84), restY: 522),
-            SurfaceZone(id: "loft-wall", kind: .wall, rect: CGRect(x: 454, y: 122, width: 486, height: 148), restY: 270),
-            SurfaceZone(id: "loft-seat", kind: .bed, rect: CGRect(x: 446, y: 422, width: 498, height: 92), restY: 514),
-            SurfaceZone(id: "loft-table", kind: .desk, rect: CGRect(x: 432, y: 526, width: 244, height: 66), restY: 592),
-            SurfaceZone(id: "loft-floor", kind: .floor, rect: CGRect(x: 76, y: 622, width: 872, height: 126), restY: 748),
-        ],
-        boxes: [
-            UnpackingBoxSpec(
-                id: "loft-box-1",
-                rect: CGRect(x: 164, y: 638, width: 136, height: 110),
-                items: [
-                    UnpackingItemSpec(id: "loft-0", kind: .storyGlobe, color: 5),
-                    UnpackingItemSpec(id: "loft-1", kind: .diaryBook, color: 0),
-                    UnpackingItemSpec(id: "loft-2", kind: .book, color: 3),
-                    UnpackingItemSpec(id: "loft-3", kind: .book, color: 6),
-                    UnpackingItemSpec(id: "loft-4", kind: .nightLight, color: 2),
-                    UnpackingItemSpec(id: "loft-10", kind: .book, color: 1),
-                    UnpackingItemSpec(id: "loft-11", kind: .alarmClock, color: 10),
-                    UnpackingItemSpec(id: "loft-12", kind: .artPoster, color: 2),
-                ],
-                container: .vintageSuitcase,
-                tintHex: 0xF2A45A
-            ),
-            UnpackingBoxSpec(
-                id: "loft-box-2",
-                rect: CGRect(x: 730, y: 638, width: 136, height: 110),
-                items: [
-                    UnpackingItemSpec(id: "loft-5", kind: .teaCaddy, color: 4),
-                    UnpackingItemSpec(id: "loft-6", kind: .mug, color: 0),
-                    UnpackingItemSpec(id: "loft-7", kind: .plushCat, color: 1),
-                    UnpackingItemSpec(id: "loft-8", kind: .fairyLights, color: 2),
-                    UnpackingItemSpec(id: "loft-9", kind: .slippers, color: 7),
-                    UnpackingItemSpec(id: "loft-13", kind: .teapot, color: 2),
-                    UnpackingItemSpec(id: "loft-14", kind: .succulentPot, color: 3),
-                    UnpackingItemSpec(id: "loft-15", kind: .plushBunny, color: 7),
-                ],
-                container: .wovenBasket,
-                tintHex: 0xD4AB7B
+                ]
             ),
         ]
     )
 }
 
-// MARK: - Storybook Full-Room Plate Cache & Flat Container Art
-
-final class UnpackingPlateCache {
-    static let shared = UnpackingPlateCache()
-    private var images: [UnpackingRoomID: UIImage] = [:]
-
-    func plate(for room: UnpackingRoomID) -> UIImage? {
-        if let cached = images[room] { return cached }
-        let name = "unpacking-room-\(room.rawValue)"
-        let url = GameFiles.url(name, "png", game: "Tidy")
-            ?? Bundle(for: UnpackingPlateCache.self).url(forResource: name, withExtension: "png", subdirectory: "Games/Tidy")
-        guard let url, let img = UIImage(contentsOfFile: url.path) else { return nil }
-        images[room] = img
-        return img
-    }
-}
+// MARK: - Storybook Full-Room Vector Art
 
 enum UnpackingRoomArt {
     static func wallColors(for room: UnpackingRoomID) -> (Color, Color) {
         switch room {
-        case .bedroom: return (Color(hex: 0xFAD4DE), Color(hex: 0xF5B8C8))
-        case .cozyWardrobe: return (Color(hex: 0xFCDAC7), Color(hex: 0xF6BFA2))
-        case .bathroom: return (Color(hex: 0xC8EFE6), Color(hex: 0xA6DFD4))
-        case .koreanKitchen: return (Color(hex: 0xFCE3B8), Color(hex: 0xF6CC8E))
-        case .livingRoom: return (Color(hex: 0xCCE7CD), Color(hex: 0xAED8B3))
-        case .artNook: return (Color(hex: 0xFCE5A2), Color(hex: 0xF7D27B))
-        case .fairyPlayroom: return (Color(hex: 0xDDD0F8), Color(hex: 0xC7B4ED))
-        case .starlightBalcony: return (Color(hex: 0xBCC5EB), Color(hex: 0x9EACE0))
-        case .gardenShed: return (Color(hex: 0xF2D49E), Color(hex: 0xE5BA7C))
-        case .readingLoft: return (Color(hex: 0xFCE4B2), Color(hex: 0xF4CD8C))
+        case .bedroom: return (Color(hex: 0xFFF3F8), Color(hex: 0xFDE2EC))
+        case .artNook: return (Color(hex: 0xFFF9E6), Color(hex: 0xFFEAC7))
+        case .koreanKitchen: return (Color(hex: 0xFFF5EB), Color(hex: 0xFFE3D0))
+        case .fairyPlayroom: return (Color(hex: 0xF7EEFF), Color(hex: 0xEAD9FF))
+        case .livingRoom: return (Color(hex: 0xF2F9F2), Color(hex: 0xDFEFE4))
+        case .starlightBalcony: return (Color(hex: 0xE6E9FF), Color(hex: 0xD2C8F8))
         }
     }
 
     static func floorColors(for room: UnpackingRoomID) -> (TRGB, TRGB) {
         switch room {
-        case .bathroom: return (TRGB(0xB2DFD4), TRGB(0xF2FAF7))
-        case .koreanKitchen: return (TRGB(0xDCA86E), TRGB(0xE9BC87))
-        case .starlightBalcony: return (TRGB(0xB67F4E), TRGB(0xC99565))
-        case .gardenShed: return (TRGB(0xC9955E), TRGB(0xD9A972))
-        default: return (TRGB(0xD8A166), TRGB(0xE6B57E))
+        case .koreanKitchen: return (TRGB(0xE8C49E), TRGB(0xF5DFC4))
+        case .starlightBalcony: return (TRGB(0xC9986E), TRGB(0xDFB188))
+        default: return (TRGB(0xDFB182), TRGB(0xEFCC9F))
         }
     }
 
-    /// Full-bleed wallpaper & floorboards behind `UnpackingViewport` for ultra-wide landscape devices.
+    /// Full-bleed wallpaper & floorboards behind `GameStage`.
     static func backdrop(_ room: UnpackingRoomID, _ ctx: GraphicsContext, size: CGSize, floorLineY: CGFloat) {
         let (top, bot) = wallColors(for: room)
         ctx.fill(
@@ -611,180 +332,415 @@ enum UnpackingRoomArt {
                 endPoint: CGPoint(x: 0, y: size.height)
             )
         )
-        ctx.fill(Path(CGRect(x: 0, y: floorLineY - 18, width: size.width, height: 18)), with: .color(Theme.cream))
-        ctx.fill(Path(CGRect(x: 0, y: floorLineY - 2, width: size.width, height: 2.5)), with: .color(Color(hex: 0xA8825A, alpha: 0.65)))
+        TidySceneArt.plank(ctx, -4, floorLineY - 12, size.width + 8, 15, TRGB(0xFFFBF5))
     }
 
     /// Draws the complete `1024 x 834` room interior & furniture.
-    /// Prefers our crisp 2x Retina Sunlit Storybook plates (`unpacking-room-<id>.png`),
-    /// then `TidyFlat.drawRoom`, then clean flat fallback vector geometry.
     static func drawRoom(_ room: UnpackingRoomID, in ctx: GraphicsContext, time: Double = 0, warmGlow: Double = 0) {
-        if let plate = UnpackingPlateCache.shared.plate(for: room) {
-            ctx.draw(Image(uiImage: plate).interpolation(.high), in: CGRect(x: 0, y: 0, width: GameChromeLayout.width, height: GameChromeLayout.height))
-            drawRoomAmbientLife(room, in: ctx, time: time)
-            drawWarmGlow(in: ctx, warmGlow: warmGlow)
-            return
+        let w: CGFloat = GameChromeLayout.width
+        let h: CGFloat = GameChromeLayout.height
+        let floorLineY: CGFloat = 556
+
+        // 1. Wall + subtle texture + floor
+        backdrop(room, ctx, size: CGSize(width: w, height: h), floorLineY: floorLineY)
+        drawWallpaperPattern(room, ctx, width: w, floorLineY: floorLineY)
+
+        // Floorboard planks
+        let (fDark, _) = floorColors(for: room)
+        for i in 0..<5 {
+            let y = floorLineY + 26 + CGFloat(i) * 44
+            TPaint.stroke(ctx, [CGPoint(x: 0, y: y), CGPoint(x: w, y: y)], fDark.shade.color(0.28), 2)
         }
-        if TidyFlat.drawRoom(room, in: ctx) {
-            drawRoomAmbientLife(room, in: ctx, time: time)
-            drawWarmGlow(in: ctx, warmGlow: warmGlow)
-            return
+
+        // 2. Room-specific furniture & rug
+        switch room {
+        case .bedroom: drawBedroomFurniture(ctx)
+        case .artNook: drawArtNookFurniture(ctx)
+        case .koreanKitchen: drawKoreanKitchenFurniture(ctx)
+        case .fairyPlayroom: drawFairyPlayroomFurniture(ctx)
+        case .livingRoom: drawLivingRoomFurniture(ctx)
+        case .starlightBalcony: drawStarlightBalconyFurniture(ctx, time: time)
         }
-        drawRoomFallback(room, in: ctx, time: time, warmGlow: warmGlow)
+
+        // 3. Soft golden sunset / lamp ambiance when room is completed & lit
+        if warmGlow > 0.01 {
+            ctx.fill(
+                Path(CGRect(x: 0, y: 0, width: w, height: h)),
+                with: .radialGradient(
+                    Gradient(colors: [
+                        Color(hex: 0xFFF4C4, alpha: 0.22 * warmGlow),
+                        Color(hex: 0xFFE39E, alpha: 0.08 * warmGlow),
+                        .clear,
+                    ]),
+                    center: CGPoint(x: w * 0.5, y: h * 0.42),
+                    startRadius: 20,
+                    endRadius: 560
+                )
+            )
+        }
     }
 
-    /// Subtle living picture-book ambient touches (gently twinkling balcony stars, sunlit dust motes).
-    private static func drawRoomAmbientLife(_ room: UnpackingRoomID, in ctx: GraphicsContext, time: Double) {
-        if room == .starlightBalcony {
-            let stars: [(CGFloat, CGFloat, CGFloat)] = [
-                (306, 162, 7.5), (382, 140, 9.5), (468, 184, 6.5),
-                (558, 146, 8.5), (626, 204, 7.0), (512, 234, 6.0),
-            ]
-            for (idx, (sx, sy, sr)) in stars.enumerated() {
-                let twinkle = 0.55 + 0.45 * sin(time * 2.2 + Double(idx) * 1.3)
-                StorybookArt.sparkle(ctx, at: CGPoint(x: sx, y: sy), radius: sr, color: Color(hex: 0xFDF2CC), opacity: twinkle)
+    private static func drawWallpaperPattern(_ room: UnpackingRoomID, _ ctx: GraphicsContext, width: CGFloat, floorLineY: CGFloat) {
+        switch room {
+        case .livingRoom:
+            // Soft sage vertical pastel stripes
+            var x: CGFloat = 24
+            while x < width {
+                ctx.fill(Path(CGRect(x: x, y: 0, width: 28, height: floorLineY - 12)), with: .color(.white.opacity(0.24)))
+                x += 72
+            }
+        case .koreanKitchen:
+            // Warm ceramic tile grid
+            for i in 0..<18 {
+                let x = CGFloat(i) * 60
+                TPaint.stroke(ctx, [CGPoint(x: x, y: 95), CGPoint(x: x, y: floorLineY - 12)], Color(hex: 0xE6C6B2, alpha: 0.35), 1.5)
+            }
+            for j in 0..<11 {
+                let y = 100 + CGFloat(j) * 44
+                TPaint.stroke(ctx, [CGPoint(x: 0, y: y), CGPoint(x: width, y: y)], Color(hex: 0xE6C6B2, alpha: 0.35), 1.5)
+            }
+        case .starlightBalcony:
+            // Subtle wood trellis vertical slats on the side walls
+            for sx: CGFloat in [20, 74, 128, 896, 950, 1004] {
+                ctx.fill(Path(CGRect(x: sx, y: 0, width: 12, height: floorLineY - 12)), with: .color(Color(hex: 0xFFF7EE, alpha: 0.35)))
+            }
+        default:
+            // Soft storybook polka dots / tiny stars
+            var row = 0
+            var y: CGFloat = 112
+            while y < floorLineY - 30 {
+                var x: CGFloat = row.isMultiple(of: 2) ? 38 : 82
+                while x < width {
+                    TPaint.dot(ctx, x, y, 4.2, .white.opacity(0.45))
+                    x += 88
+                }
+                y += 74
+                row += 1
             }
         }
     }
 
-    private static func drawWarmGlow(in ctx: GraphicsContext, warmGlow: Double) {
-        guard warmGlow > 0.01 else { return }
-        let w: CGFloat = GameChromeLayout.width
-        let h: CGFloat = GameChromeLayout.height
+    // MARK: Room 1: Storybook Bedroom
+
+    private static func drawBedroomFurniture(_ ctx: GraphicsContext) {
+        // Woven blush oval rug
+        drawOvalRug(ctx, rect: CGRect(x: 132, y: 656, width: 760, height: 102), fill: TRGB(0xFFDCE9), border: .white)
+
+        // Sunlit arched window + pastel curtains + sill shelf (restY = 364)
+        let winRect = CGRect(x: 248, y: 132, width: 204, height: 228)
+        let winPath = Path(roundedRect: winRect, cornerRadius: 96)
         ctx.fill(
-            Path(CGRect(x: 0, y: 0, width: w, height: h)),
-            with: .radialGradient(
-                Gradient(colors: [
-                    Color(hex: 0xFFF4C4, alpha: 0.24 * warmGlow),
-                    Color(hex: 0xFFE39E, alpha: 0.09 * warmGlow),
-                    .clear,
-                ]),
-                center: CGPoint(x: w * 0.5, y: h * 0.40),
-                startRadius: 24,
-                endRadius: 580
+            winPath,
+            with: .linearGradient(
+                Gradient(colors: [Color(hex: 0xB9E4FF), Color(hex: 0xEAF8FF), Color(hex: 0xFFF4D9)]),
+                startPoint: CGPoint(x: 350, y: 132), endPoint: CGPoint(x: 350, y: 360)
             )
+        )
+        // Fluffy cloud outside window
+        ctx.fill(Path(ellipseIn: CGRect(x: 286, y: 186, width: 64, height: 28)), with: .color(.white.opacity(0.85)))
+        ctx.fill(Path(ellipseIn: CGRect(x: 332, y: 194, width: 52, height: 24)), with: .color(.white.opacity(0.8)))
+        // Window muntins & frame
+        TPaint.stroke(ctx, [CGPoint(x: 350, y: 134), CGPoint(x: 350, y: 360)], Color(hex: 0xFFFBF5), 6)
+        TPaint.stroke(ctx, [CGPoint(x: 250, y: 256), CGPoint(x: 450, y: 256)], Color(hex: 0xFFFBF5), 6)
+        ctx.stroke(winPath, with: .color(Color(hex: 0xFFFBF5)), lineWidth: 10)
+        ctx.stroke(winPath, with: .color(Color(hex: 0xD8BFA8)), lineWidth: 2.5)
+        // Window sill plank (restY = 364)
+        TidySceneArt.shelfShadow(ctx, 234, 376, 232)
+        TidySceneArt.plank(ctx, 230, 364, 240, 16, TRGB(0xFFF6EC))
+
+        // Floating wall shelf on right (restY = 308)
+        TidySceneArt.shelfShadow(ctx, 520, 322, 415)
+        for bx: CGFloat in [562, 882] {
+            ctx.fill(Path(roundedRect: CGRect(x: bx, y: 320, width: 12, height: 26), cornerRadius: 4), with: .color(Color(hex: 0xC9905C)))
+        }
+        TidySceneArt.plank(ctx, 514, 308, 426, 16, TidySceneArt.wood)
+
+        // Cozy quilted bed on left (restY = 532)
+        let headboard = Path(roundedRect: CGRect(x: 62, y: 398, width: 416, height: 152), cornerRadius: 28)
+        TPaint.body(ctx, headboard, TRGB(0xE8B98A), headboard.boundingRect, line: 3)
+        let hbInner = Path(roundedRect: CGRect(x: 80, y: 416, width: 380, height: 106), cornerRadius: 20)
+        ctx.fill(hbInner, with: .color(Color(hex: 0xFFF3F8)))
+        ctx.stroke(hbInner, with: .color(Color(hex: 0xDFB5C6)), lineWidth: 2)
+        // Two fluffy pillows
+        for px: CGFloat in [104, 286] {
+            let pil = Path(roundedRect: CGRect(x: px, y: 454, width: 150, height: 68), cornerRadius: 24)
+            TPaint.body(ctx, pil, TRGB(0xFFFDFB), pil.boundingRect, line: 2.2)
+            ctx.stroke(Path(roundedRect: CGRect(x: px + 10, y: 462, width: 130, height: 52), cornerRadius: 18), with: .color(Theme.blush), lineWidth: 1.8)
+        }
+        // Quilted mattress & scalloped blush bedspread
+        let bedBase = Path(roundedRect: CGRect(x: 56, y: 522, width: 428, height: 92), cornerRadius: 22)
+        TPaint.body(ctx, bedBase, TRGB(0xFFB8D4), bedBase.boundingRect, line: 2.8)
+        let fold = Path(roundedRect: CGRect(x: 56, y: 518, width: 428, height: 28), cornerRadius: 14)
+        TPaint.body(ctx, fold, TRGB(0xFFF8F2), fold.boundingRect, line: 2.2)
+        // Bed legs
+        for lx: CGFloat in [84, 440] {
+            TidySceneArt.plank(ctx, lx, 610, 18, 22, TidySceneArt.darkWood)
+        }
+
+        // Study desk on right (restY = 486)
+        drawStudyDesk(ctx, x: 516, topY: 486, width: 438, height: 128, wood: TidySceneArt.wood, drawerTint: TRGB(0xFFF4EA))
+    }
+
+    // MARK: Room 2: Sunny Art Nook
+
+    private static func drawArtNookFurniture(_ ctx: GraphicsContext) {
+        drawOvalRug(ctx, rect: CGRect(x: 118, y: 656, width: 788, height: 102), fill: TRGB(0xFFE7B8), border: Color(hex: 0xFF9EC2))
+
+        // Large wooden-framed cork pinboard (wall zone)
+        let boardOuter = CGRect(x: 96, y: 132, width: 422, height: 216)
+        TidySceneArt.box(ctx, boardOuter, TidySceneArt.wood, radius: 14)
+        let cork = boardOuter.insetBy(dx: 12, dy: 12)
+        ctx.fill(Path(roundedRect: cork, cornerRadius: 8), with: .color(Color(hex: 0xE7C091)))
+        // Subtle cork speckles
+        for i in 0..<24 {
+            let cx = cork.minX + 18 + CGFloat((i * 53) % Int(cork.width - 36))
+            let cy = cork.minY + 14 + CGFloat((i * 37) % Int(cork.height - 28))
+            TPaint.dot(ctx, cx, cy, 2, Color(hex: 0xC6955E, alpha: 0.45))
+        }
+        // Colorful pennant bunting across top
+        let flagHex: [UInt32] = [0xFF8FB8, 0xFFE38A, 0x9FE3CF, 0x9CCBFF, 0xC9B6FF]
+        for i in 0..<10 {
+            let fx = 556 + CGFloat(i) * 40
+            let tri = TPaint.poly([CGPoint(x: fx, y: 108), CGPoint(x: fx + 32, y: 108), CGPoint(x: fx + 16, y: 136)])
+            ctx.fill(tri, with: .color(Color(hex: flagHex[i % flagHex.count])))
+            ctx.stroke(tri, with: .color(.white.opacity(0.8)), lineWidth: 1.5)
+        }
+
+        // Two floating craft shelves on right (restY = 298, 404)
+        for sy: CGFloat in [298, 404] {
+            TidySceneArt.shelfShadow(ctx, 564, sy + 14, 382)
+            TidySceneArt.plank(ctx, 558, sy, 394, 16, TRGB(0xFFFDF8))
+        }
+
+        // Wide craft desk on left (restY = 488)
+        drawStudyDesk(ctx, x: 80, topY: 488, width: 460, height: 126, wood: TRGB(0xE8BE8B), drawerTint: TRGB(0xFFF7E2))
+
+        // Cushioned studio reading bench on right (restY = 544)
+        let benchBody = Path(roundedRect: CGRect(x: 580, y: 544, width: 358, height: 68), cornerRadius: 14)
+        TPaint.body(ctx, benchBody, TRGB(0xFFF8EE), benchBody.boundingRect, line: 2.6)
+        let cushion = Path(roundedRect: CGRect(x: 576, y: 530, width: 366, height: 28), cornerRadius: 14)
+        TPaint.body(ctx, cushion, TRGB(0xA8E3D0), cushion.boundingRect, line: 2.4)
+        for bx: CGFloat in [606, 898] {
+            TidySceneArt.plank(ctx, bx, 608, 16, 18, TidySceneArt.wood)
+        }
+    }
+
+    // MARK: Room 3: Warm Korean Home Kitchen
+
+    private static func drawKoreanKitchenFurniture(_ ctx: GraphicsContext) {
+        // Warm woven kitchen runner rug
+        let runner = CGRect(x: 130, y: 660, width: 764, height: 94)
+        ctx.fill(Path(roundedRect: runner, cornerRadius: 24), with: .color(Color(hex: 0xFFE3C8)))
+        ctx.stroke(Path(roundedRect: runner.insetBy(dx: 10, dy: 8), cornerRadius: 18), with: .color(.white.opacity(0.85)), style: StrokeStyle(lineWidth: 3, dash: [10, 8]))
+
+        // Retro pastel mint refrigerator on left (magnetic door = wall zone)
+        let fridgeRect = CGRect(x: 56, y: 166, width: 198, height: 422)
+        let fridge = Path(roundedRect: fridgeRect, cornerRadius: 28)
+        TPaint.body(ctx, fridge, TRGB(0xAEE6D5), fridgeRect, line: 3)
+        // Freezer divider & chrome handles
+        TPaint.stroke(ctx, [CGPoint(x: 62, y: 424), CGPoint(x: 248, y: 424)], Color(hex: 0x72AE9D), 3)
+        let handleTop = Path(roundedRect: CGRect(x: 230, y: 266, width: 11, height: 76), cornerRadius: 5.5)
+        let handleBot = Path(roundedRect: CGRect(x: 230, y: 454, width: 11, height: 58), cornerRadius: 5.5)
+        TPaint.metal(ctx, handleTop, handleTop.boundingRect)
+        TPaint.metal(ctx, handleBot, handleBot.boundingRect)
+        TPaint.gloss(ctx, CGRect(x: 72, y: 186, width: 14, height: 90), 0.35)
+
+        // Open oak dish shelf across upper wall (restY = 286)
+        TidySceneArt.shelfShadow(ctx, 294, 300, 648)
+        for bx: CGFloat in [342, 608, 876] {
+            ctx.fill(Path(roundedRect: CGRect(x: bx, y: 298, width: 12, height: 24), cornerRadius: 4), with: .color(Color(hex: 0xC68D58)))
+        }
+        TidySceneArt.plank(ctx, 288, 286, 660, 16, TidySceneArt.wood)
+
+        // Kitchen cabinetry & butcher-block counter (restY = 452)
+        let cabRect = CGRect(x: 284, y: 456, width: 450, height: 146)
+        TidySceneArt.box(ctx, cabRect, TRGB(0xFFF6EB), radius: 10)
+        for i in 0..<3 {
+            let dx = 298 + CGFloat(i) * 144
+            let door = Path(roundedRect: CGRect(x: dx, y: 474, width: 132, height: 112), cornerRadius: 8)
+            ctx.fill(door, with: .color(Color(hex: 0xFFE9D8)))
+            ctx.stroke(door, with: .color(Color(hex: 0xD8B49A)), lineWidth: 2)
+            TPaint.dot(ctx, dx + 66, 496, 4.5, Color(hex: 0xDDA36B))
+        }
+        TidySceneArt.plank(ctx, 276, 452, 466, 18, TRGB(0xDFAA72))
+
+        // Cozy padded breakfast banquette on right (restY = 540)
+        let back = Path(roundedRect: CGRect(x: 760, y: 434, width: 206, height: 116), cornerRadius: 20)
+        TPaint.body(ctx, back, TRGB(0xFFE0B8), back.boundingRect, line: 2.5)
+        let seat = Path(roundedRect: CGRect(x: 754, y: 526, width: 218, height: 30), cornerRadius: 14)
+        TPaint.body(ctx, seat, TRGB(0xFFA8C6), seat.boundingRect, line: 2.4)
+        let base = Path(roundedRect: CGRect(x: 764, y: 554, width: 198, height: 50), cornerRadius: 10)
+        TPaint.body(ctx, base, TRGB(0xFFF4E6), base.boundingRect, line: 2.2)
+    }
+
+    // MARK: Room 4: Whimsical Fairy Playroom
+
+    private static func drawFairyPlayroomFurniture(_ ctx: GraphicsContext) {
+        drawOvalRug(ctx, rect: CGRect(x: 114, y: 658, width: 796, height: 100), fill: TRGB(0xDFD0FF), border: Theme.lemon)
+
+        // Pastel bunting garland across upper center wall
+        var cord = Path()
+        cord.move(to: CGPoint(x: 320, y: 114))
+        cord.addQuadCurve(to: CGPoint(x: 704, y: 114), control: CGPoint(x: 512, y: 152))
+        ctx.stroke(cord, with: .color(Color(hex: 0xD2A9E8)), lineWidth: 2.5)
+        let cols: [UInt32] = [0xFF9AC2, 0xFFE38A, 0x9FE3CF, 0x9CCBFF, 0xFFB88A]
+        for i in 0..<7 {
+            let t = CGFloat(i + 1) / 8
+            let fx = 320 + t * 384
+            let fy: CGFloat = 114 + CGFloat(sin(Double(t) * .pi)) * 20
+            let flag = TPaint.poly([CGPoint(x: fx - 14, y: fy), CGPoint(x: fx + 14, y: fy), CGPoint(x: fx, y: fy + 24)])
+            ctx.fill(flag, with: .color(Color(hex: cols[i % cols.count])))
+        }
+
+        // Twin white cubby bookcases (left & right; shelves at restY = 264, 392)
+        for bx: CGFloat in [56, 718] {
+            let unit = CGRect(x: bx, y: 150, width: 250, height: 422)
+            TidySceneArt.box(ctx, unit, TRGB(0xFFFDFB), radius: 14)
+            TidySceneArt.inside(ctx, unit.insetBy(dx: 14, dy: 14), TRGB(0xF6EAFF), radius: 8)
+            for sy: CGFloat in [264, 392, 540] {
+                TidySceneArt.shelfShadow(ctx, bx + 14, sy + 14, 222)
+                TidySceneArt.plank(ctx, bx + 8, sy, 234, 15, TRGB(0xFFFDFB))
+            }
+        }
+
+        // Cushioned scalloped window seat in center (restY = 474)
+        let seatBase = Path(roundedRect: CGRect(x: 326, y: 476, width: 372, height: 96), cornerRadius: 14)
+        TPaint.body(ctx, seatBase, TRGB(0xFFF7F2), seatBase.boundingRect, line: 2.5)
+        let cushion = Path(roundedRect: CGRect(x: 322, y: 460, width: 380, height: 30), cornerRadius: 15)
+        TPaint.body(ctx, cushion, TRGB(0xFFB5D2), cushion.boundingRect, line: 2.4)
+
+        // Low round cloud play-table in front (restY = 588)
+        for lx: CGFloat in [386, 616] {
+            TidySceneArt.plank(ctx, lx, 594, 16, 46, TidySceneArt.wood)
+        }
+        let tableTop = Path(roundedRect: CGRect(x: 342, y: 582, width: 340, height: 22), cornerRadius: 11)
+        TPaint.body(ctx, tableTop, TRGB(0xFFFDF9), tableTop.boundingRect, line: 2.5)
+    }
+
+    // MARK: Room 5: Cozy Pastel Living Room
+
+    private static func drawLivingRoomFurniture(_ ctx: GraphicsContext) {
+        drawOvalRug(ctx, rect: CGRect(x: 108, y: 658, width: 808, height: 100), fill: TRGB(0xF7DFC4), border: Color(hex: 0x9AD1A8))
+
+        // Plush cream-peach living room sofa (restY = 472)
+        let sofaBack = Path(roundedRect: CGRect(x: 92, y: 344, width: 488, height: 152), cornerRadius: 34)
+        TPaint.body(ctx, sofaBack, TRGB(0xFFD5BE), sofaBack.boundingRect, line: 2.8)
+        for ax: CGFloat in [84, 540] {
+            let arm = Path(roundedRect: CGRect(x: ax, y: 410, width: 48, height: 116), cornerRadius: 22)
+            TPaint.body(ctx, arm, TRGB(0xFFC5A8), arm.boundingRect, line: 2.5)
+        }
+        let sofaSeat = Path(roundedRect: CGRect(x: 116, y: 458, width: 440, height: 64), cornerRadius: 20)
+        TPaint.body(ctx, sofaSeat, TRGB(0xFFE4D3), sofaSeat.boundingRect, line: 2.4)
+        TPaint.stroke(ctx, [CGPoint(x: 336, y: 462), CGPoint(x: 336, y: 518)], Color(hex: 0xD9A489), 2)
+        for lx: CGFloat in [114, 536] {
+            TidySceneArt.plank(ctx, lx, 520, 16, 26, TidySceneArt.darkWood)
+        }
+
+        // Mid-century wooden coffee table (restY = 584)
+        for lx: CGFloat in [190, 466] {
+            TidySceneArt.plank(ctx, lx, 594, 16, 52, TidySceneArt.darkWood)
+        }
+        let coffeeTop = Path(roundedRect: CGRect(x: 146, y: 580, width: 380, height: 22), cornerRadius: 11)
+        TPaint.body(ctx, coffeeTop, TidySceneArt.wood, coffeeTop.boundingRect, line: 2.6)
+
+        // Warm wooden bookcase on right (restY = 248, 382, 516)
+        let caseRect = CGRect(x: 632, y: 126, width: 330, height: 476)
+        TidySceneArt.box(ctx, caseRect, TidySceneArt.wood, radius: 14)
+        TidySceneArt.inside(ctx, caseRect.insetBy(dx: 16, dy: 16), TRGB(0xF9EDE0), radius: 8)
+        for sy: CGFloat in [248, 382, 516] {
+            TidySceneArt.shelfShadow(ctx, 648, sy + 14, 298)
+            TidySceneArt.plank(ctx, 640, sy, 314, 16, TidySceneArt.wood)
+        }
+    }
+
+    // MARK: Room 6: Dreamy Starlight Balcony
+
+    private static func drawStarlightBalconyFurniture(_ ctx: GraphicsContext, time: Double) {
+        // Big arched twilight starry sky window pane in center
+        let skyRect = CGRect(x: 184, y: 108, width: 656, height: 392)
+        let skyPath = Path(roundedRect: skyRect, cornerRadius: 48)
+        ctx.fill(
+            skyPath,
+            with: .linearGradient(
+                Gradient(colors: [Color(hex: 0x5B5194), Color(hex: 0x897DC9), Color(hex: 0xC9B4F2), Color(hex: 0xFAD7E8)]),
+                startPoint: CGPoint(x: 512, y: 108),
+                endPoint: CGPoint(x: 512, y: 500)
+            )
+        )
+        // Crescent moon & twinkling night stars
+        var moonCtx = ctx
+        moonCtx.clip(to: skyPath)
+        moonCtx.fill(Path(ellipseIn: CGRect(x: 684, y: 146, width: 64, height: 64)), with: .color(Color(hex: 0xFFF0A6)))
+        moonCtx.fill(Path(ellipseIn: CGRect(x: 702, y: 138, width: 58, height: 58)), with: .color(Color(hex: 0x6A5FA6)))
+        let starPts: [(CGFloat, CGFloat, CGFloat)] = [
+            (256, 172, 6), (344, 148, 8), (438, 192, 5.5), (534, 154, 7.5),
+            (612, 206, 6), (766, 224, 7), (304, 248, 5), (492, 242, 6.5),
+        ]
+        for (idx, (sx, sy, sr)) in starPts.enumerated() {
+            let alpha = 0.6 + 0.4 * sin(time * 2.5 + Double(idx) * 1.1)
+            StorybookArt.sparkle(moonCtx, at: CGPoint(x: sx, y: sy), radius: sr, color: Color(hex: 0xFFF8D6), opacity: alpha)
+        }
+        // White greenhouse muntin bars
+        TPaint.stroke(ctx, [CGPoint(x: 404, y: 112), CGPoint(x: 404, y: 496)], Color(hex: 0xFFF9F4, alpha: 0.78), 7)
+        TPaint.stroke(ctx, [CGPoint(x: 620, y: 112), CGPoint(x: 620, y: 496)], Color(hex: 0xFFF9F4, alpha: 0.78), 7)
+        TPaint.stroke(ctx, [CGPoint(x: 188, y: 274), CGPoint(x: 836, y: 274)], Color(hex: 0xFFF9F4, alpha: 0.78), 7)
+        ctx.stroke(skyPath, with: .color(Color(hex: 0xFFF9F4)), lineWidth: 11)
+        ctx.stroke(skyPath, with: .color(Color(hex: 0xB8A6D4)), lineWidth: 2.5)
+
+        // Moonlit woven balcony rug
+        drawOvalRug(ctx, rect: CGRect(x: 120, y: 656, width: 784, height: 100), fill: TRGB(0xDCE6FF), border: Theme.lemon)
+
+        // Left & right hanging botanical wall shelves (restY = 286)
+        for sx: CGFloat in [52, 740] {
+            TidySceneArt.shelfShadow(ctx, sx + 4, 300, 224)
+            TidySceneArt.plank(ctx, sx, 286, 232, 16, TidySceneArt.wood)
+        }
+
+        // Cushioned wooden sunroom daybed on left (restY = 512)
+        let frame = Path(roundedRect: CGRect(x: 68, y: 438, width: 448, height: 158), cornerRadius: 22)
+        TPaint.body(ctx, frame, TidySceneArt.wood, frame.boundingRect, line: 2.8)
+        let mattress = Path(roundedRect: CGRect(x: 78, y: 496, width: 428, height: 42), cornerRadius: 16)
+        TPaint.body(ctx, mattress, TRGB(0xFFF6F2), mattress.boundingRect, line: 2.3)
+        let throwBlanket = Path(roundedRect: CGRect(x: 78, y: 520, width: 428, height: 50), cornerRadius: 16)
+        TPaint.body(ctx, throwBlanket, TRGB(0xB8D2FF), throwBlanket.boundingRect, line: 2.2)
+
+        // Pastel bistro table on right (restY = 502)
+        let stem = Path(roundedRect: CGRect(x: 749, y: 514, width: 20, height: 96), cornerRadius: 6)
+        TPaint.body(ctx, stem, TRGB(0xFFF7F0), stem.boundingRect, line: 2.2)
+        let foot = Path(ellipseIn: CGRect(x: 688, y: 598, width: 142, height: 22))
+        TPaint.body(ctx, foot, TRGB(0xFFF7F0), foot.boundingRect, line: 2.2)
+        let top = Path(roundedRect: CGRect(x: 586, y: 498, width: 346, height: 22), cornerRadius: 11)
+        TPaint.body(ctx, top, TRGB(0xFFF9F4), top.boundingRect, line: 2.5)
+    }
+
+    // MARK: Shared Furniture Helpers
+
+    private static func drawOvalRug(_ ctx: GraphicsContext, rect: CGRect, fill: TRGB, border: Color) {
+        ctx.fill(Path(ellipseIn: rect), with: .color(fill.color(0.9)))
+        ctx.stroke(Path(ellipseIn: rect), with: .color(fill.line.color(0.45)), lineWidth: 2.5)
+        ctx.stroke(
+            Path(ellipseIn: rect.insetBy(dx: 16, dy: 9)),
+            with: .color(border.opacity(0.85)),
+            style: StrokeStyle(lineWidth: 3.2, dash: [11, 8])
         )
     }
 
-    /// Clean flat fallback if PNG plates are ever absent (e.g. stripped test bundles).
-    private static func drawRoomFallback(_ room: UnpackingRoomID, in ctx: GraphicsContext, time: Double, warmGlow: Double) {
-        let w = GameChromeLayout.width
-        let h = GameChromeLayout.height
-        let floorLineY: CGFloat = 626
-        backdrop(room, ctx, size: CGSize(width: w, height: h), floorLineY: floorLineY)
-        let spec = UnpackingRooms.spec(for: room)
-        for zone in spec.surfaces where zone.kind != .floor && zone.kind != .wall {
-            let plank = CGRect(x: zone.rect.minX, y: zone.restY, width: zone.rect.width, height: 16)
-            ctx.fill(Path(roundedRect: plank, cornerRadius: 6), with: .color(Theme.timber))
-            ctx.stroke(Path(roundedRect: plank, cornerRadius: 6), with: .color(Color(hex: 0x7C604C)), lineWidth: 2.2)
+    private static func drawStudyDesk(_ ctx: GraphicsContext, x: CGFloat, topY: CGFloat, width: CGFloat, height: CGFloat, wood: TRGB, drawerTint: TRGB) {
+        // Left & right legs + drawer pedestal on right
+        TidySceneArt.plank(ctx, x + 16, topY + 14, 18, height - 14, wood.shade)
+        let pedestal = CGRect(x: x + width - 148, y: topY + 14, width: 132, height: height - 14)
+        TidySceneArt.box(ctx, pedestal, wood, radius: 10)
+        for row in 0..<2 {
+            let dr = CGRect(x: pedestal.minX + 12, y: pedestal.minY + 14 + CGFloat(row) * 48, width: pedestal.width - 24, height: 38)
+            ctx.fill(Path(roundedRect: dr, cornerRadius: 7), with: .color(drawerTint.color))
+            ctx.stroke(Path(roundedRect: dr, cornerRadius: 7), with: .color(wood.line.color(0.6)), lineWidth: 1.8)
+            TPaint.dot(ctx, dr.midX, dr.midY, 4.5, Color(hex: 0xFFE074))
         }
-        drawWarmGlow(in: ctx, warmGlow: warmGlow)
+        TidySceneArt.shelfShadow(ctx, x + 6, topY + 16, width - 12)
+        TidySceneArt.plank(ctx, x, topY, width, 18, wood)
     }
 
-    // MARK: - Interactive Honey-Oak Double Wardrobe Doors (Cozy Wardrobe)
-
-    /// Draws animated shaker-paneled double doors over the Cozy Wardrobe armoire.
-    /// `open == 0`: closed cabinet doors with brass knobs; `open == 1`: doors swung wide open to the outer edges.
-    static func drawWardrobeDoors(
-        _ ctx: GraphicsContext,
-        rect: CGRect,
-        open: CGFloat,
-        highlightPulse: Double
-    ) {
-        let u = max(0, min(1, open))
-        let halfW = rect.width * 0.5
-        let ink = Color(hex: 0x6E4E39)
-        let woodMid = Color(hex: 0xD29C63)
-        let woodPanel = Color(hex: 0xF3D7B0)
-        let woodEdge = Color(hex: 0xB37D47)
-        let brass = Color(hex: 0xECC052)
-
-        if highlightPulse > 0.05 && u < 0.25 {
-            let glow = rect.insetBy(dx: -6, dy: -6)
-            ctx.stroke(
-                Path(roundedRect: glow, cornerRadius: 12),
-                with: .color(Color(hex: 0xF4CF65, alpha: 0.72 * highlightPulse)),
-                lineWidth: 5
-            )
-        }
-
-        // Smooth swing: as doors open 0 -> 0.55 they narrow inward toward the hinges,
-        // and from 0.55 -> 1 they fold outward onto the left/right edges framing the cabinet!
-        let leftRect: CGRect
-        let rightRect: CGRect
-        let foldedOut = u > 0.55
-        if !foldedOut {
-            let closeFrac = max(0.08, cos(Double(u / 0.55) * .pi * 0.46))
-            let leafW = halfW * CGFloat(closeFrac)
-            leftRect = CGRect(x: rect.minX, y: rect.minY, width: leafW, height: rect.height)
-            rightRect = CGRect(x: rect.maxX - leafW, y: rect.minY, width: leafW, height: rect.height)
-        } else {
-            let foldT = (u - 0.55) / 0.45
-            let leafW = max(18, 28 * foldT + 14 * (1 - foldT))
-            leftRect = CGRect(x: rect.minX - leafW + 6, y: rect.minY + 2, width: leafW, height: rect.height - 4)
-            rightRect = CGRect(x: rect.maxX - 6, y: rect.minY + 2, width: leafW, height: rect.height - 4)
-        }
-
-        let leaves: [(Bool, CGRect)] = [(true, leftRect), (false, rightRect)]
-
-        // Draw cast shadows first so neither door casts a shadow on top of its partner's closed face.
-        for (isLeft, leaf) in leaves {
-            let shadowOffset: CGFloat = foldedOut ? (isLeft ? 5 : -5) : 0
-            ctx.fill(
-                Path(roundedRect: leaf.offsetBy(dx: shadowOffset, dy: 4), cornerRadius: 6),
-                with: .color(Color(hex: 0x5B4333, alpha: foldedOut ? 0.14 : 0.16))
-            )
-        }
-
-        // Seamless vertical meeting strip behind closed doors so zero interior peeks through corners.
-        if u < 0.06 {
-            let seam = CGRect(x: rect.midX - 5, y: rect.minY, width: 10, height: rect.height)
-            ctx.fill(Path(seam), with: .color(woodEdge))
-        }
-
-        for (isLeft, leaf) in leaves {
-            let doorPath = Path(roundedRect: leaf, cornerRadius: 5)
-            ctx.fill(doorPath, with: .color(foldedOut ? woodEdge : woodMid))
-            ctx.stroke(doorPath, with: .color(ink), lineWidth: 2.4)
-
-            // Recessed shaker panels when leaf is wide enough to read cleanly
-            if leaf.width >= 38 {
-                let insetX = min(18, leaf.width * 0.14)
-                let topPanel = CGRect(x: leaf.minX + insetX, y: leaf.minY + 20, width: leaf.width - insetX * 2, height: leaf.height * 0.48)
-                let botPanel = CGRect(x: leaf.minX + insetX, y: topPanel.maxY + 18, width: leaf.width - insetX * 2, height: leaf.maxY - topPanel.maxY - 38)
-                for p in [topPanel, botPanel] where p.width > 10 && p.height > 14 {
-                    ctx.fill(Path(roundedRect: p, cornerRadius: 5), with: .color(woodPanel))
-                    ctx.stroke(Path(roundedRect: p, cornerRadius: 5), with: .color(Color(hex: 0x9E6A3C)), lineWidth: 1.8)
-                }
-            }
-
-            // Brass barrel hinges on outer edge
-            let hingeX = isLeft ? (foldedOut ? leaf.maxX - 5 : leaf.minX + 2) : (foldedOut ? leaf.minX + 1 : leaf.maxX - 6)
-            for hy in [rect.minY + 54, rect.maxY - 68] {
-                let hinge = Path(roundedRect: CGRect(x: hingeX, y: hy, width: 5, height: 18), cornerRadius: 2)
-                ctx.fill(hinge, with: .color(brass))
-                ctx.stroke(hinge, with: .color(ink), lineWidth: 1.2)
-            }
-
-            // Gleaming brass round knob on inner meeting stile (or outer handle tab when folded wide open)
-            let knobX: CGFloat
-            if foldedOut {
-                knobX = isLeft ? leaf.minX + 9 : leaf.maxX - 9
-            } else {
-                knobX = isLeft ? leaf.maxX - min(20, leaf.width * 0.24) : leaf.minX + min(20, leaf.width * 0.24)
-            }
-            let knobY = rect.midY + 8
-            let knob = Path(ellipseIn: CGRect(x: knobX - 8, y: knobY - 8, width: 16, height: 16))
-            ctx.fill(knob, with: .color(brass))
-            ctx.stroke(knob, with: .color(ink), lineWidth: 2.0)
-            ctx.fill(Path(ellipseIn: CGRect(x: knobX - 3.5, y: knobY - 4.5, width: 5, height: 4)),
-                     with: .color(Color(hex: 0xFFF8D6, alpha: 0.85)))
-        }
-    }
-
-    // MARK: - Flat Bluey Tactile Containers (Cardboard Box, Vintage Suitcase, Woven Basket)
-
-    /// Legacy forwarding shim kept for compatibility.
+    /// Draws an Unpacking cardboard box: taped shut (`open == 0`), peeling tape + springing flaps (`0 -> 1`), or folding flat (`collapse > 0`).
     static func drawMovingBox(
         _ ctx: GraphicsContext,
         rect: CGRect,
@@ -795,402 +751,50 @@ enum UnpackingRoomArt {
         collapse: CGFloat,
         highlightPulse: Double
     ) {
-        drawContainer(
-            ctx,
-            kind: .cardboardBox,
-            tintHex: 0xD4AB7B,
-            rect: rect,
-            open: open,
-            tapePeel: tapePeel,
-            tissueRustle: 0,
-            remainingCount: remainingCount,
-            kick: kick,
-            collapse: collapse,
-            highlightPulse: highlightPulse,
-            peekItem: nil
-        )
-    }
-
-    static func drawContainer(
-        _ ctx: GraphicsContext,
-        kind: UnpackingContainerKind,
-        tintHex: UInt32,
-        rect: CGRect,
-        open: CGFloat,
-        tapePeel: CGFloat,
-        tissueRustle: CGFloat,
-        remainingCount: Int,
-        kick: CGFloat,
-        collapse: CGFloat,
-        highlightPulse: Double,
-        peekItem: UnpackingItemSpec? = nil
-    ) {
         guard collapse < 0.99 else { return }
         let shrink = max(0.01, 1 - collapse)
         var g = ctx
         g.opacity = Double(max(0, 1 - collapse * 1.15))
         g.translateBy(x: rect.midX, y: rect.maxY)
-        g.scaleBy(x: (1 + 0.065 * kick) * shrink, y: (1 - 0.095 * kick) * shrink)
+        g.scaleBy(x: (1 + 0.06 * kick) * shrink, y: (1 - 0.09 * kick) * shrink)
         g.translateBy(x: -rect.midX, y: -rect.maxY)
 
         if highlightPulse > 0.05 && collapse < 0.05 {
             let glowRect = rect.insetBy(dx: -8, dy: -8)
             g.stroke(
-                Path(roundedRect: glowRect, cornerRadius: 18),
-                with: .color(Color(hex: 0xF4CF65, alpha: 0.72 * highlightPulse)),
-                lineWidth: 5
+                Path(roundedRect: glowRect, cornerRadius: 14),
+                with: .color(Color(hex: 0xFFE38A, alpha: 0.72 * highlightPulse)),
+                lineWidth: 6
             )
         }
 
-        switch kind {
-        case .cardboardBox:
-            drawCardboardBox(g, rect: rect, tintHex: tintHex, open: open, tapePeel: tapePeel,
-                             tissueRustle: tissueRustle, remainingCount: remainingCount, collapse: collapse, peekItem: peekItem)
-        case .vintageSuitcase:
-            drawVintageSuitcase(g, rect: rect, tintHex: tintHex, open: open, latchPop: tapePeel,
-                                tissueRustle: tissueRustle, remainingCount: remainingCount, collapse: collapse, peekItem: peekItem)
-        case .wovenBasket:
-            drawWovenBasket(g, rect: rect, tintHex: tintHex, open: open,
-                            tissueRustle: tissueRustle, remainingCount: remainingCount, collapse: collapse, peekItem: peekItem)
-        }
-    }
+        // Reuse `TidySceneArt.movingBox` for authentic Glimmie cardboard look
+        TidySceneArt.movingBox(g, rect, open: open)
 
-    /// Renders the next treasure gently peeking out of the open container mouth behind the front rim.
-    private static func drawPeekingItem(
-        _ g: GraphicsContext,
-        spec: UnpackingItemSpec?,
-        mouthY: CGFloat,
-        centerX: CGFloat,
-        mouthWidth: CGFloat,
-        open: CGFloat,
-        rustle: CGFloat
-    ) {
-        guard let spec, open > 0.32 else { return }
-        let peekT = min(1, (open - 0.32) / 0.55)
-        let bob = CGFloat(sin(Double(rustle) * .pi * 2.5)) * 4 * rustle
-        let itemSize = spec.kind.size
-        let maxW = mouthWidth * 0.68
-        let maxH: CGFloat = 58
-        let scale = min(0.76, min(maxW / max(1, itemSize.width), maxH / max(1, itemSize.height)))
-        var clipCtx = g
-        clipCtx.clip(to: Path(CGRect(x: centerX - mouthWidth * 0.56, y: mouthY - 72, width: mouthWidth * 1.12, height: 76)))
-        clipCtx.translateBy(x: centerX, y: mouthY + 12 - 22 * peekT + bob)
-        clipCtx.scaleBy(x: scale, y: scale)
-        UnpackingItemArt.draw(spec.kind, color: spec.color, in: clipCtx, isLit: false, interactPhase: 0, time: 0)
-    }
-
-    private static func drawTissuePeeks(_ g: GraphicsContext, mouthY: CGFloat, minX: CGFloat, width: CGFloat,
-                                        open: CGFloat, rustle: CGFloat, visible: Bool) {
-        guard visible, open > 0.12 else { return }
-        let rise = min(1, (open - 0.12) / 0.7) * (16 + rustle * 7)
-        let wobble = sin(Double(rustle) * .pi * 3) * 4.0 * Double(rustle)
-        let tissueLine = Color(hex: 0xC6A984)
-        let puffs: [(CGFloat, CGFloat, CGFloat, Color)] = [
-            (0.24, 0.78, 22, Color(hex: 0xFDF8EE)),
-            (0.50, 1.00, 26, Color(hex: 0xFFFDF7)),
-            (0.76, 0.82, 21, Color(hex: 0xFDF2CC)),
-        ]
-        for (idx, (frac, hScale, radius, fill)) in puffs.enumerated() {
-            let cx = minX + width * frac + CGFloat(wobble) * (idx == 1 ? 1 : -0.7)
-            let cy = mouthY - rise * hScale + 4
-            var crinkle = Path()
-            crinkle.move(to: CGPoint(x: cx - radius, y: mouthY + 8))
-            crinkle.addQuadCurve(to: CGPoint(x: cx - radius * 0.25, y: cy - 6),
-                                 control: CGPoint(x: cx - radius * 0.9, y: cy + 2))
-            crinkle.addQuadCurve(to: CGPoint(x: cx + radius * 0.45, y: cy - 3),
-                                 control: CGPoint(x: cx + radius * 0.1, y: cy - 11))
-            crinkle.addQuadCurve(to: CGPoint(x: cx + radius, y: mouthY + 8),
-                                 control: CGPoint(x: cx + radius * 0.95, y: cy + 3))
-            crinkle.closeSubpath()
-            g.fill(crinkle, with: .color(fill))
-            g.stroke(crinkle, with: .color(tissueLine), lineWidth: 1.8)
-        }
-    }
-
-    private static func drawCardboardBox(
-        _ g: GraphicsContext,
-        rect: CGRect,
-        tintHex: UInt32,
-        open: CGFloat,
-        tapePeel: CGFloat,
-        tissueRustle: CGFloat,
-        remainingCount: Int,
-        collapse: CGFloat,
-        peekItem: UnpackingItemSpec?
-    ) {
-        let base = TRGB(tintHex)
-        let ink = Color(hex: 0x6E4E39)
-        let rimY = rect.minY + 14
-        let bodyRect = CGRect(x: rect.minX, y: rimY, width: rect.width, height: rect.height - 14)
-
-        // Open box dark interior + next surprise treasure peeking out of crinkled tissue paper!
-        if open > 0.05 {
-            let mouth = CGRect(x: rect.minX + 6, y: rimY - 12 * open, width: rect.width - 12, height: 22 * open + 6)
-            g.fill(Path(roundedRect: mouth, cornerRadius: 5), with: .color(Color(hex: 0x9C754F)))
-            g.stroke(Path(roundedRect: mouth, cornerRadius: 5), with: .color(ink), lineWidth: 2)
-            drawPeekingItem(g, spec: remainingCount > 0 ? peekItem : nil, mouthY: rimY + 2,
-                            centerX: rect.midX, mouthWidth: rect.width - 16, open: open, rustle: tissueRustle)
-            drawTissuePeeks(g, mouthY: rimY + 2, minX: rect.minX + 10, width: rect.width - 20,
-                            open: open, rustle: tissueRustle, visible: remainingCount > 0)
-        }
-
-        // Swinging left & right corrugated cardboard flaps!
-        let flapW = rect.width * 0.49
-        let flapLift = open * 26
-        let flapSpread = open * 22
-        var leftFlap = Path()
-        leftFlap.move(to: CGPoint(x: rect.minX, y: rimY))
-        leftFlap.addLine(to: CGPoint(x: rect.minX + flapW - open * 16, y: rimY - flapLift))
-        leftFlap.addLine(to: CGPoint(x: rect.minX - flapSpread, y: rimY - flapLift * 0.72 - 4))
-        leftFlap.addLine(to: CGPoint(x: rect.minX - flapSpread * 0.65, y: rimY + 6 * open))
-        leftFlap.closeSubpath()
-        g.fill(leftFlap, with: .color(Color(hex: 0xE6C296)))
-        g.stroke(leftFlap, with: .color(ink), style: StrokeStyle(lineWidth: 2.3, lineJoin: .round))
-
-        var rightFlap = Path()
-        rightFlap.move(to: CGPoint(x: rect.maxX, y: rimY))
-        rightFlap.addLine(to: CGPoint(x: rect.maxX - flapW + open * 16, y: rimY - flapLift))
-        rightFlap.addLine(to: CGPoint(x: rect.maxX + flapSpread, y: rimY - flapLift * 0.72 - 4))
-        rightFlap.addLine(to: CGPoint(x: rect.maxX + flapSpread * 0.65, y: rimY + 6 * open))
-        rightFlap.closeSubpath()
-        g.fill(rightFlap, with: .color(Color(hex: 0xDFB788)))
-        g.stroke(rightFlap, with: .color(ink), style: StrokeStyle(lineWidth: 2.3, lineJoin: .round))
-
-        // Main honey-kraft box front face (two-plane flat shading!)
-        let boxPath = Path(roundedRect: bodyRect, cornerRadius: 9)
-        g.fill(boxPath, with: .color(base.color))
-        // Right subtle warm shade band
-        let shadeBand = Path(roundedRect: CGRect(x: bodyRect.maxX - 24, y: bodyRect.minY + 2, width: 22, height: bodyRect.height - 4), cornerRadius: 6)
-        g.fill(shadeBand, with: .color(Color(hex: 0xB88B5D, alpha: 0.45)))
-        // Crisp top lip highlight
-        g.fill(Path(roundedRect: CGRect(x: bodyRect.minX + 4, y: bodyRect.minY + 2, width: bodyRect.width - 8, height: 7), cornerRadius: 3),
-               with: .color(Color(hex: 0xEED0AA, alpha: 0.65)))
-        g.stroke(boxPath, with: .color(ink), lineWidth: 2.6)
-
-        // Vertical front tape tab, hand-hold cutout & cute shipping stamp sticker
-        let centerTape = Path(roundedRect: CGRect(x: rect.midX - 10, y: rimY, width: 20, height: 24), cornerRadius: 3)
-        g.fill(centerTape, with: .color(Color(hex: 0xF5E0B8, alpha: 0.90)))
-        g.stroke(centerTape, with: .color(Color(hex: 0xC69E68)), lineWidth: 1.5)
-
-        let handleSlot = Path(roundedRect: CGRect(x: rect.midX - 18, y: rimY + 34, width: 36, height: 10), cornerRadius: 5)
-        g.fill(handleSlot, with: .color(Color(hex: 0x8F6A47)))
-
-        // Cute storybook heart shipping label on left corner
-        let stamp = CGRect(x: bodyRect.minX + 10, y: bodyRect.minY + 26, width: 22, height: 18)
-        g.fill(Path(roundedRect: stamp, cornerRadius: 4), with: .color(Theme.cream))
-        g.stroke(Path(roundedRect: stamp, cornerRadius: 4), with: .color(Color(hex: 0xB88B5D)), lineWidth: 1.4)
-        StorybookArt.heart(g, at: CGPoint(x: stamp.midX, y: stamp.midY), size: 9, color: Color(hex: 0xE2857E))
-
-        // Cream packing tape across top seam that VISIBLY PEELS & CURLS UP as tapePeel 0 -> 1!
+        // When taped closed (`tapePeel < 1`), show crisp horizontal cream packing tape sealing the top seam!
         if tapePeel < 0.98 {
-            let peel = max(0, min(1, tapePeel))
-            let remainingLen = max(8, (rect.width - 10) * (1 - peel * 0.85))
-            let startX = rect.minX + 5 + (rect.width - 10 - remainingLen)
-            let flatStrip = Path(roundedRect: CGRect(x: startX, y: rimY - 6, width: remainingLen, height: 12), cornerRadius: 3)
-            g.fill(flatStrip, with: .color(Color(hex: 0xF7E4BE, alpha: Double(1 - peel * 0.55))))
-            g.stroke(flatStrip, with: .color(Color(hex: 0xC69B62, alpha: Double(1 - peel * 0.55))), lineWidth: 1.8)
-
-            // Curling peeled tail rising off the left side!
-            let curlLen = 16 + peel * 38
-            var curl = Path()
-            curl.move(to: CGPoint(x: startX, y: rimY - 6))
-            curl.addQuadCurve(to: CGPoint(x: startX - curlLen * 0.55, y: rimY - 12 - peel * 28),
-                              control: CGPoint(x: startX - curlLen * 0.15, y: rimY - 18 - peel * 18))
-            curl.addLine(to: CGPoint(x: startX - curlLen * 0.55 + 9, y: rimY - 3 - peel * 26))
-            curl.addQuadCurve(to: CGPoint(x: startX, y: rimY + 6),
-                              control: CGPoint(x: startX - curlLen * 0.1, y: rimY - 6 - peel * 16))
-            curl.closeSubpath()
-            g.fill(curl, with: .color(Color(hex: 0xFDF2D8, alpha: Double(max(0, 1 - peel * 0.85)))))
-            g.stroke(curl, with: .color(Color(hex: 0xC69B62, alpha: Double(max(0, 1 - peel * 0.85)))), lineWidth: 1.6)
+            let tapeAlpha = Double(max(0, 1 - tapePeel))
+            let peelLift = tapePeel * 28
+            var tCtx = g
+            tCtx.opacity *= tapeAlpha
+            tCtx.translateBy(x: rect.midX, y: rect.minY - peelLift)
+            tCtx.rotate(by: .radians(Double(tapePeel) * 0.35))
+            let strip = Path(roundedRect: CGRect(x: -rect.width * 0.48, y: -6, width: rect.width * 0.96, height: 13), cornerRadius: 3)
+            tCtx.fill(strip, with: .color(Color(hex: 0xF5DFB5)))
+            tCtx.stroke(strip, with: .color(Color(hex: 0xC99E65)), lineWidth: 1.8)
         }
 
-        // Cute cream shipping label tag with pictorial item pip dots (zero numbers/words!)
+        // Cute pictorial pip dots on box front showing items left inside (zero numbers/words!)
         if remainingCount > 0 && collapse < 0.05 {
-            drawContainerPipTag(g, center: CGPoint(x: rect.midX, y: rect.maxY - 17), count: remainingCount, dotColor: Theme.pink)
-        }
-    }
-
-    private static func drawVintageSuitcase(
-        _ g: GraphicsContext,
-        rect: CGRect,
-        tintHex: UInt32,
-        open: CGFloat,
-        latchPop: CGFloat,
-        tissueRustle: CGFloat,
-        remainingCount: Int,
-        collapse: CGFloat,
-        peekItem: UnpackingItemSpec?
-    ) {
-        let shell = Color(hex: tintHex)
-        let ink = Color(hex: 0x6B4E3D)
-        let leather = Color(hex: 0xC68B59)
-        let leatherDark = Color(hex: 0x9F6B3E)
-        let brass = Color(hex: 0xF4CF65)
-
-        let bodyRect = CGRect(x: rect.minX, y: rect.minY + 18, width: rect.width, height: rect.height - 18)
-
-        // Open striped suitcase lid swinging up & back + peeking treasure!
-        if open > 0.04 {
-            let lidH = 42 * open + 10
-            let lidRect = CGRect(x: rect.minX + 4, y: bodyRect.minY - lidH + 6, width: rect.width - 8, height: lidH)
-            let lidPath = Path(roundedRect: lidRect, cornerRadius: 12)
-            g.fill(lidPath, with: .color(Theme.cream))
-            // Soft pastel vertical lining stripes inside open lid
-            var clipLid = g
-            clipLid.clip(to: lidPath)
-            var sx = lidRect.minX + 10
-            while sx < lidRect.maxX {
-                clipLid.fill(Path(CGRect(x: sx, y: lidRect.minY, width: 8, height: lidRect.height)),
-                             with: .color(shell.opacity(0.32)))
-                sx += 18
+            let dots = min(remainingCount, 6)
+            let spacing: CGFloat = 13
+            let startX = rect.midX - CGFloat(dots - 1) * spacing * 0.5
+            let dotY = rect.maxY - 14
+            for i in 0..<dots {
+                let cx = startX + CGFloat(i) * spacing
+                g.fill(Path(ellipseIn: CGRect(x: cx - 4.2, y: dotY - 4.2, width: 8.4, height: 8.4)), with: .color(.white.opacity(0.92)))
+                g.fill(Path(ellipseIn: CGRect(x: cx - 2.6, y: dotY - 2.6, width: 5.2, height: 5.2)), with: .color(Theme.pink))
             }
-            g.stroke(lidPath, with: .color(shell), lineWidth: 5)
-            g.stroke(lidPath, with: .color(ink), lineWidth: 2.3)
-
-            drawPeekingItem(g, spec: remainingCount > 0 ? peekItem : nil, mouthY: bodyRect.minY + 4,
-                            centerX: rect.midX, mouthWidth: rect.width - 20, open: open, rustle: tissueRustle)
-            drawTissuePeeks(g, mouthY: bodyRect.minY + 4, minX: rect.minX + 12, width: rect.width - 24,
-                            open: open, rustle: tissueRustle, visible: remainingCount > 0)
-        } else {
-            // Closed stitched leather carry handle arches above top edge!
-            var handle = Path()
-            handle.move(to: CGPoint(x: rect.midX - 24, y: bodyRect.minY + 2))
-            handle.addQuadCurve(to: CGPoint(x: rect.midX + 24, y: bodyRect.minY + 2),
-                                control: CGPoint(x: rect.midX, y: rect.minY - 6))
-            g.stroke(handle, with: .color(ink), style: StrokeStyle(lineWidth: 10, lineCap: .round))
-            g.stroke(handle, with: .color(leather), style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
-        }
-
-        // Main rounded vintage suitcase shell
-        let shellPath = Path(roundedRect: bodyRect, cornerRadius: 16)
-        g.fill(shellPath, with: .color(shell))
-        // Lit top band
-        g.fill(Path(roundedRect: CGRect(x: bodyRect.minX + 6, y: bodyRect.minY + 3, width: bodyRect.width - 12, height: 12), cornerRadius: 6),
-               with: .color(.white.opacity(0.28)))
-        g.stroke(shellPath, with: .color(ink), lineWidth: 2.6)
-
-        // Camel leather corner caps
-        for cx in [bodyRect.minX, bodyRect.maxX - 18] {
-            for cy in [bodyRect.minY, bodyRect.maxY - 18] {
-                let cap = Path(roundedRect: CGRect(x: cx, y: cy, width: 18, height: 18), cornerRadius: 6)
-                g.fill(cap, with: .color(leather))
-                g.stroke(cap, with: .color(ink), lineWidth: 1.8)
-            }
-        }
-
-        // Twin vertical leather straps + brass clasps that pop up when opening!
-        let popLift = latchPop * 10 * (1 - open * 0.5)
-        for sx in [rect.minX + 28, rect.maxX - 40] {
-            let strap = Path(roundedRect: CGRect(x: sx, y: bodyRect.minY + 2, width: 12, height: bodyRect.height - 4), cornerRadius: 3)
-            g.fill(strap, with: .color(leather))
-            g.stroke(strap, with: .color(leatherDark), lineWidth: 1.6)
-
-            let buckle = Path(roundedRect: CGRect(x: sx - 2, y: bodyRect.minY + 12 - popLift, width: 16, height: 12), cornerRadius: 3.5)
-            g.fill(buckle, with: .color(brass))
-            g.stroke(buckle, with: .color(ink), lineWidth: 1.8)
-        }
-
-        // Cute pastel travel sticker badge on front
-        StorybookArt.sparkle(g, at: CGPoint(x: rect.midX, y: bodyRect.midY - 6), radius: 10.5, color: Theme.lemonWash)
-
-        if remainingCount > 0 && collapse < 0.05 {
-            drawContainerPipTag(g, center: CGPoint(x: rect.midX, y: rect.maxY - 16), count: remainingCount, dotColor: Theme.ink)
-        }
-    }
-
-    private static func drawWovenBasket(
-        _ g: GraphicsContext,
-        rect: CGRect,
-        tintHex: UInt32,
-        open: CGFloat,
-        tissueRustle: CGFloat,
-        remainingCount: Int,
-        collapse: CGFloat,
-        peekItem: UnpackingItemSpec?
-    ) {
-        let ink = Color(hex: 0x6E4E39)
-        let wicker = Color(hex: 0xDBB281)
-        let wickerShade = Color(hex: 0xBE915E)
-        let liner = Color(hex: tintHex)
-        let rimY = rect.minY + 20
-        let bodyRect = CGRect(x: rect.minX + 4, y: rimY, width: rect.width - 8, height: rect.height - 20)
-
-        // Domed wicker lid lifting & tilting back as open 0 -> 1!
-        var lidCtx = g
-        let hinge = CGPoint(x: rect.minX + 12, y: rimY)
-        lidCtx.translateBy(x: hinge.x, y: hinge.y)
-        lidCtx.rotate(by: .radians(-Double(open) * 1.12))
-        lidCtx.translateBy(x: -hinge.x, y: -hinge.y)
-        let lidRect = CGRect(x: rect.minX, y: rimY - 18, width: rect.width, height: 22)
-        let lidPath = Path(roundedRect: lidRect, cornerRadius: 11)
-        lidCtx.fill(lidPath, with: .color(wicker))
-        lidCtx.stroke(lidPath, with: .color(ink), lineWidth: 2.4)
-        // Little wooden knob on lid
-        lidCtx.fill(Path(ellipseIn: CGRect(x: rect.midX - 8, y: rimY - 25, width: 16, height: 11)), with: .color(wickerShade))
-        lidCtx.stroke(Path(ellipseIn: CGRect(x: rect.midX - 8, y: rimY - 25, width: 16, height: 11)), with: .color(ink), lineWidth: 2)
-
-        // Open basket interior + peeking treasure + tissue peeks
-        if open > 0.06 {
-            let mouth = Path(ellipseIn: CGRect(x: bodyRect.minX + 4, y: rimY - 8, width: bodyRect.width - 8, height: 18))
-            g.fill(mouth, with: .color(Color(hex: 0x946D48)))
-            drawPeekingItem(g, spec: remainingCount > 0 ? peekItem : nil, mouthY: rimY + 2,
-                            centerX: rect.midX, mouthWidth: bodyRect.width - 14, open: open, rustle: tissueRustle)
-            drawTissuePeeks(g, mouthY: rimY + 2, minX: bodyRect.minX + 8, width: bodyRect.width - 16,
-                            open: open, rustle: tissueRustle, visible: remainingCount > 0)
-        }
-
-        // Tapered rounded woven basket body
-        var body = Path()
-        body.move(to: CGPoint(x: bodyRect.minX, y: bodyRect.minY + 6))
-        body.addLine(to: CGPoint(x: bodyRect.maxX, y: bodyRect.minY + 6))
-        body.addLine(to: CGPoint(x: bodyRect.maxX - 10, y: bodyRect.maxY - 6))
-        body.addQuadCurve(to: CGPoint(x: bodyRect.minX + 10, y: bodyRect.maxY - 6),
-                          control: CGPoint(x: bodyRect.midX, y: bodyRect.maxY + 4))
-        body.closeSubpath()
-        g.fill(body, with: .color(wicker))
-
-        // Crisp flat horizontal & vertical weave ribs
-        var weaveCtx = g
-        weaveCtx.clip(to: body)
-        for row in 0..<5 {
-            let y = bodyRect.minY + 18 + CGFloat(row) * 15
-            weaveCtx.stroke(Path { p in p.move(to: CGPoint(x: bodyRect.minX, y: y)); p.addLine(to: CGPoint(x: bodyRect.maxX, y: y)) },
-                            with: .color(wickerShade), lineWidth: 2.2)
-            var x = bodyRect.minX + (row.isMultiple(of: 2) ? 14 : 26)
-            while x < bodyRect.maxX {
-                weaveCtx.fill(Path(roundedRect: CGRect(x: x, y: y - 5, width: 12, height: 10), cornerRadius: 3),
-                              with: .color(Color(hex: 0xE8C79B, alpha: 0.72)))
-                x += 26
-            }
-        }
-        g.stroke(body, with: .color(ink), lineWidth: 2.5)
-
-        // Scalloped pastel cloth liner folded neatly over rim + charming center ribbon knot
-        let trim = Path(roundedRect: CGRect(x: bodyRect.minX - 2, y: bodyRect.minY - 2, width: bodyRect.width + 4, height: 18), cornerRadius: 8)
-        g.fill(trim, with: .color(Theme.cream))
-        g.fill(Path(roundedRect: CGRect(x: bodyRect.minX + 4, y: bodyRect.minY + 3, width: bodyRect.width - 8, height: 6), cornerRadius: 3),
-               with: .color(liner.opacity(0.78)))
-        g.stroke(trim, with: .color(ink), lineWidth: 2.2)
-        g.fill(Path(ellipseIn: CGRect(x: rect.midX - 6, y: bodyRect.minY + 2, width: 12, height: 9)), with: .color(liner))
-        g.stroke(Path(ellipseIn: CGRect(x: rect.midX - 6, y: bodyRect.minY + 2, width: 12, height: 9)), with: .color(ink), lineWidth: 1.5)
-
-        if remainingCount > 0 && collapse < 0.05 {
-            drawContainerPipTag(g, center: CGPoint(x: rect.midX, y: rect.maxY - 17), count: remainingCount, dotColor: Theme.eucalyptusShade)
-        }
-    }
-
-    private static func drawContainerPipTag(_ g: GraphicsContext, center: CGPoint, count: Int, dotColor: Color) {
-        let dots = min(count, 9)
-        let spacing: CGFloat = dots > 6 ? 10 : 12
-        let radius: CGFloat = dots > 6 ? 2.9 : 3.3
-        let tagW = CGFloat(dots) * spacing + 14
-        let tagRect = CGRect(x: center.x - tagW * 0.5, y: center.y - 9, width: tagW, height: 18)
-        g.fill(Path(roundedRect: tagRect, cornerRadius: 9), with: .color(Theme.cream.opacity(0.96)))
-        g.stroke(Path(roundedRect: tagRect, cornerRadius: 9), with: .color(Theme.ledge), lineWidth: 1.6)
-        let startX = center.x - CGFloat(dots - 1) * spacing * 0.5
-        for i in 0..<dots {
-            let cx = startX + CGFloat(i) * spacing
-            g.fill(Path(ellipseIn: CGRect(x: cx - radius, y: center.y - radius, width: radius * 2, height: radius * 2)), with: .color(dotColor))
         }
     }
 }

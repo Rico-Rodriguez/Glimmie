@@ -2,32 +2,6 @@ import XCTest
 @testable import Glimmie
 
 final class PetVetTests: XCTestCase {
-    func testDirectFingerLandingAssistsContactButNotRubs() {
-        let thorn = VetSpot(id: 0, ailment: .thorns, anchor: "pawL")
-        let scrape = VetSpot(id: 1, ailment: .scrape, anchor: "pawR")
-        let visit = VetVisit(animal: "puppy", spots: [thorn, scrape])
-        XCTAssertEqual(visit.directTouchTarget(.tweezers, finger: thorn.target), thorn.target)
-        XCTAssertNil(visit.directTouchTarget(.tweezers, finger: .zero))
-        XCTAssertNil(visit.directTouchTarget(.swab, finger: scrape.target))
-    }
-
-    func testPendingVisitRequiresDurableWriteAndReusesReceiptAfterInterruptedCleanup() throws {
-        let receipt = VetReward(id: UUID(), finds: [])
-        let clinic = VetClinic(save: VetClinicSave(pendingRewards: [receipt]))
-        var paid = Set<UUID>()
-        clinic.flush(write: { _ in false }, pay: { paid.insert($0.id); return true })
-        XCTAssertTrue(paid.isEmpty)
-        clinic.flush(write: { _ in true }, pay: { _ in false })
-        XCTAssertEqual(clinic.save.pendingRewards, [receipt])
-        clinic.flush(write: { $0.pendingRewards != nil }, pay: { paid.insert($0.id); return true })
-        XCTAssertEqual(clinic.save.pendingRewards, [receipt])
-        let data = try JSONEncoder().encode(clinic.save)
-        let restored = VetClinic(save: try JSONDecoder().decode(VetClinicSave.self, from: data))
-        restored.flush(write: { _ in true }, pay: { paid.insert($0.id); return true })
-        XCTAssertEqual(paid, Set([receipt.id]))
-        XCTAssertNil(restored.save.pendingRewards)
-    }
-
     let art = VetArt.shared
 
     override func setUp() {
@@ -77,14 +51,6 @@ final class PetVetTests: XCTestCase {
         }
     }
 
-    func testHoldingTheStreamOverMudWorksWithoutRubbing() {
-        var visit = VetVisit(animal: "kitty", spots: [VetSpot(id: 0, ailment: .mud, anchor: "headL")])
-        visit.spots[0].stage = 1
-        let spot = visit.spots[0].target
-        let nozzle = CGPoint(x: spot.x, y: spot.y - 195)
-        XCTAssertTrue(visit.use(.shower, at: nozzle, moved: 0, dt: 1).contains(.allHealed))
-    }
-
     func testEveryAilmentCanBeHealed() {
         for a in VetAilment.allCases {
             var v = VetVisit(animal: "kitty", spots: [VetSpot(id: 0, ailment: a, anchor: a.places[0])])
@@ -129,24 +95,6 @@ final class PetVetTests: XCTestCase {
         XCTAssertFalse(VetExamView.onPatient(CGPoint(x: -100, y: 300)))
     }
 
-    func testFirstPatientCardSurvivesNewVisitsAndOldSavesKeepCredit() throws {
-        let clinic = VetClinic(save: VetClinicSave(), animals: ["fox", "puppy"])
-        let bandage = VetSticker(prop: "bandage", x: 220, y: 450)
-        clinic.setStickers([bandage], for: "fox")
-        clinic.recordHealed("fox")
-        clinic.startNewVisit(for: "fox")
-        clinic.recordHealed("fox")
-        XCTAssertEqual(clinic.patientCard("fox"), [bandage])
-        XCTAssertNil(clinic.patientCard("puppy"))
-        XCTAssertEqual(clinic.suggestedPatient, "puppy")
-
-        let restored = try JSONDecoder().decode(VetClinicSave.self, from: JSONEncoder().encode(clinic.save))
-        XCTAssertEqual(restored.patientCards, ["fox": [bandage]])
-        let legacy = try JSONDecoder().decode(VetClinicSave.self,
-            from: Data(#"{"healed":{"fox":1},"stickers":{},"visits":{}}"#.utf8))
-        XCTAssertEqual(VetClinic(save: legacy, animals: ["fox"]).patientCard("fox"), [])
-    }
-
     func testAllEightPetVetStickersRegistered() {
         XCTAssertEqual(PetVetFind.allCases.count, 8)
         XCTAssertEqual(PetVetFind.stickers.count, 8)
@@ -169,7 +117,6 @@ final class PetVetTests: XCTestCase {
         let before = Coins.shared.balance
         let paid = clinic.completeVisit(for: "puppy", visit: v)
         XCTAssertEqual(paid, 5)
-        XCTAssertEqual(clinic.completeVisit(for: "puppy", visit: v), 0)
         XCTAssertEqual(Coins.shared.balance, before + 5)
         XCTAssertEqual(clinic.healedCount("puppy"), 1)
         XCTAssertTrue(StickerBook.shared.has(game: PetVetGame.id, id: PetVetFind.firstHeal.rawValue))
@@ -218,49 +165,6 @@ final class PetVetTests: XCTestCase {
         let fresh = clinic.startNewVisit(for: "fox")
         XCTAssertFalse(fresh.healed)
         XCTAssertEqual(clinic.stickers("fox").map(\.prop), ["bow1"])
-    }
-
-    func testQueueSurvivesRelaunchAndRefillsWithoutResettingOtherPatients() throws {
-        let animals = ["puppy", "kitty", "fox"]
-        var saved = VetClinicSave()
-        for animal in animals {
-            var visit = VetVisit(animal: animal, spots: [VetSpot(id: 0, ailment: .mud, anchor: "pawL")])
-            visit.spots[0].stage = animal == "fox" ? 1 : 2
-            saved.visits[animal] = visit
-        }
-        saved.lastPatient = "kitty"
-        let restored = try JSONDecoder().decode(VetClinicSave.self, from: JSONEncoder().encode(saved))
-        let clinic = VetClinic(save: restored, animals: animals)
-        clinic.prepareWaitingRoom()
-        XCTAssertEqual(clinic.waitingOrder(), ["fox", "puppy", "kitty"])
-        XCTAssertEqual(clinic.nextSickAnimal(after: "kitty"), "fox")
-        XCTAssertEqual(clinic.visit("fox").spots[0].stage, 1)
-
-        var current = "fox"
-        for expected in animals + animals {
-            var done = clinic.visit(current)
-            for i in done.spots.indices { done.spots[i].stage = done.spots[i].ailment.steps.count }
-            clinic.update(done)
-            clinic.recordHealed(current)
-            XCTAssertEqual(clinic.nextPatient(after: current), expected)
-            clinic.prepareWaitingRoom()
-            XCTAssertEqual(clinic.waitingOrder().first, expected)
-            XCTAssertEqual(clinic.nextSickAnimal(after: current), expected)
-            XCTAssertFalse(clinic.visit(expected).healed)
-            current = expected
-        }
-    }
-
-    func testWideExamCentersPatientAndPreservesTouchCoordinates() {
-        for size in [CGSize(width: 1024, height: 768), CGSize(width: 844, height: 390)] {
-            let width = VetLayout.stageWidth(for: size)
-            let layout = VetLayout(size: CGSize(width: width, height: 834))
-            let point = CGPoint(x: 300, y: 620)
-            let mapped = layout.toRoom(point)
-            XCTAssertEqual(mapped.x, width / 2, accuracy: 0.01)
-            XCTAssertEqual(width * size.height / 834, size.width, accuracy: 0.01)
-            XCTAssertEqual(layout.toPatient(mapped).y, point.y, accuracy: 0.01)
-        }
     }
 
     func testAllTwentyToolsAreGroupedWithoutDuplicates() {

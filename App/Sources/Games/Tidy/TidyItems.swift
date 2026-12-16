@@ -34,28 +34,24 @@ struct TRGB {
 }
 
 enum TidyPalette {
-    // Save/slot color indices are stable. Each role uses an authored shade,
-    // never a white mix or a multiplied RGB approximation.
-    static let families: [(main: TRGB, shade: TRGB, light: TRGB)] = [
-        (TRGB(0xE2857E), TRGB(0xC2655E), TRGB(0xF9DCD9)), // red
-        (TRGB(0xF2A45A), TRGB(0xD6833A), TRGB(0xFCE8D2)), // orange
-        (TRGB(0xF4CF65), TRGB(0xD9AE3B), TRGB(0xFDF2CC)), // yellow
-        (TRGB(0x8CB88E), TRGB(0x67946A), TRGB(0xDDF0DE)), // green
-        (TRGB(0x66A395), TRGB(0x5B534C), TRGB(0x8EC7BA)), // deep teal
-        (TRGB(0x74B3E0), TRGB(0x4E8EC0), TRGB(0xDCEEFB)), // blue
-        (TRGB(0x8E9ED6), TRGB(0x6B7BB5), TRGB(0xE3E8F8)), // purple
-        (TRGB(0xD4829C), TRGB(0xB2607A), TRGB(0xF6DEE6)), // pink
-        (TRGB(0xC9A47A), TRGB(0xA8825A), TRGB(0xE6D7BC)), // brown
-        (TRGB(0xF4EBD9), TRGB(0xD8C5A3), TRGB(0xFDF8EE)), // white
-        (TRGB(0x8EC7BA), TRGB(0x66A395), TRGB(0xDCF2EC)), // mint
-        (TRGB(0xE3E8F8), TRGB(0x8E9ED6), TRGB(0xFDF8EE)), // silver
+    static let colors: [TRGB] = [
+        TRGB(0xF2665F), // 0 red
+        TRGB(0xFF9F4A), // 1 orange
+        TRGB(0xFFD34E), // 2 yellow
+        TRGB(0x72C96F), // 3 green
+        TRGB(0x4CC3C0), // 4 teal
+        TRGB(0x5E9BF2), // 5 blue
+        TRGB(0xA77DEB), // 6 purple
+        TRGB(0xFF8DC2), // 7 pink
+        TRGB(0xB57D52), // 8 brown
+        TRGB(0xF7F3EC), // 9 white
+        TRGB(0x9FE3CF), // 10 mint
+        TRGB(0xC9D2DE), // 11 silver
     ]
-    static let colors = families.map { $0.main }
-    static func family(_ i: Int) -> (main: TRGB, shade: TRGB, light: TRGB) {
-        let n = families.count
-        return families[((i % n) + n) % n]
+    static func c(_ i: Int) -> TRGB {
+        let n = colors.count
+        return colors[((i % n) + n) % n]
     }
-    static func c(_ i: Int) -> TRGB { family(i).main }
 }
 
 enum TidyMaterial { case ceramic, glass, metal, wood, plush, plastic, paper, food }
@@ -269,49 +265,6 @@ enum TPaint {
     }
 }
 
-/// One readable silhouette per strict-sort color, shared by the illustration and its home.
-/// The high-contrast paper tag keeps the mark legible on any texture or tint.
-enum TidyMatchMark: Int, CaseIterable {
-    case sparkle, heart, dot, star, diamond, triangle, square, stripes
-
-    init(color: Int) {
-        self = Self.allCases[(color % Self.allCases.count + Self.allCases.count) % Self.allCases.count]
-    }
-
-    var name: String { String(describing: self) }
-
-    func draw(_ ctx: GraphicsContext, size: CGFloat) {
-        let tag = CGRect(x: -size / 2, y: -size / 2, width: size, height: size)
-        let frame = Path(roundedRect: tag, cornerRadius: size * 0.24)
-        ctx.fill(frame, with: .color(Theme.cream))
-        ctx.stroke(frame, with: .color(Theme.ink), lineWidth: 2.4)
-        let r = tag.insetBy(dx: size * 0.21, dy: size * 0.21)
-        let icon: Path
-        switch self {
-        case .sparkle: icon = Twinkle().path(in: r)
-        case .heart: icon = TidyHeart().path(in: r)
-        case .dot: icon = Path(ellipseIn: r)
-        case .star: icon = TidyStar5().path(in: r)
-        case .diamond:
-            icon = TPaint.poly([CGPoint(x: r.midX, y: r.minY), CGPoint(x: r.maxX, y: r.midY),
-                                CGPoint(x: r.midX, y: r.maxY), CGPoint(x: r.minX, y: r.midY)])
-        case .triangle:
-            icon = TPaint.poly([CGPoint(x: r.midX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY),
-                                CGPoint(x: r.minX, y: r.maxY)])
-        case .square: icon = Path(roundedRect: r, cornerRadius: 1)
-        case .stripes:
-            var stripes = Path()
-            let width = r.width / 5
-            for index in [0, 2, 4] {
-                stripes.addPath(Path(roundedRect: CGRect(x: r.minX + CGFloat(index) * width, y: r.minY,
-                                                         width: width, height: r.height), cornerRadius: 1))
-            }
-            icon = stripes
-        }
-        ctx.fill(icon, with: .color(Theme.ink))
-    }
-}
-
 struct TidyHeart: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()
@@ -343,16 +296,8 @@ struct TidyStar5: Shape {
 // MARK: - Drawing every item
 
 enum TidyArt {
-    /// Draws an item centered on (0, 0) at its natural size. Sunlit flat
-    /// art when the bundled manifest is valid; old vector art otherwise.
+    /// Draws an item centered on (0, 0) at its natural size.
     static func draw(_ kind: TidyKind, color ci: Int, in ctx: GraphicsContext) {
-        if TidyFlat.drawItem(kind.rawValue, colorIndex: ci, size: kind.size, in: ctx) {
-            return
-        }
-        drawLegacy(kind, color: ci, in: ctx)
-    }
-
-    static func drawLegacy(_ kind: TidyKind, color ci: Int, in ctx: GraphicsContext) {
         let c = TidyPalette.c(ci)
         let s = kind.size
         let r = CGRect(x: -s.width / 2, y: -s.height / 2, width: s.width, height: s.height)
@@ -761,9 +706,6 @@ enum TidyArt {
     }
 
     static func teddy(_ ctx: GraphicsContext, _ r: CGRect, _ c0: TRGB) {
-        let bow = TidyPalette.c(ci0(c0))
-        let bounds = CGRect(x: -40, y: -49, width: 80, height: 96)
-        if TidyCharacterArt.draw("teddy", fitting: bounds, in: ctx, tints: ["bow": bow.color]) { return }
         let c = TidyPalette.c(8)
         let light = c.light
         func blob(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ col: TRGB, _ line: CGFloat = 2.4) {
@@ -786,6 +728,7 @@ enum TidyArt {
         TPaint.dot(ctx, -20, -10, 4, TidyPalette.c(7).color(0.5))
         TPaint.dot(ctx, 20, -10, 4, TidyPalette.c(7).color(0.5))
         // A bow in the item's color.
+        let bow = TidyPalette.c(ci0(c0))
         let lb = TPaint.poly([TPaint.pt(0, 4), TPaint.pt(-14, -4), TPaint.pt(-14, 12)])
         let rb = TPaint.poly([TPaint.pt(0, 4), TPaint.pt(14, -4), TPaint.pt(14, 12)])
         TPaint.body(ctx, lb, bow, lb.boundingRect, line: 1.6)
@@ -860,10 +803,6 @@ enum TidyArt {
     }
 
     static func duck(_ ctx: GraphicsContext, _ r: CGRect, _ c: TRGB) {
-        let yellow = TidyPalette.c(2)
-        let bounds = CGRect(x: -37, y: -31, width: 76, height: 61)
-        if c.r == yellow.r && c.g == yellow.g && c.b == yellow.b,
-           TidyCharacterArt.draw("duck", fitting: bounds, in: ctx, atlas: .spa) { return }
         var body = Path()
         body.move(to: TPaint.pt(-32, 2))
         body.addQuadCurve(to: TPaint.pt(-18, 28), control: TPaint.pt(-34, 26))
@@ -1041,8 +980,6 @@ enum TidyArt {
     }
 
     static func star(_ ctx: GraphicsContext, _ r: CGRect, _ c: TRGB) {
-        let bounds = CGRect(x: r.minX + 1, y: r.minY, width: r.width - 2, height: r.height - 5)
-        if TidyCharacterArt.draw("star", fitting: bounds, in: ctx, tints: ["body": c.color]) { return }
         let p = TidyStar5(inner: 0.52).path(in: r)
         TPaint.ball(ctx, p, c, r, line: 2.6)
         TPaint.dot(ctx, -9, 0, 3.4, TRGB.ink.color)

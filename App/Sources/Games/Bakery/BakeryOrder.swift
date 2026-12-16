@@ -8,28 +8,13 @@ import SwiftUI
 // matching choices in the kitchen wear a little heart badge, and when she serves it the customer gives
 // 1 to 3 stars. It stays gentle: every treat is eaten happily and earns at least one star.
 
-struct BakeryOrder: Equatable, Codable {
+struct BakeryOrder: Equatable {
     var customer: Int
     var kind: TreatKind
     var flavor: Int
     var frosting: Int
     var cone: String
     var topping: String
-
-    func spokenPart(_ part: Part) -> String {
-        switch part {
-        case .kind: return kind.rawValue
-        case .flavor: return BakeryPalette.flavorNames.indices.contains(flavor) ? BakeryPalette.flavorNames[flavor] : "batter"
-        case .color:
-            guard BakeryPalette.frostingNames.indices.contains(frosting) else { return "frosting" }
-            return BakeryPalette.frostingNames[frosting] + " frosting"
-        case .topping: return topping.replacingOccurrences(of: "top_", with: "")
-        }
-    }
-
-    var spokenWish: String {
-        "Customer wants \(spokenPart(.flavor)) \(spokenPart(.kind)), \(spokenPart(.color)) and \(spokenPart(.topping))"
-    }
 
     /// Toppings a customer may ask for: big, easy-to-tell-apart pictures.
     static let toppings = ["top_strawberry", "top_cherry", "top_heart", "top_star", "top_banana", "top_blueberry",
@@ -49,18 +34,6 @@ struct BakeryOrder: Equatable, Codable {
                            frosting: 2 + r.int(BakeryPalette.frostings.count - 2),
                            cone: BakeryPalette.cones[r.int(BakeryPalette.cones.count)],
                            topping: toppings[r.int(toppings.count)])
-    }
-
-    mutating func cycle(_ part: Part) {
-        switch part {
-        case .kind:
-            let kinds = TreatKind.kitchenCases
-            kind = kinds[((kinds.firstIndex(of: kind) ?? 0) + 1) % kinds.count]
-        case .flavor: flavor = (flavor + 1) % BakeryPalette.flavors.count
-        case .color: frosting = (frosting + 1) % BakeryPalette.frostings.count
-        case .topping:
-            topping = Self.toppings[((Self.toppings.firstIndex(of: topping) ?? 0) + 1) % Self.toppings.count]
-        }
     }
 
     var customerName: String { BakeryPalette.customers[max(0, min(BakeryPalette.customers.count - 1, customer))] }
@@ -139,10 +112,11 @@ struct WantedBadge: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay(alignment: .topTrailing) {
             if on {
-                ChromeIcon(name: "heart.fill", size: size * 0.5)
+                Image(systemName: "heart.fill")
+                    .font(.system(size: size * 0.5, weight: .heavy))
                     .foregroundStyle(.white)
                     .frame(width: size, height: size)
-                    .background(Circle().fill(Theme.pink))
+                    .background(Circle().fill(Color(hex: 0xF45C9A)))
                     .overlay(Circle().stroke(.white, lineWidth: 3))
                     .shadow(color: Theme.ink.opacity(0.25), radius: 3, y: 2)
                     .scaleEffect(bob ? 1.12 : 0.92)
@@ -169,34 +143,27 @@ struct OrderParts: View {
     /// Parts that are known to be chosen (a flavor isn't "chosen" before she picks one).
     var known: Set<BakeryOrder.Part> = Set(BakeryOrder.Part.allCases)
     var item: CGFloat = 66
-    var choose: ((BakeryOrder.Part) -> Void)?
-    var visible = BakeryOrder.Part.allCases
 
     var body: some View {
         HStack(spacing: item * 0.16) {
-            ForEach(visible, id: \.self) { p in
+            ForEach(BakeryOrder.Part.allCases, id: \.self) { p in
                 picture(p)
                     .frame(width: item, height: item)
                     .background(Circle().fill(Color(hex: 0xFFF7F2)))
                     .overlay(Circle().stroke(ticked(p) ? Color(hex: 0x6CCB8B) : Theme.blush, lineWidth: ticked(p) ? 5 : 3))
                     .overlay(alignment: .bottomTrailing) {
                         if ticked(p) {
-                            ChromeIcon(name: "checkmark", size: item * 0.24)
+                            Image(systemName: "checkmark")
+                                .font(.system(size: item * 0.24, weight: .black))
                                 .foregroundStyle(.white)
                                 .frame(width: item * 0.42, height: item * 0.42)
                                 .background(Circle().fill(Color(hex: 0x4FBF72)))
                                 .overlay(Circle().stroke(.white, lineWidth: 3))
                                 .offset(x: 6, y: 4)
-                                .transition(.identity)
+                                .transition(.scale(scale: 0.2).combined(with: .opacity))
                         }
                     }
                     .animation(.spring(response: 0.35, dampingFraction: 0.5), value: ticked(p))
-                    .overlay {
-                        if let choose {
-                            Button { choose(p) } label: { Color.clear.contentShape(Circle()) }
-                                .accessibilityLabel("Change " + String(describing: p))
-                        }
-                    }
             }
         }
     }
@@ -235,22 +202,22 @@ struct OrderCard: View {
     let order: BakeryOrder
     let treat: Treat
     var known: Set<BakeryOrder.Part> = Set(BakeryOrder.Part.allCases)
-    let part: BakeryOrder.Part
 
     var body: some View {
         HStack(spacing: 10) {
-            BakeryCustomerSprite(name: order.customerName)
-            .frame(width: 49, height: 54)
-            OrderParts(order: order, treat: treat, known: known, item: 54, visible: [part])
+            ZStack {
+                Sprite("cust_\(order.customerName)", box: Box.customer)
+                Sprite("eyes_open", box: Box.customer)
+                Sprite("mouth_smile", box: Box.customer)
+            }
+            .frame(width: 70, height: 77)
+            OrderParts(order: order, treat: treat, known: known, item: 62)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(.white))
         .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(Theme.pink, lineWidth: 5))
         .shadow(color: Theme.ink.opacity(0.2), radius: 6, y: 4)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Order: " + order.spokenPart(part)))
-        .accessibilityValue(known.contains(part) && order.matches(part, treat) ? "Matched" : "Requested")
         .allowsHitTesting(false)
     }
 }
@@ -259,29 +226,28 @@ struct OrderCard: View {
 struct StarRating: View {
     let filled: Int
     var size: CGFloat = 76
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = 0
 
     var body: some View {
         HStack(spacing: size * 0.12) {
             ForEach(0..<3, id: \.self) { i in
-                ChromeIcon(name: "star.fill", size: size)
+                Image(systemName: "star.fill")
+                    .font(.system(size: size, weight: .black))
                     .foregroundStyle(i < filled ? Color(hex: 0xFFC94A) : Color(hex: 0xEDE4F0))
                     .overlay(
-                        ChromeIcon(name: "star", size: size)
+                        Image(systemName: "star")
+                            .font(.system(size: size, weight: .black))
                             .foregroundStyle(i < filled ? Color(hex: 0xE89A1E) : Color(hex: 0xCDBFD6))
                     )
                     .shadow(color: Theme.ink.opacity(0.25), radius: 4, y: 3)
                     .rotationEffect(.degrees(i == 0 ? -12 : i == 2 ? 12 : 0))
                     .offset(y: i == 1 ? -size * 0.18 : 0)
-                    .scaleEffect(i < shown ? 1 : 0)
+                    .scaleEffect(i < shown ? 1 : 0.1)
+                    .opacity(i < shown ? 1 : 0)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(filled) out of 3 stars")
         .allowsHitTesting(false)
         .onAppear {
-            if reduceMotion { shown = 3; return }
             for i in 0..<3 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15 + Double(i) * 0.32) {
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.45)) { shown = i + 1 }

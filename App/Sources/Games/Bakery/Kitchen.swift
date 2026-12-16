@@ -21,24 +21,6 @@ enum KStage {
 enum BakeStep {
     case mix, bake, frost, decorate
 
-    var wishPart: BakeryOrder.Part {
-        switch self {
-        case .mix: return .flavor
-        case .bake: return .kind
-        case .frost: return .color
-        case .decorate: return .topping
-        }
-    }
-
-    var title: String {
-        switch self {
-        case .mix: return "Mix"
-        case .bake: return "Bake"
-        case .frost: return "Frost"
-        case .decorate: return "Decorate"
-        }
-    }
-
     var icon: (String, CGRect) {
         switch self {
         case .mix: return ("eggs", Box.thing)
@@ -52,13 +34,15 @@ enum BakeStep {
 struct KitchenView: View {
     @Binding var treat: Treat
     let order: BakeryOrder
-    @Binding var step: Int
-    @Binding var progress: BakeryKitchenProgress
+    let startStep: Int
     let onDone: (Treat) -> Void
     let onShop: () -> Void
 
+    @State private var step = 0
     @State private var canNext = false
+    @State private var pulse = false
     /// The flavor counts as chosen once she picks a bottle (the batter starts out as vanilla).
+    @State private var flavorPicked = false
 
     private let steps: [BakeStep] = [.mix, .bake, .frost, .decorate]
 
@@ -69,99 +53,90 @@ struct KitchenView: View {
                 ZStack {
                     stepView
                         .id(step)
-                        .transition(.identity)
+                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                                removal: .move(edge: .leading).combined(with: .opacity)))
                     topBar
-                    OrderCard(order: order, treat: treat, known: known, part: steps[step].wishPart)
-                        .position(x: 180, y: 168)
+                    OrderCard(order: order, treat: treat, known: known)
+                        .position(x: 232, y: 168)
                 }
                 .frame(width: 1024, height: 834)
                 .environment(\.bakeryOrder, order)
             }
+        }
+        .onAppear {
+            step = max(0, min(startStep, steps.count - 1))
+            withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { pulse = true }
         }
     }
 
     /// The parts of the order she has had a chance to choose so far.
     private var known: Set<BakeryOrder.Part> {
         var k: Set<BakeryOrder.Part> = [.kind, .color, .topping]
-        if progress.mixing.flavorChosen || steps[step] != .mix { k.insert(.flavor) }
+        if flavorPicked || steps[step] != .mix { k.insert(.flavor) }
         return k
     }
 
     @ViewBuilder private var stepView: some View {
         switch steps[step] {
-        case .mix: MixStepView(treat: $treat, done: $canNext, resume: $progress.mixing)
-        case .bake: BakeStepView(treat: $treat, done: $canNext, resume: $progress.oven)
+        case .mix: MixStepView(treat: $treat, done: $canNext, onFlavor: { flavorPicked = true })
+        case .bake: BakeStepView(treat: $treat, done: $canNext)
         case .frost: FrostStepView(treat: $treat, done: $canNext)
         case .decorate: DecorateStepView(treat: $treat, done: $canNext)
         }
     }
 
     private var topBar: some View {
-        let currentStep = step
-        return HStack(spacing: 0) {
-            RoundButton(symbol: "chevron.backward", tint: Theme.lilac, size: 94) {
-                Sound.shared.play(.whoosh, volume: 0.6)
-                Sound.shared.tap()
-                onShop()
-            }
-            .accessibilityLabel("Back to Counter")
+        HStack(spacing: 0) {
+            HomeButton(action: onShop)
             Spacer()
-            GameTrayCard(cornerRadius: 28, paddingH: 12, paddingV: 7) {
-                HStack(spacing: 18) {
-                    ForEach(Array(steps.enumerated()), id: \.offset) { i, station in
-                        stationButton(station, index: i)
+            HStack(spacing: 16) {
+                ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
+                    let pill = Sprite(s.icon.0, box: s.icon.1)
+                        .padding(9)
+                        .frame(width: 66, height: 66)
+                        .background(Circle().fill(i == step ? Color.white : Color.white.opacity(i < step ? 0.88 : 0.55)))
+                        .overlay(Circle().stroke(i < step ? Theme.mint : i == step ? Theme.pink : Color.clear, lineWidth: 5))
+                        .overlay(alignment: .bottomTrailing) {
+                            if i < step {
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 13, weight: .black))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 24, height: 24)
+                                    .background(Circle().fill(Color(hex: 0x4FBF72)))
+                                    .overlay(Circle().stroke(.white, lineWidth: 2.5))
+                                    .offset(x: 4, y: 4)
+                            }
+                        }
+                        .scaleEffect(i == step ? 1.15 : 0.92)
+                        .opacity(i <= step ? 1 : 0.6)
+                    if i < step {
+                        Button { stepBack(to: i) } label: { pill }
+                            .buttonStyle(Squish())
+                    } else {
+                        pill
                     }
                 }
             }
             Spacer()
-            Button { next(from: currentStep) } label: {
-                ChromeIcon(name: step == steps.count - 1 ? "arrow.uturn.backward" : "arrow.right", size: 40)
+            Button(action: next) {
+                Image(systemName: step == steps.count - 1 ? "bell.fill" : "arrow.right")
+                    .font(.system(size: 40, weight: .heavy))
                     .foregroundStyle(.white)
-                    .frame(width: 100, height: 100)
-                    .background(Circle().fill(Theme.eucalyptus))
-                    .overlay(Circle().stroke(Theme.cream, lineWidth: 3))
-                    .paperLedge(Theme.eucalyptusShade)
+                    .frame(width: 92, height: 92)
+                    .background(Circle().fill(Color(hex: 0x6CCB8B)))
+                    .overlay(Circle().stroke(.white, lineWidth: 6))
+                    .shadow(color: Theme.ink.opacity(0.25), radius: 6, y: 4)
+                    .scaleEffect(pulse ? 1.08 : 0.96)
             }
             .buttonStyle(Squish())
-            .accessibilityLabel(step == steps.count - 1 ? "Take treat to counter" : "Next station")
-            .accessibilityIdentifier("bakery.kitchenNext")
-            .accessibilityHidden(!canNext)
-            .disabled(!canNext)
             .opacity(canNext ? 1 : 0)
-            .transaction { $0.animation = nil }
             .scaleEffect(canNext ? 1 : 0.3)
             .animation(.spring(response: 0.4, dampingFraction: 0.55), value: canNext)
             .allowsHitTesting(canNext)
         }
         .padding(.horizontal, 26)
         .frame(maxHeight: .infinity, alignment: .top)
-        .padding(.top, 9)
-    }
-
-    private func stationButton(_ station: BakeStep, index: Int) -> some View {
-        let current = index == step
-        return Button {
-            stepBack(to: index)
-        } label: {
-            GameDockTile(size: 80, selected: current, cornerRadius: 22) {
-                Sprite(station.icon.0, box: station.icon.1)
-                    .padding(8)
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if index < step {
-                    ChromeIcon(name: "checkmark", size: 21)
-                        .foregroundStyle(Theme.cream)
-                        .frame(width: 34, height: 34)
-                        .background(Circle().fill(Theme.eucalyptusShade))
-                        .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(Squish())
-        .disabled(index >= step)
-        .accessibilityLabel(station.title)
-        .accessibilityAddTraits(current ? .isSelected : [])
+        .padding(.top, 20)
     }
 
     private func stepBack(to index: Int) {
@@ -172,8 +147,8 @@ struct KitchenView: View {
         withAnimation(.easeInOut(duration: 0.35)) { step = index }
     }
 
-    private func next(from expected: Int) {
-        guard canNext, step == expected else { return }
+    private func next() {
+        guard canNext else { return }
         Sound.shared.tap()
         if step == steps.count - 1 {
             Sound.shared.play(.fanfare, volume: 0.6)
@@ -200,7 +175,7 @@ struct StageTreat: View {
     }
 }
 
-/// A round paper selector with a solid sky wash for the current choice.
+/// A round pick button with a white plate behind it.
 struct PickPlate<Content: View>: View {
     let selected: Bool
     var size: CGFloat = 104
@@ -211,13 +186,12 @@ struct PickPlate<Content: View>: View {
         Button(action: tap) {
             content()
                 .frame(width: size, height: size)
-                .background(Circle().fill(selected ? Theme.skyWash : Theme.cream))
-                .overlay(Circle().stroke(selected ? Theme.skyShade : Theme.blush, lineWidth: 3))
-                .paperLedge(selected ? Theme.skyShade : Theme.ledge)
+                .background(Circle().fill(.white))
+                .overlay(Circle().stroke(selected ? Theme.pink : Theme.blush, lineWidth: selected ? 7 : 4))
+                .shadow(color: Theme.ink.opacity(0.18), radius: 5, y: 4)
                 .scaleEffect(selected ? 1.1 : 1)
         }
         .buttonStyle(Squish())
-        .accessibilityAddTraits(selected ? .isSelected : [])
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: selected)
     }
 }
@@ -278,7 +252,14 @@ struct WoodSpoon: View {
         handle.addCurve(to: CGPoint(x: 7, y: -32), control1: CGPoint(x: 12.5, y: -126), control2: CGPoint(x: 8, y: -74))
         handle.closeSubpath()
 
-        g.fill(handle, with: .color(Theme.timber))
+        g.fill(
+            handle,
+            with: .linearGradient(
+                Gradient(colors: [StorybookArt.color(0xF6C994), StorybookArt.color(0xE3A46B), StorybookArt.color(0xC9854C)]),
+                startPoint: CGPoint(x: -12, y: -90),
+                endPoint: CGPoint(x: 12, y: -90)
+            )
+        )
         g.stroke(handle, with: .color(outline), style: StrokeStyle(lineWidth: 3.6, lineCap: .round, lineJoin: .round))
 
         var grain = Path()
@@ -288,13 +269,34 @@ struct WoodSpoon: View {
         grain.addQuadCurve(to: CGPoint(x: 2.5, y: -56), control: CGPoint(x: 6, y: -100))
         g.stroke(grain, with: .color(outline.opacity(0.28)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
 
+        var hShine = Path()
+        hShine.move(to: CGPoint(x: -5.5, y: -152))
+        hShine.addLine(to: CGPoint(x: -3.2, y: -48))
+        g.stroke(hShine, with: .color(.white.opacity(0.5)), style: StrokeStyle(lineWidth: 3.2, lineCap: .round))
+
         let bowlRect = CGRect(x: -30, y: -40, width: 60, height: 80)
         let bowl = Path(ellipseIn: bowlRect)
-        g.fill(bowl, with: .color(Theme.timber))
+        g.fill(
+            bowl,
+            with: .radialGradient(
+                Gradient(colors: [StorybookArt.color(0xF8CFA0), StorybookArt.color(0xE6AA72), StorybookArt.color(0xC9854D)]),
+                center: CGPoint(x: -10, y: -12),
+                startRadius: 4,
+                endRadius: 50
+            )
+        )
         g.stroke(bowl, with: .color(outline), lineWidth: 3.8)
 
         let dish = Path(ellipseIn: CGRect(x: -21, y: -27, width: 42, height: 55))
-        g.fill(dish, with: .color(Theme.timberShade))
+        g.fill(
+            dish,
+            with: .radialGradient(
+                Gradient(colors: [StorybookArt.color(0xCE8E57, alpha: 0.55), StorybookArt.color(0xF3C38E, alpha: 0.2)]),
+                center: CGPoint(x: 6, y: 8),
+                startRadius: 2,
+                endRadius: 34
+            )
+        )
 
         if let b = batter {
             var cling = Path()
@@ -306,7 +308,11 @@ struct WoodSpoon: View {
             clipped.clip(to: bowl)
             clipped.fill(cling, with: .color(b.color))
             clipped.stroke(cling, with: .color(Shades.outline(b).color.opacity(0.6)), lineWidth: 2)
+            StorybookArt.highlight(clipped, in: CGRect(x: -14, y: 6, width: 12, height: 8), opacity: 0.55)
         }
+
+        StorybookArt.highlight(g, in: CGRect(x: -19, y: -23, width: 11, height: 24), opacity: 0.45)
+        StorybookArt.highlight(g, in: CGRect(x: -14, y: -32, width: 14, height: 5.5), opacity: 0.35)
     }
 }
 
@@ -315,9 +321,8 @@ struct WoodSpoon: View {
 struct MixStepView: View {
     @Binding var treat: Treat
     @Binding var done: Bool
-    @Binding var resume: BakeryKitchenProgress.Mixing
+    var onFlavor: () -> Void = {}
     @Environment(\.bakeryOrder) private var order
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static let ingredients = ["flour", "sugar", "eggs", "milk", "butter"]
     static let slots = [CGPoint(x: 700, y: 290), CGPoint(x: 830, y: 290), CGPoint(x: 960, y: 290),
@@ -341,9 +346,6 @@ struct MixStepView: View {
     @State private var holding: String?
     @State private var progress: [String: Double] = [:]
     @State private var touchStart: CGPoint?
-    @State private var movedIngredient = false
-    @State private var tappingParkedEgg = false
-    @State private var stirAuto = AutoTool()
     @State private var grainAcc = 0.0
     @State private var mixMotionActive = false
     @State private var mixMotionToken = 0
@@ -391,45 +393,24 @@ struct MixStepView: View {
                     .frame(width: bowlSize.width, height: bowlSize.height + 80)
                     .contentShape(Rectangle())
                     .gesture(stirGesture)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Stir the batter")
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityHidden(!picked || done)
-                    .accessibilityAction { if picked && !done && !stirAuto.running { runAutoStir() } }
                     .position(x: bowlCenter.x, y: bowlCenter.y - 40)
             } else {
                 Color.clear
                     .frame(width: MixStepView.handLayer.width, height: MixStepView.handLayer.height)
                     .contentShape(Rectangle())
                     .gesture(handGesture)
-                    .accessibilityChildren {
-                        ForEach(Array(Self.ingredients.enumerated()), id: \.offset) { i, key in
-                            if !added.contains(key), let ingredient = Ingredient(rawValue: key) {
-                                Button("Add " + key) {
-                                    guard frozenAt == nil, !hands.finished.contains(ingredient) else { return }
-                                    tapPour(ingredient, slotIndex: i)
-                                }
-                                .frame(width: 118, height: 118)
-                                .position(x: Self.slots[i].x, y: Self.slots[i].y - Self.handLayer.minY)
-                                .accessibilityIdentifier("bakery.ingredient." + key)
-                            }
-                        }
-                    }
                     .position(x: MixStepView.handLayer.midX, y: MixStepView.handLayer.midY)
             }
 
             if allIn && picked && !done && !stirring {
                 WoodSpoon(batter: stirDistance > 0.1 ? TreatPainter.flavor(treat.flavor).color : nil)
                     .scaleEffect(0.88)
-                    .offset(x: reduceMotion ? 0 : (hint ? 76 : -76), y: reduceMotion ? -95 : (hint ? -78 : -112))
+                    .offset(x: hint ? 76 : -76, y: hint ? -78 : -112)
                     .position(bowlCenter)
-                    .transition(.identity)
+                    .opacity(0.94)
+                    .transition(.opacity.animation(.easeInOut(duration: 0.18)))
                     .allowsHitTesting(false)
-                    .onAppear {
-                        if !reduceMotion {
-                            withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) { hint = true }
-                        }
-                    }
+                    .onAppear { withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) { hint = true } }
             }
             if burst > 0 { SparkleBurst(count: 16, radius: 260).id(burst).position(x: bowlCenter.x, y: bowlCenter.y - 80) }
 
@@ -438,59 +419,26 @@ struct MixStepView: View {
                     PickPlate(selected: picked && treat.flavor == i, size: 96, tap: { pick(i) }) {
                         FlavorJar(sprite: "bottle", flavor: i).padding(6)
                     }
-                    .accessibilityLabel(Text(BakeryPalette.flavorNames[i] + " batter"))
-                    .wanted(!picked && !done && order?.flavor == i)
+                    .wanted(order.map { $0.flavor == i } ?? false)
                     .position(flavorSpot(i))
-                    .transition(.identity)
+                    .transition(.scale.combined(with: .opacity))
                 }
             }
         }
-        .onAppear {
-            restoreMix()
-            demo()
-        }
-        .onDisappear { stirAuto.cancel() }
-        .onChange(of: added) { _ in checkpointMix() }
-        .onChange(of: picked) { _ in checkpointMix() }
-        .onChange(of: done) { _ in checkpointMix() }
-        .onReceive(timer) { now in
-            tick(now)
-            if stirring || holding != nil { checkpointMix() }
-        }
-    }
-
-    private func restoreMix() {
-        let saved = resume
-        added = Self.ingredients.filter { saved.added.contains($0) || (saved.pours[$0] ?? 0) >= 1 }
-        progress = saved.pours.filter { Self.ingredients.contains($0.key) }
-        hands.restoreProgress(added: added, pours: progress)
-        picked = saved.flavorChosen
-        sim.prefill(added.compactMap { Ingredient(rawValue: $0) } + (picked ? [.flavor] : []), flavor: treat.flavor)
-        if picked { sim.setTarget(TreatPainter.flavor(treat.flavor).color) }
-        sim.restoreMix(fraction: saved.mixed, complete: saved.done)
-        done = saved.done
-    }
-
-    private func checkpointMix() {
-        let pours = progress.mapValues { floor(min(1, max(0, $0)) * 8) / 8 }
-        let mixed = floor(min(1, max(0, sim.progress)) * 12) / 12
-        let updated = BakeryKitchenProgress.Mixing(added: added, pours: pours, flavorChosen: picked, mixed: mixed, done: done)
-        if resume != updated { resume = updated }
+        .onAppear(perform: demo)
+        .onReceive(timer) { now in tick(now) }
     }
 
     // MARK: Ingredient plates (the recipe: each one gets a tick when it's in)
 
     private var ingredientPlates: some View {
-        let suggested = holding == nil ? Self.ingredients.first { !added.contains($0) } : nil
-        return ZStack {
+        ZStack {
             ForEach(Array(MixStepView.ingredients.enumerated()), id: \.offset) { i, name in
                 let isIn = added.contains(name)
                 let p = progress[name] ?? 0
                 ZStack {
-                    Circle().fill(Theme.cream)
-                    Circle().stroke(name == suggested ? Theme.eucalyptusShade : Theme.blush,
-                                    style: StrokeStyle(lineWidth: name == suggested ? 6 : 3,
-                                                       dash: name == suggested ? [9, 5] : []))
+                    Circle().fill(.white)
+                    Circle().stroke(Theme.blush, lineWidth: 4)
                     Circle().trim(from: 0, to: CGFloat(p))
                         .stroke(Color(hex: 0x6CCB8B), style: StrokeStyle(lineWidth: 9, lineCap: .round))
                         .rotationEffect(.degrees(-90))
@@ -498,7 +446,7 @@ struct MixStepView: View {
                     if holding != name {
                         Sprite(name, box: Box.thing)
                             .padding(10)
-                            .scaleEffect(isIn ? 0.85 : 1)
+                            .opacity(isIn ? 0.45 : 1)
                     }
                     if name == "eggs" && !isIn && holding != name {
                         HStack(spacing: 4) {
@@ -511,17 +459,18 @@ struct MixStepView: View {
                         .offset(y: 50)
                     }
                     if isIn {
-                        ChromeIcon(name: "checkmark", size: 26)
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 26, weight: .black))
                             .foregroundStyle(.white)
                             .frame(width: 48, height: 48)
                             .background(Circle().fill(Color(hex: 0x4FBF72)))
                             .overlay(Circle().stroke(.white, lineWidth: 4))
                             .offset(x: 38, y: 38)
-                            .transition(.identity)
+                            .transition(.scale(scale: 0.2).combined(with: .opacity))
                     }
                 }
                 .frame(width: 118, height: 118)
-                .paperLedge()
+                .shadow(color: Theme.ink.opacity(0.18), radius: 5, y: 4)
                 .position(MixStepView.slots[i])
                 .animation(.spring(response: 0.3, dampingFraction: 0.55), value: isIn)
             }
@@ -547,10 +496,9 @@ struct MixStepView: View {
                 let b = toBowl(loc)
                 if touchStart == nil {
                     touchStart = loc
-                    movedIngredient = false
                     if hands.touchesParkedEgg(b) {
-                        tappingParkedEgg = true
                         knocked(hands.knock(now))
+                        if hands.holding == .eggs { hands.grab(.eggs, at: CGPoint(x: b.x, y: b.y + HandsOnBowl.lift), now: now) }
                         holding = hands.holding?.rawValue
                         keepMotion(for: 1.5)
                         return
@@ -565,20 +513,14 @@ struct MixStepView: View {
                     }
                     return
                 }
-                if tappingParkedEgg { return }
                 guard hands.holding != nil else { return }
-                if !movedIngredient && hypot(v.translation.width, v.translation.height) >= 24 { movedIngredient = true }
                 knocked(hands.move(to: b, now: now))
             }
             .onEnded { v in
-                defer {
-                    touchStart = nil
-                    tappingParkedEgg = false
-                }
-                if tappingParkedEgg { return }
+                defer { touchStart = nil }
                 guard frozenAt == nil, let w = hands.holding else { return }
                 let moved = hypot(v.translation.width, v.translation.height)
-                if !movedIngredient, moved < 24, let i = slot(at: design(v.location)), MixStepView.ingredients[i] == w.rawValue {
+                if moved < 14, let i = slot(at: design(v.location)), MixStepView.ingredients[i] == w.rawValue {
                     tapPour(w, slotIndex: i)
                     return
                 }
@@ -721,7 +663,6 @@ struct MixStepView: View {
 
     private func finishIngredient(_ w: Ingredient, delay: Double) {
         progress[w.rawValue] = 1
-        checkpointMix()
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard !added.contains(w.rawValue) else { return }
             Sound.shared.play(.ding, volume: 0.5)
@@ -736,67 +677,31 @@ struct MixStepView: View {
 
     private func flavorSpot(_ i: Int) -> CGPoint { gridSpot(i, cols: 4, x0: 660, y0: 250, dx: 108, dy: 150) }
 
-    @State private var movedWhisk = false
-
     private var stirGesture: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { v in
                 guard allIn && picked else { return }
-                if !movedWhisk && !ToolTap.isTap(v.translation) { movedWhisk = true }
-                if stirAuto.running { stirAuto.cancel() }
-                applyStir(at: v.location)
-            }
-            .onEnded { v in
-                defer { movedWhisk = false }
-                if allIn && picked && !done && !movedWhisk && ToolTap.isTap(v.translation) {
-                    runAutoStir()
-                    return
+                let b = toBowl(CGPoint(x: bowlCenter.x - bowlSize.width / 2 + v.location.x,
+                                       y: bowlCenter.y - 40 - (bowlSize.height + 80) / 2 + v.location.y))
+                var q = CGPoint(x: (b.x - 200) / 152, y: (b.y - 125) / 75)
+                let len = hypot(q.x, q.y)
+                if len > 0.9 { q.x *= 0.9 / len; q.y *= 0.9 / len }
+                let d = sim.stir(to: q, at: Date())
+                if !stirring { stirring = true }
+                stirDistance += d
+                swishAcc += d
+                if swishAcc > 1.3 {
+                    swishAcc = 0
+                    BakerySound.shared.play(.swish, volume: 0.8)
+                    Sound.shared.tap()
                 }
+                if !done && (sim.progress >= 0.96 || stirDistance > 16) { finish() }
+            }
+            .onEnded { _ in
                 sim.endStir()
                 stirring = false
                 keepMotion(for: 1.0)
             }
-    }
-
-    private func applyStir(at location: CGPoint) {
-        let b = toBowl(CGPoint(x: bowlCenter.x - bowlSize.width / 2 + location.x,
-                               y: bowlCenter.y - 40 - (bowlSize.height + 80) / 2 + location.y))
-        var q = CGPoint(x: (b.x - 200) / 152, y: (b.y - 125) / 75)
-        let len = hypot(q.x, q.y)
-        if len > 0.9 { q.x *= 0.9 / len; q.y *= 0.9 / len }
-        let d = sim.stir(to: q, at: Date())
-        if !stirring { stirring = true }
-        stirDistance += d
-        swishAcc += d
-        if swishAcc > 1.3 {
-            swishAcc = 0
-            BakerySound.shared.play(.swish, volume: 0.8)
-            Sound.shared.tap()
-        }
-        if !done && (sim.progress >= 0.96 || stirDistance > 16) { finish() }
-    }
-
-    private func runAutoStir() {
-        let c = CGPoint(x: bowlSize.width / 2, y: (bowlSize.height + 80) / 2 + 24)
-        var stepCount = 0
-        keepMotion(for: 1.8)
-        stirAuto.run(
-            from: CGPoint(x: c.x + 88, y: c.y),
-            to: c,
-            step: { _ in
-                guard !done else { return }
-                stepCount += 1
-                let a = CGFloat(stepCount) * 0.28
-                let r: CGFloat = 88
-                applyStir(at: CGPoint(x: c.x + cos(a) * r, y: c.y + sin(a) * r * 0.65))
-            },
-            end: { _ in
-                if !done && allIn && picked { finish() }
-                sim.endStir()
-                stirring = false
-                keepMotion(for: 1.0)
-            }
-        )
     }
 
     private func sounds(for ev: PourEvent, lead: Double) {
@@ -824,6 +729,7 @@ struct MixStepView: View {
             treat.flavor = i
             picked = true
         }
+        onFlavor()
         if done { burst += 1 }
     }
 
@@ -846,7 +752,8 @@ struct MixStepView: View {
             sim.setTarget(BakeryPalette.flavors[treat.flavor].color)
             added = MixStepView.ingredients
             picked = true
-                stirring = true
+            onFlavor()
+            stirring = true
             let t0 = Date()
             for k in 0..<60 {
                 let a = Double(k) * 0.16
@@ -901,7 +808,6 @@ enum KitchenDemo {
 // MARK: - Frost
 
 struct FrostStepView: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var treat: Treat
     @Binding var done: Bool
     @Environment(\.bakeryOrder) private var order
@@ -911,11 +817,11 @@ struct FrostStepView: View {
     @State private var dragging = false
     @State private var covered = Set<Int>()
     @State private var full = false
+    @State private var fullAt: Date?
+    @State private var fading = false
     @State private var tool: CGPoint?
     /// Her finger while she spreads (design space), so the spatula can point from it to the blade.
     @State private var toolFinger: CGPoint?
-    @State private var movedSpatula = false
-
     /// A quick tap on the cake: the spatula spreads that spot by itself (see `ToolTap`).
     @State private var auto = AutoTool()
     @State private var squish = false
@@ -931,7 +837,6 @@ struct FrostStepView: View {
     private static let brush = TreatPainter.spreadBrush
     private static let pipeTime = 0.8
     private static let maxSwooshNumbers = 2400
-    @State private var swooshNumberCount = 0
 
     private var usesSpatula: Bool { treat.kind == .cake || treat.kind == .bungeoppang }
 
@@ -950,37 +855,31 @@ struct FrostStepView: View {
             if treat.frosting == nil { treat.frosting = treat.kind == .cake && treat.freshCreamCrown == true ? 0 : 2 }
             if treat.kind == .cake {
                 samples = FrostStepView.makeSamples(tiers: treat.tiers)
+                if !(treat.swoosh ?? []).isEmpty { full = true; done = true }
             } else if treat.kind == .bungeoppang {
                 samples = FrostStepView.makeBungeoppangSamples()
-            }
-            if usesSpatula {
-                strokes = treat.swooshPoints
-                swooshNumberCount = treat.swoosh?.reduce(0) { $0 + $1.count } ?? 0
-                let marks = strokes.flatMap { $0 }
-                covered = Set(samples.indices.filter { i in
-                    marks.contains { hypot(samples[i].x - $0.x, samples[i].y - $0.y) < Self.brush }
-                })
-                full = coverage >= 1 || treat.spreadFinished == true
-                done = full
+                if !(treat.swoosh ?? []).isEmpty { full = true; done = true }
             }
             if treat.kind == .cupcake && treat.frostStage > 0 { done = true }
             demo()
         }
-        .onDisappear { auto.cancel() }
     }
 
     // MARK: Cake & Bungeoppang: spread it with a spatula
 
     private var spreadStage: some View {
-        let t = treat
-        let mask: [[CGPoint]]? = full ? nil : strokes
-        let dollop = full ? 0 : 1 - coverage
-        return Canvas { ctx, size in
-            var g = ctx
-            BakeryArt.fit(&g, box: Box.stage, into: size)
-            TreatPainter.draw(t, in: g, frostMask: mask, maskFade: 0)
-            if dollop > 0.03, let fr = t.frosting {
-                FrostStepView.drawDollop(on: t, k: dollop, color: TreatPainter.frosting(fr), in: g)
+        TimelineView(.animation(minimumInterval: nil, paused: !fading)) { tl in
+            let t = treat
+            let fade: Double = full ? (fading ? Double(fxEase(tl.date.timeIntervalSince(fullAt ?? tl.date) / 0.6)) : 1) : 0
+            let mask: [[CGPoint]]? = fade >= 1 ? nil : strokes
+            let dollop = full ? 0 : 1 - coverage
+            Canvas { ctx, size in
+                var g = ctx
+                BakeryArt.fit(&g, box: Box.stage, into: size)
+                TreatPainter.draw(t, in: g, frostMask: mask, maskFade: fade)
+                if dollop > 0.03, let fr = t.frosting {
+                    FrostStepView.drawDollop(on: t, k: dollop, color: TreatPainter.frosting(fr), in: g)
+                }
             }
         }
         .frame(width: KStage.size, height: KStage.size)
@@ -988,29 +887,16 @@ struct FrostStepView: View {
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged { v in
                 if auto.running { auto.cancel() }
-                if !movedSpatula && !ToolTap.isTap(v.translation) { movedSpatula = true }
-                spread(at: v.location, lifted: false)
+                spread(at: v.location)
             }
             .onEnded { v in
                 dragging = false; tool = nil; toolFinger = nil
-                defer { movedSpatula = false }
-                if !movedSpatula && ToolTap.isTap(v.translation) && !full {
+                if ToolTap.isTap(v.translation) && !full {
                     auto.run(from: CGPoint(x: v.location.x + 70, y: v.location.y + 90), to: v.location,
-                             step: { q in spread(at: q, lifted: false) },
+                             step: { q in spread(at: q) },
                              end: { _ in dragging = false; tool = nil; toolFinger = nil })
                 }
             })
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Spread frosting")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityHidden(full)
-        .accessibilityAction {
-            guard !full, !auto.running, !dragging,
-                  let i = samples.indices.first(where: { !covered.contains($0) }) else { return }
-            let p = samples[i]
-            spread(at: CGPoint(x: p.x * KStage.k, y: p.y * KStage.k))
-            dragging = false; tool = nil; toolFinger = nil
-        }
         .scaleEffect(x: squish ? 1.04 : 1, y: squish ? 0.96 : 1, anchor: .bottom)
         .position(KStage.center)
     }
@@ -1024,8 +910,8 @@ struct FrostStepView: View {
             Spatula(load: load, color: TreatPainter.frosting(treat.frosting ?? 0))
                 .frame(width: 220, height: 220)
                 .rotationEffect(.radians(turn))
+                .opacity(FingerLift.seeThrough + 0.15)
                 .position(x: p.x + 60 * c + 60 * sn, y: p.y + 60 * sn - 60 * c)
-                .transaction { $0.animation = nil }
                 .allowsHitTesting(false)
         } else if !done {
             let topStageY: CGFloat = treat.kind == .bungeoppang
@@ -1038,7 +924,7 @@ struct FrostStepView: View {
                 .position(x: top.x + 60, y: top.y - 70)
                 .opacity(0.92)
                 .allowsHitTesting(false)
-                .onAppear { guard !reduceMotion else { return }; withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { hint = true } }
+                .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { hint = true } }
         }
     }
 
@@ -1080,7 +966,7 @@ struct FrostStepView: View {
     }
 
     /// `finger`: loc is where her finger is, and the spatula works above it (see `FingerLift`).
-    private func spread(at finger: CGPoint, lifted: Bool = false) {
+    private func spread(at finger: CGPoint, lifted: Bool = true) {
         let stageTop = KStage.center.y - KStage.size / 2
         let stageLeft = KStage.center.x - KStage.size / 2
         let loc = lifted ? FingerLift.point(finger, top: -stageTop, bottom: DesignCanvas<EmptyView>.designHeight - stageTop) : finger
@@ -1114,20 +1000,22 @@ struct FrostStepView: View {
 
     /// Keeps the spatula marks in the treat, so they stay on the treat after this step.
     private func record(_ p: CGPoint, newStroke: Bool) {
-        guard swooshNumberCount < FrostStepView.maxSwooshNumbers else { return }
         var sw = treat.swoosh ?? []
+        let used = sw.reduce(0) { $0 + $1.count }
+        guard used < FrostStepView.maxSwooshNumbers else { return }
         if newStroke || sw.isEmpty { sw.append([]) }
         sw[sw.count - 1] += [Int(p.x.rounded()), Int(p.y.rounded())]
-        swooshNumberCount += 2
         treat.swoosh = sw
     }
 
     private func completeSpread() {
-        treat.spreadFinished = true
         full = true
+        fullAt = Date()
+        fading = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { fading = false }
         burst += 1
         BakerySound.shared.play(.magic)
-        Sound.shared.tap()
+        Sound.shared.play(.sparkle, volume: 0.8)
         bounceOnce($squish)
         withAnimation(.spring()) { done = true }
     }
@@ -1186,10 +1074,6 @@ struct FrostStepView: View {
                             }
                         }
                         .onEnded { _ in holding = false })
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Pipe a frosting ring")
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction { if pipeAt == nil { pipeRing() } }
                     .scaleEffect(x: squish ? 1.07 : 1, y: squish ? 0.93 : 1, anchor: .bottom)
                     .position(KStage.center)
                 if piping {
@@ -1209,7 +1093,7 @@ struct FrostStepView: View {
                         .position(x: KStage.center.x + 40, y: KStage.center.y - 190)
                         .opacity(0.9)
                         .allowsHitTesting(false)
-                        .onAppear { guard !reduceMotion else { return }; withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { hint = true } }
+                        .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { hint = true } }
                 }
             }
         }
@@ -1252,7 +1136,6 @@ struct FrostStepView: View {
                     TreatView(treat: { var t = treat; t.frostStyle = style; t.frostStage = 3; t.toppings = []; return t }(), plate: false)
                         .padding(8)
                 }
-                .accessibilityLabel(Text(style + " frosting"))
                 .position(x: 720 + CGFloat(i) * 122, y: 190)
             }
         } else if treat.kind == .cake {
@@ -1261,14 +1144,12 @@ struct FrostStepView: View {
                 TreatView(treat: { var t = treat; t.freshCreamCrown = false; t.frosting = treat.frosting ?? 2; t.toppings = []; return t }(), plate: false)
                     .padding(10)
             }
-            .accessibilityLabel("Classic drip cake")
             .position(x: 778, y: 186)
 
             PickPlate(selected: treat.freshCreamCrown == true, size: 110, tap: { pickCakeCrown(true) }) {
                 TreatView(treat: { var t = treat; t.freshCreamCrown = true; t.frosting = 0; t.toppings = []; return t }(), plate: false)
                     .padding(10)
             }
-            .accessibilityLabel("Strawberry fresh cream crown")
             .position(x: 906, y: 186)
         }
         let y0: CGFloat = (treat.kind == .cupcake || treat.kind == .cake) ? 330 : 240
@@ -1276,16 +1157,8 @@ struct FrostStepView: View {
             PickPlate(selected: treat.frosting == i, size: 92, tap: { pickColor(i) }) {
                 Sprite("top_cream", color: BakeryPalette.frostings[i], box: Box.topping).padding(10)
             }
-            .accessibilityLabel(Text(BakeryPalette.frostingNames[i] + " frosting"))
-            .wanted(treat.frosting == nil && !done && order?.frosting == i)
+            .wanted(order.map { $0.frosting == i } ?? false)
             .position(gridSpot(i, cols: 3, x0: 720, y0: y0, dx: 122, dy: 112))
-        }
-    }
-
-    static func applyCakeCrown(_ freshCream: Bool, to treat: inout Treat) {
-        treat.freshCreamCrown = freshCream
-        if freshCream && treat.frosting == nil {
-            treat.frosting = 0
         }
     }
 
@@ -1293,7 +1166,10 @@ struct FrostStepView: View {
         Sound.shared.play(.sparkle, volume: 0.55)
         Sound.shared.tap()
         withAnimation(.spring(response: 0.32, dampingFraction: 0.65)) {
-            Self.applyCakeCrown(freshCream, to: &treat)
+            treat.freshCreamCrown = freshCream
+            if freshCream && !full {
+                treat.frosting = 0
+            }
         }
         if full { burst += 1 }
     }
@@ -1356,16 +1232,25 @@ struct Spatula: View {
             var h = Path()
             h.move(to: CGPoint(x: 132, y: 88))
             h.addLine(to: CGPoint(x: 196, y: 24))
-            g.stroke(h, with: .color(Theme.timberShade), style: StrokeStyle(lineWidth: 26, lineCap: .round))
-            g.stroke(h, with: .color(Theme.timber), style: StrokeStyle(lineWidth: 19, lineCap: .round))
+            g.stroke(h, with: .color(Color(hex: 0x8A5A3A)), style: StrokeStyle(lineWidth: 26, lineCap: .round))
+            g.stroke(h, with: .color(Color(hex: 0xD49A66)), style: StrokeStyle(lineWidth: 19, lineCap: .round))
+            var hs = Path()
+            hs.move(to: CGPoint(x: 146, y: 70))
+            hs.addLine(to: CGPoint(x: 186, y: 30))
+            g.stroke(hs, with: .color(.white.opacity(0.4)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
             var b = g
             b.translateBy(x: 86, y: 134)
             b.rotate(by: .degrees(-45))
             let blade = RoundedRectangle(cornerRadius: 15, style: .continuous).path(in: CGRect(x: -58, y: -17, width: 110, height: 34))
-            b.fill(blade, with: .color(Theme.lilacWash))
-            b.stroke(blade, with: .color(Theme.lilacShade), lineWidth: 3)
-            b.fill(Path(roundedRect: CGRect(x: 50, y: -12, width: 14, height: 24), cornerRadius: 4),
-                   with: .color(Theme.lilacShade))
+            b.fill(blade, with: .linearGradient(Gradient(colors: [Color(hex: 0xF5F8FC), Color(hex: 0xC3CCD8), Color(hex: 0xE3E8EF)]),
+                                               startPoint: CGPoint(x: 0, y: -17), endPoint: CGPoint(x: 0, y: 17)))
+            b.stroke(blade, with: .color(Color(hex: 0x7D8796)), lineWidth: 3)
+            var shine = Path()
+            shine.move(to: CGPoint(x: -44, y: -8))
+            shine.addLine(to: CGPoint(x: 38, y: -8))
+            b.stroke(shine, with: .color(.white.opacity(0.9)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            b.fill(RoundedRectangle(cornerRadius: 4).path(in: CGRect(x: 50, y: -12, width: 14, height: 24)), with: .color(Color(hex: 0xB9C1CC)))
+            b.stroke(RoundedRectangle(cornerRadius: 4).path(in: CGRect(x: 50, y: -12, width: 14, height: 24)), with: .color(Color(hex: 0x7D8796)), lineWidth: 2.5)
             if load > 0.05 {
                 let w = 22 + 46 * load
                 var f = Path()
@@ -1375,6 +1260,7 @@ struct Spatula: View {
                 f.closeSubpath()
                 b.fill(f, with: .color(color.color))
                 b.stroke(f, with: .color(Shades.outline(color).color), lineWidth: 2.5)
+                b.fill(Path(ellipseIn: CGRect(x: -48, y: -8 - 4 * load, width: 12, height: 6)), with: .color(.white.opacity(0.7)))
             }
         }
     }
@@ -1395,15 +1281,12 @@ struct DecorateStepView: View {
     @State private var dropToken = 0
     @State private var grabbed: UUID?
     @State private var grabDelta = CGSize.zero
-    @State private var previewPoint: CGPoint?
     @State private var dragStart: CGPoint?
     @State private var selected = "top_strawberry"
     @State private var history: [[UUID]] = []
     @State private var bounce = false
     @State private var shaker = false
     @State private var shakerAt = CGPoint.zero
-    @State private var trayDragSprite: String?
-    @State private var trayDragPos: CGPoint?
 
     private static let maxToppings = 220
 
@@ -1416,25 +1299,11 @@ struct DecorateStepView: View {
                     .rotationEffect(.degrees(160))
                     .position(shakerAt)
                     .allowsHitTesting(false)
-                    .transition(.scale)
+                    .transition(.scale.combined(with: .opacity))
             }
             trayPanel
                 .position(x: 850, y: 486)
-            if let sprite = trayDragSprite, let pos = trayDragPos {
-                Group {
-                    if sprite.hasPrefix("bit_") {
-                        BitsIcon(sprite: sprite)
-                    } else {
-                        Sprite(sprite, color: BakeryPalette.candy[colorPick ?? 0], box: Box.topping)
-                    }
-                }
-                .frame(width: 84, height: 84)
-                .shadow(color: Theme.ink.opacity(0.25), radius: 8, y: 5)
-                .position(pos)
-                .allowsHitTesting(false)
-            }
         }
-        .coordinateSpace(name: "decorateRoot")
         .onAppear { done = true }
     }
 
@@ -1444,7 +1313,6 @@ struct DecorateStepView: View {
         let t = treat
         let ages = born
         let hide = grabbed
-        let preview = previewPoint
         let active = dropAnimating
         return TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !active)) { tl in
             Canvas { ctx, size in
@@ -1457,7 +1325,7 @@ struct DecorateStepView: View {
                 }
                 TreatPainter.draw(t, in: g, ages: a, hidden: hide)
                 if let id = hide, let tp = t.toppings.first(where: { $0.id == id }) {
-                    BakeryArt.shared.draw(tp.sprite, TreatPainter.candy(tp.color), at: preview ?? CGPoint(x: tp.x, y: tp.y),
+                    BakeryArt.shared.draw(tp.sprite, TreatPainter.candy(tp.color), at: CGPoint(x: tp.x, y: tp.y),
                                           scale: CGFloat(tp.scale) * 1.15, rotation: tp.rot, in: g)
                 }
             }
@@ -1467,20 +1335,6 @@ struct DecorateStepView: View {
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged(dragChanged)
             .onEnded(dragEnded))
-        .accessibilityChildren {
-            ForEach(t.toppings) { piece in
-                Button("Move " + piece.sprite.replacingOccurrences(of: "top_", with: "")) {
-                    nudge(piece.id, dx: 0, dy: 0)
-                }
-                .accessibilityHint("Centers this topping. More actions move it in small steps.")
-                .accessibilityAction(named: "Move left") { nudge(piece.id, dx: -24, dy: 0) }
-                .accessibilityAction(named: "Move right") { nudge(piece.id, dx: 24, dy: 0) }
-                .accessibilityAction(named: "Move up") { nudge(piece.id, dx: 0, dy: -24) }
-                .accessibilityAction(named: "Move down") { nudge(piece.id, dx: 0, dy: 24) }
-                .frame(width: 72, height: 72)
-                .position(x: CGFloat(piece.x) * KStage.k, y: CGFloat(piece.y) * KStage.k)
-            }
-        }
         .scaleEffect(x: bounce ? 1.03 : 1, y: bounce ? 0.97 : 1, anchor: .bottom)
         .position(KStage.center)
     }
@@ -1499,14 +1353,6 @@ struct DecorateStepView: View {
 
     private func stagePoint(_ loc: CGPoint) -> CGPoint { CGPoint(x: loc.x / KStage.k, y: loc.y / KStage.k) }
 
-    private func nudge(_ id: UUID, dx: Double, dy: Double) {
-        guard let i = treat.toppings.firstIndex(where: { $0.id == id }) else { return }
-        let center = dx == 0 && dy == 0
-        treat.toppings[i].x = center ? 300 : min(590, max(10, treat.toppings[i].x + dx))
-        treat.toppings[i].y = center ? 300 : min(590, max(10, treat.toppings[i].y + dy))
-        Sound.shared.tap()
-    }
-
     private func dragChanged(_ v: DragGesture.Value) {
         let p = stagePoint(v.location)
         if dragStart == nil {
@@ -1518,38 +1364,29 @@ struct DecorateStepView: View {
                 Sound.shared.tap()
             }
         }
-        if grabbed != nil { previewPoint = liftedPoint(v) }
-    }
-
-    // Lift over a fixed travel distance, independent of input sampling rate.
-    // Keep drag previews out of the persisted creation until a valid drop.
-    private func liftedPoint(_ v: DragGesture.Value) -> CGPoint {
-        let p = stagePoint(v.location)
-        let design = KStage.design(p)
-        let up = FingerLift.offset(design, lift: FingerLift.item, bottom: DesignCanvas<EmptyView>.designHeight)
-        let travel = hypot(v.translation.width, v.translation.height)
-        let t = min(1, max(0, (travel - 8) / 40))
-        let lift = t * t * (3 - 2 * t)
-        let dx = grabDelta.width + (up.width / KStage.k - grabDelta.width) * lift
-        let dy = grabDelta.height + (up.height / KStage.k - grabDelta.height) * lift
-        return CGPoint(x: p.x + dx, y: p.y + dy)
+        if let id = grabbed, let i = treat.toppings.firstIndex(where: { $0.id == id }) {
+            let design = KStage.design(p)
+            let up = FingerLift.offset(design, lift: FingerLift.item, bottom: DesignCanvas<EmptyView>.designHeight)
+            let target = CGSize(width: up.width / KStage.k, height: up.height / KStage.k)
+            if hypot(v.translation.width, v.translation.height) > 8 { grabDelta = FingerLift.ease(grabDelta, toward: target) }
+            treat.toppings[i].x = Double(p.x + grabDelta.width)
+            treat.toppings[i].y = Double(p.y + grabDelta.height)
+        }
     }
 
     private func dragEnded(_ v: DragGesture.Value) {
         let p = stagePoint(v.location)
         let moved = hypot(v.translation.width, v.translation.height) > 12
         if let id = grabbed {
-            let at = liftedPoint(v)
+            let at = treat.toppings.first(where: { $0.id == id }).map { CGPoint(x: $0.x, y: $0.y) } ?? p
             if at.x < -10 || at.x > 610 || at.y < -10 || at.y > 610 {
-                Sound.shared.play(.boing, volume: 0.38)
+                treat.toppings.removeAll { $0.id == id }
+                Sound.shared.play(.whoosh, volume: 0.6)
             } else if !moved {
                 Sound.shared.play(.boing, volume: 0.5)
                 born[id] = Date().addingTimeInterval(-0.18)
                 triggerDropAnimation()
-            } else if let i = treat.toppings.firstIndex(where: { $0.id == id }) {
-                treat.toppings[i].x = Double(at.x)
-                treat.toppings[i].y = Double(at.y)
-                Sound.shared.tap()
+            } else {
                 BakerySound.shared.play(.plop, volume: 0.6)
             }
         } else if !moved {
@@ -1559,7 +1396,6 @@ struct DecorateStepView: View {
                 place(selected, at: p)
             }
         }
-        previewPoint = nil
         grabbed = nil
         dragStart = nil
     }
@@ -1676,12 +1512,7 @@ struct DecorateStepView: View {
                         .overlay(Circle().stroke(tray == i ? Theme.pink : .clear, lineWidth: 4))
                     }
                     .buttonStyle(Squish())
-                    .accessibilityLabel(Text(BakeryPalette.trayNames[i]))
-                    .accessibilityAddTraits(tray == i ? .isSelected : [])
-                    .wanted(order.map { o in
-                        i != tray && !treat.toppings.contains { $0.sprite == o.topping }
-                            && t.items.contains { "top_" + $0 == o.topping }
-                    } ?? false, size: 24, out: 4)
+                    .wanted(order.map { o in t.items.contains { "top_" + $0 == o.topping } } ?? false, size: 24, out: 4)
                 }
             }
             ScrollView(.vertical, showsIndicators: false) {
@@ -1700,84 +1531,36 @@ struct DecorateStepView: View {
                                 .stroke(selected == sprite ? Theme.pink : Theme.blush, lineWidth: selected == sprite ? 5 : 3))
                         }
                         .buttonStyle(Squish())
-                        .accessibilityLabel(Text("Add " + item.replacingOccurrences(of: "*", with: "")))
-                        .accessibilityAddTraits(selected == sprite ? .isSelected : [])
-                        .wanted(order?.topping == sprite && !treat.toppings.contains { $0.sprite == sprite }, size: 30, out: 0)
-                        .simultaneousGesture(
-                            DragGesture(minimumDistance: 12, coordinateSpace: .named("decorateRoot"))
-                                .onChanged { v in
-                                    if trayDragSprite == nil {
-                                        guard v.translation.width < -14,
-                                              abs(v.translation.width) > abs(v.translation.height) * 0.7 else { return }
-                                        trayDragSprite = sprite
-                                        selected = sprite
-                                        Sound.shared.tap()
-                                    }
-                                    guard trayDragSprite == sprite else { return }
-                                    trayDragPos = FingerLift.point(v.location, lift: FingerLift.item, bottom: 834, width: 1024)
-                                }
-                                .onEnded { v in
-                                    guard trayDragSprite == sprite else { return }
-                                    let lifted = FingerLift.point(v.location, lift: FingerLift.item, bottom: 834, width: 1024)
-                                    trayDragSprite = nil
-                                    trayDragPos = nil
-                                    let stageOrigin = CGPoint(x: KStage.center.x - KStage.size / 2, y: KStage.center.y - KStage.size / 2)
-                                    let sp = CGPoint(x: (lifted.x - stageOrigin.x) / KStage.k, y: (lifted.y - stageOrigin.y) / KStage.k)
-                                    if sp.x >= 0 && sp.x <= 600 && sp.y >= 0 && sp.y <= 600 {
-                                        if sprite.hasPrefix("bit_") {
-                                            scatter(sprite, around: sp, radius: 60, count: 12)
-                                        } else {
-                                            place(sprite, at: sp)
-                                        }
-                                    }
-                                }
-                        )
+                        .wanted(order?.topping == sprite, size: 30, out: 0)
                     }
                 }
                 .padding(.vertical, 6)
             }
-            .frame(height: tray == 0 ? 465 : 368)
-            .scrollDisabled(trayDragSprite != nil)
-
-            if tray != 0 {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(42), spacing: 7), count: 6), spacing: 7) {
-                    Button { Sound.shared.play(.sparkle, volume: 0.5); colorPick = nil } label: {
-                        Circle()
-                            .fill(AngularGradient(colors: [Theme.pink, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac, Theme.pink], center: .center))
-                            .frame(width: 42, height: 42)
-                            .overlay(Circle().stroke(colorPick == nil ? Theme.ink : .white, lineWidth: 3))
-                    }
-                    .accessibilityLabel("Surprise colors")
-                    .accessibilityAddTraits(colorPick == nil ? .isSelected : [])
-                    ForEach(0..<min(11, BakeryPalette.candy.count), id: \.self) { i in
-                        Button { Sound.shared.play(.tap); colorPick = i } label: {
-                            Circle().fill(BakeryPalette.candy[i].color)
-                                .frame(width: 42, height: 42)
-                                .overlay(Circle().stroke(colorPick == i ? Theme.ink : Theme.blush, lineWidth: 3))
-                        }
-                        .accessibilityLabel(Text(BakeryPalette.candyNames[i]))
-                        .accessibilityAddTraits(colorPick == i ? .isSelected : [])
+            .frame(height: 400)
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(34), spacing: 6), count: 7), spacing: 6) {
+                Button { Sound.shared.play(.sparkle, volume: 0.5); colorPick = nil } label: {
+                    Circle()
+                        .fill(AngularGradient(colors: [Theme.pink, Theme.lemon, Theme.mint, Theme.sky, Theme.lilac, Theme.pink], center: .center))
+                        .frame(width: 34, height: 34)
+                        .overlay(Circle().stroke(colorPick == nil ? Theme.ink : .white, lineWidth: 3))
+                }
+                ForEach(0..<BakeryPalette.candy.count, id: \.self) { i in
+                    Button { Sound.shared.play(.tap); colorPick = i } label: {
+                        Circle().fill(BakeryPalette.candy[i].color)
+                            .frame(width: 34, height: 34)
+                            .overlay(Circle().stroke(colorPick == i ? Theme.ink : Theme.blush, lineWidth: 3))
                     }
                 }
             }
             HStack(spacing: 20) {
-                RoundButton(symbol: "arrow.uturn.backward", tint: Theme.lilac, size: 64) { undo() }
-                    .accessibilityLabel("Undo most recent topping")
-                    .disabled(history.isEmpty)
-                ProtectedResetButton(
-                    symbol: "trash.fill",
-                    tint: Theme.pink,
-                    size: 64,
-                    requiresConfirm: !treat.toppings.isEmpty,
-                    accessibilityLabel: "Clear Toppings"
-                ) { clearAll() }
+                RoundButton(symbol: "arrow.uturn.backward", tint: Color(hex: 0x9B79E0), size: 64) { undo() }
+                RoundButton(symbol: "trash.fill", tint: Color(hex: 0xF45C9A), size: 64) { clearAll() }
             }
         }
         .padding(16)
         .frame(width: 330, height: 690)
-        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.cream.opacity(0.96)))
-        .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).stroke(Theme.ledge, lineWidth: 3))
-        .paperLedge()
+        .background(RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Color.white.opacity(0.94)))
+        .shadow(color: Theme.ink.opacity(0.18), radius: 12, y: 6)
     }
 }
 

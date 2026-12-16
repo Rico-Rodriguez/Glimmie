@@ -243,8 +243,8 @@ extension ColoringPaper {
             radius = Float(brushSize) * 0.55 * (0.9 + 0.2 * p)
             box = dabs(a, b, len: len, flow: 0.7 + 0.55 * p)
         case .pencil:
-            radius = max(6.5, Float(brushSize) * 0.34 * (0.85 + 0.45 * p) * (1 + 1.2 * tilt))
-            box = dabs(a, b, len: len, flow: (0.65 + 0.5 * p) * (1 - 0.35 * tilt))
+            radius = Float(brushSize) * 0.22 * (0.75 + 0.5 * p) * (1 + 1.6 * tilt)
+            box = dabs(a, b, len: len, flow: (0.55 + 0.6 * p) * (1 - 0.5 * tilt))
         case .eraser:
             radius = Float(brushSize) * 0.6
             box = dabs(a, b, len: len, flow: 1)
@@ -547,14 +547,10 @@ extension ColoringPaper {
             guard let g = CGContext(data: buf.baseAddress, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n,
                                     space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
             g.setFillColor(gray: 1, alpha: 1)
-            if let mask = ColoringFlat.shared?.imprint(shape, center: center, size: brushSize, rotation: rot) {
-                g.addPath(mask)
-            } else {
-                switch shape {
-                case 0: g.addPath(PaintShapes.heart(center: center, size: brushSize * 1.6, flipY: true))
-                case 1: g.addPath(PaintShapes.star(center: center, radius: brushSize * 0.85, rotation: rot))
-                default: g.addPath(PaintShapes.twinkle(center: center, radius: brushSize * 0.8))
-                }
+            switch shape {
+            case 0: g.addPath(PaintShapes.heart(center: center, size: brushSize * 1.6, flipY: true))
+            case 1: g.addPath(PaintShapes.star(center: center, radius: brushSize * 0.85, rotation: rot))
+            default: g.addPath(PaintShapes.twinkle(center: center, radius: brushSize * 0.8))
             }
             g.fillPath()
         }
