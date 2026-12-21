@@ -15,6 +15,13 @@ The four pictures follow Studio Book 01. All progress is stored locally. This li
 | Travel | Launch offline, mute, lock while holding an object, resume, rotate between landscape sides and relaunch. | Physical iPad check remains open. Check responsiveness with two hands, frame pacing, audio interruptions and the iPhone safe area. |
 | Playtest | Let her choose a picture. Watch which joke she repeats and which object she expects to work differently. | Family playtest remains open. Record observations outside the game. |
 
+## Second playtest
+
+- Use the unicorn button to open three sticker sheets. Try the fairy gem on a pet, put the sun over the cloud, and attach a balloon or crown to a character. Switch between the picnic and indoor party. Reset should affect only the current scene.
+- Use the flower button to dye and decorate each dress separately. Draw a string of pearls and brush on flowers, hearts or stars. Wear the result and check the picnic.
+- Choose a picture with the landscape button. Check the five illustrations and up to eight latest saved drawings. The three puzzle sizes save independently for each picture. Gallery thumbnails are read-only.
+- Coloring opens with the controls at the side. The down arrow hides the palette, the palette brings it back, and the ellipsis restores the full toolbar.
+
 ## Release path
 
 The branch `glimmie/ios-book` builds the unsigned application on push. It leaves the public release and Feather feed unchanged. The [branch runs](https://github.com/Rico-Rodriguez/Glimmie/actions/workflows/build-ipa.yml?query=branch%3Aglimmie%2Fios-book) are the source of truth for Apple build status. Match the run to the commit before installing.

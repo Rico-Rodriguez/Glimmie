@@ -195,7 +195,9 @@ function removeCrown(owner) {
   }
 }
 function paintLook() {
-  const [name, top, bottom, band] = outfits[style.gown];
+  const [name, originalTop, originalBottom, band] = outfits[style.gown];
+  const design = style.designs?.[style.gown];
+  const [top, bottom] = dyes[design?.dye] || [originalTop, originalBottom];
   const stops = el("gown").children;
   stops[0].setAttribute("stop-color", top);
   stops[1].setAttribute("stop-color", bottom);
@@ -218,6 +220,7 @@ function paintLook() {
           path("M16 177Q70 187 155 265Q78 238 16 177Z", "#a8e8ff") + use("sparkle", 80, 266, 12, 1.25),
       ) +
       use("daisy", 0, 233, 0, 0.91, "#ffd25c");
+  dom.fabric.innerHTML += marks(design);
   const pin = (id, n, tf) =>
     style[id] === n ? '<g data-worn="' + id + '" transform="' + tf + '">' + extras[id] + "</g>" : "";
   el("extra-head").innerHTML =
@@ -244,7 +247,8 @@ function enterDress() {
   reset();
   poseAt = -10;
   const old = book.dress || {};
-  style = {};
+  style = { designs: structuredClone(old.designs || {}) };
+  el("sewing").hidden = true;
   for (const key of ["hair", "gown", ...Object.keys(extras)])
     style[key] = [1, 2].includes(old[key]) ? old[key] : 0;
   if (Object.keys(presets).includes(old.mode)) {
@@ -260,3 +264,155 @@ function enterDress() {
 }
 buildCloset();
 installMirror();
+
+const dyes = [
+  ["#ffcde9", "#f44989"],
+  ["#b4f8ff", "#387ae1"],
+  ["#d9c0ff", "#9753e1"],
+  ["#fff6a8", "#ffa338"],
+  ["#a5ffe0", "#17ab9e"],
+  ["#7171bf", "#272650"],
+  ["#ffffff", "#f2dded"],
+];
+function marks(design) {
+  return (design?.marks || [])
+    .map(([x, y, k, c]) => {
+      const tint = dyes[c]?.[0] || cream;
+      if (k === 0) return e(x, y, 5, 5, tint, none);
+      if (k === 1) return use("daisy", x, y, 0, 0.55, tint);
+      if (k === 2) return use("heart", x, y, 0, 0.38);
+      return (
+        '<g stroke="#744449" stroke-width="2" fill="' +
+        tint +
+        '">' +
+        use("star", x, y, 0, 0.53, tint) +
+        "</g>"
+      );
+    })
+    .join("");
+}
+function sewingRoom() {
+  const pane = el("outfits");
+  pane.insertAdjacentHTML(
+    "beforeend",
+    '<button id="custom" aria-label="Design this dress">' +
+      wrap(use("daisy", 0, 0, 0, 1.3, "#ffd3e5"), "-50 -50 100 100") +
+      '</button><div id="sewing" hidden><svg viewBox="0 0 400 305" stroke="#30172b" stroke-width="3" stroke-linejoin="round"><g transform="translate(200 -42) scale(1.1)" id="model"></g></svg><div id="swatches"></div><div id="stitches"></div></div>',
+  );
+  const modal = el("sewing"),
+    model = el("model");
+  let tool = 1,
+    color = 6,
+    active,
+    design;
+  function refresh() {
+    paintLook();
+    const hanger = path(
+      "M0 76V62C0 55 16 59 16 44C16 26 -14 24 -14 43M0 76L-63 107H63Z",
+      "none",
+      'stroke="#ab6e44" stroke-width="6"',
+    );
+    model.innerHTML = (
+      "<g>" +
+      hanger +
+      skirt +
+      bodice.slice(bodice.indexOf("/>") + 2) +
+      dom.fabric.innerHTML +
+      "</g>"
+    ).replace(/ id="[^"]*"/g, "");
+    for (const [i, b] of [...el("swatches").children].entries())
+      b.setAttribute("aria-pressed", i === color);
+    for (const [i, b] of [...el("stitches").children].entries())
+      b.setAttribute("aria-pressed", i === tool);
+  }
+  function button(group, label, html, click) {
+    const b = document.createElement("button");
+    b.innerHTML = html;
+    b.setAttribute("aria-label", label);
+    b.onclick = () => {
+      if (active) return;
+      click();
+      refresh();
+      cloth();
+      saveDress();
+    };
+    el(group).append(b);
+    return b;
+  }
+  dyes.forEach(
+    ([a, b], i) =>
+      (button("swatches", ["Rose", "Ocean", "Violet", "Honey", "Mint", "Night", "Pearl"][i], "", () => {
+        color = i;
+        if (tool === 4) design.dye = i;
+      }).style.background = "linear-gradient(" + a + "," + b + ")"),
+  );
+  ["Pearls", "Flowers", "Hearts", "Stars", "Dye"].forEach((name, i) => {
+    const icon =
+      i === 4 ? path("M0 -38Q-60 30 0 38Q60 30 0 -38Z", "#57baf9") : marks({ marks: [[0, 0, i, 3]] });
+    const size = [10, 21, 21, 22, 48][i];
+    button("stitches", name, wrap(icon, [-size, -size, size * 2, size * 2].join(" ")), () => {
+      tool = i;
+      if (i === 4) design.dye = color;
+    });
+  });
+  button("stitches", "Undo detail", "↶", () => {
+    if (!design.marks.pop()) delete design.dye;
+  });
+  button("stitches", "Wear it", "✓", () => {
+    modal.hidden = true;
+    poseAt = now;
+    smileUntil = now + 1;
+    skirtKick = 18;
+    hop = 1;
+    sparkle(397, 522, 16, true);
+    tone(462, 924, 0.36);
+  });
+  el("custom").onclick = () => {
+    if (drag) return;
+    design = style.designs[style.gown] ??= { marks: [] };
+    modal.hidden = false;
+    refresh();
+    cloth();
+  };
+  const clothView = model.parentNode;
+  function stitch(ev) {
+    if (active?.id !== ev.pointerId) return;
+    const p = stage.createSVGPoint();
+    p.x = ev.clientX;
+    p.y = ev.clientY;
+    const local = p.matrixTransform(model.getScreenCTM().inverse());
+    const x = Math.round(local.x),
+      y = Math.round(local.y);
+    if (
+      y < 110 ||
+      y > 264 ||
+      Math.abs(x) > Math.min(116, 39 + Math.max(0, y - 153) * 0.84) ||
+      y > 264 - Math.abs(x) * 0.26
+    )
+      return;
+    if (Math.hypot(active.x - x, active.y - y) < (tool === 0 ? 11 : 32)) return;
+    active.x = x;
+    active.y = y;
+    design.marks.push([x, y, tool, color]);
+    if (design.marks.length > 140) design.marks.shift();
+    refresh();
+    tone(490 + y, 770 + x, 0.08, 0.024);
+  }
+  clothView.onpointerdown = (ev) => {
+    if (tool === 4 || active) return;
+    active = { id: ev.pointerId, x: -999, y: 0 };
+    clothView.setPointerCapture(ev.pointerId);
+    stitch(ev);
+  };
+  clothView.onpointermove = stitch;
+  clothView.onpointerup =
+    clothView.onpointercancel =
+    clothView.onlostpointercapture =
+      (ev) => {
+        if (ev.pointerId === active?.id) {
+          active = null;
+          saveDress();
+        }
+      };
+}
+sewingRoom();

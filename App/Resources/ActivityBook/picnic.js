@@ -14,6 +14,200 @@ const picnic = (() => {
     umbrella: [417, 222, 221, 104],
     cloud: [867, 127, 127, 75],
   };
+  const toys = {
+    unicorn: "toy-unicorn.png",
+    bunny: "toy-bunny.png",
+    kitty: "toy-kitty.png",
+    butterfly: "toy-butterfly.png",
+    crown: "toy-crown.png",
+    bow: "toy-bow.png",
+    balloon: "toy-balloon.png",
+    flower: "toy-flower.png",
+    strawberry: "toy-strawberry.png",
+    cupcake: "toy-cupcake.png",
+    sun: "toy-sun.png",
+    rainbow: "toy-rainbow.png",
+    diamond: "toy-diamond.png",
+    fairyGem: "toy-fairyGem.png",
+    heart: "toy-heart.png",
+    hanbokRibbon: "toy-hanbokRibbon.png",
+    sparkle: "toy-sparkle.png",
+  };
+  const originals = Object.keys(template);
+  const pack = document.createElement("div");
+  pack.id = "pack";
+  pack.className = "page";
+  pack.innerHTML =
+    '<button id="sheets" aria-label="Sticker sheets"><img src="' +
+    toys.unicorn +
+    '"><b>+</b></button><div id="tray" hidden></div>';
+  document.querySelector("main").insertBefore(pack, el("home"));
+  const tray = el("tray");
+  pack.insertAdjacentHTML(
+    "beforeend",
+    '<button id="location" aria-label="Change sticker scene"></button>',
+  );
+  el("location").onclick = () => {
+    if (active.size) return;
+    cancelAnimationFrame(frame);
+    save();
+    book.indoor = !book.indoor;
+    changed();
+    enter();
+    cloth();
+  };
+  let packIndex = 0,
+    links = {};
+  const pages = [
+    ["unicorn", "bunny", "kitty", "butterfly", "flower", "sun"],
+    ["crown", "bow", "balloon", "strawberry", "cupcake", "rainbow"],
+    ["fairyGem", "diamond", "heart", "hanbokRibbon", "sparkle"],
+  ];
+  for (const k in toys) {
+    const w = ["unicorn", "kitty", "bunny"].includes(k) ? 110 : k === "rainbow" ? 147 : 68;
+    template[k] = [600, 380, w, w];
+  }
+  function decorate() {
+    tray.replaceChildren();
+    function button(label, html, click) {
+      const b = document.createElement("button");
+      b.setAttribute("aria-label", label);
+      b.innerHTML = html;
+      b.onclick = click;
+      tray.append(b);
+      return b;
+    }
+    function turn(n) {
+      packIndex = (packIndex + n + pages.length) % pages.length;
+      cloth();
+      decorate();
+    }
+    button("Previous sheet", "‹", () => turn(-1));
+    for (const k of pages[packIndex]) {
+      const a = items[k];
+      const b = button(k, '<img draggable="false" src="' + toys[k] + '">', () => {
+        if (active.size) return;
+        a.visible = !a.visible;
+        a.node.style.display = a.visible ? "" : "none";
+        delete links[k];
+        for (const prop in links) if (links[prop] === k) delete links[prop];
+        if (a.visible) {
+          const spots = [
+            [595, 330],
+            [157, 440],
+            [1020, 230],
+            [736, 240],
+            [239, 300],
+            [686, 560],
+            [926, 520],
+            [227, 573],
+          ];
+          const score = ([x, y]) =>
+            Math.min(
+              ...Object.values(items)
+                .filter((b) => b !== a && b.visible)
+                .map((b) => Math.hypot(b.x - x, b.y - y) - b.w),
+            );
+          move(a, ...spots.sort((u, v) => score(v) - score(u))[0]);
+          a.flash = 1;
+          pose(a);
+          front(a);
+          crack(0.34);
+          tone(350, 760, 0.14);
+        } else cloth();
+        save();
+        decorate();
+      });
+      b.setAttribute("aria-pressed", a.visible);
+    }
+    button("Next sheet", "›", () => turn(1));
+  }
+  function front(a) {
+    order = order.filter((k) => k !== a.k).concat(a.k);
+    el("sheet").append(a.node);
+  }
+  el("sheets").onclick = () => {
+    tray.hidden = !tray.hidden;
+    decorate();
+    cloth();
+  };
+  const pets = ["pip", "bean", "bunny", "kitty", "unicorn"];
+  const offsets = {
+    crown: -1,
+    bow: -0.67,
+    balloon: -1.3,
+    hanbokRibbon: 0.26,
+    heart: 0.12,
+    diamond: 0.16,
+  };
+  function follow() {
+    for (const [prop, id] of Object.entries(links)) {
+      const a = items[prop],
+        b = items[id];
+      if (!a || !b || held(a)) continue;
+      const bx = b.x + (prop === "balloon" ? 108 : 0),
+        by = b.y + offsets[prop] * b.h;
+      if (a.tx !== bx || a.ty !== by) {
+        move(a, bx, by);
+        a.tx = bx;
+        a.ty = by;
+        pose(a);
+      }
+    }
+  }
+  function interact(a) {
+    const near = (b, r) => b.visible && Math.hypot(b.x - a.x, b.y - a.y) < r;
+    if ((a.k === "sun" && near(items.cloud, 184)) || (a.k === "cloud" && near(items.sun, 184))) {
+      const rainbow = items.rainbow;
+      rainbow.visible = true;
+      rainbow.node.style.display = "";
+      move(rainbow, items.cloud.x, items.cloud.y + 113);
+      pose(rainbow);
+      front(rainbow);
+      [440, 554, 659, 880].forEach((n, i) => tone(n, n, 0.34, 0.04, i * 0.085));
+    }
+    if (a.k === "butterfly" && near(items.flower, 150)) {
+      items.flower.shake = 0.87;
+      move(a, items.flower.x + 54, items.flower.y - 75);
+      tone(565, 1210, 0.32);
+    }
+    const target = pets
+      .map((k) => items[k])
+      .filter((b) => b.visible && b !== a)
+      .map((b) => ({ b, d: Math.hypot(b.x - a.x, b.y + (offsets[a.k] || 0) * b.h - a.y) }))
+      .sort((u, v) => u.d - v.d)[0];
+    if (!target || target.d > 130) return;
+    const b = target.b;
+    if (a.k in offsets) {
+      links[a.k] = b.k;
+      a.tx = null;
+      follow();
+      tone(480, 820, 0.15);
+    } else if (["cupcake", "strawberry"].includes(a.k)) {
+      a.visible = false;
+      a.node.style.display = "none";
+      b.shake = 0.86;
+      tone(360, 106, 0.15);
+      tone(630, 190, 0.19, 0.06, 0.15);
+    } else if (a.k === "fairyGem" && ["bunny", "kitty", "unicorn"].includes(b.k)) {
+      const next = items[{ bunny: "kitty", kitty: "unicorn", unicorn: "bunny" }[b.k]];
+      const old = [next.x, next.y, next.visible];
+      move(next, b.x, b.y);
+      next.visible = true;
+      next.node.style.display = "";
+      next.shake = 0.9;
+      pose(next);
+      front(next);
+      move(b, old[0], old[1]);
+      b.visible = old[2];
+      b.node.style.display = b.visible ? "" : "none";
+      pose(b);
+      for (const prop in links) if (links[prop] === b.k) links[prop] = next.k;
+      move(a, a.x + 124, a.y - 66);
+      front(a);
+      tone(300, 1360, 0.44);
+    }
+  }
   const umbrella =
     path("M0 -96V109C0 164 68 153 56 105", "none", 'stroke-width="18"') +
     path("M0 -96V109C0 164 68 153 56 105", "none", 'stroke="#ffbd4e" stroke-width="9"') +
@@ -81,7 +275,7 @@ const picnic = (() => {
     // Keep Pip's last dress and hair, leaving loose accessories in the fitting room.
     const before = style;
     const selected = (key) => ([1, 2].includes(book.dress?.[key]) ? book.dress[key] : 0);
-    style = { hair: selected("hair"), gown: selected("gown") };
+    style = { hair: selected("hair"), gown: selected("gown"), designs: book.dress?.designs };
     paintLook();
     for (let j = 0; j < 2; j++) {
       at("arm" + j, 62, 109, j ? -66 : -39);
@@ -114,6 +308,21 @@ const picnic = (() => {
   }
   function build() {
     const art = figures();
+    for (const [name, url] of Object.entries(toys)) {
+      const w = template[name][2];
+      art[name] =
+        '<image x="' +
+        -w +
+        '" y="' +
+        -w +
+        '" width="' +
+        2 * w +
+        '" height="' +
+        2 * w +
+        '" href="' +
+        url +
+        '"/>';
+    }
     svg.innerHTML =
       '<defs><filter id="vinyl" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">' +
       '<feMorphology in="SourceAlpha" operator="dilate" radius="8" result="edge"/><feFlood flood-color="#fffcf4"/><feComposite in2="edge" operator="in" result="white"/><feOffset in="edge" dy="4" result="seam"/><feFlood flood-color="#ad8990"/><feComposite in2="seam" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="white"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
@@ -148,12 +357,30 @@ const picnic = (() => {
   }
   function enter() {
     build();
-    const saved = book.stickers;
+    tray.hidden = true;
+    const indoor = book.indoor === true;
+    const saved = indoor ? book.party : book.stickers;
+    svg.style.backgroundImage = indoor ? 'url("room.png")' : 'url("hill.png")';
+    el("location").style.backgroundImage = indoor ? 'url("hill.png")' : 'url("room.png")';
+    const party = {
+      pip: [365, 478],
+      bean: [855, 491],
+      basket: [1037, 649],
+      cake: [610, 601],
+      balloon: [541, 177],
+      bunny: [172, 525],
+      crown: [834, 329],
+      heart: [655, 356],
+    };
+    if (indoor && !saved) links.crown = "bean";
     const names = Object.keys(template);
-    order =
-      saved?.order?.length === 6 && names.every((k) => saved.order.includes(k))
-        ? [...saved.order]
-        : names;
+    order = [
+      ...new Set([
+        ...(Array.isArray(saved?.order) ? saved.order.filter((k) => names.includes(k)) : []),
+        ...names,
+      ]),
+    ];
+    links = { ...saved?.links };
     items = {};
     for (const k of order) {
       const [x, y, w, h] = template[k],
@@ -173,7 +400,14 @@ const picnic = (() => {
         flash: 0,
       });
       if (Number.isFinite(s?.x) && Number.isFinite(s?.y)) move(a, s.x, s.y);
+      else if (indoor && party[k]) move(a, ...party[k]);
       if (k === "bean" && typeof saved?.tucked === "boolean") a.tucked = saved.tucked;
+      a.visible = originals.includes(k) || saved?.extras?.includes(k) === true;
+      if (indoor) {
+        if (k === "cloud" || k === "umbrella") a.visible = false;
+        if (!saved && party[k]) a.visible = true;
+      }
+      if (!a.visible) a.node.style.display = "none";
       el("sheet").append(a.node);
       pose(a);
     }
@@ -195,7 +429,14 @@ const picnic = (() => {
     ).length;
     const tuck = [...active.values()].find((d) => d.a === items.bean)?.tucked ?? items.bean.tucked;
     if (tuck) pos.bean = { x: pos.basket.x, y: pos.basket.y - 82 };
-    book.stickers = { pos, order: [...order], bites, tucked: !!tuck };
+    book[book.indoor ? "party" : "stickers"] = {
+      pos,
+      order: [...order],
+      bites,
+      tucked: !!tuck,
+      links: { ...links },
+      extras: order.filter((k) => toys[k] && items[k].visible),
+    };
     changed();
   }
   function move(a, x, y) {
@@ -292,6 +533,7 @@ const picnic = (() => {
     const a = items[name],
       p = point(ev);
     const tucked = a.tucked;
+    tray.hidden = true;
     if (name === "bean") a.tucked = false;
     svg.setPointerCapture(ev.pointerId);
     active.set(ev.pointerId, {
@@ -301,15 +543,18 @@ const picnic = (() => {
       start: p,
       last: 0,
       tucked,
+      attached: links[name],
       index: order.indexOf(name),
     });
     a.landing = 0;
+    delete links[name];
     a.vertical = Math.abs((p.y - a.y) / a.h) > Math.abs((p.x - a.x) / a.w);
     a.side = (a.vertical ? p.y > a.y : p.x > a.x) ? -1 : 1;
     a.z = 0.22;
     a.peel = 0.08;
     order = order.filter((k) => k !== name).concat(name);
     el("sheet").append(a.node);
+    for (const prop in links) if (links[prop] === name) front(items[prop]);
     a.node.classList.add("raised");
     crack(0.1);
     pose(a);
@@ -352,6 +597,10 @@ const picnic = (() => {
       a.x = d.x;
       a.y = d.y;
       a.tucked = d.tucked;
+      if (d.attached) {
+        links[a.k] = d.attached;
+        a.tx = null;
+      }
     }
     if (abort) {
       order = order.filter((k) => k !== a.k);
@@ -405,6 +654,8 @@ const picnic = (() => {
       if (a.k === "cake") tone(510, 763, 0.19);
       if (a.k === "pip" || a.k === "umbrella") a.shake = 0.55;
     }
+    if (!abort && d.free) interact(a);
+    follow();
     a.peel = 0;
     a.landing = !abort && d.free ? 1 : 0;
     a.z = a.landing;
@@ -433,7 +684,11 @@ const picnic = (() => {
     const dt = Math.min(0.05, (t - previous) / 1000);
     previous = t;
     const { cloud: c, umbrella: u, bean: b, basket: v, pip: p } = items;
-    const base = c.y + 62;
+    follow();
+    const base =
+      !c.visible || (items.sun.visible && Math.hypot(items.sun.x - c.x, items.sun.y - c.y) < 184)
+        ? 1000
+        : c.y + 62;
     function floor(x) {
       if (base < u.y && Math.abs(x - u.x) < 210) return u.y - 82 + Math.pow((x - u.x) / 210, 2) * 121;
       return 715;
@@ -447,6 +702,7 @@ const picnic = (() => {
       i++;
     }
     for (const a of Object.values(items)) {
+      if (!a.visible) continue;
       const wet = Math.abs(a.x - c.x) < 145 && base < a.y && floor(a.x) > a.y - a.h * 0.4;
       if (["bean", "pip", "cake"].includes(a.k) && a.wet !== wet) {
         if (wet) {

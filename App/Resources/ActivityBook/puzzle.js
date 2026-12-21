@@ -6,6 +6,79 @@ const jigsaw = (() => {
     picture = new Image();
   panel.innerHTML =
     '<canvas width="1800" height="1200" aria-label="Swan lake jigsaw"></canvas><div class="strip" id="counts"><button data-n="6">6</button><button data-n="12">12</button><button data-n="24">24</button><button id="guide" aria-label="Hold to see picture"></button></div>';
+  const choices = [
+    { id: "lake", url: "lake.png", label: "Swan lake" },
+    ...["Fitting room", "Picnic", "Boat ride", "Wings"].map((label, i) => ({
+      id: "scene" + i,
+      label,
+      url: "worlds.png",
+      i,
+    })),
+    ...(window.bookGallery || []).map((a, i) => ({
+      id: "art" + a.id,
+      label: "Drawing " + (i + 1),
+      url: "data:image/jpeg;base64," + a.jpeg,
+    })),
+  ];
+  let selected = choices[0];
+  const key = (n) => (selected.id === "lake" ? String(n) : selected.id + "-" + n);
+  const picker = document.createElement("div");
+  picker.id = "picturePicker";
+  picker.hidden = true;
+  const openPicker = document.createElement("button");
+  openPicker.id = "pictures";
+  openPicker.setAttribute("aria-label", "Choose puzzle picture");
+  openPicker.innerHTML =
+    '<svg viewBox="0 0 40 40" fill="none" stroke="#523950" stroke-width="3"><rect x="3" y="4" width="34" height="32" rx="6" fill="#99e2f0"/><circle cx="14" cy="14" r="5" fill="#ffda4a"/><path d="M4 30L14 21L21 26L29 16L36 27V33H5Z" fill="#a0de83"/></svg>';
+  panel.append(openPicker, picker);
+  function thumbnail(button, c) {
+    button.style.backgroundImage = 'url("' + c.url + '")';
+    button.style.backgroundSize = c.i === undefined ? "cover" : "203% 203%";
+    button.style.backgroundPosition =
+      c.i === undefined ? "center" : (c.i % 2) * 100 + "% " + (c.i > 1 ? 100 : 0) + "%";
+  }
+  function select(c) {
+    selected = c;
+    picture.src = c.url;
+    thumbnail(el("guide"), c);
+    cv.setAttribute("aria-label", c.label + " jigsaw");
+    for (const b of picker.children) b.setAttribute("aria-pressed", b.dataset.picture === c.id);
+  }
+  openPicker.onclick = () => {
+    cancel();
+    picker.hidden = !picker.hidden;
+    cloth();
+  };
+  for (const c of choices) {
+    const b = document.createElement("button");
+    b.dataset.picture = c.id;
+    b.setAttribute("aria-label", c.label);
+    thumbnail(b, c);
+    picker.append(b);
+    b.onclick = () => {
+      picker.hidden = true;
+      select(c);
+      load(count);
+      save();
+      cloth();
+    };
+  }
+  function drawPhoto(x, y, width, height) {
+    const i = selected.i;
+    if (i === undefined) {
+      if (selected.id === "lake") g.drawImage(picture, x, y, width, height);
+      else {
+        g.fillStyle = "#fff6e1";
+        g.fillRect(x, y, width, height);
+        const w = (height * 4) / 3;
+        g.drawImage(picture, x + (width - w) / 2, y, w, height);
+      }
+    } else {
+      const w = picture.naturalWidth / 2,
+        h = picture.naturalHeight / 2;
+      g.drawImage(picture, (i % 2) * w + 4, (i > 1 ? h : 0) + 4, w - 8, h - 8, x, y, width, height);
+    }
+  }
   const cv = panel.querySelector("canvas"),
     g = cv.getContext("2d");
   const W = 740,
@@ -80,10 +153,13 @@ const jigsaw = (() => {
   }
   function save() {
     if (dragging) return;
-    const old = book.puzzle?.layouts || {};
+    const old = { ...book.puzzle?.layouts };
+    for (const k of Object.keys(old))
+      if (k.startsWith("art") && !choices.some((c) => k.startsWith(c.id + "-"))) delete old[k];
     book.puzzle = {
       count,
-      layouts: { ...old, [count]: groups.map((a) => ({ ...a, ids: [...a.ids] })) },
+      picture: selected.id,
+      layouts: { ...old, [key(count)]: groups.map((a) => ({ ...a, ids: [...a.ids] })) },
     };
     changed();
   }
@@ -95,7 +171,7 @@ const jigsaw = (() => {
     w = W / nx;
     h = H / ny;
     tiles = Array.from({ length: n }, (_, k) => tile(k));
-    const list = book.puzzle?.layouts?.[n];
+    const list = book.puzzle?.layouts?.[key(n)];
     if (valid(list)) {
       groups = list.map((a) => ({ ...a, ids: [...a.ids] }));
       for (const a of groups) keep(a, a.dx, a.dy);
@@ -114,7 +190,7 @@ const jigsaw = (() => {
       g.save();
       g.translate(a.dx, a.dy);
       if (done) {
-        g.drawImage(picture, 0, 0, W, H);
+        drawPhoto(0, 0, W, H);
         for (const r of ripples) {
           const age = (performance.now() - r.t) / 1000;
           g.save();
@@ -137,7 +213,7 @@ const jigsaw = (() => {
           g.restore();
           g.save();
           g.clip(p);
-          g.drawImage(picture, 0, 0, W, H);
+          drawPhoto(0, 0, W, H);
           g.lineWidth = 4;
           g.strokeStyle = "#fff7ddbb";
           g.stroke(p);
@@ -153,7 +229,7 @@ const jigsaw = (() => {
       g.fillRect(0, 0, 1200, 800);
       g.fillStyle = "#fff8da";
       g.fillRect(158, 111, 884, 602);
-      g.drawImage(picture, 170, 122, 860, 580);
+      drawPhoto(170, 122, 860, 580);
     }
   }
   function keep(a, dx, dy) {
@@ -206,6 +282,10 @@ const jigsaw = (() => {
     frame = ripples.length ? requestAnimationFrame(animate) : 0;
   }
   cv.onpointerdown = (ev) => {
+    if (!picker.hidden) {
+      picker.hidden = true;
+      return;
+    }
     if (dragging || guide) return;
     const [x, y] = xy(ev);
     if (done) {
@@ -291,7 +371,8 @@ const jigsaw = (() => {
   };
   return {
     enter() {
-      if (!picture.getAttribute("src")) picture.src = "lake.png";
+      picker.hidden = true;
+      select(choices.find((c) => c.id === book.puzzle?.picture) || choices[0]);
       load([6, 12, 24].includes(book.puzzle?.count) ? book.puzzle.count : 6);
     },
     stop() {
@@ -300,6 +381,7 @@ const jigsaw = (() => {
       cancel();
     },
     cancel,
+    key,
     state() {
       return { groups, tiles, w, h, count, done };
     },

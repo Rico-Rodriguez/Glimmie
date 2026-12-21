@@ -14,6 +14,8 @@ struct ColoringStudioView: View {
     private enum Tray { case tools, paint, settings, mix, sizes }
     @State private var tray: Tray = .paint
     @State private var page = 0
+    @AppStorage("glimmie.largePaper") private var largePaper = true
+    @State private var hideTray = false
 
     private func open(_ next: Tray) {
         page = 0
@@ -23,9 +25,62 @@ struct ColoringStudioView: View {
     private var prompting: Bool { !mixing && !askClear && !finishing }
 
     var body: some View {
-        VStack(spacing: 10) {
-            topBar
-            canvas.padding(.horizontal, 18)
+        VStack(spacing: 4) {
+            if !largePaper { topBar }
+            HStack(spacing: 4) {
+                if largePaper {
+                    VStack(spacing: 12) {
+                        if let onHome { HomeButton(size: 64, action: onHome) }
+                        ColoringButton(icon: "square.grid.2x2.fill", tint: Theme.lilac, size: 64, action: onBack)
+                            .accessibilityLabel("Pages")
+                        Spacer()
+                        ColoringButton(icon: "arrow.uturn.backward", tint: Theme.sky, size: 64) { studio.undoLast() }
+                            .disabled(!studio.canUndo).accessibilityLabel("Undo")
+                        paperButton
+                        Button { hideTray.toggle() } label: {
+                            Image(systemName: hideTray ? "paintpalette.fill" : "arrow.down.to.line")
+                                .font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.ink)
+                                .frame(width: 64, height: 64).background(Circle().fill(Theme.cream))
+                        }.accessibilityLabel(hideTray ? "Show colors" : "Hide colors")
+                        Spacer()
+                        BookSoundButton()
+                        ColoringButton(icon: "checkmark", tint: Theme.mint, size: 64, action: finish)
+                            .accessibilityLabel("Done")
+                    }.padding(.vertical, 14).padding(.leading, 10)
+                }
+                canvas.padding(.horizontal, 5)
+            }
+            if !largePaper || !hideTray { controls }
+        }
+        .background {
+            if let flat = ColoringFlat.shared {
+                GeometryReader { geo in
+                    Image(uiImage: flat.plate).resizable().scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height).clipped()
+                }.allowsHitTesting(false).accessibilityHidden(true)
+            }
+        }
+        .overlay { if askClear { clearConfirm } }
+        .overlay {
+            if mixing {
+                ColoringMixer(studio: studio, well: studio.well) {
+                    withAnimation(.spring(response: 0.35)) { mixing = false }
+                }.transition(.scale(scale: 0.85).combined(with: .opacity))
+            }
+        }
+        .overlay { ColoringConfetti(trigger: celebrate).allowsHitTesting(false) }
+        .disabled(finishing).allowsHitTesting(!finishing)
+    }
+
+    private var paperButton: some View {
+        Button { largePaper.toggle() } label: {
+            Image(systemName: largePaper ? "ellipsis.circle.fill" : "arrow.up.left.and.arrow.down.right")
+                .font(.system(size: 33, weight: .bold)).foregroundStyle(Theme.ink)
+                .frame(width: 64, height: 64).background(Circle().fill(Theme.cream))
+        }.accessibilityLabel(largePaper ? "More controls" : "Enlarge paper")
+    }
+
+    private var controls: some View {
             HStack(spacing: 20) {
                 HStack(spacing: 10) {
                     ColoringToolButton(tool: studio.tool, selected: tray == .tools,
@@ -63,34 +118,7 @@ struct ColoringStudioView: View {
             }
             .frame(height: 81)
             .padding(.horizontal, 18)
-            .padding(.bottom, 12)
-        }
-        .background {
-            // Surround only. Leave the sketchbook, color layer and exports alone.
-            if let flat = ColoringFlat.shared {
-                GeometryReader { geo in
-                    Image(uiImage: flat.plate)
-                        .resizable().scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height)
-                        .clipped()
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-        }
-        .overlay { if askClear { clearConfirm } }
-        .overlay {
-            if mixing {
-                ColoringMixer(studio: studio, well: studio.well) {
-                    withAnimation(.spring(response: 0.35)) { mixing = false }
-                }
-                .transition(.scale(scale: 0.85).combined(with: .opacity))
-            }
-        }
-        .overlay { ColoringConfetti(trigger: celebrate).allowsHitTesting(false) }
-        // The saved picture and its on-screen seal must agree until Pages returns.
-        .disabled(finishing)
-        .allowsHitTesting(!finishing)
+            .padding(.bottom, 6)
     }
 
     // MARK: Top bar
@@ -121,12 +149,23 @@ struct ColoringStudioView: View {
                 .accessibilityLabel("Clear")
 
                 ColoringZoomControls(zoom: studio.zoom)
+                paperButton
             }
 
             Spacer()
 
             HStack(spacing: 12) {
-                ColoringButton(icon: "checkmark", tint: Theme.mint, size: 70) {
+                ColoringButton(icon: "checkmark", tint: Theme.mint, size: 70, action: finish)
+                .disabled(finishing)
+                .accessibilityLabel("Done")
+                .nextCue(prompting && studio.hasEdits, radius: 35)
+            }
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 18)
+    }
+
+    private func finish() {
                     guard !finishing else { return }
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.73)) { finishing = true }
                     if studio.hasEdits {
@@ -138,14 +177,6 @@ struct ColoringStudioView: View {
                         Sound.shared.play(.pop, volume: 0.6)
                         onDone()
                     }
-                }
-                .disabled(finishing)
-                .accessibilityLabel("Done")
-                .nextCue(prompting && studio.hasEdits, radius: 35)
-            }
-        }
-        .padding(.horizontal, 22)
-        .padding(.top, 18)
     }
 
     private var toolRack: some View {

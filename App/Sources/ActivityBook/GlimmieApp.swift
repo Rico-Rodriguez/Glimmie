@@ -107,6 +107,16 @@ struct BookHost: UIViewRepresentable {
                 }
             }
             let gallery = ColoringGallery.shared
+            // Pass flattened thumbnails only. Jigsaws cannot edit the original drawing.
+            var drawings: [[String:String]] = []
+            for art in gallery.items.prefix(8) {
+                if let data = gallery.thumbnail(art.id)?.jpegData(compressionQuality: 0.9) {
+                    drawings.append(["id": art.id, "jpeg": data.base64EncodedString()])
+                }
+            }
+            let images = (try? JSONEncoder().encode(drawings)) ?? Data("[]".utf8)
+            controller.addUserScript(WKUserScript(source: "window.bookGallery = \(String(decoding: images, as: UTF8.self));",
+                injectionTime: .atDocumentStart, forMainFrameOnly: true))
             if let id = UserDefaults.standard.string(forKey: ColoringGameView.resumeKey),
                let thumb = gallery.thumbnail(id)?.jpegData(compressionQuality: 0.82) {
                 covers["color"] = thumb.base64EncodedString()

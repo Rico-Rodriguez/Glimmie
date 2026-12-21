@@ -38,7 +38,7 @@ final class ActivityBookTests: XCTestCase {
           go('home'); open('puzzle');
           const pieces = jigsaw.state().tiles.length;
           go('home'); open('color');
-          return hat && stickers === 6 && [6,12,24].includes(pieces);
+          return hat && stickers === 23 && [6,12,24].includes(pieces);
         })()
         """)
         XCTAssertEqual(result as? Bool, true)

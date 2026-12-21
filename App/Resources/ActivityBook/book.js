@@ -99,7 +99,7 @@ el("back").onclick = () => {
 };
 el("reset").onclick = () => {
   escapeGrab();
-  const key = currentPage;
+  const key = currentPage === "stickers" && book.indoor ? "party" : currentPage;
   const previous = undoReset;
   if (previous) book[key] = previous.snapshot;
   else {
@@ -107,14 +107,14 @@ el("reset").onclick = () => {
     if (key === "puzzle" && book.puzzle) {
       const { count, layouts } = book.puzzle;
       const kept = { ...layouts };
-      delete kept[count];
-      book.puzzle = { count, layouts: kept };
+      delete kept[jigsaw.key(count)];
+      book.puzzle = { count, picture: book.puzzle.picture, layouts: kept };
     } else delete book[key];
   }
   writeBook();
   cloth();
   const pending = previous ? null : undoReset;
-  go(key);
+  go(currentPage);
   undoReset = pending;
   el("reset").classList.toggle("undo", !!pending);
 };

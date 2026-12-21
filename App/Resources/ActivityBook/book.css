@@ -206,3 +206,144 @@ nav button {
     transition: none !important;
   }
 }
+[data-page="stickers"] #pack {
+  display: block;
+  pointer-events: none;
+}
+#pack button,
+#custom,
+#pictures,
+#sewing button {
+  pointer-events: auto;
+  width: 7.2cqw;
+  height: 7.2cqw;
+  padding: 0.4cqw;
+  font-size: 4cqw;
+  color: #563857;
+  font-weight: bold;
+}
+#sheets,
+#custom,
+#pictures {
+  position: absolute;
+  left: 2%;
+  bottom: 3%;
+  background: #fff6dc;
+}
+#pack #location {
+  position: absolute;
+  left: 12%;
+  top: 2%;
+  background-size: cover;
+  background-position: center;
+  border-radius: 1.6cqw;
+  width: 10cqw;
+}
+#custom {
+  left: auto;
+  right: 2%;
+  bottom: 4%;
+  border: 0.36cqw dashed #af446a;
+}
+#pictures {
+  bottom: auto;
+  top: 1.5%;
+  left: 12%;
+}
+#sheets b {
+  position: absolute;
+  right: -15%;
+  bottom: -5%;
+  background: #ef4778;
+  color: white;
+  font-size: 3cqw;
+  border-radius: 50%;
+  width: 3.3cqw;
+  line-height: 3.3cqw;
+}
+#pack img {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#tray:not([hidden]),
+#picturePicker:not([hidden]) {
+  display: flex;
+  position: absolute;
+  pointer-events: auto;
+  gap: 1cqw;
+  background: #fff1d5f7;
+  border: 0.3cqw solid #78485e;
+  border-radius: 3cqw;
+  padding: 1cqw;
+  box-shadow: 0 0.5cqw 1.3cqw #45334d55;
+}
+#tray {
+  left: 12%;
+  bottom: 1%;
+  min-width: 75%;
+  justify-content: space-around;
+}
+#tray button[aria-pressed="true"] {
+  opacity: 0.55;
+  border-style: dashed;
+  background: #ffdb9d;
+}
+#picturePicker {
+  top: 15%;
+  left: 6%;
+  width: 88%;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-height: 80%;
+  overflow: auto;
+  touch-action: pan-y;
+}
+#picturePicker button {
+  width: 15.5cqw;
+  height: 10.6cqw;
+  border-radius: 1.5cqw;
+}
+#picturePicker button[aria-pressed="true"] {
+  outline: 0.5cqw solid #ef6382;
+}
+#sewing:not([hidden]) {
+  display: block;
+  pointer-events: auto;
+  position: absolute;
+  inset: 14% 3% 2%;
+  background: repeating-linear-gradient(45deg, #ffe6cb, #fff0d9 3cqw, #fff0d9 5cqw);
+  border: 0.4cqw solid #683958;
+  box-shadow: 0 1cqw 4cqw #3b223f77;
+  border-radius: 4cqw;
+}
+#sewing > svg {
+  width: 76%;
+  margin: auto;
+  touch-action: none;
+}
+#swatches,
+#stitches {
+  position: absolute;
+  left: 1.6%;
+  top: 2%;
+  height: 96%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+}
+#stitches {
+  left: auto;
+  right: 1.6%;
+}
+#sewing button {
+  width: 6.3cqw;
+  height: 6.3cqw;
+}
+#sewing button[aria-pressed="true"] {
+  outline: 0.5cqw solid #e94588;
+  transform: scale(1.06);
+}
+#stitches button:last-child {
+  background: #90efc4;
+}
