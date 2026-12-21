@@ -205,7 +205,7 @@ struct ColoringMixer: View {
     @State private var last: CGPoint?
     @State private var travelled: CGFloat = 0
     @State private var dropCount = 0
-
+    @State private var page = 0
     private let wellSize = CGSize(width: 432, height: 288)
 
     var body: some View {
@@ -239,10 +239,12 @@ struct ColoringMixer: View {
                         close()
                     }
                     .opacity(picked == nil ? 0.5 : 1)
+                .nextCue(picked != nil, radius: 32)
                 }
                 HStack(alignment: .top, spacing: 16) {
-                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(46), spacing: 6), count: 3), spacing: 6) {
-                        ForEach(0..<ColoringPalette.colors.count, id: \.self) { i in
+                VStack(spacing: 16) {
+                    let indices = ChoicePage.indices(ColoringPalette.colors.count, page: page)
+                    ForEach(indices, id: \.self) { i in
                             let c = ColoringPalette.colors[i]
                             Button { drop(c) } label: {
                                 Circle()
@@ -252,9 +254,11 @@ struct ColoringMixer: View {
                                     .shadow(color: Theme.ink.opacity(0.18), radius: 2, y: 1)
                             }
                             .buttonStyle(Squish())
+                        .nextCue(picked == nil && i == indices.first, radius: 22)
                         }
-                    }
-                    .frame(width: 150)
+                    MoreChoices(page: $page, count: ColoringPalette.colors.count, size: 52)
+                }
+                .frame(width: 76)
                     palette
                 }
             }
@@ -272,7 +276,7 @@ struct ColoringMixer: View {
             .overlay(Circle().stroke(.white, lineWidth: 5))
             .overlay {
                 if picked == nil {
-                    Image(systemName: "hand.point.up.left.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(Theme.ink.opacity(0.35))
+                    ChromeIcon(name: "hand.point.up.left.fill", size: 26).foregroundStyle(Theme.ink.opacity(0.35))
                 }
             }
             .shadow(color: Theme.ink.opacity(0.2), radius: 3, y: 2)
@@ -306,13 +310,19 @@ struct ColoringMixer: View {
                     travelled += hypot(p.x - l.x, p.y - l.y)
                     if travelled > 14 { travelled = 0; Sound.shared.play(.bubble, volume: 0.25) }
                 }
+                if let live = well.color(at: p) {
+                    picked = live
+                }
                 last = p
             }
             .onEnded { v in
-                let p = CGPoint(x: v.location.x * k, y: v.location.y * k)
+                let clamped = CGPoint(
+                    x: min(CGFloat(well.cols) - 1, max(0, v.location.x * k)),
+                    y: min(CGFloat(well.rows) - 1, max(0, v.location.y * k))
+                )
                 last = nil
-                // Where her finger lifts, the brush picks up that paint.
-                if let c = well.color(at: p) {
+                // Where her finger lifts, pick up that paint — keeping the current mix if lifted on clean border space.
+                if let c = well.color(at: clamped) {
                     picked = c
                     Sound.shared.play(.pop, volume: 0.5)
                 }

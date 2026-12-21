@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' file: 'unsafe-inline'; script-src 'self' file:; img-src 'self' file: data:; media-src 'self';"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Glimmie</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+body{margin:0;display:grid;place-items:center;height:100vh;height:100dvh;overflow:hidden;background:#332744;touch-action:none;font-family:system-ui,sans-serif}
+main{position:relative;width:min(100vw,150vh);width:min(100vw,150dvh);aspect-ratio:1.5;overflow:hidden;isolation:isolate}
+svg{display:block;width:100%;height:100%}#stage{touch-action:none;cursor:default;outline:none}
+#hat{cursor:grab}#stage.grab,#stage.grab *{cursor:grabbing}#girl,#kitty{cursor:pointer}
+nav{position:absolute;display:flex;top:max(2.3%,env(safe-area-inset-top));right:max(1.8%,env(safe-area-inset-right));gap:clamp(7px,1vw,15px)}
+button{width:clamp(40px,5vw,58px);height:clamp(40px,5vw,58px);background:#fffbed;color:#332643;border:2px solid #493041;border-radius:50%;padding:9px;cursor:pointer;box-shadow:0 3px 0 #493041}
+button:active{transform:translateY(3px);box-shadow:none}button:focus-visible{outline:4px solid #fff}#hat:focus-visible{outline:4px dashed white;outline-offset:6px}
+#sound[aria-pressed=true] #off,#sound[aria-pressed=false] #on{display:none}
+@media(max-width:580px) and (orientation:portrait){main{width:min(100dvh,150vw);transform:rotate(90deg);position:absolute}button{padding:7px}}
+</style><link rel="stylesheet" href="book.css">
+</head><body><main data-page="home"><svg id="stage" viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg" stroke-linecap="round" stroke-linejoin="round" aria-label="Pip and Bean in their dressing room. Move the flower hat between them.">
+<defs>
+<linearGradient id="hair" x2=".25" y2="1"><stop stop-color="#453960"/><stop offset="1" stop-color="#272039"/></linearGradient>
+<linearGradient id="skin" x2="0" y2="1"><stop stop-color="#ef8d54"/><stop offset=".7" stop-color="#ffb476"/><stop offset="1" stop-color="#ffab70"/></linearGradient>
+<linearGradient id="velvet" x2=".2" y2="1"><stop stop-color="#ff8c98"/><stop offset="1" stop-color="#ec4e6c"/></linearGradient>
+<linearGradient id="fur" x2=".1" y2="1"><stop stop-color="#f89237"/><stop offset="1" stop-color="#ffbf68"/></linearGradient>
+<linearGradient id="gown" x2=".2" y2="1"><stop stop-color="#e2bdff"/><stop offset="1" stop-color="#b080e2"/></linearGradient>
+<linearGradient id="iris" x2="0" y2="1"><stop stop-color="#301338"/><stop offset="1" stop-color="#8744b3"/></linearGradient>
+<path id="star" d="M-4 -8Q0 -25 4 -8L7 -4Q26 0 7 4L4 7Q0 27 -4 7L-7 4Q-27 0 -7 -4Z"/>
+<path id="heart" d="M0 39C-73 -8 -28 -58 0 -26C32 -59 68 -7 0 39" fill="#ff4276" stroke="#531536" stroke-width="3.8"/>
+<g id="daisy" stroke="#562334" stroke-width="2.6" fill="currentColor"><path d="M-9-15C-28-35 6-47 9-22C23-41 40-12 20-8C43-9 38 20 16 13C31 33 1 41-2 20C-12 43-38 19-18 9C-42 12-40-17-17-11Q-19-17-9-15Z"/><ellipse rx="13" ry="11.5" fill="#ffbb22"/><ellipse cx="-4" cy="-3" rx="5" ry="3" fill="#ffe478" stroke="none"/></g>
+<path id="leaf" d="M0 0Q3-36 48-38Q42 3 0 0" fill="#6ebe4f" stroke="#342739" stroke-width="3"/>
+<g id="sparkle" fill="#fff9c6" stroke="#f5aa32" stroke-width="1.8"><use href="#star"/></g>
+<clipPath id="eyeclip"><ellipse rx="34" ry="45"/></clipPath>
+<clipPath id="cateyeclip"><ellipse rx="32" ry="34"/></clipPath>
+</defs>
+<image width="1200" height="800" href="room.png" preserveAspectRatio="xMidYMid slice"/>
+<g stroke="#9d5633" stroke-width="4"><circle cx="769" cy="182" r="23" fill="#d38436"/><path d="M770 184L772 162" stroke-width="17"/><circle cx="772" cy="163" r="16" fill="#ffc84b"/><ellipse cx="767" cy="157" rx="6" ry="4" fill="#fff4ab" stroke="none"/></g>
+<g stroke="none" fill="#aa613b" opacity=".22"><ellipse cx="392" cy="700" rx="159" ry="20"/><ellipse cx="849" cy="692" rx="170" ry="23"/></g>
+<g transform="translate(850 611)" stroke="#552737" stroke-width="4.5">
+<path d="M-103 0L-111 73Q-100 89-87 76L-65 18H65L87 76Q100 89 111 73L103 0" fill="#b46843"/>
+<rect x="-123" y="-30" width="246" height="64" rx="30" fill="#ed838c"/><path d="M-112 19Q0 38 112 19" fill="none" stroke="#af4661" stroke-width="3"/>
+<ellipse cy="-15" rx="122" ry="25" fill="#ffb1af"/><ellipse cy="-12" rx="95" ry="13" fill="#cb5f77" stroke="none"/></g>
+<g id="scene" stroke="#30172b" stroke-width="4.5"></g>
+<g id="fx" pointer-events="none" stroke="none"></g>
+</svg>
+<div id="outfits" class="page"></div>
+<svg id="picnic" class="page" viewBox="0 0 1200 800" stroke-linecap="round" stroke-linejoin="round"></svg>
+<div id="lake" class="page"></div>
+<div id="drawing" class="page"></div>
+<div id="home" class="page"><div id="cover">
+<button aria-label="Dress up" data-goto="dress"></button>
+<button aria-label="Puffy picnic" data-goto="stickers"></button>
+<button aria-label="Swan puzzles" data-goto="puzzle"></button>
+<button aria-label="Coloring" data-goto="color"></button>
+</div></div>
+<nav>
+<button id="back" aria-label="Activity book"><svg viewBox="0 0 32 32" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round"><path d="M16 9Q10 4 2 6V25Q10 23 16 28Q22 23 30 25V6Q22 4 16 9V28"/></svg></button>
+<button id="reset" title="Reset or undo reset" aria-label="Reset or undo reset"><svg viewBox="0 0 30 30" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" fill="none"><path d="M5 13A10.5 10.5 0 1 1 8 23M5 5V13H13"/></svg></button>
+<button id="sound" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 30 30" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M3 12H8L15 6V24L8 18H3Z"/><path id="on" d="M20 10Q25 15 20 20M24 6Q32 15 24 24"/><path id="off" d="M21 12L28 19M28 12L21 19"/></svg></button>
+</nav></main>
+<script src="rig.js"></script>
+<script src="closet.js"></script>
+<script src="play.js"></script>
+<script src="picnic.js"></script>
+<script src="puzzle.js"></script>
+<script src="book.js"></script>
+</body></html>

@@ -25,7 +25,7 @@ final class ColoringTests: XCTestCase {
             XCTAssertNotNil(ColoringCatalog.lineArt(p), "missing line art for \(p)")
             XCTAssertNotNil(ColoringCatalog.thumbnail(p), "missing thumbnail for \(p)")
         }
-        XCTAssertTrue(GameRegistry.all.contains { $0.id == "coloring" })
+        XCTAssertEqual(ColoringGallery.gameID, "coloring")
     }
 
     func testRegionsOfASquare() {
@@ -281,6 +281,31 @@ final class ColoringTests: XCTestCase {
         XCTAssertTrue(ColoringCustom(folder: dir).tabs.isEmpty)
     }
 
+    func testSavedDrawingsKeepImportedOutlinesUntilTheLastCopyIsDeleted() throws {
+        let custom = ColoringCustom.shared
+        let gallery = ColoringGallery.shared
+        let tab = custom.addTab(name: "Outline retention test")
+        let ids = [UUID().uuidString, UUID().uuidString]
+        defer {
+            custom.deleteTab(tab)
+            for art in gallery.items where ids.contains(art.id) { gallery.delete(art) }
+        }
+        let added = expectation(description: "Imported page ready")
+        var imported: String?
+        custom.addPage(printablePage(), to: tab) { imported = $0; added.fulfill() }
+        wait(for: [added], timeout: 120)
+        let page = try XCTUnwrap(imported)
+        let paper = ColoringPaper(lineArt: try XCTUnwrap(custom.lineArt(page)))
+        for id in ids { gallery.save(id: id, page: page, paper: paper, stickers: []) }
+        custom.deleteTab(tab)
+        XCTAssertFalse(custom.categories.contains { $0.pages.contains(page) })
+        XCTAssertNotNil(ColoringCatalog.lineArt(page))
+        gallery.delete(try XCTUnwrap(gallery.items.first { $0.id == ids[0] }))
+        XCTAssertNotNil(ColoringCatalog.lineArt(page))
+        gallery.delete(try XCTUnwrap(gallery.items.first { $0.id == ids[1] }))
+        XCTAssertNil(ColoringCatalog.lineArt(page))
+    }
+
     // MARK: Pinch zoom
 
     func testPinchKeepsThePageUnderTheFingers() {
@@ -325,6 +350,26 @@ final class ColoringTests: XCTestCase {
         waitUntil { studio.ready }
         XCTAssertTrue(studio.ready)
         return studio
+    }
+
+    func testUndoAfterAutosavePersistsAndCancelledNewDrawingStaysOutOfGallery() throws {
+        let studio = readyStudio()
+        let gallery = ColoringGallery.shared
+        defer {
+            if let art = gallery.items.first(where: { $0.id == studio.artworkID }) { gallery.delete(art) }
+        }
+        studio.tool = .marker
+        studio.touchBegan(CGPoint(x: 400, y: 400))
+        studio.cancelStroke()
+        XCTAssertFalse(studio.saveIfNeeded())
+        XCTAssertFalse(gallery.items.contains { $0.id == studio.artworkID })
+        studio.addSticker("star")
+        XCTAssertTrue(studio.saveIfNeeded())
+        XCTAssertEqual(gallery.stickers(studio.artworkID).count, 1)
+        studio.undoLast()
+        XCTAssertTrue(studio.saveIfNeeded())
+        XCTAssertTrue(gallery.stickers(studio.artworkID).isEmpty)
+        XCTAssertFalse(studio.saveIfNeeded())
     }
 
     func testPlacingAStickerThenColoringStillPaints() {
@@ -439,14 +484,6 @@ final class ColoringTests: XCTestCase {
 
     // MARK: Overhaul finds, vector stickers, previous tool & custom swatch
 
-    func testColoringEntryHasSixFindsStickers() {
-        let stickers = ColoringFind.stickers
-        XCTAssertEqual(stickers.count, 6)
-        let ids = Set(stickers.map(\.id))
-        XCTAssertEqual(ids, Set(["firstMasterpiece", "glitterArtist", "rainbowPainter", "colorMixer", "stickerStar", "watercolorDream"]))
-        XCTAssertEqual(ColoringGame.entry.stickers.map(\.id), stickers.map(\.id))
-    }
-
     func testPickingColorAfterEraserRestoresPreviousColorTool() {
         let studio = readyStudio()
         studio.tool = .crayon
@@ -502,7 +539,7 @@ final class ColoringTests: XCTestCase {
         XCTAssertEqual(rendered.size.width, 480)
     }
 
-    func testCustomMixedSwatchPersistsAndTracksEarnedFinds() {
+    func testCustomMixedSwatchPersists() {
         let studio = readyStudio()
         XCTAssertNil(studio.customColor)
         let mixed = PaintColor.hex(0x66BB77)
@@ -516,20 +553,6 @@ final class ColoringTests: XCTestCase {
         XCTAssertEqual(studio.color, preset)
         XCTAssertEqual(studio.customColor, mixed)
 
-        // Usage flags drive earned finds cleanly.
-        studio.tool = .glitter
-        studio.touchBegan(CGPoint(x: 400, y: 400))
-        studio.touchEnded()
-        studio.tool = .rainbow
-        studio.touchBegan(CGPoint(x: 500, y: 400))
-        studio.touchEnded()
-        studio.tool = .paint
-        studio.touchBegan(CGPoint(x: 600, y: 400))
-        studio.touchEnded()
-        studio.addSticker("star")
-
-        let finds = Set(studio.earnedFinds())
-        XCTAssertEqual(finds, Set(ColoringFind.allCases))
     }
 
     func testStampShapeModesRenderOnPaper() {
@@ -575,11 +598,7 @@ final class ColoringTests: XCTestCase {
         XCTAssertEqual(paper.pixel(100, 100), PaintColor.white.packed)
     }
 
-    func testHasEditsGuardsBlankPageCoinFarm() {
-        let prevDemo = StickerBook.shared.demo
-        StickerBook.shared.demo = true
-        defer { StickerBook.shared.demo = prevDemo }
-
+    func testHasEditsGuardsBlankPageSave() {
         let studio = readyStudio()
         defer {
             if let saved = ColoringGallery.shared.items.first(where: { $0.id == studio.artworkID }) {
@@ -588,7 +607,7 @@ final class ColoringTests: XCTestCase {
         }
 
         XCTAssertFalse(studio.hasEdits, "new blank page starts unedited")
-        XCTAssertTrue(studio.completeArtwork().isEmpty, "blank page must not unlock completion stickers")
+        XCTAssertFalse(studio.completeArtwork())
         XCTAssertFalse(ColoringGallery.shared.items.contains { $0.id == studio.artworkID })
 
         // Filling blank white paper with white changes nothing and keeps hasEdits false.
@@ -617,9 +636,9 @@ final class ColoringTests: XCTestCase {
         XCTAssertTrue(studio.hasEdits)
         studio.clearAll()
         XCTAssertFalse(studio.hasEdits)
-        XCTAssertTrue(studio.completeArtwork().isEmpty, "cleared blank page must not unlock completion rewards")
+        XCTAssertFalse(studio.completeArtwork())
 
-        // Painting again enables completion saves and sticker unlocks cleanly.
+        // Painting again enables completion saves cleanly.
         studio.tool = .marker
         studio.color = PaintColor.hex(0x3C8DFF)
         studio.touchBegan(CGPoint(x: 500, y: 500))
@@ -628,7 +647,6 @@ final class ColoringTests: XCTestCase {
         XCTAssertTrue(studio.hasEdits)
         _ = studio.completeArtwork()
         XCTAssertTrue(ColoringGallery.shared.items.contains { $0.id == studio.artworkID })
-        XCTAssertTrue(StickerBook.shared.has(game: ColoringGallery.gameID, id: ColoringFind.firstMasterpiece.rawValue))
     }
 
     func testGlitterSensorsGateOnFlakesPresence() {
@@ -672,33 +690,37 @@ final class ColoringTests: XCTestCase {
         XCTAssertFalse(canvas.isMotionRunning, "clearing glitter must immediately stop CMMotionManager")
     }
 
-    func testColoringTreasureHooksUnlockBonusStickersAndStarlightRainbow() {
-        Coins.shared.resetForTests(balance: 60)
-        defer { Coins.shared.resetForTests() }
-
-        XCTAssertEqual(ColoringStickers.all.count, 24)
-        XCTAssertEqual(ColoringStickers.available, ColoringStickers.all)
-        XCTAssertFalse(ColoringPaper.hasRainbowStarlight)
-
-        // Painting rainbow without the treasure adds no glitter flakes.
-        let plainPaper = ColoringPaper(lineArt: nil)
-        stroke(plainPaper, .rainbow, 0, [CGPoint(x: 200, y: 300), CGPoint(x: 700, y: 300)], size: 48)
-        XCTAssertTrue(plainPaper.flakes.isEmpty)
-
-        // Buying starStamp unlocks the two extra bonus vector stickers cleanly.
-        XCTAssertTrue(Coins.shared.buy("coloring/starStamp", price: 10))
-        XCTAssertEqual(ColoringStickers.all.count, 24, "baseline sticker list stays intact")
+    func testExtraBrushAndStampsAreAvailableOffline() {
         XCTAssertEqual(ColoringStickers.available.count, 26)
         for bonusID in ColoringStickers.bonusStarStamp {
             XCTAssertTrue(ColoringStickers.available.contains(bonusID))
             XCTAssertNotNil(ColoringVectorStickers.sticker(for: bonusID), "bonus sticker \(bonusID) must render as vector art")
         }
 
-        // Buying rainbowBrush enables starlight shimmer flakes on rainbow strokes.
-        XCTAssertTrue(Coins.shared.buy("coloring/rainbowBrush", price: 12))
         XCTAssertTrue(ColoringPaper.hasRainbowStarlight)
         let starlightPaper = ColoringPaper(lineArt: nil)
         stroke(starlightPaper, .rainbow, 0, [CGPoint(x: 200, y: 300), CGPoint(x: 700, y: 300)], size: 48)
         XCTAssertFalse(starlightPaper.flakes.isEmpty)
+    }
+
+    func testEraserIgnoresStayInLines() {
+        let studio = readyStudio()
+        defer {
+            if let saved = ColoringGallery.shared.items.first(where: { $0.id == studio.artworkID }) {
+                ColoringGallery.shared.delete(saved)
+            }
+        }
+        studio.stayInLines = true
+        studio.tool = .fill
+        studio.color = PaintColor.hex(0xFF6FB5)
+        studio.touchBegan(CGPoint(x: 800, y: 600))
+        XCTAssertTrue(studio.hasEdits)
+
+        // Even with stayInLines = true, eraser erases freely without getting trapped
+        studio.tool = .eraser
+        studio.touchBegan(CGPoint(x: 1350, y: 600))
+        studio.touchEnded()
+
+        XCTAssertTrue(studio.completeArtwork())
     }
 }

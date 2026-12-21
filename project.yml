@@ -14,11 +14,32 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: App/Sources
-      - path: App/Resources/Games
+      # The other games remain in Git but are neither compiled nor shipped.
+      - path: App/Sources/ActivityBook
+      - path: App/Sources/Games/Coloring
+        excludes:
+          - ColoringFinds.swift
+      - path: App/Sources/Shared
+        excludes:
+          - Coins.swift
+          - PinnedFairyContract.swift
+          - StickerBook.swift
+          - TreasureArtExtras.swift
+          - Treasures.swift
+          - TreasureShop.swift
+      - path: App/Resources/Games/Coloring
+        type: folder
+        buildPhase: resources
+      - path: App/Resources/Games/Storybook/storybook-coloring.json
+        buildPhase: resources
+      - path: App/Resources/Games/Storybook/plate-coloring-buttercup.png
+        buildPhase: resources
+      - path: App/Resources/ActivityBook
         type: folder
         buildPhase: resources
       - path: App/Resources/Sounds
+        buildPhase: resources
+      - path: App/Resources/Fonts
         buildPhase: resources
       - path: App/Resources/Assets.xcassets
     settings:
@@ -35,14 +56,19 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Glimmie
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchImage
+        UIAppFonts:
+          - Fredoka-Medium.ttf
+          - Fredoka-SemiBold.ttf
+          - Fredoka-Bold.ttf
+          - PatrickHand-Regular.ttf
         UIViewControllerBasedStatusBarAppearance: false
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UIRequiresFullScreen: true
         NSPhotoLibraryAddUsageDescription: "Save your pictures to Photos."
-        NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
         UIStatusBarHidden: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationLandscapeLeft
@@ -54,7 +80,10 @@ targets:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: Tests
+      - path: Tests/ColoringTests.swift
+      - path: Tests/ColoringFlatTests.swift
+      - path: Tests/ColoringPuzzleTests.swift
+      - path: Tests/ActivityBookTests.swift
     dependencies:
       - target: Glimmie
     settings:

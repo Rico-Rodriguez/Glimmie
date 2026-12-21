@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Coloring (a game in the drawer)
+// MARK: - Coloring
 //
 // A coloring book: pick a page, fill areas with a tap (solid, glitter, patterns, rainbow),
 // paint with markers, crayons, colored pencils, watercolor, glitter glue, rainbow pens or stamps
@@ -10,25 +10,14 @@ import SwiftUI
 // Pages are public-domain line art from Openclipart, listed in art/coloring/imported.json
 // and built with tools/import_coloring.py.
 
-enum ColoringGame {
-    static let entry = GameEntry(
-        id: ColoringGallery.gameID,
-        title: "Coloring",
-        tint: Color(hex: 0xC9B6FF),
-        icon: { AnyView(ColoringIcon()) },
-        play: { exit in AnyView(ColoringGameView(onExit: exit)) },
-        stickers: ColoringFind.stickers
-    )
-}
-
 struct ColoringGameView: View {
     let onExit: () -> Void
+    static let resumeKey = "glimmie.activityBook.openArtwork"
 
     private enum Screen { case book, studio, gallery, grownUp }
     @State private var screen: Screen = .book
     @State private var studio: ColoringStudio?
     @State private var category = ColoringCatalog.all.first?.id ?? ""
-    @State private var showBook = false
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -40,7 +29,6 @@ struct ColoringGameView: View {
                         ColoringBookView(
                             category: $category,
                             onExit: onExit,
-                            onStickerBook: openBook,
                             onPick: openPage,
                             onGallery: { go(.gallery) },
                             onGrownUp: { go(.grownUp) }
@@ -58,9 +46,8 @@ struct ColoringGameView: View {
                             ColoringStudioView(
                                 studio: studio,
                                 onBack: closeStudio,
-                                onDone: { closeStudio(); go(.gallery) },
-                                onHome: exitFromStudio,
-                                onStickerBook: openBook
+                                onDone: closeStudio,
+                                onHome: exitFromStudio
                             )
                             .transition(.opacity)
                         }
@@ -69,39 +56,29 @@ struct ColoringGameView: View {
                             .transition(.opacity)
                     }
 
-                    StickerToast(game: ColoringGallery.gameID, target: GameChromeLayout.stickerTarget)
                 }
-                .coinPurse(game: ColoringGallery.gameID)
             }
             .background(ColoringBackground())
 
-            if showBook {
-                StickerBookView(game: ColoringGallery.gameID) {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                        showBook = false
-                    }
-                }
-                .transition(.opacity)
-                .zIndex(5)
-            }
         }
-        .onChange(of: phase) { p in if p != .active { studio?.saveIfNeeded() } }
+        .onChange(of: phase) { p in
+            if p != .active { saveForReturn() }
+        }
         .onAppear {
             // For simulator screenshots: a blank page with a sample of every brush.
             if ProcessInfo.processInfo.arguments.contains("-coloringDemo") {
                 studio = ColoringStudio(page: ColoringCatalog.blank, demo: true)
+                screen = .studio
+            } else if studio == nil,
+                      let id = UserDefaults.standard.string(forKey: Self.resumeKey),
+                      let art = ColoringGallery.shared.items.first(where: { $0.id == id }) {
+                studio = ColoringStudio(page: art.page, artwork: art)
                 screen = .studio
             }
         }
     }
 
     private func go(_ s: Screen) { withAnimation(.easeInOut(duration: 0.3)) { screen = s } }
-
-    private func openBook() {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-            showBook = true
-        }
-    }
 
     private func openPage(_ page: String) { open(page: page, artwork: nil) }
 
@@ -113,12 +90,21 @@ struct ColoringGameView: View {
 
     private func closeStudio() {
         studio?.saveIfNeeded()
+        UserDefaults.standard.removeObject(forKey: Self.resumeKey)
         go(.book)
         studio = nil
     }
 
+    private func saveForReturn() {
+        guard let studio else { return }
+        studio.saveIfNeeded()
+        if ColoringGallery.shared.items.contains(where: { $0.id == studio.artworkID }) {
+            UserDefaults.standard.set(studio.artworkID, forKey: Self.resumeKey)
+        }
+    }
+
     private func exitFromStudio() {
-        studio?.saveIfNeeded()
+        saveForReturn()
         studio = nil
         onExit()
     }
@@ -129,7 +115,6 @@ struct ColoringGameView: View {
 struct ColoringBookView: View {
     @Binding var category: String
     let onExit: () -> Void
-    var onStickerBook: (() -> Void)? = nil
     let onPick: (String) -> Void
     let onGallery: () -> Void
     let onGrownUp: () -> Void
@@ -142,14 +127,11 @@ struct ColoringBookView: View {
         VStack(spacing: 12) {
             HStack(spacing: 14) {
                 HomeButton(size: GameChromeLayout.buttonSize, action: onExit)
-                if let onStickerBook {
-                    StickerBookButton(game: ColoringGallery.gameID, size: GameChromeLayout.buttonSize, action: onStickerBook)
-                }
+                BookSoundButton()
                 Spacer()
                 ColoringIcon().frame(width: 66, height: 66)
                 Spacer()
                 HStack(spacing: 12) {
-                    CoinCounter(game: ColoringGallery.gameID, height: GameChromeLayout.buttonSize)
                     GrownUpButton(action: onGrownUp)
                     ColoringButton(icon: "doc.fill", tint: Theme.sky, size: GameChromeLayout.buttonSize) { onPick(ColoringCatalog.blank) }
                     ColoringButton(icon: "photo.on.rectangle.angled", tint: Theme.pink, size: GameChromeLayout.buttonSize, action: onGallery)
@@ -160,26 +142,57 @@ struct ColoringBookView: View {
 
             HStack(alignment: .top, spacing: 16) {
                 GameTrayCard(cornerRadius: 28, paddingH: 6, paddingV: 8) {
-                    ScrollView(showsIndicators: false) {
-                        VStack(spacing: 12) {
-                            ForEach(all) { c in
+                    ScrollViewReader { proxy in
+                        VStack(spacing: 4) {
+                            if all.count > 6 {
                                 Button {
-                                    Sound.shared.play(.tap, volume: 0.5)
-                                    withAnimation(.spring(response: 0.3)) { category = c.id }
+                                    Sound.shared.tap()
+                                    if let firstID = all.first?.id {
+                                        withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(firstID, anchor: .top) }
+                                    }
                                 } label: {
-                                    CategoryTabIcon(category: c)
-                                        .frame(width: 80, height: 80)
-                                        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(c.cover == nil ? c.tint : .white))
-                                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(category == c.id ? Theme.pink : .white, lineWidth: category == c.id ? 5.5 : 3.5))
-                                        .scaleEffect(category == c.id ? 1.07 : 1)
-                                        .shadow(color: Theme.ink.opacity(0.18), radius: 4, y: 3)
+                                    ChromeIcon(name: "chevron.compact.up", size: 18)
+                                        .foregroundStyle(Theme.pink.opacity(0.65))
+                                        .frame(height: 18)
+                                }
+                                .buttonStyle(Squish())
+                            }
+                            ScrollView(showsIndicators: false) {
+                                VStack(spacing: 12) {
+                                    ForEach(all) { c in
+                                        Button {
+                                            Sound.shared.play(.tap, volume: 0.5)
+                                            withAnimation(.spring(response: 0.3)) { category = c.id }
+                                        } label: {
+                                            CategoryTabIcon(category: c)
+                                                .frame(width: 80, height: 80)
+                                                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(c.cover == nil ? c.tint : .white))
+                                                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(category == c.id ? Theme.skyShade : Theme.blush, lineWidth: category == c.id ? 4.5 : 2.5))
+                                                .scaleEffect(category == c.id ? 1.07 : 1)
+                                                .paperLedge()
+                                        }
+                                        .buttonStyle(Squish())
+                                        .id(c.id)
+                                    }
+                                }
+                                .padding(.vertical, 6)
+                                .padding(.horizontal, 6)
+                            }
+                            if all.count > 6 {
+                                Button {
+                                    Sound.shared.tap()
+                                    if let lastID = all.last?.id {
+                                        withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(lastID, anchor: .bottom) }
+                                    }
+                                } label: {
+                                    ChromeIcon(name: "chevron.compact.down", size: 18)
+                                        .foregroundStyle(Theme.pink.opacity(0.65))
+                                        .frame(height: 18)
                                 }
                                 .buttonStyle(Squish())
                             }
                         }
-                        .padding(.vertical, 6)
-                        .padding(.horizontal, 6)
                     }
                 }
                 .frame(width: 108)
@@ -211,30 +224,52 @@ private struct CategoryTabIcon: View {
         if let cover = category.cover, let img = ColoringCatalog.thumbnail(cover) {
             Image(uiImage: img).resizable().scaledToFill().frame(width: 80, height: 80)
         } else {
-            Image(systemName: category.icon)
-                .font(.system(size: 32, weight: .bold))
+            ChromeIcon(name: category.icon, size: 32)
                 .foregroundStyle(.white)
         }
     }
 }
 
-/// The grown-ups' door: a small gear that only opens when held for 1.5 seconds.
+/// The grown-ups' door: asks a quick parent arithmetic check before opening Grown-Up Pages.
 struct GrownUpButton: View {
     let action: () -> Void
-    @State private var holding = false
+    @State private var askGate = false
+    @State private var lhs = 6
+    @State private var rhs = 7
+    @State private var choices: [Int] = []
+
     var body: some View {
-        Image(systemName: "gearshape.fill")
-            .font(.system(size: 24, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(width: 52, height: 52)
-            .background(Circle().fill(Theme.ink.opacity(holding ? 0.8 : 0.35)))
-            .overlay(Circle().trim(from: 0, to: holding ? 1 : 0).stroke(.white, lineWidth: 4).rotationEffect(.degrees(-90))
-                .animation(.linear(duration: holding ? 1.5 : 0.1), value: holding))
-            .onLongPressGesture(minimumDuration: 1.5, pressing: { holding = $0 }, perform: {
-                holding = false
-                Sound.shared.play(.ding, volume: 0.5)
-                action()
-            })
+        Button {
+            Sound.shared.tap()
+            lhs = Int.random(in: 4...9)
+            rhs = Int.random(in: 3...9)
+            let answer = lhs * rhs
+            var pool = Set([answer, answer + 2, answer - 3, answer + 4].filter { $0 > 0 })
+            while pool.count < 3 { pool.insert(answer + pool.count + 1) }
+            choices = Array(pool.prefix(3)).sorted()
+            askGate = true
+        } label: {
+            ChromeIcon(name: "gearshape.fill", size: 24)
+                .foregroundStyle(.white)
+                .frame(width: 52, height: 52)
+                .background(Circle().fill(Theme.ink.opacity(0.35)))
+                .overlay(Circle().stroke(.white, lineWidth: 2.5))
+        }
+        .buttonStyle(Squish())
+        .accessibilityLabel("Grown-ups")
+        .confirmationDialog("Grown-up check: \(lhs) × \(rhs) = ?", isPresented: $askGate, titleVisibility: .visible) {
+            ForEach(choices, id: \.self) { pick in
+                Button("\(pick)") {
+                    if pick == lhs * rhs {
+                        Sound.shared.play(.ding, volume: 0.6)
+                        action()
+                    } else {
+                        Sound.shared.play(.boing, volume: 0.4)
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 }
 
@@ -250,7 +285,7 @@ private struct ColoringPageTile: View {
         }
         .aspectRatio(4 / 3, contentMode: .fit)
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(tint, lineWidth: 6))
-        .shadow(color: Theme.ink.opacity(0.18), radius: 6, y: 4)
+        .paperLedge()
     }
 }
 
@@ -292,17 +327,17 @@ struct ColoringIcon: View {
             StorybookArt.fillAndStroke(
                 thumbCtx,
                 hole,
-                fill: StorybookArt.color(0xD8CAFF),
+                fill: Theme.cream,
                 stroke: StorybookArt.outline(for: 0xF7DFC2),
                 width: 4
             )
 
             let blobs: [(CGPoint, CGSize, UInt32)] = [
-                (CGPoint(x: 52, y: 92), CGSize(width: 26, height: 22), 0xFF7FB3),
-                (CGPoint(x: 68, y: 62), CGSize(width: 25, height: 22), 0xFFB07C),
-                (CGPoint(x: 102, y: 54), CGSize(width: 26, height: 22), 0xFFE27A),
-                (CGPoint(x: 136, y: 66), CGSize(width: 25, height: 22), 0x8DE0C4),
-                (CGPoint(x: 148, y: 96), CGSize(width: 24, height: 21), 0x82C0FF),
+                (CGPoint(x: 52, y: 92), CGSize(width: 26, height: 22), 0xE2857E),
+                (CGPoint(x: 68, y: 62), CGSize(width: 25, height: 22), 0xF2A45A),
+                (CGPoint(x: 102, y: 54), CGSize(width: 26, height: 22), 0xF4CF65),
+                (CGPoint(x: 136, y: 66), CGSize(width: 25, height: 22), 0x8CB88E),
+                (CGPoint(x: 148, y: 96), CGSize(width: 24, height: 21), 0x74B3E0),
             ]
             for (center, sz, hex) in blobs {
                 let shadowRect = CGRect(
@@ -334,6 +369,17 @@ struct ColoringIcon: View {
                 )
             }
 
+            // The palette is a separate drawing. Register the staged brush
+            // on the same diagonal from the dipped tip to the handle end.
+            var flatBrush = g
+            flatBrush.translateBy(x: 137, y: 134)
+            flatBrush.rotate(by: .degrees(82))
+            if ColoringFlat.shared?.tool("tool-paint", color: .hex(0xE2857E), in: flatBrush) == true {
+                StorybookArt.sparkle(g, at: CGPoint(x: 168, y: 40), radius: 11, color: Theme.lemon)
+                StorybookArt.sparkle(g, at: CGPoint(x: 32, y: 164), radius: 8, color: .white, opacity: 0.9)
+                return
+            }
+
             var brush = g
             brush.translateBy(x: 98, y: 104)
             brush.rotate(by: .degrees(38))
@@ -343,11 +389,11 @@ struct ColoringIcon: View {
             brushShadow.translateBy(x: 2, y: 6)
             brushShadow.fill(handle, with: .color(StorybookArt.shade(for: 0xF7DFC2, factor: 0.78).opacity(0.45)))
 
-            StorybookArt.shape(brush, handle, hex: 0xFF8FB8, width: 4)
-            StorybookArt.highlight(brush, in: CGRect(x: 46, y: -6.5, width: 42, height: 4.5), opacity: 0.5)
+            StorybookArt.shape(brush, handle, hex: 0xE2857E, width: 4)
+            StorybookArt.highlight(brush, in: CGRect(x: 46, y: -6.5, width: 42, height: 4.5), opacity: 0.45)
 
             let bristles = Self.bristlesPath()
-            brush.fill(bristles, with: .color(StorybookArt.color(0xFFF3E2)))
+            brush.fill(bristles, with: .color(StorybookArt.color(0xFDF8EE)))
 
             var paintTip = brush
             paintTip.clip(to: bristles)
@@ -358,7 +404,7 @@ struct ColoringIcon: View {
             dip.addQuadCurve(to: CGPoint(x: 11, y: 14), control: CGPoint(x: 5, y: 7))
             dip.addLine(to: CGPoint(x: -6, y: 14))
             dip.closeSubpath()
-            paintTip.fill(dip, with: .color(StorybookArt.color(0xFF6FA8)))
+            paintTip.fill(dip, with: .color(StorybookArt.color(0xC2655E)))
 
             brush.stroke(
                 bristles,
@@ -369,7 +415,7 @@ struct ColoringIcon: View {
             tipEdge.clip(to: dip)
             tipEdge.stroke(
                 bristles,
-                with: .color(StorybookArt.outline(for: 0xFF6FA8)),
+                with: .color(StorybookArt.outline(for: 0xC2655E)),
                 style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round)
             )
             StorybookArt.highlight(brush, in: CGRect(x: 3, y: -4.2, width: 7, height: 3.0), opacity: 0.6)
@@ -378,8 +424,8 @@ struct ColoringIcon: View {
             StorybookArt.fillAndStroke(
                 brush,
                 ferrule,
-                fill: StorybookArt.color(0xFFE7A8),
-                stroke: StorybookArt.outline(for: 0xE6B85C),
+                fill: StorybookArt.color(0xF4CF65),
+                stroke: StorybookArt.outline(for: 0xD9AE3B),
                 width: 3.5
             )
             StorybookArt.highlight(brush, in: CGRect(x: 23, y: -5.5, width: 12, height: 3.5), opacity: 0.65)
@@ -425,8 +471,6 @@ struct ColoringIcon: View {
 
 struct ColoringBackground: View {
     var body: some View {
-        LinearGradient(colors: [Color(hex: 0xFFF1F8), Color(hex: 0xEDE6FF), Color(hex: 0xE3F4FF)],
-                       startPoint: .topLeading, endPoint: .bottomTrailing)
-            .ignoresSafeArea()
+        Theme.lemonWash.ignoresSafeArea()
     }
 }

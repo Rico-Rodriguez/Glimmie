@@ -69,9 +69,9 @@ final class ColoringCustom: ObservableObject {
 
     func deleteTab(_ tab: String) {
         guard let t = tabs.first(where: { $0.id == tab }) else { return }
-        for p in t.pages { removeFiles(p) }
         tabs.removeAll { $0.id == tab }
         persist()
+        for page in t.pages { releaseUnusedPage(page) }
     }
 
     func move(tab: String, by offset: Int) {
@@ -112,9 +112,20 @@ final class ColoringCustom: ObservableObject {
     }
 
     func deletePage(_ page: String) {
-        removeFiles(page)
         for i in tabs.indices { tabs[i].pages.removeAll { $0 == page } }
         persist()
+        releaseUnusedPage(page)
+    }
+
+    /// A saved drawing still needs the original ink to reopen, fill regions and export.
+    func releaseUnusedPage(_ page: String) {
+        guard Self.isCustom(page), !tabs.contains(where: { $0.pages.contains(page) }) else { return }
+        if ColoringGallery.shared.items.contains(where: { $0.page == page }) {
+            try? FileManager.default.removeItem(at: url(page, thumb: true))
+            thumbs.removeObject(forKey: page as NSString)
+        } else {
+            removeFiles(page)
+        }
     }
 
     private func removeFiles(_ page: String) {

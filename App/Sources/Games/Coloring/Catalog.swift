@@ -71,6 +71,6 @@ enum ColoringStickers {
     static let bonusStarStamp: [String] = ColoringVectorSticker.bonusStarStampCases.map(\.rawValue)
 
     static var available: [String] {
-        Coins.shared.owns(ColoringVectorSticker.starStampTreasureID) ? all + bonusStarStamp : all
+        all + bonusStarStamp
     }
 }

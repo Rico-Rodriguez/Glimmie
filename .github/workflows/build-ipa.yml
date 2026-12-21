@@ -2,20 +2,33 @@ name: Build iPad app
 
 on:
   push:
-    branches: [main]
+    branches: [main, glimmie/ios-book]
   pull_request:
   workflow_dispatch:
     inputs:
       run_tests:
         description: Run iPad simulator tests alongside the build
         type: boolean
-        default: false
+        default: true
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  book:
+    name: Activity book interactions
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -m pip install playwright
+      - run: python3 -m playwright install --with-deps chromium webkit
+      - run: python3 tools/book-preview/test.py
+      - run: python3 tools/book-preview/test.py
+        env:
+          BOOK_ENGINE: webkit
+
   my-pages:
     name: My coloring pages
     runs-on: ubuntu-latest
@@ -27,7 +40,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: artwork.tar
-          key: artwork-v2-${{ hashFiles('art/coloring/mine/**', 'tools/build_my_pages.py', 'tools/import_coloring.py', 'App/Resources/Games/**/*.png', 'App/Resources/Games/**/*.webp') }}
+          key: book-art-v1-${{ hashFiles('art/coloring/mine/**', 'tools/build_my_pages.py', 'tools/import_coloring.py', 'App/Resources/Games/Coloring/**') }}
       - name: Restore previously rendered pages
         if: steps.artwork.outputs.cache-hit != 'true'
         uses: actions/cache@v4
@@ -49,10 +62,10 @@ jobs:
           from pathlib import Path
           import oxipng
 
-          for image in Path("App/Resources/Games").rglob("*.png"):
+          for image in Path("App/Resources/Games/Coloring").rglob("*.png"):
               oxipng.optimize(str(image), level=2)
           PY
-          find App/Resources/Games -type f \( -name '*.png' -o -name '*.webp' -o -path 'App/Resources/Games/Coloring/mypages.json' \) -print0 |
+          find App/Resources/Games/Coloring -type f \( -name '*.png' -o -name '*.webp' -o -path 'App/Resources/Games/Coloring/mypages.json' \) -print0 |
             tar --null -T - -cf artwork.tar
       - uses: actions/upload-artifact@v5
         with:
@@ -82,7 +95,7 @@ jobs:
       - name: Convert WAV audio to CAF IMA4
         run: |
           set -euo pipefail
-          find App/Resources/Sounds App/Resources/Games -type f -name '*.wav' -print0 | while IFS= read -r -d '' f; do
+          find App/Resources/Sounds App/Resources/Games/Coloring -type f -name '*.wav' -print0 | while IFS= read -r -d '' f; do
             afconvert -f caff -d ima4@22050 "$f" "${f%.wav}.caf" && rm "$f"
           done
 
@@ -108,6 +121,7 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/Glimmie.app Payload/
+          python3 tools/book-preview/check_bundle.py Payload/Glimmie.app
           zip -qry Glimmie.ipa Payload
           ls -lh Glimmie.ipa
 
@@ -125,7 +139,7 @@ jobs:
           path: build.log
 
   tests:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_tests
+    if: github.event_name != 'workflow_dispatch' || inputs.run_tests
     name: Unit tests
     runs-on: macos-15
     timeout-minutes: 30
@@ -138,7 +152,7 @@ jobs:
       - name: Convert WAV audio to CAF IMA4
         run: |
           set -euo pipefail
-          find App/Resources/Sounds App/Resources/Games -type f -name '*.wav' -print0 | while IFS= read -r -d '' f; do
+          find App/Resources/Sounds App/Resources/Games/Coloring -type f -name '*.wav' -print0 | while IFS= read -r -d '' f; do
             afconvert -f caff -d ima4@22050 "$f" "${f%.wav}.caf" && rm "$f"
           done
       - name: Generate Xcode project
@@ -158,7 +172,7 @@ jobs:
 
   publish:
     name: Publish release + Feather source
-    needs: ipa
+    needs: [ipa, tests, book]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
