@@ -6,7 +6,9 @@ from playwright.sync_api import sync_playwright
 from pack import build, BOOK
 
 def check(p, expression):
-    assert p.evaluate(expression), expression
+    if not p.evaluate(expression):
+        state = p.evaluate("({currentPage,mode,x,y,burst,wildAt,now,dragging:!!drag,style})")
+        raise AssertionError((expression,state))
 
 def eventually(p, expression):
     for _ in range(80):
@@ -57,7 +59,8 @@ def exercise(p, file):
     p.mouse.down()
     p.mouse.move(849,331,steps=10)
     p.mouse.up()
-    check(p,"mode==='bean' && wildAt<now")
+    # WebKit can deliver the entire drag in a single animation frame.
+    eventually(p,"mode==='bean' && wildAt<now")
     p.locator('#back').click()
     p.reload()
     p.locator('[data-goto=dress]').click()

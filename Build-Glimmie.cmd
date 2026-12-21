@@ -13,10 +13,19 @@ for /f %%S in ('git rev-parse --verify HEAD') do set "SHA=%%S"
 if not defined SHA goto wrong
 git diff --quiet || goto dirty
 git diff --cached --quiet || goto dirty
-echo Uploading Glimmie %SHA% to %REPO% on %BRANCH%.
+echo Checking Glimmie %SHA% on %REPO% branch %BRANCH%.
 echo This does not change main or publish a release.
+rem GitHub and local Git may have made separate commits with identical trees.
+git fetch --no-tags "%REMOTE%" "refs/heads/%BRANCH%"
+if errorlevel 1 goto push
+git diff --quiet HEAD FETCH_HEAD --
+if errorlevel 1 goto push
+for /f %%S in ('git rev-parse --verify FETCH_HEAD') do set "SHA=%%S"
+goto monitor
+:push
 git push "%REMOTE%" "HEAD:refs/heads/%BRANCH%"
 if errorlevel 1 goto fail
+:monitor
 where gh >nul 2>&1 || goto manual
 gh auth status --hostname github.com >nul 2>&1 || goto manual
 set /a tries=0
