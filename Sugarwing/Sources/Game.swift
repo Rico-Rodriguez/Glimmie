@@ -77,7 +77,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
             let x=o == .landscapeLeft ? a.y:(o == .landscapeRight ? -a.y:a.x)
             dx=0.8*dx+0.2*CGFloat(x)
             self.leaning=dx
-            if self.zoom.zoomScale>1.01 {self.projectSheet();self.scrollViewDidScroll(self.zoom)}
+            if self.zoom.zoomScale>1.01 && self.grabbed==nil && !self.lock {self.projectSheet();self.scrollViewDidScroll(self.zoom)}
             let flat:[Vinyl]=self.zoom.zoomScale>1.01 ? []:Array(self.stuck.values)
             for piece in self.coverPieces+flat+Array(self.loose.values) {
                 let xy=piece.center.offset(-self.zoom.contentOffset.x/self.zoom.zoomScale,-self.zoom.contentOffset.y/self.zoom.zoomScale)
@@ -258,7 +258,11 @@ final class Game:UIViewController,UIScrollViewDelegate {
         camera.m34 = -1/max(1,distance)
         camera=CATransform3DRotate(camera,pitch,1,0,0)
         camera=CATransform3DRotate(camera,amount*leaning*0.09,0,1,0)
-        stage.layer.transform=amount>0 ? CATransform3DScale(camera,fit,fit,1):CATransform3DIdentity
+        // Preserve the projected XY and perspective divide, but composite
+        // this plane entirely above the tabletop, including its far edge.
+        var plane=CATransform3DScale(camera,fit,fit,1)
+        plane.m13=0;plane.m23=0;plane.m31=0;plane.m32=0;plane.m33=1;plane.m34=0
+        stage.layer.transform=amount>0 ? plane:CATransform3DIdentity
     }
     func viewForZooming(in scrollView:UIScrollView)->UIView? {board}
     func magnify(_ p:CGPoint){
