@@ -77,6 +77,7 @@ final class Packet:UIView {
     var ripped:((CGFloat)->Void)?
     var opened:(()->Void)?
     private let top=UIImageView(image:Art.wrapper)
+    private let sealed=UIImageView(image:Art.wrapper)
     private let bottom=UIImageView(image:Art.wrapper)
     private let arrow=UIImageView(image:UIImage(systemName:"chevron.forward.2"))
     private var start:CGPoint = .zero
@@ -88,7 +89,7 @@ final class Packet:UIView {
     init(_ rect:CGRect){
         super.init(frame:rect)
         isAccessibilityElement=true;accessibilityTraits = .button;accessibilityLabel="Tear open Sugarwing Tea Party"
-        for v in [bottom,top]{v.frame=bounds;addSubview(v);v.shade(9)}
+        for v in [bottom,sealed,top]{v.frame=bounds;addSubview(v)}
         arrow.frame=CGRect(x:bounds.width*0.095,y:bounds.height*seam-11,width:29,height:22)
         arrow.contentMode = .scaleAspectFit;arrow.tintColor=UIColor(hex:0xb6254c)
         arrow.backgroundColor=UIColor(hex:0xfff6de);arrow.layer.cornerRadius=11;arrow.clipsToBounds=true
@@ -105,15 +106,19 @@ final class Packet:UIView {
         if Int(p*16)>Int(progress*16){ripped?(p)}
         progress=p
         let y=seam*bounds.height
-        let path=UIBezierPath(rect:CGRect(x:0,y:0,width:bounds.width,height:y))
+        let edge=bounds.width*(reverse ? 1-p:p)
+        let lifted=CGRect(x:reverse ? edge:0,y:0,width:bounds.width*p,height:y)
+        let closed=CGRect(x:reverse ? 0:edge,y:0,width:bounds.width*(1-p),height:y)
+        let path=UIBezierPath(rect:lifted)
         let lid=CAShapeLayer();lid.path=path.cgPath;top.layer.mask=lid
+        let fixed=CAShapeLayer();fixed.path=UIBezierPath(rect:closed).cgPath;sealed.layer.mask=fixed
         let body=CAShapeLayer();body.path=UIBezierPath(rect:CGRect(x:0,y:y,width:bounds.width,height:bounds.height-y)).cgPath
         bottom.layer.mask=body
         let sign:CGFloat=reverse ? -1:1
         top.transform = .identity
         top.layer.anchorPoint=CGPoint(x:reverse ? 1-p:p,y:seam)
         top.layer.position=CGPoint(x:top.layer.anchorPoint.x*bounds.width,y:y)
-        top.transform=CGAffineTransform(translationX:sign*p*7,y:-p*6).rotated(by:sign*p*0.29)
+        top.transform=CGAffineTransform(rotationAngle:sign*p*0.29)
         if p>0 {arrow.isHidden=true}
     }
     override func touchesBegan(_ touches:Set<UITouch>,with event:UIEvent?){

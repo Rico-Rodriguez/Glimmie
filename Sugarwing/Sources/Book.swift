@@ -46,7 +46,7 @@ enum Sheet: Int, CaseIterable {
                 Place(12,71,265,130),Place(28,204,258,140),Place(14,366,256,161),Place(10,536,255,145),Place(13,659,260,106),
                 Place(26,122,421,176),Place(21,317,422,172),Place(30,496,423,169),Place(9,643,406,129)]
         case .party:
-            // The large sheet has staggered rows. Each piece has a permanent address.
+            // The large sheet has staggered rows.
             let rows = [[3,17,24,0,21,22,7],[20,5,15,30,19,8],[28,12,31,14,11,25,13],[4,26,10,23,27,29],[16,1,2,6,18,9]]
             return rows.enumerated().flatMap { (r,row) in
                 row.enumerated().map { (i,id) -> Place in
@@ -63,12 +63,28 @@ struct Scrapbook: Codable {
     var page = 0
     var filled = [Int:Set<Int>]()
     var order = [Int:[Int]]()
+    var layouts: [Int:[Int]]?
     var ribbons = Set<Int>()
     var helped = true
     var quiet = false
     var mirror = false
     var opened = false
     var sheet: Sheet { Sheet(rawValue:page) ?? .invitations }
+    var layout:[Place] {
+        let first=sheet.places
+        guard let ids=layouts?[page],ids.count==first.count,Set(ids)==Set(first.map(\.id)) else{return first}
+        // The first printing interlocks specific contours. A remix needs room
+        // for any two silhouettes, even after transposing the sheet.
+        return zip(first,ids).map { place,id in
+            var side=place.size
+            for other in first where place.id != other.id {
+                let separation=max(abs(place.x-other.x),abs(place.y-other.y))
+                let fraction=2*(separation-1)/(place.size+other.size)
+                side=min(side,place.size*fraction)
+            }
+            return Place(id,place.x,place.y,side)
+        }
+    }
     var placed:Set<Int> { filled[page] ?? [] }
     var complete:Bool { placed.count == sheet.places.count }
     var waiting:[Int] { (order[page] ?? []).filter { !placed.contains($0) } }
@@ -85,7 +101,12 @@ struct Scrapbook: Codable {
     }
     mutating func replay() {
         filled[page]=[]
-        order[page]=sheet.places.map(\.id).shuffled()
+        let previous=layout.map(\.id)
+        var ids=previous
+        repeat {ids.shuffle()} while zip(ids,previous).contains(where:{$0.0==$0.1})
+        if layouts==nil {layouts=[:]}
+        layouts?[page]=ids
+        order[page]=ids.shuffled()
     }
     mutating func choose(_ id:Int, center: CGPoint, slot:CGRect) -> Bool {
         guard waiting.contains(id), !slot.isEmpty else { return false }

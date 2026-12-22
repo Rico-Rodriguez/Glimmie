@@ -2,6 +2,25 @@ import XCTest
 @testable import Sugarwing
 
 final class SugarwingTests:XCTestCase {
+    func testRemixMovesEveryPieceAndLeavesSpace() throws {
+        var b=Scrapbook()
+        for i in 0..<4 {
+            b.enter(i)
+            let first=b.layout
+            b.replay()
+            let next=b.layout
+            XCTAssertEqual(Set(next.map(\.id)),Set(first.map(\.id)))
+            for (before,after) in zip(first,next) {
+                XCTAssertNotEqual(before.id,after.id)
+                let rect=CGRect(x:0,y:0,width:720,height:520)
+                for other in next where other.id != after.id {
+                    XCTAssertFalse(other.frame(in:rect).intersects(after.frame(in:rect)))
+                }
+            }
+            let restored=try JSONDecoder().decode(Scrapbook.self,from:JSONEncoder().encode(b))
+            XCTAssertEqual(restored.layout.map(\.id),next.map(\.id))
+        }
+    }
     func testSheetsAndAtlas(){
         let ids=Sheet.allCases.dropLast().flatMap{$0.places.map(\.id)}
         XCTAssertEqual(ids.sorted(),Array(0..<32))

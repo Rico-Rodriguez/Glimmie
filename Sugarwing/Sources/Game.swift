@@ -38,7 +38,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var isAlbum=false
     var slotsInRail=3
     var pageFrame:CGRect = .zero
-    var finishing=false
     var epoch=0
     var ink:UIColor {book.sheet.color}
     var reduced:Bool {UIAccessibility.isReduceMotionEnabled}
@@ -50,8 +49,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
         #if DEBUG
         if let inspect=UserDefaults.standard.string(forKey:"inspect"){
             book=Scrapbook();book.opened=inspect != "cover"
-            book.enter(inspect=="playing" ? 1:0)
-            let n=inspect=="completed" ? 8:5
+            book.enter(inspect=="playing" ? 1:inspect=="master" ? 3:0)
+            isAlbum=inspect=="album"
+            let n=inspect=="completed" ? 8:inspect=="master" ? 22:inspect=="cover" ? 0:5
             book.filled[book.page]=Set(book.sheet.places.prefix(n).map(\.id))
             if book.complete {book.ribbons.insert(book.page)}
         }
@@ -196,7 +196,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let w=min(inner.width,inner.height*aspect*1.24)
         let h=min(inner.height,inner.width/aspect*1.24)
         let printArea=CGRect(x:inner.midX-w/2,y:inner.midY-h/2,width:w,height:h)
-        for place in book.sheet.places {
+        for place in book.layout {
             let well=Well(place,place.frame(in:printArea),ink:ink)
             slots[place.id]=well;board.addSubview(well)
             if book.placed.contains(place.id){stick(place.id)}

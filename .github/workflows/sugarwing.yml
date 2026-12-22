@@ -34,26 +34,33 @@ jobs:
           path: Sugarwing/Sugarwing.ipa
           compression-level: 0
           if-no-files-found: error
-      - name: Simulator tests
+      - name: Prepare simulator and test bundle
         run: |
           set -eo pipefail
           ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"];print(next(x["udid"] for k in sorted(d,reverse=True) for x in d[k] if "iPhone" in x["name"]))')
           echo "SIM=$ID" >> "$GITHUB_ENV"
-          xcodebuild test -project Sugarwing.xcodeproj -scheme Sugarwing -destination "id=$ID" -derivedDataPath sim -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO | tee test.log | grep -E 'error:|warning:|Test Case|Executed|TEST (SUCCEEDED|FAILED)'
+          xcrun simctl boot "$ID" || true
+          xcodebuild build-for-testing -project Sugarwing.xcodeproj -scheme Sugarwing -destination "id=$ID" -derivedDataPath sim CODE_SIGNING_ALLOWED=NO | tee sim.log | grep -E 'error:|warning:|SUCCEEDED|FAILED'
       - name: Check simulator presentation
         run: |
-          xcrun simctl boot "$SIM" || true
           xcrun simctl bootstatus "$SIM" -b
           xcrun simctl install "$SIM" sim/Build/Products/Debug-iphonesimulator/Sugarwing.app
-          for view in cover playing completed; do
+          for view in cover playing completed master album; do
             xcrun simctl launch --terminate-running-process "$SIM" com.glimmie.sugarwing -inspect "$view"
-            sleep 5
+            sleep 7
             xcrun simctl io "$SIM" screenshot "$view.png"
           done
+          xcrun simctl terminate "$SIM" com.glimmie.sugarwing
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Sugarwing-screens
+          path: Sugarwing/*.png
+      - name: Simulator tests
+        run: |
+          set -eo pipefail
+          xcodebuild test-without-building -project Sugarwing.xcodeproj -scheme Sugarwing -destination "id=$SIM" -derivedDataPath sim -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO | tee test.log | grep -E 'error:|warning:|Test Case|Executed|TEST (SUCCEEDED|FAILED)'
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: Sugarwing-checks
-          path: |
-            Sugarwing/*.log
-            Sugarwing/*.png
+          path: Sugarwing/*.log
