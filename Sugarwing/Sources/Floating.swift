@@ -115,6 +115,10 @@ extension Game {
             let home=target(key)
             let destination=at.offset(r.midX-home.midX,r.midY-home.midY)
             let error=destination.distance(p)
+            // Once a seam has caught, tolerate a small tremor while
+            // lifting the finger. An unrelated group stays independent.
+            let retained = key == joinID && error < (book.helped ? 41 : 23)
+            if retained { return (key,destination) }
             if error<limit {limit=error;best=(key,destination)}
         }
         return best

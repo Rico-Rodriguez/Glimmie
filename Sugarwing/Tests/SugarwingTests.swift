@@ -175,4 +175,43 @@ final class SugarwingTests:XCTestCase {
         XCTAssertEqual(saved.stars,0)
         XCTAssertTrue(saved.placed.isEmpty)
     }
+    func testScoringIsPerSheetAndSurvivesRestart() throws {
+        var book = Scrapbook()
+        let slot = CGRect(x:0,y:0,width:80,height:80)
+        func solve(_ b: inout Scrapbook) {
+            for _ in b.sheet.places {
+                guard let id = b.waiting.first else {break}
+                XCTAssertTrue(b.choose(id,center:CGPoint(x:40,y:40),slot:slot))
+            }
+            XCTAssertTrue(b.complete)
+        }
+        book.enter(Sheet.pearl.rawValue)
+        book.markHint()
+        book.enter(Sheet.star.rawValue)
+        solve(&book)
+        let first = try XCTUnwrap(book.score)
+        XCTAssertEqual(first.base,1200)
+        XCTAssertEqual(first.discovery,120)
+        XCTAssertEqual(first.reward,264)
+        XCTAssertEqual(first.unlocked,Sheet.honey.rawValue)
+        XCTAssertEqual(book.albumScore,1584)
+        book.lift(44);solve(&book)
+        XCTAssertEqual(book.albumScore,1584)
+        book.enter(Sheet.pearl.rawValue)
+        book = try JSONDecoder().decode(Scrapbook.self,from:JSONEncoder().encode(book))
+        XCTAssertNil(book.score)
+        solve(&book)
+        XCTAssertEqual(book.score?.total,1200)
+        XCTAssertEqual(book.albumScore,2784)
+        book.resetCurrent()
+        XCTAssertNil(book.score)
+        XCTAssertEqual(book.albumScore,2784)
+        solve(&book)
+        XCTAssertEqual(book.score?.total,1320)
+        XCTAssertEqual(book.albumScore,2904)
+        book.enter(Sheet.berry.rawValue)
+        book.markHint();solve(&book)
+        XCTAssertEqual(book.score?.unlocked,Sheet.fair.rawValue)
+        XCTAssertEqual(book.score?.total,1440)
+    }
 }

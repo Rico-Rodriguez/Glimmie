@@ -87,29 +87,39 @@ extension Game {
             if let next=next {g.visit(next)} else {g.isAlbum=true;g.foley.play(.turn);g.rebuild()}
         }
         let newReward=next.flatMap{$0.goal>starsAtStart && $0.goal<=book.stars ? $0:nil}
-        let text=newReward.map{"\($0.name) unlocked!"} ?? "\(book.sheet.places.count) stickers  ·  ★ \(book.stars)/10"
-        let linked=book.bestLinks?[book.page] ?? 1
-        let detail=linked>1 ? "Best group  ×\(linked)     ✦  \(book.gilded?.count ?? 0) foil" : "Join pieces to earn foil stickers"
-        let destination=newReward ?? book.sheet
-        if !landscape {
-            let card=paperCard(text,detail,destination,at:pageFrame.minY+4)
-            card.accessibilityHint=newReward==nil ? "See your stickers":"Open the new pack"
-            card.addAction(UIAction{[weak self] _ in
-                guard let self=self else{return}
-                if let reward=newReward {self.visit(reward)}
-                else {self.browsingCollection=true;self.previewSticker(destination.mascot)}
-            },for:.touchUpInside)
-            if celebrate && !reduced {
-                card.transform=CGAffineTransform(translationX:0,y:-100).rotated(by:-0.07)
-                card.alpha=0
-                UIView.animate(withDuration:0.56,delay:0.25,usingSpringWithDamping:0.75,initialSpringVelocity:0.25){
-                    card.transform = .identity;card.alpha=1
-                }
+        let earned = book.score
+        let score = earned ?? SheetScore(stickers:book.placed.count,usedHint:true,unlocked:nil)
+        let destination = newReward ?? book.sheet
+        let best = book.bestLinks?[book.page] ?? 1
+        let progress = best > 1 ? "Best group ×\(best)" : "★ \(book.stars)/10"
+        let summary = newReward.map { "\($0.name) unlocked!" }
+            ?? "\(progress)   ·   \(book.gilded?.count ?? 0) foil"
+        let width = min(430, landscape ? toolsBar.bounds.width - 114 : area.width - 18)
+        let frame = landscape
+            ? CGRect(x:toolsBar.frame.midX-width/2,y:toolsBar.frame.minY+1,width:width,height:46)
+            : CGRect(x:area.midX-width/2,y:pageFrame.minY+3,width:width,height:74)
+        let card = Tally(score:score,sheet:book.sheet,summary:summary,frame:frame)
+        card.accessibilityHint = newReward == nil ? "See your stickers" : "Open the new pack"
+        card.chime = { [weak self] in self?.foley.play(.tick,weight:0.14) }
+        card.open = { [weak self] in
+            guard let self else {return}
+            if let reward = newReward { self.visit(reward) }
+            else { self.browsingCollection=true; self.previewSticker(destination.mascot) }
+        }
+        // The finished tray already has replay and inspection actions.
+        for control in toolsBar.subviews where control is UIButton && control.center.x > 45 {
+            control.isHidden = true
+        }
+        tally?.removeFromSuperview()
+        view.addSubview(card);tally=card
+        if celebrate && !reduced {
+            card.transform = CGAffineTransform(translationX:0,y:-64).rotated(by:-0.04)
+            card.alpha = 0
+            UIView.animate(withDuration:0.48, delay:0.16, usingSpringWithDamping:0.81,
+                           initialSpringVelocity:0.2, options:[.allowUserInteraction]) {
+                card.transform = .identity; card.alpha = 1
             }
-        } else if let reward=newReward {
-            let icon=UIImageView(image:Art.packets[reward.rawValue])
-            icon.bounds=CGRect(x:0,y:0,width:28,height:42)
-            icon.center=at(0.65);icon.shade(2);rail.addSubview(icon)
+            card.play()
         }
         guard celebrate else{return}
         foley.play(.celebrate,weight:0.67)
@@ -157,7 +167,8 @@ extension Game {
         let owned=book.collection.count
         let goal=Sheet.shelf.first{!book.available($0)}
         let task=goal.map{"★  \(book.stars) / \($0.goal)   ·   \($0.name)"} ?? "★  \(book.stars) / 10   ·   All packs open"
-        let detail=owned>0 ? "My stickers  \(owned) / \(Art.names.count)    ✦  \(book.gilded?.count ?? 0) foil" : "Finish a sheet to open a new pack"
+        let score = book.albumScore > 0 ? "   ·   \(book.albumScore.formatted()) pts" : ""
+        let detail=owned>0 ? "My stickers  \(owned) / \(Art.names.count)    ✦  \(book.gilded?.count ?? 0) foil"+score : "Finish a sheet to open a new pack"
         let top:CGFloat=landscape ? 54:138
         let content=CGRect(x:area.minX,y:area.minY+top,width:area.width,height:area.height-top-57)
         let cols=landscape ? 5:3

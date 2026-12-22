@@ -1,4 +1,4 @@
-"""Bake artwork-aware shared cuts. Run with Python 3, numpy, opencv-python and shapely.
+"""Bake artwork-aware shared cuts. Run with Python 3.10+, numpy, opencv-python and shapely 2.1+.
 The input layouts own IDs, print positions, neighbours and deal order. The app
 only reads the resulting polygons, so there is no image analysis at launch.
 """
@@ -68,6 +68,39 @@ def clearance(sheet, w, h):
     return cv2.distanceTransform(1 - occupied, cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
 
 
+def fit_print(p, loop):
+    # Work in the local frame of the printed illustration. Some original
+    # bonus silhouettes straddle the seam. Translate first, then reduce
+    # the print only if no nearby position fits inside the weld.
+    mask = silhouette(p["id"])
+    n = mask.shape[0]
+    pad = n // 8
+    half = n / 2 + pad
+    x, y, d = p["x"], p["y"], p["d"]
+    transform = cv2.getRotationMatrix2D((x,y), np.degrees(p["angle"]), n / d)
+    transform[:,2] += [half-x,half-y]
+    outline = loop @ transform[:,:2].T + transform[:,2]
+    inside = np.zeros((n+2*pad, n+2*pad), np.uint8)
+    cv2.fillPoly(inside, [np.rint(outline).astype(np.int32)], 1)
+    inside = cv2.erode(inside, np.ones((7,7), np.uint8))
+    if inside[pad:pad+n,pad:pad+n][mask != 0].all():
+        return
+    for size in range(n, int(n*.75), -2):
+        art = cv2.resize(mask, (size,size), interpolation=cv2.INTER_NEAREST)
+        missed = cv2.matchTemplate(1-inside, art, cv2.TM_CCORR)
+        positions = np.argwhere(missed < .5)
+        if not len(positions):
+            continue
+        shifts = positions[:,::-1] + size/2 - half
+        dx, dy = shifts[np.argmin(np.sum(shifts**2,axis=1))]
+        angle = p["angle"]
+        p["x"] = round(x + (dx*np.cos(angle) - dy*np.sin(angle))*d/n, 3)
+        p["y"] = round(y + (dx*np.sin(angle) + dy*np.cos(angle))*d/n, 3)
+        p["d"] = round(d*size/n, 3)
+        return
+    raise ValueError(f'No room for print {p["id"]}')
+
+
 def sculpt(sheet, w, h, seed):
     field = clearance(sheet, w, h)
     # Insert the same vertices in either traversal direction. Work in sheet
@@ -123,6 +156,7 @@ def sculpt(sheet, w, h, seed):
         edges = Counter(tuple(sorted((a,b))) for s in shapes for a,b in zip(s.exterior.coords, list(s.exterior.coords)[1:]))
         assert max(edges.values()) == 2 and sum(c == 1 for c in edges.values()) == len(whole.exterior.coords)-1
         for p, loop in zip(sheet, loops):
+            fit_print(p,loop)
             p["line"] = loop.ravel().tolist()
         print(f"{seed:2}  pieces {len(sheet):2}  strength {strength:.2f}  coverage {whole.area/(w*h):.1%}")
         return np.asarray(whole.exterior.coords)[:-1].ravel().tolist()

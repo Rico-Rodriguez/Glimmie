@@ -27,6 +27,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var starsAtStart=0
     weak var previewSurface: PuffCanvas?
     weak var wrapper:Packet?
+    weak var tally:Tally?
     var stage=UIView()
     var board=UIView()
     var zoom=UIScrollView()
@@ -91,6 +92,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
             if ["prize","reward","fair"].contains(inspect) {
                 book.filled[book.page]=Set(book.sheet.places.map(\.id))
                 book.ribbons.insert(book.page)
+                let score = SheetScore(stickers:book.placed.count, usedHint:false, unlocked:nil)
+                book.scores = [book.page:score]
+                book.bestScores = [book.page:score.total]
                 book.award(Array(book.placed.sorted().prefix(3)))
             }
             let n=inspect=="completed" ? 8:inspect=="playing" ? 5:0
@@ -180,7 +184,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         if isAlbum {album();return}
         if !book.opened {
             table(false)
-            stage.isHidden=true;rail.isHidden=true;toolsBar.isHidden=true
+            stage.isHidden=true;rail.isHidden=true;toolsBar.isHidden=true;tally?.isHidden=true
             cover();return
         }
         table(deal)
@@ -244,7 +248,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         // The sheet was laid out while the pouch was sealed. Avoid
         // decoding or painting puzzle pieces on the last frame of a rip.
         for child in view.subviews where child is UIButton {child.removeFromSuperview()}
-        stage.isHidden=false;rail.isHidden=false;toolsBar.isHidden=false
+        stage.isHidden=false;rail.isHidden=false;toolsBar.isHidden=false;tally?.isHidden=false
         let token=epoch
         guard !reduced,UIView.areAnimationsEnabled else{packet.removeFromSuperview();return}
         // The playable sheet is behind the foil. It comes up through the
@@ -519,6 +523,37 @@ extension Game {
             later(1.07){self.drop(q)}
             later(2.04){completion()}
         }
+        // Continue through the real placement and deal paths to verify
+        // that the completed sheet and tally appear together.
+        func finishDemo() {
+            guard !self.lock else { later(0.12,finishDemo);return }
+            if self.book.complete {
+                guard self.book.score?.total == 1584, self.tally?.superview === self.view,
+                      self.stuck.count == 12, self.book.stars == 1 else {return}
+                later(3.8) {
+                    let file=URL(fileURLWithPath:NSHomeDirectory()).appendingPathComponent("Documents/placement.ok")
+                    try? "joined, carried, placed and scored".write(to:file,atomically:true,encoding:.utf8)
+                }
+                return
+            }
+            guard let id = self.book.waiting.first, let tile = self.loose[id] else {return}
+            let start = self.rail.convert(tile.center,to:self.view)
+            let target = self.target(id)
+            let end = CGPoint(x:target.midX,y:target.midY)
+            self.start(id,start)
+            for frame in 1...21 {
+                let t = CGFloat(frame)/21
+                later(0.39*Double(t)) {
+                    let u = t*t*(3-2*t)
+                    self.move(start.offset((end.x-start.x)*u,(end.y-start.y)*u))
+                }
+            }
+            later(0.41) { self.drop(end) }
+            later(0.91) {
+                guard self.book.placed.contains(id) else {return}
+                if self.travel != nil { later(0.55,finishDemo) } else { finishDemo() }
+            }
+        }
         let middle=CGPoint(x:pageFrame.width*0.06,y:pageFrame.height*0.37)
         later(1.12){
             drag(32,middle){
@@ -529,8 +564,7 @@ extension Game {
                         guard self.members(32).count==2,self.book.placed.isEmpty else{return}
                         drag(33,.zero){
                             guard self.book.placed==[32,33],self.stuck.count==2,self.loose.count==3,self.parked.isEmpty else{return}
-                            let file=URL(fileURLWithPath:NSHomeDirectory()).appendingPathComponent("Documents/placement.ok")
-                            try? "joined, carried, placed".write(to:file,atomically:true,encoding:.utf8)
+                            finishDemo()
                         }
                     }
                 }

@@ -65,7 +65,7 @@ jobs:
             test "$(stat -f%z "$view.png")" -gt 180000
           done
           xcrun simctl terminate "$SIM" com.glimmie.sugarwing
-      - name: Capture a loose pair through joining and landing
+      - name: Capture the pack, loose pair, full solve and final tally
         run: |
           xcrun simctl io "$SIM" recordVideo --codec=h264 --force opening.mp4 &
           REC=$!
@@ -74,7 +74,7 @@ jobs:
           FLAG="$DIR/Documents/placement.ok"
           rm -f "$FLAG"
           xcrun simctl launch --terminate-running-process --stderr="$PWD/demo.log" "$SIM" com.glimmie.sugarwing -inspect demo
-          for i in {1..40}; do
+          for i in {1..70}; do
             if test -f "$FLAG"; then break; fi
             sleep 1
           done

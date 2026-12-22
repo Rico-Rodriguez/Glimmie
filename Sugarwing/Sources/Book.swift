@@ -77,6 +77,16 @@ enum Sheet: Int, CaseIterable {
     }
 }
 
+struct SheetScore: Codable, Equatable {
+    let stickers: Int
+    let usedHint: Bool
+    let unlocked: Int?
+    var base: Int { stickers * 100 }
+    var discovery: Int { usedHint ? 0 : base / 10 }
+    var reward: Int { unlocked == nil ? 0 : (base + discovery) / 5 }
+    var total: Int { base + discovery + reward }
+}
+
 struct Scrapbook: Codable {
     var page = Sheet.pearl.rawValue
     // Old albums have no parked groups. This field belongs to Pearl Parade
@@ -99,6 +109,16 @@ struct Scrapbook: Codable {
     // Permanent awards are independent of the current deal. Older saves
     // already track ribbons, so previously solved sheets count immediately.
     var bestLinks:[Int:Int]?
+    var hintedPages: Set<Int>?
+    var scores: [Int:SheetScore]?
+    var bestScores: [Int:Int]?
+    var score: SheetScore? { scores?[page] }
+    var albumScore: Int { bestScores?.values.reduce(0,+) ?? 0 }
+    mutating func markHint() {
+        guard !complete else { return }
+        if hintedPages == nil { hintedPages = [] }
+        hintedPages?.insert(page)
+    }
     var gilded:Set<Int>?
     var stars:Int {ribbons.intersection(Sheet.allCases.indices).count}
     func available(_ sheet:Sheet)->Bool {
@@ -175,6 +195,8 @@ struct Scrapbook: Codable {
     }
     mutating func replay() {
         onTable=[]
+        hintedPages?.remove(page)
+        scores?[page] = nil
         let old=printing?[page] ?? 0
         let previous=sheet.deals.indices.contains(old) ? old:0
         let options=sheet.deals.indices.filter{sheet.deals[$0].first != sheet.deals[previous].first}
@@ -205,7 +227,22 @@ struct Scrapbook: Codable {
         let radius=max(helped ? 26:17,slot.width*(helped ? 0.55:0.34))
         guard center.distance(CGPoint(x:slot.midX,y:slot.midY)) <= min(radius,slot.width*0.65) else { return false }
         filled[page,default:[]].insert(id)
-        if complete { ribbons.insert(page) }
+        if complete {
+            let before = stars
+            ribbons.insert(page)
+            // A long press can lift a completed piece. Reseating it or
+            // opening an old page must never mint a second unlock.
+            if score == nil {
+                let pack = Sheet.shelf.first { $0.goal > before && $0.goal <= stars }
+                let result = SheetScore(stickers:placed.count, usedHint:hintedPages?.contains(page) == true,
+                                        unlocked:pack?.rawValue)
+                if scores == nil { scores = [:] }
+                if bestScores == nil { bestScores = [:] }
+                scores?[page] = result
+                let best = max(result.total, bestScores?[page] ?? 0)
+                bestScores?[page] = best
+            }
+        }
         return true
     }
     static let key="sugarwing.album.v1"

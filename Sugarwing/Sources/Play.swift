@@ -140,6 +140,7 @@ extension Game {
     }
     func hint(){
         guard let id=choice ?? book.waiting.first,let well=slots[id] else{return}
+        book.markHint();book.save()
         if parked[id] != nil {recall(members(id))}
         frameGroup(region:well.frame)
         select(id);lastHint=id;well.hint();foley.play(.tick)
@@ -214,7 +215,12 @@ extension Game {
         }
         near=snap
         if snap && book.helped {
-            center.x+=(to.x-center.x)*0.70;center.y+=(to.y-center.y)*0.70
+            // Ease into alignment instead of jumping most of a tile
+            // width on the first contact with the target outline.
+            let radius = match == nil ? max(34,min(r.width,r.height)*0.61) : 42
+            let u = (1-center.distance(to)/radius).clamped(0,1)
+            let pull = 0.18 + 0.77*u*u*(3-2*u)
+            center.x+=(to.x-center.x)*pull;center.y+=(to.y-center.y)*pull
         }
         v.transform = .identity
         v.bounds.size=CGSize(width:d,height:d*r.height/r.width)
@@ -306,6 +312,7 @@ extension Game {
             for id in ids {
                 self.parked.removeValue(forKey:id)?.superview?.removeFromSuperview()
                 self.stick(id);self.stuck[id]?.press(fromRight:right)
+                self.stuck[id]?.confirmFit()
                 if ids.count>1 {self.stuck[id]?.foilSweep()}
             }
             v.removeFromSuperview()
@@ -348,6 +355,10 @@ extension Game {
     @objc func unpeel(_ hold:UILongPressGestureRecognizer){
         guard hold.state == .began,!lock,grabbed==nil,!touchesParked(hold),book.waiting.count<6 else{return}
         guard let well=slots.values.first(where:{$0.edge.contains(hold.location(in:$0))}),let v=stuck[well.id] else{return}
+        if book.complete {
+            tally?.removeFromSuperview()
+            toolsBar.subviews.forEach { $0.isHidden = false }
+        }
         book.lift(v.id)
         book.save();foley.play(.peel,weight:0.57)
         slots[v.id]?.isHidden=false;stuck[v.id]=nil;surface?.setNeedsDisplay()

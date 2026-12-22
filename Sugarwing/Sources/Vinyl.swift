@@ -84,7 +84,8 @@ enum Art {
         if id>=68 {
             let cell=id-68
             for row in 0..<n {
-                let y=n-1-row-144
+                // The bitmap's first row is the top of the cropped CGImage.
+                let y=row-144
                 for col in 0..<n {
                     let x=col-144
                     var trim=abs(x)>=143 || abs(y)>=143
@@ -97,7 +98,10 @@ enum Art {
                     case 12: trim = trim || y < -126
                     default:break
                     }
-                    if trim {bytes[(row*n+col)*4+3]=0}
+                    if trim {
+                        let i = (row*n+col)*4
+                        for channel in 0..<4 {bytes[i+channel]=0}
+                    }
                 }
             }
         }
@@ -273,6 +277,27 @@ final class Vinyl:UIView {
         end.fromValue=CGPoint(x:0.95+s,y:0.74);end.toValue=CGPoint(x:0.95-s,y:0.74)
         band.duration=0.32;end.duration=0.32
         sheen.add(band,forKey:"seatStart");sheen.add(end,forKey:"seatEnd")
+    }
+    func confirmFit() {
+        guard !UIAccessibility.isReduceMotionEnabled, UIView.areAnimationsEnabled else { return }
+        let light = CALayer()
+        light.frame = bounds
+        let cut = CALayer()
+        cut.frame = bounds
+        cut.contents = image.cgImage
+        light.mask = cut
+        light.backgroundColor = UIColor(hex:0x8aefb3).cgColor
+        light.opacity = 0
+        let fade = CAKeyframeAnimation(keyPath:"opacity")
+        fade.values = [0,0.65,0.32,0]
+        fade.keyTimes = [0,0.16,0.46,1]
+        fade.duration = 0.38
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        CATransaction.setCompletionBlock { light.removeFromSuperlayer() }
+        layer.addSublayer(light)
+        light.add(fade,forKey:"matched")
+        CATransaction.commit()
     }
     func flash(){
         guard !UIAccessibility.isReduceMotionEnabled else {return}
