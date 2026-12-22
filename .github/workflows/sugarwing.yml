@@ -135,8 +135,7 @@ jobs:
           dest = f"feed/Sugarwing-{build}.ipa"
           shutil.copyfile("Sugarwing.ipa", dest)
           with open("feed/SHA256SUMS", "a") as f:
-              f.write(f"{digest}  Sugarwing-{build}.ipa
-")
+              f.write(digest + "  Sugarwing-" + build + ".ipa" + chr(10))
           subject = (os.environ.get("HEAD_SUBJECT") or "").strip().splitlines()
           desc = subject[0].strip() if subject else "The latest Sugarwing refinements."
           if not desc or "workflow" in desc.lower() or "publish" in desc.lower():
@@ -158,9 +157,7 @@ jobs:
           with open("feed/source.json", "w") as f:
               json.dump(feed, f, indent=2)
           with open(os.environ["GITHUB_ENV"], "a") as f:
-              f.write(f"SW_VERSION={version}
-SW_BUILD={build}
-")
+              f.write("SW_VERSION=" + version + chr(10) + "SW_BUILD=" + build + chr(10))
           print(f"Publishing Sugarwing {version} build {build}")
           PY
       - name: Commit and push the feed
