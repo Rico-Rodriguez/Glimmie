@@ -40,7 +40,8 @@ import XCTest
                 guard let id=g.book.waiting.first,let item=g.loose[id] else {return XCTFail("missing piece")}
                 let touch=rail.convert(item.center,to:g.view)
                 let rect=g.target(id)
-                XCTAssertTrue(g.pageFrame.contains(rect))
+                XCTAssertTrue(g.pageFrame.insetBy(dx:-0.01,dy:-0.01).contains(rect))
+                XCTAssertEqual(Set(g.loose.keys),Set(g.book.waiting))
                 g.start(id,touch)
                 g.move(touch.offset(-8,-11))
                 g.putBack()

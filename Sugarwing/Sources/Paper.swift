@@ -46,33 +46,6 @@ final class Paper:UIView {
     }
 }
 
-final class Well:UIView {
-    let id:Int
-    let highlight=UIImageView()
-    init(_ place:Place,_ frame:CGRect,ink:UIColor){
-        id=place.id;super.init(frame:frame)
-        let shape=Art.stickers[id].withRenderingMode(.alwaysTemplate)
-        // Lower lip, shadowed cut edge, soft flocked center.
-        for (dy,inset,color) in [(1.8,0.0,0xffffff),(-0.7,0.0,0x967b62),(0.45,1.05,0xded1bd)] {
-            let layer=UIImageView(image:shape)
-            layer.frame=bounds.insetBy(dx:inset,dy:inset).offsetBy(dx:0,dy:dy)
-            layer.tintColor=UIColor(hex:color);addSubview(layer)
-        }
-        highlight.image=shape;highlight.frame=bounds;highlight.tintColor=ink
-        highlight.alpha=0;addSubview(highlight)
-        isAccessibilityElement=true;accessibilityLabel="Space for "+Art.names[id]
-        accessibilityTraits = .button
-    }
-    required init?(coder:NSCoder){fatalError()}
-    func hint(){
-        highlight.layer.removeAllAnimations()
-        highlight.alpha=0.56
-        UIView.animate(withDuration:UIAccessibility.isReduceMotionEnabled ? 1.8:0.68,delay:0.1,options:[.allowUserInteraction,.curveEaseOut]){
-            self.highlight.alpha=0
-        }
-    }
-}
-
 final class Packet:UIView {
     var ripped:((CGFloat)->Void)?
     var opened:(()->Void)?

@@ -74,8 +74,8 @@ final class Vinyl:UIView {
         layer.addSublayer(face)
         let mask=CALayer();mask.contents=self.image.cgImage
         sheen.mask=mask
-        sheen.colors=[0,0.05,0.52,0.13,0,0.12,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
-        sheen.locations=[0,0.32,0.44,0.48,0.58,0.7,1]
+        sheen.colors=[0,0.015,0.42,0.06,0,0.045,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
+        sheen.locations=[0,0.36,0.43,0.462,0.55,0.7,1]
         layer.addSublayer(sheen)
         shade(2.3,0.45)
         layoutSubviews()
@@ -122,7 +122,7 @@ final class Vinyl:UIView {
                 layer.addSublayer(strip);ribs.append(strip)
             }
         }
-        let w=bounds.width
+        let w=bounds.width,h=bounds.height
         let sign:CGFloat=fromRight ? 1:-1
         let amplitude=sin(fraction * .pi)
         for (i,r) in ribs.enumerated(){
@@ -131,7 +131,7 @@ final class Vinyl:UIView {
             let bend=max(0,fraction-dist)/max(0.1,fraction)
             let height=amplitude*bend*bend
             r.contentsRect=CGRect(x:u,y:0,width:1/CGFloat(count),height:1)
-            r.frame=CGRect(x:w*(u-sign*0.09*height),y:-w*0.16*height,width:w/CGFloat(count)+0.55,height:w*(1+height*0.08))
+            r.frame=CGRect(x:w*(u-sign*0.09*height),y:-h*0.16*height,width:w/CGFloat(count)+0.55,height:h*(1+height*0.08))
         }
     }
 }

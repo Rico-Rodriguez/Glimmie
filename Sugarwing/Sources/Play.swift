@@ -36,50 +36,43 @@ extension Game {
         loose=[:];choice=nil;lastHint=nil
         let span=landscape ? rail.bounds.height:rail.bounds.width
         let depth=landscape ? rail.bounds.width:rail.bounds.height
-        let step=(span-62)/CGFloat(slotsInRail)
-        let side=min(depth-17,step-4)
-        for (k,id) in book.waiting.prefix(slotsInRail).enumerated(){
-            let p=CGFloat(k)*step+step/2+9
+        let waiting=book.waiting
+        let step=min(span/CGFloat(max(1,waiting.count)),depth*1.1)
+        let side=min(depth-2,step-3)
+        let start=(span-step*CGFloat(waiting.count))*0.5
+        for (k,id) in waiting.enumerated(){
+            guard let well=slots[id] else{continue}
+            let p=start+(CGFloat(k)+0.5)*step
             let center=landscape ? CGPoint(x:depth/2,y:p):CGPoint(x:p,y:depth/2)
-            let frame=CGRect(x:center.x-side/2,y:center.y-side/2,width:side,height:side)
-            let v=Vinyl(id,frame)
+            let ratio=side/max(well.bounds.width,well.bounds.height)
+            let d=CGSize(width:well.bounds.width*ratio,height:well.bounds.height*ratio)
+            let frame=CGRect(x:center.x-d.width/2,y:center.y-d.height/2,width:d.width,height:d.height)
+            let v=Vinyl(id,frame,image:well.printFace)
+            v.shade(4,0.72)
             loose[id]=v
-            rail.addSubview(v);rail.addSubview(Pickup(self,id,frame.insetBy(dx:-2,dy:-2)))
-            if used != nil, !reduced {
-                if let point=prior[id] {
-                    v.center=point
-                    UIView.animate(withDuration:0.2,delay:0,options:[.allowUserInteraction,.curveEaseOut]){
-                        v.center=center
-                    }
-                }else{
-                    v.bump(0.55)
-                    v.flash()
-                }
+            var hit=landscape ? CGRect(x:0,y:p-step/2,width:depth,height:step):CGRect(x:p-step/2,y:0,width:step,height:depth)
+            hit=hit.intersection(rail.bounds)
+            rail.addSubview(v);rail.addSubview(Pickup(self,id,hit))
+            if let point=prior[id],used != nil,!reduced {
+                v.center=point
+                UIView.animate(withDuration:0.21,delay:0,options:[.allowUserInteraction,.curveEaseOut]){v.center=center}
             }else if deal && !reduced {
-                v.transform=CGAffineTransform(translationX:landscape ? 0:90,y:landscape ? 90:0).scaledBy(x:0.5,y:0.5)
-                v.alpha=0
-                UIView.animate(withDuration:0.45,delay:0.065*Double(k),usingSpringWithDamping:0.74,initialSpringVelocity:0.5,options:[.allowUserInteraction]){
-                    v.transform = .identity;v.alpha=1
+                v.center=rail.convert(well.center,from:board)
+                v.bounds.size=well.bounds.size
+                v.transform=CGAffineTransform(rotationAngle:k%2==0 ? 0.16:-0.16)
+                UIView.animate(withDuration:0.49,delay:0.056*Double(k),usingSpringWithDamping:0.77,initialSpringVelocity:0.5,options:[.allowUserInteraction]){
+                    v.transform = .identity;v.center=center;v.bounds.size=d
                 }
             }
-        }
-        let x=landscape ? depth/2:span-30
-        let y=landscape ? span-30:depth/2
-        if book.waiting.count>slotsInRail {
-            button(rail,"arrow.triangle.2.circlepath","More stickers",x,y){g in
-                g.book.cycle(g.slotsInRail);g.book.save();g.foley.play(.turn);g.refill(true)
-            }
-        }else if !book.complete {
-            button(rail,"speaker.wave.2","Toggle sound",x,y){g in
-                g.book.quiet.toggle();g.foley.quiet=g.book.quiet;g.book.save();g.refill()
-            }.setImage(UIImage(systemName:book.quiet ? "speaker.slash.fill":"speaker.wave.2.fill"),for:.normal)
         }
     }
     func stick(_ id:Int){
         guard let well=slots[id] else{return}
         well.isHidden=true
-        let v=Vinyl(id,well.frame);board.addSubview(v);stuck[id]=v
-        v.isAccessibilityElement=true;v.accessibilityLabel=Art.names[id]+", placed"
+        let v=Vinyl(id,well.frame,image:well.printFace)
+        v.shade(1.25,0.69)
+        board.addSubview(v);stuck[id]=v
+        v.isAccessibilityElement=true;v.accessibilityLabel=Art.names[id]+", on sheet"
     }
     func select(_ id:Int?){
         selected?.transform = .identity;selected?.shade(2)
@@ -101,7 +94,7 @@ extension Game {
         guard !lock,grabbed==nil,let v=loose[id] else{return}
         select(nil)
         let rect=rail.convert(v.frame,to:view)
-        let copy=Vinyl(id,rect)
+        let copy=Vinyl(id,rect,image:v.image)
         v.isHidden=true;view.addSubview(copy);grabbed=copy
         pressPoint=p;origin=copy.center;dragStarted=false;near=false
         zoom.isScrollEnabled=false
@@ -118,7 +111,7 @@ extension Game {
         let r=target(v.id)
         let q=min(1,distance/40)
         let w=loose[v.id]!.bounds.width
-        let d=w+(min(186,r.width*1.04)-w)*q
+        let d=w+(r.width-w)*q
         let lifted=p.offset(0,-min(42,d*0.45)*min(1,max(0,(p.y-pageFrame.minY)/64)))
         var center=CGPoint(x:origin.x+q*(lifted.x-origin.x),y:origin.y+q*(lifted.y-origin.y))
         let to=CGPoint(x:r.midX,y:r.midY)
@@ -131,7 +124,7 @@ extension Game {
             center.x+=(to.x-center.x)*0.70;center.y+=(to.y-center.y)*0.70
         }
         v.transform = .identity
-        v.bounds.size=CGSize(width:d,height:d)
+        v.bounds.size=CGSize(width:d,height:d*r.height/r.width)
         v.center=center
         v.peel(q,fromRight:pressPoint.x>origin.x)
         v.shade(near ? 3:9)
@@ -141,10 +134,14 @@ extension Game {
     func aim(_ id:Int,_ center:CGPoint,_ finger:CGPoint)->CGPoint? {
         let r=target(id)
         guard pageFrame.intersects(r),pageFrame.insetBy(dx:-9,dy:-10).contains(finger) || pageFrame.contains(center) else{return nil}
-        // Test against a copy. Commit only on release, including tap-to-place.
-        var trial=book
-        if trial.choose(id,center:center,slot:r) {return center}
-        if trial.choose(id,center:finger,slot:r) {return finger}
+        guard let well=slots[id],book.waiting.contains(id) else{return nil}
+        let centerPoint=CGPoint(x:r.midX,y:r.midY)
+        let tolerance:CGFloat=book.helped ? min(11,r.width*0.15):2
+        for point in [center,finger] {
+            let local=well.convert(point,from:view)
+            if well.edge.contains(local) {return centerPoint}
+            if point.distance(centerPoint)<min(r.width,r.height)*0.43+tolerance {return centerPoint}
+        }
         return nil
     }
     func drop(_ p:CGPoint){
@@ -174,14 +171,7 @@ extension Game {
     func land(_ v:Vinyl,_ hit:CGPoint){
         let r=target(v.id)
         guard book.choose(v.id,center:hit,slot:r) else {putBack();return}
-        // Let a fresh sticker take the vacated spot, leaving the other choices still.
-        let sorted=(book.order[book.page] ?? []).filter { loose[$0] != nil }
-        var waiting=book.waiting
-        if let vacancy=sorted.firstIndex(of:v.id),waiting.count>=slotsInRail {
-            let next=waiting.remove(at:slotsInRail-1)
-            waiting.insert(next,at:vacancy)
-            book.order[book.page]=Array(book.placed)+waiting
-        }
+        let newBatch=book.waiting.contains(where:{loose[$0]==nil})
         book.save();lock=true;grabbed=nil
         v.peel(1,fromRight:true);v.transform = .identity
         let token=epoch
@@ -193,7 +183,16 @@ extension Game {
             self.stick(v.id);v.removeFromSuperview()
             self.stuck[v.id]?.bump(0.92);self.stuck[v.id]?.flash()
             self.lock=false;self.zoom.isScrollEnabled=true
-            self.counter();self.refill(replacing:v.id)
+            self.counter()
+            if newBatch {
+                self.foley.play(.peel,weight:0.34)
+                self.zoom.setZoomScale(1,animated:false)
+                for id in self.book.waiting {
+                    self.stuck.removeValue(forKey:id)?.removeFromSuperview()
+                    self.slots[id]?.isHidden=false
+                }
+            }
+            self.refill(newBatch,replacing:v.id)
             if self.book.complete {self.finish(true)}
         }
     }
@@ -205,20 +204,15 @@ extension Game {
                 start(id,rail.convert(v.center,to:view))
                 if let copy=grabbed {foley.play(.peel);land(copy,hit)}
             }else {v.bump();foley.play(.putBack);if lastHint==id {slots[id]?.hint()}}
-        }else if let piece=stuck.values.filter({$0.frame.contains(t.location(in:board))}).min(by:{$0.center.distance(t.location(in:board))<$1.center.distance(t.location(in:board))}) {
-            piece.bump();piece.flash();foley.play(.press,weight:0.52)
-        }else if let well=slots.values.first(where:{!$0.isHidden && $0.frame.contains(t.location(in:board))}) {
-            well.hint()
-            if book.helped {loose[well.id]?.flash()}
+        }else if let well=slots.values.first(where:{$0.edge.contains(t.location(in:$0))}) {
+            if let piece=stuck[well.id]{piece.bump();piece.flash();foley.play(.press,weight:0.52)}
+            else if book.helped {loose[well.id]?.flash()}
         }
     }
     @objc func unpeel(_ hold:UILongPressGestureRecognizer){
-        guard hold.state == .began,!lock,grabbed==nil else{return}
-        let p=hold.location(in:board)
-        guard let v=stuck.values.filter({$0.frame.contains(p)}).min(by:{$0.center.distance(p)<$1.center.distance(p)}) else{return}
-        book.filled[book.page]?.remove(v.id)
-        book.order[book.page]?.removeAll{$0==v.id}
-        book.order[book.page]?.insert(v.id,at:0)
+        guard hold.state == .began,!lock,grabbed==nil,book.waiting.count<6 else{return}
+        guard let well=slots.values.first(where:{$0.edge.contains(hold.location(in:$0))}),let v=stuck[well.id] else{return}
+        book.lift(v.id)
         book.save();foley.play(.peel,weight:0.57)
         slots[v.id]?.isHidden=false;stuck[v.id]=nil
         counter();refill()

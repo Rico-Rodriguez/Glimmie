@@ -36,7 +36,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var coverPieces=[Vinyl]()
     var countLabel=UILabel()
     var isAlbum=false
-    var slotsInRail=3
     var pageFrame:CGRect = .zero
     var epoch=0
     var ink:UIColor {book.sheet.color}
@@ -51,7 +50,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
             book=Scrapbook();book.opened=inspect != "cover"
             book.enter(inspect=="playing" ? 1:inspect=="master" ? 3:0)
             isAlbum=inspect=="album"
-            let n=inspect=="completed" ? 8:inspect=="master" ? 22:inspect=="cover" ? 0:5
+            let n=inspect=="completed" ? 8:inspect=="master" ? 0:inspect=="cover" ? 0:5
             book.filled[book.page]=Set(book.sheet.places.prefix(n).map(\.id))
             if book.complete {book.ribbons.insert(book.page)}
         }
@@ -76,7 +75,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
             let x=o == .landscapeLeft ? a.y:(o == .landscapeRight ? -a.y:a.x)
             dx=0.8*dx+0.2*CGFloat(x)
             for piece in self.coverPieces+Array(self.stuck.values)+Array(self.loose.values) {
-                piece.glint(dx*0.78+CGFloat(piece.id%4)*0.065-0.1)
+                let xy=piece.center
+                let phase=(xy.x+xy.y*0.32)/max(1,self.board.bounds.width)
+                piece.glint(dx*0.96+(0.60-phase)*0.84)
             }
         }
     }
@@ -98,6 +99,10 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let wood=UIImageView(image:Art.desk)
         wood.contentMode = .scaleAspectFill;wood.frame=view.bounds
         view.addSubview(wood)
+        let stain=CAGradientLayer()
+        stain.frame=wood.bounds
+        stain.colors=[0x873f24,0x67260f,0x371314].map{UIColor(hex:$0).withAlphaComponent(0.31).cgColor}
+        wood.layer.addSublayer(stain)
         if isAlbum {album();return}
         if !book.opened {cover();return}
         table(deal)
@@ -153,64 +158,74 @@ final class Game:UIViewController,UIScrollViewDelegate {
         }
     }
     func table(_ deal:Bool){
-        let bar:CGFloat=50
         let span=landscape ? area.height:area.width
-        let depth=min((span-58)/3, min(164,(landscape ? area.width:area.height)*0.215))
-        var usable=area
-        let trayRect:CGRect
-        if landscape {
-            trayRect=CGRect(x:book.mirror ? area.minX:area.maxX-depth,y:area.minY,width:depth,height:area.height)
-            usable.size.width-=depth+8
-            if book.mirror {usable.origin.x+=depth+8}
-        }else{
-            trayRect=CGRect(x:area.minX,y:area.maxY-depth,width:area.width,height:depth)
-            usable.size.height-=depth+8
-        }
-        let y=usable.minY+23
-        button(view,"book.closed.fill","My sticker album",usable.minX+22,y){g in g.foley.play(.turn);g.isAlbum=true;g.rebuild()}
-        button(view,"lightbulb.fill","Show a match",usable.maxX-22,y){$0.hint()}
-        button(view,"plus.magnifyingglass","Zoom",usable.maxX-72,y){g in
-            if g.zoom.zoomScale>1.01 {g.zoom.setZoomScale(1,animated:true)}
-            else {g.magnify(CGPoint(x:g.board.bounds.midX,y:g.board.bounds.midY))}
-        }
-        let title=CGRect(x:usable.minX+51,y:y-18,width:usable.width-151,height:36)
-        let strip=UIView(frame:title)
-        strip.backgroundColor=UIColor(hex:0xfff6dc);strip.layer.cornerRadius=18;strip.shade(2)
-        countLabel=label("",min(26,title.width/8),ink,strip.bounds.insetBy(dx:8,dy:1))
-        countLabel.minimumScaleFactor=0.35
-        strip.addSubview(countLabel);view.addSubview(strip)
-        counter()
-        usable.origin.y+=bar;usable.size.height-=bar
+        let depth=min(141,span*0.245,landscape ? area.width*0.21:area.height*0.16)
+        let space=landscape ? area.width-depth-10:area.width
+        let high=landscape ? area.height:area.height-depth-12
+        let bar:CGFloat=landscape ? min(58,max(43,high*0.129)):min(82,max(54,space*0.18))
+        let aspect:CGFloat=landscape ? 976.0/640:640.0/804
+        let w=min(space,(high-bar)*aspect*1.06)
+        let h=min(high-bar,space/aspect*1.065)
+        let shift:CGFloat=landscape ? (book.mirror ? 1:-1)*(depth+10)*0.5:0
+        let left=area.midX+shift-w/2
+        let top=area.minY+(high-h-bar)/2
+        let usable=CGRect(x:left,y:top+bar,width:w,height:h)
         pageFrame=usable
+        let base=UIView(frame:CGRect(x:left,y:top,width:w,height:h+bar))
+        base.backgroundColor=UIColor(hex:0xd6bf98);base.shade(5,0.62)
+        base.layer.shadowPath=UIBezierPath(rect:base.bounds).cgPath
+        view.addSubview(base)
+        let header=WrapperTop(CGRect(x:0,y:0,width:w,height:bar),book.sheet)
+        base.addSubview(header)
+        let y=bar/2+1
+        let albumButton=button(header,"book.closed.fill","My sticker album",26,y){g in
+            g.foley.play(.turn);g.isAlbum=true;g.rebuild()
+        }
+        let hintButton=button(header,"lightbulb.fill","Show a match",w-25,y){$0.hint()}
+        for b in [albumButton,hintButton] {
+            b.backgroundColor = .clear;b.tintColor=UIColor(hex:0xfff9dc);b.layer.borderWidth=0
+            b.shade(1.6,0.65)
+        }
+        let countFrame=CGRect(x:w-93,y:y-20,width:50,height:40)
+        countLabel=label("",14,UIColor.white,countFrame)
+        countLabel.font=UIFont.monospacedDigitSystemFont(ofSize:14,weight:.heavy)
+        countLabel.shade(1.5,0.85)
+        header.addSubview(countLabel);counter()
         zoom=UIScrollView(frame:usable)
         zoom.maximumZoomScale=3;zoom.minimumZoomScale=1
         zoom.showsVerticalScrollIndicator=false;zoom.showsHorizontalScrollIndicator=false
         zoom.contentInsetAdjustmentBehavior = .never;zoom.delegate=self
-        zoom.layer.cornerRadius=17
-        board=Paper(zoom.bounds,ink:ink)
+        board=UIView(frame:zoom.bounds)
+        board.backgroundColor=UIColor(hex:0x938b87)
         zoom.addSubview(board);zoom.contentSize=board.bounds.size;view.addSubview(zoom)
-        let inner=board.bounds.insetBy(dx:12,dy:13)
-        let ratio=inner.width/inner.height
-        // Keep the printed sheet proportional on tall phones and wide tablets.
-        let aspect:CGFloat=ratio>1 ? 1.385:1/1.385
-        let w=min(inner.width,inner.height*aspect*1.24)
-        let h=min(inner.height,inner.width/aspect*1.24)
-        let printArea=CGRect(x:inner.midX-w/2,y:inner.midY-h/2,width:w,height:h)
-        for place in book.layout {
-            let well=Well(place,place.frame(in:printArea),ink:ink)
-            slots[place.id]=well;board.addSubview(well)
-            if book.placed.contains(place.id){stick(place.id)}
+        let active=Set(book.waiting)
+        for cut in DieBook.shared.sheets[book.page+(landscape ? 4:0)] {
+            let well=Well(cut,field:board.bounds,wide:landscape,ink:ink)
+            slots[cut.id]=well;board.addSubview(well)
+            if !active.contains(cut.id) {stick(cut.id)}
         }
         let tap=UITapGestureRecognizer(target:self,action:#selector(tapBoard(_:)))
         board.addGestureRecognizer(tap)
+        let dbl=UITapGestureRecognizer(target:self,action:#selector(doubleTap(_:)))
+        dbl.numberOfTapsRequired=2;board.addGestureRecognizer(dbl)
         let hold=UILongPressGestureRecognizer(target:self,action:#selector(unpeel(_:)))
         hold.minimumPressDuration=0.45;board.addGestureRecognizer(hold)
-        rail=Paper(trayRect,ink:ink,carrier:true);view.addSubview(rail)
-        slotsInRail=span>530 ? 4:3
+        let trayRect=landscape
+            ? CGRect(x:book.mirror ? area.minX:area.maxX-depth,y:area.minY,width:depth,height:area.height)
+            : CGRect(x:area.minX,y:area.maxY-depth,width:area.width,height:depth)
+        let shadow=UIView(frame:landscape ? trayRect.insetBy(dx:-7,dy:-100):trayRect.insetBy(dx:-100,dy:-10))
+        shadow.backgroundColor=UIColor(hex:0x331110).withAlphaComponent(0.32)
+        shadow.isUserInteractionEnabled=false;view.addSubview(shadow)
+        rail=UIView(frame:trayRect);view.addSubview(rail)
         refill(deal)
         if book.complete {finish(false)}
     }
-    func counter(){countLabel.text="\(book.sheet.name)  ·  \(book.placed.count)/\(book.sheet.places.count)"}
+    @objc func doubleTap(_ g:UITapGestureRecognizer){
+        guard !lock,choice==nil,grabbed==nil else{return}
+        if zoom.zoomScale>1.01 {zoom.setZoomScale(1,animated:!reduced)}
+        else {magnify(g.location(in:board))}
+    }
+    func counter(){countLabel.text="\(book.placed.count)/\(book.sheet.places.count)"}
     func viewForZooming(in scrollView:UIScrollView)->UIView? {board}
     func magnify(_ p:CGPoint){
         let r=CGRect(x:p.x-pageFrame.width/4,y:p.y-pageFrame.height/4,width:pageFrame.width/2,height:pageFrame.height/2)
