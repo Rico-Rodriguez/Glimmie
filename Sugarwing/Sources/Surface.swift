@@ -40,6 +40,8 @@ final class ReleasePaper:UIView {
 // increases inward until the vinyl flattens. Opposing lights are rendered
 // once per character, then cross-faded as the phone tilts.
 struct Relief {
+    let depth:[UInt8]
+    let side:Int
     let left:UIImage
     let right:UIImage
     static let all:[Relief]=Art.stickers.map{ Relief($0) }
@@ -72,6 +74,22 @@ struct Relief {
                 distance[i]=min(distance[i],straight,diagonal)
             }
         }
+        side=n
+        // Inflate each island from its welded rim toward a rounded crown.
+        // Three small diffusion passes remove stair steps along diagonals.
+        var z=distance.map { d -> Float in
+            let u=min(1,d/16)
+            return sqrt(max(0,u*(2-u))) * (0.85+0.15*u)
+        }
+        for _ in 0..<3 {
+            var smoothed=z
+            for i in (n+1)..<(n*n-n-1) where distance[i]>0 {
+                let adjacent=z[i-1]+z[i+1]+z[i+n]+z[i-n]
+                smoothed[i]=0.5*z[i]+0.125*adjacent
+            }
+            z=smoothed
+        }
+        depth=z.map{UInt8(min(255,max(0,$0*255)))}
         let a=bitmap(),b=bitmap()
         let leftBytes=a.data!.assumingMemoryBound(to:UInt8.self)
         let rightBytes=b.data!.assumingMemoryBound(to:UInt8.self)

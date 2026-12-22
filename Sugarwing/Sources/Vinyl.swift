@@ -6,6 +6,15 @@ enum Art {
         return UIImage(contentsOfFile:path.path)!
     }
     static let wrapper=image("teawrapper")
+    static let packets:[UIImage] = {
+        let atlas=image("parcels").cgImage!
+        var result=[UIImage]()
+        for x in [10,595,1181] {
+            let crop=CGRect(x:x,y:0,width:583,height:887)
+            result.append(UIImage(cgImage:atlas.cropping(to:crop)!))
+        }
+        return result+[wrapper]
+    }()
     static let desk=image("maple","jpg")
     static let names=["Princess Bun","Rose teapot","Magic kitten","Unicorn","Moon lamb","Fire dragon","Birthday cake","Balloon puppy","Cookie bear","Fairy pig","Butterfly","Jam jar","Flamingo","Hatching chick","Spoon fairy","Frog prince","Hedgehog","Heart key","Sundae","Swan family","Teacup mouse","Mermaid","Shooting star","Chocolate strawberry","Castle","Snail","Flower fox","Macaron","Bow","Panda","Ballerina bunny","Croissant"]
     static let stickers:[UIImage] = ["tea16","teafriends"].enumerated().flatMap { index,file -> [UIImage] in
@@ -67,6 +76,7 @@ final class Vinyl:UIView {
     private let sheen=CAGradientLayer()
     private let reflection=CAGradientLayer()
     private var ribs=[CALayer]()
+    var curled:Bool {!ribs.isEmpty}
     private let relief=CALayer()
     private let underside=CALayer()
     var thickness:CGFloat=0 {
@@ -85,8 +95,8 @@ final class Vinyl:UIView {
     }
     private let leftLight=CALayer()
     private let rightLight=CALayer()
-    private var printRect:CGRect = .zero
-    private var angle:CGFloat=0
+    private(set) var printRect:CGRect = .zero
+    private(set) var angle:CGFloat=0
     var restingTransform=CGAffineTransform.identity
 
     func fitEmboss(_ rect:CGRect,rotation:CGFloat){

@@ -69,6 +69,15 @@ extension Game {
                 }
             }
         }
+        guard !waiting.isEmpty else{return}
+        traySurface=PuffCanvas(self,parent:rail)
+        if !reduced && (deal || used != nil),let canvas=traySurface {
+            canvas.isHidden=true
+            DispatchQueue.main.asyncAfter(deadline:.now()+(deal ? 0.81:0.23)){[weak canvas] in
+                canvas?.isHidden=false
+                canvas?.setNeedsDisplay()
+            }
+        }
     }
     func stick(_ id:Int){
         guard let well=slots[id] else{return}
@@ -76,6 +85,7 @@ extension Game {
         let v=well.makePiece(well.frame)
         v.shade(1.85,0.64)
         board.addSubview(v);stuck[id]=v
+        if let layer=surface {board.bringSubviewToFront(layer);layer.setNeedsDisplay()}
         v.isAccessibilityElement=true;v.accessibilityLabel=Art.names[id]+", on sheet"
     }
     func select(_ id:Int?){
@@ -83,7 +93,7 @@ extension Game {
         choice=id
         selected?.transform=CGAffineTransform(scaleX:1.09,y:1.09).rotated(by:-0.06)
         selected?.shade(6)
-        selected?.flash()
+        selected?.flash();traySurface?.setNeedsDisplay()
     }
     func hint(){
         guard let id=choice ?? book.waiting.first,let well=slots[id] else{return}
@@ -102,6 +112,8 @@ extension Game {
         let copy=well.makePiece(rect)
         copy.transform=v.restingTransform;copy.thickness=1.45
         v.isHidden=true;view.addSubview(copy);grabbed=copy
+        traySurface?.setNeedsDisplay()
+        carried=PuffCanvas(self,parent:copy,held:copy)
         pressPoint=p;origin=copy.center;dragStarted=false;near=false;peelStep=0;lastRelease=0
         zoom.isScrollEnabled=false
         if zoom.zoomScale>1.01 {projectSheet()}
@@ -145,6 +157,7 @@ extension Game {
         v.bounds.size=CGSize(width:d,height:d*r.height/r.width)
         v.center=center
         v.peel(q,fromRight:pressPoint.x>origin.x)
+        carried?.setNeedsDisplay()
         v.shade(near ? 2.4:4+6*q,near ? 0.45:0.58)
         v.glint((p.x/size.width-0.5)*0.95)
         if !reduced && !near {
@@ -178,6 +191,7 @@ extension Game {
     }
     func putBack(){
         guard let v=grabbed else{return}
+        carried?.removeFromSuperview()
         grabbed=nil;lock=true;zoom.isScrollEnabled=true
         v.peel(1,fromRight:true);v.transform = .identity
         foley.play(.putBack)
@@ -187,7 +201,7 @@ extension Game {
             v.transform=self.loose[v.id]?.restingTransform ?? .identity
         }completion:{_ in
             guard token==self.epoch else{return}
-            v.removeFromSuperview();self.loose[v.id]?.isHidden=false;self.lock=false;self.projectSheet()
+            v.removeFromSuperview();self.loose[v.id]?.isHidden=false;self.traySurface?.setNeedsDisplay();self.lock=false;self.projectSheet()
             if self.lastHint==v.id {self.slots[v.id]?.hint()}
         }
     }
@@ -196,6 +210,7 @@ extension Game {
         guard book.choose(v.id,center:hit,slot:r) else {putBack();return}
         let newBatch=book.waiting.contains(where:{loose[$0]==nil})
         let right=v.center.x>r.midX
+        carried?.removeFromSuperview()
         book.save();lock=true;grabbed=nil
         v.peel(1,fromRight:true);v.transform = .identity
         let token=epoch
@@ -206,6 +221,7 @@ extension Game {
             self.foley.play(.press,weight:0.82)
             self.stick(v.id);v.removeFromSuperview()
             self.stuck[v.id]?.press(fromRight:right)
+            if let item=self.stuck[v.id] {self.surface?.seat(at:item.center)}
             self.counter()
             if newBatch {
                 // Let the last piece seat before lifting the next group.
@@ -220,7 +236,7 @@ extension Game {
                         self.stuck.removeValue(forKey:id)?.removeFromSuperview()
                         self.slots[id]?.isHidden=false
                     }
-                    self.refill(true)
+                    self.surface?.setNeedsDisplay();self.refill(true);self.scheduleFocus()
                     self.lock=false;self.zoom.isScrollEnabled=true;self.projectSheet()
                 }
             }else{
@@ -239,7 +255,7 @@ extension Game {
                 if let copy=grabbed {foley.play(.peel);land(copy,hit)}
             }else {v.bump();foley.play(.putBack);if lastHint==id {slots[id]?.hint()}}
         }else if let well=slots.values.first(where:{$0.edge.contains(t.location(in:$0))}) {
-            if let piece=stuck[well.id]{piece.bump();piece.flash();foley.play(.press,weight:0.52)}
+            if let piece=stuck[well.id]{surface?.seat(at:t.location(in:board));piece.flash();foley.play(.press,weight:0.52)}
             else if book.helped {loose[well.id]?.flash()}
         }
     }
@@ -248,7 +264,7 @@ extension Game {
         guard let well=slots.values.first(where:{$0.edge.contains(hold.location(in:$0))}),let v=stuck[well.id] else{return}
         book.lift(v.id)
         book.save();foley.play(.peel,weight:0.57)
-        slots[v.id]?.isHidden=false;stuck[v.id]=nil
+        slots[v.id]?.isHidden=false;stuck[v.id]=nil;surface?.setNeedsDisplay()
         counter();refill()
         let rect=board.convert(v.frame,to:view)
         view.addSubview(v);v.frame=rect
@@ -260,7 +276,7 @@ extension Game {
                 v.bounds.size=end.bounds.size;v.transform=end.restingTransform
             }completion:{_ in
                 guard token==self.epoch else{return}
-                v.removeFromSuperview();end.isHidden=false;self.lock=false;end.flash()
+                v.removeFromSuperview();end.isHidden=false;self.lock=false;end.flash();self.traySurface?.setNeedsDisplay()
             }
         }
     }

@@ -11,6 +11,33 @@ import XCTest
         }
         return !g.lock
     }
+    func testFoilBothEdgesAndInterruptedPull(){
+        for reverse in [true,false] {
+            var tear=Tear()
+            let x:CGFloat=reverse ? 280:20
+            let sign:CGFloat=reverse ? -1:1
+            let a=CGPoint(x:x,y:10)
+            tear.begin(a,width:300)
+            tear.pull(a.offset(100*sign,-16),width:300)
+            let part=tear.fraction
+            XCTAssertGreaterThan(part,0.3);XCTAssertLessThan(part,0.5)
+            tear.pull(a,width:300);XCTAssertEqual(tear.fraction,part)
+            tear.begin(a,width:300)
+            tear.pull(a.offset(230*sign,0),width:300)
+            XCTAssertEqual(tear.fraction,1)
+        }
+        XCTAssertEqual(Art.packets.count,4)
+    }
+    func testDepthAndShader() throws {
+        let engine=try XCTUnwrap(PuffEngine.shared)
+        XCTAssertEqual(engine.indexCount,64*64*6)
+        for id in 0..<32 {
+            let z=Relief.all[id].depth
+            XCTAssertEqual(z.min(),0)
+            XCTAssertGreaterThan(z.max() ?? 0,170)
+            XCTAssertNotNil(engine.maps(id))
+        }
+    }
     func testDetachedPieceStaysLooseUntilRelease() throws {
         let game=Game()
         game.loadViewIfNeeded()

@@ -18,6 +18,10 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var size:CGRect = .zero
     var area:CGRect = .zero
     var landscape:Bool {area.width>area.height}
+    weak var surface:PuffCanvas?
+    weak var traySurface:PuffCanvas?
+    weak var carried:PuffCanvas?
+    weak var wrapper:Packet?
     var stage=UIView()
     var board=UIView()
     var zoom=UIScrollView()
@@ -51,8 +55,8 @@ final class Game:UIViewController,UIScrollViewDelegate {
         view.backgroundColor=UIColor(hex:0xeeae78)
         #if DEBUG
         if let inspect=UserDefaults.standard.string(forKey:"inspect"){
-            book=Scrapbook();book.opened=inspect != "cover"
-            book.enter(inspect=="playing" ? 1:["master","detail","eleven","lifting"].contains(inspect) ? 3:0)
+            book=Scrapbook();book.opened = !["cover","tear","demo"].contains(inspect)
+            book.enter(inspect=="playing" ? 1:inspect=="tear" ? 2:["master","detail","eleven","lifting","cover","demo"].contains(inspect) ? 3:0)
             isAlbum=inspect=="album"
             let n=inspect=="completed" ? 8:inspect=="playing" ? 5:0
             book.filled[book.page]=Set(book.sheet.places.prefix(n).map(\.id))
@@ -85,6 +89,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
             let x=o == .landscapeLeft ? a.y:(o == .landscapeRight ? -a.y:a.x)
             dx=0.8*dx+0.2*CGFloat(x)
             self.leaning=dx
+            self.wrapper?.shine(dx)
+            self.surface?.updateLighting(dx,self.zoom.zoomScale)
+            self.traySurface?.updateLighting(dx,1)
             if self.zoom.zoomScale>1.01 && self.grabbed==nil && !self.lock {self.projectSheet();self.scrollViewDidScroll(self.zoom)}
             let flat:[Vinyl]=self.zoom.zoomScale>1.01 ? []:Array(self.stuck.values)
             for piece in self.coverPieces+flat+Array(self.loose.values) {
@@ -146,7 +153,8 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let w=h*2/3
         let outside=(area.width-w)/2
         let side=min(max(outside*0.78,area.width*0.28),h*0.43)
-        for (i,id) in [0,5,14,2].enumerated(){
+        let cast=[[0,3,1,5],[8,20,6,29],[14,15,24,30],[0,5,14,2]][book.page]
+        for (i,id) in cast.enumerated(){
             let v=Vinyl(id,CGRect(x:0,y:0,width:side,height:side))
             let l=i%2==0
             v.center=CGPoint(x:area.midX+(l ? -1:1)*(w/2+outside*0.39),y:area.midY+(i<2 ? -1:1)*h*0.248)
@@ -156,18 +164,59 @@ final class Game:UIViewController,UIScrollViewDelegate {
             v.transform=CGAffineTransform(rotationAngle:[-0.23,0.22,0.15,-0.12][i])
             v.shade(7);view.addSubview(v);coverPieces.append(v)
         }
-        let packet=Packet(CGRect(x:area.midX-w/2,y:area.midY-h/2,width:w,height:h))
+        let packet=Packet(CGRect(x:area.midX-w/2,y:area.midY-h/2,width:w,height:h),sheet:book.sheet)
+        wrapper=packet
         packet.shade(10,0.44)
-        packet.ripped={[weak self] _ in self?.foley.play(.foil,weight:0.36)}
+        packet.ripped={[weak self] force in self?.foley.play(.foil,weight:0.14+0.37*force)}
         packet.opened={[weak self,weak packet] in
-            guard let self=self,packet?.superview != nil else{return}
-            self.book.opened=true;self.book.save();self.foley.play(.turn)
-            self.rebuild(deal:true)
+            guard let self=self,let packet=packet,packet.superview != nil else{return}
+            self.openPack(packet)
         }
         view.addSubview(packet)
+        #if DEBUG
+        if UserDefaults.standard.string(forKey:"inspect")=="tear" {
+            packet.begin(CGPoint(x:10,y:0.135*h));packet.pull(CGPoint(x:0.57*w,y:0.02*h))
+        }
+        if UserDefaults.standard.string(forKey:"inspect")=="demo" {
+            DispatchQueue.main.asyncAfter(deadline:.now()+1.2){[weak packet] in packet?.autoTear()}
+        }
+        #endif
         soundButton(area.maxX-23,area.minY+24)
-        if !book.ribbons.isEmpty || book.filled.values.contains(where:{!$0.isEmpty}){
-            button(view,"book.fill","Album",area.minX+23,area.minY+24){g in g.isAlbum=true;g.rebuild()}
+        button(view,"book.fill","Album",area.minX+23,area.minY+24){g in g.isAlbum=true;g.rebuild()}
+    }
+    func openPack(_ packet:Packet){
+        book.opened=true
+        if book.unsealed==nil {book.unsealed=[]}
+        book.unsealed?.insert(book.page)
+        book.save();foley.play(.release,weight:0.7)
+        rebuild()
+        let token=epoch
+        guard !reduced,UIView.areAnimationsEnabled else{return}
+        // The playable sheet is behind the foil. It comes up through the
+        // mouth while the empty sleeve and torn ribbon go their own ways.
+        lock=true
+        view.addSubview(packet);packet.isUserInteractionEnabled=false
+        let end=stage.center
+        let fit=min(packet.bounds.width*0.87/stage.bounds.width,packet.bounds.height*0.73/stage.bounds.height)
+        stage.transform=CGAffineTransform(scaleX:fit,y:fit)
+        stage.center=packet.center.offset(0,packet.bounds.height*0.04)
+        rail.alpha=0;stage.isUserInteractionEnabled=false
+        packet.discard()
+        UIView.animateKeyframes(withDuration:0.83,delay:0,options:[.calculationModeCubic],animations:{
+            UIView.addKeyframe(withRelativeStartTime:0,relativeDuration:0.37){
+                self.stage.center=packet.center.offset(0,-packet.bounds.height*0.11)
+            }
+            UIView.addKeyframe(withRelativeStartTime:0.29,relativeDuration:0.71){
+                self.stage.center=end;self.stage.transform = .identity
+            }
+        }){_ in
+            guard self.epoch==token else{return}
+            self.foley.play(.turn)
+            self.lock=false;self.stage.isUserInteractionEnabled=true;self.rail.alpha=1
+            if !self.book.complete {self.refill(true);self.scheduleFocus()}
+            #if DEBUG
+            if UserDefaults.standard.string(forKey:"inspect")=="demo" {self.demo()}
+            #endif
         }
     }
     func table(_ deal:Bool){
@@ -222,6 +271,12 @@ final class Game:UIViewController,UIScrollViewDelegate {
             slots[cut.id]=well;board.addSubview(well)
             if !active.contains(cut.id) {stick(cut.id)}
         }
+        surface=PuffCanvas(self,parent:board)
+        let pressure=TouchDepth()
+        pressure.canvas=surface
+        pressure.cancelsTouchesInView=false
+        pressure.delaysTouchesEnded=false
+        board.addGestureRecognizer(pressure)
         let tap=UITapGestureRecognizer(target:self,action:#selector(tapBoard(_:)))
         board.addGestureRecognizer(tap)
         let dbl=UITapGestureRecognizer(target:self,action:#selector(doubleTap(_:)))
@@ -245,6 +300,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         rail=UIView(frame:trayRect);view.addSubview(rail)
         refill(deal)
         if book.complete {finish(false)}
+        if deal {scheduleFocus()}
         #if DEBUG
         if UserDefaults.standard.string(forKey:"inspect")=="lifting",let item=loose[12] {
             start(12,rail.convert(item.center,to:view))
@@ -270,7 +326,30 @@ final class Game:UIViewController,UIScrollViewDelegate {
             piece.glint(0.79*(0.61-t)+leaning)
         }
     }
-    func scrollViewDidZoom(_ scrollView:UIScrollView){projectSheet()}
+    func scrollViewDidZoom(_ scrollView:UIScrollView){
+        projectSheet()
+        surface?.updateLighting(leaning,scrollView.zoomScale)
+    }
+    func scheduleFocus(){
+        let token=epoch,group=Set(book.waiting)
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.87){[weak self] in
+            guard let self=self,self.epoch==token,self.choice==nil,self.zoom.zoomScale==1,
+                  !self.lock,Set(self.book.waiting)==group else{return}
+            self.frameGroup()
+        }
+    }
+    func frameGroup(){
+        guard book.page==3,!reduced,view.window != nil,!book.complete,grabbed==nil,
+              !zoom.isDragging,!zoom.isZooming else{return}
+        let region=book.waiting.compactMap{slots[$0]?.frame}.reduce(CGRect.null){$0.union($1)}
+        guard !region.isNull else{return}
+        let w=board.bounds.width,h=board.bounds.height
+        let scale=min(1.75,min(w/(region.width+38),h/(region.height+38)))
+        guard scale>1.13 else{return}
+        let rect=CGRect(x:(region.midX-w/(2*scale)).clamped(0,w-w/scale),
+                        y:(region.midY-h/(2*scale)).clamped(0,h-h/scale),width:w/scale,height:h/scale)
+        zoom.zoom(to:rect,animated:true)
+    }
     func projectSheet(){
         // Keep the near edge in reach. Only the sheet leans, so the loose
         // pieces can still be picked up in screen coordinates.
@@ -294,3 +373,35 @@ final class Game:UIViewController,UIScrollViewDelegate {
         zoom.zoom(to:r,animated:!reduced)
     }
 }
+
+#if DEBUG
+extension Game {
+    func demo(){
+        guard let id=book.waiting.first,let piece=loose[id] else{return}
+        let token=epoch
+        let a=rail.convert(piece.center,to:view)
+        func later(_ delay:Double,_ work:@escaping ()->Void){
+            DispatchQueue.main.asyncAfter(deadline:.now()+delay){
+                if self.epoch==token {work()}
+            }
+        }
+        later(1.55){self.start(id,a)}
+        for i in 1...60 {
+            let u=CGFloat(i)/60
+            later(1.55+1.15*Double(u)){
+                let target=self.target(id)
+                let m=u*u*(3-2*u)
+                self.move(CGPoint(x:a.x+(target.midX-a.x)*m+28*sin(u * .pi),y:a.y+(target.midY-a.y)*m))
+            }
+        }
+        later(2.82){
+            let r=self.target(id)
+            self.drop(CGPoint(x:r.midX,y:r.midY))
+        }
+        later(3.4){
+            if let center=self.stuck[id]?.center {self.surface?.compress(at:center,pressed:true)}
+        }
+        later(3.94){self.surface?.compress(at:.zero,pressed:false)}
+    }
+}
+#endif

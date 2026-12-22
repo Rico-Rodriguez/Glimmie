@@ -54,6 +54,7 @@ struct Scrapbook: Codable {
     var helped = true
     var quiet = false
     var mirror = false
+    var unsealed:Set<Int>?
     var opened = false
     var sheet: Sheet { Sheet(rawValue:page) ?? .invitations }
     var placed:Set<Int> { filled[page] ?? [] }
@@ -130,6 +131,8 @@ struct Scrapbook: Codable {
         var b=(try? JSONDecoder().decode(Self.self,from:data)) ?? Scrapbook()
         if Sheet(rawValue:b.page)==nil {b.page=0}
         b.prepare()
+        if b.unsealed==nil {b.unsealed=Set(b.filled.filter{!$0.value.isEmpty}.keys)}
+        if b.opened {b.unsealed?.insert(b.page)}
         return b
     }
 }

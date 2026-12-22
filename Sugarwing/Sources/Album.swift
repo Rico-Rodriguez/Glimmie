@@ -19,7 +19,7 @@ extension Game {
         let last=book.page==Sheet.allCases.count-1
         button(rail,last ? "book.fill":"arrow.right","Continue",b.x,b.y,56){g in
             if last {g.isAlbum=true}
-            else {g.book.enter(g.book.page+1);g.book.save()}
+            else {g.book.enter(g.book.page+1);g.book.opened=g.book.unsealed?.contains(g.book.page)==true;g.book.save()}
             g.foley.play(.turn);g.rebuild(deal:true)
         }
         guard celebrate else{return}
@@ -44,27 +44,26 @@ extension Game {
             let i=sheet.rawValue
             let w=content.width/CGFloat(cols),h=content.height/CGFloat(rows)
             let r=CGRect(x:content.minX+w*CGFloat(i%cols),y:content.minY+h*CGFloat(i/cols),width:w,height:h).insetBy(dx:4,dy:4)
-            let page=Paper(r,ink:sheet.color)
-            view.addSubview(page)
-            let ids=[[0,1,3],[8,6,20],[14,24,30],[5,21,2]][i]
-            let d=min(r.width*0.65,(r.height-64)*0.86)
-            for j in [1,2,0] {
-                let v=Vinyl(ids[j],CGRect(x:0,y:0,width:d,height:d))
-                v.center=CGPoint(x:r.width/2+CGFloat([0,-1,1][j])*d*0.23,y:r.height/2+CGFloat(j==0 ? 0.12:-0.07)*d)
-                v.transform=CGAffineTransform(rotationAngle:[0,-0.24,0.25][j]).scaledBy(x:j==0 ? 1:0.71,y:j==0 ? 1:0.71)
-                page.addSubview(v)
-            }
-            let caption=label(sheet.name,23,sheet.color,CGRect(x:12,y:10,width:r.width-24,height:28))
-            page.addSubview(caption)
+            let height=min(r.height-12,r.width*1.45)
+            let width=height*2/3
+            let page=UIView(frame:CGRect(x:r.midX-width/2,y:r.midY-height/2,width:width,height:height))
+            let cover=UIImageView(image:Art.packets[i]);cover.frame=page.bounds
+            cover.shade(4,0.65);page.addSubview(cover);view.addSubview(page)
+            page.transform=CGAffineTransform(rotationAngle:[-0.04,0.045,0.026,-0.028][i])
             let n=book.filled[i]?.count ?? 0
             let tally="\(n) / \(sheet.places.count)"
-            let count=label((book.ribbons.contains(i) ? "★  ":"")+tally,19,sheet.color,CGRect(x:6,y:r.height-39,width:r.width-12,height:25))
-            page.addSubview(count)
+            let status=label(book.ribbons.contains(i) ? "★  "+tally:tally,15,sheet.color,CGRect(x:width-68,y:height-28,width:69,height:24))
+            status.backgroundColor=UIColor(hex:0xfff3d9)
+            status.layer.cornerRadius=12;status.clipsToBounds=true
+            status.layer.borderColor=UIColor(hex:0xf8c775).cgColor;status.layer.borderWidth=1.5
+            page.addSubview(status)
             let hit=UIButton(frame:page.bounds)
             hit.accessibilityLabel=sheet.name+" "+tally
             hit.addAction(UIAction{[weak self] _ in
                 guard let self=self else{return}
-                self.book.opened=true;self.book.enter(i);self.book.save()
+                self.book.enter(i)
+                self.book.opened=self.book.unsealed?.contains(i)==true
+                self.book.save()
                 self.isAlbum=false;self.foley.play(.turn);self.rebuild(deal:true)
             },for:.touchUpInside)
             page.addSubview(hit)
