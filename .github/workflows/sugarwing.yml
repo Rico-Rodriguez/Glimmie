@@ -1,0 +1,59 @@
+name: Sugarwing sticker puzzle
+on:
+  push:
+    branches: [glimmie/sugarwing]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: Sugarwing
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate project
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Build unsigned app
+        run: |
+          set -eo pipefail
+          xcodebuild -project Sugarwing.xcodeproj -scheme Sugarwing -sdk iphoneos -configuration Release -destination "generic/platform=iOS" -derivedDataPath build CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} build | tee build.log | grep -E 'warning:|error:|BUILD (SUCCEEDED|FAILED)'
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Sugarwing.app Payload/
+          for item in tea16.webp teafriends.webp teawrapper.webp maple.jpg; do test -s Payload/Sugarwing.app/Media/$item; done
+          zip -qry Sugarwing.ipa Payload
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Sugarwing-ipa
+          path: Sugarwing/Sugarwing.ipa
+          compression-level: 0
+          if-no-files-found: error
+      - name: Simulator tests
+        run: |
+          set -eo pipefail
+          ID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"];print(next(x["udid"] for k in sorted(d,reverse=True) for x in d[k] if "iPhone" in x["name"]))')
+          echo "SIM=$ID" >> "$GITHUB_ENV"
+          xcodebuild test -project Sugarwing.xcodeproj -scheme Sugarwing -destination "id=$ID" -derivedDataPath sim -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO | tee test.log | grep -E 'error:|warning:|Test Case|Executed|TEST (SUCCEEDED|FAILED)'
+      - name: Check simulator presentation
+        run: |
+          xcrun simctl boot "$SIM" || true
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl install "$SIM" sim/Build/Products/Debug-iphonesimulator/Sugarwing.app
+          for view in cover playing completed; do
+            xcrun simctl launch --terminate-running-process "$SIM" com.glimmie.sugarwing -inspect "$view"
+            sleep 5
+            xcrun simctl io "$SIM" screenshot "$view.png"
+          done
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: Sugarwing-checks
+          path: |
+            Sugarwing/*.log
+            Sugarwing/*.png

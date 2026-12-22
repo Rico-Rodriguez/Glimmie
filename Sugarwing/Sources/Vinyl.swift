@@ -1,0 +1,137 @@
+import UIKit
+
+enum Art {
+    static func image(_ file:String, _ ext:String = "webp") -> UIImage {
+        let path=Bundle.main.url(forResource:file,withExtension:ext,subdirectory:"Media")!
+        return UIImage(contentsOfFile:path.path)!
+    }
+    static let wrapper=image("teawrapper")
+    static let desk=image("maple","jpg")
+    static let names=["Princess Bun","Rose teapot","Magic kitten","Unicorn","Moon lamb","Fire dragon","Birthday cake","Balloon puppy","Cookie bear","Fairy pig","Butterfly","Jam jar","Flamingo","Hatching chick","Spoon fairy","Frog prince","Hedgehog","Heart key","Sundae","Swan family","Teacup mouse","Mermaid","Shooting star","Chocolate strawberry","Castle","Snail","Flower fox","Macaron","Bow","Panda","Ballerina bunny","Croissant"]
+    static let stickers:[UIImage] = ["tea16","teafriends"].enumerated().flatMap { index,file -> [UIImage] in
+        let atlas=image(file).cgImage!
+        return (0..<16).map { cut(atlas,$0+16*index) }
+    }
+
+    // A few contours cross the nominal cell edge. Sample a gutter, then keep
+    // only the connected vinyl containing the center of this cell.
+    static func cut(_ atlas:CGImage,_ id:Int) -> UIImage {
+        let cell=CGFloat(atlas.width)/4
+        let x=Int((CGFloat(id%4)+0.5)*cell)
+        let y=Int((CGFloat((id/4)%4)+0.5)*cell)
+        let n=id == 14 ? 338:318
+        let ox=(id == 14 ? 777:x)-n/2
+        let oy=(id == 14 ? 1087:y)-n/2
+        let r=CGRect(x:ox,y:oy,width:n,height:n).intersection(CGRect(x:0,y:0,width:atlas.width,height:atlas.height))
+        let ctx=CGContext(data:nil,width:n,height:n,bitsPerComponent:8,bytesPerRow:n*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+        ctx.draw(atlas.cropping(to:r)!,in:CGRect(x:r.minX-CGFloat(ox),y:CGFloat(n+oy)-r.maxY,width:r.width,height:r.height))
+        let bytes=ctx.data!.assumingMemoryBound(to:UInt8.self)
+        var seen=[Bool](repeating:false,count:n*n)
+        var queue=[n/2*n+n/2]
+        seen[queue[0]]=true
+        var cursor=0
+        while cursor<queue.count {
+            let i=queue[cursor];cursor+=1
+            for j in [i-1,i+1,i-n,i+n] where j>=0 && j<n*n && !seen[j] {
+                if abs(i%n-j%n)>1 {continue}
+                seen[j]=true
+                if bytes[j*4+3]>58 {queue.append(j)}
+            }
+        }
+        for i in 0..<n*n where !seen[i] {
+            for j in 0..<4 {bytes[i*4+j]=0}
+        }
+        return UIImage(cgImage:ctx.makeImage()!)
+    }
+}
+
+extension UIView {
+    func shade(_ depth:CGFloat, _ opacity:Float=0.28) {
+        layer.shadowColor=UIColor(hex:0x482118).cgColor
+        layer.shadowOffset=CGSize(width:depth*0.27,height:depth)
+        layer.shadowOpacity=opacity; layer.shadowRadius=depth*0.88
+    }
+    func bump(_ scale:CGFloat=0.89) {
+        guard !UIAccessibility.isReduceMotionEnabled else {return}
+        transform=CGAffineTransform(scaleX:scale,y:scale)
+        UIView.animate(withDuration:0.4,delay:0,usingSpringWithDamping:0.5,initialSpringVelocity:0.6,options:[.allowUserInteraction,.beginFromCurrentState]) {
+            self.transform = .identity
+        }
+    }
+}
+
+final class Vinyl:UIView {
+    let id:Int
+    let image:UIImage
+    private let face=CALayer()
+    private let sheen=CAGradientLayer()
+    private var ribs=[CALayer]()
+    init(_ id:Int, _ rect:CGRect, image:UIImage?=nil){
+        self.id=id;self.image=image ?? Art.stickers[id]
+        super.init(frame:rect)
+        isUserInteractionEnabled=false
+        face.contents=self.image.cgImage
+        layer.addSublayer(face)
+        let mask=CALayer();mask.contents=self.image.cgImage
+        sheen.mask=mask
+        sheen.colors=[0,0.05,0.52,0.13,0,0.12,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
+        sheen.locations=[0,0.32,0.44,0.48,0.58,0.7,1]
+        layer.addSublayer(sheen)
+        shade(2.3,0.45)
+        layoutSubviews()
+        glint(0)
+    }
+    required init?(coder:NSCoder){fatalError()}
+    override func layoutSubviews(){
+        super.layoutSubviews()
+        face.frame=bounds;sheen.frame=bounds;sheen.mask?.frame=bounds
+    }
+    func glint(_ t:CGFloat){
+        CATransaction.begin();CATransaction.setDisableActions(true)
+        sheen.startPoint=CGPoint(x:t-0.22,y:0.04)
+        sheen.endPoint=CGPoint(x:t+0.95,y:0.74)
+        CATransaction.commit()
+    }
+    func flash(){
+        guard !UIAccessibility.isReduceMotionEnabled else {return}
+        for key in ["startPoint","endPoint"] {
+            let a=CABasicAnimation(keyPath:key)
+            let x=key=="startPoint" ? -0.22:0.95
+            let y=key=="startPoint" ? 0.04:0.74
+            a.fromValue=CGPoint(x:x-1,y:y);a.toValue=CGPoint(x:x+1,y:y)
+            a.duration=0.53;sheen.add(a,forKey:key)
+        }
+    }
+
+    // Bend the detached side over a moving cylinder. Each strip samples
+    // its own UVs. The attached edge stays on the carrier until it releases.
+    func peel(_ fraction:CGFloat,fromRight:Bool) {
+        guard !UIAccessibility.isReduceMotionEnabled else {return}
+        CATransaction.begin();CATransaction.setDisableActions(true)
+        defer {CATransaction.commit()}
+        if fraction>=1 || fraction<=0 {
+            ribs.forEach{$0.removeFromSuperlayer()};ribs=[]
+            face.isHidden=false;sheen.isHidden=false
+            return
+        }
+        let count=32
+        if ribs.isEmpty {
+            face.isHidden=true;sheen.isHidden=true
+            for _ in 0..<count {
+                let strip=CALayer();strip.contents=image.cgImage
+                layer.addSublayer(strip);ribs.append(strip)
+            }
+        }
+        let w=bounds.width
+        let sign:CGFloat=fromRight ? 1:-1
+        let amplitude=sin(fraction * .pi)
+        for (i,r) in ribs.enumerated(){
+            let u=CGFloat(i)/CGFloat(count)
+            let dist=fromRight ? 1-u:u
+            let bend=max(0,fraction-dist)/max(0.1,fraction)
+            let height=amplitude*bend*bend
+            r.contentsRect=CGRect(x:u,y:0,width:1/CGFloat(count),height:1)
+            r.frame=CGRect(x:w*(u-sign*0.09*height),y:-w*0.16*height,width:w/CGFloat(count)+0.55,height:w*(1+height*0.08))
+        }
+    }
+}
