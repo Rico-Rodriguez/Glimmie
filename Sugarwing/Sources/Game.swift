@@ -4,6 +4,16 @@ import CoreMotion
 @main final class AppDelegate:UIResponder,UIApplicationDelegate {
     var window:UIWindow?
     func application(_ application:UIApplication,didFinishLaunchingWithOptions options:[UIApplication.LaunchOptionsKey:Any]?=nil)->Bool {
+        // Build the immutable art and light maps while the wrapper is
+        // visible. Swift static initialization synchronizes the first read
+        // if play is restored straight into a partially filled sheet.
+        DispatchQueue.global(qos:.userInitiated).async {
+            autoreleasepool { _ = Relief.all }
+        }
+        DispatchQueue.global(qos:.userInitiated).async {
+            guard let engine=PuffEngine.shared else{return}
+            for id in Art.stickers.indices {autoreleasepool { _ = engine.maps(id) }}
+        }
         let w=UIWindow(frame:UIScreen.main.bounds)
         w.rootViewController=Game()
         w.makeKeyAndVisible();window=w
@@ -92,6 +102,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
             self.wrapper?.shine(dx)
             self.surface?.updateLighting(dx,self.zoom.zoomScale)
             self.traySurface?.updateLighting(dx,1)
+            self.carried?.updateLighting(dx,1)
             if self.zoom.zoomScale>1.01 && self.grabbed==nil && !self.lock {self.projectSheet();self.scrollViewDidScroll(self.zoom)}
             let flat:[Vinyl]=self.zoom.zoomScale>1.01 ? []:Array(self.stuck.values)
             for piece in self.coverPieces+flat+Array(self.loose.values) {
@@ -113,6 +124,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         guard area.width>150,area.height>150 else{return}
         epoch+=1
         zoom.delegate=nil
+        surface=nil;carried=nil;traySurface=nil
         view.subviews.forEach{$0.removeFromSuperview()}
         choice=nil;lastHint=nil;grabbed=nil;near=false;dragStarted=false;lock=false
         slots=[:];stuck=[:];loose=[:];coverPieces=[]

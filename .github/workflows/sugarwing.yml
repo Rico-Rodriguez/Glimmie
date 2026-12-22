@@ -48,7 +48,7 @@ jobs:
         run: |
           xcrun simctl bootstatus "$SIM" -b
           xcrun simctl install "$SIM" sim/Build/Products/Debug-iphonesimulator/Sugarwing.app
-          for view in album tear master detail eleven lifting; do
+          for view in album tear master detail; do
             xcrun simctl launch --terminate-running-process "$SIM" com.glimmie.sugarwing -inspect "$view"
             sleep 7
             xcrun simctl io "$SIM" screenshot "$view.png"

@@ -11,6 +11,7 @@ final class PuffEngine {
     let triangles:MTLBuffer
     let indexCount:Int
     private var tiles=[Int:(MTLTexture,MTLTexture)]()
+    private let cacheLock=NSLock()
 
     private init?(){
         guard let gpu=MTLCreateSystemDefaultDevice(),let q=gpu.makeCommandQueue(),
@@ -40,6 +41,9 @@ final class PuffEngine {
         device=gpu;queue=q;pipeline=shader;depthState=ds;triangles=mesh;indexCount=list.count
     }
     func maps(_ id:Int)->(MTLTexture,MTLTexture)? {
+        // The first texture upload can race a very quick first touch.
+        // Hold the lock for one texture pair, never for the whole sheet.
+        cacheLock.lock();defer {cacheLock.unlock()}
         if let cache=tiles[id]{return cache}
         let art=Art.stickers[id].cgImage!
         let bump=Relief.all[id]
