@@ -10,12 +10,21 @@
       "developerName": "Glimmie",
       "localizedDescription": "An offline sticker puzzle. Tear the foil, find where each piece fits and watch the page come to life.",
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "version": "1.4",
+      "version": "1.5",
       "versionDate": "2026-12-22",
-      "versionDescription": "Pearl Parade opens on a full sheet. Leave pieces anywhere, click matching edges together, then carry the group home. Return a group to the tray to separate it.",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-16.ipa",
-      "size": 13268372,
+      "versionDescription": "A continuous sheet between hands, with a camera that slides to the next group. Park, connect and carry loose stickers in all eight packs. New cut edges, a larger tray and smoother foil response.",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-17.ipa",
+      "size": 13270393,
       "versions": [
+        {
+          "version": "1.5",
+          "buildVersion": "17",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-17.ipa",
+          "date": "2026-12-22",
+          "size": 13270393,
+          "localizedDescription": "A continuous sheet between hands, with a camera that slides to the next group. Park, connect and carry loose stickers in all eight packs. New cut edges, a larger tray and smoother foil response."
+        },
         {
           "version": "1.4",
           "buildVersion": "16",
