@@ -59,6 +59,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var near=false
     var dragStarted=false
     var peelStep=0
+    var peelProgress:CGFloat=0
     var lastRelease:CFTimeInterval=0
     var lock=false
     var lastHint:Int?

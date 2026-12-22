@@ -140,6 +140,10 @@ import XCTest
         XCTAssertNotNil(game.carried)
         game.move(origin.offset(0,-14))
         XCTAssertLessThan(game.peelStep,4)
+        let lifted=game.peelProgress
+        game.move(origin.offset(0,-7))
+        XCTAssertEqual(game.peelProgress,lifted)
+        XCTAssertGreaterThan(lifted,0)
         game.move(origin.offset(0,-74))
         XCTAssertEqual(game.peelStep,4)
         game.move(origin.offset(0,-10))

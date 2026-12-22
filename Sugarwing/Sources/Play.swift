@@ -33,6 +33,19 @@ final class Pickup:UIView {
     }
 }
 
+enum Grip {
+    // Adhesion resists the first few millimetres. Once lifted, a strip
+    // cannot reattach until the player actually lets go.
+    static func peel(distance:CGFloat,reach:CGFloat,previous:CGFloat)->CGFloat {
+        let x=(distance/max(1,reach)).clamped(0,1)
+        return max(previous,x*(0.65+0.35*x))
+    }
+    static func attraction(distance:CGFloat,radius:CGFloat)->CGFloat {
+        let x=(1-distance/max(1,radius)).clamped(0,1)
+        return x*x*(3-2*x)
+    }
+}
+
 extension Game {
     func refill(_ deal:Bool=false, replacing used:Int?=nil){
         let prior=loose.mapValues { $0.center }
@@ -174,7 +187,8 @@ extension Game {
             v.isHidden=true;view.addSubview(copy);grabbed=copy
             copy.addCap(in:self);carried=copy.cap
             if liftedBacking != nil {copy.shade(0,0)} else {copy.shade(6);copy.thickness=2}
-            pressPoint=p;origin=copy.center;dragStarted=false;near=false;peelStep=4
+            carried?.compress(at:copy.convert(p,from:view),pressed:true)
+            pressPoint=p;origin=copy.center;dragStarted=false;near=false;peelStep=4;peelProgress=1
             zoom.isScrollEnabled=false;foley.play(.grip,weight:0.18)
             return
         }
@@ -187,7 +201,9 @@ extension Game {
         copy.addCap(in:self);carried=copy.cap
         pressPoint=p;origin=copy.center;dragStarted=false;near=false;peelStep=0;lastRelease=0
         zoom.isScrollEnabled=false
-        copy.shade(5);copy.peel(0.12,fromRight:p.x>origin.x)
+        peelProgress=0
+        copy.shade(2.1,0.42)
+        carried?.compress(at:copy.convert(p,from:view),pressed:true)
         foley.play(.grip,weight:0.17)
     }
     func move(_ p:CGPoint){
@@ -196,11 +212,13 @@ extension Game {
         if !dragStarted {
             guard distance>4 else{return}
             dragStarted=true;lastRelease=CACurrentMediaTime()
+            carried?.compress(at:.zero,pressed:false)
             foley.play(parked[v.id]==nil ? .peel:.lift,weight:0.22)
         }
         let r=target(v.id)
         let reach=min(60,max(34,0.61*source.bounds.width))
-        let q=peelStep==4 ? CGFloat(1):min(1,distance/reach)
+        let q=Grip.peel(distance:distance,reach:reach,previous:peelProgress)
+        peelProgress=q
         let step=Int(q*4)
         if step>peelStep {
             peelStep=step
@@ -217,8 +235,8 @@ extension Game {
         let follow=q*q*(3-2*q)
         var center=CGPoint(x:origin.x+follow*(lifted.x-origin.x),y:origin.y+follow*(lifted.y-origin.y))
         if parked[v.id] != nil {center=origin.offset(p.x-pressPoint.x,p.y-pressPoint.y)}
-        let home=aim(v.id,center,p) != nil
-        let match=home ? nil:(neighbor(v.id,center) ?? (parked[v.id]==nil ? neighbor(v.id,p):nil))
+        let home=q>=0.8 && aim(v.id,center,p) != nil
+        let match=home || q<0.8 ? nil:(neighbor(v.id,center) ?? (parked[v.id]==nil ? neighbor(v.id,p):nil))
         let to=match?.1 ?? CGPoint(x:r.midX,y:r.midY)
         let snap=home || match != nil
         if match?.0 != joinID {
@@ -229,21 +247,24 @@ extension Game {
             foley.play(.grip,weight:0.33)
         }
         near=snap
-        if snap && book.helped {
-            // Ease into alignment instead of jumping most of a tile
-            // width on the first contact with the target outline.
-            let radius = match == nil ? max(34,min(r.width,r.height)*0.61) : 42
-            let u = (1-center.distance(to)/radius).clamped(0,1)
-            let pull = 0.18 + 0.77*u*u*(3-2*u)
+        if snap {
+            // Small finger tremors near the catch leave the seam seated.
+            // A deliberate pull away still breaks the magnetic contact.
+            let radius = match == nil ? max(32,min(r.width,r.height)*0.64) : (book.helped ? 41:23)
+            let strength:CGFloat = book.helped ? 1:0.68
+            let pull = strength*Grip.attraction(distance:center.distance(to),radius:radius)
             center.x+=(to.x-center.x)*pull;center.y+=(to.y-center.y)*pull
         }
         v.transform = .identity
         v.bounds.size=CGSize(width:d,height:d*r.height/r.width)
         v.center=center
         if !friends.isEmpty {moveFriends(v.id,center)}
-        v.peel(q,fromRight:pressPoint.x>origin.x)
+        if parked[v.id]==nil {
+            v.thickness=near ? 1.1:1.45+0.8*q
+            v.peel(q,fromRight:pressPoint.x>origin.x)
+        }
         carried?.setNeedsDisplay()
-        let shadow:UIView = liftedBacking ?? v
+        let shadow = (liftedBacking as UIView?) ?? v
         shadow.shade(near ? 2.4:4+6*q,near ? 0.45:0.58)
         v.glint((p.x/size.width-0.5)*0.95)
         if !reduced && !near && friends.isEmpty {
@@ -270,10 +291,12 @@ extension Game {
         guard let v=grabbed else{return}
         if !dragStarted && p.distance(pressPoint)<6 {
             v.removeFromSuperview();grabbed=nil;sourcePiece(v.id)?.isHidden=false;clearGroup()
+            traySurface?.setNeedsDisplay()
             zoom.isScrollEnabled=true;select(v.id);foley.play(.lift)
             return
         }
         move(p)
+        if peelProgress<0.8 && rail.frame.contains(p) {putBack();return}
         if joinID==nil,let hit=aim(v.id,v.center,p) {land(v,hit)}
         else {leaveLoose(v,p)}
     }
@@ -316,7 +339,9 @@ extension Game {
         book.save();lock=true;grabbed=nil
         v.peel(1,fromRight:true);v.transform = .identity
         let token=epoch
-        UIView.animate(withDuration:reduced ? 0.07:0.15,delay:0,options:.curveEaseIn){
+        let gap=v.center.distance(hit)
+        let settle=Double((0.105+gap*0.0013).clamped(0.105,0.22))
+        UIView.animate(withDuration:reduced ? 0.07:settle,delay:0,options:.curveEaseOut){
             self.liftedBacking?.frame=self.board.convert(self.groupRect(ids),to:self.view)
             self.liftedBacking?.shade(0,0)
             v.frame=r;v.thickness=0;v.shade(0,0)

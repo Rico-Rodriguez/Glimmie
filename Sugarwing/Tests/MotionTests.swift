@@ -30,6 +30,16 @@ final class MotionTests: XCTestCase {
         }
     }
 
+    func testAdhesionAndMagneticFalloff() {
+        let partial=Grip.peel(distance:20,reach:50,previous:0)
+        XCTAssertLessThan(partial,0.4)
+        XCTAssertEqual(Grip.peel(distance:9,reach:50,previous:partial),partial)
+        XCTAssertEqual(Grip.peel(distance:120,reach:50,previous:partial),1)
+        XCTAssertEqual(Grip.attraction(distance:0,radius:38),1)
+        XCTAssertEqual(Grip.attraction(distance:19,radius:38),0.5)
+        XCTAssertEqual(Grip.attraction(distance:39,radius:38),0)
+    }
+
     func testCameraCanBeInterruptedAndRetargeted() {
         let field = CGRect(x:6,y:95,width:378,height:510)
         let a = SheetCamera.Pose(scale:1,offset:CGPoint(x:-10,y:-44))
