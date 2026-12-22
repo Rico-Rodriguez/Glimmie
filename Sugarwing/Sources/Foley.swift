@@ -12,16 +12,19 @@ final class Foley {
         for cue in Cue.allCases {
             players[cue]=(0..<3).compactMap{v in
                 let p=try? AVAudioPlayer(data:Self.sound(cue,v))
+                p?.enableRate = cue == .tack || cue == .release
                 p?.prepareToPlay()
                 return p
             }
         }
     }
-    func play(_ cue:Cue, weight:CGFloat=0){
+    func play(_ cue:Cue, weight:CGFloat=0, speed:CGFloat=1){
         if weight>0 {impact.impactOccurred(intensity:weight)}
         guard !quiet, let list=players[cue],!list.isEmpty else {return}
         variation+=1
-        let p=list[variation%list.count];p.currentTime=0;p.play()
+        let p=list[variation%list.count]
+        if p.enableRate {p.rate=Float(speed.clamped(0.68,1.32))}
+        p.currentTime=0;p.play()
     }
     func stop(){players.values.joined().forEach{$0.stop()}}
     // Short bursts of band-limited friction with irregular adhesive releases.
@@ -38,7 +41,7 @@ final class Foley {
         data.append(contentsOf:"WAVEfmt ".utf8);put(UInt32(16));put(UInt16(1));put(UInt16(1));put(UInt32(rate));put(UInt32(rate*2));put(UInt16(2));put(UInt16(16))
         data.append(contentsOf:"data".utf8);put(UInt32(count*2))
         var state=UInt32(153+v)
-        var low=0.0,burst=0.0
+        var low=0.0,burst=0.0,adhesion=0.0
         let pitch=Double(v)*0.044+0.95
         for i in 0..<count {
             let t=Double(i)/Double(rate),u=t/length
@@ -53,7 +56,16 @@ final class Foley {
                 let coarse=cue == .foil ? noise-low:low
                 sample=(0.18+burst*0.98)*sin(u * .pi)*coarse
                 if cue == .turn {sample=low*0.46*sin(u * .pi)}
-                if cue == .peel {sample+=sin(phase*(250+330*u))*burst*0.11}
+                if cue == .peel {
+                    // A dense initial crackle breaks into individual tack
+                    // sounds as the contact patch shrinks.
+                    let strain=0.5+0.5*sin(phase*(28+35*u))
+                    if noise>0.956+0.038*u {adhesion=0.6+strain*0.4}
+                    adhesion*=0.985
+                    let pop=sin(phase*(345+175*u))
+                    let grain=0.36*(noise-low)+0.29*low+0.12*pop
+                    sample=(0.08+adhesion)*grain*min(1,(1-u)*4)
+                }
             case .grip:
                 sample=(0.22*low+0.11*sin(phase*230))*exp(-5*u)
             case .tack:

@@ -49,15 +49,29 @@ struct DieBook:Decodable {
     let sheets:[[Cut]]
     let deals:[[[[Int]]]]
     static let shared:DieBook = {
-        let url=Bundle.main.url(forResource:"cuts",withExtension:"json",subdirectory:"Media")!
-        return try! JSONDecoder().decode(DieBook.self,from:Data(contentsOf:url))
+        func read(_ name:String)->DieBook {
+            let url=Bundle.main.url(forResource:name,withExtension:"json",subdirectory:"Media")!
+            return try! JSONDecoder().decode(DieBook.self,from:Data(contentsOf:url))
+        }
+        let original=read("cuts"),bonus=read("bonus")
+        var combined=[[Cut]]()
+        for i in 0...1 {
+            for volume in [original,bonus] {
+                let n=volume.deals.count
+                combined.append(contentsOf:volume.sheets[i*n..<(i+1)*n])
+            }
+        }
+        return DieBook(sheets:combined,deals:original.deals+bonus.deals)
     }()
 }
 
 enum Sheet: Int, CaseIterable {
-    case invitations, treats, ballroom, party, pearl, star, berry, tour
-    var name: String { ["The invitations","Tea for two","Fairy ball","Everyone’s invited","Pearl Parade","Star Camp","Berry Express","Twilight Tour"][rawValue] }
-    var color: UIColor { [UIColor(hex:0xb43060),UIColor(hex:0x096958),UIColor(hex:0x704191),UIColor(hex:0x9f4827),UIColor(hex:0x0c7882),UIColor(hex:0x493990),UIColor(hex:0xa31842),UIColor(hex:0xba4d35)][rawValue] }
+    case invitations, treats, ballroom, party, pearl, star, berry, tour, honey, fair
+    var name: String { ["The invitations","Tea for two","Fairy ball","Everyone’s invited","Pearl Parade","Star Camp","Berry Express","Twilight Tour","Honey Hollow","Starlight Fair"][rawValue] }
+    var color: UIColor { [UIColor(hex:0xb43060),UIColor(hex:0x096958),UIColor(hex:0x704191),UIColor(hex:0x9f4827),UIColor(hex:0x0c7882),UIColor(hex:0x493990),UIColor(hex:0xa31842),UIColor(hex:0xba4d35),UIColor(hex:0xb35c11),UIColor(hex:0x343699)][rawValue] }
+    static let shelf:[Sheet]=[.pearl,.honey,.star,.fair,.berry,.tour,.invitations,.treats,.ballroom,.party]
+    var goal:Int {self == .honey ? 1:self == .fair ? 3:0}
+    var mascot:Int {[0,20,14,3,32,44,56,45,68,86][rawValue]}
     var places:[Cut] {DieBook.shared.sheets[rawValue]}
     var deals:[[[Int]]] {
         guard self == .pearl else{return DieBook.shared.deals[rawValue]}
@@ -91,6 +105,30 @@ struct Scrapbook: Codable {
     var printing:[Int:Int]?
     var groups:[Int:[[Int]]]?
     var ribbons = Set<Int>()
+    // Permanent awards are independent of the current deal. Older saves
+    // already track ribbons, so previously solved sheets count immediately.
+    var bestLinks:[Int:Int]?
+    var gilded:Set<Int>?
+    var stars:Int {ribbons.intersection(Sheet.allCases.indices).count}
+    func available(_ sheet:Sheet)->Bool {
+        stars>=sheet.goal || ribbons.contains(sheet.rawValue) || unsealed?.contains(sheet.rawValue)==true
+    }
+    var collection:[Int] {
+        let ids=ribbons.compactMap{Sheet(rawValue:$0)}.flatMap{$0.places.map(\.id)}
+        return Set(ids).union(gilded ?? []).sorted()
+    }
+    mutating func award(_ ids:[Int]) {
+        guard ids.count>1,Set(ids).count==ids.count,placed.isSuperset(of:ids) else{return}
+        if bestLinks==nil {bestLinks=[:]}
+        let record=max(bestLinks?[page] ?? 0,ids.count)
+        bestLinks?[page]=record
+        gilded=(gilded ?? []).union(ids)
+    }
+    func nextSheet(after oldStars:Int)->Sheet? {
+        let list=Sheet.shelf.filter{available($0) && !ribbons.contains($0.rawValue)}
+        if let reward=list.first(where:{$0.goal>oldStars && $0.goal<=stars}) {return reward}
+        return list.first
+    }
     var showOutlines:Bool?
     var helped = true
     var quiet = false

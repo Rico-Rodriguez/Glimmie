@@ -43,18 +43,26 @@ enum Art {
         for x in [6,596,1180] {
             result.append(UIImage(cgImage:trips.cropping(to:CGRect(x:x,y:0,width:584,height:887))!))
         }
-        return result+[image("twilight")]
+        result.append(image("twilight"))
+        let prizes=image("prizes").cgImage!
+        for x in [4,728] {
+            result.append(UIImage(cgImage:prizes.cropping(to:CGRect(x:x,y:0,width:716,height:1086))!))
+        }
+        return result
     }()
     static let desk=image("maple","jpg")
     static let names=["Princess Bun","Rose teapot","Magic kitten","Unicorn","Moon lamb","Fire dragon","Birthday cake","Balloon puppy","Cookie bear","Fairy pig","Butterfly","Jam jar","Flamingo","Hatching chick","Spoon fairy","Frog prince","Hedgehog","Heart key","Sundae","Swan family","Teacup mouse","Mermaid","Shooting star","Chocolate strawberry","Castle","Snail","Flower fox","Macaron","Bow","Panda","Ballerina bunny","Croissant",
         "Mermaid princess","Bubble dragon","Seahorse","Pink pearl","Octopus conductor","Royal seal","Whale captain","Treasure","Mermaid trumpeter","Flower fish","Sailor shark","Palace turtle",
         "Moon kitten","Rocket rabbit","Sleepy planet","Star fairy","Telescope bear","Flying saucer","Sleepy unicorn","Star lantern","Satellite robot","Camping raccoon","Star tent","Comet",
-        "Red panda conductor","Berry train","Apple carriage","Balloon bunny","Picnic","Hedgehog post","Pie baker","Melon snail","Bluebird","Berry squirrel","Honey bear","Boot mouse"]
-    private static let atlases=IndexedAssets<CGImage>(5){ n in
-        image(["tea16","teafriends","pearl","star","berry"][n]).cgImage!
+        "Red panda conductor","Berry train","Apple carriage","Balloon bunny","Picnic","Hedgehog post","Pie baker","Melon snail","Bluebird","Berry squirrel","Honey bear","Boot mouse",
+        "Queen Bumble","Daisy tea","Bunny pilot","Honey nap","Bee mail","Ladybird","Sunflower cat","Honey dipper",
+        "Tutu bear","Pancake stack","Frog prince","Hive cottage","Puddle bunny","Love bug","Market mouse","Honeycomb kitten",
+        "Little courier","Bear cup","Dewdrop dragon","Chef Cub","Sunny daisy","Fairy fox","Puppy bee","Hedgehog picnic"]
+    private static let atlases=IndexedAssets<CGImage>(6){ n in
+        image(["tea16","teafriends","pearl","star","berry","honey"][n]).cgImage!
     }
     static let stickers=IndexedAssets<UIImage>(names.count){ id in
-        let atlasIndex=id<32 ? id/16:2+(id-32)/12
+        let atlasIndex=id>=68 ? 5:(id<32 ? id/16:2+(id-32)/12)
         return cut(atlases[atlasIndex],id)
     }
 
@@ -64,13 +72,35 @@ enum Art {
         let cell=CGFloat(atlas.width)/CGFloat(id<32 ? 4:3)
         let x=Int((CGFloat(id%4)+0.5)*cell)
         let y=Int((CGFloat((id/4)%4)+0.5)*cell)
-        let n=id>=32 ? 396:(id == 14 ? 338:318)
-        let ox=(id>=32 ? (id-32)%3*362+181:(id == 14 ? 777:x))-n/2
-        let oy=(id>=32 ? (id-32)%12/3*362+181:(id == 14 ? 1087:y))-n/2
+        let n=id>=68 ? 288:(id>=32 ? 396:(id == 14 ? 338:318))
+        let ox=(id>=68 ? (id-68)%4*256+128:(id>=32 ? (id-32)%3*362+181:(id == 14 ? 777:x)))-n/2
+        let oy=(id>=68 ? (id-68)/4*256+128:(id>=32 ? (id-32)%12/3*362+181:(id == 14 ? 1087:y)))-n/2
         let r=CGRect(x:ox,y:oy,width:n,height:n).intersection(CGRect(x:0,y:0,width:atlas.width,height:atlas.height))
         let ctx=CGContext(data:nil,width:n,height:n,bitsPerComponent:8,bytesPerRow:n*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
         ctx.draw(atlas.cropping(to:r)!,in:CGRect(x:r.minX-CGFloat(ox),y:CGFloat(n+oy)-r.maxY,width:r.width,height:r.height))
         let bytes=ctx.data!.assumingMemoryBound(to:UInt8.self)
+        // Four cream borders touch in the new atlas. Isolate each pair
+        // before walking alpha so no neighbouring sticker enters its mesh.
+        if id>=68 {
+            let cell=id-68
+            for row in 0..<n {
+                let y=n-1-row-144
+                for col in 0..<n {
+                    let x=col-144
+                    var trim=abs(x)>=143 || abs(y)>=143
+                    switch cell {
+                    case 6: trim = trim || x>=131
+                    case 7: trim = trim || x < -125
+                    case 17,20: trim = trim || x>=128
+                    case 18,21: trim = trim || x < -128
+                    case 8: trim = trim || y>=130
+                    case 12: trim = trim || y < -126
+                    default:break
+                    }
+                    if trim {bytes[(row*n+col)*4+3]=0}
+                }
+            }
+        }
         var seen=[Bool](repeating:false,count:n*n)
         var queue=[n/2*n+n/2]
         seen[queue[0]]=true
@@ -111,6 +141,26 @@ final class Vinyl:UIView {
     private let face=CALayer()
     private let sheen=CAGradientLayer()
     private let reflection=CAGradientLayer()
+    private var foil:CAGradientLayer?
+    func gild(){
+        guard foil==nil else{return}
+        let film=CAGradientLayer()
+        film.colors=[0xffdc6c,0xfffcf1,0xffbf51,0xff86b3,0x95fbff,0xfffbac,0xffb53a].map{
+            UIColor(hex:$0).withAlphaComponent(0.38).cgColor
+        }
+        let alpha=CALayer();alpha.contents=image.cgImage
+        film.mask=alpha;film.frame=bounds;alpha.frame=bounds
+        layer.addSublayer(film);foil=film;glint(0)
+    }
+    func foilSweep(){
+        guard !UIAccessibility.isReduceMotionEnabled,let film=foil else{return}
+        let a=CAKeyframeAnimation(keyPath:"opacity")
+        a.values=[0,1,0.34,0.87,0.54];a.duration=0.70
+        film.add(a,forKey:"gold")
+        let b=CABasicAnimation(keyPath:"startPoint")
+        b.fromValue=CGPoint(x:-1,y:0);b.toValue=film.startPoint;b.duration=0.8
+        film.add(b,forKey:"prism")
+    }
     private var ribs=[CALayer]()
     var curled:Bool {!ribs.isEmpty}
     private let relief=CALayer()
@@ -182,9 +232,13 @@ final class Vinyl:UIView {
         face.frame=bounds;sheen.frame=bounds;sheen.mask?.frame=bounds
         reflection.frame=bounds;reflection.mask?.frame=bounds
         layoutRelief();layoutUnderside()
+        foil?.frame=bounds;foil?.mask?.frame=bounds
     }
     func glint(_ t:CGFloat){
         CATransaction.begin();CATransaction.setDisableActions(true)
+        foil?.startPoint=CGPoint(x:t*0.8-0.22,y:0.03)
+        foil?.endPoint=CGPoint(x:t*0.8+0.93,y:0.99)
+        foil?.opacity=Float(0.46+0.24*cos(6*t))
         let mix=Float((0.28+t*0.94).clamped(0.02,0.98))
         leftLight.opacity=1-mix;rightLight.opacity=mix
         sheen.startPoint=CGPoint(x:t-0.22,y:0.04)
@@ -232,7 +286,7 @@ final class Vinyl:UIView {
             layoutUnderside();relief.isHidden=false;face.isHidden=false;sheen.isHidden=false;reflection.isHidden=false
             return
         }
-        let count=32
+        let count=44
         if ribs.isEmpty {
             underside.isHidden=true;relief.isHidden=true;face.isHidden=true;sheen.isHidden=true;reflection.isHidden=true
             for _ in 0..<count {
@@ -245,11 +299,23 @@ final class Vinyl:UIView {
         let amplitude=sin(fraction * .pi)
         for (i,r) in ribs.enumerated(){
             let u=CGFloat(i)/CGFloat(count)
-            let dist=fromRight ? 1-u:u
-            let bend=max(0,fraction-dist)/max(0.1,fraction)
-            let height=amplitude*bend*bend
-            r.contentsRect=CGRect(x:u,y:0,width:1/CGFloat(count),height:1)
-            r.frame=CGRect(x:w*(u-sign*0.09*height),y:-h*0.16*height,width:w/CGFloat(count)+0.55,height:h*(1+height*0.08))
+            let v=CGFloat(i+1)/CGFloat(count)
+            func lift(_ x:CGFloat)->CGFloat {
+                let dist=fromRight ? 1-x:x
+                let t=max(0,fraction-dist)/max(0.01,fraction)
+                return amplitude*fraction*(1-cos(t*1.45))
+            }
+            // Project both edges of the strip. Compress the curled side
+            // as it turns away and catch a narrow highlight on the fold.
+            let z=lift(u), next=lift(v)
+            let a=w*(u-sign*0.32*z),b=w*(v-sign*0.32*next)
+            r.contentsRect=CGRect(x:u,y:0,width:v-u,height:1)
+            r.bounds=CGRect(x:0,y:0,width:b-a+0.6,height:h)
+            r.anchorPoint = .zero
+            r.position=CGPoint(x:a,y:-h*0.41*z)
+            let dy = -h*0.41*(next-z)
+            r.setAffineTransform(CGAffineTransform(a:1,b:dy/max(0.01,b-a),c:0,d:1+0.065*z,tx:0,ty:0))
+            r.opacity=Float(1-0.12*min(1,abs(dy)*CGFloat(count)/max(1,h)))
         }
     }
 }

@@ -130,7 +130,7 @@ struct Relief {
                 guard pixels[i*4+3]>135 else{continue}
                 let straight=min(distance[i-1],distance[i-n])+1
                 let diagonal=min(distance[i-n-1],distance[i-n+1])+1.414
-                distance[i]=min(straight,diagonal,16)
+                distance[i]=min(straight,diagonal,30)
             }
         }
         for y in (1..<(n-1)).reversed() {
@@ -145,8 +145,8 @@ struct Relief {
         // Inflate each island from its welded rim toward a rounded crown.
         // Three small diffusion passes remove stair steps along diagonals.
         var z=distance.map { d -> Float in
-            let u=min(1,d/16)
-            return sqrt(max(0,u*(2-u))) * (0.85+0.15*u)
+            let u=min(1,d/14),crown=min(1,d/30)
+            return 0.72*sqrt(max(0,u*(2-u))) + 0.28*crown*(2-crown)
         }
         for _ in 0..<3 {
             var smoothed=z

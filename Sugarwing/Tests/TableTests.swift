@@ -172,7 +172,9 @@ import XCTest
             CGRect(x:0,y:0,width:390,height:820),
             CGRect(x:0,y:0,width:780,height:350),
             CGRect(x:0,y:0,width:772,height:990),
-            CGRect(x:0,y:0,width:1100,height:760)
+            CGRect(x:0,y:0,width:1100,height:760),
+            CGRect(x:0,y:0,width:390,height:844),
+            CGRect(x:0,y:0,width:820,height:390)
         ].enumerated() {
             g.book.enter(i)
             g.view.frame=frame
@@ -263,6 +265,8 @@ extension TableTests {
             g.zoom.setZoomScale(1.2,animated:false)
             try drag(second,0,0)
             XCTAssertEqual(g.book.placed,[32,33])
+            XCTAssertEqual(g.book.gilded,[32,33])
+            XCTAssertEqual(g.book.bestLinks?[4],2)
             XCTAssertEqual(g.stuck.count,2);XCTAssertTrue(g.parked.isEmpty)
             XCTAssertEqual(g.loose.count,3)
             XCTAssertEqual(Scrapbook.restore().placed,[32,33])

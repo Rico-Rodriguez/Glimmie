@@ -23,6 +23,8 @@ final class Game:UIViewController,UIScrollViewDelegate {
     weak var traySurface:PuffCanvas?
     weak var carried:PuffCanvas?
     weak var preview: UIView?
+    var browsingCollection=false
+    var starsAtStart=0
     weak var previewSurface: PuffCanvas?
     weak var wrapper:Packet?
     var stage=UIView()
@@ -77,12 +79,23 @@ final class Game:UIViewController,UIScrollViewDelegate {
         view.backgroundColor=UIColor(hex:0xeeae78)
         #if DEBUG
         if let inspect=UserDefaults.standard.string(forKey:"inspect"){
-            book=Scrapbook();book.opened = !["cover","tear","demo"].contains(inspect)
-            let pages=["playing":1,"tear":6,"master":3,"detail":3,"eleven":3,"lifting":3,"cover":3,"six":3,"reset":3,"guided":4,"demo":4,"pearl":4,"star":5,"berry":6,"tour":7]
+            book=Scrapbook();book.opened = !["cover","tear","demo","sealed"].contains(inspect)
+            let pages=["playing":1,"tear":6,"master":3,"detail":3,"eleven":3,"lifting":3,"cover":3,"six":3,"reset":3,"guided":4,"demo":4,"pearl":4,"star":5,"berry":6,"tour":7,"honey":8,"reward":8,"fair":9,"sealed":8,"shelf":4,"prize":8]
             book.enter(pages[inspect] ?? 0)
-            isAlbum=inspect=="album"
+            isAlbum=inspect=="album" || inspect=="shelf"
+            if ["shelf","honey","reward","sealed","prize"].contains(inspect) {book.ribbons=[4]}
+            if inspect=="fair" {book.ribbons=[4,5,8]}
+            if ["prize","reward","fair"].contains(inspect) {
+                book.filled[book.page]=Set(book.sheet.places.map(\.id))
+                book.ribbons.insert(book.page)
+                book.award(Array(book.placed.sorted().prefix(3)))
+            }
             let n=inspect=="completed" ? 8:inspect=="playing" ? 5:0
-            book.filled[book.page]=Set(book.sheet.places.prefix(n).map(\.id))
+            if n>0 {book.filled[book.page]=Set(book.sheet.places.prefix(n).map(\.id))}
+            if inspect=="honey" {
+                let hands=book.groups?[book.page] ?? []
+                book.filled[book.page]=Set(hands.prefix(4).flatMap{$0})
+            }
             if inspect=="six" || inspect=="reset" {
                 book.filled[3]=Set(book.waiting)
                 if inspect=="reset" {book.resetCurrent()}
@@ -141,7 +154,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     }
     func rebuild(deal:Bool=false){
         guard area.width>150,area.height>150 else{return}
-        stopCamera();epoch+=1
+        stopCamera();epoch+=1;browsingCollection=false
         zoom.delegate=nil
         surface=nil;carried=nil;traySurface=nil
         view.subviews.forEach{$0.removeFromSuperview()}
@@ -259,6 +272,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         rebuild(deal:true)
     }
     func table(_ deal:Bool){
+        starsAtStart=book.stars
         let activeIDs=book.sheet.places.map(\.id)
         DispatchQueue.global(qos:.userInitiated).async {
             guard let engine=PuffEngine.shared else{return}
@@ -358,6 +372,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
         refill(deal)
         if book.complete {finish(false)}
         #if DEBUG
+        if UserDefaults.standard.string(forKey:"inspect")=="prize" {browsingCollection=true;previewSticker(68)}
+        #endif
+        #if DEBUG
         if UserDefaults.standard.string(forKey:"inspect")=="completed" {previewSticker(3)}
         #endif
         if book.opened && !book.complete {scheduleFocus()}
@@ -415,8 +432,12 @@ final class Game:UIViewController,UIScrollViewDelegate {
         if u>=1 {stopCamera()}
     }
     func overview(_ animated:Bool){
-        let at=CGPoint(x:board.bounds.midX-pageFrame.midX,y:board.bounds.midY-barHeight/2-pageFrame.midY)
-        pan(1,at,animated:animated)
+        let reserve:CGFloat=book.complete && !landscape ? 82:0
+        let scale=min(1,(pageFrame.height-reserve)/(board.bounds.height+barHeight))
+        zoom.minimumZoomScale=min(1,scale)
+        let at=CGPoint(x:board.bounds.midX*scale-pageFrame.midX,
+                       y:(board.bounds.midY-barHeight/2)*scale-pageFrame.midY-reserve/2)
+        pan(scale,at,animated:animated)
     }
     func scheduleFocus(){
         guard parked.isEmpty,!book.complete else{return}
@@ -429,7 +450,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         guard !region.isNull else{return}
         let margin:CGFloat=landscape ? 16:14
         let field=pageFrame.insetBy(dx:margin,dy:margin)
-        let preferred:CGFloat=book.sheet.places.count>20 ? 1.70:1.34
+        let preferred:CGFloat=book.sheet == .fair ? 2.15:(book.sheet.places.count>20 ? 1.70:1.34)
         let scale=max(1,min(preferred,field.width/region.width,field.height/region.height))
         // Retain a sliver of desk outside edge pieces, keeping the whole
         // hand above the rack. An edge is a clue to where the piece goes.

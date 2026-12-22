@@ -22,10 +22,11 @@ final class SugarwingTests:XCTestCase {
         XCTAssertEqual(requests,[39,4])
     }
     func testSheetsAndAtlas(){
-        let ids=Sheet.allCases.filter{$0 != .party && $0 != .tour}.flatMap{$0.places.map(\.id)}
-        XCTAssertEqual(ids.sorted(),Array(0..<68))
-        XCTAssertEqual(Art.stickers.count,68)
+        let ids=Sheet.allCases.filter{$0 != .party && $0 != .tour && $0 != .fair}.flatMap{$0.places.map(\.id)}
+        XCTAssertEqual(ids.sorted(),Array(0..<92))
+        XCTAssertEqual(Art.stickers.count,92)
         for sheet in Sheet.allCases {
+            XCTAssertTrue(sheet.places.contains{$0.id==sheet.mascot})
             let ids=sheet.places.map(\.id)
             for deal in sheet.deals {
                 XCTAssertEqual(deal.flatMap{$0}.sorted(),ids.sorted())
@@ -106,7 +107,7 @@ final class SugarwingTests:XCTestCase {
             XCTAssertTrue(b.complete)
         }
         XCTAssertEqual(b.ribbons.count,Sheet.allCases.count)
-        b.replay();XCTAssertEqual(b.waiting.count,6)
+        b.replay();XCTAssertEqual(b.waiting.count,5)
         XCTAssertEqual(b.ribbons.count,Sheet.allCases.count)
     }
     func testRestore(){
@@ -119,5 +120,38 @@ final class SugarwingTests:XCTestCase {
         let c=Scrapbook.restore()
         XCTAssertEqual(c.waiting,b.waiting);XCTAssertEqual(c.placed,[id])
         XCTAssertEqual(c.page,3)
+    }
+    func testUnlocksFromOldAlbumsAndReplay() throws {
+        var b=Scrapbook()
+        b.enter(4)
+        XCTAssertEqual(Sheet.shelf.filter{b.available($0)}.count,8)
+        XCTAssertFalse(b.available(.honey));XCTAssertFalse(b.available(.fair))
+        b.ribbons=[4]
+        let data=try JSONEncoder().encode(b)
+        b=try JSONDecoder().decode(Scrapbook.self,from:data)
+        XCTAssertEqual(b.nextSheet(after:0),.honey)
+        XCTAssertEqual(b.collection.count,12)
+        b.resetCurrent()
+        XCTAssertTrue(b.available(.honey))
+        XCTAssertEqual(b.stars,1)
+        b.ribbons=[0,3,4]
+        XCTAssertEqual(b.nextSheet(after:2),.fair)
+        XCTAssertEqual(b.collection.count,44)
+        b.ribbons=Set(Sheet.allCases.indices)
+        XCTAssertNil(b.nextSheet(after:10))
+        XCTAssertEqual(b.collection.count,92)
+    }
+    func testGoldRequiresAGroupAndSurvivesReplay() throws {
+        var b=Scrapbook()
+        b.enter(4)
+        b.award([32,33]);XCTAssertTrue(b.collection.isEmpty)
+        b.filled[4]=[32,33]
+        b.award([32]);XCTAssertTrue(b.collection.isEmpty)
+        b.award([32,33]);b.resetCurrent()
+        let saved=try JSONDecoder().decode(Scrapbook.self,from:JSONEncoder().encode(b))
+        XCTAssertEqual(saved.bestLinks?[4],2)
+        XCTAssertEqual(saved.collection,[32,33])
+        XCTAssertEqual(saved.stars,0)
+        XCTAssertTrue(saved.placed.isEmpty)
     }
 }

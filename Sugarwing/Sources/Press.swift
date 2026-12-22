@@ -96,7 +96,9 @@ final class WrapperTop:UIView {
                       [0x075088,0x5cdbfb,0x24789c,0x047789,0x77cdd7,0x176c93],
                       [0x221967,0x8159d5,0x2a2977,0x26206e,0xa462d5,0x201461],
                       [0xa91634,0xf26583,0x9c192d,0x941127,0xf36465,0xa61735],
-                      [0x9b3a49,0xe79574,0xbe6450,0x9d406c,0xf09275,0x9f3036]]
+                      [0x9b3a49,0xe79574,0xbe6450,0x9d406c,0xf09275,0x9f3036],
+                      [0xc9600a,0xffcf46,0xff9c30,0xf59e1a,0xffdb5c,0xb95909],
+                      [0x183785,0x4855cb,0x2677b2,0x4233a6,0x227ba3,0x22206f]]
         let g=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:palettes[max(0,theme-3)].map{UIColor(hex:$0).cgColor} as CFArray,locations:nil)!
         c.drawLinearGradient(g,start:.zero,end:CGPoint(x:w,y:h*0.3),options:[])
         for i in -1...Int(w/17)+2 {
@@ -118,7 +120,7 @@ final class WrapperTop:UIView {
         for dy in [6,h-3] {
             UIColor(hex:0xffda78).setFill();c.fill(CGRect(x:0,y:dy,width:w,height:1.5))
         }
-        let mascot=Sheet(rawValue:theme)!.places[0].id
+        let mascot=Sheet(rawValue:theme)!.mascot
         let icon=Art.stickers[mascot]
         c.saveGState()
         c.translateBy(x:h*0.6,y:h*0.62);c.rotate(by:-0.16)

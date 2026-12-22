@@ -153,9 +153,10 @@ final class PuffCanvas:MTKView {
             let zoom=superview === g.board ? min(1,g.zoom.zoomScale-1):0
             let tilt=g.reduced ? 0:g.leaning
             let drift=(u.x/bounds.width-0.5)*0.22
-            let vx=tilt*0.58+drift+(isHand ? 0.12:0)
+            let travel:CGFloat=isHand && !g.reduced ? ((tile.center.x-g.area.midX)/max(1,g.area.width)).clamped(-0.5,0.5):0
+            let vx=tilt*0.58+drift+(isHand ? 0.10+travel*0.44:0)
             let vy:CGFloat = -0.105-zoom*0.34
-            let amplitude=min(w,h)*(isHand ? 0.105:0.081)
+            let amplitude=min(w,h)*(isHand ? 0.126:0.094)
             let floats:[CGFloat]=[u.x,u.y,w,h,axisX.x,axisX.y,axisY.x,axisY.y,bounds.width,bounds.height,vx,vy,px,py,compression,amplitude]
             var data=floats.map{Float($0)}
             data.withUnsafeMutableBytes { buffer in

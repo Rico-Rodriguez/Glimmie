@@ -101,6 +101,7 @@ extension Game {
         well.isHidden=true
         let v=well.makePiece(well.frame)
         v.shade(0.85,0.46)
+        if book.gilded?.contains(id)==true {v.gild()}
         board.addSubview(v);stuck[id]=v
         if let layer=surface {board.bringSubviewToFront(layer);layer.setNeedsDisplay()}
         v.isAccessibilityElement=true;v.accessibilityLabel=Art.names[id]+", on sheet"
@@ -155,7 +156,8 @@ extension Game {
         let distance=p.distance(pressPoint)
         if !dragStarted {
             guard distance>4 else{return}
-            dragStarted=true;lastRelease=CACurrentMediaTime();foley.play(.tack,weight:0.26)
+            dragStarted=true;lastRelease=CACurrentMediaTime()
+            foley.play(parked[v.id]==nil ? .peel:.lift,weight:0.22)
         }
         let r=target(v.id)
         let reach=min(60,max(34,0.61*source.bounds.width))
@@ -165,7 +167,8 @@ extension Game {
             peelStep=step
             let now=CACurrentMediaTime()
             if step==4 || now-lastRelease>0.04 {
-                foley.play(step==4 ? .release:.tack,weight:step==4 ? 0.44:0.14)
+                let speed=CGFloat(0.068/max(0.025,now-lastRelease)).clamped(0.5,1.4)
+                foley.play(step==4 ? .release:.tack,weight:step==4 ? 0.44:0.14,speed:speed)
                 lastRelease=now
             }
         }
@@ -259,6 +262,7 @@ extension Game {
             let point=id==v.id ? hit:CGPoint(x:frame.midX,y:frame.midY)
             guard updated.choose(id,center:point,slot:frame) else {putBack();return}
         }
+        updated.award(ids)
         updated.onTable=floating.filter{!$0.ids.contains(v.id)}
         book=updated
         let newBatch=book.waiting.contains(where:{sourcePiece($0)==nil})
@@ -279,9 +283,19 @@ extension Game {
             for id in ids {
                 self.parked.removeValue(forKey:id)?.superview?.removeFromSuperview()
                 self.stick(id);self.stuck[id]?.press(fromRight:right)
+                if ids.count>1 {self.stuck[id]?.foilSweep()}
             }
             v.removeFromSuperview()
             if let item=self.stuck[v.id] {self.surface?.seat(at:item.center)}
+            if ids.count>1 && !self.reduced {
+                let badge=label("✦  ×"+String(ids.count),15,UIColor(hex:0x522049),CGRect(x:0,y:0,width:64,height:30))
+                badge.layer.cornerRadius=15;badge.clipsToBounds=true;badge.backgroundColor=UIColor(hex:0xffdf80)
+                badge.center=CGPoint(x:r.midX.clamped(35,self.size.width-35),y:max(self.area.minY+75,r.minY))
+                self.view.addSubview(badge)
+                UIView.animate(withDuration:0.69,delay:0.12,options:[.curveEaseOut,.allowUserInteraction]){
+                    badge.center.y-=42;badge.alpha=0
+                }completion:{_ in badge.removeFromSuperview()}
+            }
             self.counter()
             // Commit the landing and the next hand in one transaction.
             // Never clear the liner or jump to an overview between deals.
