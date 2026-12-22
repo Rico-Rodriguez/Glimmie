@@ -30,7 +30,8 @@ final class Pickup:UIView {
 }
 
 extension Game {
-    func refill(_ deal:Bool=false){
+    func refill(_ deal:Bool=false, replacing used:Int?=nil){
+        let prior=loose.mapValues { $0.center }
         rail.subviews.forEach{$0.removeFromSuperview()}
         loose=[:];choice=nil;lastHint=nil
         let span=landscape ? rail.bounds.height:rail.bounds.width
@@ -44,7 +45,17 @@ extension Game {
             let v=Vinyl(id,frame)
             loose[id]=v
             rail.addSubview(v);rail.addSubview(Pickup(self,id,frame.insetBy(dx:-2,dy:-2)))
-            if deal && !reduced {
+            if used != nil, !reduced {
+                if let point=prior[id] {
+                    v.center=point
+                    UIView.animate(withDuration:0.2,delay:0,options:[.allowUserInteraction,.curveEaseOut]){
+                        v.center=center
+                    }
+                }else{
+                    v.bump(0.55)
+                    v.flash()
+                }
+            }else if deal && !reduced {
                 v.transform=CGAffineTransform(translationX:landscape ? 0:90,y:landscape ? 90:0).scaledBy(x:0.5,y:0.5)
                 v.alpha=0
                 UIView.animate(withDuration:0.45,delay:0.065*Double(k),usingSpringWithDamping:0.74,initialSpringVelocity:0.5,options:[.allowUserInteraction]){
@@ -163,6 +174,14 @@ extension Game {
     func land(_ v:Vinyl,_ hit:CGPoint){
         let r=target(v.id)
         guard book.choose(v.id,center:hit,slot:r) else {putBack();return}
+        // Let a fresh sticker take the vacated spot, leaving the other choices still.
+        let sorted=(book.order[book.page] ?? []).filter { loose[$0] != nil }
+        var waiting=book.waiting
+        if let vacancy=sorted.firstIndex(of:v.id),waiting.count>=slotsInRail {
+            let next=waiting.remove(at:slotsInRail-1)
+            waiting.insert(next,at:vacancy)
+            book.order[book.page]=Array(book.placed)+waiting
+        }
         book.save();lock=true;grabbed=nil
         v.peel(1,fromRight:true);v.transform = .identity
         let token=epoch
@@ -174,7 +193,7 @@ extension Game {
             self.stick(v.id);v.removeFromSuperview()
             self.stuck[v.id]?.bump(0.92);self.stuck[v.id]?.flash()
             self.lock=false;self.zoom.isScrollEnabled=true
-            self.counter();self.refill()
+            self.counter();self.refill(replacing:v.id)
             if self.book.complete {self.finish(true)}
         }
     }

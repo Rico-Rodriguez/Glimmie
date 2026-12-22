@@ -1,7 +1,7 @@
 import UIKit
 
 extension CGFloat {
-    func clamped(_ a: CGFloat, _ b: CGFloat) -> CGFloat { min(b,max(a,self)) }
+    func clamped(_ a: CGFloat, _ b: CGFloat) -> CGFloat { Swift.min(b,Swift.max(a,self)) }
 }
 extension CGPoint {
     func distance(_ p: CGPoint) -> CGFloat { hypot(x-p.x, y-p.y) }
@@ -33,7 +33,7 @@ enum Sheet: Int, CaseIterable {
         case .invitations:
             return [
                 Place(0,134,127,228), Place(1,362,141,196), Place(3,579,126,234),
-                Place(17,238,285,125), Place(22,464,272,145),
+                Place(17,248,280,119), Place(22,467,267,126),
                 Place(4,114,395,206), Place(5,358,405,213), Place(2,592,397,214)]
         case .treats:
             return [
@@ -43,7 +43,7 @@ enum Sheet: Int, CaseIterable {
         case .ballroom:
             return [
                 Place(24,106,100,181),Place(7,289,97,169),Place(15,474,99,168),Place(19,628,106,148),
-                Place(12,71,265,130),Place(28,204,258,140),Place(14,371,253,169),Place(10,536,255,145),Place(13,659,260,111),
+                Place(12,71,265,130),Place(28,204,258,140),Place(14,366,256,161),Place(10,536,255,145),Place(13,659,260,106),
                 Place(26,122,421,176),Place(21,317,422,172),Place(30,496,423,169),Place(9,643,406,129)]
         case .party:
             // The large sheet has staggered rows. Each piece has a permanent address.
@@ -118,3 +118,4 @@ extension UIColor {
         self.init(red: CGFloat((hex>>16)&255)/255,green:CGFloat((hex>>8)&255)/255,blue:CGFloat(hex&255)/255,alpha:1)
     }
 }
+
