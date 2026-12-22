@@ -28,6 +28,38 @@ import XCTest
         }
         XCTAssertEqual(Art.packets.count,4)
     }
+    func testPackToSheet() throws {
+        let original=UserDefaults.standard.data(forKey:Scrapbook.key)
+        let animations=UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer {
+            UIView.setAnimationsEnabled(animations)
+            UserDefaults.standard.set(original,forKey:Scrapbook.key)
+        }
+        let g=Game()
+        g.loadViewIfNeeded()
+        g.foley.quiet=true
+        g.view.frame=CGRect(x:0,y:0,width:390,height:790)
+        g.view.setNeedsLayout();g.view.layoutIfNeeded()
+        for i in 0..<4 {
+            g.book=Scrapbook();g.book.enter(i);g.book.opened=false
+            g.rebuild()
+            let pack=try XCTUnwrap(g.wrapper)
+            let start=CGPoint(x:5,y:20)
+            pack.begin(start)
+            pack.pull(start.offset(pack.bounds.width*0.45,-3))
+            XCTAssertFalse(g.book.opened)
+            pack.begin(start)
+            pack.pull(start.offset(pack.bounds.width*0.55,-5))
+            XCTAssertTrue(g.book.opened)
+            XCTAssertTrue(Scrapbook.restore().unsealed?.contains(i)==true)
+            XCTAssertTrue(g.surface?.superview === g.board)
+            XCTAssertTrue(g.traySurface?.superview === g.rail)
+            XCTAssertEqual(Set(g.loose.keys),Set(g.book.waiting))
+            XCTAssertFalse(g.loose.isEmpty)
+            XCTAssertFalse(g.lock)
+        }
+    }
     func testDepthAndShader() throws {
         let engine=try XCTUnwrap(PuffEngine.shared)
         XCTAssertEqual(engine.indexCount,64*64*6)
@@ -51,6 +83,7 @@ import XCTest
         let loose=try XCTUnwrap(game.loose[id])
         let origin=game.rail.convert(loose.center,to:game.view)
         game.start(id,origin)
+        XCTAssertNotNil(game.carried)
         game.move(origin.offset(0,-14))
         XCTAssertLessThan(game.peelStep,4)
         game.move(origin.offset(0,-74))

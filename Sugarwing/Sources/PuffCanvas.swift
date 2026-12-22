@@ -83,7 +83,6 @@ final class PuffCanvas:MTKView {
         colorPixelFormat = .bgra8Unorm;depthStencilPixelFormat = .depth32Float
         isPaused=true;enableSetNeedsDisplay=true
         autoresizingMask=[.flexibleWidth,.flexibleHeight]
-        parent.addSubview(self)
         setNeedsDisplay()
     }
     required init(coder:NSCoder){fatalError()}

@@ -70,7 +70,10 @@ extension Game {
             }
         }
         guard !waiting.isEmpty else{return}
-        traySurface=PuffCanvas(self,parent:rail)
+        if let canvas=PuffCanvas(self,parent:rail) {
+            rail.addSubview(canvas)
+            traySurface=canvas
+        }
         if !reduced && (deal || used != nil),let canvas=traySurface {
             canvas.isHidden=true
             DispatchQueue.main.asyncAfter(deadline:.now()+(deal ? 0.81:0.23)){[weak canvas] in
@@ -113,7 +116,10 @@ extension Game {
         copy.transform=v.restingTransform;copy.thickness=1.45
         v.isHidden=true;view.addSubview(copy);grabbed=copy
         traySurface?.setNeedsDisplay()
-        carried=PuffCanvas(self,parent:copy,held:copy)
+        if let canvas=PuffCanvas(self,parent:copy,held:copy) {
+            copy.addSubview(canvas)
+            carried=canvas
+        }
         pressPoint=p;origin=copy.center;dragStarted=false;near=false;peelStep=0;lastRelease=0
         zoom.isScrollEnabled=false
         if zoom.zoomScale>1.01 {projectSheet()}

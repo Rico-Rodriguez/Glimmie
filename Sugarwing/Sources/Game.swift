@@ -66,7 +66,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
                 let rest=book.sheet.places.map(\.id).filter{!book.placed.contains($0)}
                 book.order[3]=[12,13]+rest.filter{$0 != 12 && $0 != 13}+Array(book.placed)
             }
-            if book.complete {book.ribbons.insert(book.page)}
+            if book.complete {let current=book.page;book.ribbons.insert(current)}
         }
         #endif
         foley.quiet=book.quiet
@@ -187,7 +187,8 @@ final class Game:UIViewController,UIScrollViewDelegate {
     func openPack(_ packet:Packet){
         book.opened=true
         if book.unsealed==nil {book.unsealed=[]}
-        book.unsealed?.insert(book.page)
+        let openedPage=book.page
+        book.unsealed?.insert(openedPage)
         book.save();foley.play(.release,weight:0.7)
         rebuild()
         let token=epoch
@@ -271,7 +272,10 @@ final class Game:UIViewController,UIScrollViewDelegate {
             slots[cut.id]=well;board.addSubview(well)
             if !active.contains(cut.id) {stick(cut.id)}
         }
-        surface=PuffCanvas(self,parent:board)
+        if let canvas=PuffCanvas(self,parent:board) {
+            board.addSubview(canvas)
+            surface=canvas
+        }
         let pressure=TouchDepth()
         pressure.canvas=surface
         pressure.cancelsTouchesInView=false
@@ -402,6 +406,12 @@ extension Game {
             if let center=self.stuck[id]?.center {self.surface?.compress(at:center,pressed:true)}
         }
         later(3.94){self.surface?.compress(at:.zero,pressed:false)}
+        later(4.6){
+            if self.book.placed.contains(id),self.surface != nil,self.traySurface != nil,self.grabbed==nil,!self.lock {
+                let file=URL(fileURLWithPath:NSHomeDirectory()).appendingPathComponent("Documents/placement.ok")
+                try? "placed".write(to:file,atomically:true,encoding:.utf8)
+            }
+        }
     }
 }
 #endif
