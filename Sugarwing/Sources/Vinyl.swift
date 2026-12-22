@@ -67,6 +67,48 @@ final class Vinyl:UIView {
     private let sheen=CAGradientLayer()
     private let reflection=CAGradientLayer()
     private var ribs=[CALayer]()
+    private let relief=CALayer()
+    private let underside=CALayer()
+    var thickness:CGFloat=0 {
+        didSet {layoutUnderside()}
+    }
+    private func layoutUnderside(){
+        guard thickness>0 else{underside.isHidden=true;return}
+        if underside.superlayer==nil {
+            let silhouette=CALayer();silhouette.contents=image.cgImage;underside.mask=silhouette
+            underside.backgroundColor=UIColor(hex:0xb39d87).cgColor
+            layer.insertSublayer(underside,below:face)
+        }
+        underside.isHidden = !ribs.isEmpty
+        underside.frame=bounds.offsetBy(dx:0.2*thickness,dy:thickness)
+        underside.mask?.frame=bounds
+    }
+    private let leftLight=CALayer()
+    private let rightLight=CALayer()
+    private var printRect:CGRect = .zero
+    private var angle:CGFloat=0
+    var restingTransform=CGAffineTransform.identity
+
+    func fitEmboss(_ rect:CGRect,rotation:CGFloat){
+        printRect=rect;angle=rotation
+        let shape=CALayer();shape.contents=image.cgImage
+        relief.mask=shape
+        layer.insertSublayer(relief,above:face)
+        let lights=Relief.all[id]
+        leftLight.contents=lights.left.cgImage;rightLight.contents=lights.right.cgImage
+        relief.addSublayer(leftLight);relief.addSublayer(rightLight)
+        layoutRelief()
+        glint(0)
+    }
+    private func layoutRelief(){
+        guard !printRect.isEmpty else{return}
+        relief.frame=bounds;relief.mask?.frame=bounds
+        for light in [leftLight,rightLight] {
+            light.bounds=CGRect(x:0,y:0,width:bounds.width*printRect.width,height:bounds.height*printRect.height)
+            light.position=CGPoint(x:bounds.width*printRect.midX,y:bounds.height*printRect.midY)
+            light.setAffineTransform(CGAffineTransform(rotationAngle:angle))
+        }
+    }
     init(_ id:Int, _ rect:CGRect, image:UIImage?=nil){
         self.id=id;self.image=image ?? Art.stickers[id]
         super.init(frame:rect)
@@ -75,7 +117,7 @@ final class Vinyl:UIView {
         layer.addSublayer(face)
         let mask=CALayer();mask.contents=self.image.cgImage
         sheen.mask=mask
-        sheen.colors=[0,0.015,0.42,0.06,0,0.045,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
+        sheen.colors=[0,0.02,0.285,0.075,0,0.045,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
         sheen.locations=[0,0.36,0.43,0.462,0.55,0.7,1]
         layer.addSublayer(sheen)
         reflection.type = .radial
@@ -93,15 +135,34 @@ final class Vinyl:UIView {
         super.layoutSubviews()
         face.frame=bounds;sheen.frame=bounds;sheen.mask?.frame=bounds
         reflection.frame=bounds;reflection.mask?.frame=bounds
+        layoutRelief();layoutUnderside()
     }
     func glint(_ t:CGFloat){
         CATransaction.begin();CATransaction.setDisableActions(true)
+        let mix=Float((0.28+t*0.94).clamped(0.02,0.98))
+        leftLight.opacity=1-mix;rightLight.opacity=mix
         sheen.startPoint=CGPoint(x:t-0.22,y:0.04)
         sheen.endPoint=CGPoint(x:t+0.95,y:0.74)
         let pt=CGPoint(x:0.38+t*1.47,y:0.19+CGFloat(id%7)*0.061+t*0.38)
         reflection.startPoint=pt
         reflection.endPoint=pt.offset(0.19,0.085)
         CATransaction.commit()
+    }
+    // A pressure wave crosses the material from the first contact point.
+    // Keep the die-cut outline still so neighbouring seams never reopen.
+    func press(fromRight:Bool){
+        guard !UIAccessibility.isReduceMotionEnabled,UIView.areAnimationsEnabled else{return}
+        let pulse=CAKeyframeAnimation(keyPath:"transform.scale")
+        pulse.values=[1.0,0.936,1.015,1.0];pulse.keyTimes=[0,0.24,0.62,1]
+        pulse.duration=0.29
+        relief.add(pulse,forKey:"compression")
+        let band=CABasicAnimation(keyPath:"startPoint")
+        let end=CABasicAnimation(keyPath:"endPoint")
+        let s:CGFloat=fromRight ? 1:-1
+        band.fromValue=CGPoint(x:-0.22+s,y:0.04);band.toValue=CGPoint(x:-0.22-s,y:0.04)
+        end.fromValue=CGPoint(x:0.95+s,y:0.74);end.toValue=CGPoint(x:0.95-s,y:0.74)
+        band.duration=0.32;end.duration=0.32
+        sheen.add(band,forKey:"seatStart");sheen.add(end,forKey:"seatEnd")
     }
     func flash(){
         guard !UIAccessibility.isReduceMotionEnabled else {return}
@@ -122,12 +183,12 @@ final class Vinyl:UIView {
         defer {CATransaction.commit()}
         if fraction>=1 || fraction<=0 {
             ribs.forEach{$0.removeFromSuperlayer()};ribs=[]
-            face.isHidden=false;sheen.isHidden=false;reflection.isHidden=false
+            layoutUnderside();relief.isHidden=false;face.isHidden=false;sheen.isHidden=false;reflection.isHidden=false
             return
         }
         let count=32
         if ribs.isEmpty {
-            face.isHidden=true;sheen.isHidden=true;reflection.isHidden=true
+            underside.isHidden=true;relief.isHidden=true;face.isHidden=true;sheen.isHidden=true;reflection.isHidden=true
             for _ in 0..<count {
                 let strip=CALayer();strip.contents=image.cgImage
                 layer.addSublayer(strip);ribs.append(strip)

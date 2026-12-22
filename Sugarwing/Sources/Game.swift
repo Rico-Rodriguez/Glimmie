@@ -33,6 +33,8 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var leaning:CGFloat=0
     var near=false
     var dragStarted=false
+    var peelStep=0
+    var lastRelease:CFTimeInterval=0
     var lock=false
     var lastHint:Int?
     var coverPieces=[Vinyl]()
@@ -50,10 +52,16 @@ final class Game:UIViewController,UIScrollViewDelegate {
         #if DEBUG
         if let inspect=UserDefaults.standard.string(forKey:"inspect"){
             book=Scrapbook();book.opened=inspect != "cover"
-            book.enter(inspect=="playing" ? 1:["master","detail"].contains(inspect) ? 3:0)
+            book.enter(inspect=="playing" ? 1:["master","detail","eleven","lifting"].contains(inspect) ? 3:0)
             isAlbum=inspect=="album"
-            let n=inspect=="completed" ? 8:["master","detail"].contains(inspect) ? 0:inspect=="cover" ? 0:5
+            let n=inspect=="completed" ? 8:inspect=="playing" ? 5:0
             book.filled[book.page]=Set(book.sheet.places.prefix(n).map(\.id))
+            if ["eleven","lifting"].contains(inspect){
+                // Reproduce a late two-piece opening, without touching the real save.
+                book.filled[3]=[0,5,6,14,21,25,19,20,31,7,15]
+                let rest=book.sheet.places.map(\.id).filter{!book.placed.contains($0)}
+                book.order[3]=[12,13]+rest.filter{$0 != 12 && $0 != 13}+Array(book.placed)
+            }
             if book.complete {book.ribbons.insert(book.page)}
         }
         #endif
@@ -177,10 +185,14 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let usable=CGRect(x:left,y:top+bar,width:w,height:h)
         pageFrame=usable
         let base=UIView(frame:CGRect(x:left,y:top,width:w,height:h+bar))
-        base.backgroundColor=UIColor(hex:0xd6bf98);base.shade(5,0.62)
+        base.backgroundColor=UIColor(hex:0xd6bf98);base.shade(6,0.54)
         base.layer.shadowPath=UIBezierPath(rect:base.bounds).cgPath
         view.addSubview(base)
         stage=base
+        let thickness=CALayer()
+        thickness.frame=base.bounds.offsetBy(dx:0,dy:2)
+        thickness.backgroundColor=UIColor(hex:0x917461).cgColor
+        base.layer.addSublayer(thickness)
         let header=WrapperTop(CGRect(x:0,y:0,width:w,height:bar),book.sheet)
         base.addSubview(header)
         let y=bar/2+1
@@ -201,8 +213,8 @@ final class Game:UIViewController,UIScrollViewDelegate {
         zoom.maximumZoomScale=3;zoom.minimumZoomScale=1
         zoom.showsVerticalScrollIndicator=false;zoom.showsHorizontalScrollIndicator=false
         zoom.contentInsetAdjustmentBehavior = .never;zoom.delegate=self
-        board=UIView(frame:zoom.bounds)
-        board.backgroundColor=UIColor(hex:0x938b87)
+        board=ReleasePaper(frame:zoom.bounds)
+        board.isOpaque=true;board.contentScaleFactor=UIScreen.main.scale
         zoom.addSubview(board);zoom.contentSize=board.bounds.size;base.addSubview(zoom)
         let active=Set(book.waiting)
         for cut in DieBook.shared.sheets[book.page+(landscape ? 4:0)] {
@@ -219,13 +231,25 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let trayRect=landscape
             ? CGRect(x:book.mirror ? area.minX:area.maxX-depth,y:area.minY,width:depth,height:area.height)
             : CGRect(x:area.minX,y:area.maxY-depth,width:area.width,height:depth)
-        let shadow=UIView(frame:landscape ? trayRect.insetBy(dx:-7,dy:-100):trayRect.insetBy(dx:-100,dy:-10))
-        shadow.backgroundColor=UIColor(hex:0x331110).withAlphaComponent(0.32)
-        shadow.isUserInteractionEnabled=false;view.addSubview(shadow)
+        // The pieces sit directly on the wood. A gradual falloff keeps the
+        // loose white edges readable without a separate UI strip.
+        let falloff=CAGradientLayer()
+        falloff.frame=view.bounds
+        falloff.colors=[UIColor.clear.cgColor,UIColor(hex:0x40152b).withAlphaComponent(0.24).cgColor]
+        falloff.locations=[0.71,1]
+        if landscape {
+            falloff.startPoint=CGPoint(x:book.mirror ? 1:0,y:0.5)
+            falloff.endPoint=CGPoint(x:book.mirror ? 0:1,y:0.5)
+        }
+        view.subviews.first?.layer.addSublayer(falloff)
         rail=UIView(frame:trayRect);view.addSubview(rail)
         refill(deal)
         if book.complete {finish(false)}
         #if DEBUG
+        if UserDefaults.standard.string(forKey:"inspect")=="lifting",let item=loose[12] {
+            start(12,rail.convert(item.center,to:view))
+            move(CGPoint(x:usable.midX+0.12*w,y:usable.minY+0.52*h))
+        }
         if UserDefaults.standard.string(forKey:"inspect")=="detail" {
             zoom.zoom(to:CGRect(x:0,y:0,width:w*0.51,height:h*0.51),animated:false)
             projectSheet()

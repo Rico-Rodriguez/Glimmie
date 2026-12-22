@@ -6,6 +6,8 @@ final class Well:UIView {
     let id:Int
     let edge:UIBezierPath
     let printFace:UIImage
+    let artRect:CGRect
+    let rotation:CGFloat
     private let highlight=CAShapeLayer()
     init(_ cut:Cut, field:CGRect, wide:Bool,ink:UIColor){
         id=cut.id
@@ -14,6 +16,12 @@ final class Well:UIView {
         let local=path.copy() as! UIBezierPath
         local.apply(CGAffineTransform(translationX:-frame.minX,y:-frame.minY))
         edge=local
+        let xScale=field.width/(wide ? 976:640)
+        let yScale=field.height/(wide ? 640:804)
+        artRect=CGRect(x:(field.minX+(cut.x-cut.d/2)*xScale-frame.minX)/frame.width,
+                       y:(field.minY+(cut.y-cut.d/2)*yScale-frame.minY)/frame.height,
+                       width:cut.d*xScale/frame.width,height:cut.d*yScale/frame.height)
+        rotation=cut.angle
         let format=UIGraphicsImageRendererFormat()
         format.scale=(470/max(frame.width,frame.height)).clamped(1.6,6)
         let drawing=Art.stickers[cut.id]
@@ -23,7 +31,7 @@ final class Well:UIView {
             c.translateBy(x:field.minX-frame.minX,y:field.minY-frame.minY)
             let sx=field.width/(wide ? 976:640),sy=field.height/(wide ? 640:804)
             c.scaleBy(x:sx,y:sy)
-            let colors=[0xeaf2f2,0xc8d8da,0xf4e9da,0xd3d8e4,0xece4cd,0xc9d6d7,0xd6d9e2]
+            let colors=[0xf2f3ee,0xc2d7dc,0xf6e8db,0xd1cde1,0xf3e6c3,0xc4d9d6,0xe6d5e2]
             let grad=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors.map{UIColor(hex:$0).cgColor} as CFArray,locations:nil)!
             c.drawLinearGradient(grad,start:.zero,end:CGPoint(x:wide ? 976:640,y:wide ? 640:804),options:[])
             let x0=Int((frame.minX-field.minX)/sx/32)-1
@@ -46,7 +54,7 @@ final class Well:UIView {
             }
             c.saveGState()
             c.translateBy(x:cut.x,y:cut.y);c.rotate(by:cut.angle)
-            c.setShadow(offset:CGSize(width:1,height:3),blur:3,color:UIColor(hex:0x40234b).withAlphaComponent(0.66).cgColor)
+            c.setShadow(offset:CGSize(width:1.6,height:3.8),blur:3.8,color:UIColor(hex:0x40234b).withAlphaComponent(0.66).cgColor)
             drawing.draw(in:CGRect(x:-cut.d/2,y:-cut.d/2,width:cut.d,height:cut.d))
             c.restoreGState()
             c.scaleBy(x:1/sx,y:1/sy)
@@ -54,8 +62,8 @@ final class Well:UIView {
             local.lineJoinStyle = .round
             UIColor.white.withAlphaComponent(0.87).setStroke()
             local.lineWidth=max(2.1,5*sx);local.stroke()
-            UIColor(hex:0x5c555e).withAlphaComponent(0.91).setStroke()
-            local.lineWidth=max(0.91,2.25*sx);local.stroke()
+            UIColor(hex:0x695a70).withAlphaComponent(0.91).setStroke()
+            local.lineWidth=max(0.82,1.98*sx);local.stroke()
         }
         super.init(frame:frame)
         isUserInteractionEnabled=false
@@ -93,6 +101,9 @@ final class WrapperTop:UIView {
                 UIColor.white.withAlphaComponent(i%3==0 ? 0.14:0.06).setFill();p.fill()
             }
         }
+        let foil=[0,0.18,0.02,0.19,0,0.018,0.18,0.025,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
+        let polish=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:foil as CFArray,locations:[0,0.12,0.16,0.18,0.26,0.73,0.78,0.82,1])!
+        c.drawLinearGradient(polish,start:CGPoint(x:0,y:h),end:CGPoint(x:w,y:0),options:[])
         for i in 0...Int(w/2) {
             UIColor.white.withAlphaComponent(i%2==0 ? 0.84:0.56).setFill()
             c.fill(CGRect(x:2*i,y:0,width:2,height:5))

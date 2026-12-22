@@ -37,18 +37,22 @@ extension Game {
         let span=landscape ? rail.bounds.height:rail.bounds.width
         let depth=landscape ? rail.bounds.width:rail.bounds.height
         let waiting=book.waiting
-        let step=min(span/CGFloat(max(1,waiting.count)),depth*1.1)
-        let side=min(depth-2,step-3)
+        let step=min(span/CGFloat(max(1,waiting.count)),depth*1.26)
+        let side=min(depth-5,step-5)
         let start=(span-step*CGFloat(waiting.count))*0.5
         for (k,id) in waiting.enumerated(){
             guard let well=slots[id] else{continue}
             let p=start+(CGFloat(k)+0.5)*step
-            let center=landscape ? CGPoint(x:depth/2,y:p):CGPoint(x:p,y:depth/2)
+            let stagger:CGFloat=waiting.count>1 ? (k%2==0 ? -1:1)*min(5,depth*0.04):0
+            let center=landscape ? CGPoint(x:depth/2+stagger,y:p):CGPoint(x:p,y:depth/2+stagger)
             let ratio=side/max(well.bounds.width,well.bounds.height)
             let d=CGSize(width:well.bounds.width*ratio,height:well.bounds.height*ratio)
             let frame=CGRect(x:center.x-d.width/2,y:center.y-d.height/2,width:d.width,height:d.height)
-            let v=Vinyl(id,frame,image:well.printFace)
-            v.shade(4,0.72)
+            let v=well.makePiece(frame)
+            let tilt:CGFloat=waiting.count>1 ? (k%2==0 ? -0.067:0.074):0
+            v.restingTransform=CGAffineTransform(rotationAngle:tilt)
+            v.transform=v.restingTransform;v.thickness=1.55
+            v.shade(3.5,0.64)
             loose[id]=v
             var hit=landscape ? CGRect(x:0,y:p-step/2,width:depth,height:step):CGRect(x:p-step/2,y:0,width:step,height:depth)
             hit=hit.intersection(rail.bounds)
@@ -61,7 +65,7 @@ extension Game {
                 v.bounds.size=well.bounds.size
                 v.transform=CGAffineTransform(rotationAngle:k%2==0 ? 0.16:-0.16)
                 UIView.animate(withDuration:0.49,delay:0.056*Double(k),usingSpringWithDamping:0.77,initialSpringVelocity:0.5,options:[.allowUserInteraction]){
-                    v.transform = .identity;v.center=center;v.bounds.size=d
+                    v.transform = v.restingTransform;v.center=center;v.bounds.size=d
                 }
             }
         }
@@ -69,13 +73,13 @@ extension Game {
     func stick(_ id:Int){
         guard let well=slots[id] else{return}
         well.isHidden=true
-        let v=Vinyl(id,well.frame,image:well.printFace)
-        v.shade(1.25,0.69)
+        let v=well.makePiece(well.frame)
+        v.shade(1.85,0.64)
         board.addSubview(v);stuck[id]=v
         v.isAccessibilityElement=true;v.accessibilityLabel=Art.names[id]+", on sheet"
     }
     func select(_ id:Int?){
-        selected?.transform = .identity;selected?.shade(2)
+        if let item=selected {item.transform=item.restingTransform;item.shade(3.5,0.64)}
         choice=id
         selected?.transform=CGAffineTransform(scaleX:1.09,y:1.09).rotated(by:-0.06)
         selected?.shade(6)
@@ -91,34 +95,47 @@ extension Game {
         return board.convert(well.frame,to:view)
     }
     func start(_ id:Int,_ p:CGPoint){
-        guard !lock,grabbed==nil,let v=loose[id] else{return}
+        guard !lock,grabbed==nil,let v=loose[id],let well=slots[id] else{return}
         select(nil)
-        let rect=rail.convert(v.frame,to:view)
-        let copy=Vinyl(id,rect,image:v.image)
+        let source=rail.convert(v.center,to:view)
+        let rect=CGRect(x:source.x-v.bounds.midX,y:source.y-v.bounds.midY,width:v.bounds.width,height:v.bounds.height)
+        let copy=well.makePiece(rect)
+        copy.transform=v.restingTransform;copy.thickness=1.45
         v.isHidden=true;view.addSubview(copy);grabbed=copy
-        pressPoint=p;origin=copy.center;dragStarted=false;near=false
+        pressPoint=p;origin=copy.center;dragStarted=false;near=false;peelStep=0;lastRelease=0
         zoom.isScrollEnabled=false
         if zoom.zoomScale>1.01 {projectSheet()}
         copy.shade(5);copy.peel(0.12,fromRight:p.x>origin.x)
-        foley.play(.tick,weight:0.2)
+        foley.play(.grip,weight:0.17)
     }
     func move(_ p:CGPoint){
-        guard let v=grabbed else{return}
+        guard let v=grabbed,let source=loose[v.id] else{return}
         let distance=p.distance(pressPoint)
         if !dragStarted {
             guard distance>4 else{return}
-            dragStarted=true;foley.play(.peel,weight:0.48)
+            dragStarted=true;lastRelease=CACurrentMediaTime();foley.play(.tack,weight:0.26)
         }
         let r=target(v.id)
-        let q=min(1,distance/40)
-        let w=loose[v.id]!.bounds.width
+        let reach=min(60,max(34,0.61*source.bounds.width))
+        let q=peelStep==4 ? CGFloat(1):min(1,distance/reach)
+        let step=Int(q*4)
+        if step>peelStep {
+            peelStep=step
+            let now=CACurrentMediaTime()
+            if step==4 || now-lastRelease>0.04 {
+                foley.play(step==4 ? .release:.tack,weight:step==4 ? 0.44:0.14)
+                lastRelease=now
+            }
+        }
+        let w=source.bounds.width
         let d=w+(r.width-w)*q
         let lifted=p.offset(0,-min(42,d*0.45)*min(1,max(0,(p.y-pageFrame.minY)/64)))
-        var center=CGPoint(x:origin.x+q*(lifted.x-origin.x),y:origin.y+q*(lifted.y-origin.y))
+        let follow=q*q*(3-2*q)
+        var center=CGPoint(x:origin.x+follow*(lifted.x-origin.x),y:origin.y+follow*(lifted.y-origin.y))
         let to=CGPoint(x:r.midX,y:r.midY)
         let snap=aim(v.id,center,p) != nil
         if snap && !near {
-            foley.play(.tick,weight:0.44);slots[v.id]?.hint()
+            foley.play(.grip,weight:0.33)
         }
         near=snap
         if snap && book.helped {
@@ -128,9 +145,13 @@ extension Game {
         v.bounds.size=CGSize(width:d,height:d*r.height/r.width)
         v.center=center
         v.peel(q,fromRight:pressPoint.x>origin.x)
-        v.shade(near ? 3:9)
+        v.shade(near ? 2.4:4+6*q,near ? 0.45:0.58)
         v.glint((p.x/size.width-0.5)*0.95)
-        if !reduced && !near {v.transform=CGAffineTransform(rotationAngle:(p.x-pressPoint.x).clamped(-100,100)*0.00094)}
+        if !reduced && !near {
+            let lift=(p.x-pressPoint.x).clamped(-100,100)*0.00094
+            let angle=atan2(source.restingTransform.b,source.restingTransform.a)
+            v.transform=CGAffineTransform(rotationAngle:angle*(1-q)+q*lift)
+        }
     }
     func aim(_ id:Int,_ center:CGPoint,_ finger:CGPoint)->CGPoint? {
         let r=target(id)
@@ -163,6 +184,7 @@ extension Game {
         let token=epoch
         UIView.animate(withDuration:reduced ? 0.1:0.35,delay:0,usingSpringWithDamping:0.71,initialSpringVelocity:0.7,options:[]){
             v.center=self.origin;v.bounds.size=self.loose[v.id]?.bounds.size ?? v.bounds.size
+            v.transform=self.loose[v.id]?.restingTransform ?? .identity
         }completion:{_ in
             guard token==self.epoch else{return}
             v.removeFromSuperview();self.loose[v.id]?.isHidden=false;self.lock=false;self.projectSheet()
@@ -173,28 +195,39 @@ extension Game {
         let r=target(v.id)
         guard book.choose(v.id,center:hit,slot:r) else {putBack();return}
         let newBatch=book.waiting.contains(where:{loose[$0]==nil})
+        let right=v.center.x>r.midX
         book.save();lock=true;grabbed=nil
         v.peel(1,fromRight:true);v.transform = .identity
         let token=epoch
         UIView.animate(withDuration:reduced ? 0.07:0.15,delay:0,options:.curveEaseIn){
-            v.frame=r;v.shade(1)
+            v.frame=r;v.thickness=0;v.shade(1.5)
         }completion:{_ in
             guard token==self.epoch else{return}
             self.foley.play(.press,weight:0.82)
             self.stick(v.id);v.removeFromSuperview()
-            self.stuck[v.id]?.bump(0.92);self.stuck[v.id]?.flash()
-            self.lock=false;self.zoom.isScrollEnabled=true;self.projectSheet()
+            self.stuck[v.id]?.press(fromRight:right)
             self.counter()
             if newBatch {
-                self.foley.play(.peel,weight:0.34)
-                self.zoom.setZoomScale(1,animated:false)
-                for id in self.book.waiting {
-                    self.stuck.removeValue(forKey:id)?.removeFromSuperview()
-                    self.slots[id]?.isHidden=false
+                // Let the last piece seat before lifting the next group.
+                self.rail.subviews.forEach{$0.removeFromSuperview()}
+                self.loose=[:]
+                let animate = !self.reduced && UIView.areAnimationsEnabled
+                self.zoom.setZoomScale(1,animated:animate)
+                DispatchQueue.main.asyncAfter(deadline:.now()+(animate ? 0.39:0)){[weak self] in
+                    guard let self=self,token==self.epoch else{return}
+                    self.foley.play(.peel,weight:0.34)
+                    for id in self.book.waiting {
+                        self.stuck.removeValue(forKey:id)?.removeFromSuperview()
+                        self.slots[id]?.isHidden=false
+                    }
+                    self.refill(true)
+                    self.lock=false;self.zoom.isScrollEnabled=true;self.projectSheet()
                 }
+            }else{
+                self.refill(replacing:v.id)
+                self.lock=false;self.zoom.isScrollEnabled=true;self.projectSheet()
+                if self.book.complete {self.finish(true)}
             }
-            self.refill(newBatch,replacing:v.id)
-            if self.book.complete {self.finish(true)}
         }
     }
     @objc func tapBoard(_ t:UITapGestureRecognizer){
@@ -223,10 +256,11 @@ extension Game {
             end.isHidden=true;lock=true
             let token=epoch
             UIView.animate(withDuration:reduced ? 0.1:0.32){
-                v.frame=self.rail.convert(end.frame,to:self.view)
+                v.center=self.rail.convert(end.center,to:self.view)
+                v.bounds.size=end.bounds.size;v.transform=end.restingTransform
             }completion:{_ in
                 guard token==self.epoch else{return}
-                v.removeFromSuperview();end.isHidden=false;self.lock=false;end.bump()
+                v.removeFromSuperview();end.isHidden=false;self.lock=false;end.flash()
             }
         }
     }

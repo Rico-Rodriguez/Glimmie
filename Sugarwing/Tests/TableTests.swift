@@ -11,6 +11,32 @@ import XCTest
         }
         return !g.lock
     }
+    func testDetachedPieceStaysLooseUntilRelease() throws {
+        let game=Game()
+        game.loadViewIfNeeded()
+        game.foley.quiet=true
+        game.book=Scrapbook()
+        game.book.enter(3);game.book.opened=true
+        game.view.frame=CGRect(x:0,y:0,width:390,height:790)
+        game.view.setNeedsLayout();game.view.layoutIfNeeded()
+        game.rebuild()
+        let id=try XCTUnwrap(game.book.waiting.first)
+        let loose=try XCTUnwrap(game.loose[id])
+        let origin=game.rail.convert(loose.center,to:game.view)
+        game.start(id,origin)
+        game.move(origin.offset(0,-14))
+        XCTAssertLessThan(game.peelStep,4)
+        game.move(origin.offset(0,-74))
+        XCTAssertEqual(game.peelStep,4)
+        game.move(origin.offset(0,-10))
+        XCTAssertEqual(game.peelStep,4)
+        XCTAssertTrue(game.book.placed.isEmpty)
+        game.drop(origin)
+        XCTAssertTrue(settle(game))
+        XCTAssertTrue(game.book.placed.isEmpty)
+        XCTAssertFalse(loose.isHidden)
+        XCTAssertFalse(game.lock)
+    }
     func testDragCancelAndFinishOnPhoneAndTablet(){
         let old=UserDefaults.standard.data(forKey:Scrapbook.key)
         let animations=UIView.areAnimationsEnabled
