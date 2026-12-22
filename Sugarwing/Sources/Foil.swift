@@ -22,15 +22,20 @@ final class Foil:MTKView {
         let h=extra+size.height*0.145
         super.init(frame:CGRect(x:0,y:-extra,width:size.width,height:h),device:engine.device)
         params[4]=Float(size.width);params[5]=Float(size.height);params[6]=Float(extra);params[7]=Float(h)
-        isPaused=true;enableSetNeedsDisplay=true;isOpaque=false
+        isPaused=true;enableSetNeedsDisplay=false;isOpaque=false
         isUserInteractionEnabled=false;backgroundColor = .clear
         clearColor=MTLClearColorMake(0,0,0,0)
         contentScaleFactor=min(2,UIScreen.main.scale)
     }
     required init(coder:NSCoder){fatalError()}
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { draw() }
+    }
     func bend(_ fraction:CGFloat,_ reverse:Bool,_ strength:CGFloat){
         params[0]=Float(fraction);params[1]=reverse ? 1:0;params[2]=Float(strength)
-        setNeedsDisplay()
+        // Packet's display link owns the frame clock, including release.
+        if window != nil { draw() }
     }
     override func draw(_ rect:CGRect){
         guard let target=currentRenderPassDescriptor,let drawable=currentDrawable,

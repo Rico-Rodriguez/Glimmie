@@ -79,6 +79,18 @@ final class MotionTests: XCTestCase {
         }
     }
 
+    func testSparsePullStillMovesBetweenSamples() {
+        var ribbon = RibbonMotion()
+        for i in 0..<60 {
+            let old = ribbon.fraction
+            let finger = CGFloat(i/6 + 1)*0.08
+            _ = ribbon.step(to:finger,lift:0.12,elapsed:1/120)
+            XCTAssertGreaterThan(ribbon.fraction-old,0.0005)
+            XCTAssertLessThanOrEqual(ribbon.fraction,finger)
+        }
+        XCTAssertGreaterThan(ribbon.finish(at:1,duration:0.2)-ribbon.finish(at:0.98,duration:0.2),0.001)
+    }
+
     func testInterruptedTearDoesNotOpenOnRegrip() {
         for reverse in [false,true] {
             let x: CGFloat = reverse ? 295:5

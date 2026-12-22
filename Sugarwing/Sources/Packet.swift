@@ -39,9 +39,14 @@ struct RibbonMotion {
     mutating func step(to target: CGFloat, lift height: CGFloat, elapsed: CGFloat) -> Bool {
         let dt = elapsed.clamped(1/240, 0.10)
         let gap = max(0, target - fraction)
-        let advance = gap * (1 - exp(-dt * 48))
+        // Exact critically damped response between samples. Carry velocity
+        // across sparse touches without ever pulling ahead of the finger.
+        let rate: CGFloat = 42
+        let decay = exp(-dt * rate)
+        let residual = rate * gap - speed
+        let advance = (gap - (gap + residual*dt)*decay).clamped(0,gap)
         let blend = 1 - exp(-dt * 22)
-        speed = advance / dt
+        speed = advance >= gap ? 0 : max(0,(speed + rate*residual*dt)*decay)
         force += (min(1, speed * 0.48) - force) * blend
         lift += (height - lift) * blend
         fraction += advance
@@ -56,8 +61,12 @@ struct RibbonMotion {
     func finish(at t: CGFloat, duration: CGFloat) -> CGFloat {
         let u = t.clamped(0,1)
         let remaining = 1 - fraction
-        let slope = min(3 * remaining, speed * duration)
-        return fraction + remaining * u*u*(3-2*u) + slope*u*(1-u)*(1-u)
+        if u >= 1 { return 1 }
+        // The strip still has momentum when its last thread gives way.
+        let slope = min(2.25 * remaining, speed * duration)
+        let tail = remaining * 0.75
+        let blend = remaining*u*u*(3-2*u) + slope*u*(1-u)*(1-u)
+        return min(1, fraction + blend - tail*u*u*(1-u))
     }
 }
 
@@ -246,7 +255,7 @@ final class Packet:UIView {
         let duration = 0.105 + (tear.fraction > 0.5 ? 0.20 : 0.58) * (1-motion.fraction)
         let t = CGFloat((timer.targetTimestamp-startTime)/Double(duration)).clamped(0,1)
         let value = motion.finish(at:t, duration:duration)
-        let force = motion.force*(1-t) + 0.76*sin(.pi*t)
+        let force = motion.force*(1-t) + 0.48*sin(.pi*t)+0.52*t
         drawTear(value,force:force,lift:motion.lift*(1-t)+0.14*t)
         if t>=1 {finish()}
     }
@@ -267,7 +276,7 @@ final class Packet:UIView {
             self.ribbon.transform=CGAffineTransform(translationX:sign*h*0.24,y:-h*0.39).rotated(by:sign*0.53)
             self.ribbon.alpha=0
         }
-        UIView.animate(withDuration:0.67,delay:0.04,options:.curveEaseIn){
+        UIView.animate(withDuration:0.60,delay:0,options:.curveEaseIn){
             self.pouch.transform=CGAffineTransform(translationX:-h*0.08,y:h*1.47).rotated(by:-0.16)
         }completion:{_ in self.removeFromSuperview()}
     }

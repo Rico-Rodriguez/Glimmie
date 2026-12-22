@@ -118,7 +118,8 @@ vertex FoilVertex foilVertex(uint index [[vertex_id]], constant float4 *args [[b
     float shift=envelope*(0.25*a*a+0.04*u);
     float seed=floor(x*192.0+0.5);
     float fringe=sin(seed*13.7)*0.88+sin(seed*2.31)*0.53;
-    float edge=0.135*height+fringe+0.85;
+    // Overlap the antialiased crimp only where the laminate is sealed.
+    float edge=0.135*height+fringe+1.35*(1.0-smoothstep(0.0,0.04,dist));
     float2 point=float2(width*(x+side*shift),args[1].z+row*edge-width*lift);
     float curl=fold*(1.45+0.70*sin(3.6*u+progress*2.0));
     float across=1.0-row;

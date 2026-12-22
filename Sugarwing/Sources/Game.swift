@@ -184,6 +184,10 @@ final class Game:UIViewController,UIScrollViewDelegate {
         if isAlbum {album();return}
         if !book.opened {
             table(false)
+            // Paint the physical liner and header before the tear, while
+            // the packet is stationary. No extra packs are decoded.
+            board.layer.displayIfNeeded()
+            board.subviews.first?.layer.displayIfNeeded()
             stage.isHidden=true;rail.isHidden=true;toolsBar.isHidden=true;tally?.isHidden=true
             cover();return
         }
@@ -269,13 +273,10 @@ final class Game:UIViewController,UIScrollViewDelegate {
             UIView.animate(withDuration:0.18) { self.rail.alpha = 1 }
             dealFromPacket(packet.center.offset(0, -packet.bounds.height * 0.27))
         }
-        UIView.animateKeyframes(withDuration:0.83,delay:0,options:[.calculationModeCubic],animations:{
-            UIView.addKeyframe(withRelativeStartTime:0,relativeDuration:0.37){
-                self.stage.center=packet.center.offset(0,-packet.bounds.height*0.11)
-            }
-            UIView.addKeyframe(withRelativeStartTime:0.29,relativeDuration:0.71){
-                self.stage.center=end;self.stage.transform = .identity
-            }
+        // One continuous expansion. The focus pass supplies the pan.
+        UIView.animate(withDuration:0.79,delay:0,options:.curveEaseOut,animations:{
+            self.stage.center=end
+            self.stage.transform = .identity
         }){_ in
             guard self.epoch==token else{return}
             self.foley.play(.turn)
