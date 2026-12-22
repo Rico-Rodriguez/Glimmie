@@ -1,5 +1,30 @@
 import UIKit
 
+// Synchronize individual entries only. Opening a pack never builds other
+// collections, and preloading a map cannot block a different sticker.
+final class IndexedAssets<Value> {
+    private final class Entry {
+        let lock=NSLock()
+        var value:Value?
+    }
+    private let entries:[Entry]
+    private let build:(Int)->Value
+    var indices:Range<Int> {entries.indices}
+    var count:Int {entries.count}
+    init(_ count:Int,build:@escaping (Int)->Value){
+        self.build=build
+        entries=(0..<count).map{_ in Entry()}
+    }
+    subscript(_ index:Int)->Value {
+        let entry=entries[index]
+        entry.lock.lock()
+        defer { entry.lock.unlock() }
+        if let cached=entry.value {return cached}
+        let value=build(index);entry.value=value
+        return value
+    }
+}
+
 enum Art {
     static func image(_ file:String, _ ext:String = "webp") -> UIImage {
         let path=Bundle.main.url(forResource:file,withExtension:ext,subdirectory:"Media")!
@@ -25,11 +50,12 @@ enum Art {
         "Mermaid princess","Bubble dragon","Seahorse","Pink pearl","Octopus conductor","Royal seal","Whale captain","Treasure","Mermaid trumpeter","Flower fish","Sailor shark","Palace turtle",
         "Moon kitten","Rocket rabbit","Sleepy planet","Star fairy","Telescope bear","Flying saucer","Sleepy unicorn","Star lantern","Satellite robot","Camping raccoon","Star tent","Comet",
         "Red panda conductor","Berry train","Apple carriage","Balloon bunny","Picnic","Hedgehog post","Pie baker","Melon snail","Bluebird","Berry squirrel","Honey bear","Boot mouse"]
-    static let stickers:[UIImage] = ["tea16","teafriends","pearl","star","berry"].enumerated().flatMap { index,file -> [UIImage] in
-        let atlas=image(file).cgImage!
-        let n=index<2 ? 16:12
-        let start=index<2 ? index*16:32+(index-2)*12
-        return (0..<n).map { cut(atlas,$0+start) }
+    private static let atlases=IndexedAssets<CGImage>(5){ n in
+        image(["tea16","teafriends","pearl","star","berry"][n]).cgImage!
+    }
+    static let stickers=IndexedAssets<UIImage>(names.count){ id in
+        let atlasIndex=id<32 ? id/16:2+(id-32)/12
+        return cut(atlases[atlasIndex],id)
     }
 
     // A few contours cross the nominal cell edge. Sample a gutter, then keep

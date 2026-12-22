@@ -13,6 +13,14 @@ final class SugarwingTests:XCTestCase {
             XCTAssertEqual(restored.waiting,b.waiting)
         }
     }
+    func testAssetsAreDemandLoadedOnce(){
+        var requests=[Int]()
+        let entries=IndexedAssets<Int>(68){ id in requests.append(id);return id }
+        XCTAssertEqual(entries[39],39)
+        XCTAssertEqual(entries[39],39)
+        XCTAssertEqual(entries[4],4)
+        XCTAssertEqual(requests,[39,4])
+    }
     func testSheetsAndAtlas(){
         let ids=Sheet.allCases.filter{$0 != .party && $0 != .tour}.flatMap{$0.places.map(\.id)}
         XCTAssertEqual(ids.sorted(),Array(0..<68))

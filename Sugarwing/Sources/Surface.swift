@@ -44,7 +44,7 @@ struct Relief {
     let side:Int
     let left:UIImage
     let right:UIImage
-    static let all:[Relief]=Art.stickers.map{ Relief($0) }
+    static let all=IndexedAssets<Relief>(Art.names.count){ Relief(Art.stickers[$0]) }
 
     init(_ art:UIImage){
         let n=176

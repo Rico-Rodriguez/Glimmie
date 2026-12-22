@@ -4,16 +4,7 @@ import CoreMotion
 @main final class AppDelegate:UIResponder,UIApplicationDelegate {
     var window:UIWindow?
     func application(_ application:UIApplication,didFinishLaunchingWithOptions options:[UIApplication.LaunchOptionsKey:Any]?=nil)->Bool {
-        // Build the immutable art and light maps while the wrapper is
-        // visible. Swift static initialization synchronizes the first read
-        // if play is restored straight into a partially filled sheet.
-        DispatchQueue.global(qos:.userInitiated).async {
-            autoreleasepool { _ = Relief.all }
-        }
-        DispatchQueue.global(qos:.userInitiated).async {
-            guard let engine=PuffEngine.shared else{return}
-            for id in Art.stickers.indices {autoreleasepool { _ = engine.maps(id) }}
-        }
+        DispatchQueue.global(qos:.userInitiated).async { _ = PuffEngine.shared }
         let w=UIWindow(frame:UIScreen.main.bounds)
         w.rootViewController=Game()
         w.makeKeyAndVisible();window=w
@@ -61,6 +52,16 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var reduced:Bool {UIAccessibility.isReduceMotionEnabled}
     override var prefersStatusBarHidden:Bool {true}
     override var prefersHomeIndicatorAutoHidden:Bool {true}
+    #if DEBUG
+    override func viewDidAppear(_ animated:Bool) {
+        super.viewDidAppear(animated)
+        guard let inspect=UserDefaults.standard.string(forKey:"inspect") else{return}
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.4) {
+            let path=URL(fileURLWithPath:NSHomeDirectory()).appendingPathComponent("Documents/ready.txt")
+            try? inspect.write(to:path,atomically:true,encoding:.utf8)
+        }
+    }
+    #endif
     override func viewDidLoad(){
         super.viewDidLoad()
         view.backgroundColor=UIColor(hex:0xeeae78)
@@ -229,6 +230,11 @@ final class Game:UIViewController,UIScrollViewDelegate {
         }
     }
     func table(_ deal:Bool){
+        let activeIDs=book.sheet.places.map(\.id)
+        DispatchQueue.global(qos:.userInitiated).async {
+            guard let engine=PuffEngine.shared else{return}
+            for id in activeIDs {autoreleasepool { _ = engine.maps(id) }}
+        }
         let span=landscape ? area.height:area.width
         let depth=min(141,span*0.245,landscape ? area.width*0.21:area.height*0.16)
         let space=landscape ? area.width-depth-10:area.width
