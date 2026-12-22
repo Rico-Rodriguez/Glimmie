@@ -165,7 +165,7 @@ final class PuffCanvas:MTKView {
             let amplitude = min(w,h)*(onSheet ? 0.105:0.124)
             let floats:[CGFloat]=[u.x,u.y,w,h,axisX.x,axisX.y,axisY.x,axisY.y,
                 bounds.width,bounds.height,vx,vy,px,py,compression,amplitude,
-                tile.isGilded ? 1:0, onSheet ? 0:1, 0, 0]
+                tile.isGilded ? 1:0, onSheet ? 0:1, travel, rise]
             var data=floats.map{Float($0)}
             data.withUnsafeMutableBytes { buffer in
                 e.setVertexBytes(buffer.baseAddress!,length:buffer.count,index:0)

@@ -316,6 +316,7 @@ final class Vinyl:UIView {
         guard !UIAccessibility.isReduceMotionEnabled else {return}
         CATransaction.begin();CATransaction.setDisableActions(true)
         defer {CATransaction.commit()}
+        foil?.isHidden=fraction>0 && fraction<1
         if fraction>=1 || fraction<=0 {
             ribs.forEach{$0.removeFromSuperlayer()};ribs=[]
             layoutUnderside();relief.isHidden=false;face.isHidden=false;sheen.isHidden=false;reflection.isHidden=false

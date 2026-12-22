@@ -175,9 +175,10 @@ struct Relief {
 }
 
 extension Well {
-    func makePiece(_ frame:CGRect)->Vinyl {
+    func makePiece(_ frame:CGRect,foil:Bool=false)->Vinyl {
         let v=Vinyl(id,frame,image:printFace)
         v.fitEmboss(artRect,rotation:rotation)
+        if foil {v.gild()}
         return v
     }
 }

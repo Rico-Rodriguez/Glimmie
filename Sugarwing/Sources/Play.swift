@@ -83,7 +83,7 @@ extension Game {
             let ratio=min(limit,zoom.zoomScale*1.1)
             let d=CGSize(width:well.bounds.width*ratio,height:well.bounds.height*ratio)
             let frame=CGRect(x:center.x-d.width/2,y:center.y-d.height/2,width:d.width,height:d.height)
-            let v=well.makePiece(frame)
+            let v=well.makePiece(frame,foil:book.gilded?.contains(id)==true)
             let tilt:CGFloat=trayOrder.count>1 ? (k%2==0 ? -0.067:0.074):0
             v.restingTransform=CGAffineTransform(rotationAngle:tilt)
             v.transform=v.restingTransform;v.thickness=1.55
@@ -193,7 +193,7 @@ extension Game {
         select(nil)
         if parked[id] != nil {
             beginGroup(id)
-            let copy=well.makePiece(v.convert(v.bounds,to:view))
+            let copy=well.makePiece(v.convert(v.bounds,to:view),foil:v.isGilded)
             v.isHidden=true;view.addSubview(copy);grabbed=copy
             copy.addCap(in:self);carried=copy.cap
             if liftedBacking != nil {copy.shade(0,0)} else {copy.shade(6);copy.thickness=2}
@@ -204,7 +204,7 @@ extension Game {
         }
         let source=rail.convert(v.center,to:view)
         let rect=CGRect(x:source.x-v.bounds.midX,y:source.y-v.bounds.midY,width:v.bounds.width,height:v.bounds.height)
-        let copy=well.makePiece(rect)
+        let copy=well.makePiece(rect,foil:v.isGilded)
         copy.transform=v.restingTransform;copy.thickness=1.45
         v.isHidden=true;view.addSubview(copy);grabbed=copy
         traySurface?.setNeedsDisplay()

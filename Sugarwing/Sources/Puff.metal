@@ -8,7 +8,7 @@ struct Params {
     float4 basis;        // local X and Y axes
     float4 camera;       // drawable points and viewing direction
     float4 finger;       // local UV, indentation, free height
-    float4 finish;       // foil ink, lift, reserved
+    float4 finish;       // foil ink, lift, screen offset
 };
 struct Pixel {
     float4 position [[position]];
@@ -67,13 +67,23 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     float edge=pow(1.0-saturate(dot(n,eye)),2.0);
     float rim=smoothstep(0.04,0.23,shell)*(1.0-smoothstep(0.24,0.50,shell));
     float seam=1.0-smoothstep(0.02,0.24,shell);
-    float light=0.735+0.285*saturate(dot(n,key))+0.052*z-0.13*seam;
+    float compression=saturate(shell-z);
+    float ambientShadow=(0.13+0.055*p.finish.y)*seam+0.09*compression;
+    float light=0.735+0.285*saturate(dot(n,key))+0.052*z-ambientShadow;
     float3 color=art.rgb*light;
     float bar=reflected.x-0.23*reflected.y-0.52;
     float ribbon=exp(-bar*bar*340.0)*smoothstep(0.35,0.95,n.z);
     float3 warm=float3(1.0,0.965,0.86);
     float3 sky=float3(0.69,0.86,1.0);
-    float contact=1.0-0.62*(shell-z);
+    // The whole table reflects one long window. A narrow second pane
+    // tracks the rolled edge and separates clear vinyl from printed ink.
+    float window=dot(reflected.xy,float2(0.85,-0.52))+dot(p.finish.zw,float2(0.14,0.07));
+    float rail=window+0.34;
+    float pane=exp(-rail*rail*740.0)+0.32*exp(-powr(abs(rail+0.074),2.0)*410.0);
+    float fresnel=0.035+0.965*edge*edge;
+    float contact=1.0-0.62*compression;
+    float glaze=contact*smoothstep(0.015,0.25,shell);
+    color+=art.a*glaze*(warm*pane*(0.21+0.18*rim)+sky*fresnel*0.26);
     color+=art.a*contact*(warm*(0.54*shine+0.105*pow(nh,15.0)+0.20*soft)
           +sky*(0.37*edge+0.17*ribbon+0.19*rim*saturate(n.y+0.46)));
     if (p.finish.x>0.5) {
@@ -83,7 +93,16 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
         float3 spectrum=0.5+0.5*cos(phase+float3(0.0,2.09,4.19));
         float3 foil=mix(float3(1.0,0.72,0.24),spectrum,0.52);
         color=mix(color,art.a*foil,0.075+0.22*rim+0.10*soft);
-        color+=art.a*foil*(0.16*ribbon+0.24*shine);
+        // Grain is fixed in print space. Only its brightness changes as
+        // the light passes over the facets. Filter out subpixel flecks.
+        float2 grid=uv*35.0;
+        float2 cell=floor(grid);
+        float seed=fract(sin(dot(cell,float2(13.23,83.71)))*15301.37);
+        float2 d=fract(grid)-0.5;
+        float facet=smoothstep(0.90,1.0,cos(phase+seed*6.283));
+        float fleck=exp(-dot(d,d)*27.0)*facet*smoothstep(0.48,0.94,seed);
+        float visible=smoothstep(48.0,115.0,min(p.placement.z,p.placement.w));
+        color+=art.a*glaze*(foil*(0.19*ribbon+0.26*shine)+mix(foil,warm,0.48)*fleck*visible*0.76);
     }
     return float4(min(color,art.aaa),art.a);
 }

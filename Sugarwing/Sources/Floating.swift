@@ -92,7 +92,7 @@ extension Game {
                 let hit=Pickup(self,id,well.frame.offsetBy(dx:shift.x,dy:shift.y))
                 hit.edge=well.edge
                 hit.accessibilityHint="Drag to match. Return to the tray to separate."
-                let v=well.makePiece(hit.bounds)
+                let v=well.makePiece(hit.bounds,foil:book.gilded?.contains(id)==true)
                 if pack.ids.count>1 {v.shade(0,0)} else {v.thickness=1.8;v.shade(5,0.54)}
                 hit.addSubview(v);board.addSubview(hit)
                 v.addCap(in:self)
@@ -128,7 +128,7 @@ extension Game {
         }
         for other in members(id) where other != id {
             guard let old=parked[other],let well=slots[other] else{continue}
-            let copy=well.makePiece(old.convert(old.bounds,to:view))
+            let copy=well.makePiece(old.convert(old.bounds,to:view),foil:old.isGilded)
             copy.shade(0,0)
             friends[other]=copy;view.addSubview(copy)
             copy.addCap(in:self)

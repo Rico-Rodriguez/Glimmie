@@ -291,6 +291,10 @@ extension TableTests {
             XCTAssertEqual(g.stuck.count,2);XCTAssertTrue(g.parked.isEmpty)
             XCTAssertEqual(g.loose.count,3)
             XCTAssertEqual(Scrapbook.restore().placed,[32,33])
+            g.restartSheet()
+            for face in g.loose.values {
+                XCTAssertEqual(face.isGilded,g.book.gilded?.contains(face.id)==true)
+            }
         }
     }
     func testRecallAndResetParkedPieces() throws {
