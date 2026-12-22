@@ -34,7 +34,8 @@ import XCTest
         let printed=g.board.subviews.compactMap{$0 as? Vinyl}.map(\.id)
         XCTAssertEqual(printed.sorted(),g.book.placed.sorted(),file:file,line:line)
         XCTAssertEqual(Set(g.stuck.keys),g.book.placed,file:file,line:line)
-        XCTAssertEqual(Set(g.loose.keys),Set(g.book.waiting),file:file,line:line)
+        XCTAssertEqual(Set(g.loose.keys).union(g.parked.keys),Set(g.book.waiting),file:file,line:line)
+        XCTAssertTrue(Set(g.loose.keys).isDisjoint(with:g.parked.keys),file:file,line:line)
         XCTAssertEqual((g.board as? ReleasePaper)?.active,Set(g.book.waiting),file:file,line:line)
         XCTAssertTrue(g.book.placed.isDisjoint(with:g.loose.keys),file:file,line:line)
         XCTAssertEqual(g.countLabel.text,"\(g.book.placed.count)/\(g.book.sheet.places.count)",file:file,line:line)
@@ -210,5 +211,80 @@ import XCTest
             XCTAssertTrue(g.stuck.isEmpty)
             XCTAssertTrue(g.book.ribbons.contains(i))
         }
+    }
+}
+
+extension TableTests {
+    func testParkJoinCarrySaveAndPlace() throws {
+        let backup=UserDefaults.standard.data(forKey:Scrapbook.key)
+        let animations=UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer {
+            UIView.setAnimationsEnabled(animations)
+            UserDefaults.standard.set(backup,forKey:Scrapbook.key)
+        }
+        let g=Game()
+        g.loadViewIfNeeded();g.foley.quiet=true
+        let phone=CGRect(x:0,y:0,width:390,height:820)
+        func layout(_ frame:CGRect) {
+            g.view.frame=frame;g.view.setNeedsLayout();g.view.layoutIfNeeded();g.rebuild()
+        }
+        func drag(_ id:Int,_ dx:CGFloat,_ dy:CGFloat) throws {
+            let tile=try XCTUnwrap(g.sourcePiece(id))
+            let start=tile.convert(CGPoint(x:tile.bounds.midX,y:tile.bounds.midY),to:g.view)
+            let r=g.target(id)
+            let lift:CGFloat=g.parked[id]==nil ? min(42,r.width*0.45):0
+            let end=CGPoint(x:r.midX+dx,y:r.midY+dy+lift)
+            g.start(id,start);g.move(end);g.drop(end)
+            XCTAssertTrue(settle(g));checkSheet(g)
+        }
+        for first in [32,33] {
+            let second=65-first
+            g.book=Scrapbook();g.book.enter(4);g.book.opened=true
+            layout(phone)
+            XCTAssertEqual(Set(g.book.waiting),[32,33])
+            try drag(first,48,180)
+            XCTAssertEqual(Set(g.parked.keys),[first])
+            try drag(second,48,180)
+            XCTAssertEqual(Set(g.members(first)),[32,33])
+            XCTAssertTrue(g.book.placed.isEmpty)
+            XCTAssertTrue(g.loose.isEmpty)
+            g.book=Scrapbook.restore();layout(CGRect(x:0,y:0,width:820,height:390))
+            XCTAssertEqual(Set(g.members(second)),[32,33])
+            XCTAssertEqual(g.parked.count,2)
+            layout(phone)
+            let tile=try XCTUnwrap(g.parked[first])
+            let p=tile.convert(CGPoint(x:tile.bounds.midX,y:tile.bounds.midY),to:g.view)
+            XCTAssertTrue(g.board.hitTest(g.board.convert(p,from:g.view),with:nil) is Pickup)
+            g.start(first,p);g.move(p.offset(10,15));g.putBack()
+            XCTAssertFalse(tile.isHidden);XCTAssertTrue(g.friends.isEmpty)
+            try drag(first,26,115)
+            XCTAssertEqual(g.members(second).count,2);XCTAssertTrue(g.stuck.isEmpty)
+            g.zoom.setZoomScale(1.2,animated:false)
+            try drag(second,0,0)
+            XCTAssertEqual(g.book.placed,[32,33])
+            XCTAssertEqual(g.stuck.count,2);XCTAssertTrue(g.parked.isEmpty)
+            XCTAssertEqual(g.loose.count,3)
+            XCTAssertEqual(Scrapbook.restore().placed,[32,33])
+        }
+    }
+    func testRecallAndResetParkedPieces() throws {
+        let backup=UserDefaults.standard.data(forKey:Scrapbook.key)
+        defer {UserDefaults.standard.set(backup,forKey:Scrapbook.key)}
+        let g=Game()
+        g.loadViewIfNeeded();g.foley.quiet=true
+        g.view.frame=CGRect(x:0,y:0,width:390,height:820)
+        g.view.setNeedsLayout();g.view.layoutIfNeeded()
+        g.book=Scrapbook();g.book.enter(4);g.book.opened=true
+        let pair=FloatingGroup(ids:[32,33],x:0.5,y:0.6,wide:false)
+        g.book.pearlPieces=[pair];g.rebuild()
+        XCTAssertTrue(g.loose.isEmpty)
+        g.recall([32,33]);checkSheet(g)
+        XCTAssertEqual(g.loose.count,2)
+        g.book.pearlPieces=[pair];g.book.enter(0);g.book.resetCurrent()
+        g.book.enter(4);g.rebuild();XCTAssertEqual(g.parked.count,2)
+        g.restartSheet();checkSheet(g)
+        XCTAssertTrue(g.parked.isEmpty);XCTAssertTrue(g.stuck.isEmpty)
+        XCTAssertEqual(Scrapbook.restore().pearlPieces?.count,0)
     }
 }

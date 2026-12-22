@@ -3,6 +3,10 @@ import UIKit
 final class Pickup:UIView {
     weak var game:Game?
     let id:Int
+    var edge:UIBezierPath?
+    override func point(inside point:CGPoint,with event:UIEvent?)->Bool {
+        edge?.contains(point) ?? super.point(inside:point,with:event)
+    }
     init(_ game:Game,_ id:Int,_ frame:CGRect){
         self.id=id;self.game=game;super.init(frame:frame)
         isAccessibilityElement=true;accessibilityLabel=Art.names[id];accessibilityTraits = .button
@@ -34,10 +38,13 @@ extension Game {
         let prior=loose.mapValues { $0.center }
         rail.subviews.forEach{$0.removeFromSuperview()}
         loose=[:];choice=nil;lastHint=nil
-        let span=landscape ? rail.bounds.height:rail.bounds.width
+        restoreFloating()
+        let fullSpan=landscape ? rail.bounds.height:rail.bounds.width
+        let span=fullSpan-(parked.isEmpty ? 0:56)
         let depth=landscape ? rail.bounds.width:rail.bounds.height
-        let waiting=book.waiting
-        (board as? ReleasePaper)?.showGroup(waiting,slots:slots,outlines:book.showOutlines == true)
+        if !parked.isEmpty {addRecall(fullSpan,depth)}
+        let waiting=book.waiting.filter{parked[$0]==nil}
+        (board as? ReleasePaper)?.showGroup(book.waiting,slots:slots,outlines:book.showOutlines == true)
         let step=min(span/CGFloat(max(1,waiting.count)),depth*1.26)
         let side=min(depth-5,step-5)
         let start=(span-step*CGFloat(waiting.count))*0.5
@@ -105,6 +112,7 @@ extension Game {
     }
     func hint(){
         guard let id=choice ?? book.waiting.first,let well=slots[id] else{return}
+        if parked[id] != nil {recall(members(id))}
         if zoom.zoomScale>1 {zoom.scrollRectToVisible(board.convert(well.frame,to:zoom),animated:!reduced)}
         select(id);lastHint=id;well.hint();foley.play(.tick)
     }
@@ -113,8 +121,17 @@ extension Game {
         return board.convert(well.frame,to:view)
     }
     func start(_ id:Int,_ p:CGPoint){
-        guard !lock,grabbed==nil,let v=loose[id],let well=slots[id] else{return}
+        guard !lock,grabbed==nil,let v=sourcePiece(id),let well=slots[id] else{return}
         select(nil)
+        if parked[id] != nil {
+            beginGroup(id)
+            let copy=well.makePiece(v.convert(v.bounds,to:view))
+            v.isHidden=true;view.addSubview(copy);grabbed=copy
+            copy.shade(6);copy.thickness=2
+            pressPoint=p;origin=copy.center;dragStarted=false;near=false;peelStep=4
+            zoom.isScrollEnabled=false;foley.play(.grip,weight:0.18)
+            return
+        }
         let source=rail.convert(v.center,to:view)
         let rect=CGRect(x:source.x-v.bounds.midX,y:source.y-v.bounds.midY,width:v.bounds.width,height:v.bounds.height)
         let copy=well.makePiece(rect)
@@ -132,7 +149,7 @@ extension Game {
         foley.play(.grip,weight:0.17)
     }
     func move(_ p:CGPoint){
-        guard let v=grabbed,let source=loose[v.id] else{return}
+        guard let v=grabbed,let source=sourcePiece(v.id) else{return}
         let distance=p.distance(pressPoint)
         if !dragStarted {
             guard distance>4 else{return}
@@ -155,8 +172,15 @@ extension Game {
         let lifted=p.offset(0,-min(42,d*0.45)*min(1,max(0,(p.y-pageFrame.minY)/64)))
         let follow=q*q*(3-2*q)
         var center=CGPoint(x:origin.x+follow*(lifted.x-origin.x),y:origin.y+follow*(lifted.y-origin.y))
-        let to=CGPoint(x:r.midX,y:r.midY)
-        let snap=aim(v.id,center,p) != nil
+        if parked[v.id] != nil {center=origin.offset(p.x-pressPoint.x,p.y-pressPoint.y)}
+        let home=aim(v.id,center,p) != nil
+        let match=home ? nil:(neighbor(v.id,center) ?? (parked[v.id]==nil ? neighbor(v.id,p):nil))
+        let to=match?.1 ?? CGPoint(x:r.midX,y:r.midY)
+        let snap=home || match != nil
+        if match?.0 != joinID {
+            joinID=match?.0
+            if let id=joinID {parked[id]?.flash()}
+        }
         if snap && !near {
             foley.play(.grip,weight:0.33)
         }
@@ -167,11 +191,12 @@ extension Game {
         v.transform = .identity
         v.bounds.size=CGSize(width:d,height:d*r.height/r.width)
         v.center=center
+        if !friends.isEmpty {moveFriends(v.id,center)}
         v.peel(q,fromRight:pressPoint.x>origin.x)
         carried?.setNeedsDisplay()
         v.shade(near ? 2.4:4+6*q,near ? 0.45:0.58)
         v.glint((p.x/size.width-0.5)*0.95)
-        if !reduced && !near {
+        if !reduced && !near && friends.isEmpty {
             let lift=(p.x-pressPoint.x).clamped(-100,100)*0.00094
             let angle=atan2(source.restingTransform.b,source.restingTransform.a)
             v.transform=CGAffineTransform(rotationAngle:angle*(1-q)+q*lift)
@@ -183,7 +208,8 @@ extension Game {
         guard let well=slots[id],book.waiting.contains(id) else{return nil}
         let centerPoint=CGPoint(x:r.midX,y:r.midY)
         let tolerance:CGFloat=book.helped ? min(11,r.width*0.15):2
-        for point in [center,finger] {
+        let points=parked[id] == nil ? [center,finger]:[center]
+        for point in points {
             let local=well.convert(point,from:view)
             if well.edge.contains(local) {return centerPoint}
             if point.distance(centerPoint)<min(r.width,r.height)*0.43+tolerance {return centerPoint}
@@ -193,16 +219,23 @@ extension Game {
     func drop(_ p:CGPoint){
         guard let v=grabbed else{return}
         if !dragStarted && p.distance(pressPoint)<6 {
-            v.removeFromSuperview();grabbed=nil;loose[v.id]?.isHidden=false
+            v.removeFromSuperview();grabbed=nil;sourcePiece(v.id)?.isHidden=false;clearGroup()
             zoom.isScrollEnabled=true;projectSheet();select(v.id);foley.play(.lift)
             return
         }
         move(p)
-        if let hit=aim(v.id,v.center,p) {land(v,hit)} else {putBack()}
+        if joinID==nil,let hit=aim(v.id,v.center,p) {land(v,hit)}
+        else if freePlay {leaveLoose(v,p)}
+        else {putBack()}
     }
     func putBack(){
         guard let v=grabbed else{return}
         carried?.removeFromSuperview()
+        if let old=parked[v.id] {
+            old.isHidden=false;clearGroup();v.removeFromSuperview()
+            grabbed=nil;zoom.isScrollEnabled=true
+            return
+        }
         grabbed=nil;lock=true;zoom.isScrollEnabled=true
         v.peel(1,fromRight:true);v.transform = .identity
         foley.play(.putBack)
@@ -218,8 +251,18 @@ extension Game {
     }
     func land(_ v:Vinyl,_ hit:CGPoint){
         let r=target(v.id)
-        guard book.choose(v.id,center:hit,slot:r) else {putBack();return}
-        let newBatch=book.waiting.contains(where:{loose[$0]==nil})
+        let ids=members(v.id)
+        var updated=book
+        for id in ids {
+            let frame=target(id)
+            let point=id==v.id ? hit:CGPoint(x:frame.midX,y:frame.midY)
+            guard updated.choose(id,center:point,slot:frame) else {putBack();return}
+        }
+        if freePlay {
+            updated.pearlPieces=floating.filter{!$0.ids.contains(v.id)}
+        }
+        book=updated
+        let newBatch=book.waiting.contains(where:{sourcePiece($0)==nil})
         let right=v.center.x>r.midX
         carried?.removeFromSuperview()
         book.save();lock=true;grabbed=nil
@@ -227,11 +270,18 @@ extension Game {
         let token=epoch
         UIView.animate(withDuration:reduced ? 0.07:0.15,delay:0,options:.curveEaseIn){
             v.frame=r;v.thickness=0;v.shade(1.5)
+            for (id,tile) in self.friends {
+                tile.frame=self.target(id);tile.thickness=0;tile.shade(1.5)
+            }
         }completion:{_ in
             guard token==self.epoch else{return}
             self.foley.play(.press,weight:0.82)
-            self.stick(v.id);v.removeFromSuperview()
-            self.stuck[v.id]?.press(fromRight:right)
+            self.clearGroup()
+            for id in ids {
+                self.parked.removeValue(forKey:id)?.superview?.removeFromSuperview()
+                self.stick(id);self.stuck[id]?.press(fromRight:right)
+            }
+            v.removeFromSuperview()
             if let item=self.stuck[v.id] {self.surface?.seat(at:item.center)}
             self.counter()
             if newBatch {
@@ -255,11 +305,11 @@ extension Game {
         }
     }
     @objc func tapBoard(_ t:UITapGestureRecognizer){
-        guard grabbed==nil,!lock else{return}
+        guard grabbed==nil,!lock,!touchesParked(t) else{return}
         let p=t.location(in:view)
-        if let id=choice,let v=loose[id] {
+        if let id=choice,let v=sourcePiece(id) {
             if let hit=aim(id,p,p){
-                start(id,rail.convert(v.center,to:view))
+                start(id,v.convert(CGPoint(x:v.bounds.midX,y:v.bounds.midY),to:view))
                 if let copy=grabbed {foley.play(.peel);land(copy,hit)}
             }else {v.bump();foley.play(.putBack);if lastHint==id {slots[id]?.hint()}}
         }else if let well=slots.values.first(where:{$0.edge.contains(t.location(in:$0))}) {
@@ -269,7 +319,7 @@ extension Game {
         }
     }
     @objc func unpeel(_ hold:UILongPressGestureRecognizer){
-        guard hold.state == .began,!lock,grabbed==nil,book.waiting.count<6 else{return}
+        guard hold.state == .began,!lock,grabbed==nil,!touchesParked(hold),book.waiting.count<6 else{return}
         guard let well=slots.values.first(where:{$0.edge.contains(hold.location(in:$0))}),let v=stuck[well.id] else{return}
         book.lift(v.id)
         book.save();foley.play(.peel,weight:0.57)

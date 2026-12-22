@@ -41,11 +41,24 @@ enum Sheet: Int, CaseIterable {
     var name: String { ["The invitations","Tea for two","Fairy ball","Everyone’s invited","Pearl Parade","Star Camp","Berry Express","Twilight Tour"][rawValue] }
     var color: UIColor { [UIColor(hex:0xb43060),UIColor(hex:0x096958),UIColor(hex:0x704191),UIColor(hex:0x9f4827),UIColor(hex:0x0c7882),UIColor(hex:0x493990),UIColor(hex:0xa31842),UIColor(hex:0xba4d35)][rawValue] }
     var places:[Cut] {DieBook.shared.sheets[rawValue]}
-    var deals:[[[Int]]] {DieBook.shared.deals[rawValue]}
+    var deals:[[[Int]]] {
+        guard self == .pearl else{return DieBook.shared.deals[rawValue]}
+        // Begin with a corner, then work around the sheet. Neighbours
+        // in each hand share a real cut in either orientation.
+        return [
+            [[32,33],[34,36,40],[35,37,38],[41,42,39,43]],
+            [[43,42],[39,40,36],[41,37,38],[35,32,33,34]],
+            [[34,33],[32,35,37],[36,39,40],[38,41,42,43]],
+            [[41,37],[42,38,35],[43,39,40],[32,33,34,36]]
+        ]
+    }
 }
 
 struct Scrapbook: Codable {
-    var page = 3
+    var page = Sheet.pearl.rawValue
+    // Old albums have no parked groups. This field belongs to Pearl Parade
+    // and survives a visit to another sheet, including a reset there.
+    var pearlPieces:[FloatingGroup]?
     var filled = [Int:Set<Int>]()
     var order = [Int:[Int]]()
     var printing:[Int:Int]?
@@ -71,6 +84,11 @@ struct Scrapbook: Codable {
             order[page] = all.shuffled()
         }
         filled[page] = placed.intersection(all)
+        if sheet == .pearl && pearlPieces == nil {
+            pearlPieces=[]
+            groups?[page]=nil
+            printing?[page]=0
+        }
         let saved=groups?[page]?.flatMap{$0} ?? []
         guard Set(saved) != Set(all) || saved.count != all.count else{return}
         if groups==nil {groups=[:]}
@@ -100,6 +118,7 @@ struct Scrapbook: Codable {
         page=n;prepare()
     }
     mutating func replay() {
+        if sheet == .pearl {pearlPieces=[]}
         let old=printing?[page] ?? 0
         let previous=sheet.deals.indices.contains(old) ? old:0
         let options=sheet.deals.indices.filter{sheet.deals[$0].first != sheet.deals[previous].first}
@@ -152,4 +171,3 @@ extension UIColor {
         self.init(red: CGFloat((hex>>16)&255)/255,green:CGFloat((hex>>8)&255)/255,blue:CGFloat(hex&255)/255,alpha:1)
     }
 }
-

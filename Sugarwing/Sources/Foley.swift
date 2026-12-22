@@ -2,7 +2,7 @@ import UIKit
 import AVFoundation
 
 final class Foley {
-    enum Cue:Int, CaseIterable {case foil, peel, press, lift, tick, putBack, turn, celebrate, grip, tack, release}
+    enum Cue:Int, CaseIterable {case foil, peel, press, lift, tick, putBack, turn, celebrate, grip, tack, release, click}
     private var players=[Cue:[AVAudioPlayer]]()
     private var variation=0
     var quiet=false
@@ -27,7 +27,7 @@ final class Foley {
     // Short bursts of band-limited friction with irregular adhesive releases.
     static func sound(_ cue:Cue,_ v:Int)->Data {
         let rate=24000
-        let length=[0.09,0.22,0.20,0.11,0.056,0.20,0.27,1.42,0.054,0.067,0.115][cue.rawValue]
+        let length=[0.09,0.22,0.20,0.11,0.056,0.20,0.27,1.42,0.054,0.067,0.115,0.124][cue.rawValue]
         let count=Int(length*Double(rate))
         var data=Data()
         func put<T:FixedWidthInteger>(_ number:T){
@@ -63,6 +63,10 @@ final class Foley {
             case .release:
                 let snap=sin(phase*(450-172*u))*0.32
                 sample=(snap+0.49*low+0.17*noise)*exp(-7*u)
+            case .click:
+                let ping=sin(phase*890)*0.25+sin(phase*1335)*0.13
+                sample=(0.38*low+ping)*exp(-49*t)
+                if t>0.024 {sample+=sin(phase*1170)*0.23*exp(-61*(t-0.024))}
             case .press:
                 sample=sin(phase*(232-470*t))*0.69*exp(-35*t)+low*exp(-65*t)
                 if t>0.035 {sample+=0.14*sin(phase*620)*exp(-86*(t-0.035))}

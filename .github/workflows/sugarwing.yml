@@ -50,7 +50,7 @@ jobs:
           xcrun simctl install "$SIM" sim/Build/Products/Debug-iphonesimulator/Sugarwing.app
           DIR=$(xcrun simctl get_app_container "$SIM" com.glimmie.sugarwing data)
           FLAG="$DIR/Documents/ready.txt"
-          for view in master six reset guided completed; do
+          for view in pearl guided master reset completed; do
             rm -f "$FLAG"
             xcrun simctl launch --terminate-running-process "$SIM" com.glimmie.sugarwing -inspect "$view"
             for i in {1..45}; do
@@ -63,7 +63,7 @@ jobs:
             test "$(stat -f%z "$view.png")" -gt 180000
           done
           xcrun simctl terminate "$SIM" com.glimmie.sugarwing
-      - name: Capture first group, next deal and board reset
+      - name: Capture a loose pair through joining and landing
         run: |
           xcrun simctl io "$SIM" recordVideo --codec=h264 --force opening.mp4 &
           REC=$!

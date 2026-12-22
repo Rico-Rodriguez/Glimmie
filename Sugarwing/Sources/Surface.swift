@@ -4,10 +4,15 @@ import UIKit
 // recess shows the area to fill, without revealing the seams unless asked.
 final class ReleasePaper:UIView {
     private(set) var active=Set<Int>()
+    var ocean=false
+    private var entire=UIBezierPath()
     private var pocket=UIBezierPath()
     private var seams=[UIBezierPath]()
     func showGroup(_ ids:[Int],slots:[Int:Well],outlines:Bool){
         active=Set(ids)
+        if ocean {
+            entire=UIBezierPath(roundedRect:bounds.insetBy(dx:8,dy:8),cornerRadius:3)
+        }
         let shape=UIBezierPath()
         seams=[]
         for id in ids {
@@ -48,7 +53,7 @@ final class ReleasePaper:UIView {
             UIColor(patternImage:Self.fibres).setFill()
             c.fill(bounds)
         }
-        wash([0xffefd6,0xfff8ed,0xf9e9df,0xfff4dc])
+        wash(ocean ? [0xfff6dd,0xf4fff7,0xffefd0]:[0xffefd6,0xfff8ed,0xf9e9df,0xfff4dc])
         let pitch=(min(bounds.width,bounds.height)/8).clamped(34,60)
         let emboss=UIBezierPath()
         for j in 0...Int(bounds.height/pitch) {
@@ -70,6 +75,20 @@ final class ReleasePaper:UIView {
         UIColor(hex:0xcba477).withAlphaComponent(0.59).setStroke()
         c.saveGState();c.setLineDash(phase:0,lengths:[2,3]);trim.stroke();c.restoreGState()
         guard !active.isEmpty else{return}
+        if ocean {
+            // One uninterrupted well. Only the current group catches
+            // the light. The seams are a separate opt-in guide.
+            c.saveGState()
+            entire.addClip()
+            wash([0x75a5ab,0xb5d0ca,0x95bbbf,0x8faabe])
+            UIColor.white.withAlphaComponent(0.16).setFill()
+            pocket.fill()
+            c.setShadow(offset:CGSize(width:1,height:2),blur:5,color:UIColor(hex:0x192a43).cgColor)
+            let rim=UIBezierPath(rect:bounds)
+            rim.append(entire);rim.usesEvenOddFillRule=true
+            UIColor.black.setFill();rim.fill()
+            c.restoreGState()
+        } else {
         c.saveGState()
         // Even-odd fill removes the shared edges. Draw an inset shadow
         // using the inverse shape, so there is no line between neighbours.
@@ -84,6 +103,7 @@ final class ReleasePaper:UIView {
         c.setShadow(offset:CGSize(width:0.8,height:2),blur:4,color:UIColor(hex:0x362740).withAlphaComponent(0.85).cgColor)
         UIColor.black.setFill();outside.fill()
         c.restoreGState()
+        }
         if !seams.isEmpty {
             c.saveGState();c.setLineDash(phase:0,lengths:[4,3])
             UIColor(hex:0xfff9da).withAlphaComponent(0.88).setStroke()

@@ -35,6 +35,11 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var choice:Int?
     var selected:Vinyl? {choice.flatMap{loose[$0]}}
     var grabbed:Vinyl?
+    var parked=[Int:Vinyl]()
+    var friends=[Int:Vinyl]()
+    var joinID:Int?
+    var freePlay:Bool {book.sheet == .pearl}
+    func sourcePiece(_ id:Int)->Vinyl? {loose[id] ?? parked[id]}
     var origin:CGPoint = .zero
     var pressPoint:CGPoint = .zero
     var leaning:CGFloat=0
@@ -114,7 +119,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
             self.carried?.updateLighting(dx,1)
             if self.zoom.zoomScale>1.01 && self.grabbed==nil && !self.lock {self.projectSheet();self.scrollViewDidScroll(self.zoom)}
             let flat:[Vinyl]=self.zoom.zoomScale>1.01 ? []:Array(self.stuck.values)
-            for piece in flat+Array(self.loose.values) {
+            for piece in flat+Array(self.loose.values)+Array(self.parked.values) {
                 let xy=piece.center.offset(-self.zoom.contentOffset.x/self.zoom.zoomScale,-self.zoom.contentOffset.y/self.zoom.zoomScale)
                 let phase=(xy.x+xy.y*0.32)/max(1,self.board.bounds.width)
                 piece.glint(dx*0.96+(0.60-phase)*0.84)
@@ -136,7 +141,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         surface=nil;carried=nil;traySurface=nil
         view.subviews.forEach{$0.removeFromSuperview()}
         choice=nil;lastHint=nil;grabbed=nil;near=false;dragStarted=false;lock=false
-        slots=[:];stuck=[:];loose=[:]
+        slots=[:];stuck=[:];loose=[:];parked=[:];friends=[:];joinID=nil
         let wood=UIImageView(image:Art.desk)
         wood.contentMode = .scaleAspectFill;wood.frame=view.bounds
         view.addSubview(wood)
@@ -286,15 +291,18 @@ final class Game:UIViewController,UIScrollViewDelegate {
         countLabel.shade(1.5,0.85)
         header.addSubview(countLabel);counter()
         zoom=UIScrollView(frame:CGRect(x:0,y:bar,width:w,height:h))
+        if freePlay {zoom.delaysContentTouches=false}
         zoom.maximumZoomScale=3;zoom.minimumZoomScale=1
         zoom.showsVerticalScrollIndicator=false;zoom.showsHorizontalScrollIndicator=false
         zoom.contentInsetAdjustmentBehavior = .never;zoom.delegate=self
         board=ReleasePaper(frame:zoom.bounds)
+        (board as? ReleasePaper)?.ocean=freePlay
         board.isOpaque=true;board.contentScaleFactor=UIScreen.main.scale
         zoom.addSubview(board);zoom.contentSize=board.bounds.size;base.addSubview(zoom)
         let earned=book.placed
         for cut in DieBook.shared.sheets[book.page+(landscape ? Sheet.allCases.count:0)] {
-            let well=Well(cut,field:board.bounds,wide:landscape,ink:ink)
+            let field=freePlay ? board.bounds.insetBy(dx:8,dy:8):board.bounds
+            let well=Well(cut,field:field,wide:landscape,ink:ink)
             slots[cut.id]=well;board.addSubview(well)
             if earned.contains(cut.id) {stick(cut.id)}
         }
@@ -313,6 +321,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
         dbl.numberOfTapsRequired=2;board.addGestureRecognizer(dbl)
         let hold=UILongPressGestureRecognizer(target:self,action:#selector(unpeel(_:)))
         hold.minimumPressDuration=0.45;board.addGestureRecognizer(hold)
+        if freePlay {
+            tap.delegate=self;dbl.delegate=self;hold.delegate=self
+        }
         let trayRect=landscape
             ? CGRect(x:book.mirror ? area.minX:area.maxX-depth,y:area.minY,width:depth,height:area.height)
             : CGRect(x:area.minX,y:area.maxY-depth,width:area.width,height:depth)
@@ -346,7 +357,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         #endif
     }
     @objc func doubleTap(_ g:UITapGestureRecognizer){
-        guard !lock,choice==nil,grabbed==nil else{return}
+        guard !lock,choice==nil,grabbed==nil,!touchesParked(g) else{return}
         if zoom.zoomScale>1.01 {zoom.setZoomScale(1,animated:!reduced)}
         else {magnify(g.location(in:board))}
     }
@@ -364,6 +375,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         surface?.updateLighting(leaning,scrollView.zoomScale)
     }
     func scheduleFocus(){
+        guard !freePlay else{return}
         let token=epoch,group=Set(book.waiting)
         DispatchQueue.main.asyncAfter(deadline:.now()+0.87){[weak self] in
             guard let self=self,self.epoch==token,self.choice==nil,self.zoom.zoomScale==1,
@@ -386,7 +398,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     func projectSheet(){
         // Keep the near edge in reach. Only the sheet leans, so the loose
         // pieces can still be picked up in screen coordinates.
-        let amount=(!reduced) ? (zoom.zoomScale-1).clamped(0,1):0
+        let amount=(!reduced && !freePlay) ? (zoom.zoomScale-1).clamped(0,1):0
         let pitch=amount*0.44
         let distance=max(stage.bounds.height,stage.bounds.width)*1.74
         let fit=1-sin(pitch)*stage.bounds.height/(2*max(1,distance))
@@ -410,49 +422,49 @@ final class Game:UIViewController,UIScrollViewDelegate {
 #if DEBUG
 extension Game {
     func demo(){
-        // Drive the same pickup, movement, landing and reset functions used by touch.
-        let first=book.waiting
-        guard book.placed.isEmpty,stuck.isEmpty,!first.isEmpty else{return}
+        guard freePlay,book.placed.isEmpty,Set(book.waiting)==[32,33] else{return}
         let token=epoch
-        func later(_ delay:Double,_ work:@escaping ()->Void){
-            DispatchQueue.main.asyncAfter(deadline:.now()+delay){
+        func later(_ delay:Double,_ work:@escaping ()->Void) {
+            DispatchQueue.main.asyncAfter(deadline:.now()+delay) {
                 if self.epoch==token {work()}
             }
         }
-        func play(_ index:Int){
-            if self.lock {later(0.1){play(index)};return}
-            guard Set(self.stuck.keys)==self.book.placed,self.book.placed.count==index else{return}
-            if index==first.count {
-                guard self.surface != nil,self.traySurface != nil,!self.loose.isEmpty else{return}
-                later(1.35) {
-                    self.restartSheet()
-                    guard self.stuck.isEmpty,self.book.placed.isEmpty,!self.loose.isEmpty else{return}
-                    DispatchQueue.main.asyncAfter(deadline:.now()+1.3) {
-                        let file=URL(fileURLWithPath:NSHomeDirectory()).appendingPathComponent("Documents/placement.ok")
-                        try? "placed and cleared".write(to:file,atomically:true,encoding:.utf8)
+        // Exercise pickup, a wrong drop, joining, carrying either member
+        // and finally scoring both stickers with a single landing.
+        func drag(_ id:Int,_ shift:CGPoint,_ completion:@escaping ()->Void) {
+            guard let tile=self.sourcePiece(id),!self.lock else{return}
+            let p=tile.convert(CGPoint(x:tile.bounds.midX,y:tile.bounds.midY),to:self.view)
+            let r=self.target(id)
+            let lift:CGFloat=self.parked[id]==nil ? min(42,r.width*0.45):0
+            let q=CGPoint(x:r.midX+shift.x,y:r.midY+shift.y+lift)
+            self.start(id,p)
+            for i in 1...56 {
+                let u=CGFloat(i)/56
+                later(1.02*Double(u)){
+                    let m=u*u*(3-2*u)
+                    self.move(CGPoint(x:p.x+(q.x-p.x)*m+22*sin(u * .pi),y:p.y+(q.y-p.y)*m))
+                }
+            }
+            later(1.07){self.drop(q)}
+            later(2.04){completion()}
+        }
+        let middle=CGPoint(x:pageFrame.width*0.14,y:pageFrame.height*0.42)
+        later(1.05){
+            drag(32,middle){
+                guard self.parked[32] != nil,self.stuck.isEmpty else{return}
+                drag(33,middle){
+                    guard self.members(33).count==2,self.stuck.isEmpty else{return}
+                    drag(32,CGPoint(x:middle.x+16,y:middle.y-68)){
+                        guard self.members(32).count==2,self.book.placed.isEmpty else{return}
+                        drag(33,.zero){
+                            guard self.book.placed==[32,33],self.stuck.count==2,self.loose.count==3,self.parked.isEmpty else{return}
+                            let file=URL(fileURLWithPath:NSHomeDirectory()).appendingPathComponent("Documents/placement.ok")
+                            try? "joined, carried, placed".write(to:file,atomically:true,encoding:.utf8)
+                        }
                     }
                 }
-                return
             }
-            let id=first[index]
-            guard let piece=self.loose[id] else{return}
-            let a=self.rail.convert(piece.center,to:self.view)
-            self.start(id,a)
-            for i in 1...52 {
-                let u=CGFloat(i)/52
-                later(0.92*Double(u)){
-                    let target=self.target(id)
-                    let m=u*u*(3-2*u)
-                    self.move(CGPoint(x:a.x+(target.midX-a.x)*m+22*sin(u * .pi),y:a.y+(target.midY-a.y)*m))
-                }
-            }
-            later(1.02){
-                let r=self.target(id)
-                self.drop(CGPoint(x:r.midX,y:r.midY))
-            }
-            later(1.55){play(index+1)}
         }
-        later(1.45){play(0)}
     }
 }
 #endif
