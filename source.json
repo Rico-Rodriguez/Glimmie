@@ -12,10 +12,19 @@
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
       "version": "1.6",
       "versionDate": "2026-12-22",
-      "versionDescription": "The first stickers fan out above the torn wrapper and settle into the tray. The camera glides between groups, cuts hug the illustrations and vinyl catches light as you tilt. Join loose pieces for foil finishes, tally each sheet and unlock Honey Hollow and Starlight Fair.",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-24.ipa",
-      "size": 15011817,
+      "versionDescription": "The latest Sugarwing refinements, hot off a green build.",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-26.ipa",
+      "size": 15011813,
       "versions": [
+        {
+          "version": "1.6",
+          "buildVersion": "26",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-26.ipa",
+          "date": "2026-12-22",
+          "size": 15011813,
+          "localizedDescription": "The latest Sugarwing refinements, hot off a green build."
+        },
         {
           "version": "1.6",
           "buildVersion": "24",
