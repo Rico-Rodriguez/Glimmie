@@ -12,10 +12,19 @@
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
       "version": "1.6",
       "versionDate": "2026-12-22",
-      "versionDescription": "Two new packs, Honey Hollow and Starlight Fair, with collectible foil finishes and a gentler peel. The camera, die cuts, clear vinyl and folding foil were refined against the reference gameplay, matches land with a softer catch, every illustration fits inside its cut, and completed sheets are tallied. The maple tabletop now carries through cold launch.",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-23.ipa",
-      "size": 15013106,
+      "versionDescription": "The first stickers fan out above the torn wrapper and settle into the tray. The camera glides between groups, cuts hug the illustrations and vinyl catches light as you tilt. Join loose pieces for foil finishes, tally each sheet and unlock Honey Hollow and Starlight Fair.",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-24.ipa",
+      "size": 15011817,
       "versions": [
+        {
+          "version": "1.6",
+          "buildVersion": "24",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-24.ipa",
+          "date": "2026-12-22",
+          "size": 15011817,
+          "localizedDescription": "The first stickers fan out above the torn wrapper and settle into the tray. The camera glides between groups, cuts hug the illustrations and vinyl catches light as you tilt. Join loose pieces for foil finishes, tally each sheet and unlock Honey Hollow and Starlight Fair."
+        },
         {
           "version": "1.6",
           "buildVersion": "23",
