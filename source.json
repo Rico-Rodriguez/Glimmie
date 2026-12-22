@@ -10,12 +10,21 @@
       "developerName": "Glimmie",
       "localizedDescription": "An offline sticker puzzle. Tear the foil, find where each piece fits and watch the page come to life.",
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "version": "1.2",
+      "version": "1.3",
       "versionDate": "2026-12-22",
-      "versionDescription": "Four new packs, 36 new stickers, individual pack restart, close-ups on completed sheets and a continuous foil tear.",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-14.ipa",
-      "size": 13244421,
+      "versionDescription": "New and restarted sheets start empty. Only placed stickers appear. Optional outlines guide each group.",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-15.ipa",
+      "size": 13247315,
       "versions": [
+        {
+          "version": "1.3",
+          "buildVersion": "15",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-15.ipa",
+          "date": "2026-12-22",
+          "size": 13247315,
+          "localizedDescription": "New and restarted sheets start empty. Only placed stickers appear. Optional outlines guide each group."
+        },
         {
           "version": "1.2",
           "buildVersion": "14",
