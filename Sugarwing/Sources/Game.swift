@@ -35,6 +35,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var slots=[Int:Well]()
     var stuck=[Int:Vinyl]()
     var loose=[Int:Vinyl]()
+    var trayOrder=[Int]()
     var choice:Int?
     var selected:Vinyl? {choice.flatMap{loose[$0]}}
     var grabbed:Vinyl?
@@ -177,7 +178,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         view.subviews.forEach{$0.removeFromSuperview()}
         choice=nil;lastHint=nil;grabbed=nil;near=false;dragStarted=false;lock=false
         backingByPiece=[:];liftedBacking=nil
-        slots=[:];stuck=[:];loose=[:];parked=[:];friends=[:];joinID=nil
+        slots=[:];stuck=[:];loose=[:];trayOrder=[];parked=[:];friends=[:];joinID=nil
         let wood=UIImageView(image:Art.desk)
         wood.contentMode = .scaleAspectFill;wood.frame=view.bounds
         view.addSubview(wood)
@@ -444,7 +445,12 @@ final class Game:UIViewController,UIScrollViewDelegate {
         if scrollView.pinchGestureRecognizer?.state == .began {stopCamera()}
     }
     private func applyCamera(_ pose: SheetCamera.Pose) {
-        if zoom.zoomScale != pose.scale { zoom.setZoomScale(pose.scale, animated: false) }
+        // A zoom can also change contentOffset. Commit both coordinates
+        // together so the liner never presents the intermediate origin.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        if abs(zoom.zoomScale-pose.scale)>0.0001 { zoom.setZoomScale(pose.scale, animated: false) }
         zoom.contentOffset = pose.offset
     }
     private func pan(_ scale:CGFloat,_ point:CGPoint,animated:Bool){
@@ -459,7 +465,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         cameraMove = SheetCamera.Move(from: current, to: target, field: pageFrame)
         depart = CACurrentMediaTime()
         let link = CADisplayLink(target:self,selector:#selector(track(_:)))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 120)
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
         travel = link
         link.add(to:.main,forMode:.common)
     }

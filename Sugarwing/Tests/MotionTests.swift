@@ -40,6 +40,15 @@ final class MotionTests: XCTestCase {
         XCTAssertEqual(Grip.attraction(distance:39,radius:38),0)
     }
 
+    func testNearbyHandDoesNotRecenterOrZoom() {
+        let field=CGRect(x:6,y:88,width:378,height:530)
+        let camera=SheetCamera(field:field,sheet:CGSize(width:370,height:470),header:50)
+        let current=SheetCamera.Pose(scale:1.68,offset:CGPoint(x:52,y:18))
+        let next=camera.focus(on:CGRect(x:64,y:99,width:117,height:102),preferred:1.86,keeping:current)
+        XCTAssertEqual(next.offset,current.offset)
+        XCTAssertEqual(next.scale,current.scale)
+    }
+
     func testCameraCanBeInterruptedAndRetargeted() {
         let field = CGRect(x:6,y:95,width:378,height:510)
         let a = SheetCamera.Pose(scale:1,offset:CGPoint(x:-10,y:-44))

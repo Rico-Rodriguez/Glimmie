@@ -57,6 +57,7 @@ import XCTest
         g.rebuild();checkSheet(g)
         let first=g.book.waiting
         XCTAssertEqual(first.count,6)
+        let initial=g.loose.mapValues{$0.center}
         for id in first {
             let piece=try XCTUnwrap(g.loose[id])
             g.start(id,g.rail.convert(piece.center,to:g.view))
@@ -64,6 +65,9 @@ import XCTest
             g.move(p);g.drop(p)
             guard settle(g) else{return XCTFail("Placement unfinished")}
             checkSheet(g)
+            for remaining in first where g.loose[remaining] != nil {
+                XCTAssertEqual(g.loose[remaining]?.center,initial[remaining])
+            }
         }
         g.book=Scrapbook.restore();g.rebuild()
         XCTAssertEqual(Set(g.stuck.keys),Set(first));checkSheet(g)

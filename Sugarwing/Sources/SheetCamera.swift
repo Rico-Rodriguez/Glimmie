@@ -23,8 +23,11 @@ struct SheetCamera {
         var scale = max(1, min(preferred, fit))
         // A nearby hand that is already easy to reach shouldn't make the
         // camera hunt between slightly different magnifications.
-        if let previous, previous.scale <= fit, abs(log(previous.scale / scale)) < 0.10 {
+        if let previous, previous.scale <= fit, abs(log(previous.scale / scale)) < 0.23 {
             scale = previous.scale
+            let projected = region.applying(CGAffineTransform(scaleX:scale,y:scale))
+                .offsetBy(dx:-previous.offset.x,dy:-previous.offset.y)
+            if safe.contains(projected) { return previous }
         }
         func axis(_ minEdge: CGFloat, _ maxEdge: CGFloat, _ length: CGFloat,
                   _ start: CGFloat, _ end: CGFloat, _ extra: CGFloat,
@@ -65,7 +68,7 @@ struct SheetCamera {
             let distance = from.center(in: field).distance(to.center(in: field)) * min(from.scale, to.scale)
             let travel = distance / max(1, min(field.width, field.height))
             let zoom = abs(log(to.scale / from.scale))
-            duration = Double((0.24 + 0.34 * travel + 0.31 * zoom).clamped(0.25, 0.74))
+            duration = Double((0.23 + 0.43 * travel + 0.36 * zoom).clamped(0.25, 0.81))
         }
 
         func sample(_ progress: CGFloat) -> Pose {
