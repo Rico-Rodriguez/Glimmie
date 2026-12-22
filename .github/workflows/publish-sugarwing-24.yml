@@ -1,0 +1,66 @@
+name: Publish verified Sugarwing 24
+on:
+  push:
+    branches: [sugarwing-install]
+    paths: ['.github/workflows/publish-sugarwing-24.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.repository == 'Rico-Rodriguez/Glimmie' && github.ref == 'refs/heads/sugarwing-install'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Require the tested Sugarwing revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/51183073800" | jq -e '
+            .conclusion == "success" and .head_branch == "glimmie/sugarwing" and
+            .head_sha == "058afdfcc5620221f38a029e52ad748b48a3a7cf" and .run_number == 24'
+      - uses: actions/download-artifact@v5
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51183073800
+          name: Sugarwing-ipa
+          path: fetched
+      - name: Verify and publish the IPA and feed together
+        run: |
+          set -euo pipefail
+          echo 'e8ed89c96a6a73282331344418c76d1d148a917c16551219ca6cda0c0adda123  fetched/Sugarwing.ipa' | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          unzip -tq fetched/Sugarwing.ipa
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, plistlib, zipfile
+          binary = Path('fetched/Sugarwing.ipa')
+          with zipfile.ZipFile(binary) as archive:
+              info = plistlib.loads(archive.read('Payload/Sugarwing.app/Info.plist'))
+          feed = Path('source.json')
+          data = json.loads(feed.read_text())
+          app, = data['apps']
+          assert app['bundleIdentifier'] == info['CFBundleIdentifier'] == 'com.glimmie.sugarwing'
+          assert info['CFBundleVersion'] == '24' and info['CFBundleShortVersionString'] == '1.6'
+          assert int(app['versions'][0]['buildVersion']) == 23
+          ipa = binary.rename('Sugarwing-24.ipa')
+          notes = ('The first stickers fan out above the torn wrapper and settle into the tray. '
+                   'The camera glides between groups, cuts hug the illustrations and vinyl catches light as you tilt. '
+                   'Join loose pieces for foil finishes, tally each sheet and unlock Honey Hollow and Starlight Fair.')
+          entry = dict(version='1.6', buildVersion='24', minOSVersion=info['MinimumOSVersion'],
+                       downloadURL=data['sourceURL'].rsplit('/',1)[0]+'/'+ipa.name, date='2026-12-22',
+                       size=ipa.stat().st_size, localizedDescription=notes)
+          app['versions'].insert(0,entry)
+          app.update(version=entry['version'],versionDate=entry['date'],versionDescription=notes,
+                     downloadURL=entry['downloadURL'],size=entry['size'])
+          feed.write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
+          PY
+          sha256sum Sugarwing-*.ipa > SHA256SUMS
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --force Sugarwing-24.ipa source.json SHA256SUMS
+          git diff --cached --check
+          git commit -m 'Publish verified Sugarwing 1.6 build 24 to FlareStore'
+          git push origin HEAD:refs/heads/sugarwing-install
