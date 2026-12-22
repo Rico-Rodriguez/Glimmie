@@ -287,4 +287,48 @@ extension TableTests {
         XCTAssertTrue(g.parked.isEmpty);XCTAssertTrue(g.stuck.isEmpty)
         XCTAssertEqual(Scrapbook.restore().pearlPieces?.count,0)
     }
+    func testNoWhiteIntermission() throws {
+        let g=Game()
+        g.loadViewIfNeeded();g.foley.quiet=true
+        g.view.frame=CGRect(x:0,y:0,width:390,height:810)
+        g.view.setNeedsLayout();g.view.layoutIfNeeded()
+        g.book=Scrapbook();g.book.enter(4);g.book.opened=true
+        g.rebuild()
+        let paper=try XCTUnwrap(g.board as? ReleasePaper)
+        // Exercise the backing with no hand at all, including the final
+        // landing. Sample a constant interior patch, away from the edge.
+        for hand in [[32,33],[],[34,36,40]] {
+            paper.showGroup(hand,slots:g.slots,outlines:false)
+            let ctx=try XCTUnwrap(CGContext(data:nil,width:16,height:16,bitsPerComponent:8,
+                bytesPerRow:64,space:CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue))
+            ctx.translateBy(x:-paper.bounds.midX,y:-paper.bounds.midY)
+            UIGraphicsPushContext(ctx)
+            paper.draw(paper.bounds)
+            UIGraphicsPopContext()
+            let bytes=ctx.data!.assumingMemoryBound(to:UInt8.self)
+            let total=(0..<256).reduce(0){$0+Int(bytes[$1*4+1])}
+            XCTAssertGreaterThan(total/256,100)
+            XCTAssertLessThan(total/256,225)
+        }
+    }
+    func testLooseGroupsBelongToTheirSheet() throws {
+        var book=Scrapbook()
+        var keys=[Int]()
+        for sheet in Sheet.allCases {
+            book.enter(sheet.rawValue)
+            XCTAssertTrue(book.onTable.isEmpty)
+            let id=try XCTUnwrap(book.waiting.first)
+            keys.append(id)
+            book.onTable=[FloatingGroup(ids:[id],x:0.5,y:0.4,wide:false)]
+        }
+        let data=try JSONEncoder().encode(book)
+        var restored=try JSONDecoder().decode(Scrapbook.self,from:data)
+        for index in keys.indices {
+            restored.enter(index)
+            XCTAssertEqual(restored.onTable.first?.ids,[keys[index]])
+            restored.resetCurrent()
+            XCTAssertTrue(restored.onTable.isEmpty)
+        }
+    }
 }

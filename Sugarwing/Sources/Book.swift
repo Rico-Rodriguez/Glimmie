@@ -18,9 +18,27 @@ struct Cut:Decodable {
         let sx=rect.width/(wide ? 976:640)
         let sy=rect.height/(wide ? 640:804)
         let p=UIBezierPath()
+        let w:CGFloat=wide ? 976:640, h:CGFloat=wide ? 640:804
+        func point(_ x:CGFloat,_ y:CGFloat)->CGPoint {
+            // Pin the corners. Leave more margin where a cut curves inward.
+            func ripple(_ t:CGFloat,_ side:CGFloat)->CGFloat {
+                let broad=sin(0.055*t+side)
+                let fine=sin(0.147*t+side*3)
+                return 5.8+3.7*broad+1.6*fine
+            }
+            let dx=ripple(y,1)*max(0,1-x/24)-ripple(y,3)*max(0,1-(w-x)/24)
+            let dy=ripple(x,2)*max(0,1-y/24)-ripple(x,5)*max(0,1-(h-y)/24)
+            return CGPoint(x:(x+dx)*sx+rect.minX,y:(y+dy)*sy+rect.minY)
+        }
+        p.move(to:point(line[0],line[1]))
         for i in stride(from:0,to:line.count,by:2) {
-            let pt=CGPoint(x:line[i]*sx+rect.minX,y:line[i+1]*sy+rect.minY)
-            if i==0 {p.move(to:pt)} else {p.addLine(to:pt)}
+            let j=(i+2)%line.count
+            let dx=line[j]-line[i], dy=line[j+1]-line[i+1]
+            let n=max(1,Int(ceil(hypot(dx,dy)/5)))
+            for k in 1...n {
+                let t=CGFloat(k)/CGFloat(n)
+                p.addLine(to:point(line[i]+dx*t,line[i+1]+dy*t))
+            }
         }
         p.close()
         return p
@@ -59,6 +77,15 @@ struct Scrapbook: Codable {
     // Old albums have no parked groups. This field belongs to Pearl Parade
     // and survives a visit to another sheet, including a reset there.
     var pearlPieces:[FloatingGroup]?
+    var looseByPage:[Int:[FloatingGroup]]?
+    var onTable:[FloatingGroup] {
+        get {sheet == .pearl ? pearlPieces ?? [] : looseByPage?[page] ?? []}
+        set {
+            if sheet == .pearl {pearlPieces=newValue;return}
+            if looseByPage==nil {looseByPage=[:]}
+            looseByPage?[page]=newValue
+        }
+    }
     var filled = [Int:Set<Int>]()
     var order = [Int:[Int]]()
     var printing:[Int:Int]?
@@ -118,7 +145,7 @@ struct Scrapbook: Codable {
         page=n;prepare()
     }
     mutating func replay() {
-        if sheet == .pearl {pearlPieces=[]}
+        onTable=[]
         let old=printing?[page] ?? 0
         let previous=sheet.deals.indices.contains(old) ? old:0
         let options=sheet.deals.indices.filter{sheet.deals[$0].first != sheet.deals[previous].first}

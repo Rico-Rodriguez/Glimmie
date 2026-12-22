@@ -48,6 +48,9 @@ final class Packet:UIView {
     private var startTime:CFTimeInterval=0
     private var startAt:CGFloat=0
     private var touchStart:CGFloat=0
+    private var finishing=false
+    private var force:CGFloat=0
+    private var rise:CGFloat=0
     private var link:CADisplayLink?
     private var lastSound:CFTimeInterval=0
     private var y:CGFloat {bounds.height*0.135}
@@ -148,14 +151,20 @@ final class Packet:UIView {
         shine((fraction-0.25)*0.6+lift)
     }
     func begin(_ p:CGPoint){
-        guard !done,link==nil else{return}
-        touchStart=progress;tear.begin(p,width:bounds.width)
+        guard !done,!finishing else{return}
+        touchStart=tear.fraction;tear.begin(p,width:bounds.width)
     }
     func pull(_ p:CGPoint){
-        guard !done,link==nil else{return}
+        guard !done,!finishing else{return}
         tear.pull(p,width:bounds.width)
-        drawTear(tear.fraction,force:tear.tension,lift:tear.lift)
-        if progress>=0.985 {finish()}
+        if reduced || window==nil || !UIView.areAnimationsEnabled {
+            drawTear(tear.fraction,force:tear.tension,lift:tear.lift)
+            if progress>=0.985 {finish()}
+        } else if tear.fraction>=0.985 {
+            autoTear()
+        } else {
+            startLink()
+        }
     }
     override func touchesBegan(_ touches:Set<UITouch>,with event:UIEvent?){
         guard let t=touches.first else{return};begin(t.location(in:self))
@@ -164,21 +173,41 @@ final class Packet:UIView {
         guard let t=touches.first else{return};pull(t.location(in:self))
     }
     override func touchesEnded(_ touches:Set<UITouch>,with event:UIEvent?){
-        if progress>0.78 || progress==0 || abs(progress-touchStart)<0.015 {autoTear()}
+        if let t=touches.first {pull(t.location(in:self))}
+        if tear.fraction>0.78 || abs(tear.fraction-touchStart)<0.015 {autoTear()}
     }
     override func accessibilityActivate()->Bool {autoTear();return true}
     func autoTear(){
-        guard !done,link==nil else{return}
+        guard !done,!finishing else{return}
         if reduced || !UIView.areAnimationsEnabled {finish();return}
+        finishing=true
         startAt=progress;startTime=CACurrentMediaTime()
+        startLink()
+    }
+    private func startLink(){
+        guard link==nil else{return}
         let timer=CADisplayLink(target:self,selector:#selector(tick(_:)))
-        timer.preferredFrameRateRange=CAFrameRateRange(minimum:30,maximum:120,preferred:60)
+        timer.preferredFrameRateRange=CAFrameRateRange(minimum:60,maximum:120,preferred:120)
         link=timer;timer.add(to:.main,forMode:.common)
     }
     @objc private func tick(_ timer:CADisplayLink){
-        let duration=0.17+0.62*(1-startAt)
-        let t=CGFloat((CACurrentMediaTime()-startTime)/Double(duration)).clamped(0,1)
-        drawTear(startAt+(1-startAt)*t*t*(3-2*t),force:sin(.pi*t),lift:0.12)
+        // Coalesced touch samples set a target. Render at display cadence
+        // and never rewind the tear when the fingertip moves back.
+        let dt=CGFloat(timer.targetTimestamp-timer.timestamp).clamped(1/120,1/24)
+        let follow=1-exp(-dt*37)
+        if !finishing {
+            let gap=tear.fraction-progress
+            force+=(tear.tension-force)*follow
+            rise+=(tear.lift-rise)*follow
+            let settled=gap<0.001 && abs(rise-tear.lift)<0.002 && abs(force-tear.tension)<0.005
+            drawTear(settled ? tear.fraction:progress+gap*follow,force:force,lift:rise)
+            if settled {timer.invalidate();link=nil}
+            return
+        }
+        let duration=0.12+0.59*(1-startAt)
+        let t=CGFloat((timer.targetTimestamp-startTime)/Double(duration)).clamped(0,1)
+        let blend=touchStart==0 && tear.fraction<0.015 ? t*t*(3-2*t):1-(1-t)*(1-t)
+        drawTear(startAt+(1-startAt)*blend,force:force*(1-t)+0.8*sin(.pi*t),lift:rise*(1-t)+0.14*t)
         if t>=1 {finish()}
     }
     private func finish(){

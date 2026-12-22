@@ -56,7 +56,7 @@ extension Game {
         present(prompt,animated:!reduced)
     }
     func finish(_ celebrate:Bool){
-        zoom.setZoomScale(1,animated:celebrate && !reduced)
+        overview(celebrate)
         rail.subviews.forEach{$0.removeFromSuperview()}
         let span=landscape ? rail.bounds.height:rail.bounds.width
         let depth=landscape ? rail.bounds.width:rail.bounds.height

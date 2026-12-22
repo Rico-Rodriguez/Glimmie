@@ -9,7 +9,7 @@ struct FloatingGroup: Codable {
 }
 
 extension Game {
-    var floating:[FloatingGroup] { freePlay ? book.pearlPieces ?? [] : [] }
+    var floating:[FloatingGroup] { book.onTable }
     func members(_ id:Int)->[Int] {
         floating.first(where:{$0.ids.contains(id)})?.ids ?? [id]
     }
@@ -28,14 +28,12 @@ extension Game {
                              y:(box.midY+shift.y)/board.bounds.height,wide:landscape)
     }
     func touchesParked(_ g:UIGestureRecognizer)->Bool {
-        guard freePlay else{return false}
         return parked.values.contains { v in
             guard let edge=slots[v.id]?.edge else{return false}
             return edge.contains(g.location(in:v))
         }
     }
     func restoreFloating() {
-        guard freePlay else{return}
         for v in parked.values {v.superview?.removeFromSuperview()}
         parked=[:]
         var available=Set(book.waiting)
@@ -59,14 +57,14 @@ extension Game {
             }
             valid.append(pack);available.subtract(pack.ids)
         }
-        book.pearlPieces=valid
+        book.onTable=valid
     }
     private func swapCoordinates(_ pack:inout FloatingGroup){
         let x=pack.x;pack.x=pack.y;pack.y=x;pack.wide=landscape
     }
     func recall(_ ids:[Int]){
-        guard freePlay,!ids.isEmpty else{return}
-        book.pearlPieces=floating.filter{Set($0.ids).isDisjoint(with:ids)}
+        guard !ids.isEmpty else{return}
+        book.onTable=floating.filter{Set($0.ids).isDisjoint(with:ids)}
         book.save();refill(true);foley.play(.peel,weight:0.32)
     }
     func addRecall(_ span:CGFloat,_ depth:CGFloat) {
@@ -101,7 +99,7 @@ extension Game {
     // Adjacent cuts meet when their offsets from their final positions
     // coincide. Distance is measured on screen, independent of zoom.
     func neighbor(_ id:Int,_ p:CGPoint)->(Int,CGPoint)? {
-        guard freePlay, !parked.isEmpty else{return nil}
+        guard  !parked.isEmpty else{return nil}
         let ids=members(id)
         let cuts=DieBook.shared.sheets[book.page+(landscape ? Sheet.allCases.count:0)]
         let links=Set(cuts.filter{ids.contains($0.id)}.flatMap{$0.links})
@@ -126,7 +124,8 @@ extension Game {
             v.removeFromSuperview();grabbed=nil;clearGroup()
             zoom.isScrollEnabled=true;recall(ids);return
         }
-        guard pageFrame.contains(p) || pageFrame.contains(v.center) else{putBack();return}
+        let field=board.convert(board.bounds,to:view).intersection(pageFrame)
+        guard field.contains(p) || field.contains(v.center) else{putBack();return}
         var joined=ids
         let center=board.convert(v.center,from:view)
         var shift=center.offset(-well.center.x,-well.center.y)
@@ -147,7 +146,7 @@ extension Game {
         let isJoin=joined.count>ids.count
         var next=floating.filter{Set($0.ids).isDisjoint(with:joined)}
         next.append(group(joined,shift:clamped))
-        book.pearlPieces=next;book.save()
+        book.onTable=next;book.save()
         let token=epoch
         carried?.removeFromSuperview();grabbed=nil;lock=true
         v.transform = .identity;v.peel(1,fromRight:false)

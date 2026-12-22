@@ -38,7 +38,12 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var parked=[Int:Vinyl]()
     var friends=[Int:Vinyl]()
     var joinID:Int?
-    var freePlay:Bool {book.sheet == .pearl}
+    var toolsBar=UIView()
+    private var travel:CADisplayLink?
+    private var depart:CFTimeInterval=0
+    private var fromOffset=CGPoint.zero, toOffset=CGPoint.zero
+    private var fromScale:CGFloat=1, toScale:CGFloat=1
+    private var barHeight:CGFloat=0
     func sourcePiece(_ id:Int)->Vinyl? {loose[id] ?? parked[id]}
     var origin:CGPoint = .zero
     var pressPoint:CGPoint = .zero
@@ -117,7 +122,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
             self.surface?.updateLighting(dx,self.zoom.zoomScale)
             self.traySurface?.updateLighting(dx,1)
             self.carried?.updateLighting(dx,1)
-            if self.zoom.zoomScale>1.01 && self.grabbed==nil && !self.lock {self.projectSheet();self.scrollViewDidScroll(self.zoom)}
+            if self.zoom.zoomScale>1.01 && self.grabbed==nil && !self.lock {self.scrollViewDidScroll(self.zoom)}
             let flat:[Vinyl]=self.zoom.zoomScale>1.01 ? []:Array(self.stuck.values)
             for piece in flat+Array(self.loose.values)+Array(self.parked.values) {
                 let xy=piece.center.offset(-self.zoom.contentOffset.x/self.zoom.zoomScale,-self.zoom.contentOffset.y/self.zoom.zoomScale)
@@ -136,7 +141,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     }
     func rebuild(deal:Bool=false){
         guard area.width>150,area.height>150 else{return}
-        epoch+=1
+        stopCamera();epoch+=1
         zoom.delegate=nil
         surface=nil;carried=nil;traySurface=nil
         view.subviews.forEach{$0.removeFromSuperview()}
@@ -152,7 +157,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         if isAlbum {album();return}
         if !book.opened {
             table(false)
-            stage.isHidden=true;rail.isHidden=true
+            stage.isHidden=true;rail.isHidden=true;toolsBar.isHidden=true
             cover();return
         }
         table(deal)
@@ -194,7 +199,14 @@ final class Game:UIViewController,UIScrollViewDelegate {
             packet.begin(CGPoint(x:10,y:0.135*h));packet.pull(CGPoint(x:0.57*w,y:0.02*h))
         }
         if UserDefaults.standard.string(forKey:"inspect")=="demo" {
-            DispatchQueue.main.asyncAfter(deadline:.now()+1.2){[weak packet] in packet?.autoTear()}
+            // Simulate irregular finger samples, including a brief pause.
+            let path:[CGFloat]=[0,0.02,0.08,0.15,0.24,0.33,0.41,0.41,0.52,0.67,0.80,0.92,1]
+            for (i,t) in path.enumerated() {
+                DispatchQueue.main.asyncAfter(deadline:.now()+1.2+Double(i)*0.052){[weak packet] in
+                    let p=CGPoint(x:w*(0.04+t*0.85),y:h*(0.135-0.09*sin(t*CGFloat.pi)))
+                    if i==0 {packet?.begin(p)} else {packet?.pull(p)}
+                }
+            }
         }
         #endif
         soundButton(area.maxX-23,area.minY+24)
@@ -209,7 +221,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         // The sheet was laid out while the pouch was sealed. Avoid
         // decoding or painting puzzle pieces on the last frame of a rip.
         for child in view.subviews where child is UIButton {child.removeFromSuperview()}
-        stage.isHidden=false;rail.isHidden=false
+        stage.isHidden=false;rail.isHidden=false;toolsBar.isHidden=false
         let token=epoch
         guard !reduced,UIView.areAnimationsEnabled else{packet.removeFromSuperview();return}
         // The playable sheet is behind the foil. It comes up through the
@@ -217,10 +229,10 @@ final class Game:UIViewController,UIScrollViewDelegate {
         lock=true
         packet.isUserInteractionEnabled=false
         let end=stage.center
-        let fit=min(packet.bounds.width*0.87/stage.bounds.width,packet.bounds.height*0.73/stage.bounds.height)
+        let fit=min(packet.bounds.width*0.87/board.bounds.width,packet.bounds.height*0.73/(board.bounds.height+barHeight))
         stage.transform=CGAffineTransform(scaleX:fit,y:fit)
         stage.center=packet.center.offset(0,packet.bounds.height*0.04)
-        rail.alpha=0;stage.isUserInteractionEnabled=false
+        toolsBar.alpha=0;rail.alpha=0;stage.isUserInteractionEnabled=false
         packet.discard()
         UIView.animateKeyframes(withDuration:0.83,delay:0,options:[.calculationModeCubic],animations:{
             UIView.addKeyframe(withRelativeStartTime:0,relativeDuration:0.37){
@@ -233,6 +245,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
             guard self.epoch==token else{return}
             self.foley.play(.turn)
             self.lock=false;self.stage.isUserInteractionEnabled=true;self.rail.alpha=1
+            UIView.animate(withDuration:0.22){self.toolsBar.alpha=1}
             if !self.book.complete {self.refill(true);self.scheduleFocus()}
             #if DEBUG
             if UserDefaults.standard.string(forKey:"inspect")=="demo" {self.demo()}
@@ -252,56 +265,61 @@ final class Game:UIViewController,UIScrollViewDelegate {
             for id in activeIDs {autoreleasepool { _ = engine.maps(id) }}
         }
         let span=landscape ? area.height:area.width
-        let depth=min(141,span*0.245,landscape ? area.width*0.21:area.height*0.16)
+        let depth=min(162,span*0.305,landscape ? area.width*0.23:area.height*0.18)
+        let inset:CGFloat=landscape ? 2:50
         let space=landscape ? area.width-depth-10:area.width
-        let high=landscape ? area.height:area.height-depth-12
-        let bar:CGFloat=landscape ? min(58,max(43,high*0.129)):min(82,max(54,space*0.18))
+        let high=landscape ? area.height:area.height-depth-inset-12
         let aspect:CGFloat=landscape ? 976.0/640:640.0/804
-        let w=min(space,(high-bar)*aspect*1.06)
-        let h=min(high-bar,space/aspect*1.065)
+        let w=min(space-6,high/(1/aspect+(landscape ? 0.085:0.174)))
+        let h=w/aspect
+        let bar=min(86,w*(landscape ? 0.085:0.174))
+        barHeight=bar
         let shift:CGFloat=landscape ? (book.mirror ? 1:-1)*(depth+10)*0.5:0
-        let left=area.midX+shift-w/2
-        let top=area.minY+(high-h-bar)/2
-        let usable=CGRect(x:left,y:top+bar,width:w,height:h)
+        let usable=CGRect(x:area.midX+shift-space/2,y:area.minY+(landscape ? 0:inset),width:space,height:high)
         pageFrame=usable
-        let base=UIView(frame:CGRect(x:left,y:top,width:w,height:h+bar))
-        base.backgroundColor=UIColor(hex:0xd6bf98);base.shade(6,0.54)
-        base.layer.shadowPath=UIBezierPath(rect:base.bounds).cgPath
-        view.addSubview(base)
-        stage=base
-        let thickness=CALayer()
-        thickness.frame=base.bounds.offsetBy(dx:0,dy:2)
-        thickness.backgroundColor=UIColor(hex:0x917461).cgColor
-        base.layer.addSublayer(thickness)
-        let header=WrapperTop(CGRect(x:0,y:0,width:w,height:bar),book.sheet)
-        base.addSubview(header)
-        let y=bar/2+1
-        let albumButton=button(header,"book.closed.fill","My sticker album",26,y){g in
-            g.foley.play(.turn);g.isAlbum=true;g.rebuild()
-        }
-        let hintButton=button(header,"lightbulb.fill","Show a match",w-25,y){$0.hint()}
-        let reset=button(header,"arrow.counterclockwise","Restart this puzzle",68,y,42){$0.askReset()}
-        for b in [albumButton,hintButton,reset] {
-            b.backgroundColor = .clear;b.tintColor=UIColor(hex:0xfff9dc);b.layer.borderWidth=0
-            b.shade(1.6,0.65)
-        }
-        let countFrame=CGRect(x:w-93,y:y-20,width:50,height:40)
-        countLabel=label("",14,UIColor.white,countFrame)
-        countLabel.font=UIFont.monospacedDigitSystemFont(ofSize:14,weight:.heavy)
-        countLabel.shade(1.5,0.85)
-        header.addSubview(countLabel);counter()
-        zoom=UIScrollView(frame:CGRect(x:0,y:bar,width:w,height:h))
-        if freePlay {zoom.delaysContentTouches=false}
+
+        // The entire printed sheet, including its header and shadow, moves
+        // across the desk. The controls and rack are in screen coordinates.
+        stage=UIView(frame:view.bounds);view.addSubview(stage)
+        zoom=UIScrollView(frame:stage.bounds)
+        zoom.delaysContentTouches=false
         zoom.maximumZoomScale=3;zoom.minimumZoomScale=1
         zoom.showsVerticalScrollIndicator=false;zoom.showsHorizontalScrollIndicator=false
-        zoom.contentInsetAdjustmentBehavior = .never;zoom.delegate=self
-        board=ReleasePaper(frame:zoom.bounds)
-        (board as? ReleasePaper)?.ocean=freePlay
+        zoom.contentInsetAdjustmentBehavior = .never
+        let mx=usable.width*0.30,my=usable.height*0.29
+        zoom.contentInset=UIEdgeInsets(top:usable.minY+my+bar*3,left:usable.minX+mx,
+                                       bottom:size.maxY-usable.maxY+my,right:size.maxX-usable.maxX+mx)
+        board=ReleasePaper(frame:CGRect(x:0,y:0,width:w,height:h))
+        (board as? ReleasePaper)?.tint=ink
         board.isOpaque=true;board.contentScaleFactor=UIScreen.main.scale
-        zoom.addSubview(board);zoom.contentSize=board.bounds.size;base.addSubview(zoom)
+        board.shade(5,0.49)
+        board.layer.shadowPath=UIBezierPath(rect:CGRect(x:0,y:-bar,width:w,height:h+bar)).cgPath
+        board.layer.masksToBounds=false
+        zoom.addSubview(board);zoom.contentSize=board.bounds.size;stage.addSubview(zoom)
+        let header=WrapperTop(CGRect(x:0,y:-bar,width:w,height:bar),book.sheet)
+        board.addSubview(header)
+        countLabel=label("",min(15,bar*0.26),UIColor.white,CGRect(x:w-bar*1.10,y:0,width:bar,height:bar))
+        countLabel.font=UIFont.monospacedDigitSystemFont(ofSize:min(15,bar*0.235),weight:.heavy)
+        countLabel.shade(1.5,0.85)
+        header.addSubview(countLabel);counter()
+        let toolsFrame=landscape
+            ? CGRect(x:area.midX+shift-space/2,y:area.minY,width:space,height:48)
+            : CGRect(x:area.minX,y:area.minY,width:area.width,height:48)
+        toolsBar=UIView(frame:toolsFrame);view.addSubview(toolsBar)
+        let back=button(toolsBar,"arrow.left","My sticker album",25,24){g in
+            g.foley.play(.turn);g.isAlbum=true;g.rebuild()
+        }
+        let bulb=button(toolsBar,"lightbulb.fill","Show a match",toolsFrame.width-25,24){$0.hint()}
+        let reset=button(toolsBar,"arrow.counterclockwise","Restart this puzzle",74,24){$0.askReset()}
+        for b in [back,bulb,reset] {
+            b.tintColor=UIColor(hex:0x412d58);b.layer.borderWidth=1
+            b.layer.borderColor=UIColor.white.cgColor;b.shade(2.7,0.51)
+        }
+        zoom.delegate=self
+        overview(false)
         let earned=book.placed
         for cut in DieBook.shared.sheets[book.page+(landscape ? Sheet.allCases.count:0)] {
-            let field=freePlay ? board.bounds.insetBy(dx:8,dy:8):board.bounds
+            let field=board.bounds.insetBy(dx:7,dy:7)
             let well=Well(cut,field:field,wide:landscape,ink:ink)
             slots[cut.id]=well;board.addSubview(well)
             if earned.contains(cut.id) {stick(cut.id)}
@@ -321,24 +339,22 @@ final class Game:UIViewController,UIScrollViewDelegate {
         dbl.numberOfTapsRequired=2;board.addGestureRecognizer(dbl)
         let hold=UILongPressGestureRecognizer(target:self,action:#selector(unpeel(_:)))
         hold.minimumPressDuration=0.45;board.addGestureRecognizer(hold)
-        if freePlay {
-            tap.delegate=self;dbl.delegate=self;hold.delegate=self
-        }
+        tap.delegate=self;dbl.delegate=self;hold.delegate=self
         let trayRect=landscape
             ? CGRect(x:book.mirror ? area.minX:area.maxX-depth,y:area.minY,width:depth,height:area.height)
             : CGRect(x:area.minX,y:area.maxY-depth,width:area.width,height:depth)
-        // The pieces sit directly on the wood. A gradual falloff keeps the
-        // loose white edges readable without a separate UI strip.
-        let falloff=CAGradientLayer()
-        falloff.frame=view.bounds
-        falloff.colors=[UIColor.clear.cgColor,UIColor(hex:0x40152b).withAlphaComponent(0.24).cgColor]
-        falloff.locations=[0.71,1]
+        rail=UIView(frame:trayRect)
+        let shade=CALayer()
         if landscape {
-            falloff.startPoint=CGPoint(x:book.mirror ? 1:0,y:0.5)
-            falloff.endPoint=CGPoint(x:book.mirror ? 0:1,y:0.5)
+            let edge=book.mirror ? trayRect.maxX+7:trayRect.minX-7
+            shade.frame=CGRect(x:(book.mirror ? 0:edge)-trayRect.minX,y:-trayRect.minY,
+                               width:book.mirror ? edge:size.width-edge,height:size.height)
+        } else {
+            shade.frame=CGRect(x:-trayRect.minX,y:-7,width:size.width,height:size.height-trayRect.minY+7)
         }
-        view.subviews.first?.layer.addSublayer(falloff)
-        rail=UIView(frame:trayRect);view.addSubview(rail)
+        shade.backgroundColor=UIColor(hex:0x341820).withAlphaComponent(0.39).cgColor
+        rail.layer.addSublayer(shade)
+        view.addSubview(rail)
         refill(deal)
         if book.complete {finish(false)}
         #if DEBUG
@@ -352,13 +368,12 @@ final class Game:UIViewController,UIScrollViewDelegate {
         }
         if UserDefaults.standard.string(forKey:"inspect")=="detail" {
             zoom.zoom(to:CGRect(x:0,y:0,width:w*0.51,height:h*0.51),animated:false)
-            projectSheet()
         }
         #endif
     }
     @objc func doubleTap(_ g:UITapGestureRecognizer){
         guard !lock,choice==nil,grabbed==nil,!touchesParked(g) else{return}
-        if zoom.zoomScale>1.01 {zoom.setZoomScale(1,animated:!reduced)}
+        if zoom.zoomScale>1.01 {overview(true)}
         else {magnify(g.location(in:board))}
     }
     func counter(){countLabel.text="\(book.placed.count)/\(book.sheet.places.count)"}
@@ -371,58 +386,70 @@ final class Game:UIViewController,UIScrollViewDelegate {
         }
     }
     func scrollViewDidZoom(_ scrollView:UIScrollView){
-        projectSheet()
         surface?.updateLighting(leaning,scrollView.zoomScale)
     }
-    func scheduleFocus(){
-        guard !freePlay else{return}
-        let token=epoch,group=Set(book.waiting)
-        DispatchQueue.main.asyncAfter(deadline:.now()+0.87){[weak self] in
-            guard let self=self,self.epoch==token,self.choice==nil,self.zoom.zoomScale==1,
-                  !self.lock,Set(self.book.waiting)==group else{return}
-            self.frameGroup()
+    func stopCamera(){
+        travel?.invalidate();travel=nil
+    }
+    func scrollViewWillBeginDragging(_ scrollView:UIScrollView){stopCamera()}
+    func scrollViewWillBeginZooming(_ scrollView:UIScrollView,with view:UIView?){
+        if scrollView.pinchGestureRecognizer?.state == .began {stopCamera()}
+    }
+    private func pan(_ scale:CGFloat,_ point:CGPoint,animated:Bool){
+        stopCamera()
+        fromOffset=zoom.contentOffset;fromScale=zoom.zoomScale
+        toOffset=point;toScale=scale
+        guard animated,!reduced,UIView.areAnimationsEnabled,view.window != nil else{
+            zoom.setZoomScale(scale,animated:false);zoom.contentOffset=point;return
         }
+        depart=CACurrentMediaTime()
+        let link=CADisplayLink(target:self,selector:#selector(track(_:)))
+        travel=link;link.add(to:.main,forMode:.common)
     }
-    func frameGroup(){
-        guard book.sheet.places.count>=30,!reduced,view.window != nil,!book.complete,grabbed==nil,
-              !zoom.isDragging,!zoom.isZooming else{return}
-        let region=book.waiting.compactMap{slots[$0]?.frame}.reduce(CGRect.null){$0.union($1)}
+    @objc private func track(_ link:CADisplayLink){
+        guard !zoom.isTracking,grabbed==nil else{stopCamera();return}
+        let u=CGFloat((link.targetTimestamp-depart)/0.54).clamped(0,1)
+        let t=u*u*(3-2*u)
+        zoom.setZoomScale(fromScale+(toScale-fromScale)*t,animated:false)
+        zoom.contentOffset=fromOffset.offset(t*(toOffset.x-fromOffset.x),t*(toOffset.y-fromOffset.y))
+        if u>=1 {stopCamera()}
+    }
+    func overview(_ animated:Bool){
+        let at=CGPoint(x:board.bounds.midX-pageFrame.midX,y:board.bounds.midY-barHeight/2-pageFrame.midY)
+        pan(1,at,animated:animated)
+    }
+    func scheduleFocus(){
+        guard parked.isEmpty,!book.complete else{return}
+        frameGroup()
+    }
+    func frameGroup(region requested:CGRect?=nil){
+        guard !book.complete,grabbed==nil,!zoom.isDragging,!zoom.isZooming else{return}
+        if requested==nil && (reduced || view.window==nil) {return}
+        let region=requested ?? groupRect(book.waiting)
         guard !region.isNull else{return}
-        let w=board.bounds.width,h=board.bounds.height
-        let scale=min(1.75,min(w/(region.width+38),h/(region.height+38)))
-        guard scale>1.13 else{return}
-        let rect=CGRect(x:(region.midX-w/(2*scale)).clamped(0,w-w/scale),
-                        y:(region.midY-h/(2*scale)).clamped(0,h-h/scale),width:w/scale,height:h/scale)
-        zoom.zoom(to:rect,animated:true)
-    }
-    func projectSheet(){
-        // Keep the near edge in reach. Only the sheet leans, so the loose
-        // pieces can still be picked up in screen coordinates.
-        let amount=(!reduced && !freePlay) ? (zoom.zoomScale-1).clamped(0,1):0
-        let pitch=amount*0.44
-        let distance=max(stage.bounds.height,stage.bounds.width)*1.74
-        let fit=1-sin(pitch)*stage.bounds.height/(2*max(1,distance))
-        var camera=CATransform3DIdentity
-        camera.m34 = -1/max(1,distance)
-        camera=CATransform3DRotate(camera,pitch,1,0,0)
-        camera=CATransform3DRotate(camera,amount*leaning*0.09,0,1,0)
-        // Preserve the projected XY and perspective divide, but composite
-        // this plane entirely above the tabletop, including its far edge.
-        var plane=CATransform3DScale(camera,fit,fit,1)
-        plane.m13=0;plane.m23=0;plane.m31=0;plane.m32=0;plane.m33=1;plane.m34=0
-        stage.layer.transform=amount>0 ? plane:CATransform3DIdentity
+        let margin:CGFloat=landscape ? 16:14
+        let field=pageFrame.insetBy(dx:margin,dy:margin)
+        let preferred:CGFloat=book.sheet.places.count>20 ? 1.70:1.34
+        let scale=max(1,min(preferred,field.width/region.width,field.height/region.height))
+        // Retain a sliver of desk outside edge pieces, keeping the whole
+        // hand above the rack. An edge is a clue to where the piece goes.
+        let x=(region.midX*scale-field.midX).clamped(-field.minX-field.width*0.16,board.bounds.width*scale-field.maxX+field.width*0.16)
+        let top = -field.minY-barHeight*scale
+        let bottom=board.bounds.height*scale-field.maxY+field.height*0.12
+        let y=(region.midY*scale-field.midY).clamped(top,max(top,bottom))
+        pan(scale,CGPoint(x:x,y:y),animated:true)
     }
     func viewForZooming(in scrollView:UIScrollView)->UIView? {board}
     func magnify(_ p:CGPoint){
-        let r=CGRect(x:p.x-pageFrame.width/4,y:p.y-pageFrame.height/4,width:pageFrame.width/2,height:pageFrame.height/2)
-        zoom.zoom(to:r,animated:!reduced)
+        let scale:CGFloat=2
+        pan(scale,CGPoint(x:p.x*scale-pageFrame.midX,y:p.y*scale-pageFrame.midY),animated:true)
     }
 }
 
 #if DEBUG
 extension Game {
     func demo(){
-        guard freePlay,book.placed.isEmpty,Set(book.waiting)==[32,33] else{return}
+        guard book.sheet == .pearl,book.placed.isEmpty,Set(book.waiting)==[32,33] else{return}
         let token=epoch
         func later(_ delay:Double,_ work:@escaping ()->Void) {
             DispatchQueue.main.asyncAfter(deadline:.now()+delay) {
@@ -448,8 +475,8 @@ extension Game {
             later(1.07){self.drop(q)}
             later(2.04){completion()}
         }
-        let middle=CGPoint(x:pageFrame.width*0.14,y:pageFrame.height*0.42)
-        later(1.05){
+        let middle=CGPoint(x:pageFrame.width*0.06,y:pageFrame.height*0.37)
+        later(1.12){
             drag(32,middle){
                 guard self.parked[32] != nil,self.stuck.isEmpty else{return}
                 drag(33,middle){

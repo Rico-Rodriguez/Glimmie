@@ -31,9 +31,10 @@ final class Well:UIView {
             c.translateBy(x:field.minX-frame.minX,y:field.minY-frame.minY)
             let sx=field.width/(wide ? 976:640),sy=field.height/(wide ? 640:804)
             c.scaleBy(x:sx,y:sy)
-            let colors=[0xf2f3ee,0xc2d7dc,0xf6e8db,0xd1cde1,0xf3e6c3,0xc4d9d6,0xe6d5e2]
+            let colors=[0xfff7df,0xf8fff5,0xfff4df]
             let grad=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors.map{UIColor(hex:$0).cgColor} as CFArray,locations:nil)!
             c.drawLinearGradient(grad,start:.zero,end:CGPoint(x:wide ? 976:640,y:wide ? 640:804),options:[])
+            ink.withAlphaComponent(0.075).setFill();c.fill(c.boundingBoxOfClipPath)
             let x0=Int((frame.minX-field.minX)/sx/32)-1
             let y0=Int((frame.minY-field.minY)/sy/32)-1
             for y in y0...y0+Int(frame.height/sy/32)+3 {
@@ -48,8 +49,8 @@ final class Well:UIView {
                         if i==0 {star.move(to:q)} else {star.addLine(to:q)}
                     }
                     star.close()
-                    UIColor.white.withAlphaComponent(charm ? 0.76:0.37).setFill();star.fill()
-                    if charm {UIColor(hex:0xd09c49).setStroke();star.lineWidth=1;star.stroke()}
+                    UIColor.white.withAlphaComponent(charm ? 0.58:0.35).setFill();star.fill()
+                    if charm {ink.withAlphaComponent(0.42).setStroke();star.lineWidth=1;star.stroke()}
                 }
             }
             c.saveGState()
@@ -61,9 +62,9 @@ final class Well:UIView {
             c.translateBy(x:frame.minX-field.minX,y:frame.minY-field.minY)
             local.lineJoinStyle = .round
             UIColor.white.withAlphaComponent(0.87).setStroke()
-            local.lineWidth=max(2.1,5*sx);local.stroke()
-            UIColor(hex:0x695a70).withAlphaComponent(0.91).setStroke()
-            local.lineWidth=max(0.82,1.98*sx);local.stroke()
+            local.lineWidth=max(1.35,3*sx);local.stroke()
+            UIColor(hex:0x544456).withAlphaComponent(0.57).setStroke()
+            local.lineWidth=max(0.55,1.15*sx);local.stroke()
         }
         super.init(frame:frame)
         isUserInteractionEnabled=false
@@ -117,15 +118,21 @@ final class WrapperTop:UIView {
         for dy in [6,h-3] {
             UIColor(hex:0xffda78).setFill();c.fill(CGRect(x:0,y:dy,width:w,height:1.5))
         }
-        let font=UIFont(name:"Georgia-BoldItalic",size:min(h*0.49,max(12,(w-195)/5.85))) ?? lettering(24)
-        let title="Sugarwing" as NSString
+        let mascot=Sheet(rawValue:theme)!.places[0].id
+        let icon=Art.stickers[mascot]
+        c.saveGState()
+        c.translateBy(x:h*0.6,y:h*0.62);c.rotate(by:-0.16)
+        icon.draw(in:CGRect(x:-h*0.52,y:-h*0.52,width:h*1.04,height:h*1.04))
+        c.restoreGState()
+        let font=UIFont(name:"Georgia-BoldItalic",size:min(h*0.50,max(12,(w-2.45*h)/max(5,CGFloat(name.count)*0.61)))) ?? lettering(24)
+        let title=name as NSString
         let dim=title.size(withAttributes:[.font:font])
         let p=CGPoint(x:w*0.50-dim.width/2,y:(h-dim.height)*0.38)
         for (width,color,off) in [(23,0x672046,2),(16,0xffbe43,1),(10,0xfff6ce,0),(0,0xe02769,0)] {
             title.draw(at:p.offset(0,CGFloat(off)),withAttributes:[.font:font,.foregroundColor:UIColor(hex:color),.strokeWidth:-width])
         }
-        let subtitle=name.uppercased() as NSString
-        let attributes:[NSAttributedString.Key:Any]=[.font:UIFont.systemFont(ofSize:min(h*0.15,(w-180)/21),weight:.heavy),.kern:1,.foregroundColor:UIColor(hex:0xfff6d5)]
+        let subtitle="S U G A R W I N G" as NSString
+        let attributes:[NSAttributedString.Key:Any]=[.font:UIFont.systemFont(ofSize:min(h*0.16,w/28),weight:.heavy),.kern:1,.foregroundColor:UIColor(hex:0xfff6d5)]
         let sz=subtitle.size(withAttributes:attributes)
         subtitle.draw(at:CGPoint(x:w*0.50-sz.width/2,y:h-5-sz.height),withAttributes:attributes)
     }

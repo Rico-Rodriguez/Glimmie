@@ -4,15 +4,21 @@ import UIKit
 // recess shows the area to fill, without revealing the seams unless asked.
 final class ReleasePaper:UIView {
     private(set) var active=Set<Int>()
-    var ocean=false
+    var tint=UIColor(hex:0x0c7882)
     private var entire=UIBezierPath()
     private var pocket=UIBezierPath()
     private var seams=[UIBezierPath]()
     func showGroup(_ ids:[Int],slots:[Int:Well],outlines:Bool){
-        active=Set(ids)
-        if ocean {
-            entire=UIBezierPath(roundedRect:bounds.insetBy(dx:8,dy:8),cornerRadius:3)
-        }
+        let next=Set(ids)
+        if entire.isEmpty {
+            entire.usesEvenOddFillRule=true
+            for well in slots.values {
+                let edge=UIBezierPath(cgPath:well.edge.cgPath)
+                edge.apply(CGAffineTransform(translationX:well.frame.minX,y:well.frame.minY))
+                entire.append(edge)
+            }
+        } else if next==active && outlines == !seams.isEmpty {return}
+        active=next
         let shape=UIBezierPath()
         seams=[]
         for id in ids {
@@ -53,7 +59,8 @@ final class ReleasePaper:UIView {
             UIColor(patternImage:Self.fibres).setFill()
             c.fill(bounds)
         }
-        wash(ocean ? [0xfff6dd,0xf4fff7,0xffefd0]:[0xffefd6,0xfff8ed,0xf9e9df,0xfff4dc])
+        wash([0xfff6dd,0xf4fff7,0xffefd0])
+        tint.withAlphaComponent(0.075).setFill();c.fill(bounds)
         let pitch=(min(bounds.width,bounds.height)/8).clamped(34,60)
         let emboss=UIBezierPath()
         for j in 0...Int(bounds.height/pitch) {
@@ -74,36 +81,19 @@ final class ReleasePaper:UIView {
         let trim=UIBezierPath(roundedRect:bounds.insetBy(dx:5,dy:5),cornerRadius:5)
         UIColor(hex:0xcba477).withAlphaComponent(0.59).setStroke()
         c.saveGState();c.setLineDash(phase:0,lengths:[2,3]);trim.stroke();c.restoreGState()
-        guard !active.isEmpty else{return}
-        if ocean {
-            // One uninterrupted well. Only the current group catches
-            // the light. The seams are a separate opt-in guide.
-            c.saveGState()
-            entire.addClip()
-            wash([0x75a5ab,0xb5d0ca,0x95bbbf,0x8faabe])
-            UIColor.white.withAlphaComponent(0.16).setFill()
-            pocket.fill()
-            c.setShadow(offset:CGSize(width:1,height:2),blur:5,color:UIColor(hex:0x192a43).cgColor)
-            let rim=UIBezierPath(rect:bounds)
-            rim.append(entire);rim.usesEvenOddFillRule=true
-            UIColor.black.setFill();rim.fill()
-            c.restoreGState()
-        } else {
+        // This substrate stays in place even when every piece is loose
+        // or the last hand has landed. Only the light pool can change.
         c.saveGState()
-        // Even-odd fill removes the shared edges. Draw an inset shadow
-        // using the inverse shape, so there is no line between neighbours.
-        c.setShadow(offset:CGSize(width:0,height:1.5),blur:1,color:UIColor.white.cgColor)
-        UIColor(hex:0x9687a0).setFill();pocket.fill()
+        entire.addClip()
+        wash([0xb7b1a2,0xd1cbbb,0xc2b9a9,0xb1aa9f])
+        tint.withAlphaComponent(0.145).setFill();c.fill(bounds)
+        UIColor.white.withAlphaComponent(0.085).setFill()
+        pocket.fill()
+        c.setShadow(offset:CGSize(width:1,height:2),blur:4,color:UIColor(hex:0x312c36).withAlphaComponent(0.84).cgColor)
+        let rim=UIBezierPath(rect:bounds)
+        rim.append(entire);rim.usesEvenOddFillRule=true
+        UIColor.black.setFill();rim.fill()
         c.restoreGState()
-        c.saveGState()
-        pocket.addClip()
-        wash([0x9b8ca9,0xbab0c5,0x9889a2])
-        let outside=UIBezierPath(rect:bounds.insetBy(dx:-20,dy:-20))
-        outside.append(pocket);outside.usesEvenOddFillRule=true
-        c.setShadow(offset:CGSize(width:0.8,height:2),blur:4,color:UIColor(hex:0x362740).withAlphaComponent(0.85).cgColor)
-        UIColor.black.setFill();outside.fill()
-        c.restoreGState()
-        }
         if !seams.isEmpty {
             c.saveGState();c.setLineDash(phase:0,lengths:[4,3])
             UIColor(hex:0xfff9da).withAlphaComponent(0.88).setStroke()

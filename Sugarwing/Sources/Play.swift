@@ -46,14 +46,16 @@ extension Game {
         let waiting=book.waiting.filter{parked[$0]==nil}
         (board as? ReleasePaper)?.showGroup(book.waiting,slots:slots,outlines:book.showOutlines == true)
         let step=min(span/CGFloat(max(1,waiting.count)),depth*1.26)
-        let side=min(depth-5,step-5)
+        let side=min(depth-4,step-4)
         let start=(span-step*CGFloat(waiting.count))*0.5
         for (k,id) in waiting.enumerated(){
             guard let well=slots[id] else{continue}
             let p=start+(CGFloat(k)+0.5)*step
             let stagger:CGFloat=waiting.count>1 ? (k%2==0 ? -1:1)*min(5,depth*0.04):0
             let center=landscape ? CGPoint(x:depth/2+stagger,y:p):CGPoint(x:p,y:depth/2+stagger)
-            let ratio=side/max(well.bounds.width,well.bounds.height)
+            let limit=side/max(well.bounds.width,well.bounds.height)
+            // Maintain the relative sizes of the pieces in small hands.
+            let ratio=min(limit,zoom.zoomScale*1.1)
             let d=CGSize(width:well.bounds.width*ratio,height:well.bounds.height*ratio)
             let frame=CGRect(x:center.x-d.width/2,y:center.y-d.height/2,width:d.width,height:d.height)
             let v=well.makePiece(frame)
@@ -98,7 +100,7 @@ extension Game {
         guard book.placed.contains(id),stuck[id]==nil,let well=slots[id] else{return}
         well.isHidden=true
         let v=well.makePiece(well.frame)
-        v.shade(1.85,0.64)
+        v.shade(0.85,0.46)
         board.addSubview(v);stuck[id]=v
         if let layer=surface {board.bringSubviewToFront(layer);layer.setNeedsDisplay()}
         v.isAccessibilityElement=true;v.accessibilityLabel=Art.names[id]+", on sheet"
@@ -113,7 +115,7 @@ extension Game {
     func hint(){
         guard let id=choice ?? book.waiting.first,let well=slots[id] else{return}
         if parked[id] != nil {recall(members(id))}
-        if zoom.zoomScale>1 {zoom.scrollRectToVisible(board.convert(well.frame,to:zoom),animated:!reduced)}
+        frameGroup(region:well.frame)
         select(id);lastHint=id;well.hint();foley.play(.tick)
     }
     func target(_ id:Int)->CGRect {
@@ -122,6 +124,7 @@ extension Game {
     }
     func start(_ id:Int,_ p:CGPoint){
         guard !lock,grabbed==nil,let v=sourcePiece(id),let well=slots[id] else{return}
+        stopCamera()
         select(nil)
         if parked[id] != nil {
             beginGroup(id)
@@ -144,7 +147,6 @@ extension Game {
         }
         pressPoint=p;origin=copy.center;dragStarted=false;near=false;peelStep=0;lastRelease=0
         zoom.isScrollEnabled=false
-        if zoom.zoomScale>1.01 {projectSheet()}
         copy.shade(5);copy.peel(0.12,fromRight:p.x>origin.x)
         foley.play(.grip,weight:0.17)
     }
@@ -220,13 +222,12 @@ extension Game {
         guard let v=grabbed else{return}
         if !dragStarted && p.distance(pressPoint)<6 {
             v.removeFromSuperview();grabbed=nil;sourcePiece(v.id)?.isHidden=false;clearGroup()
-            zoom.isScrollEnabled=true;projectSheet();select(v.id);foley.play(.lift)
+            zoom.isScrollEnabled=true;select(v.id);foley.play(.lift)
             return
         }
         move(p)
         if joinID==nil,let hit=aim(v.id,v.center,p) {land(v,hit)}
-        else if freePlay {leaveLoose(v,p)}
-        else {putBack()}
+        else {leaveLoose(v,p)}
     }
     func putBack(){
         guard let v=grabbed else{return}
@@ -245,7 +246,7 @@ extension Game {
             v.transform=self.loose[v.id]?.restingTransform ?? .identity
         }completion:{_ in
             guard token==self.epoch else{return}
-            v.removeFromSuperview();self.loose[v.id]?.isHidden=false;self.traySurface?.setNeedsDisplay();self.lock=false;self.projectSheet()
+            v.removeFromSuperview();self.loose[v.id]?.isHidden=false;self.traySurface?.setNeedsDisplay();self.lock=false
             if self.lastHint==v.id {self.slots[v.id]?.hint()}
         }
     }
@@ -258,9 +259,7 @@ extension Game {
             let point=id==v.id ? hit:CGPoint(x:frame.midX,y:frame.midY)
             guard updated.choose(id,center:point,slot:frame) else {putBack();return}
         }
-        if freePlay {
-            updated.pearlPieces=floating.filter{!$0.ids.contains(v.id)}
-        }
+        updated.onTable=floating.filter{!$0.ids.contains(v.id)}
         book=updated
         let newBatch=book.waiting.contains(where:{sourcePiece($0)==nil})
         let right=v.center.x>r.midX
@@ -284,23 +283,14 @@ extension Game {
             v.removeFromSuperview()
             if let item=self.stuck[v.id] {self.surface?.seat(at:item.center)}
             self.counter()
-            if newBatch {
-                // Preserve every placement. Only the recess and tray change.
-                (self.board as? ReleasePaper)?.showGroup([],slots:self.slots,outlines:false)
-                self.rail.subviews.forEach{$0.removeFromSuperview()}
-                self.loose=[:]
-                let animate = !self.reduced && UIView.areAnimationsEnabled
-                self.zoom.setZoomScale(1,animated:animate)
-                DispatchQueue.main.asyncAfter(deadline:.now()+(animate ? 0.39:0)){[weak self] in
-                    guard let self=self,token==self.epoch else{return}
-                    self.foley.play(.peel,weight:0.34)
-                    self.refill(true);self.scheduleFocus()
-                    self.lock=false;self.zoom.isScrollEnabled=true;self.projectSheet()
-                }
-            }else{
-                self.refill(replacing:v.id)
-                self.lock=false;self.zoom.isScrollEnabled=true;self.projectSheet()
-                if self.book.complete {self.finish(true)}
+            // Commit the landing and the next hand in one transaction.
+            // Never clear the liner or jump to an overview between deals.
+            self.refill(newBatch,replacing:newBatch ? nil:v.id)
+            self.lock=false;self.zoom.isScrollEnabled=true
+            if self.book.complete {self.finish(true)}
+            else if newBatch {
+                self.foley.play(.peel,weight:0.34)
+                self.frameGroup()
             }
         }
     }

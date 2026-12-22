@@ -163,7 +163,7 @@ final class Vinyl:UIView {
         layer.addSublayer(face)
         let mask=CALayer();mask.contents=self.image.cgImage
         sheen.mask=mask
-        sheen.colors=[0,0.02,0.285,0.075,0,0.045,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
+        sheen.colors=[0,0.01,0.145,0.04,0,0.025,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
         sheen.locations=[0,0.36,0.43,0.462,0.55,0.7,1]
         layer.addSublayer(sheen)
         reflection.type = .radial
@@ -189,9 +189,9 @@ final class Vinyl:UIView {
         leftLight.opacity=1-mix;rightLight.opacity=mix
         sheen.startPoint=CGPoint(x:t-0.22,y:0.04)
         sheen.endPoint=CGPoint(x:t+0.95,y:0.74)
-        let pt=CGPoint(x:0.38+t*1.47,y:0.19+CGFloat(id%7)*0.061+t*0.38)
+        let pt=CGPoint(x:0.40+t*0.94,y:0.19+CGFloat(id%7)*0.061+t*0.38)
         reflection.startPoint=pt
-        reflection.endPoint=pt.offset(0.19,0.085)
+        reflection.endPoint=pt.offset(0.135,0.055)
         CATransaction.commit()
     }
     // A pressure wave crosses the material from the first contact point.
