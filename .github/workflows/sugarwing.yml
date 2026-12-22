@@ -31,7 +31,7 @@ jobs:
           xcodebuild -project Sugarwing.xcodeproj -scheme Sugarwing -sdk iphoneos -configuration Release -destination "generic/platform=iOS" -derivedDataPath build CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} build | tee build.log | grep -E 'warning:|error:|BUILD (SUCCEEDED|FAILED)'
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/Sugarwing.app Payload/
-          for item in parcels.webp cuts.json tea16.webp teafriends.webp teawrapper.webp maple.jpg; do test -s Payload/Sugarwing.app/Media/$item; done
+          for item in pearl.webp star.webp berry.webp voyages.webp twilight.webp parcels.webp cuts.json tea16.webp teafriends.webp teawrapper.webp maple.jpg; do test -s Payload/Sugarwing.app/Media/$item; done
           test -s Payload/Sugarwing.app/default.metallib
           zip -qry Sugarwing.ipa Payload
       - uses: actions/upload-artifact@v5
@@ -48,9 +48,9 @@ jobs:
         run: |
           xcrun simctl bootstatus "$SIM" -b
           xcrun simctl install "$SIM" sim/Build/Products/Debug-iphonesimulator/Sugarwing.app
-          for view in album tear master detail; do
+          for view in album tear pearl tour completed; do
             xcrun simctl launch --terminate-running-process "$SIM" com.glimmie.sugarwing -inspect "$view"
-            sleep 7
+            sleep 10
             xcrun simctl io "$SIM" screenshot "$view.png"
           done
           xcrun simctl terminate "$SIM" com.glimmie.sugarwing

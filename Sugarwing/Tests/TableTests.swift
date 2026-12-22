@@ -26,7 +26,7 @@ import XCTest
             tear.pull(a.offset(230*sign,0),width:300)
             XCTAssertEqual(tear.fraction,1)
         }
-        XCTAssertEqual(Art.packets.count,4)
+        XCTAssertEqual(Art.packets.count,Sheet.allCases.count)
     }
     func testPackToSheet() throws {
         let original=UserDefaults.standard.data(forKey:Scrapbook.key)
@@ -41,10 +41,13 @@ import XCTest
         g.foley.quiet=true
         g.view.frame=CGRect(x:0,y:0,width:390,height:790)
         g.view.setNeedsLayout();g.view.layoutIfNeeded()
-        for i in 0..<4 {
+        for i in Sheet.allCases.indices {
             g.book=Scrapbook();g.book.enter(i);g.book.opened=false
             g.rebuild()
             let pack=try XCTUnwrap(g.wrapper)
+            XCTAssertNotNil(pack.foil)
+            XCTAssertTrue(g.stage.isHidden)
+            let sheet=g.board
             let start=CGPoint(x:5,y:20)
             pack.begin(start)
             pack.pull(start.offset(pack.bounds.width*0.45,-3))
@@ -52,6 +55,8 @@ import XCTest
             pack.begin(start)
             pack.pull(start.offset(pack.bounds.width*0.55,-5))
             XCTAssertTrue(g.book.opened)
+            XCTAssertTrue(sheet === g.board)
+            XCTAssertFalse(g.stage.isHidden)
             XCTAssertTrue(Scrapbook.restore().unsealed?.contains(i)==true)
             XCTAssertTrue(g.surface?.superview === g.board)
             XCTAssertTrue(g.traySurface?.superview === g.rail)
@@ -63,7 +68,7 @@ import XCTest
     func testDepthAndShader() throws {
         let engine=try XCTUnwrap(PuffEngine.shared)
         XCTAssertEqual(engine.indexCount,64*64*6)
-        for id in 0..<32 {
+        for id in Art.stickers.indices {
             let z=Relief.all[id].depth
             XCTAssertEqual(z.min(),0)
             XCTAssertGreaterThan(z.max() ?? 0,170)
@@ -114,7 +119,11 @@ import XCTest
             CGRect(x:0,y:0,width:375,height:650),
             CGRect(x:0,y:0,width:728,height:351),
             CGRect(x:0,y:0,width:772,height:990),
-            CGRect(x:0,y:0,width:1110,height:760)
+            CGRect(x:0,y:0,width:1110,height:760),
+            CGRect(x:0,y:0,width:390,height:820),
+            CGRect(x:0,y:0,width:780,height:350),
+            CGRect(x:0,y:0,width:772,height:990),
+            CGRect(x:0,y:0,width:1100,height:760)
         ].enumerated() {
             g.book.enter(i)
             g.view.frame=frame

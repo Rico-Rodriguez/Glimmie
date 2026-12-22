@@ -4,7 +4,7 @@ import XCTest
 final class SugarwingTests:XCTestCase {
     func testReplayChangesOpeningAndRestoresIt() throws {
         var b=Scrapbook()
-        for i in 0..<4 {
+        for i in Sheet.allCases.indices {
             b.enter(i)
             let first=Set(b.waiting)
             b.replay()
@@ -14,9 +14,9 @@ final class SugarwingTests:XCTestCase {
         }
     }
     func testSheetsAndAtlas(){
-        let ids=Sheet.allCases.dropLast().flatMap{$0.places.map(\.id)}
-        XCTAssertEqual(ids.sorted(),Array(0..<32))
-        XCTAssertEqual(Art.stickers.count,32)
+        let ids=Sheet.allCases.filter{$0 != .party && $0 != .tour}.flatMap{$0.places.map(\.id)}
+        XCTAssertEqual(ids.sorted(),Array(0..<68))
+        XCTAssertEqual(Art.stickers.count,68)
         for sheet in Sheet.allCases {
             let ids=sheet.places.map(\.id)
             for deal in sheet.deals {
@@ -34,7 +34,7 @@ final class SugarwingTests:XCTestCase {
             }
             for wide in [true,false] {
                 let rect=CGRect(x:0,y:0,width:wide ? 720:360,height:wide ? 390:532)
-                let cuts=DieBook.shared.sheets[sheet.rawValue+(wide ? 4:0)]
+                let cuts=DieBook.shared.sheets[sheet.rawValue+(wide ? Sheet.allCases.count:0)]
                 var area:CGFloat=0
                 for cut in cuts {
                     let points=cut.line
@@ -49,6 +49,21 @@ final class SugarwingTests:XCTestCase {
                 XCTAssertEqual(area,wide ? 976*640:640*804,accuracy:1)
             }
         }
+    }
+    func testSinglePackReset() throws {
+        var b=Scrapbook()
+        b.enter(3);b.filled[3]=[0,5,8,11,18,24]
+        b.enter(4);b.unsealed=[3,4];b.opened=true
+        b.filled[4]=[33,34];b.ribbons=[4]
+        let first=b.groups?[4]?.first
+        b.resetCurrent()
+        let saved=try JSONDecoder().decode(Scrapbook.self,from:JSONEncoder().encode(b))
+        XCTAssertFalse(saved.opened)
+        XCTAssertEqual(saved.unsealed,[3])
+        XCTAssertEqual(saved.ribbons,[4])
+        XCTAssertEqual(saved.placed.count,0)
+        XCTAssertNotEqual(saved.groups?[4]?.first,first)
+        XCTAssertEqual(saved.filled[3],[0,5,8,11,18,24])
     }
     func testOldProgressAndPeeling(){
         var b=Scrapbook();b.filled[3]=[0,5,8,11,18];b.enter(3)
@@ -70,9 +85,9 @@ final class SugarwingTests:XCTestCase {
             }
             XCTAssertTrue(b.complete)
         }
-        XCTAssertEqual(b.ribbons.count,4)
+        XCTAssertEqual(b.ribbons.count,Sheet.allCases.count)
         b.replay();XCTAssertEqual(b.waiting.count,6)
-        XCTAssertEqual(b.ribbons.count,4)
+        XCTAssertEqual(b.ribbons.count,Sheet.allCases.count)
     }
     func testRestore(){
         let old=UserDefaults.standard.data(forKey:Scrapbook.key)

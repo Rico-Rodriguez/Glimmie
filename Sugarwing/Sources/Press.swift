@@ -81,8 +81,9 @@ final class Well:UIView {
 
 final class WrapperTop:UIView {
     let name:String
+    let theme:Int
     init(_ rect:CGRect,_ sheet:Sheet){
-        name=sheet.name
+        name=sheet.name;theme=sheet.rawValue
         super.init(frame:rect);isOpaque=false
         backgroundColor = .clear
     }
@@ -90,7 +91,12 @@ final class WrapperTop:UIView {
     override func draw(_ rect:CGRect){
         let c=UIGraphicsGetCurrentContext()!
         let w=bounds.width,h=bounds.height
-        let g=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:[0x4d7e81,0x77e3d7,0x258b91,0x166578,0x5fcec3,0x50838c].map{UIColor(hex:$0).cgColor} as CFArray,locations:nil)!
+        let palettes=[[0x4d7e81,0x77e3d7,0x258b91,0x166578,0x5fcec3,0x50838c],
+                      [0x075088,0x5cdbfb,0x24789c,0x047789,0x77cdd7,0x176c93],
+                      [0x221967,0x8159d5,0x2a2977,0x26206e,0xa462d5,0x201461],
+                      [0xa91634,0xf26583,0x9c192d,0x941127,0xf36465,0xa61735],
+                      [0x9b3a49,0xe79574,0xbe6450,0x9d406c,0xf09275,0x9f3036]]
+        let g=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:palettes[max(0,theme-3)].map{UIColor(hex:$0).cgColor} as CFArray,locations:nil)!
         c.drawLinearGradient(g,start:.zero,end:CGPoint(x:w,y:h*0.3),options:[])
         for i in -1...Int(w/17)+2 {
             for j in 0...2 {
@@ -111,16 +117,16 @@ final class WrapperTop:UIView {
         for dy in [6,h-3] {
             UIColor(hex:0xffda78).setFill();c.fill(CGRect(x:0,y:dy,width:w,height:1.5))
         }
-        let font=UIFont(name:"Georgia-BoldItalic",size:min(h*0.5,w*0.089)) ?? lettering(24)
+        let font=UIFont(name:"Georgia-BoldItalic",size:min(h*0.49,max(12,(w-195)/5.85))) ?? lettering(24)
         let title="Sugarwing" as NSString
         let dim=title.size(withAttributes:[.font:font])
-        let p=CGPoint(x:w*0.45-dim.width/2,y:(h-dim.height)*0.38)
+        let p=CGPoint(x:w*0.50-dim.width/2,y:(h-dim.height)*0.38)
         for (width,color,off) in [(23,0x672046,2),(16,0xffbe43,1),(10,0xfff6ce,0),(0,0xe02769,0)] {
             title.draw(at:p.offset(0,CGFloat(off)),withAttributes:[.font:font,.foregroundColor:UIColor(hex:color),.strokeWidth:-width])
         }
         let subtitle=name.uppercased() as NSString
-        let attributes:[NSAttributedString.Key:Any]=[.font:UIFont.systemFont(ofSize:min(h*0.15,w*0.024),weight:.heavy),.kern:1,.foregroundColor:UIColor(hex:0xfff6d5)]
+        let attributes:[NSAttributedString.Key:Any]=[.font:UIFont.systemFont(ofSize:min(h*0.15,(w-180)/21),weight:.heavy),.kern:1,.foregroundColor:UIColor(hex:0xfff6d5)]
         let sz=subtitle.size(withAttributes:attributes)
-        subtitle.draw(at:CGPoint(x:w*0.45-sz.width/2,y:h-5-sz.height),withAttributes:attributes)
+        subtitle.draw(at:CGPoint(x:w*0.50-sz.width/2,y:h-5-sz.height),withAttributes:attributes)
     }
 }

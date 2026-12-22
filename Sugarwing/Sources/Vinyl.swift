@@ -13,24 +13,34 @@ enum Art {
             let crop=CGRect(x:x,y:0,width:583,height:887)
             result.append(UIImage(cgImage:atlas.cropping(to:crop)!))
         }
-        return result+[wrapper]
+        result.append(wrapper)
+        let trips=image("voyages").cgImage!
+        for x in [6,596,1180] {
+            result.append(UIImage(cgImage:trips.cropping(to:CGRect(x:x,y:0,width:584,height:887))!))
+        }
+        return result+[image("twilight")]
     }()
     static let desk=image("maple","jpg")
-    static let names=["Princess Bun","Rose teapot","Magic kitten","Unicorn","Moon lamb","Fire dragon","Birthday cake","Balloon puppy","Cookie bear","Fairy pig","Butterfly","Jam jar","Flamingo","Hatching chick","Spoon fairy","Frog prince","Hedgehog","Heart key","Sundae","Swan family","Teacup mouse","Mermaid","Shooting star","Chocolate strawberry","Castle","Snail","Flower fox","Macaron","Bow","Panda","Ballerina bunny","Croissant"]
-    static let stickers:[UIImage] = ["tea16","teafriends"].enumerated().flatMap { index,file -> [UIImage] in
+    static let names=["Princess Bun","Rose teapot","Magic kitten","Unicorn","Moon lamb","Fire dragon","Birthday cake","Balloon puppy","Cookie bear","Fairy pig","Butterfly","Jam jar","Flamingo","Hatching chick","Spoon fairy","Frog prince","Hedgehog","Heart key","Sundae","Swan family","Teacup mouse","Mermaid","Shooting star","Chocolate strawberry","Castle","Snail","Flower fox","Macaron","Bow","Panda","Ballerina bunny","Croissant",
+        "Mermaid princess","Bubble dragon","Seahorse","Pink pearl","Octopus conductor","Royal seal","Whale captain","Treasure","Mermaid trumpeter","Flower fish","Sailor shark","Palace turtle",
+        "Moon kitten","Rocket rabbit","Sleepy planet","Star fairy","Telescope bear","Flying saucer","Sleepy unicorn","Star lantern","Satellite robot","Camping raccoon","Star tent","Comet",
+        "Red panda conductor","Berry train","Apple carriage","Balloon bunny","Picnic","Hedgehog post","Pie baker","Melon snail","Bluebird","Berry squirrel","Honey bear","Boot mouse"]
+    static let stickers:[UIImage] = ["tea16","teafriends","pearl","star","berry"].enumerated().flatMap { index,file -> [UIImage] in
         let atlas=image(file).cgImage!
-        return (0..<16).map { cut(atlas,$0+16*index) }
+        let n=index<2 ? 16:12
+        let start=index<2 ? index*16:32+(index-2)*12
+        return (0..<n).map { cut(atlas,$0+start) }
     }
 
     // A few contours cross the nominal cell edge. Sample a gutter, then keep
     // only the connected vinyl containing the center of this cell.
     static func cut(_ atlas:CGImage,_ id:Int) -> UIImage {
-        let cell=CGFloat(atlas.width)/4
+        let cell=CGFloat(atlas.width)/CGFloat(id<32 ? 4:3)
         let x=Int((CGFloat(id%4)+0.5)*cell)
         let y=Int((CGFloat((id/4)%4)+0.5)*cell)
-        let n=id == 14 ? 338:318
-        let ox=(id == 14 ? 777:x)-n/2
-        let oy=(id == 14 ? 1087:y)-n/2
+        let n=id>=32 ? 396:(id == 14 ? 338:318)
+        let ox=(id>=32 ? (id-32)%3*362+181:(id == 14 ? 777:x))-n/2
+        let oy=(id>=32 ? (id-32)%12/3*362+181:(id == 14 ? 1087:y))-n/2
         let r=CGRect(x:ox,y:oy,width:n,height:n).intersection(CGRect(x:0,y:0,width:atlas.width,height:atlas.height))
         let ctx=CGContext(data:nil,width:n,height:n,bitsPerComponent:8,bytesPerRow:n*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
         ctx.draw(atlas.cropping(to:r)!,in:CGRect(x:r.minX-CGFloat(ox),y:CGFloat(n+oy)-r.maxY,width:r.width,height:r.height))

@@ -261,6 +261,7 @@ extension Game {
                 if let copy=grabbed {foley.play(.peel);land(copy,hit)}
             }else {v.bump();foley.play(.putBack);if lastHint==id {slots[id]?.hint()}}
         }else if let well=slots.values.first(where:{$0.edge.contains(t.location(in:$0))}) {
+            if book.complete {previewSticker(well.id);return}
             if let piece=stuck[well.id]{surface?.seat(at:t.location(in:board));piece.flash();foley.play(.press,weight:0.52)}
             else if book.helped {loose[well.id]?.flash()}
         }

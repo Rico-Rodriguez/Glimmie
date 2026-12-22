@@ -37,9 +37,9 @@ struct DieBook:Decodable {
 }
 
 enum Sheet: Int, CaseIterable {
-    case invitations, treats, ballroom, party
-    var name: String { ["The invitations","Tea for two","Fairy ball","Everyone’s invited"][rawValue] }
-    var color: UIColor { [UIColor(hex:0xb43060),UIColor(hex:0x096958),UIColor(hex:0x704191),UIColor(hex:0x9f4827)][rawValue] }
+    case invitations, treats, ballroom, party, pearl, star, berry, tour
+    var name: String { ["The invitations","Tea for two","Fairy ball","Everyone’s invited","Pearl Parade","Star Camp","Berry Express","Twilight Tour"][rawValue] }
+    var color: UIColor { [UIColor(hex:0xb43060),UIColor(hex:0x096958),UIColor(hex:0x704191),UIColor(hex:0x9f4827),UIColor(hex:0x0c7882),UIColor(hex:0x493990),UIColor(hex:0xa31842),UIColor(hex:0xba4d35)][rawValue] }
     var places:[Cut] {DieBook.shared.sheets[rawValue]}
     var deals:[[[Int]]] {DieBook.shared.deals[rawValue]}
 }
@@ -99,12 +99,20 @@ struct Scrapbook: Codable {
         page=n;prepare()
     }
     mutating func replay() {
-        let previous=printing?[page] ?? 0
+        let old=printing?[page] ?? 0
+        let previous=sheet.deals.indices.contains(old) ? old:0
         let options=sheet.deals.indices.filter{sheet.deals[$0].first != sheet.deals[previous].first}
         if printing==nil {printing=[:]}
         printing?[page]=options.randomElement() ?? 0
         filled[page]=[];groups?[page]=nil;order[page]=nil
         prepare()
+    }
+    mutating func resetCurrent(){
+        // Keep the collection award and all other sheets, even if this
+        // level is restarted in the middle of a deal.
+        replay()
+        opened=false
+        unsealed?.remove(page)
     }
     mutating func lift(_ id:Int){
         let pending=waiting

@@ -39,8 +39,9 @@ final class Packet:UIView {
     private let lip=CAShapeLayer()
     private let mouth=CAShapeLayer()
     private let silver=CAShapeLayer()
-    private var slats=[CALayer]()
-    private let count=72
+    private(set) var foil:Foil?
+    private let fallback=UIImageView()
+    private let count=192
     private var tear=Tear()
     private var progress:CGFloat=0
     private var done=false
@@ -84,18 +85,14 @@ final class Packet:UIView {
         shine(0)
         lip.strokeColor=UIColor(hex:0xfffce6).cgColor;lip.fillColor=nil;lip.lineWidth=1.5
         lip.path=line.cgPath;pouch.layer.addSublayer(lip)
-        ribbon.shade(3,0.44)
-        for i in 0..<count {
-            let slat=CALayer()
-            slat.anchorPoint=CGPoint(x:0.5,y:1)
-            let h=y+fray(i)+0.5
-            slat.bounds=CGRect(x:0,y:0,width:dx+0.7,height:h)
-            slat.contents=image.cgImage
-            slat.contentsRect=CGRect(x:CGFloat(i)/CGFloat(count),y:0,width:1/CGFloat(count),height:h/bounds.height)
-            let shine=CALayer();shine.frame=slat.bounds;shine.backgroundColor=UIColor.white.cgColor
-            let shadeMask=CALayer();shadeMask.contents=image.cgImage;shadeMask.contentsRect=slat.contentsRect;shadeMask.frame=slat.bounds
-            shine.mask=shadeMask;slat.addSublayer(shine)
-            ribbon.layer.addSublayer(slat);slats.append(slat)
+        pouch.shade(9,0.42)
+        pouch.layer.shadowPath=UIBezierPath(roundedRect:bounds.insetBy(dx:6,dy:4),cornerRadius:8).cgPath
+        if let canvas=Foil(image,size:bounds.size) {
+            foil=canvas;ribbon.addSubview(canvas)
+        }else{
+            fallback.frame=CGRect(x:0,y:0,width:bounds.width,height:y+2)
+            fallback.image=image;fallback.layer.contentsRect=CGRect(x:0,y:0,width:1,height:(y+2)/bounds.height)
+            ribbon.addSubview(fallback)
         }
         tab.frame=CGRect(x:bounds.width*0.078,y:y-10,width:28,height:20)
         tab.tintColor=UIColor(hex:0xab154e);tab.contentMode = .scaleAspectFit
@@ -120,49 +117,24 @@ final class Packet:UIView {
         CATransaction.commit()
     }
     private func fray(_ i:Int)->CGFloat {
-        CGFloat((i*13+i*i*7)%17-8)*min(0.165,bounds.width/2400)
+        sin(CGFloat(i)*13.7)*0.88+sin(CGFloat(i)*2.31)*0.53
     }
     private func drawTear(_ fraction:CGFloat,force:CGFloat,lift:CGFloat){
         let width=bounds.width
         let sign:CGFloat=tear.reverse ? -1:1
-        let countF=CGFloat(count),step=width/countF
-        let split=min(count,Int((fraction*countF).rounded()))
+        let split=fraction
         let t=CACurrentMediaTime()
-        if fraction>progress && t-lastSound>0.038 {
+        if fraction>progress && t-lastSound>0.085 {
             ripped?(force);lastSound=t
         }
         progress=fraction
         tab.isHidden=fraction>0
-        let root=tear.reverse ? width-CGFloat(split)*step:CGFloat(split)*step
-        var tip=CGPoint(x:root,y:y)
+        let root=width*(tear.reverse ? 1-fraction:fraction)
+        let bend=reduced ? 0:(0.54+force*0.25+lift*1.18).clamped(0.19,0.95)
+        foil?.bend(fraction,tear.reverse,bend)
+        if foil==nil {fallback.transform=CGAffineTransform(translationX:0,y:-fraction*y*0.9).rotated(by:sign*fraction*0.18)}
         CATransaction.begin();CATransaction.setDisableActions(true)
         defer {CATransaction.commit()}
-        // Integrate a bent strip from the point where the seam is still
-        // attached. The arc length never changes with the finger height.
-        for i in 0..<count {
-            let index=tear.reverse ? count-1-i:i
-            let slat=slats[index]
-            slat.position=CGPoint(x:(CGFloat(index)+0.5)*step,y:y+fray(index)+0.25)
-            slat.setAffineTransform(.identity);slat.sublayers?.first?.opacity=0
-        }
-        if split>0 {
-            let bend=reduced ? 0:(0.56+force*0.28+lift*1.65)
-            for k in 0..<split {
-                let index=tear.reverse ? count-split+k:split-1-k
-                let slat=slats[index]
-                let u=(CGFloat(k)+0.5)/CGFloat(split)
-                let wave=sin(u*6.1+fraction*3.6)*0.17
-                let angle=bend*(1-exp(-u*7))*(1-0.73*u)+wave*(reduced ? 0:1)
-                let vector=CGPoint(x:-sign*cos(angle)*step,y:-sin(angle)*step)
-                slat.position=tip.offset(vector.x/2,vector.y/2+fray(index))
-                let thickness=1+0.076*sin(u*7.4+fraction*3)
-                slat.setAffineTransform(CGAffineTransform(a:cos(angle)*1.04,b:sign*sin(angle),c:0,d:thickness,tx:0,ty:0))
-                let tint=sin(angle*7+u*3)
-                slat.sublayers?.first?.backgroundColor=(tint>0 ? UIColor.white:UIColor(hex:0x422247)).cgColor
-                slat.sublayers?.first?.opacity=Float(abs(tint)*0.39)
-                tip=tip.offset(vector.x,vector.y)
-            }
-        }
         lip.strokeStart=tear.reverse ? 1-fraction:0;lip.strokeEnd=tear.reverse ? 1:fraction
         func opening(_ height:CGFloat)->CGPath {
             let a=tear.reverse ? width-0.055*width:0.055*width
@@ -200,10 +172,11 @@ final class Packet:UIView {
         if reduced || !UIView.areAnimationsEnabled {finish();return}
         startAt=progress;startTime=CACurrentMediaTime()
         let timer=CADisplayLink(target:self,selector:#selector(tick(_:)))
+        timer.preferredFrameRateRange=CAFrameRateRange(minimum:30,maximum:120,preferred:60)
         link=timer;timer.add(to:.main,forMode:.common)
     }
     @objc private func tick(_ timer:CADisplayLink){
-        let duration=0.14+0.52*(1-startAt)
+        let duration=0.17+0.62*(1-startAt)
         let t=CGFloat((CACurrentMediaTime()-startTime)/Double(duration)).clamped(0,1)
         drawTear(startAt+(1-startAt)*t*t*(3-2*t),force:sin(.pi*t),lift:0.12)
         if t>=1 {finish()}
@@ -211,7 +184,7 @@ final class Packet:UIView {
     private func finish(){
         guard !done else{return}
         done=true;link?.invalidate();link=nil
-        drawTear(1,force:0.62,lift:0.14)
+        if progress<1 {drawTear(1,force:0.62,lift:0.14)}
         opened?()
     }
     func discard(){

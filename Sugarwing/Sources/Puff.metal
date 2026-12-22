@@ -66,3 +66,47 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
           +float3(0.60,0.83,1.0)*edge*0.52);
     return float4(min(color,art.aaa),art.a);
 }
+// A continuous foil ribbon. X runs along the sealed edge. The distance
+// behind the moving tear determines the free section's curl and sheen.
+struct FoilVertex {
+    float4 position [[position]];
+    float2 uv;
+    float fold;
+    float freeEdge;
+};
+vertex FoilVertex foilVertex(uint index [[vertex_id]], constant float4 *args [[buffer(0)]]) {
+    float t=float(index/2)/192.0;
+    float row=float(index%2);
+    float progress=args[0].x;
+    bool right=args[0].y>0.5;
+    float side=right ? -1.0:1.0;
+    float bend=args[0].z;
+    float width=args[1].x, height=args[1].y;
+    float x=right ? 1.0-t:t;
+    float dist=max(progress-t,0.0);
+    float u=dist/max(0.001,progress);
+    float envelope=dist*dist/(dist+0.066);
+    float a=bend*(0.73+0.14*sin(6.283*u+progress*2.0));
+    float fold=(1.0-exp(-dist*18.0))*a;
+    float lift=envelope*a*(1.0-0.27*u);
+    float shift=envelope*(0.25*a*a+0.04*u);
+    float seed=floor(x*192.0+0.5);
+    float fringe=sin(seed*13.7)*0.88+sin(seed*2.31)*0.53;
+    float edge=0.135*height+fringe+0.85;
+    float2 point=float2(width*(x+side*shift),args[1].z+row*edge-width*lift);
+    point.x+=side*fold*edge*0.35*(1.0-row);
+    FoilVertex out;
+    out.position=float4(point/float2(width,args[1].w)*float2(2,-2)+float2(-1,1),0.5,1);
+    out.uv=float2(x,row*edge/height);
+    out.fold=fold;
+    out.freeEdge=u;
+    return out;
+}
+fragment float4 foilFragment(FoilVertex v [[stage_in]],texture2d<float> paper [[texture(0)]]) {
+    float4 col=paper.sample(bilinear,v.uv);
+    float shine=sin(v.fold*8.0+v.freeEdge*5.3);
+    float k=smoothstep(0.0,0.08,v.freeEdge);
+    col.rgb*=1.0-0.27*k*saturate(-shine);
+    col.rgb+=col.a*float3(0.94,0.97,1.0)*k*0.43*pow(saturate(shine),4.0);
+    return float4(min(col.rgb,col.aaa),col.a);
+}
