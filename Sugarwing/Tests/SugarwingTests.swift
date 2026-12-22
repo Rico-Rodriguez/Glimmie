@@ -67,7 +67,28 @@ final class SugarwingTests:XCTestCase {
                     }
                     area+=abs(twice)*0.5
                 }
-                XCTAssertEqual(area,wide ? 976*640:640*804,accuracy:1)
+                // The die now follows the artwork around the perimeter.
+                // Count every physical segment twice, once on each side
+                // or once on a piece and once on the outer liner.
+                let rim = DieBook.shared.rims[sheet.rawValue+(wide ? Sheet.allCases.count:0)]
+                var segments = [[CGFloat]:Int]()
+                var outlineArea: CGFloat = 0
+                for line in cuts.map(\.line) + [rim] {
+                    var signed: CGFloat = 0
+                    for i in stride(from:0,to:line.count,by:2) {
+                        let j = (i+2) % line.count
+                        let a = [line[i],line[i+1]], b = [line[j],line[j+1]]
+                        let key = a.lexicographicallyPrecedes(b) ? a+b : b+a
+                        segments[key,default:0] += 1
+                        signed += a[0]*b[1] - a[1]*b[0]
+                    }
+                    outlineArea = abs(signed)/2
+                }
+                XCTAssertTrue(segments.values.allSatisfy { $0 == 2 })
+                XCTAssertEqual(area,outlineArea,accuracy:0.01)
+                let total: CGFloat = wide ? 976*640 : 640*804
+                XCTAssertGreaterThan(area, total*0.85)
+                XCTAssertLessThan(area, total*0.98)
             }
         }
     }

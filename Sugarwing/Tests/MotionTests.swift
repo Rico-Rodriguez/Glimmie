@@ -1,0 +1,101 @@
+import XCTest
+@testable import Sugarwing
+
+final class MotionTests: XCTestCase {
+    func testEachDealFitsAboveTheTray() {
+        for wide in [false,true] {
+            let field = wide ? CGRect(x:48,y:53,width:628,height:302) :
+                               CGRect(x:6,y:107,width:378,height:534)
+            let board = wide ? CGRect(x:0,y:0,width:384,height:252) :
+                               CGRect(x:0,y:0,width:372,height:467)
+            let camera = SheetCamera(field:field, sheet:board.size, header:44)
+            for sheet in Sheet.allCases {
+                let index = sheet.rawValue + (wide ? Sheet.allCases.count : 0)
+                let cuts = DieBook.shared.sheets[index]
+                let frames = Dictionary(uniqueKeysWithValues:cuts.map {
+                    ($0.id, $0.path(in:board.insetBy(dx:7,dy:7),wide:wide).bounds)
+                })
+                for deal in sheet.deals {
+                    var pose: SheetCamera.Pose?
+                    for hand in deal {
+                        let region = hand.compactMap { frames[$0] }.reduce(CGRect.null) { $0.union($1) }
+                        let next = camera.focus(on:region,preferred:2.25,keeping:pose)
+                        let scaled = region.applying(CGAffineTransform(scaleX:next.scale,y:next.scale))
+                        let visible = scaled.offsetBy(dx:-next.offset.x,dy:-next.offset.y)
+                        XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visible), "\(sheet), \(hand)")
+                        pose = next
+                    }
+                }
+            }
+        }
+    }
+
+    func testCameraCanBeInterruptedAndRetargeted() {
+        let field = CGRect(x:6,y:95,width:378,height:510)
+        let a = SheetCamera.Pose(scale:1,offset:CGPoint(x:-10,y:-44))
+        let b = SheetCamera.Pose(scale:2.1,offset:CGPoint(x:241,y:311))
+        let move = SheetCamera.Move(from:a,to:b,field:field)
+        let halfway = move.sample(0.5)
+        let back = SheetCamera.Move(from:halfway,to:a,field:field)
+        XCTAssertEqual(back.sample(0).offset,halfway.offset)
+        XCTAssertEqual(back.sample(1).offset,a.offset)
+        XCTAssertLessThan(back.duration,move.duration)
+        var last = a
+        for i in 1...120 {
+            let current = move.sample(CGFloat(i)/120)
+            XCTAssertGreaterThanOrEqual(current.scale,last.scale)
+            XCTAssertLessThanOrEqual(current.scale,b.scale)
+            XCTAssertGreaterThanOrEqual(current.center(in:field).x,last.center(in:field).x)
+            last = current
+        }
+        XCTAssertEqual(last.offset,b.offset)
+    }
+
+    func testRibbonRelaxesAtRestAndReleasesMonotonically() {
+        for hz in [30,60,120] {
+            var ribbon = RibbonMotion()
+            let dt = 1/CGFloat(hz)
+            for i in 1...hz {
+                let target = CGFloat(i)/CGFloat(hz)*0.61
+                let old = ribbon.fraction
+                _ = ribbon.step(to:target,lift:0.13,elapsed:dt)
+                XCTAssertGreaterThanOrEqual(ribbon.fraction,old)
+                XCTAssertLessThanOrEqual(ribbon.fraction,target)
+            }
+            XCTAssertGreaterThan(ribbon.force,0.15)
+            for _ in 0..<hz { _ = ribbon.step(to:0.61,lift:0,elapsed:dt) }
+            XCTAssertEqual(ribbon.fraction,0.61,accuracy:0.0001)
+            XCTAssertEqual(ribbon.force,0)
+            XCTAssertEqual(ribbon.lift,0)
+            _ = ribbon.step(to:0.99,lift:0.1,elapsed:dt)
+            var last = ribbon.fraction
+            for i in 1...hz {
+                let next = ribbon.finish(at:CGFloat(i)/CGFloat(hz),duration:0.24)
+                XCTAssertGreaterThanOrEqual(next,last)
+                XCTAssertLessThanOrEqual(next,1)
+                last = next
+            }
+            XCTAssertEqual(last,1)
+        }
+    }
+
+    func testInterruptedTearDoesNotOpenOnRegrip() {
+        for reverse in [false,true] {
+            let x: CGFloat = reverse ? 295:5
+            let sign: CGFloat = reverse ? -1:1
+            var tear = Tear()
+            let p = CGPoint(x:x,y:50)
+            tear.begin(p,width:300)
+            tear.pull(p.offset(sign*110,-46),width:300)
+            let part = tear.fraction
+            tear.relax()
+            tear.begin(p,width:300)
+            tear.pull(p.offset(-sign*18,0),width:300)
+            XCTAssertEqual(tear.fraction,part)
+            XCTAssertFalse(tear.shouldFinish)
+            tear.pull(p.offset(sign*105,0),width:300)
+            XCTAssertTrue(tear.shouldFinish)
+            XCTAssertEqual(tear.reverse,reverse)
+        }
+    }
+}

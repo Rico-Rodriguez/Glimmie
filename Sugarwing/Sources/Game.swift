@@ -43,13 +43,16 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var toolsBar=UIView()
     private var travel:CADisplayLink?
     private var depart:CFTimeInterval=0
-    private var fromOffset=CGPoint.zero, toOffset=CGPoint.zero
-    private var fromScale:CGFloat=1, toScale:CGFloat=1
+    private var cameraMove: SheetCamera.Move?
+    private var cameraPose: SheetCamera.Pose {
+        SheetCamera.Pose(scale: zoom.zoomScale, offset: zoom.contentOffset)
+    }
     private var barHeight:CGFloat=0
     func sourcePiece(_ id:Int)->Vinyl? {loose[id] ?? parked[id]}
     var origin:CGPoint = .zero
     var pressPoint:CGPoint = .zero
     var leaning:CGFloat=0
+    var pitch:CGFloat=0
     var near=false
     var dragStarted=false
     var peelStep=0
@@ -122,19 +125,26 @@ final class Game:UIViewController,UIScrollViewDelegate {
     @objc func tilt(){
         motion.stopAccelerometerUpdates()
         guard motion.isAccelerometerAvailable,!reduced else{return}
-        motion.accelerometerUpdateInterval=1/20
-        var dx:CGFloat=0
+        motion.accelerometerUpdateInterval=1/30
+        var dx:CGFloat=0, dy:CGFloat=0
+        var baseline: Double?
+        var orientation: UIInterfaceOrientation?
         motion.startAccelerometerUpdates(to:.main){[weak self] reading,_ in
             guard let self=self,let a=reading?.acceleration else{return}
             let o=self.view.window?.windowScene?.interfaceOrientation
-            let x=o == .landscapeLeft ? a.y:(o == .landscapeRight ? -a.y:a.x)
-            dx=0.8*dx+0.2*CGFloat(x)
-            self.leaning=dx
+            let x=o == .landscapeLeft ? a.y:(o == .landscapeRight ? -a.y:(o == .portraitUpsideDown ? -a.x:a.x))
+            let y=o == .landscapeLeft ? -a.x:(o == .landscapeRight ? a.x:(o == .portraitUpsideDown ? -a.y:a.y))
+            if orientation != o || baseline == nil { orientation = o; baseline = y }
+            dx += 0.21 * (CGFloat(x).clamped(-0.85,0.85) - dx)
+            dy += 0.21 * (CGFloat(y - (baseline ?? y)).clamped(-0.65,0.65) - dy)
+            self.leaning=dx;self.pitch=dy
             if let focus=self.previewSurface {focus.updateLighting(dx,1);return}
             self.wrapper?.shine(dx)
             self.surface?.updateLighting(dx,self.zoom.zoomScale)
             self.traySurface?.updateLighting(dx,1)
             self.carried?.updateLighting(dx,1)
+            for tile in self.parked.values { tile.cap?.updateLighting(dx,self.zoom.zoomScale) }
+            for tile in self.friends.values { tile.cap?.updateLighting(dx,1) }
             if self.zoom.zoomScale>1.01 && self.grabbed==nil && !self.lock {self.scrollViewDidScroll(self.zoom)}
             let flat:[Vinyl]=self.zoom.zoomScale>1.01 ? []:Array(self.stuck.values)
             for piece in flat+Array(self.loose.values)+Array(self.parked.values) {
@@ -201,7 +211,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let w=h*2/3
         let packet=Packet(CGRect(x:area.midX-w/2,y:area.midY-h/2,width:w,height:h),sheet:book.sheet)
         wrapper=packet
-        packet.ripped={[weak self] force in self?.foley.play(.foil,weight:0.14+0.37*force)}
+        packet.ripped={[weak self] force in self?.foley.play(.foil, weight:0.12+0.34*force, speed:0.82+0.44*force)}
         packet.opened={[weak self,weak packet] in
             guard let self=self,let packet=packet,packet.superview != nil else{return}
             self.openPack(packet)
@@ -246,7 +256,15 @@ final class Game:UIViewController,UIScrollViewDelegate {
         stage.transform=CGAffineTransform(scaleX:fit,y:fit)
         stage.center=packet.center.offset(0,packet.bounds.height*0.04)
         toolsBar.alpha=0;rail.alpha=0;stage.isUserInteractionEnabled=false
+        // Move straight into the first playable area while the sleeve
+        // clears the board. The tray stays attached to the desk.
         packet.discard()
+        scheduleFocus()
+        if !book.complete {
+            view.bringSubviewToFront(rail)
+            UIView.animate(withDuration:0.18) { self.rail.alpha = 1 }
+            dealFromPacket(packet.center.offset(0, -packet.bounds.height * 0.27))
+        }
         UIView.animateKeyframes(withDuration:0.83,delay:0,options:[.calculationModeCubic],animations:{
             UIView.addKeyframe(withRelativeStartTime:0,relativeDuration:0.37){
                 self.stage.center=packet.center.offset(0,-packet.bounds.height*0.11)
@@ -259,7 +277,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
             self.foley.play(.turn)
             self.lock=false;self.stage.isUserInteractionEnabled=true;self.rail.alpha=1
             UIView.animate(withDuration:0.22){self.toolsBar.alpha=1}
-            if !self.book.complete {self.refill(true);self.scheduleFocus()}
             #if DEBUG
             if UserDefaults.standard.string(forKey:"inspect")=="demo" {self.demo()}
             #endif
@@ -280,16 +297,16 @@ final class Game:UIViewController,UIScrollViewDelegate {
         }
         let span=landscape ? area.height:area.width
         let depth=min(162,span*0.305,landscape ? area.width*0.23:area.height*0.18)
-        let inset:CGFloat=landscape ? 2:50
+        let inset:CGFloat=landscape ? 48:50
         let space=landscape ? area.width-depth-10:area.width
-        let high=landscape ? area.height:area.height-depth-inset-12
+        let high=landscape ? area.height-inset:area.height-depth-inset-12
         let aspect:CGFloat=landscape ? 976.0/640:640.0/804
         let w=min(space-6,high/(1/aspect+(landscape ? 0.085:0.174)))
         let h=w/aspect
         let bar=min(86,w*(landscape ? 0.085:0.174))
         barHeight=bar
         let shift:CGFloat=landscape ? (book.mirror ? 1:-1)*(depth+10)*0.5:0
-        let usable=CGRect(x:area.midX+shift-space/2,y:area.minY+(landscape ? 0:inset),width:space,height:high)
+        let usable=CGRect(x:area.midX+shift-space/2,y:area.minY+inset,width:space,height:high)
         pageFrame=usable
 
         // The entire printed sheet, including its header and shadow, moves
@@ -303,8 +320,12 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let mx=usable.width*0.30,my=usable.height*0.29
         zoom.contentInset=UIEdgeInsets(top:usable.minY+my+bar*3,left:usable.minX+mx,
                                        bottom:size.maxY-usable.maxY+my,right:size.maxX-usable.maxX+mx)
-        board=ReleasePaper(frame:CGRect(x:0,y:0,width:w,height:h))
-        (board as? ReleasePaper)?.tint=ink
+        let index = book.page + (landscape ? Sheet.allCases.count : 0)
+        let paper = ReleasePaper(frame: CGRect(x:0,y:0,width:w,height:h))
+        let field = paper.bounds.insetBy(dx:7,dy:7)
+        paper.entire = DieBook.path(DieBook.shared.rims[index], in:field, wide:landscape)
+        paper.tint = ink
+        board = paper
         board.isOpaque=true;board.contentScaleFactor=UIScreen.main.scale
         board.shade(5,0.49)
         board.layer.shadowPath=UIBezierPath(rect:CGRect(x:0,y:-bar,width:w,height:h+bar)).cgPath
@@ -332,8 +353,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         zoom.delegate=self
         overview(false)
         let earned=book.placed
-        for cut in DieBook.shared.sheets[book.page+(landscape ? Sheet.allCases.count:0)] {
-            let field=board.bounds.insetBy(dx:7,dy:7)
+        for cut in DieBook.shared.sheets[index] {
             let well=Well(cut,field:field,wide:landscape,ink:ink)
             slots[cut.id]=well;board.addSubview(well)
             if earned.contains(cut.id) {stick(cut.id)}
@@ -396,6 +416,8 @@ final class Game:UIViewController,UIScrollViewDelegate {
     func counter(){countLabel.text="\(book.placed.count)/\(book.sheet.places.count)"}
     func scrollViewDidScroll(_ scrollView:UIScrollView) {
         guard scrollView.zoomScale>1,!reduced else{return}
+        surface?.updateLighting(leaning,scrollView.zoomScale)
+        for tile in parked.values { tile.cap?.updateLighting(leaning,scrollView.zoomScale) }
         for piece in stuck.values {
             let p=piece.convert(CGPoint(x:piece.bounds.midX,y:piece.bounds.midY),to:view)
             let t=(p.x+0.31*p.y-pageFrame.minX-0.31*pageFrame.minY)/pageFrame.width
@@ -406,30 +428,37 @@ final class Game:UIViewController,UIScrollViewDelegate {
         surface?.updateLighting(leaning,scrollView.zoomScale)
     }
     func stopCamera(){
-        travel?.invalidate();travel=nil
+        travel?.invalidate();travel=nil;cameraMove=nil
     }
     func scrollViewWillBeginDragging(_ scrollView:UIScrollView){stopCamera()}
     func scrollViewWillBeginZooming(_ scrollView:UIScrollView,with view:UIView?){
         if scrollView.pinchGestureRecognizer?.state == .began {stopCamera()}
     }
+    private func applyCamera(_ pose: SheetCamera.Pose) {
+        if zoom.zoomScale != pose.scale { zoom.setZoomScale(pose.scale, animated: false) }
+        zoom.contentOffset = pose.offset
+    }
     private func pan(_ scale:CGFloat,_ point:CGPoint,animated:Bool){
         stopCamera()
-        fromOffset=zoom.contentOffset;fromScale=zoom.zoomScale
-        toOffset=point;toScale=scale
-        guard animated,!reduced,UIView.areAnimationsEnabled,view.window != nil else{
-            zoom.setZoomScale(scale,animated:false);zoom.contentOffset=point;return
+        let target = SheetCamera.Pose(scale: scale, offset: point)
+        let current = cameraPose
+        guard animated, !reduced, UIView.areAnimationsEnabled, view.window != nil,
+              abs(scale-current.scale) > 0.001 || point.distance(current.offset) > 1 else {
+            applyCamera(target)
+            return
         }
-        depart=CACurrentMediaTime()
-        let link=CADisplayLink(target:self,selector:#selector(track(_:)))
-        travel=link;link.add(to:.main,forMode:.common)
+        cameraMove = SheetCamera.Move(from: current, to: target, field: pageFrame)
+        depart = CACurrentMediaTime()
+        let link = CADisplayLink(target:self,selector:#selector(track(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 120, preferred: 120)
+        travel = link
+        link.add(to:.main,forMode:.common)
     }
     @objc private func track(_ link:CADisplayLink){
-        guard !zoom.isTracking,grabbed==nil else{stopCamera();return}
-        let u=CGFloat((link.targetTimestamp-depart)/0.54).clamped(0,1)
-        let t=u*u*(3-2*u)
-        zoom.setZoomScale(fromScale+(toScale-fromScale)*t,animated:false)
-        zoom.contentOffset=fromOffset.offset(t*(toOffset.x-fromOffset.x),t*(toOffset.y-fromOffset.y))
-        if u>=1 {stopCamera()}
+        guard let move = cameraMove, !zoom.isTracking, grabbed == nil else { stopCamera(); return }
+        let progress = CGFloat((link.targetTimestamp-depart) / move.duration)
+        applyCamera(move.sample(progress))
+        if progress >= 1 { stopCamera() }
     }
     func overview(_ animated:Bool){
         let reserve:CGFloat=book.complete && !landscape ? 82:0
@@ -448,17 +477,11 @@ final class Game:UIViewController,UIScrollViewDelegate {
         if requested==nil && (reduced || view.window==nil) {return}
         let region=requested ?? groupRect(book.waiting)
         guard !region.isNull else{return}
-        let margin:CGFloat=landscape ? 16:14
-        let field=pageFrame.insetBy(dx:margin,dy:margin)
-        let preferred:CGFloat=book.sheet == .fair ? 2.15:(book.sheet.places.count>20 ? 1.70:1.34)
-        let scale=max(1,min(preferred,field.width/region.width,field.height/region.height))
-        // Retain a sliver of desk outside edge pieces, keeping the whole
-        // hand above the rack. An edge is a clue to where the piece goes.
-        let x=(region.midX*scale-field.midX).clamped(-field.minX-field.width*0.16,board.bounds.width*scale-field.maxX+field.width*0.16)
-        let top = -field.minY-barHeight*scale
-        let bottom=board.bounds.height*scale-field.maxY+field.height*0.12
-        let y=(region.midY*scale-field.midY).clamped(top,max(top,bottom))
-        pan(scale,CGPoint(x:x,y:y),animated:true)
+        let camera = SheetCamera(field: pageFrame, sheet: board.bounds.size, header: barHeight)
+        let preferred: CGFloat = book.sheet == .fair ? 2.25 : (book.sheet.places.count > 20 ? 1.86 : 1.51)
+        let keep = requested == nil && !book.placed.isEmpty ? cameraPose : nil
+        let target = camera.focus(on: region, preferred: preferred, keeping: keep)
+        pan(target.scale, target.offset, animated:true)
     }
     func viewForZooming(in scrollView:UIScrollView)->UIView? {board}
     func magnify(_ p:CGPoint){

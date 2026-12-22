@@ -74,11 +74,11 @@ extension Game {
                 // Deal from a little stack on the tray. A piece never
                 // starts its flight in the spot the player needs to find.
                 let offset=CGFloat(k)*2.6
-                v.center=landscape
+                v.center = landscape
                     ? CGPoint(x:book.mirror ? -depth:depth*2,y:span*0.5+offset)
                     : CGPoint(x:span*0.5+offset,y:depth*2)
                 v.transform=CGAffineTransform(rotationAngle:k%2==0 ? 0.16:-0.16).scaledBy(x:0.82,y:0.82)
-                UIView.animate(withDuration:0.49,delay:0.056*Double(k),usingSpringWithDamping:0.77,initialSpringVelocity:0.5,options:[.allowUserInteraction]){
+                UIView.animate(withDuration:0.49,delay:0.044*Double(k),usingSpringWithDamping:0.77,initialSpringVelocity:0.5,options:[.allowUserInteraction]){
                     v.transform = v.restingTransform;v.center=center;v.bounds.size=d
                 }
             }
@@ -90,17 +90,42 @@ extension Game {
         }
         if !reduced && (deal || used != nil),let canvas=traySurface {
             canvas.isHidden=true
-            DispatchQueue.main.asyncAfter(deadline:.now()+(deal ? 0.81:0.23)){[weak canvas] in
+            DispatchQueue.main.asyncAfter(deadline:.now()+(deal ? 0.74 : 0.23)){[weak canvas] in
                 canvas?.isHidden=false
                 canvas?.setNeedsDisplay()
             }
+        }
+    }
+    // Reuse the preloaded pieces. Keep their Metal overlay hidden until
+    // UIKit finishes moving the individual faces into the tray.
+    func dealFromPacket(_ mouth: CGPoint) {
+        let start = rail.convert(mouth, from:view)
+        let canvas = traySurface
+        canvas?.isHidden = true
+        for (index,id) in book.waiting.enumerated() {
+            guard let tile = loose[id] else { continue }
+            let end = tile.center
+            tile.center = start.offset(CGFloat(index)*2, -CGFloat(index)*2)
+            tile.transform = CGAffineTransform(rotationAngle:index.isMultiple(of:2) ? -0.21:0.19)
+                .scaledBy(x:1.22,y:1.22)
+            tile.alpha = 0
+            UIView.animate(withDuration:0.14,delay:0.06,options:.curveEaseIn) { tile.alpha=1 }
+            UIView.animate(withDuration:0.48,delay:0.10 + 0.041*Double(index),
+                           usingSpringWithDamping:0.81,initialSpringVelocity:0.4,options:[]) {
+                tile.center = end
+                tile.transform = tile.restingTransform
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.80) { [weak canvas] in
+            canvas?.isHidden=false
+            canvas?.setNeedsDisplay()
         }
     }
     func stick(_ id:Int){
         guard book.placed.contains(id),stuck[id]==nil,let well=slots[id] else{return}
         well.isHidden=true
         let v=well.makePiece(well.frame)
-        v.shade(0.85,0.46)
+        v.shade(0.48,0.26)
         if book.gilded?.contains(id)==true {v.gild()}
         board.addSubview(v);stuck[id]=v
         if let layer=surface {board.bringSubviewToFront(layer);layer.setNeedsDisplay()}
@@ -131,6 +156,7 @@ extension Game {
             beginGroup(id)
             let copy=well.makePiece(v.convert(v.bounds,to:view))
             v.isHidden=true;view.addSubview(copy);grabbed=copy
+            copy.addCap(in:self);carried=copy.cap
             copy.shade(6);copy.thickness=2
             pressPoint=p;origin=copy.center;dragStarted=false;near=false;peelStep=4
             zoom.isScrollEnabled=false;foley.play(.grip,weight:0.18)
@@ -142,10 +168,7 @@ extension Game {
         copy.transform=v.restingTransform;copy.thickness=1.45
         v.isHidden=true;view.addSubview(copy);grabbed=copy
         traySurface?.setNeedsDisplay()
-        if let canvas=PuffCanvas(self,parent:copy,held:copy) {
-            copy.addSubview(canvas)
-            carried=canvas
-        }
+        copy.addCap(in:self);carried=copy.cap
         pressPoint=p;origin=copy.center;dragStarted=false;near=false;peelStep=0;lastRelease=0
         zoom.isScrollEnabled=false
         copy.shade(5);copy.peel(0.12,fromRight:p.x>origin.x)

@@ -55,16 +55,16 @@ final class Well:UIView {
             }
             c.saveGState()
             c.translateBy(x:cut.x,y:cut.y);c.rotate(by:cut.angle)
-            c.setShadow(offset:CGSize(width:1.6,height:3.8),blur:3.8,color:UIColor(hex:0x40234b).withAlphaComponent(0.66).cgColor)
+            c.setShadow(offset:CGSize(width:0.7,height:1.7),blur:2.4,color:UIColor(hex:0x462e43).withAlphaComponent(0.49).cgColor)
             drawing.draw(in:CGRect(x:-cut.d/2,y:-cut.d/2,width:cut.d,height:cut.d))
             c.restoreGState()
             c.scaleBy(x:1/sx,y:1/sy)
             c.translateBy(x:frame.minX-field.minX,y:frame.minY-field.minY)
             local.lineJoinStyle = .round
-            UIColor.white.withAlphaComponent(0.87).setStroke()
-            local.lineWidth=max(1.35,3*sx);local.stroke()
-            UIColor(hex:0x544456).withAlphaComponent(0.57).setStroke()
-            local.lineWidth=max(0.55,1.15*sx);local.stroke()
+            UIColor.white.withAlphaComponent(0.58).setStroke()
+            local.lineWidth=max(0.8,1.8*sx);local.stroke()
+            UIColor(hex:0x544456).withAlphaComponent(0.34).setStroke()
+            local.lineWidth=max(0.38,0.72*sx);local.stroke()
         }
         super.init(frame:frame)
         isUserInteractionEnabled=false

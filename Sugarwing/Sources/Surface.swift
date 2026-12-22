@@ -5,32 +5,30 @@ import UIKit
 final class ReleasePaper:UIView {
     private(set) var active=Set<Int>()
     var tint=UIColor(hex:0x0c7882)
-    private var entire=UIBezierPath()
-    private var pocket=UIBezierPath()
-    private var seams=[UIBezierPath]()
+    var entire = UIBezierPath()
+    private let guides = CAShapeLayer()
     func showGroup(_ ids:[Int],slots:[Int:Well],outlines:Bool){
-        let next=Set(ids)
-        if entire.isEmpty {
-            entire.usesEvenOddFillRule=true
-            for well in slots.values {
-                let edge=UIBezierPath(cgPath:well.edge.cgPath)
-                edge.apply(CGAffineTransform(translationX:well.frame.minX,y:well.frame.minY))
-                entire.append(edge)
-            }
-        } else if next==active && outlines == !seams.isEmpty {return}
-        active=next
-        let shape=UIBezierPath()
-        seams=[]
+        active = Set(ids)
+        // One fixed liner. A change of hand only updates the optional
+        // guides, never the paper bitmap beneath a moving camera.
+        if !outlines { guides.removeFromSuperlayer(); return }
+        let path = UIBezierPath()
         for id in ids {
-            guard let well=slots[id] else{continue}
-            let edge=UIBezierPath(cgPath:well.edge.cgPath)
-            edge.apply(CGAffineTransform(translationX:well.frame.minX,y:well.frame.minY))
-            shape.append(edge)
-            if outlines {seams.append(edge)}
+            guard let well = slots[id] else { continue }
+            let edge = UIBezierPath(cgPath: well.edge.cgPath)
+            edge.apply(CGAffineTransform(translationX: well.frame.minX, y: well.frame.minY))
+            path.append(edge)
         }
-        shape.usesEvenOddFillRule=true
-        pocket=shape
-        setNeedsDisplay()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        guides.frame = bounds
+        guides.path = path.cgPath
+        guides.lineDashPattern = [4,3]
+        guides.lineWidth = 1.3
+        guides.fillColor = nil
+        guides.strokeColor = UIColor(hex:0xfff9da).withAlphaComponent(0.88).cgColor
+        if guides.superlayer == nil { layer.insertSublayer(guides, at: 0) }
+        CATransaction.commit()
     }
     private static let fibres:UIImage = {
         let size=CGSize(width:96,height:96)
@@ -81,25 +79,16 @@ final class ReleasePaper:UIView {
         let trim=UIBezierPath(roundedRect:bounds.insetBy(dx:5,dy:5),cornerRadius:5)
         UIColor(hex:0xcba477).withAlphaComponent(0.59).setStroke()
         c.saveGState();c.setLineDash(phase:0,lengths:[2,3]);trim.stroke();c.restoreGState()
-        // This substrate stays in place even when every piece is loose
-        // or the last hand has landed. Only the light pool can change.
+        // The same matte substrate stays under every hand.
         c.saveGState()
         entire.addClip()
         wash([0xb7b1a2,0xd1cbbb,0xc2b9a9,0xb1aa9f])
         tint.withAlphaComponent(0.145).setFill();c.fill(bounds)
-        UIColor.white.withAlphaComponent(0.085).setFill()
-        pocket.fill()
         c.setShadow(offset:CGSize(width:1,height:2),blur:4,color:UIColor(hex:0x312c36).withAlphaComponent(0.84).cgColor)
         let rim=UIBezierPath(rect:bounds)
         rim.append(entire);rim.usesEvenOddFillRule=true
         UIColor.black.setFill();rim.fill()
         c.restoreGState()
-        if !seams.isEmpty {
-            c.saveGState();c.setLineDash(phase:0,lengths:[4,3])
-            UIColor(hex:0xfff9da).withAlphaComponent(0.88).setStroke()
-            for seam in seams {seam.lineWidth=1.3;seam.stroke()}
-            c.restoreGState()
-        }
     }
 }
 
@@ -130,7 +119,7 @@ struct Relief {
                 guard pixels[i*4+3]>135 else{continue}
                 let straight=min(distance[i-1],distance[i-n])+1
                 let diagonal=min(distance[i-n-1],distance[i-n+1])+1.414
-                distance[i]=min(straight,diagonal,30)
+                distance[i]=min(straight,diagonal,54)
             }
         }
         for y in (1..<(n-1)).reversed() {
@@ -145,8 +134,8 @@ struct Relief {
         // Inflate each island from its welded rim toward a rounded crown.
         // Three small diffusion passes remove stair steps along diagonals.
         var z=distance.map { d -> Float in
-            let u=min(1,d/14),crown=min(1,d/30)
-            return 0.72*sqrt(max(0,u*(2-u))) + 0.28*crown*(2-crown)
+            let weld=min(1,d/3), shoulder=min(1,d/13), crown=min(1,d/54)
+            return 0.09*weld + 0.48*sqrt(max(0,shoulder*(2-shoulder))) + 0.43*crown*(2-crown)
         }
         for _ in 0..<3 {
             var smoothed=z

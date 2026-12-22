@@ -76,6 +76,8 @@ final class PuffCanvas:MTKView {
     private var speed:CGFloat=0
     private var previous:CFTimeInterval=0
     private var lastTilt:CGFloat = -99
+    private var lastPitch:CGFloat = -99
+    private var lastOffset = CGPoint.zero
     private var lastZoom:CGFloat = -99
     private var timer:CADisplayLink?
     init?(_ game:Game,parent:UIView,held:Vinyl?=nil) {
@@ -95,8 +97,11 @@ final class PuffCanvas:MTKView {
         if window==nil {timer?.invalidate();timer=nil}
     }
     func updateLighting(_ tilt:CGFloat,_ zoom:CGFloat){
-        guard abs(lastTilt-tilt)>0.005 || abs(lastZoom-zoom)>0.01 else{return}
-        lastTilt=tilt;lastZoom=zoom;setNeedsDisplay()
+        guard let game else {return}
+        let offset = game.zoom.contentOffset
+        guard abs(lastTilt-tilt)>0.005 || abs(lastPitch-game.pitch)>0.005 ||
+              abs(lastZoom-zoom)>0.01 || lastOffset.distance(offset)>3 else{return}
+        lastTilt=tilt;lastPitch=game.pitch;lastOffset=offset;lastZoom=zoom;setNeedsDisplay()
     }
     func compress(at p:CGPoint,pressed:Bool){
         guard !UIAccessibility.isReduceMotionEnabled else{return}
@@ -150,14 +155,17 @@ final class PuffCanvas:MTKView {
             let delta=CGPoint(x:point.x-u.x,y:point.y-u.y)
             let px=0.5+(delta.x*axisX.x+delta.y*axisX.y)/max(1,w)
             let py=0.5+(delta.x*axisY.x+delta.y*axisY.y)/max(1,h)
-            let zoom=superview === g.board ? min(1,g.zoom.zoomScale-1):0
-            let tilt=g.reduced ? 0:g.leaning
-            let drift=(u.x/bounds.width-0.5)*0.22
-            let travel:CGFloat=isHand && !g.reduced ? ((tile.center.x-g.area.midX)/max(1,g.area.width)).clamped(-0.5,0.5):0
-            let vx=tilt*0.58+drift+(isHand ? 0.10+travel*0.44:0)
-            let vy:CGFloat = -0.105-zoom*0.34
-            let amplitude=min(w,h)*(isHand ? 0.126:0.094)
-            let floats:[CGFloat]=[u.x,u.y,w,h,axisX.x,axisX.y,axisY.x,axisY.y,bounds.width,bounds.height,vx,vy,px,py,compression,amplitude]
+            let onSheet = superview === g.board || g.parked[tile.id] === tile
+            let zoom = onSheet ? (g.zoom.zoomScale-1).clamped(0,1) : 0
+            let screen = convert(u, to:g.view)
+            let travel = ((screen.x-g.area.midX)/max(1,g.area.width)).clamped(-0.7,0.7)
+            let rise = ((screen.y-g.area.midY)/max(1,g.area.height)).clamped(-0.7,0.7)
+            let vx: CGFloat = g.reduced ? 0 : g.leaning*0.63 + travel*(isHand ? 0.58:0.33)
+            let vy: CGFloat = g.reduced ? -0.12 : -0.12 - zoom*0.15 + g.pitch*0.58 + rise*0.26
+            let amplitude = min(w,h)*(onSheet ? 0.105:0.124)
+            let floats:[CGFloat]=[u.x,u.y,w,h,axisX.x,axisX.y,axisY.x,axisY.y,
+                bounds.width,bounds.height,vx,vy,px,py,compression,amplitude,
+                tile.isGilded ? 1:0, onSheet ? 0:1, 0, 0]
             var data=floats.map{Float($0)}
             data.withUnsafeMutableBytes { buffer in
                 e.setVertexBytes(buffer.baseAddress!,length:buffer.count,index:0)

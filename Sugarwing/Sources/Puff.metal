@@ -8,6 +8,7 @@ struct Params {
     float4 basis;        // local X and Y axes
     float4 camera;       // drawable points and viewing direction
     float4 finger;       // local UV, indentation, free height
+    float4 finish;       // foil ink, lift, reserved
 };
 struct Pixel {
     float4 position [[position]];
@@ -31,7 +32,9 @@ vertex Pixel vinylVertex(uint index [[vertex_id]],constant Params &p [[buffer(0)
     float pull=p.finger.z*exp(-dot(radial,radial)*20.0);
     local+=size*radial*0.145*pull*depth;
     float2 xy=center+p.basis.xy*local.x+p.basis.zw*local.y;
-    xy+=height*(p.camera.zw+0.26*(uv-0.5));
+    // Keep the welded edge pinned. Light can travel much farther than
+    // the print itself when the phone tilts.
+    xy+=height*(0.54*p.camera.zw+0.18*(uv-0.5));
     Pixel out;
     out.uv=uv;
     out.position=float4((xy/p.camera.xy*2.0-1.0)*float2(1,-1),0.88-depth*0.74,1);
@@ -43,6 +46,7 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     float2 uv=in.uv;
     float4 art=ink.sample(bilinear,uv);
     if(art.a<0.035) discard_fragment();
+    float shell=elevation.sample(bilinear,uv).r;
     float z=dome(elevation,uv,p);
     float2 dx=float2(0.011,0);
     float2 dy=dx.yx;
@@ -56,14 +60,31 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     float3 h=normalize(key+eye);
     float3 reflected=reflect(-eye,n);
     // Warm key, broad overhead softbox and a thin cool rim on the far edge.
-    float shine=pow(saturate(dot(n,h)),62.0);
+    float nh=saturate(dot(n,h));
+    float shine=pow(nh,105.0);
     float stripe=reflected.x+0.38*reflected.y+0.26;
     float soft=exp(-stripe*stripe*96.0)*smoothstep(-0.09,0.56,-reflected.y);
     float edge=pow(1.0-saturate(dot(n,eye)),2.0);
-    float light=0.80+0.25*saturate(dot(n,key))+0.035*z;
+    float rim=smoothstep(0.04,0.23,shell)*(1.0-smoothstep(0.24,0.50,shell));
+    float seam=1.0-smoothstep(0.02,0.24,shell);
+    float light=0.735+0.285*saturate(dot(n,key))+0.052*z-0.13*seam;
     float3 color=art.rgb*light;
-    color+=art.a*(float3(1.0,0.97,0.85)*(0.58*shine+0.29*soft)
-          +float3(0.60,0.83,1.0)*edge*0.52);
+    float bar=reflected.x-0.23*reflected.y-0.52;
+    float ribbon=exp(-bar*bar*340.0)*smoothstep(0.35,0.95,n.z);
+    float3 warm=float3(1.0,0.965,0.86);
+    float3 sky=float3(0.69,0.86,1.0);
+    float contact=1.0-0.62*(shell-z);
+    color+=art.a*contact*(warm*(0.54*shine+0.105*pow(nh,15.0)+0.20*soft)
+          +sky*(0.37*edge+0.17*ribbon+0.19*rim*saturate(n.y+0.46)));
+    if (p.finish.x>0.5) {
+        // Print beneath the clear coat. The holographic reflection follows
+        // the deformed normal, including the depression under a fingertip.
+        float phase=reflected.x*4.2+reflected.y*1.8+dot(uv,float2(5.8,3.1));
+        float3 spectrum=0.5+0.5*cos(phase+float3(0.0,2.09,4.19));
+        float3 foil=mix(float3(1.0,0.72,0.24),spectrum,0.52);
+        color=mix(color,art.a*foil,0.075+0.22*rim+0.10*soft);
+        color+=art.a*foil*(0.16*ribbon+0.24*shine);
+    }
     return float4(min(color,art.aaa),art.a);
 }
 // A continuous foil ribbon. X runs along the sealed edge. The distance
@@ -73,10 +94,15 @@ struct FoilVertex {
     float2 uv;
     float fold;
     float freeEdge;
+    float turn;
 };
 vertex FoilVertex foilVertex(uint index [[vertex_id]], constant float4 *args [[buffer(0)]]) {
-    float t=float(index/2)/192.0;
-    float row=float(index%2);
+    // Eight connected bands, alternating direction so each joining
+    // triangle is degenerate. The attached edge retains its exact UVs.
+    uint band=index/386;
+    float t=float((index%386)/2)/192.0;
+    if ((band & 1u) != 0u) t=1.0-t;
+    float row=(float(band)+float(index%2))/8.0;
     float progress=args[0].x;
     bool right=args[0].y>0.5;
     float side=right ? -1.0:1.0;
@@ -94,17 +120,30 @@ vertex FoilVertex foilVertex(uint index [[vertex_id]], constant float4 *args [[b
     float fringe=sin(seed*13.7)*0.88+sin(seed*2.31)*0.53;
     float edge=0.135*height+fringe+0.85;
     float2 point=float2(width*(x+side*shift),args[1].z+row*edge-width*lift);
-    point.x+=side*fold*edge*0.35*(1.0-row);
+    float curl=fold*(1.45+0.70*sin(3.6*u+progress*2.0));
+    float across=1.0-row;
+    float turn=curl*(0.40+1.35*across);
+    // A shallow cylindrical roll across the free flap. The top crimp
+    // can turn past vertical, revealing the silver backing.
+    point.x+=side*fold*edge*(0.36*across+0.14*sin(across*3.14159));
+    point.y+=edge*across*(1.0-cos(curl*(0.40+0.675*across)));
+    point.y-=width*fold*(0.025+0.035*u);
+
     FoilVertex out;
     out.position=float4(point/float2(width,args[1].w)*float2(2,-2)+float2(-1,1),0.5,1);
     out.uv=float2(x,row*edge/height);
     out.fold=fold;
     out.freeEdge=u;
+    out.turn=turn;
     return out;
 }
 fragment float4 foilFragment(FoilVertex v [[stage_in]],texture2d<float> paper [[texture(0)]]) {
     float4 col=paper.sample(bilinear,v.uv);
-    float shine=sin(v.fold*8.0+v.freeEdge*5.3);
+    float shine=sin(v.fold*8.0+v.freeEdge*5.3+v.turn*1.9);
+    float underside=smoothstep(1.40,1.67,v.turn);
+    float crinkle=0.065*sin(192.0*v.uv.x+v.turn*7.4);
+    float3 silver=float3(0.65,0.71,0.78)*(0.77+0.18*cos(3.7*v.turn)+crinkle);
+    col.rgb=mix(col.rgb,col.a*silver,underside);
     float k=smoothstep(0.0,0.08,v.freeEdge);
     col.rgb*=1.0-0.27*k*saturate(-shine);
     col.rgb+=col.a*float3(0.94,0.97,1.0)*k*0.43*pow(saturate(shine),4.0);

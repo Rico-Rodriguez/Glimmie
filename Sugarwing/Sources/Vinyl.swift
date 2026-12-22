@@ -142,6 +142,16 @@ final class Vinyl:UIView {
     private let sheen=CAGradientLayer()
     private let reflection=CAGradientLayer()
     private var foil:CAGradientLayer?
+    var isGilded: Bool { foil != nil }
+    private(set) weak var cap: PuffCanvas?
+
+    // Each loose piece travels in its own coordinate space, above any
+    // stickers it covers. Keep the embossed face attached through pickup.
+    func addCap(in game: Game) {
+        guard cap == nil, let canvas = PuffCanvas(game, parent:self, held:self) else { return }
+        addSubview(canvas)
+        cap = canvas
+    }
     func gild(){
         guard foil==nil else{return}
         let film=CAGradientLayer()

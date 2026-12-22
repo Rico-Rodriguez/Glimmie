@@ -53,6 +53,7 @@ extension Game {
                 let v=well.makePiece(hit.bounds)
                 v.thickness=1.8;v.shade(5,0.54)
                 hit.addSubview(v);board.addSubview(hit)
+                v.addCap(in:self)
                 parked[id]=v
             }
             valid.append(pack);available.subtract(pack.ids)
@@ -81,6 +82,7 @@ extension Game {
             let copy=well.makePiece(old.convert(old.bounds,to:view))
             copy.thickness=2;copy.shade(7,0.54)
             friends[other]=copy;view.addSubview(copy)
+            copy.addCap(in:self)
             old.isHidden=true
         }
     }
@@ -93,6 +95,7 @@ extension Game {
         for (key,v) in friends {
             let frame=target(key)
             v.center=p.offset(frame.midX-r.midX,frame.midY-r.midY)
+            v.cap?.setNeedsDisplay()
             v.glint(leaning+0.1)
         }
     }

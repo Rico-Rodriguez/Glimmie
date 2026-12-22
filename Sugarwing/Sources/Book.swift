@@ -15,53 +15,44 @@ struct Cut:Decodable {
     let line:[CGFloat]
     let links:[Int]
     func path(in rect:CGRect,wide:Bool)->UIBezierPath {
-        let sx=rect.width/(wide ? 976:640)
-        let sy=rect.height/(wide ? 640:804)
-        let p=UIBezierPath()
-        let w:CGFloat=wide ? 976:640, h:CGFloat=wide ? 640:804
-        func point(_ x:CGFloat,_ y:CGFloat)->CGPoint {
-            // Pin the corners. Leave more margin where a cut curves inward.
-            func ripple(_ t:CGFloat,_ side:CGFloat)->CGFloat {
-                let broad=sin(0.055*t+side)
-                let fine=sin(0.147*t+side*3)
-                return 5.8+3.7*broad+1.6*fine
-            }
-            let dx=ripple(y,1)*max(0,1-x/24)-ripple(y,3)*max(0,1-(w-x)/24)
-            let dy=ripple(x,2)*max(0,1-y/24)-ripple(x,5)*max(0,1-(h-y)/24)
-            return CGPoint(x:(x+dx)*sx+rect.minX,y:(y+dy)*sy+rect.minY)
-        }
-        p.move(to:point(line[0],line[1]))
-        for i in stride(from:0,to:line.count,by:2) {
-            let j=(i+2)%line.count
-            let dx=line[j]-line[i], dy=line[j+1]-line[i+1]
-            let n=max(1,Int(ceil(hypot(dx,dy)/5)))
-            for k in 1...n {
-                let t=CGFloat(k)/CGFloat(n)
-                p.addLine(to:point(line[i]+dx*t,line[i+1]+dy*t))
-            }
-        }
-        p.close()
-        return p
+        DieBook.path(line, in: rect, wide: wide)
     }
 }
 
 struct DieBook:Decodable {
     let sheets:[[Cut]]
     let deals:[[[[Int]]]]
+    let rims:[[CGFloat]]
+
+    static func path(_ coordinates: [CGFloat], in rect: CGRect, wide: Bool) -> UIBezierPath {
+        let sx = rect.width / (wide ? 976 : 640)
+        let sy = rect.height / (wide ? 640 : 804)
+        let path = UIBezierPath()
+        for i in stride(from: 0, to: coordinates.count, by: 2) {
+            let point = CGPoint(x: rect.minX + coordinates[i] * sx,
+                                y: rect.minY + coordinates[i+1] * sy)
+            if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
+        path.close()
+        return path
+    }
+
     static let shared:DieBook = {
         func read(_ name:String)->DieBook {
             let url=Bundle.main.url(forResource:name,withExtension:"json",subdirectory:"Media")!
             return try! JSONDecoder().decode(DieBook.self,from:Data(contentsOf:url))
         }
         let original=read("cuts"),bonus=read("bonus")
-        var combined=[[Cut]]()
+        var combined=[[Cut]](), rims=[[CGFloat]]()
         for i in 0...1 {
             for volume in [original,bonus] {
                 let n=volume.deals.count
-                combined.append(contentsOf:volume.sheets[i*n..<(i+1)*n])
+                let indices = i*n..<(i+1)*n
+                combined.append(contentsOf:volume.sheets[indices])
+                rims.append(contentsOf:volume.rims[indices])
             }
         }
-        return DieBook(sheets:combined,deals:original.deals+bonus.deals)
+        return DieBook(sheets:combined,deals:original.deals+bonus.deals,rims:rims)
     }()
 }
 

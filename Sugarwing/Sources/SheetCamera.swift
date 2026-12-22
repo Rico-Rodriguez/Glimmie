@@ -1,0 +1,83 @@
+import UIKit
+
+/// Coordinates are in points on the liner before zoom and in screen points
+/// after zoom. The tray and toolbar always stay outside the usable field.
+struct SheetCamera {
+    struct Pose {
+        let scale: CGFloat
+        let offset: CGPoint
+
+        func center(in field: CGRect) -> CGPoint {
+            CGPoint(x: (field.midX + offset.x) / scale, y: (field.midY + offset.y) / scale)
+        }
+    }
+
+    let field: CGRect
+    let sheet: CGSize
+    let header: CGFloat
+
+    func focus(on region: CGRect, preferred: CGFloat, keeping previous: Pose? = nil) -> Pose {
+        let margin = min(18, min(field.width, field.height) * 0.045)
+        let safe = field.insetBy(dx: margin, dy: margin)
+        let fit = min(safe.width / region.width, safe.height / region.height)
+        var scale = max(1, min(preferred, fit))
+        // A nearby hand that is already easy to reach shouldn't make the
+        // camera hunt between slightly different magnifications.
+        if let previous, previous.scale <= fit, abs(log(previous.scale / scale)) < 0.10 {
+            scale = previous.scale
+        }
+        func axis(_ minEdge: CGFloat, _ maxEdge: CGFloat, _ length: CGFloat,
+                  _ start: CGFloat, _ end: CGFloat, _ extra: CGFloat,
+                  _ old: CGFloat?) -> CGFloat {
+            let span = end - start
+            let aim = ((minEdge + maxEdge) * scale - start - end) / 2
+            let near = -start - span * 0.18 - extra
+            let far = length * scale - end + span * 0.18
+            var offset = aim.clamped(near, max(near, far))
+            if let old {
+                let distance = old - offset
+                offset += distance.clamped(-span * 0.14, span * 0.14)
+            }
+            // The cut takes precedence over decorative desk margins. On a
+            // full-width hand use the actual width, including its paper rim.
+            let low = maxEdge * scale - end
+            let high = minEdge * scale - start
+            return low <= high ? offset.clamped(low, high) : aim
+        }
+        let center = previous?.center(in: field)
+        let x = axis(region.minX, region.maxX, sheet.width, safe.minX, safe.maxX, 0,
+                     center.map { $0.x * scale - field.midX })
+        let y = axis(region.minY, region.maxY, sheet.height, safe.minY, safe.maxY, header * scale,
+                     center.map { $0.y * scale - field.midY })
+        return Pose(scale: scale, offset: CGPoint(x: x, y: y))
+    }
+
+    struct Move {
+        let from: Pose
+        let to: Pose
+        let field: CGRect
+        let duration: Double
+
+        init(from: Pose, to: Pose, field: CGRect) {
+            self.from = from
+            self.to = to
+            self.field = field
+            let distance = from.center(in: field).distance(to.center(in: field)) * min(from.scale, to.scale)
+            let travel = distance / max(1, min(field.width, field.height))
+            let zoom = abs(log(to.scale / from.scale))
+            duration = Double((0.24 + 0.34 * travel + 0.31 * zoom).clamped(0.25, 0.74))
+        }
+
+        func sample(_ progress: CGFloat) -> Pose {
+            if progress <= 0 { return from }
+            if progress >= 1 { return to }
+            // Minimum-jerk easing, with equal ratios of zoom per step.
+            let t = progress * progress * progress * (10 + progress * (6 * progress - 15))
+            let scale = from.scale * exp(log(to.scale / from.scale) * t)
+            let a = from.center(in: field), b = to.center(in: field)
+            let x = (a.x + (b.x - a.x) * t) * scale - field.midX
+            let y = (a.y + (b.y - a.y) * t) * scale - field.midY
+            return Pose(scale: scale, offset: CGPoint(x: x, y: y))
+        }
+    }
+}

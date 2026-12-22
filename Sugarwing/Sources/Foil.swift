@@ -38,7 +38,7 @@ final class Foil:MTKView {
         encoder.setRenderPipelineState(pipeline)
         params.withUnsafeBytes { b in encoder.setVertexBytes(b.baseAddress!,length:b.count,index:0) }
         encoder.setFragmentTexture(texture,index:0)
-        encoder.drawPrimitives(type:.triangleStrip,vertexStart:0,vertexCount:386)
+        encoder.drawPrimitives(type:.triangleStrip,vertexStart:0,vertexCount:386 * 8)
         encoder.endEncoding();cmd.present(drawable);cmd.commit()
     }
 }

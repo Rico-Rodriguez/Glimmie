@@ -6,24 +6,58 @@ struct Tear {
     private(set) var fraction:CGFloat=0
     private(set) var reverse=false
     private(set) var lift:CGFloat=0
-    private(set) var tension:CGFloat=0
     private var anchor=CGPoint.zero
-    private var previous=CGPoint.zero
+    private(set) var distance: CGFloat = 0
     private var baseline:CGFloat=0
     mutating func begin(_ p:CGPoint,width:CGFloat){
         if fraction==0 {reverse=p.x>width*0.5}
-        anchor=p;previous=p;baseline=fraction
+        anchor=p;distance=0;baseline=fraction
     }
     mutating func pull(_ p:CGPoint,width:CGFloat){
         guard width>0 else{return}
         let sign:CGFloat=reverse ? -1:1
         let travel=sign*(p.x-anchor.x)
         let d=max(travel,abs(p.y-anchor.y)*0.51)
-        let forward=sign*(p.x-previous.x)/width
-        tension=(tension*0.59+forward*6).clamped(0,1)
+        distance = max(distance, p.distance(anchor))
         lift=((anchor.y-p.y)/width).clamped(-0.19,0.35)
         fraction=max(fraction,min(1,baseline+d/(width*0.83)))
-        previous=p
+    }
+    var shouldFinish: Bool {
+        fraction >= 0.78 || (baseline == 0 && distance < 5)
+    }
+    mutating func relax() { lift = 0 }
+}
+
+// Sample extension, not the number of touch events. A stalled finger
+// relaxes the free strip while the crack tip stays exactly where it was.
+struct RibbonMotion {
+    private(set) var fraction: CGFloat = 0
+    private(set) var force: CGFloat = 0
+    private(set) var lift: CGFloat = 0
+    private(set) var speed: CGFloat = 0
+
+    mutating func step(to target: CGFloat, lift height: CGFloat, elapsed: CGFloat) -> Bool {
+        let dt = elapsed.clamped(1/240, 0.10)
+        let gap = max(0, target - fraction)
+        let advance = gap * (1 - exp(-dt * 48))
+        let blend = 1 - exp(-dt * 22)
+        speed = advance / dt
+        force += (min(1, speed * 0.48) - force) * blend
+        lift += (height - lift) * blend
+        fraction += advance
+        if gap < 0.0003 && abs(height-lift) < 0.001 && force < 0.003 {
+            fraction = max(fraction, target)
+            force = 0; lift = height; speed = 0
+            return true
+        }
+        return false
+    }
+
+    func finish(at t: CGFloat, duration: CGFloat) -> CGFloat {
+        let u = t.clamped(0,1)
+        let remaining = 1 - fraction
+        let slope = min(3 * remaining, speed * duration)
+        return fraction + remaining * u*u*(3-2*u) + slope*u*(1-u)*(1-u)
     }
 }
 
@@ -46,11 +80,10 @@ final class Packet:UIView {
     private var progress:CGFloat=0
     private var done=false
     private var startTime:CFTimeInterval=0
-    private var startAt:CGFloat=0
-    private var touchStart:CGFloat=0
+    private var motion = RibbonMotion()
+    private var previousFrame: CFTimeInterval = 0
+    private var soundMark: CGFloat = 0
     private var finishing=false
-    private var force:CGFloat=0
-    private var rise:CGFloat=0
     private var link:CADisplayLink?
     private var lastSound:CFTimeInterval=0
     private var y:CGFloat {bounds.height*0.135}
@@ -127,13 +160,13 @@ final class Packet:UIView {
         let sign:CGFloat=tear.reverse ? -1:1
         let split=fraction
         let t=CACurrentMediaTime()
-        if fraction>progress && t-lastSound>0.085 {
-            ripped?(force);lastSound=t
+        if fraction - soundMark > 0.024 && t-lastSound > 0.061 {
+            ripped?(force);lastSound=t;soundMark=fraction
         }
         progress=fraction
         tab.isHidden=fraction>0
         let root=width*(tear.reverse ? 1-fraction:fraction)
-        let bend=reduced ? 0:(0.54+force*0.25+lift*1.18).clamped(0.19,0.95)
+        let bend=reduced ? 0:(0.37+force*0.31+lift*1.25).clamped(0.13,0.98)
         foil?.bend(fraction,tear.reverse,bend)
         if foil==nil {fallback.transform=CGAffineTransform(translationX:0,y:-fraction*y*0.9).rotated(by:sign*fraction*0.18)}
         CATransaction.begin();CATransaction.setDisableActions(true)
@@ -152,13 +185,13 @@ final class Packet:UIView {
     }
     func begin(_ p:CGPoint){
         guard !done,!finishing else{return}
-        touchStart=tear.fraction;tear.begin(p,width:bounds.width)
+        tear.begin(p,width:bounds.width)
     }
     func pull(_ p:CGPoint){
         guard !done,!finishing else{return}
         tear.pull(p,width:bounds.width)
         if reduced || window==nil || !UIView.areAnimationsEnabled {
-            drawTear(tear.fraction,force:tear.tension,lift:tear.lift)
+            drawTear(tear.fraction,force:0.4,lift:tear.lift)
             if progress>=0.985 {finish()}
         } else if tear.fraction>=0.985 {
             autoTear()
@@ -174,40 +207,47 @@ final class Packet:UIView {
     }
     override func touchesEnded(_ touches:Set<UITouch>,with event:UIEvent?){
         if let t=touches.first {pull(t.location(in:self))}
-        if tear.fraction>0.78 || abs(tear.fraction-touchStart)<0.015 {autoTear()}
+        if tear.shouldFinish { autoTear() } else { slacken() }
+    }
+    override func touchesCancelled(_ touches:Set<UITouch>,with event:UIEvent?) {
+        slacken()
+    }
+    private func slacken() {
+        guard !done, !finishing else {return}
+        tear.relax()
+        if !reduced && window != nil && UIView.areAnimationsEnabled { startLink() }
     }
     override func accessibilityActivate()->Bool {autoTear();return true}
     func autoTear(){
         guard !done,!finishing else{return}
-        if reduced || !UIView.areAnimationsEnabled {finish();return}
+        if reduced || window == nil || !UIView.areAnimationsEnabled {finish();return}
         finishing=true
-        startAt=progress;startTime=CACurrentMediaTime()
+        startTime=CACurrentMediaTime()
         startLink()
     }
     private func startLink(){
         guard link==nil else{return}
+        previousFrame = CACurrentMediaTime()
         let timer=CADisplayLink(target:self,selector:#selector(tick(_:)))
         timer.preferredFrameRateRange=CAFrameRateRange(minimum:60,maximum:120,preferred:120)
         link=timer;timer.add(to:.main,forMode:.common)
     }
     @objc private func tick(_ timer:CADisplayLink){
-        // Coalesced touch samples set a target. Render at display cadence
-        // and never rewind the tear when the fingertip moves back.
-        let dt=CGFloat(timer.targetTimestamp-timer.timestamp).clamped(1/120,1/24)
-        let follow=1-exp(-dt*37)
+        let dt = CGFloat(timer.targetTimestamp - previousFrame)
+        previousFrame = timer.targetTimestamp
         if !finishing {
-            let gap=tear.fraction-progress
-            force+=(tear.tension-force)*follow
-            rise+=(tear.lift-rise)*follow
-            let settled=gap<0.001 && abs(rise-tear.lift)<0.002 && abs(force-tear.tension)<0.005
-            drawTear(settled ? tear.fraction:progress+gap*follow,force:force,lift:rise)
+            let settled = motion.step(to:tear.fraction, lift:tear.lift, elapsed:dt)
+            drawTear(motion.fraction, force:motion.force, lift:motion.lift)
             if settled {timer.invalidate();link=nil}
             return
         }
-        let duration=0.12+0.59*(1-startAt)
-        let t=CGFloat((timer.targetTimestamp-startTime)/Double(duration)).clamped(0,1)
-        let blend=touchStart==0 && tear.fraction<0.015 ? t*t*(3-2*t):1-(1-t)*(1-t)
-        drawTear(startAt+(1-startAt)*blend,force:force*(1-t)+0.8*sin(.pi*t),lift:rise*(1-t)+0.14*t)
+        // Carry the current pull velocity into the final release. When a
+        // quick swipe outruns the display, don't replay it at tap speed.
+        let duration = 0.105 + (tear.fraction > 0.5 ? 0.20 : 0.58) * (1-motion.fraction)
+        let t = CGFloat((timer.targetTimestamp-startTime)/Double(duration)).clamped(0,1)
+        let value = motion.finish(at:t, duration:duration)
+        let force = motion.force*(1-t) + 0.76*sin(.pi*t)
+        drawTear(value,force:force,lift:motion.lift*(1-t)+0.14*t)
         if t>=1 {finish()}
     }
     private func finish(){

@@ -12,7 +12,7 @@ final class Foley {
         for cue in Cue.allCases {
             players[cue]=(0..<3).compactMap{v in
                 let p=try? AVAudioPlayer(data:Self.sound(cue,v))
-                p?.enableRate = cue == .tack || cue == .release
+                p?.enableRate = cue == .tack || cue == .release || cue == .foil
                 p?.prepareToPlay()
                 return p
             }
