@@ -1,92 +1,37 @@
 {
-  "name": "Glimmie",
-  "identifier": "com.glimmie.source",
-  "subtitle": "A drawer of kids' games, with no ads and nothing to buy",
-  "description": "Builds of Glimmie, a drawer of kids' games for iPad and iPhone.",
-  "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/main/App/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
-  "website": "https://github.com/Rico-Rodriguez/Glimmie",
-  "tintColor": "FF8FC4",
+  "name": "Sugarwing",
+  "identifier": "com.glimmie.sugarwing.source",
+  "sourceURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/source.json",
+  "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
   "apps": [
     {
-      "name": "Glimmie",
-      "bundleIdentifier": "com.glimmie.closet",
+      "name": "Sugarwing",
+      "bundleIdentifier": "com.glimmie.sugarwing",
       "developerName": "Glimmie",
-      "subtitle": "Kids' game drawer",
-      "localizedDescription": "A drawer of kids' games. Dress Up: a chibi doll with hundreds of hair, face, clothes and accessory choices, colors, patterns, scenes and a photo gallery. Everything is free: no ads, no purchases, nothing locked.",
-      "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/main/App/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
-      "tintColor": "FF8FC4",
-      "screenshotURLs": [
-        "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/main/docs/screenshots/1-drawer.jpg",
-        "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/main/docs/screenshots/2-dressup.jpg",
-        "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/main/docs/screenshots/4-dressup-clothes.jpg"
-      ],
+      "localizedDescription": "An offline sticker puzzle. Tear the foil, find where each piece fits and watch the page come to life.",
+      "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
+      "version": "1.1",
+      "versionDate": "2026-12-21",
+      "versionDescription": "Four foil packs, touch-responsive 3D stickers and automatic framing on the big sheet.",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-11.ipa",
+      "size": 8516353,
       "versions": [
         {
-          "version": "1.0.613",
-          "date": "2026-12-16T19:35:15Z",
-          "size": 65237562,
-          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.613/Glimmie.ipa"
-        },
-        {
-          "version": "1.0.270",
-          "date": "2026-11-25T18:43:40Z",
-          "size": 64906208,
-          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.270/Glimmie.ipa"
-        },
-        {
-          "version": "1.0.266",
-          "date": "2026-11-25T08:11:59Z",
-          "size": 64185782,
-          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.266/Glimmie.ipa"
-        },
-        {
-          "version": "1.0.263",
-          "date": "2026-11-25T06:50:35Z",
-          "size": 101471917,
-          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.263/Glimmie.ipa"
-        },
-        {
-          "version": "1.0.258",
-          "date": "2026-11-25T04:46:20Z",
-          "size": 101471917,
-          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.258/Glimmie.ipa"
-        },
-        {
-          "version": "1.0.253",
-          "date": "2026-11-24T21:00:35Z",
-          "size": 101498111,
-          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.253/Glimmie.ipa"
-        },
-        {
-          "version": "1.0.249",
-          "date": "2026-11-24T19:47:26Z",
-          "size": 101412328,
-          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.249/Glimmie.ipa"
-        },
-        {
-          "version": "1.0.247",
-          "date": "2026-11-24T16:20:42Z",
-          "size": 101412327,
-          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.247/Glimmie.ipa"
-        },
-        {
-          "version": "1.0.246",
-          "date": "2026-11-24T15:50:09Z",
-          "size": 101329661,
-          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.246/Glimmie.ipa"
-        },
-        {
-          "version": "1.0.243",
-          "date": "2026-11-24T02:11:56Z",
-          "size": 207029664,
-          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.243/Glimmie.ipa"
+          "version": "1.1",
+          "buildVersion": "11",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-11.ipa",
+          "date": "2026-12-21",
+          "size": 8516353,
+          "localizedDescription": "Four foil packs, touch-responsive 3D stickers and automatic framing on the big sheet."
         }
       ],
-      "version": "1.0.613",
-      "versionDate": "2026-12-16T19:35:15Z",
-      "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/v1.0.613/Glimmie.ipa",
-      "size": 65237562,
-      "appPermissions": {}
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSMotionUsageDescription": "Tilt the device to move the shine on the stickers."
+        }
+      }
     }
   ],
   "news": []
