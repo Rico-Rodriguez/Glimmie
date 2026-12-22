@@ -142,18 +142,23 @@ final class SugarwingTests:XCTestCase {
         XCTAssertEqual(c.waiting,b.waiting);XCTAssertEqual(c.placed,[id])
         XCTAssertEqual(c.page,3)
     }
-    func testUnlocksFromOldAlbumsAndReplay() throws {
+    func testOpenShelfAndMilestonesFromOldAlbumsAndReplay() throws {
         var b=Scrapbook()
         b.enter(4)
-        XCTAssertEqual(Sheet.shelf.filter{b.available($0)}.count,8)
-        XCTAssertFalse(b.available(.honey));XCTAssertFalse(b.available(.fair))
+        XCTAssertEqual(Set(Sheet.shelf),Set(Sheet.allCases))
+        for sheet in Sheet.shelf {
+            b.enter(sheet.rawValue)
+            XCTAssertEqual(b.sheet,sheet)
+            XCTAssertFalse(b.waiting.isEmpty)
+        }
+        b.enter(4)
         b.ribbons=[4]
         let data=try JSONEncoder().encode(b)
         b=try JSONDecoder().decode(Scrapbook.self,from:data)
         XCTAssertEqual(b.nextSheet(after:0),.honey)
         XCTAssertEqual(b.collection.count,12)
         b.resetCurrent()
-        XCTAssertTrue(b.available(.honey))
+        XCTAssertTrue(Sheet.shelf.contains(.honey))
         XCTAssertEqual(b.stars,1)
         b.ribbons=[0,3,4]
         XCTAssertEqual(b.nextSheet(after:2),.fair)
@@ -174,6 +179,27 @@ final class SugarwingTests:XCTestCase {
         XCTAssertEqual(saved.collection,[32,33])
         XCTAssertEqual(saved.stars,0)
         XCTAssertTrue(saved.placed.isEmpty)
+    }
+    func testFinalGroupBonusAndLegacyTally() throws {
+        let legacy=Data(#"{"stickers":12,"usedHint":false,"unlocked":8}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(SheetScore.self,from:legacy).total,1584)
+        var b=Scrapbook()
+        b.enter(4)
+        let all=Set(b.sheet.places.map(\.id))
+        b.filled[4]=all.subtracting([32,33])
+        let slot=CGRect(x:0,y:0,width:64,height:64)
+        for id in [32,33] {
+            XCTAssertTrue(b.choose(id,center:CGPoint(x:32,y:32),slot:slot,joining:[32,33]))
+        }
+        XCTAssertEqual(b.score?.total,1634)
+        b.award([32,33])
+        b=try JSONDecoder().decode(Scrapbook.self,from:JSONEncoder().encode(b))
+        XCTAssertEqual(b.linkedThisRun?[4]?.count,2)
+        XCTAssertEqual(b.score?.linkBonus,50)
+        b.resetCurrent()
+        XCTAssertNil(b.linkedThisRun?[4])
+        XCTAssertEqual(b.bestScores?[4],1634)
+        XCTAssertEqual(b.gilded,[32,33])
     }
     func testScoringIsPerSheetAndSurvivesRestart() throws {
         var book = Scrapbook()

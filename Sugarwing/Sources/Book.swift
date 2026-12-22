@@ -61,7 +61,8 @@ enum Sheet: Int, CaseIterable {
     var name: String { ["The invitations","Tea for two","Fairy ball","Everyone’s invited","Pearl Parade","Star Camp","Berry Express","Twilight Tour","Honey Hollow","Starlight Fair"][rawValue] }
     var color: UIColor { [UIColor(hex:0xb43060),UIColor(hex:0x096958),UIColor(hex:0x704191),UIColor(hex:0x9f4827),UIColor(hex:0x0c7882),UIColor(hex:0x493990),UIColor(hex:0xa31842),UIColor(hex:0xba4d35),UIColor(hex:0xb35c11),UIColor(hex:0x343699)][rawValue] }
     static let shelf:[Sheet]=[.pearl,.honey,.star,.fair,.berry,.tour,.invitations,.treats,.ballroom,.party]
-    var goal:Int {self == .honey ? 1:self == .fair ? 3:0}
+    // Milestones feature a pack on the tally. Every pack is playable immediately.
+    var spotlightStar:Int {self == .honey ? 1:self == .fair ? 3:0}
     var mascot:Int {[0,20,14,3,32,44,56,45,68,86][rawValue]}
     var places:[Cut] {DieBook.shared.sheets[rawValue]}
     var deals:[[[Int]]] {
@@ -80,11 +81,14 @@ enum Sheet: Int, CaseIterable {
 struct SheetScore: Codable, Equatable {
     let stickers: Int
     let usedHint: Bool
-    let unlocked: Int?
+    let unlocked: Int? // Legacy save key for the star milestone's featured pack.
+    var joined: Int? = nil
+    var priorBest: Int? = nil
+    var linkBonus: Int { (joined ?? 0) * 25 }
     var base: Int { stickers * 100 }
     var discovery: Int { usedHint ? 0 : base / 10 }
     var reward: Int { unlocked == nil ? 0 : (base + discovery) / 5 }
-    var total: Int { base + discovery + reward }
+    var total: Int { base + discovery + reward + linkBonus }
 }
 
 struct Scrapbook: Codable {
@@ -109,6 +113,7 @@ struct Scrapbook: Codable {
     // Permanent awards are independent of the current deal. Older saves
     // already track ribbons, so previously solved sheets count immediately.
     var bestLinks:[Int:Int]?
+    var linkedThisRun:[Int:Set<Int>]?
     var hintedPages: Set<Int>?
     var scores: [Int:SheetScore]?
     var bestScores: [Int:Int]?
@@ -121,9 +126,6 @@ struct Scrapbook: Codable {
     }
     var gilded:Set<Int>?
     var stars:Int {ribbons.intersection(Sheet.allCases.indices).count}
-    func available(_ sheet:Sheet)->Bool {
-        stars>=sheet.goal || ribbons.contains(sheet.rawValue) || unsealed?.contains(sheet.rawValue)==true
-    }
     var collection:[Int] {
         let ids=ribbons.compactMap{Sheet(rawValue:$0)}.flatMap{$0.places.map(\.id)}
         return Set(ids).union(gilded ?? []).sorted()
@@ -134,10 +136,12 @@ struct Scrapbook: Codable {
         let record=max(bestLinks?[page] ?? 0,ids.count)
         bestLinks?[page]=record
         gilded=(gilded ?? []).union(ids)
+        if linkedThisRun==nil {linkedThisRun=[:]}
+        linkedThisRun?[page,default:[]].formUnion(ids)
     }
     func nextSheet(after oldStars:Int)->Sheet? {
-        let list=Sheet.shelf.filter{available($0) && !ribbons.contains($0.rawValue)}
-        if let reward=list.first(where:{$0.goal>oldStars && $0.goal<=stars}) {return reward}
+        let list=Sheet.shelf.filter{!ribbons.contains($0.rawValue)}
+        if let reward=list.first(where:{$0.spotlightStar>oldStars && $0.spotlightStar<=stars}) {return reward}
         return list.first
     }
     var showOutlines:Bool?
@@ -197,6 +201,7 @@ struct Scrapbook: Codable {
         onTable=[]
         hintedPages?.remove(page)
         scores?[page] = nil
+        linkedThisRun?[page] = nil
         let old=printing?[page] ?? 0
         let previous=sheet.deals.indices.contains(old) ? old:0
         let options=sheet.deals.indices.filter{sheet.deals[$0].first != sheet.deals[previous].first}
@@ -222,20 +227,23 @@ struct Scrapbook: Codable {
         groups?[page]=[[id]+pending]+other
         order[page]?.removeAll{$0==id};order[page]?.insert(id,at:0)
     }
-    mutating func choose(_ id:Int, center: CGPoint, slot:CGRect) -> Bool {
+    mutating func choose(_ id:Int, center: CGPoint, slot:CGRect, joining:[Int]=[]) -> Bool {
         guard waiting.contains(id), !slot.isEmpty else { return false }
         let radius=max(helped ? 26:17,slot.width*(helped ? 0.55:0.34))
         guard center.distance(CGPoint(x:slot.midX,y:slot.midY)) <= min(radius,slot.width*0.65) else { return false }
         filled[page,default:[]].insert(id)
+        if joining.last == id { award(joining) }
         if complete {
             let before = stars
             ribbons.insert(page)
             // A long press can lift a completed piece. Reseating it or
-            // opening an old page must never mint a second unlock.
+            // opening an old page must never award a second bonus.
             if score == nil {
-                let pack = Sheet.shelf.first { $0.goal > before && $0.goal <= stars }
+                let pack = Sheet.shelf.first { $0.spotlightStar > before && $0.spotlightStar <= stars }
                 let result = SheetScore(stickers:placed.count, usedHint:hintedPages?.contains(page) == true,
-                                        unlocked:pack?.rawValue)
+                                        unlocked:pack?.rawValue,
+                                        joined:linkedThisRun?[page]?.intersection(placed).count,
+                                        priorBest:bestScores?[page])
                 if scores == nil { scores = [:] }
                 if bestScores == nil { bestScores = [:] }
                 scores?[page] = result

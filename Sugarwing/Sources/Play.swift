@@ -338,9 +338,8 @@ extension Game {
         for id in ids {
             let frame=target(id)
             let point=id==v.id ? hit:CGPoint(x:frame.midX,y:frame.midY)
-            guard updated.choose(id,center:point,slot:frame) else {putBack();return}
+            guard updated.choose(id,center:point,slot:frame,joining:ids) else {putBack();return}
         }
-        updated.award(ids)
         updated.onTable=floating.filter{!$0.ids.contains(v.id)}
         book=updated
         let newBatch=book.waiting.contains(where:{sourcePiece($0)==nil})

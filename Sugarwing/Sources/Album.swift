@@ -86,24 +86,26 @@ extension Game {
         button(rail,next==nil ? "book.fill":"arrow.right","Continue",b.x,b.y,56){g in
             if let next=next {g.visit(next)} else {g.isAlbum=true;g.foley.play(.turn);g.rebuild()}
         }
-        let newReward=next.flatMap{$0.goal>starsAtStart && $0.goal<=book.stars ? $0:nil}
-        let earned = book.score
-        let score = earned ?? SheetScore(stickers:book.placed.count,usedHint:true,unlocked:nil)
-        let destination = newReward ?? book.sheet
-        let best = book.bestLinks?[book.page] ?? 1
-        let progress = best > 1 ? "Best group ×\(best)" : "★ \(book.stars)/10"
-        let summary = newReward.map { "\($0.name) unlocked!" }
-            ?? "\(progress)   ·   \(book.gilded?.count ?? 0) foil"
+        let score = book.score ?? SheetScore(stickers:book.placed.count,usedHint:true,unlocked:nil)
+        let featured = score.unlocked.flatMap { Sheet(rawValue:$0) }
+            .flatMap { $0 == next ? $0:nil }
+        let destination = book.sheet
+        let best = book.bestScores?[book.page] ?? score.total
+        let improved = score.priorBest.map { score.total > $0 } ?? false
+        let record = improved ? "New best!" : "Best \(best.formatted())"
+        let link = book.bestLinks?[book.page] ?? 1
+        let progress = link > 1 ? "Best group ×\(link)" : "★ \(book.stars)/\(Sheet.allCases.count)"
+        let summary = "\(record)   ·   \(progress)"
         let width = min(430, landscape ? toolsBar.bounds.width - 114 : area.width - 18)
         let frame = landscape
             ? CGRect(x:toolsBar.frame.midX-width/2,y:toolsBar.frame.minY+1,width:width,height:46)
             : CGRect(x:area.midX-width/2,y:pageFrame.minY+3,width:width,height:74)
         let card = Tally(score:score,sheet:book.sheet,summary:summary,frame:frame)
-        card.accessibilityHint = newReward == nil ? "See your stickers" : "Open the new pack"
+        card.accessibilityHint = featured.map { "Play " + $0.name } ?? "See your stickers"
         card.chime = { [weak self] in self?.foley.play(.tick,weight:0.14) }
         card.open = { [weak self] in
             guard let self else {return}
-            if let reward = newReward { self.visit(reward) }
+            if let reward = featured { self.visit(reward) }
             else { self.browsingCollection=true; self.previewSticker(destination.mascot) }
         }
         // The finished tray already has replay and inspection actions.
@@ -131,7 +133,6 @@ extension Game {
         }
     }
     func visit(_ sheet:Sheet){
-        guard book.available(sheet) else{foley.play(.tick);return}
         book.enter(sheet.rawValue)
         book.opened=book.unsealed?.contains(book.page)==true
         book.save();isAlbum=false;foley.play(.turn);rebuild(deal:true)
@@ -165,16 +166,17 @@ extension Game {
         let name=label("Sugarwing",30,UIColor(hex:0xfff7d9),CGRect(x:area.minX+53,y:y-23,width:area.width-106,height:46))
         name.shade(2,0.72);view.addSubview(name)
         let owned=book.collection.count
-        let goal=Sheet.shelf.first{!book.available($0)}
-        let task=goal.map{"★  \(book.stars) / \($0.goal)   ·   \($0.name)"} ?? "★  \(book.stars) / 10   ·   All packs open"
+        let link=book.bestLinks?.values.max() ?? 1
+        let challenge=link>1 ? "Best group ×\(link)" : "Join two stickers for foil"
+        let task="★  \(book.stars) / \(Sheet.allCases.count)   ·   \(challenge)"
         let score = book.albumScore > 0 ? "   ·   \(book.albumScore.formatted()) pts" : ""
-        let detail=owned>0 ? "My stickers  \(owned) / \(Art.names.count)    ✦  \(book.gilded?.count ?? 0) foil"+score : "Finish a sheet to open a new pack"
+        let detail=owned>0 ? "My stickers  \(owned) / \(Art.names.count)    ✦  \(book.gilded?.count ?? 0) foil"+score : "Choose any pack to start your collection"
         let top:CGFloat=landscape ? 54:138
         let content=CGRect(x:area.minX,y:area.minY+top,width:area.width,height:area.height-top-57)
         let cols=landscape ? 5:3
         let sequence=Sheet.shelf
         let rows=(sequence.count+cols-1)/cols
-        let card=paperCard(task,detail,goal ?? .honey,at:area.minY+(landscape ? 0:54))
+        let card=paperCard(task,detail,book.sheet,at:area.minY+(landscape ? 0:54))
         if landscape {
             name.removeFromSuperview()
             card.transform=CGAffineTransform(scaleX:0.69,y:0.69)
@@ -202,35 +204,24 @@ extension Game {
             let cover=UIImageView(image:Art.packets[i]);cover.frame=page.bounds
             cover.shade(4,0.65);page.addSubview(cover);album.addSubview(page)
             page.transform=CGAffineTransform(rotationAngle:[-0.04,0.045,0.026,-0.028][i%4])
-            let unlocked=book.available(sheet)
-            if !unlocked {cover.alpha=0.56}
             let n=book.filled[i]?.count ?? 0
             let tally="\(n) / \(sheet.places.count)"
             let stamp=book.ribbons.contains(i) ? "★ "+tally:tally
-            let caption=unlocked ? stamp:"★ "+String(book.stars)+"/"+String(sheet.goal)
-            let status=label(caption,12,sheet.color,CGRect(x:width-59,y:height-24,width:60,height:22))
+            let status=label(stamp,12,sheet.color,CGRect(x:width-59,y:height-24,width:60,height:22))
             status.backgroundColor=UIColor(hex:0xfff3d9)
             status.layer.cornerRadius=10;status.clipsToBounds=true
             status.layer.borderColor=UIColor(hex:0xf8c775).cgColor;status.layer.borderWidth=1.5
             page.addSubview(status)
-            if !unlocked {
-                let padlock=UIImageView(image:UIImage(systemName:"lock.circle.fill"))
-                padlock.tintColor=UIColor(hex:0x513257)
-                padlock.backgroundColor=UIColor(hex:0xfff5d5)
-                padlock.layer.cornerRadius=21;padlock.clipsToBounds=true
-                padlock.frame=CGRect(x:width/2-21,y:height/2-21,width:42,height:42)
-                page.addSubview(padlock)
-            } else if sheet.goal>0 && book.unsealed?.contains(i) != true && !book.ribbons.contains(i) {
+            if sheet.spotlightStar>0 && book.unsealed?.contains(i) != true && !book.ribbons.contains(i) {
                 let fresh=label("NEW",12,.white,CGRect(x:width-45,y:5,width:48,height:23))
                 fresh.backgroundColor=UIColor(hex:0xda2854);fresh.layer.cornerRadius=10;fresh.clipsToBounds=true
                 fresh.transform=CGAffineTransform(rotationAngle:0.13)
                 page.addSubview(fresh)
             }
             let hit=UIButton(frame:page.bounds)
-            hit.accessibilityLabel=sheet.name+" "+(unlocked ? tally:"Requires \(sheet.goal) stars")
-            hit.addAction(UIAction{[weak self,weak card,weak page] _ in
+            hit.accessibilityLabel=sheet.name+" "+tally
+            hit.addAction(UIAction{[weak self,weak page] _ in
                 guard let self=self,!self.lock else{return}
-                guard unlocked else{card?.bump();page?.bump();self.foley.play(.tick);return}
                 if self.reduced || !UIView.areAnimationsEnabled {self.visit(sheet);return}
                 let token=self.epoch
                 self.lock=true

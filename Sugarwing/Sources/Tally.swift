@@ -105,8 +105,9 @@ final class Tally: UIButton {
         guard time >= 0 else {return}
         let steps: [(Int,String,Double)] = [
             (score.base, "\(score.stickers) stickers", 0.95),
-            (score.discovery, "No hints  +10%", 0.72),
-            (score.reward, "New pack  +20%", 0.72)
+            (score.linkBonus, "\(score.joined ?? 0) linked  +\(score.linkBonus)", 0.52),
+            (score.discovery, "No hints  +10%", 0.54),
+            (score.reward, "Star milestone  +20%", 0.57)
         ]
         var subtotal = 0
         for (index,item) in steps.enumerated() where item.0 > 0 {

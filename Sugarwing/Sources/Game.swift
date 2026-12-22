@@ -539,7 +539,7 @@ extension Game {
         func finishDemo() {
             guard !self.lock else { later(0.12,finishDemo);return }
             if self.book.complete {
-                guard self.book.score?.total == 1584, self.tally?.superview === self.view,
+                guard self.book.score?.total == 1634, self.book.score?.linkBonus == 50, self.tally?.superview === self.view,
                       self.stuck.count == 12, self.book.stars == 1 else {return}
                 later(3.8) {
                     let file=URL(fileURLWithPath:NSHomeDirectory()).appendingPathComponent("Documents/placement.ok")
