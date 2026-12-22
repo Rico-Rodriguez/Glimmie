@@ -34,7 +34,8 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/Sugarwing.app Payload/
           for item in pearl.webp star.webp berry.webp voyages.webp twilight.webp parcels.webp cuts.json tea16.webp teafriends.webp teawrapper.webp maple.jpg bonus.json honey.webp prizes.webp; do test -s Payload/Sugarwing.app/Media/$item; done
           test -s Payload/Sugarwing.app/default.metallib
-          test -d Payload/Sugarwing.app/LaunchScreen.storyboardc
+          test "$(plutil -extract UILaunchScreen.UIColorName raw Payload/Sugarwing.app/Info.plist)" = Maple
+          test -s Payload/Sugarwing.app/Assets.car
           zip -qry Sugarwing.ipa Payload
       - uses: actions/upload-artifact@v5
         with:

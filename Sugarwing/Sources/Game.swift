@@ -80,7 +80,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     #endif
     override func viewDidLoad(){
         super.viewDidLoad()
-        view.backgroundColor=UIColor(hex:0xeeae78)
+        view.backgroundColor=UIColor(named:"Maple") ?? UIColor(hex:0xd6905c)
         #if DEBUG
         if let inspect=UserDefaults.standard.string(forKey:"inspect"){
             book=Scrapbook();book.opened = !["cover","tear","demo","sealed"].contains(inspect)

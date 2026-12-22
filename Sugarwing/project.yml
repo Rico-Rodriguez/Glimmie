@@ -30,7 +30,8 @@ targets:
         CFBundleDisplayName: Sugarwing
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        UILaunchStoryboardName: LaunchScreen
+        UILaunchScreen:
+          UIColorName: Maple
         UIStatusBarHidden: true
         UIRequiresFullScreen: true
         NSMotionUsageDescription: "Tilt the device to move the shine on the stickers."

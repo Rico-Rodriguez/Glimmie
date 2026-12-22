@@ -102,19 +102,34 @@ extension Game {
         let start = rail.convert(mouth, from:view)
         let canvas = traySurface
         canvas?.isHidden = true
-        for (index,id) in book.waiting.enumerated() {
+        let hand = book.waiting
+        for (index,id) in hand.enumerated() {
             guard let tile = loose[id] else { continue }
             let end = tile.center
-            tile.center = start.offset(CGFloat(index)*2, -CGFloat(index)*2)
-            tile.transform = CGAffineTransform(rotationAngle:index.isMultiple(of:2) ? -0.21:0.19)
-                .scaledBy(x:1.22,y:1.22)
+            // Clear the crimp first, then let the pieces fan out in the air.
+            // Keep the high point on screen even on a short landscape phone.
+            let side = CGFloat(2*index - hand.count + 1) / CGFloat(max(1,hand.count-1))
+            let rise = min(area.height*0.15, max(0, mouth.y - area.minY - tile.bounds.height*0.76))
+            let apex = start.offset(side*min(area.width*0.17,105), -rise)
+            let delay = min(0.105, Double(index)*0.035)
+            tile.center = start
+            tile.transform = CGAffineTransform(rotationAngle:side*0.13).scaledBy(x:0.90,y:0.90)
             tile.alpha = 0
-            UIView.animate(withDuration:0.14,delay:0.06,options:.curveEaseIn) { tile.alpha=1 }
-            UIView.animate(withDuration:0.48,delay:0.10 + 0.041*Double(index),
-                           usingSpringWithDamping:0.81,initialSpringVelocity:0.4,options:[]) {
-                tile.center = end
-                tile.transform = tile.restingTransform
-            }
+            UIView.animateKeyframes(withDuration:0.68,delay:delay,options:[.calculationModeCubic],animations:{
+                UIView.addKeyframe(withRelativeStartTime:0,relativeDuration:0.13) { tile.alpha=1 }
+                UIView.addKeyframe(withRelativeStartTime:0,relativeDuration:0.31) {
+                    tile.center = apex
+                    tile.transform = CGAffineTransform(rotationAngle:side*0.34).scaledBy(x:1.20,y:1.20)
+                }
+                UIView.addKeyframe(withRelativeStartTime:0.31,relativeDuration:0.50) {
+                    tile.center = end.offset(0,3)
+                    tile.transform = tile.restingTransform.scaledBy(x:1.035,y:0.96)
+                }
+                UIView.addKeyframe(withRelativeStartTime:0.81,relativeDuration:0.19) {
+                    tile.center = end
+                    tile.transform = tile.restingTransform
+                }
+            })
         }
         DispatchQueue.main.asyncAfter(deadline:.now()+0.80) { [weak canvas] in
             canvas?.isHidden=false
