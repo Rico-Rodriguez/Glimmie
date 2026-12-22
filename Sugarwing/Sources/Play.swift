@@ -140,7 +140,7 @@ extension Game {
         guard book.placed.contains(id),stuck[id]==nil,let well=slots[id] else{return}
         well.isHidden=true
         let v=well.makePiece(well.frame)
-        v.shade(0.48,0.26)
+        v.shade(0,0) // The sheet supplies the shared contact shadow.
         if book.gilded?.contains(id)==true {v.gild()}
         board.addSubview(v);stuck[id]=v
         if let layer=surface {board.bringSubviewToFront(layer);layer.setNeedsDisplay()}
@@ -173,7 +173,7 @@ extension Game {
             let copy=well.makePiece(v.convert(v.bounds,to:view))
             v.isHidden=true;view.addSubview(copy);grabbed=copy
             copy.addCap(in:self);carried=copy.cap
-            copy.shade(6);copy.thickness=2
+            if liftedBacking != nil {copy.shade(0,0)} else {copy.shade(6);copy.thickness=2}
             pressPoint=p;origin=copy.center;dragStarted=false;near=false;peelStep=4
             zoom.isScrollEnabled=false;foley.play(.grip,weight:0.18)
             return
@@ -243,7 +243,8 @@ extension Game {
         if !friends.isEmpty {moveFriends(v.id,center)}
         v.peel(q,fromRight:pressPoint.x>origin.x)
         carried?.setNeedsDisplay()
-        v.shade(near ? 2.4:4+6*q,near ? 0.45:0.58)
+        let shadow:UIView = liftedBacking ?? v
+        shadow.shade(near ? 2.4:4+6*q,near ? 0.45:0.58)
         v.glint((p.x/size.width-0.5)*0.95)
         if !reduced && !near && friends.isEmpty {
             let lift=(p.x-pressPoint.x).clamped(-100,100)*0.00094
@@ -316,9 +317,11 @@ extension Game {
         v.peel(1,fromRight:true);v.transform = .identity
         let token=epoch
         UIView.animate(withDuration:reduced ? 0.07:0.15,delay:0,options:.curveEaseIn){
-            v.frame=r;v.thickness=0;v.shade(1.5)
+            self.liftedBacking?.frame=self.board.convert(self.groupRect(ids),to:self.view)
+            self.liftedBacking?.shade(0,0)
+            v.frame=r;v.thickness=0;v.shade(0,0)
             for (id,tile) in self.friends {
-                tile.frame=self.target(id);tile.thickness=0;tile.shade(1.5)
+                tile.frame=self.target(id);tile.thickness=0;tile.shade(0,0)
             }
         }completion:{_ in
             guard token==self.epoch else{return}

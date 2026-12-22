@@ -39,6 +39,8 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var selected:Vinyl? {choice.flatMap{loose[$0]}}
     var grabbed:Vinyl?
     var parked=[Int:Vinyl]()
+    var backingByPiece=[Int:JoinedBacking]()
+    var liftedBacking:JoinedBacking?
     var friends=[Int:Vinyl]()
     var joinID:Int?
     var toolsBar=UIView()
@@ -173,6 +175,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         surface=nil;carried=nil;traySurface=nil
         view.subviews.forEach{$0.removeFromSuperview()}
         choice=nil;lastHint=nil;grabbed=nil;near=false;dragStarted=false;lock=false
+        backingByPiece=[:];liftedBacking=nil
         slots=[:];stuck=[:];loose=[:];parked=[:];friends=[:];joinID=nil
         let wood=UIImageView(image:Art.desk)
         wood.contentMode = .scaleAspectFill;wood.frame=view.bounds

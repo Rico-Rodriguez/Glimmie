@@ -8,6 +8,39 @@ struct FloatingGroup: Codable {
     var wide:Bool
 }
 
+// The path includes both sides of every shared cut in one fill. Only
+// the outside edge casts a shadow. A narrow underprint covers AA gaps
+// between the separately hit-tested faces, even at fractional zoom.
+final class JoinedBacking: UIView {
+    let ids: [Int]
+    init(_ ids:[Int], wells:[Int:Well], box:CGRect, frame:CGRect, lifted:Bool) {
+        self.ids=ids
+        super.init(frame:frame)
+        isUserInteractionEnabled=false
+        let path=CGMutablePath()
+        let sx=frame.width/box.width, sy=frame.height/box.height
+        for id in ids {
+            guard let w=wells[id] else{continue}
+            let t=CGAffineTransform(a:sx,b:0,c:0,d:sy,
+                                    tx:(w.frame.minX-box.minX)*sx,ty:(w.frame.minY-box.minY)*sy)
+            path.addPath(w.edge.cgPath,transform:t)
+        }
+        for (depth,color) in [(lifted ? CGFloat(2.2):1.6,0xb39d87),(0,0xf9f3df)] {
+            let ply=CAShapeLayer()
+            ply.frame=bounds.offsetBy(dx:depth*0.2,dy:depth)
+            ply.path=path
+            ply.fillColor=UIColor(hex:color).cgColor
+            ply.strokeColor=ply.fillColor
+            ply.lineJoin = .round
+            ply.lineWidth=0.65
+            layer.addSublayer(ply)
+        }
+        layer.shadowPath=path
+        shade(lifted ? 7:4,0.49)
+    }
+    required init?(coder:NSCoder){fatalError()}
+}
+
 extension Game {
     var floating:[FloatingGroup] { book.onTable }
     func members(_ id:Int)->[Int] {
@@ -35,6 +68,8 @@ extension Game {
     }
     func restoreFloating() {
         for v in parked.values {v.superview?.removeFromSuperview()}
+        for back in backingByPiece.values {back.removeFromSuperview()}
+        backingByPiece=[:]
         parked=[:]
         var available=Set(book.waiting)
         var valid=[FloatingGroup]()
@@ -45,13 +80,20 @@ extension Game {
                 swapCoordinates(&pack)
             }
             let shift=offsetFor(pack)
+            if pack.ids.count>1 {
+                let box=groupRect(pack.ids)
+                let back=JoinedBacking(pack.ids,wells:slots,box:box,
+                                       frame:box.offsetBy(dx:shift.x,dy:shift.y),lifted:false)
+                board.addSubview(back)
+                for id in pack.ids {backingByPiece[id]=back}
+            }
             for id in pack.ids {
                 guard let well=slots[id] else{continue}
                 let hit=Pickup(self,id,well.frame.offsetBy(dx:shift.x,dy:shift.y))
                 hit.edge=well.edge
                 hit.accessibilityHint="Drag to match. Return to the tray to separate."
                 let v=well.makePiece(hit.bounds)
-                v.thickness=1.8;v.shade(5,0.54)
+                if pack.ids.count>1 {v.shade(0,0)} else {v.thickness=1.8;v.shade(5,0.54)}
                 hit.addSubview(v);board.addSubview(hit)
                 v.addCap(in:self)
                 parked[id]=v
@@ -77,21 +119,37 @@ extension Game {
     }
     func beginGroup(_ id:Int) {
         joinID=nil
+        if let back=backingByPiece[id] {
+            let copy=JoinedBacking(back.ids,wells:slots,box:groupRect(back.ids),
+                                   frame:back.convert(back.bounds,to:view),lifted:true)
+            view.addSubview(copy)
+            liftedBacking=copy
+            back.isHidden=true
+        }
         for other in members(id) where other != id {
             guard let old=parked[other],let well=slots[other] else{continue}
             let copy=well.makePiece(old.convert(old.bounds,to:view))
-            copy.thickness=2;copy.shade(7,0.54)
+            copy.shade(0,0)
             friends[other]=copy;view.addSubview(copy)
             copy.addCap(in:self)
             old.isHidden=true
         }
     }
     func clearGroup(){
+        if let liftedBacking {
+            if let first=liftedBacking.ids.first {backingByPiece[first]?.isHidden=false}
+            liftedBacking.removeFromSuperview()
+            self.liftedBacking=nil
+        }
         for (id,v) in friends {v.removeFromSuperview();parked[id]?.isHidden=false}
         friends=[:];joinID=nil
     }
     func moveFriends(_ id:Int,_ p:CGPoint){
         let r=target(id)
+        if let back=liftedBacking {
+            let box=board.convert(groupRect(back.ids),to:view)
+            back.center=p.offset(box.midX-r.midX,box.midY-r.midY)
+        }
         for (key,v) in friends {
             let frame=target(key)
             v.center=p.offset(frame.midX-r.midX,frame.midY-r.midY)
@@ -160,10 +218,17 @@ extension Game {
         var moving=friends;moving[id]=v
         let paper=board
         UIView.animate(withDuration:reduced ? 0:0.16,delay:0,options:[.curveEaseOut]){
+            if let back=self.liftedBacking {
+                back.frame=paper.convert(self.groupRect(back.ids).offsetBy(dx:clamped.x,dy:clamped.y),to:self.view)
+                back.shade(4,0.49)
+            }
+            if let key=self.joinID,let back=self.backingByPiece[key] {
+                back.frame=self.groupRect(back.ids).offsetBy(dx:clamped.x,dy:clamped.y)
+            }
             for (key,tile) in moving {
                 guard let w=self.slots[key] else{continue}
                 tile.frame=paper.convert(w.frame.offsetBy(dx:clamped.x,dy:clamped.y),to:self.view)
-                tile.shade(5,0.54)
+                if ids.count==1 {tile.shade(5,0.54)}
             }
             for key in joined where moving[key]==nil {
                 if let w=self.slots[key] {self.parked[key]?.superview?.center=w.center.offset(clamped.x,clamped.y)}
