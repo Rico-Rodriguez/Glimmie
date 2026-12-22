@@ -98,6 +98,7 @@ extension Game {
         v.isHidden=true;view.addSubview(copy);grabbed=copy
         pressPoint=p;origin=copy.center;dragStarted=false;near=false
         zoom.isScrollEnabled=false
+        if zoom.zoomScale>1.01 {projectSheet()}
         copy.shade(5);copy.peel(0.12,fromRight:p.x>origin.x)
         foley.play(.tick,weight:0.2)
     }
@@ -148,7 +149,7 @@ extension Game {
         guard let v=grabbed else{return}
         if !dragStarted && p.distance(pressPoint)<6 {
             v.removeFromSuperview();grabbed=nil;loose[v.id]?.isHidden=false
-            zoom.isScrollEnabled=true;select(v.id);foley.play(.lift)
+            zoom.isScrollEnabled=true;projectSheet();select(v.id);foley.play(.lift)
             return
         }
         move(p)
@@ -164,7 +165,7 @@ extension Game {
             v.center=self.origin;v.bounds.size=self.loose[v.id]?.bounds.size ?? v.bounds.size
         }completion:{_ in
             guard token==self.epoch else{return}
-            v.removeFromSuperview();self.loose[v.id]?.isHidden=false;self.lock=false
+            v.removeFromSuperview();self.loose[v.id]?.isHidden=false;self.lock=false;self.projectSheet()
             if self.lastHint==v.id {self.slots[v.id]?.hint()}
         }
     }
@@ -182,7 +183,7 @@ extension Game {
             self.foley.play(.press,weight:0.82)
             self.stick(v.id);v.removeFromSuperview()
             self.stuck[v.id]?.bump(0.92);self.stuck[v.id]?.flash()
-            self.lock=false;self.zoom.isScrollEnabled=true
+            self.lock=false;self.zoom.isScrollEnabled=true;self.projectSheet()
             self.counter()
             if newBatch {
                 self.foley.play(.peel,weight:0.34)

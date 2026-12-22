@@ -65,6 +65,7 @@ final class Vinyl:UIView {
     let image:UIImage
     private let face=CALayer()
     private let sheen=CAGradientLayer()
+    private let reflection=CAGradientLayer()
     private var ribs=[CALayer]()
     init(_ id:Int, _ rect:CGRect, image:UIImage?=nil){
         self.id=id;self.image=image ?? Art.stickers[id]
@@ -77,6 +78,12 @@ final class Vinyl:UIView {
         sheen.colors=[0,0.015,0.42,0.06,0,0.045,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
         sheen.locations=[0,0.36,0.43,0.462,0.55,0.7,1]
         layer.addSublayer(sheen)
+        reflection.type = .radial
+        let silhouette=CALayer();silhouette.contents=self.image.cgImage
+        reflection.mask=silhouette
+        reflection.colors=[UIColor.white.withAlphaComponent(0.71).cgColor,UIColor(hex:0xfff4cd).withAlphaComponent(0.25).cgColor,UIColor.white.withAlphaComponent(0).cgColor]
+        reflection.locations=[0,0.24,1]
+        layer.addSublayer(reflection)
         shade(2.3,0.45)
         layoutSubviews()
         glint(0)
@@ -85,11 +92,15 @@ final class Vinyl:UIView {
     override func layoutSubviews(){
         super.layoutSubviews()
         face.frame=bounds;sheen.frame=bounds;sheen.mask?.frame=bounds
+        reflection.frame=bounds;reflection.mask?.frame=bounds
     }
     func glint(_ t:CGFloat){
         CATransaction.begin();CATransaction.setDisableActions(true)
         sheen.startPoint=CGPoint(x:t-0.22,y:0.04)
         sheen.endPoint=CGPoint(x:t+0.95,y:0.74)
+        let pt=CGPoint(x:0.38+t*1.47,y:0.19+CGFloat(id%7)*0.061+t*0.38)
+        reflection.startPoint=pt
+        reflection.endPoint=pt.offset(0.19,0.085)
         CATransaction.commit()
     }
     func flash(){
@@ -111,12 +122,12 @@ final class Vinyl:UIView {
         defer {CATransaction.commit()}
         if fraction>=1 || fraction<=0 {
             ribs.forEach{$0.removeFromSuperlayer()};ribs=[]
-            face.isHidden=false;sheen.isHidden=false
+            face.isHidden=false;sheen.isHidden=false;reflection.isHidden=false
             return
         }
         let count=32
         if ribs.isEmpty {
-            face.isHidden=true;sheen.isHidden=true
+            face.isHidden=true;sheen.isHidden=true;reflection.isHidden=true
             for _ in 0..<count {
                 let strip=CALayer();strip.contents=image.cgImage
                 layer.addSublayer(strip);ribs.append(strip)

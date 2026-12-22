@@ -18,6 +18,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var size:CGRect = .zero
     var area:CGRect = .zero
     var landscape:Bool {area.width>area.height}
+    var stage=UIView()
     var board=UIView()
     var zoom=UIScrollView()
     var rail=UIView()
@@ -29,6 +30,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var grabbed:Vinyl?
     var origin:CGPoint = .zero
     var pressPoint:CGPoint = .zero
+    var leaning:CGFloat=0
     var near=false
     var dragStarted=false
     var lock=false
@@ -48,9 +50,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
         #if DEBUG
         if let inspect=UserDefaults.standard.string(forKey:"inspect"){
             book=Scrapbook();book.opened=inspect != "cover"
-            book.enter(inspect=="playing" ? 1:inspect=="master" ? 3:0)
+            book.enter(inspect=="playing" ? 1:["master","detail"].contains(inspect) ? 3:0)
             isAlbum=inspect=="album"
-            let n=inspect=="completed" ? 8:inspect=="master" ? 0:inspect=="cover" ? 0:5
+            let n=inspect=="completed" ? 8:["master","detail"].contains(inspect) ? 0:inspect=="cover" ? 0:5
             book.filled[book.page]=Set(book.sheet.places.prefix(n).map(\.id))
             if book.complete {book.ribbons.insert(book.page)}
         }
@@ -74,8 +76,11 @@ final class Game:UIViewController,UIScrollViewDelegate {
             let o=self.view.window?.windowScene?.interfaceOrientation
             let x=o == .landscapeLeft ? a.y:(o == .landscapeRight ? -a.y:a.x)
             dx=0.8*dx+0.2*CGFloat(x)
-            for piece in self.coverPieces+Array(self.stuck.values)+Array(self.loose.values) {
-                let xy=piece.center
+            self.leaning=dx
+            if self.zoom.zoomScale>1.01 {self.projectSheet();self.scrollViewDidScroll(self.zoom)}
+            let flat:[Vinyl]=self.zoom.zoomScale>1.01 ? []:Array(self.stuck.values)
+            for piece in self.coverPieces+flat+Array(self.loose.values) {
+                let xy=piece.center.offset(-self.zoom.contentOffset.x/self.zoom.zoomScale,-self.zoom.contentOffset.y/self.zoom.zoomScale)
                 let phase=(xy.x+xy.y*0.32)/max(1,self.board.bounds.width)
                 piece.glint(dx*0.96+(0.60-phase)*0.84)
             }
@@ -175,6 +180,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         base.backgroundColor=UIColor(hex:0xd6bf98);base.shade(5,0.62)
         base.layer.shadowPath=UIBezierPath(rect:base.bounds).cgPath
         view.addSubview(base)
+        stage=base
         let header=WrapperTop(CGRect(x:0,y:0,width:w,height:bar),book.sheet)
         base.addSubview(header)
         let y=bar/2+1
@@ -191,13 +197,13 @@ final class Game:UIViewController,UIScrollViewDelegate {
         countLabel.font=UIFont.monospacedDigitSystemFont(ofSize:14,weight:.heavy)
         countLabel.shade(1.5,0.85)
         header.addSubview(countLabel);counter()
-        zoom=UIScrollView(frame:usable)
+        zoom=UIScrollView(frame:CGRect(x:0,y:bar,width:w,height:h))
         zoom.maximumZoomScale=3;zoom.minimumZoomScale=1
         zoom.showsVerticalScrollIndicator=false;zoom.showsHorizontalScrollIndicator=false
         zoom.contentInsetAdjustmentBehavior = .never;zoom.delegate=self
         board=UIView(frame:zoom.bounds)
         board.backgroundColor=UIColor(hex:0x938b87)
-        zoom.addSubview(board);zoom.contentSize=board.bounds.size;view.addSubview(zoom)
+        zoom.addSubview(board);zoom.contentSize=board.bounds.size;base.addSubview(zoom)
         let active=Set(book.waiting)
         for cut in DieBook.shared.sheets[book.page+(landscape ? 4:0)] {
             let well=Well(cut,field:board.bounds,wide:landscape,ink:ink)
@@ -219,6 +225,12 @@ final class Game:UIViewController,UIScrollViewDelegate {
         rail=UIView(frame:trayRect);view.addSubview(rail)
         refill(deal)
         if book.complete {finish(false)}
+        #if DEBUG
+        if UserDefaults.standard.string(forKey:"inspect")=="detail" {
+            zoom.zoom(to:CGRect(x:0,y:0,width:w*0.51,height:h*0.51),animated:false)
+            projectSheet()
+        }
+        #endif
     }
     @objc func doubleTap(_ g:UITapGestureRecognizer){
         guard !lock,choice==nil,grabbed==nil else{return}
@@ -226,6 +238,28 @@ final class Game:UIViewController,UIScrollViewDelegate {
         else {magnify(g.location(in:board))}
     }
     func counter(){countLabel.text="\(book.placed.count)/\(book.sheet.places.count)"}
+    func scrollViewDidScroll(_ scrollView:UIScrollView) {
+        guard scrollView.zoomScale>1,!reduced else{return}
+        for piece in stuck.values {
+            let p=piece.convert(CGPoint(x:piece.bounds.midX,y:piece.bounds.midY),to:view)
+            let t=(p.x+0.31*p.y-pageFrame.minX-0.31*pageFrame.minY)/pageFrame.width
+            piece.glint(0.79*(0.61-t)+leaning)
+        }
+    }
+    func scrollViewDidZoom(_ scrollView:UIScrollView){projectSheet()}
+    func projectSheet(){
+        // Keep the near edge in reach. Only the sheet leans, so the loose
+        // pieces can still be picked up in screen coordinates.
+        let amount=(!reduced) ? (zoom.zoomScale-1).clamped(0,1):0
+        let pitch=amount*0.44
+        let distance=max(stage.bounds.height,stage.bounds.width)*1.74
+        let fit=1-sin(pitch)*stage.bounds.height/(2*max(1,distance))
+        var camera=CATransform3DIdentity
+        camera.m34 = -1/max(1,distance)
+        camera=CATransform3DRotate(camera,pitch,1,0,0)
+        camera=CATransform3DRotate(camera,amount*leaning*0.09,0,1,0)
+        stage.layer.transform=amount>0 ? CATransform3DScale(camera,fit,fit,1):CATransform3DIdentity
+    }
     func viewForZooming(in scrollView:UIScrollView)->UIView? {board}
     func magnify(_ p:CGPoint){
         let r=CGRect(x:p.x-pageFrame.width/4,y:p.y-pageFrame.height/4,width:pageFrame.width/2,height:pageFrame.height/2)
