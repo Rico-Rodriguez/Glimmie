@@ -68,11 +68,16 @@ final class Game:UIViewController,UIScrollViewDelegate {
         #if DEBUG
         if let inspect=UserDefaults.standard.string(forKey:"inspect"){
             book=Scrapbook();book.opened = !["cover","tear","demo"].contains(inspect)
-            let pages=["playing":1,"tear":6,"master":3,"detail":3,"eleven":3,"lifting":3,"cover":3,"demo":5,"pearl":4,"star":5,"berry":6,"tour":7]
+            let pages=["playing":1,"tear":6,"master":3,"detail":3,"eleven":3,"lifting":3,"cover":3,"six":3,"reset":3,"guided":4,"demo":4,"pearl":4,"star":5,"berry":6,"tour":7]
             book.enter(pages[inspect] ?? 0)
             isAlbum=inspect=="album"
             let n=inspect=="completed" ? 8:inspect=="playing" ? 5:0
             book.filled[book.page]=Set(book.sheet.places.prefix(n).map(\.id))
+            if inspect=="six" || inspect=="reset" {
+                book.filled[3]=Set(book.waiting)
+                if inspect=="reset" {book.resetCurrent()}
+            }
+            if inspect=="guided" {book.showOutlines=true}
             if ["eleven","lifting"].contains(inspect){
                 // Reproduce a late two-piece opening, without touching the real save.
                 book.filled[3]=[0,5,6,14,21,25,19,20,31,7,15]
@@ -229,6 +234,12 @@ final class Game:UIViewController,UIScrollViewDelegate {
             #endif
         }
     }
+    func restartSheet(){
+        book.resetCurrent()
+        book.save()
+        foley.play(.turn)
+        rebuild(deal:true)
+    }
     func table(_ deal:Bool){
         let activeIDs=book.sheet.places.map(\.id)
         DispatchQueue.global(qos:.userInitiated).async {
@@ -281,11 +292,11 @@ final class Game:UIViewController,UIScrollViewDelegate {
         board=ReleasePaper(frame:zoom.bounds)
         board.isOpaque=true;board.contentScaleFactor=UIScreen.main.scale
         zoom.addSubview(board);zoom.contentSize=board.bounds.size;base.addSubview(zoom)
-        let active=Set(book.waiting)
+        let earned=book.placed
         for cut in DieBook.shared.sheets[book.page+(landscape ? Sheet.allCases.count:0)] {
             let well=Well(cut,field:board.bounds,wide:landscape,ink:ink)
             slots[cut.id]=well;board.addSubview(well)
-            if !active.contains(cut.id) {stick(cut.id)}
+            if earned.contains(cut.id) {stick(cut.id)}
         }
         if let canvas=PuffCanvas(self,parent:board) {
             board.addSubview(canvas)
@@ -322,7 +333,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         #if DEBUG
         if UserDefaults.standard.string(forKey:"inspect")=="completed" {previewSticker(3)}
         #endif
-        if deal || (book.opened && !book.placed.isEmpty) {scheduleFocus()}
+        if book.opened && !book.complete {scheduleFocus()}
         #if DEBUG
         if UserDefaults.standard.string(forKey:"inspect")=="lifting",let item=loose[12] {
             start(12,rail.convert(item.center,to:view))
@@ -399,37 +410,49 @@ final class Game:UIViewController,UIScrollViewDelegate {
 #if DEBUG
 extension Game {
     func demo(){
-        guard let id=book.waiting.first,let piece=loose[id] else{return}
+        // Drive the same pickup, movement, landing and reset functions used by touch.
+        let first=book.waiting
+        guard book.placed.isEmpty,stuck.isEmpty,!first.isEmpty else{return}
         let token=epoch
-        let a=rail.convert(piece.center,to:view)
         func later(_ delay:Double,_ work:@escaping ()->Void){
             DispatchQueue.main.asyncAfter(deadline:.now()+delay){
                 if self.epoch==token {work()}
             }
         }
-        later(1.55){self.start(id,a)}
-        for i in 1...60 {
-            let u=CGFloat(i)/60
-            later(1.55+1.15*Double(u)){
-                let target=self.target(id)
-                let m=u*u*(3-2*u)
-                self.move(CGPoint(x:a.x+(target.midX-a.x)*m+28*sin(u * .pi),y:a.y+(target.midY-a.y)*m))
+        func play(_ index:Int){
+            if self.lock {later(0.1){play(index)};return}
+            guard Set(self.stuck.keys)==self.book.placed,self.book.placed.count==index else{return}
+            if index==first.count {
+                guard self.surface != nil,self.traySurface != nil,!self.loose.isEmpty else{return}
+                later(1.35) {
+                    self.restartSheet()
+                    guard self.stuck.isEmpty,self.book.placed.isEmpty,!self.loose.isEmpty else{return}
+                    DispatchQueue.main.asyncAfter(deadline:.now()+1.3) {
+                        let file=URL(fileURLWithPath:NSHomeDirectory()).appendingPathComponent("Documents/placement.ok")
+                        try? "placed and cleared".write(to:file,atomically:true,encoding:.utf8)
+                    }
+                }
+                return
             }
-        }
-        later(2.82){
-            let r=self.target(id)
-            self.drop(CGPoint(x:r.midX,y:r.midY))
-        }
-        later(3.4){
-            if let center=self.stuck[id]?.center {self.surface?.compress(at:center,pressed:true)}
-        }
-        later(3.94){self.surface?.compress(at:.zero,pressed:false)}
-        later(4.6){
-            if self.book.placed.contains(id),self.surface != nil,self.traySurface != nil,self.grabbed==nil,!self.lock {
-                let file=URL(fileURLWithPath:NSHomeDirectory()).appendingPathComponent("Documents/placement.ok")
-                try? "placed".write(to:file,atomically:true,encoding:.utf8)
+            let id=first[index]
+            guard let piece=self.loose[id] else{return}
+            let a=self.rail.convert(piece.center,to:self.view)
+            self.start(id,a)
+            for i in 1...52 {
+                let u=CGFloat(i)/52
+                later(0.92*Double(u)){
+                    let target=self.target(id)
+                    let m=u*u*(3-2*u)
+                    self.move(CGPoint(x:a.x+(target.midX-a.x)*m+22*sin(u * .pi),y:a.y+(target.midY-a.y)*m))
+                }
             }
+            later(1.02){
+                let r=self.target(id)
+                self.drop(CGPoint(x:r.midX,y:r.midY))
+            }
+            later(1.55){play(index+1)}
         }
+        later(1.45){play(0)}
     }
 }
 #endif

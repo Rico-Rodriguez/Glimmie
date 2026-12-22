@@ -46,12 +46,12 @@ extension Game {
         previewSticker(pieces[(index+pieces.count+(g.direction == .left ? 1:-1))%pieces.count].id)
     }
     func askReset(){
-        let prompt=UIAlertController(title:book.sheet.name,message:"Start this pack over with a new shuffle? Your other packs and stars stay safe.",preferredStyle:.alert)
+        let prompt=UIAlertController(title:book.sheet.name,message:"Clear all stickers from this sheet and shuffle the pieces? Your stars and other sheets stay safe.",preferredStyle:.alert)
         prompt.addAction(UIAlertAction(title:"Keep playing",style:.cancel))
         let token=epoch
-        prompt.addAction(UIAlertAction(title:"Restart pack",style:.destructive){[weak self] _ in
+        prompt.addAction(UIAlertAction(title:"Clear sheet",style:.destructive){[weak self] _ in
             guard let self=self,self.epoch==token else{return}
-            self.book.resetCurrent();self.book.save();self.foley.play(.turn);self.rebuild()
+            self.restartSheet()
         })
         present(prompt,animated:!reduced)
     }
@@ -67,7 +67,7 @@ extension Game {
         }
         let a=at(0.19),b=at(0.81)
         button(rail,"arrow.counterclockwise","Shuffle and replay",a.x,a.y,52){g in
-            g.book.replay();g.book.save();g.foley.play(.turn);g.rebuild(deal:true)
+            g.restartSheet()
         }
         let last=book.page==Sheet.allCases.count-1
         button(rail,last ? "book.fill":"arrow.right","Continue",b.x,b.y,56){g in
@@ -130,14 +130,20 @@ extension Game {
         }
         if !reduced {album.flashScrollIndicators()}
         let bottom=area.maxY-25
-        button(view,"gift.fill","Reopen foil packet",area.midX-62,bottom){g in
+        button(view,"gift.fill","Reopen foil packet",area.midX-90,bottom){g in
             g.book.opened=false;g.book.save();g.isAlbum=false;g.rebuild()
         }
-        let magnet=button(view,book.helped ? "wand.and.stars":"scope","Gentle snap assistance",area.midX,bottom){g in
+        let magnet=button(view,book.helped ? "wand.and.stars":"scope","Gentle snap assistance",area.midX-30,bottom){g in
             g.book.helped.toggle();g.book.save();g.foley.play(.tick);g.rebuild()
         }
         magnet.accessibilityValue=book.helped ? "On":"Off"
-        button(view,book.mirror ? "hand.raised.fill":"hand.raised","Switch tray side in landscape",area.midX+62,bottom){g in
+        let guide=button(view,book.showOutlines == true ? "square.grid.2x2.fill":"square.dashed","Show individual piece outlines",area.midX+30,bottom){g in
+            g.book.showOutlines = !(g.book.showOutlines ?? false)
+            g.book.save();g.foley.play(.tick);g.rebuild()
+        }
+        guide.accessibilityValue=book.showOutlines == true ? "On":"Off"
+        guide.tintColor=book.showOutlines == true ? ink:UIColor(hex:0x896357)
+        button(view,book.mirror ? "hand.raised.fill":"hand.raised","Switch tray side in landscape",area.midX+90,bottom){g in
             g.book.mirror.toggle();g.book.save();g.foley.play(.tick);g.rebuild()
         }
     }

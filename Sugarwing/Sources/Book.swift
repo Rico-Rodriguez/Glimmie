@@ -51,6 +51,7 @@ struct Scrapbook: Codable {
     var printing:[Int:Int]?
     var groups:[Int:[[Int]]]?
     var ribbons = Set<Int>()
+    var showOutlines:Bool?
     var helped = true
     var quiet = false
     var mirror = false
@@ -111,10 +112,12 @@ struct Scrapbook: Codable {
         // Keep the collection award and all other sheets, even if this
         // level is restarted in the middle of a deal.
         replay()
-        opened=false
-        unsealed?.remove(page)
+        opened=true
+        if unsealed==nil {unsealed=[]}
+        unsealed?.insert(page)
     }
     mutating func lift(_ id:Int){
+        guard placed.contains(id) else{return}
         let pending=waiting
         filled[page]?.remove(id)
         var other=(groups?[page] ?? []).map{$0.filter{$0 != id && !pending.contains($0)}}

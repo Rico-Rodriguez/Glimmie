@@ -37,6 +37,7 @@ extension Game {
         let span=landscape ? rail.bounds.height:rail.bounds.width
         let depth=landscape ? rail.bounds.width:rail.bounds.height
         let waiting=book.waiting
+        (board as? ReleasePaper)?.showGroup(waiting,slots:slots,outlines:book.showOutlines == true)
         let step=min(span/CGFloat(max(1,waiting.count)),depth*1.26)
         let side=min(depth-5,step-5)
         let start=(span-step*CGFloat(waiting.count))*0.5
@@ -61,9 +62,13 @@ extension Game {
                 v.center=point
                 UIView.animate(withDuration:0.21,delay:0,options:[.allowUserInteraction,.curveEaseOut]){v.center=center}
             }else if deal && !reduced {
-                v.center=rail.convert(well.center,from:board)
-                v.bounds.size=well.bounds.size
-                v.transform=CGAffineTransform(rotationAngle:k%2==0 ? 0.16:-0.16)
+                // Deal from a little stack on the tray. A piece never
+                // starts its flight in the spot the player needs to find.
+                let offset=CGFloat(k)*2.6
+                v.center=landscape
+                    ? CGPoint(x:book.mirror ? -depth:depth*2,y:span*0.5+offset)
+                    : CGPoint(x:span*0.5+offset,y:depth*2)
+                v.transform=CGAffineTransform(rotationAngle:k%2==0 ? 0.16:-0.16).scaledBy(x:0.82,y:0.82)
                 UIView.animate(withDuration:0.49,delay:0.056*Double(k),usingSpringWithDamping:0.77,initialSpringVelocity:0.5,options:[.allowUserInteraction]){
                     v.transform = v.restingTransform;v.center=center;v.bounds.size=d
                 }
@@ -83,7 +88,7 @@ extension Game {
         }
     }
     func stick(_ id:Int){
-        guard let well=slots[id] else{return}
+        guard book.placed.contains(id),stuck[id]==nil,let well=slots[id] else{return}
         well.isHidden=true
         let v=well.makePiece(well.frame)
         v.shade(1.85,0.64)
@@ -230,7 +235,8 @@ extension Game {
             if let item=self.stuck[v.id] {self.surface?.seat(at:item.center)}
             self.counter()
             if newBatch {
-                // Let the last piece seat before lifting the next group.
+                // Preserve every placement. Only the recess and tray change.
+                (self.board as? ReleasePaper)?.showGroup([],slots:self.slots,outlines:false)
                 self.rail.subviews.forEach{$0.removeFromSuperview()}
                 self.loose=[:]
                 let animate = !self.reduced && UIView.areAnimationsEnabled
@@ -238,11 +244,7 @@ extension Game {
                 DispatchQueue.main.asyncAfter(deadline:.now()+(animate ? 0.39:0)){[weak self] in
                     guard let self=self,token==self.epoch else{return}
                     self.foley.play(.peel,weight:0.34)
-                    for id in self.book.waiting {
-                        self.stuck.removeValue(forKey:id)?.removeFromSuperview()
-                        self.slots[id]?.isHidden=false
-                    }
-                    self.surface?.setNeedsDisplay();self.refill(true);self.scheduleFocus()
+                    self.refill(true);self.scheduleFocus()
                     self.lock=false;self.zoom.isScrollEnabled=true;self.projectSheet()
                 }
             }else{

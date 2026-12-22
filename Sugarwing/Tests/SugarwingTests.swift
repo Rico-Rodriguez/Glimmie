@@ -78,8 +78,8 @@ final class SugarwingTests:XCTestCase {
         let first=b.groups?[4]?.first
         b.resetCurrent()
         let saved=try JSONDecoder().decode(Scrapbook.self,from:JSONEncoder().encode(b))
-        XCTAssertFalse(saved.opened)
-        XCTAssertEqual(saved.unsealed,[3])
+        XCTAssertTrue(saved.opened)
+        XCTAssertEqual(saved.unsealed,[3,4])
         XCTAssertEqual(saved.ribbons,[4])
         XCTAssertEqual(saved.placed.count,0)
         XCTAssertNotEqual(saved.groups?[4]?.first,first)

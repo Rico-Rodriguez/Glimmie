@@ -28,6 +28,52 @@ import XCTest
         }
         XCTAssertEqual(Art.packets.count,Sheet.allCases.count)
     }
+    // The counter alone used to read zero while nearly the entire puzzle
+    // was visible. Check both the Metal input and actual UIKit hierarchy.
+    private func checkSheet(_ g:Game,file:StaticString=#filePath,line:UInt=#line){
+        let printed=g.board.subviews.compactMap{$0 as? Vinyl}.map(\.id)
+        XCTAssertEqual(printed.sorted(),g.book.placed.sorted(),file:file,line:line)
+        XCTAssertEqual(Set(g.stuck.keys),g.book.placed,file:file,line:line)
+        XCTAssertEqual(Set(g.loose.keys),Set(g.book.waiting),file:file,line:line)
+        XCTAssertEqual((g.board as? ReleasePaper)?.active,Set(g.book.waiting),file:file,line:line)
+        XCTAssertTrue(g.book.placed.isDisjoint(with:g.loose.keys),file:file,line:line)
+        XCTAssertEqual(g.countLabel.text,"\(g.book.placed.count)/\(g.book.sheet.places.count)",file:file,line:line)
+    }
+    func testResetAfterFirstGroupAndRelaunch() throws {
+        let backup=UserDefaults.standard.data(forKey:Scrapbook.key)
+        let animations=UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer {
+            UIView.setAnimationsEnabled(animations)
+            UserDefaults.standard.set(backup,forKey:Scrapbook.key)
+        }
+        let g=Game()
+        g.loadViewIfNeeded();g.foley.quiet=true
+        g.view.frame=CGRect(x:0,y:0,width:390,height:810)
+        g.view.setNeedsLayout();g.view.layoutIfNeeded()
+        g.book=Scrapbook();g.book.enter(3);g.book.opened=true
+        g.book.filled[4]=[32,33];g.book.unsealed=[3,4]
+        g.rebuild();checkSheet(g)
+        let first=g.book.waiting
+        XCTAssertEqual(first.count,6)
+        for id in first {
+            let piece=try XCTUnwrap(g.loose[id])
+            g.start(id,g.rail.convert(piece.center,to:g.view))
+            let r=g.target(id),p=CGPoint(x:r.midX,y:r.midY)
+            g.move(p);g.drop(p)
+            guard settle(g) else{return XCTFail("Placement unfinished")}
+            checkSheet(g)
+        }
+        g.book=Scrapbook.restore();g.rebuild()
+        XCTAssertEqual(Set(g.stuck.keys),Set(first));checkSheet(g)
+        g.restartSheet()
+        XCTAssertTrue(g.stuck.isEmpty);checkSheet(g)
+        g.book=Scrapbook.restore();g.rebuild()
+        XCTAssertTrue(g.book.opened)
+        XCTAssertTrue(g.stuck.isEmpty)
+        XCTAssertEqual(g.book.filled[4],[32,33])
+        checkSheet(g)
+    }
     func testPackToSheet() throws {
         let original=UserDefaults.standard.data(forKey:Scrapbook.key)
         let animations=UIView.areAnimationsEnabled
@@ -57,6 +103,8 @@ import XCTest
             XCTAssertTrue(g.book.opened)
             XCTAssertTrue(sheet === g.board)
             XCTAssertFalse(g.stage.isHidden)
+            checkSheet(g)
+            XCTAssertTrue(g.stuck.isEmpty)
             XCTAssertTrue(Scrapbook.restore().unsealed?.contains(i)==true)
             XCTAssertTrue(g.surface?.superview === g.board)
             XCTAssertTrue(g.traySurface?.superview === g.rail)
@@ -148,6 +196,7 @@ import XCTest
                 g.move(destination)
                 g.drop(destination)
                 guard settle(g) else {return XCTFail("landing did not finish")}
+                checkSheet(g)
                 XCTAssertTrue(g.book.placed.contains(id))
                 XCTAssertTrue(g.stuck[id] != nil)
                 XCTAssertTrue(g.slots[id]?.isHidden==true)
@@ -157,6 +206,9 @@ import XCTest
             XCTAssertTrue(g.book.complete)
             XCTAssertEqual(g.book.placed,Scrapbook.restore().placed)
             XCTAssertTrue(g.loose.isEmpty)
+            g.restartSheet();checkSheet(g)
+            XCTAssertTrue(g.stuck.isEmpty)
+            XCTAssertTrue(g.book.ribbons.contains(i))
         }
     }
 }
