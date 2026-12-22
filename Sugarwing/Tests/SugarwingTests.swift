@@ -43,6 +43,18 @@ final class SugarwingTests:XCTestCase {
             for wide in [true,false] {
                 let rect=CGRect(x:0,y:0,width:wide ? 720:360,height:wide ? 390:532)
                 let cuts=DieBook.shared.sheets[sheet.rawValue+(wide ? Sheet.allCases.count:0)]
+                XCTAssertEqual(Set(cuts.map(\.id)),Set(ids))
+                if sheet.rawValue>=4 {
+                    for batch in sheet.deals.flatMap({$0}) {
+                        var connected=Set(batch.prefix(1))
+                        for _ in batch {
+                            for p in cuts where connected.contains(p.id) {
+                                connected.formUnion(Set(p.links).intersection(batch))
+                            }
+                        }
+                        XCTAssertEqual(connected,Set(batch))
+                    }
+                }
                 var area:CGFloat=0
                 for cut in cuts {
                     let points=cut.line
