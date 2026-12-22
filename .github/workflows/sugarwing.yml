@@ -102,3 +102,72 @@ jobs:
         with:
           name: Sugarwing-checks
           path: Sugarwing/*.log
+
+  publish:
+    needs: ios
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      HEAD_SUBJECT: ${{ github.event.head_commit.message }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: Sugarwing-ipa
+      - uses: actions/checkout@v5
+        with:
+          ref: sugarwing-install
+          path: feed
+      - name: Publish the tested IPA to the FlareStore feed
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, plistlib, shutil, zipfile
+          with zipfile.ZipFile("Sugarwing.ipa") as z:
+              name = next(n for n in z.namelist() if n.endswith(".app/Info.plist"))
+              info = plistlib.loads(z.read(name))
+          version = str(info["CFBundleShortVersionString"])
+          build = str(info["CFBundleVersion"])
+          size = os.path.getsize("Sugarwing.ipa")
+          digest = hashlib.sha256(open("Sugarwing.ipa", "rb").read()).hexdigest()
+          dest = f"feed/Sugarwing-{build}.ipa"
+          shutil.copyfile("Sugarwing.ipa", dest)
+          with open("feed/SHA256SUMS", "a") as f:
+              f.write(f"{digest}  Sugarwing-{build}.ipa
+")
+          subject = (os.environ.get("HEAD_SUBJECT") or "").strip().splitlines()
+          desc = subject[0].strip() if subject else "The latest Sugarwing refinements."
+          if not desc or "workflow" in desc.lower() or "publish" in desc.lower():
+              desc = "The latest Sugarwing refinements, hot off a green build."
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          date = datetime.now(ZoneInfo("Pacific/Honolulu")).strftime("%Y-%m-%d")
+          url = f"https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-{build}.ipa"
+          with open("feed/source.json") as f:
+              feed = json.load(f)
+          app = feed["apps"][0]
+          app["version"] = version
+          app["versionDate"] = date
+          app["versionDescription"] = desc
+          app["downloadURL"] = url
+          app["size"] = size
+          app["versions"] = [v for v in app["versions"] if v.get("buildVersion") != build]
+          app["versions"].insert(0, {"version": version, "buildVersion": build, "minOSVersion": "16.0", "downloadURL": url, "date": date, "size": size, "localizedDescription": desc})
+          with open("feed/source.json", "w") as f:
+              json.dump(feed, f, indent=2)
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"SW_VERSION={version}
+SW_BUILD={build}
+")
+          print(f"Publishing Sugarwing {version} build {build}")
+          PY
+      - name: Commit and push the feed
+        working-directory: feed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish Sugarwing  build  and refresh the FlareStore feed"
+          git push origin sugarwing-install
