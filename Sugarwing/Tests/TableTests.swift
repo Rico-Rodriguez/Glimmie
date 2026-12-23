@@ -466,14 +466,15 @@ extension TableTests {
             let v=try XCTUnwrap(g.sourcePiece(id) ?? g.stuck[id])
             return v.convert(CGPoint(x:v.bounds.midX,y:v.bounds.midY),to:g.view)
         }
-        func drag(_ id:Int,_ end:CGPoint) throws {
-            g.start(id,try position(id))
+        func drag(_ id:Int,_ end:CGPoint,returnsToDrawer:Bool=false) throws {
+            let start=try position(id)
+            g.start(id,start)
             g.move(end)
             let held=try XCTUnwrap(g.grabbed)
             XCTAssertLessThan(held.center.distance(end),0.01)
             g.drop(end)
             XCTAssertTrue(settle(g))
-            let expected=g.book.placed.contains(id) ? home(id):end
+            let expected=returnsToDrawer ? start:(g.book.placed.contains(id) ? home(id):end)
             XCTAssertLessThan(try position(id).distance(expected),0.01)
         }
 
@@ -496,6 +497,7 @@ extension TableTests {
         XCTAssertTrue(settle(g))
         XCTAssertTrue(g.book.placed.isEmpty)
         XCTAssertLessThan(try position(32).distance(miss),0.01)
+        XCTAssertFalse(try XCTUnwrap(g.parked[32]).layer.sublayers?.contains{$0.name=="nearMiss"} == true)
         try drag(32,home(32).offset(24,16))
         XCTAssertEqual(g.book.placed,[32])
         // Inject a Build 30 save with stale displacements. A partially
@@ -523,7 +525,10 @@ extension TableTests {
         g.book=Scrapbook();g.book.stickerDistance=0;g.book.enter(4);g.book.opened=true;g.rebuild()
         let first=home(32).offset(20,155)
         try drag(32,first)
-        try drag(33,first.offset(3,2)) // A stack must stay where it was dropped.
+        try drag(33,first.offset(3,2),returnsToDrawer:true)
+        XCTAssertNotNil(g.loose[33])
+        XCTAssertNil(g.parked[33])
+        XCTAssertLessThan(try position(32).distance(first),0.01)
         XCTAssertEqual(g.members(32),[32])
         try drag(33,home(33).offset(30,155))
         XCTAssertEqual(g.members(33),[33])
@@ -548,6 +553,23 @@ extension TableTests {
         }
         XCTAssertFalse(Scrapbook.fits(.zero,slot:.zero))
     }
+    func testContactUsesTheCutEvenAtZeroArea() {
+        let line=UIBezierPath()
+        line.move(to:.zero);line.addLine(to:CGPoint(x:100,y:0))
+        line.addLine(to:CGPoint(x:0,y:100));line.close()
+        let triangle=Footprint(line,in:line.bounds)
+        func box(_ x:CGFloat,_ y:CGFloat)->Footprint {
+            let r=CGRect(x:x,y:y,width:12,height:12)
+            return Footprint(UIBezierPath(rect:r),in:r)
+        }
+        XCTAssertFalse(triangle.touches(box(72,72))) // only the bounding boxes overlap
+        XCTAssertTrue(triangle.touches(box(50,50))) // a single point
+        XCTAssertTrue(triangle.touches(box(45,45)))
+        XCTAssertTrue(triangle.touches(box(10,10))) // full containment
+        XCTAssertTrue(box(10,10).touches(triangle))
+        XCTAssertTrue(box(10,10).touches(box(22,10)))
+    }
+
     func testFingerClearanceOverlapAndZipBack() throws {
         let backup=UserDefaults.standard.data(forKey:Scrapbook.key)
         let animations=UIView.areAnimationsEnabled
@@ -578,6 +600,25 @@ extension TableTests {
         try drag(32,center.offset(42,0))
         XCTAssertEqual(g.book.placed,[32])
         XCTAssertEqual(g.stuck[32]?.frame,g.slots[32]?.frame)
+        let slot=g.target(33)
+        let home33=CGPoint(x:slot.midX,y:slot.midY)
+        // A slight brush with 32 well away from 33's slot returns to the drawer.
+        let brush=home33.offset(-0.90*slot.width,0.43*slot.height)
+        let cut=try XCTUnwrap(g.slots[33]).seam
+        let moved=Footprint(cut,in:slot.offsetBy(dx:brush.x-slot.midX,dy:brush.y-slot.midY))
+        let overlap=moved.overlap(Footprint(try XCTUnwrap(g.slots[32]).seam,in:home))/moved.area
+        XCTAssertGreaterThan(overlap,0);XCTAssertLessThan(overlap,0.15)
+        try drag(33,brush)
+        XCTAssertNil(g.parked[33]);XCTAssertNotNil(g.loose[33])
+
+        // Closer to home, a collision leaves the piece available for a nudge.
+        let near=home33.offset(-0.56*slot.width,0)
+        try drag(33,near)
+        let parked=try XCTUnwrap(g.parked[33])
+        let at=parked.convert(CGPoint(x:parked.bounds.midX,y:parked.bounds.midY),to:g.view)
+        XCTAssertLessThan(at.distance(near),0.01)
+        XCTAssertEqual(g.book.placed,[32])
+        XCTAssertEqual(Scrapbook.restore().onTable.first?.ids,[33])
         try drag(33,center)
         XCTAssertTrue(g.parked.isEmpty)
         XCTAssertFalse(try XCTUnwrap(g.loose[33]).isHidden)

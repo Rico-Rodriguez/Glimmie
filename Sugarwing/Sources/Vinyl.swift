@@ -255,6 +255,25 @@ final class Vinyl:UIView {
         band.duration=0.20;end.duration=0.20
         sheen.add(band,forKey:"seatStart");sheen.add(end,forKey:"seatEnd")
     }
+    func nearMiss() {
+        // Tint only the paper cut, above its vinyl highlights. This is
+        // transient feedback, never a change to its saved appearance.
+        let tint=CALayer(),cut=CALayer()
+        tint.name="nearMiss"
+        tint.frame=bounds
+        cut.frame=tint.bounds;cut.contents=image.cgImage
+        tint.mask=cut
+        tint.backgroundColor=UIColor(hex:0xf53e38).cgColor
+        tint.opacity=0
+        let fade=CAKeyframeAnimation(keyPath:"opacity")
+        fade.values=[0,0.26,0];fade.keyTimes=[0,0.24,1];fade.duration=0.30
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        CATransaction.setCompletionBlock {tint.removeFromSuperlayer()}
+        layer.addSublayer(tint)
+        tint.add(fade,forKey:"miss")
+        CATransaction.commit()
+    }
     func confirmFit() {
         guard !UIAccessibility.isReduceMotionEnabled, UIView.areAnimationsEnabled else { return }
         let spark=CAShapeLayer()

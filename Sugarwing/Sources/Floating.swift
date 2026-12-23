@@ -156,7 +156,7 @@ extension Game {
     }
     // Matching cuts coincide only when their translations agree. Measure
     // actual face centers at release, including any earlier seam offsets.
-    private func releasedGroup(_ v:Vinyl)->FloatingGroup {
+    func releasedGroup(_ v:Vinyl)->FloatingGroup {
         let ids=members(v.id)
         var shifts=[Int:CGPoint]()
         for id in book.waiting {
@@ -191,9 +191,10 @@ extension Game {
         }
         return pack
     }
-    func leaveLoose(_ v:Vinyl) {
-        let id=v.id,pack=releasedGroup(v)
-        let isJoin=pack.ids.count>members(id).count
+    func leaveLoose(_ v:Vinyl,pack:FloatingGroup,nearMiss:Bool) {
+        let id=v.id
+        let moving=members(id)
+        let isJoin=pack.ids.count>moving.count
         var next=floating.filter{Set($0.ids).isDisjoint(with:pack.ids)}
         next.append(pack)
         book.onTable=next;book.save()
@@ -208,10 +209,13 @@ extension Game {
             guard token==self.epoch else{return}
             v.removeFromSuperview();self.clearGroup();self.refill(replacing:id)
             self.zoom.isScrollEnabled=true;self.lock=false
+            if nearMiss {for key in moving {self.parked[key]?.nearMiss()}}
             if isJoin {
                 for key in pack.ids {self.parked[key]?.press(fromRight:key==id)}
                 self.foley.play(.click,weight:0.57)
-            } else {self.foley.play(.grip,weight:0.17)}
+            } else {
+                self.foley.play(.grip,weight:0.17)
+            }
         }
     }
 }
