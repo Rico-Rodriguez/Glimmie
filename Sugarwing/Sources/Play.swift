@@ -9,7 +9,7 @@ final class Pickup:UIView {
     }
     init(_ game:Game,_ id:Int,_ frame:CGRect){
         self.id=id;self.game=game;super.init(frame:frame)
-        isAccessibilityElement=true;accessibilityLabel=Art.names[id];accessibilityTraits = .button
+        isAccessibilityElement=true;accessibilityLabel=Art.names[game.book.art(id)];accessibilityTraits = .button
         isExclusiveTouch=true
     }
     required init?(coder:NSCoder){fatalError()}
@@ -42,6 +42,15 @@ enum Grip {
         return min(point.distance(edge), (0.61*width).clamped(34,60))
     }
 
+    // Size is independent of the short adhesive strip. Even a start at
+    // the lip of the tray gets a continuous transition to board scale.
+    static func resize(distance:CGFloat,from:CGSize,to:CGSize,previous:CGFloat)->CGFloat {
+        let growth=max(abs(to.width-from.width),abs(to.height-from.height))
+        let reach=max(104,2.3*growth)
+        let x=((distance-6)/reach).clamped(0,1)
+        return max(previous,x*x*(3-2*x))
+    }
+
     // Adhesion resists the first few millimetres. Once lifted, a strip
     // cannot reattach until the player actually lets go.
     static func peel(distance:CGFloat,reach:CGFloat,previous:CGFloat)->CGFloat {
@@ -58,8 +67,8 @@ extension Game {
         let waiting=book.waiting.filter{parked[$0]==nil}
         (board as? ReleasePaper)?.showGroup(book.waiting,slots:slots,outlines:book.showOutlines == true)
         // Leave holes in the hand. Keep both the faces and their hit
-        // targets in place unless the return button needs its own space.
-        if let used, !waiting.isEmpty, hadRecall == !parked.isEmpty,
+        // targets in place when a piece is parked or seated.
+        if let used, !waiting.isEmpty, !hadRecall, parked.isEmpty,
            Set(loose.keys).subtracting([used]) == Set(waiting) {
             loose.removeValue(forKey:used)?.removeFromSuperview()
             rail.subviews.compactMap{$0 as? Pickup}.filter{$0.id==used}.forEach{$0.removeFromSuperview()}
@@ -69,25 +78,28 @@ extension Game {
         let prior=loose.mapValues { $0.center }
         rail.subviews.forEach{$0.removeFromSuperview()}
         loose=[:]
-        if used==nil || !Set(trayOrder).isSuperset(of:waiting) {trayOrder=waiting}
-        let fullSpan=landscape ? rail.bounds.height:rail.bounds.width
-        let span=fullSpan-(parked.isEmpty ? 0:56)
+        if used==nil || !Set(trayOrder).isSuperset(of:book.waiting) {trayOrder=book.waiting}
+        let span=landscape ? rail.bounds.height:rail.bounds.width
         let depth=landscape ? rail.bounds.width:rail.bounds.height
-        if !parked.isEmpty {addRecall(fullSpan,depth)}
         let step=min(span/CGFloat(max(1,trayOrder.count)),depth*1.26)
-        let side=min(depth-4,step-4)
+        // Use one physical scale for the entire deal, including its empty
+        // lanes. The last piece cannot grow just because its friends left.
+        let ratio=trayOrder.compactMap{slots[$0]}.reduce(CGFloat(1.38)) { scale,well in
+            let across=landscape ? well.bounds.height:well.bounds.width
+            let high=landscape ? well.bounds.width:well.bounds.height
+            return min(scale,(step-5)/across,(depth-10)/high)
+        }
         let start=(span-step*CGFloat(trayOrder.count))*0.5
+        let recallID=trayOrder.first{parked[$0] != nil}
         for (k,id) in trayOrder.enumerated(){
-            guard waiting.contains(id),let well=slots[id] else{continue}
             let p=start+(CGFloat(k)+0.5)*step
             let stagger:CGFloat=trayOrder.count>1 ? (k%2==0 ? -1:1)*min(5,depth*0.04):0
             let center=landscape ? CGPoint(x:depth/2+stagger,y:p):CGPoint(x:p,y:depth/2+stagger)
-            let limit=side/max(well.bounds.width,well.bounds.height)
-            // Maintain the relative sizes of the pieces in small hands.
-            let ratio=min(limit,zoom.zoomScale*1.1)
+            if id==recallID {addRecall(center,width:step);continue}
+            guard waiting.contains(id),let well=slots[id] else{continue}
             let d=CGSize(width:well.bounds.width*ratio,height:well.bounds.height*ratio)
             let frame=CGRect(x:center.x-d.width/2,y:center.y-d.height/2,width:d.width,height:d.height)
-            let v=well.makePiece(frame,foil:book.gilded?.contains(id)==true)
+            let v=well.makePiece(frame,foil:book.gilded?.contains(well.artID)==true)
             let tilt:CGFloat=trayOrder.count>1 ? (k%2==0 ? -0.067:0.074):0
             v.restingTransform=CGAffineTransform(rotationAngle:tilt)
             v.transform=v.restingTransform;v.thickness=1.1
@@ -146,7 +158,7 @@ extension Game {
                 UIView.addKeyframe(withRelativeStartTime:0,relativeDuration:0.13) { tile.alpha=1 }
                 UIView.addKeyframe(withRelativeStartTime:0,relativeDuration:0.31) {
                     tile.center = apex
-                    tile.transform = CGAffineTransform(rotationAngle:side*0.34).scaledBy(x:1.20,y:1.20)
+                    tile.transform = CGAffineTransform(rotationAngle:side*0.34).scaledBy(x:1.025,y:1.025)
                 }
                 UIView.addKeyframe(withRelativeStartTime:0.31,relativeDuration:0.50) {
                     tile.center = end.offset(0,3)
@@ -169,10 +181,10 @@ extension Game {
         well.seatRim(in:board)
         let v=well.makePiece(well.frame,seated:true)
         v.shade(0.85,0.36) // Contact follows the printed silhouette, never the shared seams.
-        if book.gilded?.contains(id)==true {v.gild()}
+        if book.gilded?.contains(well.artID)==true {v.gild()}
         board.addSubview(v);stuck[id]=v
         if let layer=surface {board.bringSubviewToFront(layer);layer.setNeedsDisplay()}
-        v.isAccessibilityElement=true;v.accessibilityLabel=Art.names[id]+", on sheet"
+        v.isAccessibilityElement=true;v.accessibilityLabel=Art.names[well.artID]+", on sheet"
     }
     func select(_ id:Int?){
         if let item=selected {item.transform=item.restingTransform;item.shade(3.5,0.64)}
@@ -207,6 +219,7 @@ extension Game {
         // Tap-to-place aims at the tap directly. A parked group keeps
         // the point the player grabbed instead of jumping on re-grip.
         liftDistance=direct || parked[id] != nil ? 0:book.stickerDistance
+        sizeProgress=parked[id] == nil ? 0:1
         stopCamera()
         if zoom.isDecelerating {zoom.setContentOffset(zoom.contentOffset,animated:false)}
         select(nil)
@@ -261,7 +274,8 @@ extension Game {
             }
         }
         let w=source.bounds.width
-        let d=w+(r.width-w)*q
+        sizeProgress=Grip.resize(distance:distance,from:source.bounds.size,to:r.size,previous:sizeProgress)
+        let d=w+(r.width-w)*sizeProgress
         // Adhesion only affects the peel. Once free, follow the touch
         // directly. A re-gripped piece keeps its original grab point.
         let follow=q*q*(3-2*q)
@@ -392,7 +406,7 @@ extension Game {
             start(id,v.convert(CGPoint(x:v.bounds.midX,y:v.bounds.midY),to:view),direct:true)
             drop(p)
         }else if let piece=seatedPiece(at:t) {
-            if book.complete {previewSticker(piece.id);return}
+            if book.complete {previewSticker(piece.artID);return}
             surface?.seat(at:t.location(in:board));piece.flash();foley.play(.press,weight:0.52)
         }else if book.helped,let well=slots.values.first(where:{$0.seam.contains(t.location(in:$0))}) {
             loose[well.id]?.flash()

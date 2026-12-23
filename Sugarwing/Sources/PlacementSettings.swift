@@ -34,7 +34,7 @@ final class PlacementSettings:UIViewController {
             label.textColor=ink;label.numberOfLines=0
             return label
         }
-        let title=caption("Placing stickers",.title2)
+        let title=caption("Settings",.title2)
         title.accessibilityTraits = .header
         let done=UIButton(type:.system)
         done.setTitle("Done",for:.normal)
@@ -76,5 +76,22 @@ final class PlacementSettings:UIViewController {
         row.alignment = .center;row.spacing=12
         stack.addArrangedSubview(row)
         stack.addArrangedSubview(caption("Accept drops within 45 points of the center instead of 30. Stickers only settle when you let go.",.subheadline))
+        func option(_ name:String,_ detail:String,_ enabled:Bool,_ change:@escaping (inout Scrapbook,Bool)->Void){
+            let control=UISwitch()
+            control.isOn=enabled;control.onTintColor=view.tintColor
+            control.accessibilityLabel=name
+            control.addAction(UIAction{[weak game,weak control] _ in
+                guard let game,let control else{return}
+                change(&game.book,control.isOn)
+                game.book.save();game.foley.play(.tick)
+            },for:.valueChanged)
+            let row=UIStackView(arrangedSubviews:[caption(name,.headline),control])
+            row.alignment = .center;row.spacing=12
+            stack.addArrangedSubview(row)
+            stack.addArrangedSubview(caption(detail,.subheadline))
+        }
+        option("Sticker outlines","Show the cuts for the current tray.",game.book.showOutlines==true){$0.showOutlines=$1}
+        option("Tap for a clue","Tap an empty space to highlight its sticker in the tray.",game.book.helped){$0.helped=$1}
+        option("Left-handed tray","Put the tray on the left in landscape.",game.book.mirror){$0.mirror=$1}
     }
 }

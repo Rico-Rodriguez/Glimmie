@@ -74,7 +74,11 @@ extension Game {
         for id in ids {
             guard let tile=(id==face.id ? face:friends[id]),let well=slots[id] else{putBack();return}
             let slot=target(id)
-            let print=Footprint(well.seam,in:tile.frame)
+            // A short drag may still be blending from tray size. Evaluate
+            // the physical cut at the release centre, independent of easing.
+            let rect=CGRect(x:tile.center.x-slot.width/2,y:tile.center.y-slot.height/2,
+                            width:slot.width,height:slot.height)
+            let print=Footprint(well.seam,in:rect)
             prints.append(print)
             seats.append((tile,slot))
             var fraction:CGFloat=0

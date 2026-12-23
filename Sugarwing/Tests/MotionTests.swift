@@ -37,6 +37,19 @@ final class MotionTests: XCTestCase {
         }
     }
 
+    func testSizeDoesNotJumpWhenPeelFinishesAtTrayEdge() {
+        let start=CGSize(width:44,height:56),end=CGSize(width:190,height:240)
+        var previous:CGFloat=0
+        for distance in 0...500 {
+            let size=Grip.resize(distance:CGFloat(distance),from:start,to:end,previous:previous)
+            XCTAssertGreaterThanOrEqual(size,previous)
+            XCTAssertLessThan((size-previous)*184,1)
+            if distance==14 {XCTAssertLessThan(size,0.01)}
+            previous=size
+        }
+        XCTAssertEqual(previous,1)
+        XCTAssertEqual(Grip.resize(distance:4,from:start,to:end,previous:1),1)
+    }
     func testAdhesionRetainsPeelProgress() {
         let partial=Grip.peel(distance:20,reach:50,previous:0)
         XCTAssertLessThan(partial,0.4)

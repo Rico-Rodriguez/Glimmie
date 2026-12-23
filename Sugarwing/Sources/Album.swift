@@ -2,7 +2,7 @@ import UIKit
 
 extension Game {
     private var gallery:[Int] {
-        if !browsingCollection {return book.sheet.places.map(\.id)}
+        if !browsingCollection {return book.sheet.places.map{book.art($0.id)}}
         let gold=book.gilded ?? []
         return book.collection.sorted{ a,b in
             if gold.contains(a) != gold.contains(b) {return gold.contains(a)}
@@ -64,7 +64,7 @@ extension Game {
         let token=epoch
         prompt.addAction(UIAlertAction(title:"Clear sheet",style:.destructive){[weak self] _ in
             guard let self=self,self.epoch==token else{return}
-            self.restartSheet()
+            self.isAlbum=false;self.restartSheet()
         })
         present(prompt,animated:!reduced)
     }
@@ -76,13 +76,21 @@ extension Game {
         func at(_ t:CGFloat)->CGPoint {landscape ? CGPoint(x:depth/2,y:span*t):CGPoint(x:span*t,y:depth/2)}
         let show=at(0.5)
         let medal=button(rail,"magnifyingglass","Explore finished stickers",show.x,show.y,54){g in
-            if let item=g.book.sheet.places.first {g.previewSticker(item.id)}
+            if let item=g.book.sheet.places.first {g.previewSticker(g.book.art(item.id))}
         }
         let a=at(0.19),b=at(0.81)
         button(rail,"arrow.counterclockwise","Shuffle and replay",a.x,a.y,52){g in
             g.restartSheet()
         }
         let next=book.nextSheet(after:starsAtStart)
+        func caption(_ text:String,_ center:CGPoint) {
+            let width:CGFloat=landscape ? min(100,depth):span*0.30
+            let title=label(text,12,.white,CGRect(x:center.x-width/2,y:center.y+29,width:width,height:18))
+            title.adjustsFontSizeToFitWidth=true;title.shade(1,0.85);rail.addSubview(title)
+        }
+        if (landscape ? span/3:depth)>=92 {
+            caption("Replay",a);caption("Stickers",show);caption(next==nil ? "Album":"Next",b)
+        }
         let remix=celebrate && starsAtStart<2 && book.shellUnlocked
         button(rail,next==nil ? "book.fill":"arrow.right","Continue",b.x,b.y,56){g in
             if remix {g.visitRemix()}
@@ -91,7 +99,7 @@ extension Game {
         let score = book.score ?? SheetScore(stickers:book.placed.count,usedHint:true,unlocked:nil)
         let featured = score.unlocked.flatMap { Sheet(rawValue:$0) }
             .flatMap { $0 == next ? $0:nil }
-        let destination = book.sheet
+        let destination = book.coverArt
         let best = book.bestScores?[book.page] ?? score.total
         let improved = score.priorBest.map { score.total > $0 } ?? false
         let record = improved ? "New best!" : "Best \(best.formatted())"
@@ -102,14 +110,14 @@ extension Game {
         let frame = landscape
             ? CGRect(x:toolsBar.frame.midX-width/2,y:toolsBar.frame.minY+1,width:width,height:46)
             : CGRect(x:area.midX-width/2,y:pageFrame.minY+3,width:width,height:74)
-        let card = Tally(score:score,sheet:book.sheet,summary:summary,frame:frame)
+        let card = Tally(score:score,sheet:book.sheet,art:book.coverArt,summary:summary,frame:frame)
         card.accessibilityHint = remix ? "Play Pearl Remix" : (featured.map { "Play " + $0.name } ?? "See your stickers")
         card.chime = { [weak self] in self?.foley.play(.tick,weight:0.14) }
         card.open = { [weak self] in
             guard let self else {return}
             if remix {self.visitRemix()}
             else if let reward = featured { self.visit(reward) }
-            else { self.browsingCollection=true; self.previewSticker(destination.mascot) }
+            else { self.browsingCollection=true; self.previewSticker(destination) }
         }
         // The finished tray already has replay and inspection actions.
         for control in toolsBar.subviews where control is UIButton && control.center.x > 45 {
@@ -157,7 +165,7 @@ extension Game {
         box.layer.cornerRadius=16;box.layer.cornerCurve = .continuous
         box.layer.borderWidth=2;box.layer.borderColor=UIColor(hex:0xffdfa4).cgColor
         box.shade(3.2,0.42)
-        let mascot=UIImageView(image:Art.stickers[face.mascot])
+        let mascot=UIImageView(image:Art.stickers[book.coverArt])
         mascot.frame=CGRect(x:6,y:3,width:66,height:66)
         mascot.transform=CGAffineTransform(rotationAngle:-0.12)
         mascot.shade(1.7,0.49);box.addSubview(mascot)
@@ -173,7 +181,32 @@ extension Game {
     func album(){
         let y=area.minY+24
         button(view,"chevron.left","Back",area.minX+23,y){g in g.isAlbum=false;g.rebuild()}
-        soundButton(area.maxX-23,y)
+        let menu=button(view,"line.3.horizontal","Menu",area.maxX-23,y){_ in}
+        menu.showsMenuAsPrimaryAction=true
+        menu.menu=UIMenu(children:[
+            UIAction(title:"Settings",image:UIImage(systemName:"gearshape")){[weak self] _ in
+                guard let self else{return}
+                let panel=PlacementSettings()
+                panel.game=self
+                panel.modalPresentationStyle = .pageSheet
+                panel.sheetPresentationController?.detents=[.large()]
+                panel.sheetPresentationController?.prefersGrabberVisible=true
+                self.present(panel,animated:!self.reduced)
+            },
+            UIAction(title:book.quiet ? "Turn sound on":"Mute sound",
+                     image:UIImage(systemName:book.quiet ? "speaker.wave.2":"speaker.slash")){[weak self] _ in
+                guard let self else{return}
+                self.book.quiet.toggle();self.foley.quiet=self.book.quiet;self.book.save()
+                if self.book.quiet {self.foley.stop()} else {self.foley.play(.lift)}
+                self.rebuild()
+            },
+            UIAction(title:"Reopen packet",image:UIImage(systemName:"gift")){[weak self] _ in
+                guard let self else{return}
+                self.book.opened=false;self.book.save();self.isAlbum=false;self.rebuild()
+            },
+            UIAction(title:"Restart "+book.title,image:UIImage(systemName:"arrow.counterclockwise"),
+                     attributes:.destructive){[weak self] _ in self?.askReset()}
+        ])
         let name=label("Sugarwing",30,UIColor(hex:0xfff7d9),CGRect(x:area.minX+53,y:y-23,width:area.width-106,height:46))
         name.shade(2,0.72);view.addSubview(name)
         let owned=book.collection.count
@@ -183,7 +216,7 @@ extension Game {
         let score = book.albumScore > 0 ? "   ·   \(book.albumScore.formatted()) pts" : ""
         let detail=owned>0 ? "My stickers  \(owned) / \(Art.names.count)    ✦  \(book.gilded?.count ?? 0) foil"+score : "Choose any pack to start your collection"
         let top:CGFloat=landscape ? 54:138
-        let content=CGRect(x:area.minX,y:area.minY+top,width:area.width,height:area.height-top-57)
+        let content=CGRect(x:area.minX,y:area.minY+top,width:area.width,height:area.height-top-4)
         let cols=landscape ? 5:3
         var sequence=Sheet.shelf.map(\.rawValue)
         if book.shellUnlocked {sequence.insert(Scrapbook.shellPage,at:1)}
@@ -212,36 +245,11 @@ extension Game {
             let height=min(r.height-12,r.width*1.45)
             let width=height*2/3
             let page=UIView(frame:CGRect(x:r.midX-width/2,y:r.midY-height/2,width:width,height:height))
-            if i==Scrapbook.shellPage {
-                let shell=UIButton(type:.custom)
-                shell.frame=page.bounds
-                shell.backgroundColor=UIColor(hex:0x165465)
-                shell.layer.cornerRadius=width*0.13
-                shell.layer.borderWidth=3
-                shell.layer.borderColor=UIColor(hex:0xffd987).cgColor
-                shell.shade(4,0.55)
-                let pearl=UIImageView(image:Art.stickers[35])
-                pearl.frame=CGRect(x:width*0.04,y:height*0.17,width:width*0.92,height:width*0.92)
-                pearl.transform=CGAffineTransform(rotationAngle:-0.16)
-                pearl.shade(3);shell.addSubview(pearl)
-                let count=book.filled[i]?.count ?? 0
-                let action=count==0 ? "▶" : "\(count) / 12"
-                shell.addSubview(label("Pearl Remix",width*0.14,UIColor(hex:0xffefbf),
-                                       CGRect(x:4,y:height*0.04,width:width-8,height:height*0.16)))
-                shell.addSubview(label(action,width*0.15,.white,
-                                       CGRect(x:4,y:height*0.81,width:width-8,height:height*0.15)))
-                shell.accessibilityLabel="Pearl Remix, bonus puzzle, \(count) of 12"
-                shell.addAction(UIAction{[weak self] _ in
-                    guard let self,!self.lock else{return}
-                    self.visitRemix()
-                },for:.touchUpInside)
-                page.addSubview(shell);album.addSubview(page)
-                continue
-            }
-            guard let sheet=Sheet(rawValue:i) else{continue}
+            let sheet=Sheet(rawValue:i) ?? .pearl
+            let design=PackDesign(i)
             let cover=StudioPrint.cover(i);cover.frame=page.bounds
             cover.shade(4,0.65);page.addSubview(cover);album.addSubview(page)
-            page.transform=CGAffineTransform(rotationAngle:[-0.04,0.045,0.026,-0.028][i%4])
+            page.transform=CGAffineTransform(rotationAngle:[-0.04,0.045,0.026,-0.028][pos%4])
             let n=book.filled[i]?.count ?? 0
             let tally="\(n) / \(sheet.places.count)"
             let stamp=book.ribbons.contains(i) ? "★ "+tally:tally
@@ -250,17 +258,6 @@ extension Game {
             status.layer.cornerRadius=10;status.clipsToBounds=true
             status.layer.borderColor=UIColor(hex:0xf8c775).cgColor;status.layer.borderWidth=1.5
             page.addSubview(status)
-            if book.ribbons.contains(i) {
-                let seal=UIImageView(image:Art.stickers[35])
-                let d=min(width*0.39,46)
-                seal.frame=CGRect(x:-1,y:0,width:d,height:d)
-                seal.backgroundColor=UIColor(hex:0xffe29a)
-                seal.layer.cornerRadius=d/2
-                seal.layer.borderColor=UIColor(hex:0xfff3da).cgColor
-                seal.layer.borderWidth=1.5
-                seal.transform=CGAffineTransform(rotationAngle:-0.22)
-                seal.shade(1.5);page.addSubview(seal)
-            }
             if sheet.spotlightStar>0 && book.unsealed?.contains(i) != true && !book.ribbons.contains(i) {
                 let fresh=label("NEW",12,.white,CGRect(x:width-45,y:5,width:48,height:23))
                 fresh.backgroundColor=UIColor(hex:0xda2854);fresh.layer.cornerRadius=10;fresh.clipsToBounds=true
@@ -268,10 +265,11 @@ extension Game {
                 page.addSubview(fresh)
             }
             let hit=UIButton(frame:page.bounds)
-            hit.accessibilityLabel=sheet.name+" "+tally
+            hit.accessibilityLabel=design.title+" "+tally
             hit.addAction(UIAction{[weak self,weak page] _ in
                 guard let self=self,!self.lock else{return}
-                if self.reduced || !UIView.areAnimationsEnabled {self.visit(sheet);return}
+                func open(){if i==Scrapbook.shellPage {self.visitRemix()} else {self.visit(sheet)}}
+                if self.reduced || !UIView.areAnimationsEnabled {open();return}
                 let token=self.epoch
                 self.lock=true
                 self.foley.play(.lift,weight:0.17)
@@ -284,37 +282,11 @@ extension Game {
                     cover.bounds.size=CGSize(width:high*2/3,height:high)
                 }completion:{_ in
                     guard self.epoch==token else{return}
-                    self.lock=false;self.visit(sheet)
+                    self.lock=false;open()
                 }
             },for:.touchUpInside)
             page.addSubview(hit)
         }
         if !reduced {album.flashScrollIndicators()}
-        let bottom=area.maxY-25
-        let step=min(60,area.width/5)
-        button(view,"gift.fill","Reopen foil packet",area.midX-2*step,bottom){g in
-            g.book.opened=false;g.book.save();g.isAlbum=false;g.rebuild()
-        }
-        let tapHints=button(view,book.helped ? "wand.and.stars":"scope","Highlight matching tray sticker when tapping the sheet",area.midX-step,bottom){g in
-            g.book.helped.toggle();g.book.save();g.foley.play(.tick);g.rebuild()
-        }
-        tapHints.accessibilityValue=book.helped ? "On":"Off"
-        let guide=button(view,book.showOutlines == true ? "square.grid.2x2.fill":"square.dashed","Show individual piece outlines",area.midX,bottom){g in
-            g.book.showOutlines = !(g.book.showOutlines ?? false)
-            g.book.save();g.foley.play(.tick);g.rebuild()
-        }
-        guide.accessibilityValue=book.showOutlines == true ? "On":"Off"
-        guide.tintColor=book.showOutlines == true ? ink:UIColor(hex:0x896357)
-        button(view,book.mirror ? "hand.raised.fill":"hand.raised","Switch tray side in landscape",area.midX+step,bottom){g in
-            g.book.mirror.toggle();g.book.save();g.foley.play(.tick);g.rebuild()
-        }
-        button(view,"slider.horizontal.3","Sticker placement settings",area.midX+2*step,bottom){g in
-            let panel=PlacementSettings()
-            panel.game=g
-            panel.modalPresentationStyle = .pageSheet
-            panel.sheetPresentationController?.detents=[.medium(),.large()]
-            panel.sheetPresentationController?.prefersGrabberVisible=true
-            g.present(panel,animated:!g.reduced)
-        }
     }
 }

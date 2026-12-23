@@ -17,13 +17,13 @@ final class Tally: UIButton {
     var open: (() -> Void)?
     var chime: (() -> Void)?
 
-    init(score: SheetScore, sheet: Sheet, summary: String, frame: CGRect) {
+    init(score: SheetScore, sheet: Sheet, art: Int, summary: String, frame: CGRect) {
         self.score = score
         self.summary = summary
         compact = frame.height < 60
         super.init(frame: frame)
         let h = bounds.height
-        let icon = UIImageView(image: Art.stickers[sheet.mascot])
+        let icon = UIImageView(image: Art.stickers[art])
         icon.frame = CGRect(x:5,y:4,width:h-8,height:h-8)
         icon.transform = CGAffineTransform(rotationAngle:-0.12)
         icon.shade(1.6,0.38)

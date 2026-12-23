@@ -27,7 +27,7 @@ import Metal
             tear.pull(a.offset(230*sign,0),width:300)
             XCTAssertEqual(tear.fraction,1)
         }
-        XCTAssertEqual(Art.packets.count,Sheet.allCases.count)
+        XCTAssertEqual(Art.packets.count,Sheet.allCases.count+1)
     }
     // The counter alone used to read zero while nearly the entire puzzle
     // was visible. Check both the Metal input and actual UIKit hierarchy.
@@ -593,6 +593,27 @@ extension TableTests {
         XCTAssertEqual(restored.stickerDistance,80)
         XCTAssertTrue(restored.generousSnap==true)
         XCTAssertTrue(restored.onTable.isEmpty)
+    }
+    func testMenuAndCommonTrayScale() throws {
+        let game=Game()
+        game.loadViewIfNeeded();game.foley.quiet=true
+        game.view.frame=CGRect(x:0,y:0,width:390,height:820)
+        game.view.setNeedsLayout();game.view.layoutIfNeeded()
+        game.book=Scrapbook();game.book.ribbons=[4,8];game.book.enter(7);game.book.opened=true
+        game.isAlbum=true;game.rebuild()
+        let controls=game.view.subviews.compactMap{$0 as? UIButton}
+        let menu=try XCTUnwrap(controls.first{$0.accessibilityLabel=="Menu"}?.menu)
+        XCTAssertTrue(menu.children.contains{$0.title=="Settings"})
+        XCTAssertFalse(controls.contains{$0.frame.midY>game.area.midY})
+        game.isAlbum=false;game.rebuild()
+        XCTAssertEqual(game.toolsBar.subviews.compactMap{$0 as? UIButton}.count,2)
+        let ratios=try game.loose.values.map { tile -> CGFloat in
+            let slot=try XCTUnwrap(game.slots[tile.id])
+            XCTAssertEqual(tile.artID,game.book.art(tile.id))
+            return tile.bounds.width/slot.bounds.width
+        }
+        XCTAssertGreaterThan(ratios.count,1)
+        XCTAssertEqual(try XCTUnwrap(ratios.min()),try XCTUnwrap(ratios.max()),accuracy:0.0001)
     }
     func testAlbumControlsPersistAndTapPlacementIgnoresDistance() throws {
         let backup=UserDefaults.standard.data(forKey:Scrapbook.key)

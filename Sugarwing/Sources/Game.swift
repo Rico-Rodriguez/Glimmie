@@ -61,6 +61,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var dragStarted=false
     var peelStep=0
     var peelProgress:CGFloat=0
+    var sizeProgress:CGFloat=0
     var lastRelease:CFTimeInterval=0
     var lock=false
     var lastHint:Int?
@@ -233,7 +234,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     func cover(){
         let h=min(area.height*0.86,area.width*1.32)
         let w=h*2/3
-        let packet=Packet(CGRect(x:area.midX-w/2,y:area.midY-h/2,width:w,height:h),sheet:book.sheet)
+        let packet=Packet(CGRect(x:area.midX-w/2,y:area.midY-h/2,width:w,height:h),page:book.page)
         wrapper=packet
         packet.onGrip={[weak self] in self?.foley.prepareGrip()}
         packet.ripped={[weak self] force in self?.foley.play(.foil, weight:0.12+0.34*force, speed:0.82+0.44*force)}
@@ -312,7 +313,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     }
     func table(_ deal:Bool){
         starsAtStart=book.stars
-        let activeIDs=book.sheet.places.map(\.id)
+        let activeIDs=book.sheet.places.map{book.art($0.id)}
         DispatchQueue.global(qos:.userInitiated).async {
             guard let engine=PuffEngine.shared else{return}
             for id in activeIDs {autoreleasepool { _ = engine.maps(id) }}
@@ -357,7 +358,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         board.layer.shadowPath=UIBezierPath(rect:CGRect(x:0,y:-bar,width:w,height:h+bar)).cgPath
         board.layer.masksToBounds=false
         zoom.addSubview(board);zoom.contentSize=board.bounds.size;stage.addSubview(zoom)
-        let header=WrapperTop(CGRect(x:0,y:-bar,width:w,height:bar),book.sheet,title:book.title)
+        let header=WrapperTop(CGRect(x:0,y:-bar,width:w,height:bar),page:book.page)
         board.addSubview(header)
         countLabel=label("",min(15,bar*0.26),UIColor.white,CGRect(x:w-bar*1.10,y:0,width:bar,height:bar))
         countLabel.font=UIFont.monospacedDigitSystemFont(ofSize:min(15,bar*0.235),weight:.heavy)
@@ -370,9 +371,8 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let back=button(toolsBar,"arrow.left","My sticker album",25,24){g in
             g.foley.play(.turn);g.isAlbum=true;g.rebuild()
         }
-        let bulb=button(toolsBar,"lightbulb.fill","Show a match",toolsFrame.width-25,24){$0.hint()}
-        let reset=button(toolsBar,"arrow.counterclockwise","Restart this puzzle",74,24){$0.askReset()}
-        for b in [back,bulb,reset] {
+        let bulb=button(toolsBar,"lightbulb","Show a match",toolsFrame.width-25,24){$0.hint()}
+        for b in [back,bulb] {
             b.tintColor=UIColor(hex:0x412d58);b.layer.borderWidth=1
             b.layer.borderColor=UIColor.white.cgColor;b.shade(2.7,0.51)
         }
@@ -380,7 +380,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         overview(false)
         let earned=book.placed
         for cut in DieBook.shared.sheets[index] {
-            let well=Well(cut,field:field,sheet:index,ink:ink)
+            let well=Well(cut,field:field,sheet:PrintFit.layout(page:book.page,wide:landscape),ink:ink)
             slots[cut.id]=well;board.addSubview(well)
             if earned.contains(cut.id) {stick(cut.id)}
         }
@@ -428,7 +428,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         if UserDefaults.standard.string(forKey:"inspect")=="prize" {browsingCollection=true;previewSticker(68)}
         #endif
         #if DEBUG
-        if UserDefaults.standard.string(forKey:"inspect")=="completed" {previewSticker(3)}
+        if UserDefaults.standard.string(forKey:"inspect")=="completed" {previewSticker(book.art(3))}
         #endif
         if book.opened && !book.complete {scheduleFocus()}
         #if DEBUG
@@ -518,8 +518,12 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let region=requested ?? groupRect(book.waiting)
         guard !region.isNull else{return}
         let camera = SheetCamera(field: pageFrame, sheet: board.bounds.size, header: barHeight)
-        let preferred: CGFloat = book.sheet == .fair ? 2.25 : (book.sheet.places.count > 20 ? 1.86 : 1.51)
-        let keep = requested == nil && !book.placed.isEmpty ? cameraPose : nil
+        // Use a sheet-wide ceiling so moving between hands never blows up
+        // a large sticker. Manual zoom remains available up to 3x.
+        let longest=slots.values.map{max($0.bounds.width,$0.bounds.height)}.max() ?? 1
+        let short=min(pageFrame.width,pageFrame.height)
+        let preferred=(short*0.42/max(1,longest)).clamped(1,1.55)
+        let keep = requested == nil && !book.placed.isEmpty && zoom.zoomScale<=preferred+0.01 ? cameraPose:nil
         let target = camera.focus(on: region, preferred: preferred, keeping: keep)
         pan(target.scale, target.offset, animated:animated)
     }
