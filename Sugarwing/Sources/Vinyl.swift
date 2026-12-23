@@ -5,8 +5,9 @@ import UIKit
 final class IndexedAssets<Value> {
     private final class Entry {
         let lock=NSLock()
-        var value:Value?
+        final class Box {let value:Value;init(_ value:Value){self.value=value}}
     }
+    private let cache=NSCache<NSNumber,Entry.Box>()
     private let entries:[Entry]
     private let build:(Int)->Value
     var indices:Range<Int> {entries.indices}
@@ -14,13 +15,15 @@ final class IndexedAssets<Value> {
     init(_ count:Int,build:@escaping (Int)->Value){
         self.build=build
         entries=(0..<count).map{_ in Entry()}
+        cache.countLimit=count>80 ? 72:count
     }
     subscript(_ index:Int)->Value {
         let entry=entries[index]
         entry.lock.lock()
         defer { entry.lock.unlock() }
-        if let cached=entry.value {return cached}
-        let value=build(index);entry.value=value
+        let key=NSNumber(value:index)
+        if let cached=cache.object(forKey:key) {return cached.value}
+        let value=build(index);cache.setObject(Entry.Box(value),forKey:key)
         return value
     }
 }
@@ -30,26 +33,10 @@ enum Art {
         let path=Bundle.main.url(forResource:file,withExtension:ext,subdirectory:"Media")!
         return UIImage(contentsOfFile:path.path)!
     }
-    static let wrapper=image("teawrapper")
-    static let packets:[UIImage] = {
-        let atlas=image("parcels").cgImage!
-        var result=[UIImage]()
-        for x in [10,595,1181] {
-            let crop=CGRect(x:x,y:0,width:583,height:887)
-            result.append(UIImage(cgImage:atlas.cropping(to:crop)!))
-        }
-        result.append(wrapper)
-        let trips=image("voyages").cgImage!
-        for x in [6,596,1180] {
-            result.append(UIImage(cgImage:trips.cropping(to:CGRect(x:x,y:0,width:584,height:887))!))
-        }
-        result.append(image("twilight"))
-        let prizes=image("prizes").cgImage!
-        for x in [4,728] {
-            result.append(UIImage(cgImage:prizes.cropping(to:CGRect(x:x,y:0,width:716,height:1086))!))
-        }
-        return result
-    }()
+    static let packets=IndexedAssets<UIImage>(Sheet.allCases.count+1){ index in
+        let page=index==Sheet.allCases.count ? Scrapbook.shellPage:index
+        return PackDesign(page).printPacket()
+    }
     static let desk=image("maple","jpg")
     static let names=["Princess Bun","Rose teapot","Magic kitten","Unicorn","Moon lamb","Fire dragon","Birthday cake","Balloon puppy","Cookie bear","Fairy pig","Butterfly","Jam jar","Flamingo","Hatching chick","Spoon fairy","Frog prince","Hedgehog","Heart key","Sundae","Swan","Teacup mouse","Mermaid","Shooting star","Chocolate strawberry","Castle","Snail","Flower fox","Macaron","Bow","Panda","Ballerina bunny","Croissant",
         "Mermaid princess","Sea dragon","Seahorse","Pink pearl","Octopus captain","Seal pup","Whale","Treasure","Mermaid trumpeter","Goldfish","Sailor shark","Palace turtle",
@@ -57,7 +44,14 @@ enum Art {
         "Red panda conductor","Berry train","Apple carriage","Balloon bunny","Picnic","Hedgehog post","Berry pie","Melon snail","Bluebird","Berry squirrel","Honey bear","Boot mouse",
         "Queen Bumble","Daisy tea","Bunny pilot","Honey nap","Bee mail","Ladybird","Sunflower cat","Honey dipper",
         "Tutu bear","Pancake stack","Frog prince","Hive cottage","Puddle bunny","Love bug","Market mouse","Honeycomb kitten",
-        "Little courier","Bear cup","Dewdrop dragon","Chef Cub","Sunny daisy","Fairy fox","Puppy bee","Hedgehog picnic"]
+        "Little courier","Bear cup","Dewdrop dragon","Chef Cub","Sunny daisy","Fairy fox","Puppy bee","Hedgehog picnic",
+        "Tuba badger","Twirling poodle","Party goose","Top hat tortoise","Dancing dachshund","Guitar raccoon","Juggling moose","Trumpet hare","Spinning peacock","Saxophone wolf","Drummer duck","Conga panda","Tambourine skunk","Crooning cat","Disco flamingo","Salsa squirrel","Boogie bear","Tap dancing frog","Concertina pig","Ballet hippo",
+        "Ribboned invitation","Maraca dancer","Birthday candle","Snappy piano","Dancing shoe","Festive horn","Twirling record","Party hat","Bouncing music note","Spinning bow tie","Party balloon","Dancing cupcake","Steam locomotive","Sleepy passenger car","Punch ticket","Railway lantern","Compass","Railroad crossing","Luggage trunk","Conductor cap",
+        "Night owl conductor","Bat reading a map","Roller skating suitcase","Firefly in a lamp","Sleeping fawn","Moonlit pine tree","Yawning mountain","Sleepy cabin","Hiking possum","Puffin with binoculars","Wolf howling","Napping otter","Night bus","Skipping cricket","Pilot moth","Fox with scarf","Raincoat mushroom","Thermos","Travel guitar","Sleeping bag mouse",
+        "Backpack","Folded map","Lighthouse","Observatory","Night ferry","Hiking boot","Mug of cocoa","Retro camera","Teasing hermit crab","Diving pelican","Drowsy sunfish","Skateboarding prawn","Dancing coral","Ukulele walrus","Roller skate squid","Jellyfish umbrella","Tuba conch","Dashing hammerhead","Sailing nautilus","Singing anglerfish",
+        "Carousel zebra","Roller coaster car","Bumper car","Ferris wheel","Waving turnstile","Striped circus tent","Swing ride","Prize mallet","Ring toss bottle","Helter skelter slide","Fortune wheel","Claw machine","Rocket ride","Rubber duck prize","Strongman bell","Circus unicycle","Admission ticket","Calliope","Laughing mirror","Prize bullseye",
+        "Trapeze monkey","Balancing elephant","Stilt walking ibis","Cymbal chimp","Lion ringmaster","Cannonball hamster","Somersault tiger","Trumpeting seal","Bicycle ostrich","Magic hat dove","Weightlifting ant","Balancing dog","Hula hoop zebra","Tap dancing penguin","Clownfish clown","Juggling ferret","Dancing show horse","Contortionist snake","Marching band goose","Fortune telling cat",
+        "Running corn dog","Dizzy pretzel","Sprinting popcorn box","Ice cream acrobat","Giant lollipop","Pogo soda bottle","Spinning candy floss","Mustard hot dog","Dancing french fries","Pouting lemonade","Taffy twist","Toffee apple","Flexing churro","Snow cone","Waffle dancer","Donut gymnast","Spicy corn cob","Peanut juggler","Candy cane skipper","Funnel cake"]
     struct Subject: Decodable {
         let atlas,x,y,side,seed:Int
     }
@@ -65,8 +59,8 @@ enum Art {
         let url=Bundle.main.url(forResource:"subjects",withExtension:"json",subdirectory:"Media")!
         return try! JSONDecoder().decode([Subject].self,from:Data(contentsOf:url))
     }()
-    private static let atlases=IndexedAssets<CGImage>(5){
-        image(["garden","parlor","tide","voyage","meadow"][$0],"png").cgImage!
+    private static let atlases=IndexedAssets<CGImage>(12){
+        image(["garden","parlor","tide","voyage","meadow","matinee","afterparty","nightline","moonbay","midway","sideshow","snackbar"][$0],"png").cgImage!
     }
     static let stickers=IndexedAssets<UIImage>(names.count){ id in
         let cell=subjects[id]
@@ -123,6 +117,7 @@ extension UIView {
 final class Vinyl:UIView {
     let id:Int
     let image:UIImage
+    let artID:Int
     private let face=CALayer()
     private let sheen=CAGradientLayer()
     private let reflection=CAGradientLayer()
@@ -185,7 +180,7 @@ final class Vinyl:UIView {
         let shape=CALayer();shape.contents=image.cgImage
         relief.mask=shape
         layer.insertSublayer(relief,above:face)
-        let lights=Relief.all[id]
+        let lights=Relief.all[artID]
         leftLight.contents=lights.left.cgImage;rightLight.contents=lights.right.cgImage
         relief.addSublayer(leftLight);relief.addSublayer(rightLight)
         layoutRelief()
@@ -200,8 +195,9 @@ final class Vinyl:UIView {
             light.setAffineTransform(CGAffineTransform(rotationAngle:angle))
         }
     }
-    init(_ id:Int, _ rect:CGRect, image:UIImage?=nil){
-        self.id=id;self.image=image ?? Art.stickers[id]
+    init(_ id:Int, _ rect:CGRect, image:UIImage?=nil,artID:Int?=nil){
+        self.artID=artID ?? id
+        self.id=id;self.image=image ?? Art.stickers[artID ?? id]
         super.init(frame:rect)
         isUserInteractionEnabled=false
         face.contents=self.image.cgImage

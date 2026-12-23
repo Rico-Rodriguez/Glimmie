@@ -13,7 +13,9 @@ from scipy.spatial import cKDTree, ConvexHull
 from shapely import Polygon, Point, linestrings, polygonize, coverage_simplify, union_all
 from sculpt_cuts import MEDIA
 
-ATLASES = [('garden',4,4), ('parlor',4,4), ('tide',3,4), ('voyage',4,6), ('meadow',4,6)]
+ATLASES = [('garden',4,4), ('parlor',4,4), ('tide',3,4), ('voyage',4,6), ('meadow',4,6),
+           ('matinee',4,5), ('afterparty',4,5), ('nightline',4,5), ('moonbay',4,5),
+           ('midway',4,5), ('sideshow',4,5), ('snackbar',4,5)]
 
 
 @lru_cache(None)
@@ -40,7 +42,7 @@ def index():
             # The centre of an S, heart key or crescent can be transparent.
             entries.append(dict(atlas=atlas,x=ox,y=oy,side=n,seed=int(distance.argmax())))
             masks.append(mask)
-    assert len(entries)==92
+    assert len(entries)==232
     return entries,masks
 
 
@@ -68,8 +70,8 @@ def pack(sheet,wide):
     outlines=[]
     for p in sheet:
         c,s=np.cos(p['angle']),np.sin(p['angle'])
-        outlines.append(contour(p['id']) @ [[c,s],[-s,c]] * pitch)
-    state=np.zeros((n,7))
+        outlines.append(contour(p['art']) @ [[c,s],[-s,c]] * pitch)
+    state=np.zeros((n,8))
     # Start below the first contact, including on the densest sheets.
     for i in range(n):
         d=np.linalg.norm(centers-centers[i],axis=1)
@@ -82,7 +84,7 @@ def pack(sheet,wide):
 
     rows,rhs,bounds,cost=[],[],[],[]
     def constrain(i,a,limit,j=None,b=None):
-        row=np.zeros((n,7))
+        row=np.zeros((n,8))
         row[i,:len(a)]=a
         if j is not None:
             row[j,:len(b)]=b
@@ -92,8 +94,16 @@ def pack(sheet,wide):
     for i,p in enumerate(sheet):
         # a,b describe a scaled rotation. Absolute values in the final
         # three columns penalise large turns and unnecessary travel.
-        bounds.extend([(.3,1.65),(-.53,.53)]+[(-.245*pitch,.245*pitch)]*2+[(0,None)]*3)
-        cost.extend([-1,0,0,0,.045,.16/pitch,.16/pitch])
+        bounds.extend([(.3,1.35),(-.53,.53)]+[(-.245*pitch,.245*pitch)]*2+[(0,None)]*4)
+        # Compare visible ink area, not the square texture or paper box.
+        # Give the smallest prints priority before growing their neighbours.
+        density=np.sqrt(silhouette(p["art"]).mean())
+        cost.extend([-1,0,0,0,.045,.16/pitch,.16/pitch,3.5])
+        constrain(i,[-density,0,0,0,0,0,0,-1],-.655)
+        # Put a much steeper cost on tiny outliers in crowded corners.
+        constrain(i,[-6*density,0,0,0,0,0,0,-1],-6*.575)
+        for turn in np.linspace(-.85,.85,15):
+            constrain(i,[np.cos(turn),np.sin(turn)],min(1.32,.865/density))
         for axis in np.eye(3):
             for sign in [-1,1]:
                 constrain(i,[0,*(sign*axis),*-axis],0)
@@ -146,11 +156,11 @@ def pack(sheet,wide):
         limits=list(bounds)
         for i in range(n):
             for k,change in enumerate([.15,.10,.050*pitch,.050*pitch]):
-                lo,hi=bounds[7*i+k]
-                limits[7*i+k]=max(lo,previous[i,k]-change),min(hi,previous[i,k]+change)
+                lo,hi=bounds[8*i+k]
+                limits[8*i+k]=max(lo,previous[i,k]-change),min(hi,previous[i,k]+change)
         result=linprog(cost,csr_matrix(rows),rhs,bounds=limits)
         assert result.success,(step,result.message)
-        state=result.x.reshape(n,7)
+        state=result.x.reshape(n,8)
     else:
         raise ValueError('Unresolved print contact')
     out={}
@@ -176,7 +186,7 @@ def seams(sheet,prints,wide):
     for i,p in enumerate(sheet,1):
         idx=p["id"]
         scale,dx,dy,angle=prints[idx]
-        cell=silhouette(idx)
+        cell=silhouette(p['art'])
         half=(len(cell)-1)/2
         m=cv2.getRotationMatrix2D((half,half),-np.degrees(angle),p["d"]*scale/len(cell))
         m[:,2]+=[p["x"]+dx-half-.5,p["y"]*(1 if wide else 640/804)+dy-half-.5]
@@ -244,19 +254,28 @@ def seams(sheet,prints,wide):
     for p,loop,shape in zip(sheet,loops,shapes):
         links = [q["id"] for q,other in zip(sheet,shapes)
                  if q != p and shape.intersection(other).length > 0]
-        result[p["id"]] = dict(line=loop.ravel().tolist(),links=links)
+        result[p["id"]] = dict(art=p["art"],line=loop.ravel().tolist(),links=links)
     return result
 
 
 def build():
     volumes = [json.loads((MEDIA / (name + ".json")).read_text()) for name in ("cuts", "bonus")]
     result, lines = [], []
+    layouts = []
     for orientation in range(2):
         for volume in volumes:
             n = len(volume["deals"])
-            for sheet in volume["sheets"][orientation*n:(orientation+1)*n]:
-                result.append(pack(sheet, orientation))
-                lines.append(seams(sheet, result[-1], orientation))
+            layouts.extend(volume["sheets"][orientation*n:(orientation+1)*n])
+    # These four arrangements used to reuse another collection's art.
+    # Keep their slot and deal keys independent from the new print IDs.
+    offsets = {3:92, 7:92, 9:140, -1:128}
+    for i,original in enumerate(layouts+[layouts[4],layouts[14]]):
+        page = i%10 if i<20 else -1
+        wide = int(10<=i<20 or i==21)
+        sheet = [dict(p,art=p['id']+offsets.get(page,0)) for p in original]
+        print("Layout",i,flush=True)
+        result.append(pack(sheet,wide))
+        lines.append(seams(sheet,result[-1],wide))
     for name, data in [("subjects",index()[0]),("print-fit",result), ("paper-lines",lines)]:
         (MEDIA/(name+".json")).write_text(json.dumps(data,separators=(",",":"))+"\n",newline="\n")
 

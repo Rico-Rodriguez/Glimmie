@@ -63,7 +63,8 @@ enum Sheet: Int, CaseIterable {
     static let shelf:[Sheet]=[.pearl,.honey,.star,.fair,.berry,.tour,.invitations,.treats,.ballroom,.party]
     // Milestones feature a pack on the tally. Every pack is playable immediately.
     var spotlightStar:Int {self == .honey ? 1:self == .fair ? 3:0}
-    var mascot:Int {[0,20,14,3,32,44,56,45,68,86][rawValue]}
+    var mascot:Int {[0,20,14,0,32,44,56,40,68,32][rawValue]}
+    var coverArt:Int {PrintFit.art(mascot,page:rawValue)}
     var places:[Cut] {DieBook.shared.sheets[rawValue]}
     var deals:[[[Int]]] {
         guard self == .pearl else{return DieBook.shared.deals[rawValue]}
@@ -138,17 +139,43 @@ struct Scrapbook: Codable {
         hintedPages?.insert(page)
     }
     var gilded:Set<Int>?
+    private var printEdition:Int? = 2
+    private mutating func upgradeCollection() {
+        guard printEdition==nil else{return}
+        // Completed compilation packs used to unlock their source art.
+        // Keep those older awards, including any linked foil prints.
+        for key in ribbons where [3,7,9,Self.shellPage].contains(key) {
+            let sheet=Sheet(rawValue:key) ?? .pearl
+            legacyPrints=(legacyPrints ?? []).union(sheet.places.map(\.id))
+        }
+        let old=gilded ?? []
+        for key in [3,7,9,Self.shellPage] {
+            let linked=linkedThisRun?[key] ?? []
+            let earned=linked.intersection(old)
+            if !earned.isEmpty {
+                gilded=(gilded ?? []).union(earned.map{PrintFit.art($0,page:key)})
+            }
+        }
+        printEdition=2
+    }
+    private var legacyPrints:Set<Int>?
     var stars:Int {ribbons.intersection(Sheet.allCases.indices).count}
+    func art(_ slot:Int)->Int {PrintFit.art(slot,page:page)}
+    var coverArt:Int {art(sheet.mascot)}
     var collection:[Int] {
-        let ids=ribbons.compactMap{$0 == Self.shellPage ? Sheet.pearl:Sheet(rawValue:$0)}.flatMap{$0.places.map(\.id)}
-        return Set(ids).union(gilded ?? []).sorted()
+        var owned=(gilded ?? []).union(legacyPrints ?? [])
+        for key in ribbons {
+            guard let pack=key==Self.shellPage ? Sheet.pearl:Sheet(rawValue:key) else{continue}
+            for cut in pack.places {owned.insert(PrintFit.art(cut.id,page:key))}
+        }
+        return owned.sorted()
     }
     mutating func award(_ ids:[Int]) {
         guard ids.count>1,Set(ids).count==ids.count,placed.isSuperset(of:ids) else{return}
         if bestLinks==nil {bestLinks=[:]}
         let record=max(bestLinks?[page] ?? 0,ids.count)
         bestLinks?[page]=record
-        gilded=(gilded ?? []).union(ids)
+        gilded=(gilded ?? []).union(ids.map{art($0)})
         if linkedThisRun==nil {linkedThisRun=[:]}
         linkedThisRun?[page,default:[]].formUnion(ids)
     }
@@ -284,6 +311,7 @@ struct Scrapbook: Codable {
         let data=UserDefaults.standard.data(forKey:key) ?? Data()
         var b=(try? JSONDecoder().decode(Self.self,from:data)) ?? Scrapbook()
         if Sheet(rawValue:b.page)==nil && !(b.isShell && b.shellUnlocked) {b.page=0}
+        b.upgradeCollection()
         b.prepare()
         if b.unsealed==nil {b.unsealed=Set(b.filled.filter{!$0.value.isEmpty}.keys)}
         if b.opened {b.unsealed?.insert(b.page)}

@@ -9,6 +9,7 @@ struct PrintFit {
     }()
 
     struct PaperCell:Decodable {
+        let art:Int
         let line:[CGFloat]
         let links:Set<Int>
     }
@@ -17,18 +18,31 @@ struct PrintFit {
         return try! JSONDecoder().decode([[Int:PaperCell]].self,from:Data(contentsOf:url))
     }()
 
+    // The bonus spread shares Pearl's save and deal vocabulary only.
+    static func layout(page:Int,wide:Bool)->Int {
+        if page==Scrapbook.shellPage {return 2*Sheet.allCases.count+(wide ? 1:0)}
+        return page+(wide ? Sheet.allCases.count:0)
+    }
+    static func wide(_ layout:Int)->Bool {
+        let n=Sheet.allCases.count
+        return (n..<(2*n)).contains(layout) || layout==2*n+1
+    }
+    static func art(_ slot:Int,page:Int)->Int {
+        lines[layout(page:page,wide:false)][slot]!.art
+    }
     static func rect(_ cut:Cut, sheet:Int) -> CGRect {
         let fit = sheets[sheet][cut.id]!
         let side = cut.d * fit[0]
         // Portrait art lives in a square. Only the old slot anchor is
         // projected from the 804-unit save grid. The drawing stays round.
-        let y = sheet < Sheet.allCases.count ? cut.y*640/804:cut.y
+        let y = wide(sheet) ? cut.y:cut.y*640/804
         return CGRect(x:cut.x+fit[1]-side/2, y:y+fit[2]-side/2, width:side, height:side)
     }
 }
 
 final class Well:UIView {
     let id:Int
+    let artID:Int
     let printFace:UIImage
     lazy var film=Film(ink:printFace.cgImage!)
     private let seatedRim=CALayer()
@@ -63,9 +77,10 @@ final class Well:UIView {
     let rotation:CGFloat
     private let highlight=CAShapeLayer()
     init(_ cut:Cut, field:CGRect, sheet:Int,ink:UIColor){
-        let wide = sheet >= Sheet.allCases.count
+        let wide = PrintFit.wide(sheet)
         id=cut.id
         let cell=PrintFit.lines[sheet][cut.id]!
+        artID=cell.art
         contacts=cell.links
         let line=DieBook.path(cell.line,in:field,wide:wide,stage:true)
         let frame=line.bounds
@@ -81,7 +96,7 @@ final class Well:UIView {
         rotation=angle
         let format=UIGraphicsImageRendererFormat()
         format.scale=(470/max(frame.width,frame.height)).clamped(1.6,6)
-        let drawing=Art.stickers[cut.id]
+        let drawing=Art.stickers[cell.art]
         printFace=UIGraphicsImageRenderer(size:frame.size,format:format).image { render in
             let c=render.cgContext
             c.translateBy(x:field.minX-frame.minX,y:field.minY-frame.minY)
@@ -107,10 +122,9 @@ final class Well:UIView {
 }
 
 final class WrapperTop:UIView {
-    let name:String
-    let theme:Int
-    init(_ rect:CGRect,_ sheet:Sheet,title:String){
-        name=title;theme=sheet.rawValue
+    let design:PackDesign
+    init(_ rect:CGRect,page:Int){
+        design=PackDesign(page)
         super.init(frame:rect);isOpaque=false
         backgroundColor = .clear
     }
@@ -118,20 +132,14 @@ final class WrapperTop:UIView {
     override func draw(_ rect:CGRect){
         let c=UIGraphicsGetCurrentContext()!
         let w=bounds.width,h=bounds.height
-        let palettes=[[0x4d7e81,0x77e3d7,0x258b91,0x166578,0x5fcec3,0x50838c],
-                      [0x075088,0x5cdbfb,0x24789c,0x047789,0x77cdd7,0x176c93],
-                      [0x221967,0x8159d5,0x2a2977,0x26206e,0xa462d5,0x201461],
-                      [0xa91634,0xf26583,0x9c192d,0x941127,0xf36465,0xa61735],
-                      [0x9b3a49,0xe79574,0xbe6450,0x9d406c,0xf09275,0x9f3036],
-                      [0xc9600a,0xffcf46,0xff9c30,0xf59e1a,0xffdb5c,0xb95909],
-                      [0x183785,0x4855cb,0x2677b2,0x4233a6,0x227ba3,0x22206f]]
-        let g=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:palettes[max(0,theme-3)].map{UIColor(hex:$0).cgColor} as CFArray,locations:nil)!
+        let colors=[design.ground,design.accent,design.ground,design.ground,design.accent,design.ground]
+        let g=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors.map{$0.cgColor} as CFArray,locations:nil)!
         c.drawLinearGradient(g,start:.zero,end:CGPoint(x:w,y:h*0.3),options:[])
         // Scalloped crimp printed in two spot colours.
         let count=max(6,Int((w/(h*0.46)).rounded()))
         let pitch=w/CGFloat(count)
-        for (color,offset) in [(0xef7843,0.058),(0xffdb58,0.0)] {
-            UIColor(hex:color).setFill()
+        for (color,offset) in [(design.ground,0.058),(design.spot,0.0)] {
+            color.setFill()
             let base=h*(0.132+CGFloat(offset))
             c.fill(CGRect(x:0,y:0,width:w,height:base))
             for i in 0..<count {
@@ -146,13 +154,12 @@ final class WrapperTop:UIView {
             UIColor.white.withAlphaComponent(i%2==0 ? 0.84:0.56).setFill()
             c.fill(CGRect(x:2*i,y:0,width:2,height:5))
         }
-        let mascot=Sheet(rawValue:theme)!.mascot
-        let icon=Art.stickers[mascot]
+        let icon=Art.stickers[design.art]
         c.saveGState()
         c.translateBy(x:h*0.60,y:h*0.55);c.rotate(by:-0.16)
         icon.draw(in:CGRect(x:-h*0.47,y:-h*0.47,width:h*0.94,height:h*0.94))
         c.restoreGState()
-        let title=name.uppercased() as NSString
+        let title=design.title.uppercased() as NSString
         let base=UIFont.systemFont(ofSize:h*0.49,weight:.black)
         let rounded=base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor
         let sample=title.size(withAttributes:[.font:UIFont(descriptor:rounded,size:base.pointSize)])

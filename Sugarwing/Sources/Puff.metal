@@ -106,6 +106,14 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     float3 n=normalize(float3(p.basis.xy*slope.x+p.basis.zw*slope.y,1));
     float3 eye=normalize(float3(p.camera.zw,1));
     float3 pigment=linearInk(art);
+    // A fine two-ink stipple in the shadow side of the print. Keep it
+    // registered to the illustration and fade before the dots alias.
+    float2 grid=uv*52.0;
+    float2 dotUV=fract(grid+float2(.5*fmod(floor(grid.y),2.0),0))-.5;
+    float coverage=1.0-smoothstep(.13,.29,length(dotUV));
+    float shade=smoothstep(-.18,.46,dot(n.xy,float2(.48,.81)));
+    float detail=1.0-smoothstep(.25,.55,max(fwidth(grid.x),fwidth(grid.y)));
+    pigment*=1.0-.23*coverage*shade*detail;
     float foil=p.finish.x;
     float3 ray=reflect(-eye,n);
     if (foil>.5) {

@@ -2,6 +2,45 @@ import XCTest
 @testable import Sugarwing
 
 final class SugarwingTests:XCTestCase {
+    private var layouts:[[Cut]] {
+        let base=DieBook.shared.sheets
+        return base+[base[Sheet.pearl.rawValue],base[Sheet.pearl.rawValue+Sheet.allCases.count]]
+    }
+
+    func testEachAlbumPrintIsUniqueAndKeepsItsSlotWhenRotated() throws {
+        var ids=Set<Int>()
+        for page in Array(Sheet.allCases.indices)+[Scrapbook.shellPage] {
+            let portrait=PrintFit.lines[PrintFit.layout(page:page,wide:false)]
+            let wide=PrintFit.lines[PrintFit.layout(page:page,wide:true)]
+            for (slot,cell) in portrait {
+                XCTAssertEqual(wide[slot]?.art,cell.art)
+                XCTAssertTrue(ids.insert(cell.art).inserted)
+            }
+        }
+        XCTAssertEqual(ids,Set(Art.stickers.indices))
+    }
+
+    func testPreviousTourKeepsItsSlotsAndEarnedPrints() throws {
+        let old=UserDefaults.standard.data(forKey:Scrapbook.key)
+        defer {UserDefaults.standard.set(old,forKey:Scrapbook.key)}
+        var book=Scrapbook()
+        book.enter(Sheet.tour.rawValue)
+        book.filled[7]=Set(book.sheet.places.prefix(7).map(\.id))
+        book.ribbons=[3,4]
+        book.gilded=[0,1]
+        book.linkedThisRun=[3:[0,1]]
+        var data=try XCTUnwrap(JSONSerialization.jsonObject(with:JSONEncoder().encode(book)) as? [String:Any])
+        data.removeValue(forKey:"printEdition")
+        UserDefaults.standard.set(try JSONSerialization.data(withJSONObject:data),forKey:Scrapbook.key)
+        let restored=Scrapbook.restore()
+        XCTAssertEqual(restored.placed,book.placed)
+        XCTAssertEqual(restored.waiting,book.waiting)
+        XCTAssertTrue(Set(restored.collection).isSuperset(of:0..<32))
+        XCTAssertEqual(restored.gilded,[0,1,92,93])
+        restored.save()
+        XCTAssertEqual(Scrapbook.restore().collection,restored.collection)
+    }
+
     func testReplayChangesOpeningAndRestoresIt() throws {
         var b=Scrapbook()
         for i in Sheet.allCases.indices {
@@ -44,8 +83,8 @@ final class SugarwingTests:XCTestCase {
     }
 
     @MainActor func testFilmWidthForEveryPrintAndOrientation() {
-        for (index,cuts) in DieBook.shared.sheets.enumerated() {
-            let wide=index>=Sheet.allCases.count
+        for (index,cuts) in layouts.enumerated() {
+            let wide=PrintFit.wide(index)
             let rect=CGRect(x:0,y:0,width:wide ? 488:320,height:320)
             for cut in cuts {
                 autoreleasepool {
@@ -82,8 +121,8 @@ final class SugarwingTests:XCTestCase {
         }
     }
     func testSharedPaperEdgesCoverEveryLayout() throws {
-        XCTAssertEqual(PrintFit.lines.count,DieBook.shared.sheets.count)
-        for (sheet,cuts) in DieBook.shared.sheets.enumerated() {
+        XCTAssertEqual(PrintFit.lines.count,layouts.count)
+        for (sheet,cuts) in layouts.enumerated() {
             let cells=PrintFit.lines[sheet]
             XCTAssertEqual(Set(cells.keys),Set(cuts.map(\.id)))
             for cut in cuts {
@@ -100,10 +139,10 @@ final class SugarwingTests:XCTestCase {
     }
 
     func testPrintFitsItsSharedCutAndPreservesItsOriginalSlot() throws {
-        let sheets = DieBook.shared.sheets
+        let sheets = layouts
         XCTAssertEqual(PrintFit.sheets.count,sheets.count)
         for (index,cuts) in sheets.enumerated() {
-            let wide = index >= Sheet.allCases.count
+            let wide = PrintFit.wide(index)
             let rect = CGRect(x:0,y:0,width:wide ? 976:640,height:640)
             XCTAssertEqual(Set(PrintFit.sheets[index].keys),Set(cuts.map(\.id)))
             for cut in cuts {
@@ -123,7 +162,7 @@ final class SugarwingTests:XCTestCase {
     func testSheetsAndAtlas(){
         let ids=Sheet.allCases.filter{$0 != .party && $0 != .tour && $0 != .fair}.flatMap{$0.places.map(\.id)}
         XCTAssertEqual(ids.sorted(),Array(0..<92))
-        XCTAssertEqual(Art.stickers.count,92)
+        XCTAssertEqual(Art.stickers.count,232)
         XCTAssertEqual(Art.subjects.count,Art.stickers.count)
         for sheet in Sheet.allCases {
             XCTAssertTrue(sheet.places.contains{$0.id==sheet.mascot})
@@ -262,10 +301,12 @@ final class SugarwingTests:XCTestCase {
         XCTAssertEqual(b.stars,1)
         b.ribbons=[0,3,4]
         XCTAssertEqual(b.nextSheet(after:2),.fair)
-        XCTAssertEqual(b.collection.count,44)
+        XCTAssertEqual(b.collection.count,52)
         b.ribbons=Set(Sheet.allCases.indices)
         XCTAssertNil(b.nextSheet(after:10))
-        XCTAssertEqual(b.collection.count,92)
+        XCTAssertEqual(b.collection.count,220)
+        b.ribbons.insert(Scrapbook.shellPage)
+        XCTAssertEqual(b.collection.count,232)
     }
     func testGoldRequiresAGroupAndSurvivesReplay() throws {
         var b=Scrapbook()

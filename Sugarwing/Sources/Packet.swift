@@ -101,11 +101,12 @@ final class Packet:UIView {
     private var lastSound:CFTimeInterval=0
     private var y:CGFloat {bounds.height*0.135}
     private var reduced:Bool {UIAccessibility.isReduceMotionEnabled}
-    init(_ rect:CGRect,sheet:Sheet){
-        image=Art.packets[sheet.rawValue]
+    init(_ rect:CGRect,page:Int){
+        let design=PackDesign(page)
+        image=Art.packets[design.index]
         super.init(frame:rect)
         isAccessibilityElement=true;accessibilityTraits = .button
-        accessibilityLabel="Open "+sheet.name
+        accessibilityLabel="Open "+design.title
         accessibilityHint="Swipe across the top seam, or double tap."
         pouch.frame=bounds;ribbon.frame=bounds
         addSubview(pouch);addSubview(ribbon)

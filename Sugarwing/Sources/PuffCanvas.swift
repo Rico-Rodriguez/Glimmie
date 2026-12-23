@@ -11,7 +11,11 @@ final class PuffEngine {
     let depthState:MTLDepthStencilState
     let triangles:MTLBuffer
     let indexCount:Int
-    private var tiles=[Int:(MTLTexture,MTLTexture)]()
+    private final class Tiles {
+        let maps:(MTLTexture,MTLTexture)
+        init(_ height:MTLTexture,_ ink:MTLTexture){maps=(height,ink)}
+    }
+    private let tiles=NSCache<NSNumber,Tiles>()
     private let cacheLock=NSLock()
 
     private init?(){
@@ -41,12 +45,14 @@ final class PuffEngine {
               let ds=gpu.makeDepthStencilState(descriptor:z),
               let shader=try? gpu.makeRenderPipelineState(descriptor:d) else{return nil}
         device=gpu;queue=q;pipeline=shader;depthState=ds;triangles=mesh;indexCount=list.count
+        tiles.countLimit=72
     }
     func maps(_ id:Int)->(MTLTexture,MTLTexture)? {
         // The first texture upload can race a very quick first touch.
         // Hold the lock for one texture pair, never for the whole sheet.
         cacheLock.lock();defer {cacheLock.unlock()}
-        if let cache=tiles[id]{return cache}
+        let key=NSNumber(value:id)
+        if let cache=tiles.object(forKey:key){return cache.maps}
         let art=Art.stickers[id].cgImage!
         let bump=Relief.all[id]
         let n=bump.side
@@ -60,7 +66,7 @@ final class PuffEngine {
             depth.replace(region:MTLRegionMake2D(0,0,n,n),mipmapLevel:0,withBytes:data.baseAddress!,bytesPerRow:n*4)
         }
         ink.replace(region:MTLRegionMake2D(0,0,art.width,art.height),mipmapLevel:0,withBytes:ptr,bytesPerRow:art.bytesPerRow)
-        tiles[id]=(depth,ink)
+        tiles.setObject(Tiles(depth,ink),forKey:key)
         return (depth,ink)
     }
 }
@@ -159,14 +165,14 @@ final class PuffCanvas:MTKView {
         else {list=Array(g.loose.values)}
         let visible=list.filter{!$0.isHidden && !$0.curled && !$0.printRect.isEmpty}
         let ids=visible.reduce(UInt64(0)) { bits,tile in
-            bits ^ (UInt64(tile.id+1) &* 0x9e3779b97f4a7c15)
+            bits ^ (UInt64(tile.artID+1) &* 0x9e3779b97f4a7c15)
         }
         let anchor=convert(CGPoint(x:bounds.midX,y:bounds.midY),to:g.view)
         guard let e=framePass.begin(engine,command,drawable.texture,depth:true,
                                    anchor:anchor,signature:ids,reduce:g.reduced) else{return}
         e.setRenderPipelineState(engine.pipeline);e.setDepthStencilState(engine.depthState)
         for tile in visible {
-            guard let maps=engine.maps(tile.id) else{continue}
+            guard let maps=engine.maps(tile.artID) else{continue}
             let art=tile.printRect
             let p=CGPoint(x:art.midX*tile.bounds.width,y:art.midY*tile.bounds.height)
             let a=tile.angle, s=sin(a),c=cos(a)

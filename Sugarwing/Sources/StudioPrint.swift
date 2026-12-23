@@ -23,7 +23,7 @@ enum StudioPrint {
         }
     }
     @MainActor static func cover(_ id:Int)->UIImageView {
-        let image=Art.packets[id]
+        let image=Art.packets[PackDesign(id).index]
         let view=UIImageView(image:image)
         illuminate(image,as:.foil,key:"pack-\(id)") { [weak view] lit in view?.image=lit }
         return view
