@@ -61,7 +61,7 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     float3 reflected=reflect(-eye,n);
     // Warm key, broad overhead softbox and a thin cool rim on the far edge.
     float nh=saturate(dot(n,h));
-    float shine=pow(nh,105.0);
+    float shine=pow(nh,145.0);
     float stripe=reflected.x+0.38*reflected.y+0.26;
     float soft=exp(-stripe*stripe*96.0)*smoothstep(-0.09,0.56,-reflected.y);
     float edge=pow(1.0-saturate(dot(n,eye)),2.0);
@@ -83,9 +83,15 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     float fresnel=0.035+0.965*edge*edge;
     float contact=1.0-0.62*compression;
     float glaze=contact*smoothstep(0.015,0.25,shell);
+    // Roll off the clear coat over light inks so the bright window
+    // stays defined as it crosses pale cheeks and fine line work.
+    float3 base=color;
     color+=art.a*glaze*(warm*pane*(0.21+0.18*rim)+sky*fresnel*0.26);
     color+=art.a*contact*(warm*(0.54*shine+0.105*pow(nh,15.0)+0.20*soft)
           +sky*(0.37*edge+0.17*ribbon+0.19*rim*saturate(n.y+0.46)));
+    float3 gloss=color-base;
+    float3 room=max(float3(0.025),art.aaa-base);
+    color=base+gloss*room/(room+0.70*gloss);
     if (p.finish.x>0.5) {
         // Print beneath the clear coat. The holographic reflection follows
         // the deformed normal, including the depression under a fingertip.
@@ -163,7 +169,12 @@ fragment float4 foilFragment(FoilVertex v [[stage_in]],texture2d<float> paper [[
     float underside=smoothstep(1.40,1.67,v.turn);
     float crinkle=0.065*sin(192.0*v.uv.x+v.turn*7.4);
     float3 silver=float3(0.65,0.71,0.78)*(0.77+0.18*cos(3.7*v.turn)+crinkle);
+    // A moving crease catches the light just behind the tear. Its
+    // intensity falls with tension as the released ribbon relaxes.
+    float crease=(v.fold-0.21)*17.0;
+    float ridge=exp(-crease*crease)*smoothstep(0.0,0.12,v.freeEdge);
     col.rgb=mix(col.rgb,col.a*silver,underside);
+    col.rgb+=col.a*float3(0.86,0.93,1.0)*0.21*ridge;
     float k=smoothstep(0.0,0.08,v.freeEdge);
     col.rgb*=1.0-0.27*k*saturate(-shine);
     col.rgb+=col.a*float3(0.94,0.97,1.0)*k*0.43*pow(saturate(shine),4.0);

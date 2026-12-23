@@ -154,11 +154,17 @@ final class Game:UIViewController,UIScrollViewDelegate {
             if self.zoom.zoomScale>1.01 && self.grabbed==nil && !self.lock {self.scrollViewDidScroll(self.zoom)}
             let flat:[Vinyl]=self.zoom.zoomScale>1.01 ? []:Array(self.stuck.values)
             for piece in flat+Array(self.loose.values)+Array(self.parked.values) {
-                let xy=piece.center.offset(-self.zoom.contentOffset.x/self.zoom.zoomScale,-self.zoom.contentOffset.y/self.zoom.zoomScale)
-                let phase=(xy.x+xy.y*0.32)/max(1,self.board.bounds.width)
-                piece.glint(dx*0.96+(0.60-phase)*0.84)
+                self.lightPiece(piece)
             }
         }
+    }
+    // Parked faces live in separate pickup views. Use a common light
+    // in screen space so their reflections continue through a lift.
+    func lightPiece(_ piece:Vinyl) {
+        guard !reduced else{return}
+        let p=piece.convert(CGPoint(x:piece.bounds.midX,y:piece.bounds.midY),to:view)
+        let phase=(p.x-area.midX+0.32*(p.y-area.midY))/max(1,area.width)
+        piece.glint(leaning*0.96-phase*0.68)
     }
     override func viewDidLayoutSubviews(){
         super.viewDidLayoutSubviews()
@@ -426,11 +432,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         guard scrollView.zoomScale>1,!reduced else{return}
         surface?.updateLighting(leaning,scrollView.zoomScale)
         for tile in parked.values { tile.cap?.updateLighting(leaning,scrollView.zoomScale) }
-        for piece in stuck.values {
-            let p=piece.convert(CGPoint(x:piece.bounds.midX,y:piece.bounds.midY),to:view)
-            let t=(p.x+0.31*p.y-pageFrame.minX-0.31*pageFrame.minY)/pageFrame.width
-            piece.glint(0.79*(0.61-t)+leaning)
-        }
+        for piece in stuck.values {lightPiece(piece)}
     }
     func scrollViewDidZoom(_ scrollView:UIScrollView){
         surface?.updateLighting(leaning,scrollView.zoomScale)

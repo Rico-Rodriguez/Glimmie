@@ -232,7 +232,9 @@ extension Game {
             let now=CACurrentMediaTime()
             if step==4 || now-lastRelease>0.04 {
                 let speed=CGFloat(0.068/max(0.025,now-lastRelease)).clamped(0.5,1.4)
-                foley.play(step==4 ? .release:.tack,weight:step==4 ? 0.44:0.14,speed:speed)
+                // The last strip releases more sharply on a fast peel.
+                let weight:CGFloat = step==4 ? 0.25+0.17*speed : 0.07+0.03*CGFloat(step)
+                foley.play(step==4 ? .release:.tack,weight:weight,speed:speed)
                 lastRelease=now
             }
         }
@@ -255,7 +257,7 @@ extension Game {
         carried?.setNeedsDisplay()
         let shadow = (liftedBacking as UIView?) ?? v
         shadow.shade(4+6*q,0.58)
-        v.glint((p.x/size.width-0.5)*0.95)
+        lightPiece(v)
         if !reduced && q<1 && friends.isEmpty {
             let lift=(p.x-pressPoint.x).clamped(-100,100)*0.00094
             let angle=atan2(source.restingTransform.b,source.restingTransform.a)

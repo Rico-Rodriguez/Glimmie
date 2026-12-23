@@ -188,7 +188,10 @@ final class Packet:UIView {
             v.addQuadCurve(to:CGPoint(x:b,y:y+2),controlPoint:CGPoint(x:(a+b)/2,y:y-height*fraction))
             v.close();return v.cgPath
         }
-        mouth.path=opening(width*0.082);silver.path=opening(width*0.037)
+        // The inner foil bows with the pull, then relaxes around the opening.
+        let strain:CGFloat = reduced ? 0 : (force*0.55+lift*1.4).clamped(-0.18,0.8)
+        mouth.path=opening(width*(0.088+0.051*strain))
+        silver.path=opening(width*(0.048+0.038*strain))
         mouth.isHidden=split==0;silver.isHidden=split==0
         shine((fraction-0.25)*0.6+lift)
     }

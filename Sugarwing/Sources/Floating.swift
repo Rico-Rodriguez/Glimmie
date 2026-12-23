@@ -158,7 +158,7 @@ extension Game {
         for tile in friends.values {
             tile.center=tile.center.offset(dx,dy)
             tile.cap?.setNeedsDisplay()
-            tile.glint(leaning+0.1)
+            lightPiece(tile)
         }
     }
     // Matching cuts coincide only when their translations agree. Measure

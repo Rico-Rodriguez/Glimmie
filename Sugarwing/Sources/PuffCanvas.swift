@@ -160,7 +160,7 @@ final class PuffCanvas:MTKView {
             let screen = convert(u, to:g.view)
             let travel = ((screen.x-g.area.midX)/max(1,g.area.width)).clamped(-0.7,0.7)
             let rise = ((screen.y-g.area.midY)/max(1,g.area.height)).clamped(-0.7,0.7)
-            let vx: CGFloat = g.reduced ? 0 : g.leaning*0.63 + travel*(isHand ? 0.58:0.33)
+            let vx: CGFloat = g.reduced ? 0 : g.leaning*0.63 + travel*0.38
             let vy: CGFloat = g.reduced ? -0.12 : -0.12 - zoom*0.15 + g.pitch*0.58 + rise*0.26
             let amplitude = min(w,h)*(onSheet ? 0.105:0.124)
             let floats:[CGFloat]=[u.x,u.y,w,h,axisX.x,axisX.y,axisY.x,axisY.y,

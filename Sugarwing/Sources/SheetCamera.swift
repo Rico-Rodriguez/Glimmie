@@ -23,7 +23,7 @@ struct SheetCamera {
         var scale = max(1, min(preferred, fit))
         // A nearby hand that is already easy to reach shouldn't make the
         // camera hunt between slightly different magnifications.
-        if let previous, previous.scale <= fit, abs(log(previous.scale / scale)) < 0.23 {
+        if let previous, previous.scale <= fit, previous.scale >= 1.12 || abs(log(previous.scale / scale)) < 0.23 {
             scale = previous.scale
             let projected = region.applying(CGAffineTransform(scaleX:scale,y:scale))
                 .offsetBy(dx:-previous.offset.x,dy:-previous.offset.y)
@@ -45,6 +45,13 @@ struct SheetCamera {
             // full-width hand use the actual width, including its paper rim.
             let low = maxEdge * scale - end
             let high = minEdge * scale - start
+            // Keep the other axis still during a short pan. Move just
+            // beyond the newly exposed edge to leave room for the finger.
+            if let old, previous?.scale == scale, low <= high {
+                if old >= low && old <= high {return old}
+                let padding = min(span * 0.055, (high - low) / 2)
+                return old < low ? low + padding : high - padding
+            }
             return low <= high ? offset.clamped(low, high) : aim
         }
         let center = previous?.center(in: field)

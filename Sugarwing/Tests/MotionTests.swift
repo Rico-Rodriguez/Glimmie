@@ -46,6 +46,17 @@ final class MotionTests: XCTestCase {
         XCTAssertEqual(next.scale,current.scale)
     }
 
+    func testHorizontalRevealKeepsVerticalFraming() {
+        let field=CGRect(x:0,y:0,width:360,height:500)
+        let camera=SheetCamera(field:field,sheet:CGSize(width:350,height:460),header:55)
+        let pose=SheetCamera.Pose(scale:1.5,offset:CGPoint(x:15,y:32))
+        let next=camera.focus(on:CGRect(x:180,y:60,width:70,height:72),preferred:2.25,keeping:pose)
+        XCTAssertEqual(next.scale,pose.scale)
+        XCTAssertEqual(next.offset.y,pose.offset.y)
+        XCTAssertGreaterThan(next.offset.x,pose.offset.x)
+        XCTAssertLessThan(next.offset.x-pose.offset.x,42)
+    }
+
     func testCameraCanBeInterruptedAndRetargeted() {
         let field = CGRect(x:6,y:95,width:378,height:510)
         let a = SheetCamera.Pose(scale:1,offset:CGPoint(x:-10,y:-44))
