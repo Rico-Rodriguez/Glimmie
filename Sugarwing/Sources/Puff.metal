@@ -27,6 +27,7 @@ float dome(texture2d<float> elevation, float2 uv, constant Params &p) {
     return z*(1.0-p.finger.z*(dent-0.22*shoulder));
 }
 vertex Pixel vinylVertex(uint index [[vertex_id]],constant Params &p [[buffer(0)]],
+                         constant float2 &jitter [[buffer(1)]],
                          texture2d<float> elevation [[texture(0)]]) {
     float2 uv=float2(index%65,index/65)/64.0;
     float depth=dome(elevation,uv,p);
@@ -45,90 +46,80 @@ vertex Pixel vinylVertex(uint index [[vertex_id]],constant Params &p [[buffer(0)
     Pixel out;
     out.uv=uv;
     out.position=float4((xy/p.camera.xy*2.0-1.0)*float2(1,-1),0.88-depth*0.74,1);
+    out.position.xy+=jitter;
     return out;
+}
+constexpr sampler latitude(coord::normalized, s_address::repeat, t_address::clamp_to_edge,
+                           filter::linear, mip_filter::linear);
+float3 roomLight(texture2d<float> room, float3 ray, float lod) {
+    float2 uv=float2(atan2(ray.x,ray.z)*0.159154943,asin(clamp(ray.y,-1.0,1.0))*0.318309886)+0.5;
+    return room.sample(latitude,uv,level(lod)).rgb;
+}
+float3 linearInk(float4 ink) {
+    float3 rgb=saturate(ink.rgb/max(ink.a,0.001));
+    return select(rgb/12.92,powr((rgb+0.055)/1.055,float3(2.4)),rgb>0.04045);
+}
+float3 displayColor(float3 radiance) {
+    // Luminance-based film shoulder keeps saturated highlights in gamut
+    // without turning red cheeks orange or losing the dark pen strokes.
+    float3 x=max(radiance,float3(0.0));
+    float peak=max(max(x.r,x.g),max(x.b,0.0001));
+    float film=peak<0.72 ? peak : 1.0-0.28*exp((0.72-peak)/0.28);
+    x*=film/peak;
+    return select(x*12.92,1.055*powr(x,float3(1.0/2.4))-0.055,x>0.0031308);
+}
+// Split-sum GGX IBL. The two terms approximate the view-dependent
+// integrated Smith visibility and Schlick Fresnel of the filtered lobe.
+float3 materialLight(texture2d<float> room,float3 base,float3 n,float3 eye,
+                     float rough,float metallic,float occlusion,float haze) {
+    float nv=saturate(dot(n,eye));
+    float4 abcd=rough*float4(-1,-.0275,-.572,.022)+float4(1,.0425,1.04,-.04);
+    float a=min(abcd.x*abcd.x,exp2(-9.28*nv))*abcd.x+abcd.y;
+    float2 brdf=float2(-1.04,1.04)*a+abcd.zw;
+    float3 f0=mix(float3(.038),base,metallic);
+    float3 spec=roomLight(room,reflect(-eye,n),rough*5.0)*(f0*brdf.x+brdf.y);
+    float3 irradiance=roomLight(room,n,6.0);
+    float3 diffuse=base*(1.0-metallic)*(1.0-f0)*irradiance;
+    float3 light=1.31*occlusion*(diffuse+spec);
+    return mix(light,float3(.49,.54,.63),haze);
 }
 fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(0)]],
                               texture2d<float> elevation [[texture(0)]],
-                              texture2d<float> ink [[texture(1)]]) {
+                              texture2d<float> ink [[texture(1)]],
+                              texture2d<float> room [[texture(2)]]) {
     float2 uv=in.uv;
     float4 art=ink.sample(bilinear,uv);
-    if(art.a<0.035) discard_fragment();
-    float shell=elevation.sample(bilinear,uv).r;
-    float z=dome(elevation,uv,p);
-    float2 dx=float2(0.011,0);
-    float2 dy=dx.yx;
-    float2 grad=float2(dome(elevation,uv+dx,p)-dome(elevation,uv-dx,p),
-                       dome(elevation,uv+dy,p)-dome(elevation,uv-dy,p));
-    grad*=p.finger.w/(0.022*p.placement.zw);
-    grad-=0.43*(uv-0.5)*z;
-    float3 n=normalize(float3(-p.basis.xy*grad.x-p.basis.zw*grad.y,1));
-    float3 eye=normalize(float3(p.camera.zw,1));
-    float3 key=normalize(float3(-0.53,-0.72,1.0));
-    float3 h=normalize(key+eye);
-    float3 reflected=reflect(-eye,n);
-    // Warm key, broad overhead softbox and a thin cool rim on the far edge.
-    float nh=saturate(dot(n,h));
-    float shine=pow(nh,235.0);
-    float stripe=reflected.x+0.38*reflected.y+0.26;
-    float soft=exp(-stripe*stripe*96.0)*smoothstep(-0.09,0.56,-reflected.y);
-    float edge=pow(1.0-saturate(dot(n,eye)),2.0);
-    float rim=smoothstep(0.04,0.23,shell)*(1.0-smoothstep(0.24,0.50,shell));
-    float seam=1.0-smoothstep(0.02,0.24,shell);
-    float compression=saturate(shell-z);
-    // The cast edge collapses when pressed onto the liner. Retain a
-    // narrow reflection on the inward-facing side of the curved weld.
-    float ambientShadow=(0.055+0.12*p.finish.y)*seam+0.09*compression;
-    float light=0.80+0.195*saturate(dot(n,key))+0.022*z-ambientShadow;
-    float3 color=art.rgb*light;
-    float bar=reflected.x-0.23*reflected.y-0.52;
-    float ribbon=exp(-bar*bar*340.0)*smoothstep(0.35,0.95,n.z);
-    float3 warm=float3(1.0,0.965,0.86);
-    float3 sky=float3(0.69,0.86,1.0);
-    // The whole table reflects one long window. A narrow second pane
-    // tracks the rolled edge and separates clear vinyl from printed ink.
-    float window=dot(reflected.xy,float2(0.85,-0.52))+dot(p.finish.zw,float2(0.14,0.07));
-    float rail=window+0.34;
-    float pane=exp(-rail*rail*740.0)+0.32*exp(-powr(abs(rail+0.074),2.0)*410.0);
-    float fresnel=0.035+0.965*edge*edge;
-    float contact=1.0-0.62*compression;
-    float glaze=contact*smoothstep(0.015,0.25,shell);
-    // Roll off the clear coat over light inks so the bright window
-    // stays defined as it crosses pale cheeks and fine line work.
-    float3 base=color;
-    float lip=exp(-powr(abs(shell-0.27),2.0)*215.0);
-    float catchLight=smoothstep(0.18,0.82,dot(n,normalize(float3(-0.72,-0.62,0.16)+0.35*eye)));
-    color+=art.a*contact*lip*catchLight*sky*0.29;
-    color+=art.a*glaze*(warm*pane*(0.21+0.18*rim)+sky*fresnel*0.26);
-    color+=art.a*contact*(warm*(0.54*shine+0.105*pow(nh,15.0)+0.20*soft)
-          +sky*(0.37*edge+0.17*ribbon+0.19*rim*saturate(n.y+0.46)));
-    // Preserve pigment on the resting print. A lifted or pressed
-    // surface still catches the full window as its normal changes.
-    // Keep dark outlines crisp. The strongest glint belongs to the
-    // domed interior, where a small specular streak follows the tilt.
-    float3 gloss=(color-base)*mix(0.25,0.77,saturate(p.finish.y+compression*2.0));
-    gloss*=smoothstep(0.0,0.15,shell);
-    gloss+=art.a*warm*glaze*(shine*0.19+ribbon*0.055);
-    float3 room=max(float3(0.025),art.aaa-base);
-    color=base+gloss*room/(room+0.70*gloss);
-    if (p.finish.x>0.5) {
-        // Print beneath the clear coat. The holographic reflection follows
-        // the deformed normal, including the depression under a fingertip.
-        float phase=reflected.x*4.2+reflected.y*1.8+dot(uv,float2(5.8,3.1));
-        float3 spectrum=0.5+0.5*cos(phase+float3(0.0,2.09,4.19));
-        float3 foil=mix(float3(1.0,0.72,0.24),spectrum,0.52);
-        color=mix(color,art.a*foil,0.075+0.22*rim+0.10*soft);
-        // Grain is fixed in print space. Only its brightness changes as
-        // the light passes over the facets. Filter out subpixel flecks.
-        float2 grid=uv*35.0;
-        float2 cell=floor(grid);
-        float seed=fract(sin(dot(cell,float2(13.23,83.71)))*15301.37);
-        float2 d=fract(grid)-0.5;
-        float facet=smoothstep(0.90,1.0,cos(phase+seed*6.283));
-        float fleck=exp(-dot(d,d)*27.0)*facet*smoothstep(0.48,0.94,seed);
-        float visible=smoothstep(48.0,115.0,min(p.placement.z,p.placement.w));
-        color+=art.a*glaze*(foil*(0.19*ribbon+0.26*shine)+mix(foil,warm,0.48)*fleck*visible*0.76);
+    if(art.a<0.025) discard_fragment();
+    float4 map=elevation.sample(bilinear,uv);
+    float2 xy=map.gb*2.0-1.0;
+    float2 slope=xy*rsqrt(max(0.018,1.0-dot(xy,xy)));
+    float contact=0.0;
+    if (p.finger.z>0.001) {
+        float2 r=uv-p.finger.xy;
+        float scale=clamp(p.placement.z/96.0,0.72,1.8);
+        float d=dot(r,r)*scale*scale;
+        float2 terms=exp(-d*float2(22.0,9.0))*float2(1.22,-.22)*p.finger.z;
+        contact=terms.x+terms.y;
+        slope=slope*(1.0-contact)-2.0*r*scale*scale*map.r*(p.finger.w/p.placement.z)*dot(terms,float2(22,9));
     }
-    return float4(min(color,art.aaa),art.a);
+    slope+=0.35*(uv-.5)*map.r;
+    float3 n=normalize(float3(p.basis.xy*slope.x+p.basis.zw*slope.y,1));
+    float3 eye=normalize(float3(p.camera.zw,1));
+    float3 pigment=linearInk(art);
+    float foil=p.finish.x;
+    float3 ray=reflect(-eye,n);
+    if (foil>.5) {
+        float phase=ray.x*4.2+ray.y*1.8+dot(uv,float2(5.8,3.1));
+        float3 tint=.5+.5*cos(phase+float3(0,2.09,4.19));
+        pigment=mix(pigment,tint,.09*smoothstep(.12,.38,map.r));
+    }
+    float rough=clamp(map.a+.09*contact-.07*foil,.105,.52);
+    float ao=1.0-.20*(1.0-smoothstep(0.0,.38,map.r))-.13*contact;
+    // The ink line at the weld sees less of the room than the inflated
+    // crown. A narrow contact zone keeps black line work legible.
+    ao*=mix(.32,1.0,smoothstep(.0,.52,map.r));
+    float3 light=materialLight(room,pigment,n,eye,rough,foil*.17,ao,.002*(1.0-p.finish.y));
+    return float4(light*art.a,art.a);
 }
 // A continuous foil ribbon. X runs along the sealed edge. The distance
 // behind the moving tear determines the free section's curl and sheen.
@@ -139,7 +130,7 @@ struct FoilVertex {
     float freeEdge;
     float turn;
 };
-vertex FoilVertex foilVertex(uint index [[vertex_id]], constant float4 *args [[buffer(0)]]) {
+vertex FoilVertex foilVertex(uint index [[vertex_id]], constant float4 *args [[buffer(0)]], constant float2 &jitter [[buffer(1)]]) {
     // Eight connected bands, alternating direction so each joining
     // triangle is degenerate. The attached edge retains its exact UVs.
     uint band=index/386;
@@ -179,22 +170,93 @@ vertex FoilVertex foilVertex(uint index [[vertex_id]], constant float4 *args [[b
     out.fold=fold;
     out.freeEdge=u;
     out.turn=turn;
+    out.position.xy+=jitter;
     return out;
 }
-fragment float4 foilFragment(FoilVertex v [[stage_in]],texture2d<float> paper [[texture(0)]]) {
+fragment float4 foilFragment(FoilVertex v [[stage_in]],texture2d<float> paper [[texture(0)]],
+                             texture2d<float> room [[texture(2)]]) {
     float4 col=paper.sample(bilinear,v.uv);
-    float shine=sin(v.fold*8.0+v.freeEdge*5.3+v.turn*1.9);
     float underside=smoothstep(1.40,1.67,v.turn);
-    float crinkle=0.065*sin(192.0*v.uv.x+v.turn*7.4);
-    float3 silver=float3(0.65,0.71,0.78)*(0.77+0.18*cos(3.7*v.turn)+crinkle);
-    // A moving crease catches the light just behind the tear. Its
-    // intensity falls with tension as the released ribbon relaxes.
-    float crease=(v.fold-0.21)*17.0;
-    float ridge=exp(-crease*crease)*smoothstep(0.0,0.12,v.freeEdge);
-    col.rgb=mix(col.rgb,col.a*silver,underside);
-    col.rgb+=col.a*float3(0.86,0.93,1.0)*0.21*ridge;
-    float k=smoothstep(0.0,0.08,v.freeEdge);
-    col.rgb*=1.0-0.27*k*saturate(-shine);
-    col.rgb+=col.a*float3(0.94,0.97,1.0)*k*0.43*pow(saturate(shine),4.0);
-    return float4(min(col.rgb,col.aaa),col.a);
+    float crimp=sin(440.0*v.uv.x+v.turn*5.0);
+    float3 base=mix(linearInk(col),float3(.74,.81,.92),underside);
+    float3 n=normalize(float3(.14*crimp+v.fold*.47,-sin(v.turn),max(.12,abs(cos(v.turn)))));
+    float3 light=materialLight(room,base,n,float3(0,0,1),.24+.045*crimp,
+                               mix(.08,.88,underside),1.0-.13*v.fold,.001);
+    return float4(col.a*light,col.a);
+}
+
+// Prelight fixed prints once. Their own luminance and fibre/crimp height
+// provide tangent normals and roughness without a live full-screen pass.
+kernel void stockLighting(texture2d<float> source [[texture(0)]],
+                          texture2d<float,access::write> output [[texture(1)]],
+                          texture2d<float> room [[texture(2)]],
+                          constant uint &kind [[buffer(0)]],uint2 pos [[thread_position_in_grid]]) {
+    if(pos.x>=output.get_width() || pos.y>=output.get_height()) return;
+    float2 px=1.0/float2(output.get_width(),output.get_height());
+    float2 uv=(float2(pos)+.5)*px;
+    float4 color=source.sample(bilinear,uv,level(0));
+    float2 delta=float2(px.x,0);
+    float2 slope=float2(source.sample(bilinear,uv-delta,level(0)).g-source.sample(bilinear,uv+delta,level(0)).g,
+                        source.sample(bilinear,uv-delta.yx,level(0)).g-source.sample(bilinear,uv+delta.yx,level(0)).g);
+    bool foil=kind==2;
+    bool wood=kind==0;
+    float rough=(wood ? .56:(foil ? .29:.82))+.11*length(slope);
+    slope*=wood ? 1.2:.50;
+    if(foil) slope+=float2(.12*sin(uv.x*28.0)+.08*sin(uv.x*173.0),.06*cos(uv.y*15.0));
+    float3 n=normalize(float3(slope,1));
+    float3 eye=normalize(float3((uv-.5)*(kind==1 ? 0.0:.58),1));
+    float3 light=materialLight(room,linearInk(color),n,eye,min(.99,rough),foil ? .07:0.0,
+                               kind==1 ? .91:1.0,wood ? .026:(foil ? .001:.006));
+    output.write(float4(displayColor(light)*color.a,color.a),pos);
+}
+
+vertex Pixel screenVertex(uint idx [[vertex_id]]) {
+    Pixel p;
+    p.uv=float2((idx<<1)&2u,idx&2u);
+    p.position=float4(p.uv*float2(2,-2)+float2(-1,1),0,1);
+    return p;
+}
+struct Resolved {
+    float4 shown [[color(0)]];
+    float4 history [[color(1)]];
+};
+fragment Resolved studioResolve(Pixel in [[stage_in]],texture2d<float> scene [[texture(0)]],
+                                texture2d<float> previous [[texture(1)]],constant float4 &args [[buffer(0)]]) {
+    float2 uv=in.uv;
+    float2 px=1.0/float2(scene.get_width(),scene.get_height());
+    float4 c=scene.sample(bilinear,uv);
+    Resolved out;
+    if(c.a<.001) {
+        out.history=out.shown=float4(0);
+        return out;
+    }
+    float4 lo=c,hi=c;
+    if(args.w>.5) {
+        float3 glow=0;
+        for (int i=0;i<4;i++) {
+            float2 shift=float2(i<2 ? 1.0:0.0,i<2 ? 0.0:1.0)*((i&1) ? -1.0:1.0);
+            float4 tap=scene.sample(bilinear,uv+shift*px*1.45);
+            lo=min(lo,tap);hi=max(hi,tap);
+            glow+=max(tap.rgb-1.0,float3(0));
+        }
+        c.rgb+=glow*.024*c.a;
+    }
+    float4 current=float4(displayColor(c.rgb/c.a)*c.a,c.a);
+    if(args.z>0.0) {
+        float4 old=previous.sample(bilinear,uv);
+        float3 a=displayColor(lo.rgb/max(.001,hi.a))*lo.a;
+        float3 b=displayColor(hi.rgb/max(.001,lo.a))*hi.a;
+        float weight=args.z*(1.0-smoothstep(.04,.37,abs(old.a-c.a)));
+        current=mix(current,clamp(old,float4(a,lo.a),float4(b,hi.a)),weight);
+    }
+    out.history=current;
+    // Blur never feeds the next frame. Limit it to the moving surface
+    // and retain the original coverage over the stationary paper.
+    if(dot(args.xy,args.xy)>.01) {
+        float2 shift=args.xy*px;
+        float4 taps=scene.sample(bilinear,uv-shift)+scene.sample(bilinear,uv+shift);
+        current.rgb=mix(current.rgb,displayColor(taps.rgb/max(.001,taps.a))*current.a,.25*saturate(taps.a));
+    }
+    out.shown=current;
+    return out;
 }

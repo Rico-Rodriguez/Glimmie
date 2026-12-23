@@ -2,7 +2,8 @@ import MetalKit
 import UIKit
 
 final class Foil:MTKView {
-    private let queue:MTLCommandQueue
+    private let engine:PuffEngine
+    private let framePass=StudioFrame()
     private let pipeline:MTLRenderPipelineState
     private let texture:MTLTexture
     private var params=[Float](repeating:0,count:8)
@@ -11,13 +12,13 @@ final class Foil:MTKView {
         let d=MTLRenderPipelineDescriptor()
         d.vertexFunction=lib.makeFunction(name:"foilVertex")
         d.fragmentFunction=lib.makeFunction(name:"foilFragment")
-        d.colorAttachments[0].pixelFormat = .bgra8Unorm
+        d.colorAttachments[0].pixelFormat = .rgba16Float
         return try? gpu.makeRenderPipelineState(descriptor:d)
     }()
     init?(_ image:UIImage,size:CGSize){
         guard let engine=PuffEngine.shared,let program=Self.shader,let cg=image.cgImage,
               let ink=try? MTKTextureLoader(device:engine.device).newTexture(cgImage:cg,options:[.SRGB:false]) else{return nil}
-        texture=ink;pipeline=program;queue=engine.queue
+        texture=ink;pipeline=program;self.engine=engine
         let extra=size.width*0.73
         let h=extra+size.height*0.145
         super.init(frame:CGRect(x:0,y:-extra,width:size.width,height:h),device:engine.device)
@@ -38,12 +39,16 @@ final class Foil:MTKView {
         if window != nil { draw() }
     }
     override func draw(_ rect:CGRect){
-        guard let target=currentRenderPassDescriptor,let drawable=currentDrawable,
-              let cmd=queue.makeCommandBuffer(),let encoder=cmd.makeRenderCommandEncoder(descriptor:target) else{return}
+        let side:CGFloat=params[1]>0.5 ? -1:1
+        let travel=CGFloat(params[0])*bounds.width
+        let motion=CGPoint(x:side*travel*0.32,y:-travel*CGFloat(params[2])*0.61)
+        guard let drawable=currentDrawable,let cmd=engine.queue.makeCommandBuffer(),
+              let encoder=framePass.begin(engine,cmd,drawable.texture,depth:false,anchor:motion,
+                signature:params[1]>0.5 ? 1:0,reduce:UIAccessibility.isReduceMotionEnabled,deforming:true) else{return}
         encoder.setRenderPipelineState(pipeline)
         params.withUnsafeBytes { b in encoder.setVertexBytes(b.baseAddress!,length:b.count,index:0) }
         encoder.setFragmentTexture(texture,index:0)
         encoder.drawPrimitives(type:.triangleStrip,vertexStart:0,vertexCount:386 * 8)
-        encoder.endEncoding();cmd.present(drawable);cmd.commit()
+        encoder.endEncoding();framePass.resolve(engine,cmd,drawable)
     }
 }

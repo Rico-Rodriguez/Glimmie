@@ -4,7 +4,7 @@ import CoreMotion
 @main final class AppDelegate:UIResponder,UIApplicationDelegate {
     var window:UIWindow?
     func application(_ application:UIApplication,didFinishLaunchingWithOptions options:[UIApplication.LaunchOptionsKey:Any]?=nil)->Bool {
-        DispatchQueue.global(qos:.userInitiated).async { _ = PuffEngine.shared }
+        DispatchQueue.global(qos:.userInitiated).async { _ = PuffEngine.shared; _ = Pulp.stock }
         let w=UIWindow(frame:UIScreen.main.bounds)
         w.rootViewController=Game()
         w.makeKeyAndVisible();window=w
@@ -190,6 +190,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         backingByPiece=[:];liftedBacking=nil
         slots=[:];stuck=[:];loose=[:];trayOrder=[];parked=[:];friends=[:]
         let wood=UIImageView(image:Art.desk)
+        StudioPrint.illuminate(Art.desk,as:.maple,key:"maple") { [weak wood] lit in wood?.image=lit }
         wood.contentMode = .scaleAspectFill;wood.frame=view.bounds
         view.addSubview(wood)
         let stain=CAGradientLayer()

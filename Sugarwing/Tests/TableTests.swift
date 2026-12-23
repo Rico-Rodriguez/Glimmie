@@ -1,4 +1,5 @@
 import XCTest
+import Metal
 @testable import Sugarwing
 
 @MainActor final class TableTests:XCTestCase {
@@ -118,14 +119,32 @@ import XCTest
             XCTAssertFalse(g.lock)
         }
     }
+    func testShutterIgnoresIdleFramesCutsAndTeleports() {
+        var shutter=Shutter()
+        XCTAssertEqual(shutter.sample(.zero,at:0),.zero)
+        let p=CGPoint(x:40,y:0)
+        XCTAssertEqual(shutter.sample(p,at:0.016).x,3.2,accuracy:0.001)
+        XCTAssertEqual(shutter.sample(p,at:0.033),.zero)
+        XCTAssertEqual(shutter.sample(.zero,at:1),.zero)
+        XCTAssertEqual(shutter.sample(CGPoint(x:200,y:0),at:1.016),.zero)
+    }
     func testDepthAndShader() throws {
         let engine=try XCTUnwrap(PuffEngine.shared)
         XCTAssertEqual(engine.indexCount,64*64*6)
+        XCTAssertEqual(engine.studio.room.pixelFormat,.rgba16Float)
+        XCTAssertEqual(engine.studio.room.mipmapLevelCount,7)
         for id in Art.stickers.indices {
             let z=Relief.all[id].depth
             XCTAssertEqual(z.min(),0)
             XCTAssertGreaterThan(z.max() ?? 0,170)
-            XCTAssertNotNil(engine.maps(id))
+            let maps=try XCTUnwrap(engine.maps(id))
+            XCTAssertEqual(maps.0.pixelFormat,.rgba8Unorm)
+            let subject=Art.subjects[id]
+            XCTAssertEqual(maps.1.width,subject.side)
+            let seed=subject.seed
+            var pixel:UInt32=0
+            maps.1.getBytes(&pixel,bytesPerRow:4,from:MTLRegionMake2D(seed%subject.side,seed/subject.side,1,1),mipmapLevel:0)
+            XCTAssertGreaterThan(pixel >> 24,127,"Empty subject at index \(id)")
         }
     }
     func testDetachedPieceStaysLooseUntilRelease() throws {

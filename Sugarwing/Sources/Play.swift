@@ -168,7 +168,7 @@ extension Game {
         well.isHidden=true
         well.seatRim(in:board)
         let v=well.makePiece(well.frame,seated:true)
-        v.shade(0,0) // The sheet supplies the shared contact shadow.
+        v.shade(0.85,0.36) // Contact follows the printed silhouette, never the shared seams.
         if book.gilded?.contains(id)==true {v.gild()}
         board.addSubview(v);stuck[id]=v
         if let layer=surface {board.bringSubviewToFront(layer);layer.setNeedsDisplay()}

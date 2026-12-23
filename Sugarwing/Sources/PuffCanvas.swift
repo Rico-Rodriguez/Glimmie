@@ -6,6 +6,7 @@ final class PuffEngine {
     static let shared=PuffEngine()
     let device:MTLDevice
     let queue:MTLCommandQueue
+    let studio:Studio
     let pipeline:MTLRenderPipelineState
     let depthState:MTLDepthStencilState
     let triangles:MTLBuffer
@@ -15,13 +16,14 @@ final class PuffEngine {
 
     private init?(){
         guard let gpu=MTLCreateSystemDefaultDevice(),let q=gpu.makeCommandQueue(),
-              let lib=gpu.makeDefaultLibrary() else{return nil}
+              let lib=gpu.makeDefaultLibrary(),let room=Studio(gpu,lib) else{return nil}
+        studio=room
         let d=MTLRenderPipelineDescriptor()
         d.vertexFunction=lib.makeFunction(name:"vinylVertex")
         d.fragmentFunction=lib.makeFunction(name:"vinylFragment")
         d.depthAttachmentPixelFormat = .depth32Float
         let color=d.colorAttachments[0]!
-        color.pixelFormat = .bgra8Unorm
+        color.pixelFormat = .rgba16Float
         color.isBlendingEnabled=true
         color.sourceRGBBlendFactor = .one;color.sourceAlphaBlendFactor = .one
         color.destinationRGBBlendFactor = .oneMinusSourceAlpha
@@ -48,14 +50,14 @@ final class PuffEngine {
         let art=Art.stickers[id].cgImage!
         let bump=Relief.all[id]
         let n=bump.side
-        let spec=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.r8Unorm,width:n,height:n,mipmapped:false)
+        let spec=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:n,height:n,mipmapped:false)
         spec.storageMode = .shared
         let rgba=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:art.width,height:art.height,mipmapped:false)
         rgba.storageMode = .shared
         guard let depth=device.makeTexture(descriptor:spec),let ink=device.makeTexture(descriptor:rgba),
               let raw=art.dataProvider?.data,let ptr=CFDataGetBytePtr(raw) else{return nil}
-        bump.depth.withUnsafeBytes{data in
-            depth.replace(region:MTLRegionMake2D(0,0,n,n),mipmapLevel:0,withBytes:data.baseAddress!,bytesPerRow:n)
+        bump.material.withUnsafeBytes{data in
+            depth.replace(region:MTLRegionMake2D(0,0,n,n),mipmapLevel:0,withBytes:data.baseAddress!,bytesPerRow:n*4)
         }
         ink.replace(region:MTLRegionMake2D(0,0,art.width,art.height),mipmapLevel:0,withBytes:ptr,bytesPerRow:art.bytesPerRow)
         tiles[id]=(depth,ink)
@@ -63,12 +65,13 @@ final class PuffEngine {
     }
 }
 
-// One render pass per surface, never one full display loop per sticker.
+// One shared HDR buffer per surface. Draw only as the scene changes.
 // The existing die-cut art is the flat fallback when Metal is unavailable.
 final class PuffCanvas:MTKView {
     weak var game:Game?
     weak var held:Vinyl?
     private let engine:PuffEngine
+    private let framePass=StudioFrame()
     private let isHand:Bool
     private var point=CGPoint.zero
     private var down=false
@@ -87,7 +90,10 @@ final class PuffCanvas:MTKView {
         super.init(frame:parent.bounds,device:renderer.device)
         isUserInteractionEnabled=false
         isOpaque=false;backgroundColor = .clear;clearColor=MTLClearColorMake(0,0,0,0)
-        colorPixelFormat = .bgra8Unorm;depthStencilPixelFormat = .depth32Float
+        colorPixelFormat = .bgra8Unorm
+        // Limit transient buffers on large displays and zoomed sheets.
+        let pixels=max(1,bounds.width*bounds.height)
+        contentScaleFactor=min(UIScreen.main.scale,sqrt(1_650_000/pixels))
         isPaused=true;enableSetNeedsDisplay=true
         autoresizingMask=[.flexibleWidth,.flexibleHeight]
         setNeedsDisplay()
@@ -95,7 +101,7 @@ final class PuffCanvas:MTKView {
     required init(coder:NSCoder){fatalError()}
     override func didMoveToWindow(){
         super.didMoveToWindow()
-        if window==nil {timer?.invalidate();timer=nil}
+        if window==nil {timer?.invalidate();timer=nil;framePass.reset()}
     }
     func updateLighting(_ tilt:CGFloat,_ zoom:CGFloat){
         guard let game else {return}
@@ -145,15 +151,21 @@ final class PuffCanvas:MTKView {
         }
     }
     override func draw(_ rect:CGRect){
-        guard let g=game,bounds.width>0,bounds.height>0,let pass=currentRenderPassDescriptor,
-              let drawable=currentDrawable,let command=engine.queue.makeCommandBuffer(),
-              let e=command.makeRenderCommandEncoder(descriptor:pass) else{return}
-        e.setRenderPipelineState(engine.pipeline);e.setDepthStencilState(engine.depthState)
+        guard let g=game,bounds.width>0,bounds.height>0,
+              let drawable=currentDrawable,let command=engine.queue.makeCommandBuffer() else{return}
         let list:[Vinyl]
         if isHand {list=held.map{[$0]} ?? []}
         else if superview === g.board {list=Array(g.stuck.values)}
         else {list=Array(g.loose.values)}
-        for tile in list where !tile.isHidden && !tile.curled && !tile.printRect.isEmpty {
+        let visible=list.filter{!$0.isHidden && !$0.curled && !$0.printRect.isEmpty}
+        let ids=visible.reduce(UInt64(0)) { bits,tile in
+            bits ^ (UInt64(tile.id+1) &* 0x9e3779b97f4a7c15)
+        }
+        let anchor=convert(CGPoint(x:bounds.midX,y:bounds.midY),to:g.view)
+        guard let e=framePass.begin(engine,command,drawable.texture,depth:true,
+                                   anchor:anchor,signature:ids,reduce:g.reduced) else{return}
+        e.setRenderPipelineState(engine.pipeline);e.setDepthStencilState(engine.depthState)
+        for tile in visible {
             guard let maps=engine.maps(tile.id) else{continue}
             let art=tile.printRect
             let p=CGPoint(x:art.midX*tile.bounds.width,y:art.midY*tile.bounds.height)
@@ -189,7 +201,11 @@ final class PuffCanvas:MTKView {
             e.setFragmentTexture(maps.0,index:0);e.setFragmentTexture(maps.1,index:1)
             e.drawIndexedPrimitives(type:.triangle,indexCount:engine.indexCount,indexType:.uint16,indexBuffer:engine.triangles,indexBufferOffset:0)
         }
-        e.endEncoding();command.present(drawable);command.commit()
+        e.endEncoding()
+        framePass.resolve(engine,command,drawable)
+        if framePass.needsSample {
+            DispatchQueue.main.async { [weak self] in self?.setNeedsDisplay() }
+        }
     }
 }
 

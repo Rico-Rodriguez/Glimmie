@@ -239,7 +239,7 @@ extension Game {
                 continue
             }
             guard let sheet=Sheet(rawValue:i) else{continue}
-            let cover=UIImageView(image:Art.packets[i]);cover.frame=page.bounds
+            let cover=StudioPrint.cover(i);cover.frame=page.bounds
             cover.shade(4,0.65);page.addSubview(cover);album.addSubview(page)
             page.transform=CGAffineTransform(rotationAngle:[-0.04,0.045,0.026,-0.028][i%4])
             let n=book.filled[i]?.count ?? 0
@@ -275,7 +275,7 @@ extension Game {
                 let token=self.epoch
                 self.lock=true
                 self.foley.play(.lift,weight:0.17)
-                let cover=UIImageView(image:Art.packets[i])
+                let cover=StudioPrint.cover(i)
                 cover.frame=(page?.convert(page?.bounds ?? .zero,to:self.view)) ?? .zero
                 cover.shade(8,0.58);self.view.addSubview(cover);page?.alpha=0
                 let high=min(self.area.height*0.86,self.area.width*1.32)

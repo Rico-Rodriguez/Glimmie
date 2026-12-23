@@ -37,7 +37,7 @@ final class Tally: UIButton {
         let end = bounds.width - (compact ? 10:14)
         var edge = end
         if let id = score.unlocked {
-            let prize = UIImageView(image:Art.packets[id])
+            let prize = StudioPrint.cover(id)
             let height = h*0.85
             edge -= height * 0.67
             prize.frame = CGRect(x:edge,y:(h-height)/2,width:height*0.67,height:height)

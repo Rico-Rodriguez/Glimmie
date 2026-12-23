@@ -1,49 +1,7 @@
 import UIKit
 
-// The sheet is always bare until a sticker is earned. A single pressed
-// recess shows the area to fill, without revealing the seams unless asked.
-final class ReleasePaper:UIView {
-    static let liner=[0xb5a797,0xc2b5a4,0xb3a796,0xa59586]
-    private(set) var active=Set<Int>()
-    private(set) var missing = UIBezierPath()
-    private var seated = UIBezierPath()
-    private var remaining:Set<Int>?
-    private let guides = CAShapeLayer()
-    func showGroup(_ ids:[Int],slots:[Int:Well],outlines:Bool){
-        active = Set(ids)
-        // Only empty cells expose the recessed liner. Draw the occupied
-        // stock as one plane so the paper print runs across every joint.
-        let open=Set(slots.values.filter{!$0.isHidden}.map(\.id))
-        func path(_ well:Well)->UIBezierPath {
-            let line=UIBezierPath(cgPath:well.seam.cgPath)
-            line.apply(CGAffineTransform(translationX:well.frame.minX,y:well.frame.minY))
-            return line
-        }
-        if remaining != open {
-            remaining=open
-            missing=UIBezierPath();seated=UIBezierPath()
-            for well in slots.values {
-                (well.isHidden ? seated:missing).append(path(well))
-            }
-            setNeedsDisplay()
-        }
-        if !outlines {guides.removeFromSuperlayer();return}
-        let guide=UIBezierPath()
-        for id in ids {
-            if let well=slots[id] {guide.append(path(well))}
-        }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        guides.frame = bounds
-        guides.path = guide.cgPath
-        guides.lineDashPattern = [4,3]
-        guides.lineWidth = 1.3
-        guides.fillColor = nil
-        guides.strokeColor = UIColor(hex:0xfff9da).withAlphaComponent(0.88).cgColor
-        if guides.superlayer == nil { layer.insertSublayer(guides, at: 0) }
-        CATransaction.commit()
-    }
-    private static let fibres:UIImage = {
+enum Pulp {
+    static let fibres:UIImage = {
         let size=CGSize(width:96,height:96)
         let format=UIGraphicsImageRendererFormat()
         format.scale=2
@@ -64,7 +22,8 @@ final class ReleasePaper:UIView {
     }()
     // A single, registration-aligned tile for the tray, parked pieces
     // and sheet. A shell, candy, flower and sparkle alternate diagonally.
-    private static let stock:UIImage = {
+    static let stock:UIImage = StudioPrint.render(rawStock,.paper)
+    private static let rawStock:UIImage = {
         let size=CGSize(width:74,height:74)
         let format=UIGraphicsImageRendererFormat()
         format.scale=3;format.opaque=true
@@ -113,9 +72,55 @@ final class ReleasePaper:UIView {
             }
         }
     }()
+}
+
+// The sheet is always bare until a sticker is earned. A single pressed
+// recess shows the area to fill, without revealing the seams unless asked.
+final class ReleasePaper:UIView {
+    static let liner=[0xb5a797,0xc2b5a4,0xb3a796,0xa59586]
+    private(set) var active=Set<Int>()
+    private(set) var missing = UIBezierPath()
+    private var seated = UIBezierPath()
+    private var remaining:Set<Int>?
+    private let guides = CAShapeLayer()
+    func showGroup(_ ids:[Int],slots:[Int:Well],outlines:Bool){
+        active = Set(ids)
+        // Only empty cells expose the recessed liner. Draw the occupied
+        // stock as one plane so the paper print runs across every joint.
+        let open=Set(slots.values.filter{!$0.isHidden}.map(\.id))
+        func path(_ well:Well)->UIBezierPath {
+            let line=UIBezierPath(cgPath:well.seam.cgPath)
+            line.apply(CGAffineTransform(translationX:well.frame.minX,y:well.frame.minY))
+            return line
+        }
+        if remaining != open {
+            remaining=open
+            missing=UIBezierPath();seated=UIBezierPath()
+            for well in slots.values {
+                (well.isHidden ? seated:missing).append(path(well))
+            }
+            setNeedsDisplay()
+        }
+        if !outlines {guides.removeFromSuperlayer();return}
+        let guide=UIBezierPath()
+        for id in ids {
+            if let well=slots[id] {guide.append(path(well))}
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        guides.frame = bounds
+        guides.path = guide.cgPath
+        guides.lineDashPattern = [4,3]
+        guides.lineWidth = 1.3
+        guides.fillColor = nil
+        guides.strokeColor = UIColor(hex:0xfff9da).withAlphaComponent(0.88).cgColor
+        if guides.superlayer == nil { layer.insertSublayer(guides, at: 0) }
+        CATransaction.commit()
+    }
     static func printStock(in c:CGContext,rect:CGRect){
         c.saveGState();defer{c.restoreGState()}
         c.clip(to:rect)
+        let stock=Pulp.stock
         let step=stock.size.width
         for y in stride(from:floor(rect.minY/step)*step,to:rect.maxY,by:step) {
             for x in stride(from:floor(rect.minX/step)*step,to:rect.maxX,by:step) {
@@ -135,7 +140,7 @@ final class ReleasePaper:UIView {
         let colors=Self.liner.map{UIColor(hex:$0).cgColor}
         let wash=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors as CFArray,locations:nil)!
         c.drawLinearGradient(wash,start:.zero,end:CGPoint(x:bounds.maxX*0.6,y:bounds.maxY),options:[.drawsAfterEndLocation])
-        UIColor(patternImage:Self.fibres).setFill();c.fill(bounds)
+        UIColor(patternImage:Pulp.fibres).setFill();c.fill(bounds)
         c.setShadow(offset:CGSize(width:1,height:2),blur:4,color:UIColor(hex:0x312c36).withAlphaComponent(0.84).cgColor)
         let rim=UIBezierPath(rect:bounds)
         rim.append(missing);rim.usesEvenOddFillRule=true
@@ -156,6 +161,7 @@ final class ReleasePaper:UIView {
 // once per character, then cross-faded as the phone tilts.
 struct Relief {
     let depth:[UInt8]
+    let material:[UInt8] // height, tangent normal XY, perceptual roughness
     let side:Int
     let left:UIImage
     let right:UIImage
@@ -192,8 +198,9 @@ struct Relief {
         side=n
         // Inflate each island from its welded rim toward a rounded crown.
         // Three small diffusion passes remove stair steps along diagonals.
+        let radius=max(10,min(54,distance.max() ?? 54))
         var z=distance.map { d -> Float in
-            let weld=min(1,d/3), shoulder=min(1,d/13), crown=min(1,d/54)
+            let weld=min(1,d/3), shoulder=min(1,d/13), crown=min(1,d/radius)
             return 0.09*weld + 0.48*sqrt(max(0,shoulder*(2-shoulder))) + 0.43*crown*(2-crown)
         }
         for _ in 0..<3 {
@@ -205,6 +212,21 @@ struct Relief {
             z=smoothed
         }
         depth=z.map{UInt8(min(255,max(0,$0*255)))}
+        var packed=[UInt8](repeating:0,count:n*n*4)
+        for i in (n+1)..<(n*n-n-1) {
+            let slope=Float(n)*0.0525
+            let u=(z[i-1]-z[i+1])*slope, v=(z[i-n]-z[i+n])*slope
+            let scale=127/sqrt(1+u*u+v*v)
+            packed[i*4]=depth[i]
+            packed[i*4+1]=UInt8(128+u*scale)
+            packed[i*4+2]=UInt8(128+v*scale)
+            // Smooth clear coat at the shoulder. Printed grain breaks up
+            // the reflected window across the crown and the weld.
+            let pigment=Float(pixels[i*4+1])/255
+            let edge=1-min(1,distance[i]/4)
+            packed[i*4+3]=UInt8(40+edge*44+z[i]*19+pigment*13)
+        }
+        material=packed
         let a=bitmap(),b=bitmap()
         let leftBytes=a.data!.assumingMemoryBound(to:UInt8.self)
         let rightBytes=b.data!.assumingMemoryBound(to:UInt8.self)

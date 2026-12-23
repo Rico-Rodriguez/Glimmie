@@ -127,6 +127,11 @@ final class Packet:UIView {
             self.image.draw(in:self.bounds)
         }
         body.frame=bounds;body.contents=printImage.cgImage
+        StudioPrint.illuminate(printImage,as:.foil) { [weak self] lit in
+            CATransaction.begin();CATransaction.setDisableActions(true)
+            self?.body.contents=lit.cgImage
+            CATransaction.commit()
+        }
         pouch.layer.addSublayer(mouth);pouch.layer.addSublayer(silver)
         pouch.layer.addSublayer(body)
         mouth.fillColor=UIColor(hex:0x3d2144).cgColor
@@ -138,7 +143,7 @@ final class Packet:UIView {
         glimmer.frame=bounds.insetBy(dx:-bounds.width,dy:0)
         glimmer.startPoint=CGPoint(x:0.20,y:0.11)
         glimmer.endPoint=CGPoint(x:1.97/3,y:0.66)
-        glimmer.colors=[0,0.015,0.34,0.05,0.18,0,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
+        glimmer.colors=[0,0.01,0.15,0.03,0.08,0,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
         glimmer.locations=[0,0.33,0.44,0.48,0.51,0.59,1]
         shine(0)
         lip.strokeColor=UIColor(hex:0xfffce6).cgColor;lip.fillColor=nil;lip.lineWidth=1.5
