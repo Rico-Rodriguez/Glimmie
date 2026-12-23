@@ -105,8 +105,8 @@ final class Well:UIView {
 final class WrapperTop:UIView {
     let name:String
     let theme:Int
-    init(_ rect:CGRect,_ sheet:Sheet){
-        name=sheet.name;theme=sheet.rawValue
+    init(_ rect:CGRect,_ sheet:Sheet,title:String){
+        name=title;theme=sheet.rawValue
         super.init(frame:rect);isOpaque=false
         backgroundColor = .clear
     }

@@ -92,15 +92,26 @@ struct SheetScore: Codable, Equatable {
 }
 
 struct Scrapbook: Codable {
+    // Negative keys are alternate deals. The shell challenge shares the
+    // Pearl dies but has its own save, loose groups, tally and replay.
+    static let shellPage = -1
+    static let shellDeals = [
+        [[35,32,33,37],[34,36,39,40],[38,41,42,43]],
+        [[42,43,39,40],[37,38,41,35],[32,33,34,36]]
+    ]
+    var shellUnlocked:Bool {stars>=2}
+    var isShell:Bool {page==Self.shellPage}
+    var title:String {isShell ? "Pearl Remix":sheet.name}
+    private var deals:[[[Int]]] {isShell ? Self.shellDeals:sheet.deals}
     var page = Sheet.pearl.rawValue
     // Old albums have no parked groups. This field belongs to Pearl Parade
     // and survives a visit to another sheet, including a reset there.
     var pearlPieces:[FloatingGroup]?
     var looseByPage:[Int:[FloatingGroup]]?
     var onTable:[FloatingGroup] {
-        get {sheet == .pearl ? pearlPieces ?? [] : looseByPage?[page] ?? []}
+        get {page == Sheet.pearl.rawValue ? pearlPieces ?? [] : looseByPage?[page] ?? []}
         set {
-            if sheet == .pearl {pearlPieces=newValue;return}
+            if page == Sheet.pearl.rawValue {pearlPieces=newValue;return}
             if looseByPage==nil {looseByPage=[:]}
             looseByPage?[page]=newValue
         }
@@ -129,7 +140,7 @@ struct Scrapbook: Codable {
     var gilded:Set<Int>?
     var stars:Int {ribbons.intersection(Sheet.allCases.indices).count}
     var collection:[Int] {
-        let ids=ribbons.compactMap{Sheet(rawValue:$0)}.flatMap{$0.places.map(\.id)}
+        let ids=ribbons.compactMap{$0 == Self.shellPage ? Sheet.pearl:Sheet(rawValue:$0)}.flatMap{$0.places.map(\.id)}
         return Set(ids).union(gilded ?? []).sorted()
     }
     mutating func award(_ ids:[Int]) {
@@ -152,7 +163,7 @@ struct Scrapbook: Codable {
     var mirror = false
     var unsealed:Set<Int>?
     var opened = false
-    var sheet: Sheet { Sheet(rawValue:page) ?? .invitations }
+    var sheet: Sheet { isShell ? .pearl:(Sheet(rawValue:page) ?? .invitations) }
     var placed:Set<Int> { filled[page] ?? [] }
     var complete:Bool { placed.count == sheet.places.count }
     var waiting:[Int] {
@@ -166,7 +177,7 @@ struct Scrapbook: Codable {
             order[page] = all.shuffled()
         }
         filled[page] = placed.intersection(all)
-        if sheet == .pearl && pearlPieces == nil {
+        if page == Sheet.pearl.rawValue && pearlPieces == nil {
             pearlPieces=[]
             groups?[page]=nil
             printing?[page]=0
@@ -175,7 +186,7 @@ struct Scrapbook: Codable {
         guard Set(saved) != Set(all) || saved.count != all.count else{return}
         if groups==nil {groups=[:]}
         let index=printing?[page] ?? 0
-        let batches=sheet.deals[sheet.deals.indices.contains(index) ? index:0]
+        let batches=deals[deals.indices.contains(index) ? index:0]
         // Preserve earned placements from the old silhouette save. Split
         // any interrupted clusters into their still-connected components.
         var result=[[Int]]()
@@ -196,7 +207,7 @@ struct Scrapbook: Codable {
         groups?[page]=result
     }
     mutating func enter(_ n: Int) {
-        guard Sheet(rawValue:n) != nil else { return }
+        guard Sheet(rawValue:n) != nil || (n == Self.shellPage && shellUnlocked) else { return }
         page=n;prepare()
     }
     mutating func replay() {
@@ -205,8 +216,8 @@ struct Scrapbook: Codable {
         scores?[page] = nil
         linkedThisRun?[page] = nil
         let old=printing?[page] ?? 0
-        let previous=sheet.deals.indices.contains(old) ? old:0
-        let options=sheet.deals.indices.filter{sheet.deals[$0].first != sheet.deals[previous].first}
+        let previous=deals.indices.contains(old) ? old:0
+        let options=deals.indices.filter{deals[$0].first != deals[previous].first}
         if printing==nil {printing=[:]}
         printing?[page]=options.randomElement() ?? 0
         filled[page]=[];groups?[page]=nil;order[page]=nil
@@ -264,7 +275,7 @@ struct Scrapbook: Codable {
     static func restore() -> Scrapbook {
         let data=UserDefaults.standard.data(forKey:key) ?? Data()
         var b=(try? JSONDecoder().decode(Self.self,from:data)) ?? Scrapbook()
-        if Sheet(rawValue:b.page)==nil {b.page=0}
+        if Sheet(rawValue:b.page)==nil && !(b.isShell && b.shellUnlocked) {b.page=0}
         b.prepare()
         if b.unsealed==nil {b.unsealed=Set(b.filled.filter{!$0.value.isEmpty}.keys)}
         if b.opened {b.unsealed?.insert(b.page)}

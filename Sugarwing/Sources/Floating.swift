@@ -165,7 +165,7 @@ extension Game {
     // actual face centers at release, including any earlier seam offsets.
     private func releasedGroup(_ v:Vinyl)->FloatingGroup {
         let ids=members(v.id)
-        let cuts=DieBook.shared.sheets[book.page+(landscape ? Sheet.allCases.count:0)]
+        let cuts=DieBook.shared.sheets[book.sheet.rawValue+(landscape ? Sheet.allCases.count:0)]
         var shifts=[Int:CGPoint]()
         for id in book.waiting {
             guard let tile = (id == v.id ? v : (friends[id] ?? parked[id])),

@@ -91,6 +91,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
             book.enter(pages[inspect] ?? 0)
             isAlbum=inspect=="album" || inspect=="shelf"
             if ["shelf","honey","reward","sealed","prize"].contains(inspect) {book.ribbons=[4]}
+            if inspect=="shelf" {book.ribbons=[4,8];book.filled[8]=Set(Sheet.honey.places.map(\.id))}
             if inspect=="fair" {book.ribbons=[4,5,8]}
             if ["prize","reward","fair"].contains(inspect) {
                 book.filled[book.page]=Set(book.sheet.places.map(\.id))
@@ -344,7 +345,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let mx=usable.width*0.30,my=usable.height*0.29
         zoom.contentInset=UIEdgeInsets(top:usable.minY+my+bar*3,left:usable.minX+mx,
                                        bottom:size.maxY-usable.maxY+my,right:size.maxX-usable.maxX+mx)
-        let index = book.page + (landscape ? Sheet.allCases.count : 0)
+        let index = book.sheet.rawValue + (landscape ? Sheet.allCases.count : 0)
         let paper = ReleasePaper(frame: CGRect(x:0,y:0,width:w,height:h))
         let field = paper.bounds.insetBy(dx:7,dy:7)
         paper.entire = DieBook.path(DieBook.shared.rims[index], in:field, wide:landscape)
@@ -355,7 +356,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         board.layer.shadowPath=UIBezierPath(rect:CGRect(x:0,y:-bar,width:w,height:h+bar)).cgPath
         board.layer.masksToBounds=false
         zoom.addSubview(board);zoom.contentSize=board.bounds.size;stage.addSubview(zoom)
-        let header=WrapperTop(CGRect(x:0,y:-bar,width:w,height:bar),book.sheet)
+        let header=WrapperTop(CGRect(x:0,y:-bar,width:w,height:bar),book.sheet,title:book.title)
         board.addSubview(header)
         countLabel=label("",min(15,bar*0.26),UIColor.white,CGRect(x:w-bar*1.10,y:0,width:bar,height:bar))
         countLabel.font=UIFont.monospacedDigitSystemFont(ofSize:min(15,bar*0.235),weight:.heavy)

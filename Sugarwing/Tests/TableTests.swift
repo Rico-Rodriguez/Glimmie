@@ -473,4 +473,48 @@ extension TableTests {
         }
         XCTAssertFalse(Scrapbook.fits(.zero,slot:.zero))
     }
+    func testShellChallengeResumesIndependentlyOfPearlParade() throws {
+        let backup=UserDefaults.standard.data(forKey:Scrapbook.key)
+        defer {UserDefaults.standard.set(backup,forKey:Scrapbook.key)}
+        var b=Scrapbook()
+        b.enter(Sheet.pearl.rawValue)
+        b.opened=true
+        b.filled[b.page]=[32]
+        b.onTable=[FloatingGroup(ids:[33],x:0.4,y:0.5,wide:false)]
+        b.ribbons=[5]
+        b.enter(Scrapbook.shellPage)
+        XCTAssertFalse(b.isShell)
+        b.ribbons.insert(8)
+        b.enter(Scrapbook.shellPage)
+        XCTAssertTrue(b.isShell)
+        XCTAssertTrue(b.onTable.isEmpty)
+        let first=Set(b.waiting)
+        XCTAssertEqual(first,[35,32,33,37])
+        b.onTable=[FloatingGroup(ids:[32,35],x:0.5,y:0.5,wide:false)]
+        b.save()
+        let g=Game()
+        g.loadViewIfNeeded();g.foley.quiet=true
+        g.book=Scrapbook.restore()
+        XCTAssertTrue(g.book.isShell)
+        for size in [CGSize(width:390,height:820),CGSize(width:820,height:390)] {
+            g.view.frame=CGRect(origin:.zero,size:size)
+            g.view.setNeedsLayout();g.view.layoutIfNeeded();g.rebuild()
+            checkSheet(g)
+            XCTAssertEqual(Set(g.members(32)),[32,35])
+        }
+        g.book.resetCurrent()
+        XCTAssertNotEqual(Set(g.book.waiting),first)
+        XCTAssertTrue(g.book.onTable.isEmpty)
+        let slot=CGRect(x:0,y:0,width:64,height:64)
+        for _ in 0..<12 {
+            let id=try XCTUnwrap(g.book.waiting.first)
+            XCTAssertTrue(g.book.choose(id,center:CGPoint(x:35,y:40),slot:slot))
+        }
+        XCTAssertTrue(g.book.complete)
+        XCTAssertEqual(g.book.stars,2)
+        g.book.enter(Sheet.pearl.rawValue)
+        XCTAssertEqual(g.book.placed,[32])
+        XCTAssertEqual(g.book.onTable.first?.ids,[33])
+        XCTAssertNil(g.book.score)
+    }
 }
