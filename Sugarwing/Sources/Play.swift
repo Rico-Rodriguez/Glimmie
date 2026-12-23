@@ -90,7 +90,7 @@ extension Game {
             let v=well.makePiece(frame,foil:book.gilded?.contains(id)==true)
             let tilt:CGFloat=trayOrder.count>1 ? (k%2==0 ? -0.067:0.074):0
             v.restingTransform=CGAffineTransform(rotationAngle:tilt)
-            v.transform=v.restingTransform;v.thickness=1.55
+            v.transform=v.restingTransform;v.thickness=1.1
             v.shade(3.5,0.64)
             loose[id]=v
             var hit=landscape ? CGRect(x:0,y:p-step/2,width:depth,height:step):CGRect(x:p-step/2,y:0,width:step,height:depth)
@@ -202,8 +202,11 @@ extension Game {
         guard let well=slots[id] else{return .zero}
         return board.convert(well.frame,to:view)
     }
-    func start(_ id:Int,_ p:CGPoint){
+    func start(_ id:Int,_ p:CGPoint,direct:Bool=false){
         guard !lock,grabbed==nil,let v=sourcePiece(id),let well=slots[id] else{return}
+        // Tap-to-place aims at the tap directly. A parked group keeps
+        // the point the player grabbed instead of jumping on re-grip.
+        liftDistance=direct || parked[id] != nil ? 0:book.stickerDistance
         stopCamera()
         if zoom.isDecelerating {zoom.setContentOffset(zoom.contentOffset,animated:false)}
         select(nil)
@@ -266,16 +269,16 @@ extension Game {
         if parked[v.id] != nil {
             center=origin.offset(p.x-pressPoint.x,p.y-pressPoint.y)
         } else if q >= 1 {
-            center=p
+            center=p.offset(0,-liftDistance)
         } else {
-            center=origin.offset(follow*(p.x-origin.x),follow*(p.y-origin.y))
+            center=origin.offset(follow*(p.x-origin.x),follow*(p.y-origin.y-liftDistance))
         }
         if !friends.isEmpty {moveFriends(dx:center.x-v.center.x,dy:center.y-v.center.y)}
         v.transform = .identity
         v.bounds.size=CGSize(width:d,height:d*r.height/r.width)
         v.center=center
         if parked[v.id]==nil {
-            v.thickness=1.45+0.8*q
+            v.thickness=1.0+0.75*q
             // The tray determines the axis for the entire peel. A grip
             // near the center lifts the edge facing the board.
             let farEdge = landscape
@@ -302,23 +305,14 @@ extension Game {
             return
         }
         move(p)
-        if rail.frame.contains(p) {
+        if rail.frame.contains(p) && !pageFrame.contains(v.center) {
             if parked[v.id] != nil {
                 v.removeFromSuperview();grabbed=nil;clearGroup()
                 zoom.isScrollEnabled=true;recall(members(v.id))
             } else {putBack()}
             return
         }
-        let field=board.convert(board.bounds,to:view).intersection(pageFrame)
-        // Edge pieces can land just over the paper rim. A missed drop
-        // still needs a valid parking spot on the sheet.
-        if pageFrame.contains(v.center), field.intersects(target(v.id)),
-           members(v.id).allSatisfy({ id in
-               guard let tile=(id == v.id ? v : friends[id]) else{return false}
-               return Scrapbook.fits(tile.center,slot:target(id))
-           }) {land(v)}
-        else if field.contains(v.center) {leaveLoose(v)}
-        else {putBack()}
+        if pageFrame.contains(v.center) {resolveDrop(v)} else {putBack()}
     }
     func putBack(){
         guard let v=grabbed else{return}
@@ -341,20 +335,8 @@ extension Game {
             if self.lastHint==v.id {self.slots[v.id]?.hint()}
         }
     }
-    func land(_ v:Vinyl){
+    func land(_ v:Vinyl,ids:[Int],seats:[(Vinyl,CGRect)]){
         let r=target(v.id)
-        let ids=members(v.id)
-        var updated=book
-        var seats=[(Vinyl,CGRect)]()
-        for id in ids {
-            let frame=target(id)
-            guard let tile=(id == v.id ? v : friends[id]),
-                  updated.choose(id,center:tile.center,slot:frame,joining:ids)
-            else {putBack();return}
-            seats.append((tile,frame))
-        }
-        updated.onTable=floating.filter{!$0.ids.contains(v.id)}
-        book=updated
         let newBatch=book.waiting.contains(where:{sourcePiece($0)==nil})
         let right=v.center.x>r.midX
         carried?.removeFromSuperview()
@@ -379,7 +361,6 @@ extension Game {
                 self.parked.removeValue(forKey:id)?.superview?.removeFromSuperview()
                 self.stick(id);self.stuck[id]?.press(fromRight:right)
                 self.stuck[id]?.confirmFit()
-                if ids.count>1 {self.stuck[id]?.foilSweep()}
             }
             v.removeFromSuperview()
             if let item=self.stuck[v.id] {self.surface?.seat(at:item.center)}
@@ -388,8 +369,8 @@ extension Game {
                 badge.layer.cornerRadius=15;badge.clipsToBounds=true;badge.backgroundColor=UIColor(hex:0xffdf80)
                 badge.center=CGPoint(x:r.midX.clamped(35,self.size.width-35),y:max(self.area.minY+75,r.minY))
                 self.view.addSubview(badge)
-                UIView.animate(withDuration:0.69,delay:0.12,options:[.curveEaseOut,.allowUserInteraction]){
-                    badge.center.y-=42;badge.alpha=0
+                UIView.animate(withDuration:0.195,delay:0.015,options:[.curveEaseOut,.allowUserInteraction]){
+                    badge.center.y-=16;badge.alpha=0
                 }completion:{_ in badge.removeFromSuperview()}
             }
             self.counter()
@@ -408,7 +389,7 @@ extension Game {
         guard grabbed==nil,!lock,!touchesParked(t) else{return}
         let p=t.location(in:view)
         if let id=choice,let v=sourcePiece(id) {
-            start(id,v.convert(CGPoint(x:v.bounds.midX,y:v.bounds.midY),to:view))
+            start(id,v.convert(CGPoint(x:v.bounds.midX,y:v.bounds.midY),to:view),direct:true)
             drop(p)
         }else if let piece=seatedPiece(at:t) {
             if book.complete {previewSticker(piece.id);return}

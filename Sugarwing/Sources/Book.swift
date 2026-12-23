@@ -158,6 +158,12 @@ struct Scrapbook: Codable {
         return list.first
     }
     var showOutlines:Bool?
+    var generousSnap:Bool?
+    private var savedDistance:CGFloat?
+    var stickerDistance:CGFloat {
+        get {(savedDistance ?? 40).clamped(0,80)}
+        set {savedDistance=newValue.clamped(0,80)}
+    }
     var helped = true
     var quiet = false
     var mirror = false
@@ -240,12 +246,14 @@ struct Scrapbook: Codable {
         groups?[page]=[[id]+pending]+other
         order[page]?.removeAll{$0==id};order[page]?.insert(id,at:0)
     }
-    static func fits(_ center:CGPoint, slot:CGRect) -> Bool {
+    static func fits(_ center:CGPoint, slot:CGRect,generous:Bool=false,overlap:CGFloat=0) -> Bool {
         // Both inputs are in view points, so zoom never shrinks the hit radius.
-        !slot.isEmpty && center.distance(CGPoint(x:slot.midX,y:slot.midY)) <= 30
+        !slot.isEmpty && (center.distance(CGPoint(x:slot.midX,y:slot.midY)) <= (generous ? 45:30)
+                          || overlap >= 0.35)
     }
-    mutating func choose(_ id:Int, center:CGPoint, slot:CGRect, joining:[Int]=[]) -> Bool {
-        guard waiting.contains(id), Self.fits(center,slot:slot) else { return false }
+    mutating func choose(_ id:Int, center:CGPoint, slot:CGRect, joining:[Int]=[],overlap:CGFloat=0) -> Bool {
+        guard waiting.contains(id), Self.fits(center,slot:slot,generous:generousSnap == true,overlap:overlap)
+        else {return false}
         filled[page,default:[]].insert(id)
         if joining.last == id { award(joining) }
         if complete {

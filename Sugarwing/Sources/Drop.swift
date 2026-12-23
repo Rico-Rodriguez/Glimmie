@@ -1,0 +1,138 @@
+import UIKit
+
+// Only constructed at finger-up. The released and fixed dies are expressed
+// in the same screen coordinates, including zoom and landscape layouts.
+struct Footprint {
+    let box:CGRect
+    private let points:[CGPoint]
+    let area:CGFloat
+
+    init(_ edge:UIBezierPath, in frame:CGRect) {
+        box=frame
+        let source=edge.bounds
+        let sx=frame.width/source.width, sy=frame.height/source.height
+        var vertices=[CGPoint]()
+        edge.cgPath.applyWithBlock { e in
+            // DieBook paths contain only straight segments.
+            guard e.pointee.type == .moveToPoint || e.pointee.type == .addLineToPoint else{return}
+            let p=e.pointee.points[0]
+            vertices.append(CGPoint(x:frame.minX+(p.x-source.minX)*sx,y:frame.minY+(p.y-source.minY)*sy))
+        }
+        points=vertices
+        var sum:CGFloat=0
+        var previous=vertices.last ?? .zero
+        for p in vertices {
+            sum+=previous.x*p.y-previous.y*p.x
+            previous=p
+        }
+        area=abs(sum)*0.5
+    }
+
+    private func crossings(_ y:CGFloat, into result:inout [CGFloat]) {
+        result.removeAll(keepingCapacity:true)
+        var a=points.last ?? .zero
+        for b in points {
+            if (a.y>y) != (b.y>y) {
+                result.append(a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y))
+            }
+            a=b
+        }
+        result.sort()
+    }
+
+    func overlap(_ other:Footprint)->CGFloat {
+        let shared=box.intersection(other.box)
+        guard !shared.isEmpty, area>0, other.area>0 else{return 0}
+        // Integrate horizontal spans, retaining separate intervals through
+        // concave cuts. Rectangular overlap alone counts empty corners.
+        let step=shared.height/192
+        var total:CGFloat=0
+        var left=[CGFloat](),right=[CGFloat]()
+        for row in 0..<192 {
+            let y=shared.minY+(CGFloat(row)+0.5)*step
+            crossings(y,into:&left)
+            other.crossings(y,into:&right)
+            var i=0,j=0
+            while i+1<left.count && j+1<right.count {
+                total+=max(0,min(left[i+1],right[j+1])-max(left[i],right[j]))
+                if left[i+1]<right[j+1] {i+=2} else {j+=2}
+            }
+        }
+        return min(area,other.area,total*step)
+    }
+}
+
+extension Game {
+    // Decide the complete group atomically. A near centre wins immediately,
+    // then try the actual occupied area of each translated cut.
+    func resolveDrop(_ face:Vinyl) {
+        let ids=members(face.id)
+        var updated=book
+        var seats=[(Vinyl,CGRect)]()
+        var prints=[Footprint]()
+        var accepted=true
+        for id in ids {
+            guard let tile=(id==face.id ? face:friends[id]),let well=slots[id] else{putBack();return}
+            let slot=target(id)
+            let print=Footprint(well.edge,in:tile.frame)
+            prints.append(print)
+            seats.append((tile,slot))
+            var fraction:CGFloat=0
+            if !Scrapbook.fits(tile.center,slot:slot,generous:book.generousSnap == true),print.area>0 {
+                fraction=print.overlap(Footprint(well.edge,in:slot))/print.area
+            }
+            if !updated.choose(id,center:tile.center,slot:slot,joining:ids,overlap:fraction) {accepted=false}
+        }
+        if accepted {
+            updated.onTable=floating.filter{!$0.ids.contains(face.id)}
+            book=updated
+            land(face,ids:ids,seats:seats)
+            return
+        }
+        // Fixed slots tile the sheet without overlaps. Sum their coverage
+        // so a piece straddling two neighbours cannot hide either one.
+        let area=prints.reduce(CGFloat.zero){$0+$1.area}
+        var covered:CGFloat=0
+        for id in stuck.keys {
+            let frame=target(id)
+            guard prints.contains(where:{$0.box.intersects(frame)}),let well=slots[id] else{continue}
+            let fixed=Footprint(well.edge,in:frame)
+            for print in prints {covered+=print.overlap(fixed)}
+            if covered>area*0.5 {zipToTray(face,ids:ids);return}
+        }
+        let paper=board.convert(board.bounds,to:view)
+        if paper.contains(face.center) {leaveLoose(face)} else {putBack()}
+    }
+
+    private func zipToTray(_ face:Vinyl,ids:[Int]) {
+        let token=epoch
+        lock=true;grabbed=nil
+        carried?.removeFromSuperview()
+        var moving=friends
+        moving[face.id]=face
+        if parked[face.id] != nil {
+            book.onTable=floating.filter{!$0.ids.contains(face.id)}
+            book.save()
+            refill()
+        }
+        for id in ids {loose[id]?.isHidden=true}
+        traySurface?.setNeedsDisplay()
+        foley.play(.putBack)
+        UIView.animate(withDuration:reduced ? 0:0.22,delay:0,options:.curveEaseOut) {
+            self.liftedBacking?.alpha=0
+            for (id,tile) in moving {
+                guard let destination=self.loose[id] else{continue}
+                tile.center=self.rail.convert(destination.center,to:self.view)
+                tile.bounds.size=destination.bounds.size
+                tile.transform=destination.restingTransform
+                tile.shade(3.5,0.5)
+            }
+        } completion:{_ in
+            guard self.epoch==token else{return}
+            face.removeFromSuperview();self.clearGroup()
+            for id in ids {self.loose[id]?.isHidden=false}
+            self.traySurface?.setNeedsDisplay()
+            self.lock=false;self.zoom.isScrollEnabled=true
+        }
+    }
+}

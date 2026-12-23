@@ -54,6 +54,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     private var barHeight:CGFloat=0
     func sourcePiece(_ id:Int)->Vinyl? {loose[id] ?? parked[id]}
     var origin:CGPoint = .zero
+    var liftDistance:CGFloat=0
     var pressPoint:CGPoint = .zero
     var leaning:CGFloat=0
     var pitch:CGFloat=0
@@ -546,7 +547,8 @@ extension Game {
             guard let tile=self.sourcePiece(id),!self.lock else{return}
             let p=tile.convert(CGPoint(x:tile.bounds.midX,y:tile.bounds.midY),to:self.view)
             let r=self.target(id)
-            let q=CGPoint(x:r.midX+shift.x,y:r.midY+shift.y)
+            let offset:CGFloat=self.parked[id] == nil ? self.book.stickerDistance:0
+            let q=CGPoint(x:r.midX+shift.x,y:r.midY+shift.y+offset)
             self.start(id,p)
             for i in 1...56 {
                 let u=CGFloat(i)/56
@@ -574,7 +576,7 @@ extension Game {
             guard let id = self.book.waiting.first, let tile = self.loose[id] else {return}
             let start = self.rail.convert(tile.center,to:self.view)
             let target = self.target(id)
-            let end = CGPoint(x:target.midX,y:target.midY)
+            let end = CGPoint(x:target.midX,y:target.midY+self.book.stickerDistance)
             self.start(id,start)
             for frame in 1...21 {
                 let t = CGFloat(frame)/21

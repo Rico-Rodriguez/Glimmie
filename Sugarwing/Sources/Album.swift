@@ -291,21 +291,30 @@ extension Game {
         }
         if !reduced {album.flashScrollIndicators()}
         let bottom=area.maxY-25
-        button(view,"gift.fill","Reopen foil packet",area.midX-90,bottom){g in
+        let step=min(60,area.width/5)
+        button(view,"gift.fill","Reopen foil packet",area.midX-2*step,bottom){g in
             g.book.opened=false;g.book.save();g.isAlbum=false;g.rebuild()
         }
-        let tapHints=button(view,book.helped ? "wand.and.stars":"scope","Highlight matching tray sticker when tapping the sheet",area.midX-30,bottom){g in
+        let tapHints=button(view,book.helped ? "wand.and.stars":"scope","Highlight matching tray sticker when tapping the sheet",area.midX-step,bottom){g in
             g.book.helped.toggle();g.book.save();g.foley.play(.tick);g.rebuild()
         }
         tapHints.accessibilityValue=book.helped ? "On":"Off"
-        let guide=button(view,book.showOutlines == true ? "square.grid.2x2.fill":"square.dashed","Show individual piece outlines",area.midX+30,bottom){g in
+        let guide=button(view,book.showOutlines == true ? "square.grid.2x2.fill":"square.dashed","Show individual piece outlines",area.midX,bottom){g in
             g.book.showOutlines = !(g.book.showOutlines ?? false)
             g.book.save();g.foley.play(.tick);g.rebuild()
         }
         guide.accessibilityValue=book.showOutlines == true ? "On":"Off"
         guide.tintColor=book.showOutlines == true ? ink:UIColor(hex:0x896357)
-        button(view,book.mirror ? "hand.raised.fill":"hand.raised","Switch tray side in landscape",area.midX+90,bottom){g in
+        button(view,book.mirror ? "hand.raised.fill":"hand.raised","Switch tray side in landscape",area.midX+step,bottom){g in
             g.book.mirror.toggle();g.book.save();g.foley.play(.tick);g.rebuild()
+        }
+        button(view,"slider.horizontal.3","Sticker placement settings",area.midX+2*step,bottom){g in
+            let panel=PlacementSettings()
+            panel.game=g
+            panel.modalPresentationStyle = .pageSheet
+            panel.sheetPresentationController?.detents=[.medium(),.large()]
+            panel.sheetPresentationController?.prefersGrabberVisible=true
+            g.present(panel,animated:!g.reduced)
         }
     }
 }
