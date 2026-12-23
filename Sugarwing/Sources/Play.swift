@@ -69,6 +69,13 @@ enum Grip {
         return max(previous,x*x*(3-2*x))
     }
 
+    // The lifted sticker can reach the sheet while the fingertip is still
+    // in the drawer. A purposeful short drag must finish peeling there.
+    static func shortPull(distance:CGFloat,elapsed:Double)->CGFloat {
+        let travel=((distance-6)/18).clamped(0,1)
+        let t=CGFloat(elapsed/0.18).clamped(0,1)
+        return travel*travel*(3-2*travel)*t*t*(3-2*t)
+    }
     // Adhesion resists the first few millimetres. Once lifted, a strip
     // cannot reattach until the player actually lets go.
     static func peel(distance:CGFloat,reach:CGFloat,previous:CGFloat)->CGFloat {
@@ -290,7 +297,7 @@ extension Game {
         let t=CGFloat((link.targetTimestamp-gripStart)/0.16).clamped(0,1)
         liftProgress=max(liftProgress,t*t*(3-2*t))
         move(gripPoint,frame:true)
-        if link.timestamp-gripStart>0.19 {stopLift()}
+        if link.timestamp-gripStart>0.30 {stopLift()}
     }
     func move(_ p:CGPoint,frame:Bool=false){
         guard let v=grabbed,let source=sourcePiece(v.id) else{return}
@@ -310,9 +317,13 @@ extension Game {
         }
         let r=target(v.id)
         let reach=Grip.reach(from:pressPoint,field:pageFrame,width:source.bounds.width)
-        let q=Grip.peel(distance:distance,reach:reach,previous:peelProgress)
-        peelProgress=q
         let now=CACurrentMediaTime()
+        let onSheet=pageFrame.contains(p.offset(0,-liftDistance))
+        var q=Grip.peel(distance:distance,reach:reach,previous:peelProgress)
+        if parked[v.id]==nil && onSheet {
+            q=max(q,Grip.shortPull(distance:distance,elapsed:now-gripStart))
+        }
+        peelProgress=q
         let visual=gripLink==nil ? q:Grip.bend(distanceProgress:q,elapsed:now-gripStart)
         let step=Int(visual*4)
         if step>peelStep {
@@ -328,6 +339,10 @@ extension Game {
         }
         let w=source.bounds.width
         sizeProgress=Grip.resize(distance:distance,from:source.bounds.size,to:r.size,previous:sizeProgress)
+        if onSheet && !directPlacement && gripLink != nil {
+            let t=CGFloat((now-gripStart)/0.29).clamped(0,1)
+            sizeProgress=max(sizeProgress,q*t*t*(3-2*t))
+        }
         let d=w+(r.width-w)*sizeProgress
         let follow=q*q*(3-2*q)
         var center:CGPoint

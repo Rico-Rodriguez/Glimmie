@@ -603,7 +603,12 @@ extension Game {
                 }
             }
             later(1.07){finger.removeFromSuperview();self.drop(q)}
-            later(2.04){completion()}
+            later(2.04){
+                NSLog("Demo %d target %@ loose %@ parked %@ placed %@",id,NSStringFromCGPoint(q),
+                      String(describing:self.loose.keys.sorted()),String(describing:self.parked.keys.sorted()),
+                      String(describing:self.book.placed.sorted()))
+                completion()
+            }
         }
         // Continue through the real placement and deal paths to verify
         // that the completed sheet and tally appear together.
@@ -648,11 +653,15 @@ extension Game {
                 }
             }
         }
-        let middle=CGPoint(x:pageFrame.width*0.06,y:pageFrame.height*0.37)
+        // Park the entire pair on paper, including the lower member's
+        // clear rim. Leave room to pick either member up again.
+        let pair=target(32).union(target(33))
+        let dy=min(pageFrame.height*0.27,pageFrame.maxY-pair.maxY-24)
+        let middle=CGPoint(x:pageFrame.width*0.06,y:dy)
         func joinPair() {
             drag(33,middle){
                 guard self.members(33).count==2,self.stuck.isEmpty else{return}
-                drag(32,CGPoint(x:middle.x+16,y:middle.y-68)){
+                drag(32,CGPoint(x:middle.x+16,y:middle.y-32)){
                     guard self.members(32).count==2,self.book.placed.isEmpty else{return}
                     // The pair travels freely and seats together on release.
                     drag(33,CGPoint(x:-22,y:15)){

@@ -190,6 +190,12 @@ final class MotionTests: XCTestCase {
         tear.assist(from:0,elapsed:2.53)
         XCTAssertEqual(tear.fraction,1)
     }
+    func testShortPullFinishesOverPaperWithoutASecondDrag(){
+        XCTAssertEqual(Grip.shortPull(distance:5,elapsed:1),0)
+        XCTAssertLessThan(Grip.shortPull(distance:26,elapsed:0.08),0.5)
+        XCTAssertEqual(Grip.shortPull(distance:26,elapsed:0.18),1)
+        XCTAssertEqual(Grip.shortPull(distance:30,elapsed:0.5),1)
+    }
     func testVisualPeelAndEdgeClearance(){
         let frames=(1...6).map{Grip.bend(distanceProgress:1,elapsed:Double($0)/30)}
         XCTAssertGreaterThanOrEqual(frames.filter{$0>0 && $0<1}.count,4)
