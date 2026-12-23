@@ -106,6 +106,7 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     float3 n=normalize(float3(p.basis.xy*slope.x+p.basis.zw*slope.y,1));
     float3 eye=normalize(float3(p.camera.zw,1));
     float3 pigment=linearInk(art);
+    pigment*=mix(.70,1.0,smoothstep(.025,.32,dot(pigment,float3(.2126,.7152,.0722))));
     // A fine two-ink stipple in the shadow side of the print. Keep it
     // registered to the illustration and fade before the dots alias.
     float2 grid=uv*52.0;
@@ -121,7 +122,7 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
         float3 tint=.5+.5*cos(phase+float3(0,2.09,4.19));
         pigment=mix(pigment,tint,.09*smoothstep(.12,.38,map.r));
     }
-    float rough=clamp(map.a+.09*contact-.07*foil,.105,.52);
+    float rough=clamp(map.a+.034+.09*contact-.07*foil,.105,.52);
     float ao=1.0-.20*(1.0-smoothstep(0.0,.38,map.r))-.13*contact;
     // The ink line at the weld sees less of the room than the inflated
     // crown. A narrow contact zone keeps black line work legible.

@@ -11,6 +11,7 @@ struct PrintFit {
     struct PaperCell:Decodable {
         let art:Int
         let line:[CGFloat]
+        let die:[[CGFloat]]
         let links:Set<Int>
     }
     static let lines: [[Int:PaperCell]] = {
@@ -45,21 +46,18 @@ final class Well:UIView {
     let artID:Int
     let printFace:UIImage
     lazy var film=Film(ink:printFace.cgImage!)
-    private let seatedRim=CALayer()
-    // One shared shape owns the printed paper, lift target, drop area,
-    // group contact and seated seam. Its ID still maps to the old save.
+    private let seatedRim=CAShapeLayer()
+    let die=UIBezierPath()
+    // The invisible registration cell owns placement and shared joints.
+    // Only the alpha-derived die is ever printed on a sticker.
     let contacts:Set<Int>
     let seam:UIBezierPath
     lazy var looseFace:UIImage = {
         let format=UIGraphicsImageRendererFormat()
         format.scale=printFace.scale
         return UIGraphicsImageRenderer(size:bounds.size,format:format).image { render in
-            let c=render.cgContext
-            c.saveGState()
-            self.seam.addClip()
-            c.translateBy(x:-self.frame.minX,y:-self.frame.minY)
-            ReleasePaper.printStock(in:c,rect:self.frame)
-            c.restoreGState()
+            UIColor(hex:0xfffcf2).withAlphaComponent(0.74).setFill()
+            self.die.fill()
             UIImage(cgImage:self.film.rim).draw(in:self.film.frame(in:self.bounds))
             self.printFace.draw(in:self.bounds)
         }
@@ -67,8 +65,14 @@ final class Well:UIView {
     func seatRim(in sheet:UIView) {
         // Keep every weld below every illustration so adjacent clear
         // rims never wash over a neighbour, regardless of placement order.
-        seatedRim.frame=film.frame(in:frame)
+        seatedRim.frame=frame
+        seatedRim.path=die.cgPath
+        seatedRim.fillRule = .evenOdd
+        seatedRim.fillColor=UIColor(hex:0xfffcf3).withAlphaComponent(0.50).cgColor
         seatedRim.contents=film.rim
+        seatedRim.contentsGravity = .resize
+        seatedRim.contentsRect=CGRect(x:film.inset/(1+2*film.inset),y:film.inset*frame.width/(frame.height+2*film.inset*frame.width),
+                                      width:1/(1+2*film.inset),height:frame.height/(frame.height+2*film.inset*frame.width))
         sheet.layer.insertSublayer(seatedRim,at:0)
     }
     func liftRim(){seatedRim.removeFromSuperlayer()}
@@ -108,6 +112,17 @@ final class Well:UIView {
             c.restoreGState()
         }
         super.init(frame:frame)
+        die.usesEvenOddFillRule=true
+        for ring in cell.die {
+            for j in stride(from:0,to:ring.count,by:2) {
+                let local=CGPoint(x:ring[j]*printBox.width,y:ring[j+1]*printBox.height)
+                    .applying(CGAffineTransform(rotationAngle:angle))
+                let pt=CGPoint(x:(printBox.midX+local.x)*xScale+field.minX-frame.minX,
+                               y:(printBox.midY+local.y)*yScale+field.minY-frame.minY)
+                if j==0 {die.move(to:pt)} else {die.addLine(to:pt)}
+            }
+            die.close()
+        }
         isUserInteractionEnabled=false
         highlight.path=seam.cgPath;highlight.fillColor=UIColor(hex:0xffe799).cgColor
         highlight.strokeColor=UIColor.white.cgColor;highlight.lineWidth=2

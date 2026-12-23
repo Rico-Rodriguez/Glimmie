@@ -33,7 +33,7 @@ enum Pulp {
             UIColor(hex:0xd1d2ca).setFill();c.fill(rect)
             fibres.draw(at:.zero)
             c.setLineWidth(1.05);c.setLineCap(.round);c.setLineJoin(.round)
-            c.setStrokeColor(UIColor(hex:0x987848).withAlphaComponent(0.30).cgColor)
+            c.setStrokeColor(UIColor(hex:0x987848).withAlphaComponent(0.39).cgColor)
             let offsets:[CGFloat]=[12,49,30,66]
             let angles:[CGFloat]=[-0.52,0.28,0.41,-0.33]
             for i in 0..<4 {
@@ -82,7 +82,9 @@ final class ReleasePaper:UIView {
     private(set) var missing = UIBezierPath()
     private var seated = UIBezierPath()
     private var remaining:Set<Int>?
-    private let guides = CAShapeLayer()
+    var design=PackDesign(4)
+    private var guides=[Int:CAShapeLayer]()
+    private lazy var illustration=StageInk.printSheet(design,size:bounds.size)
     func showGroup(_ ids:[Int],slots:[Int:Well],outlines:Bool){
         active = Set(ids)
         // Only empty cells expose the recessed liner. Draw the occupied
@@ -101,21 +103,27 @@ final class ReleasePaper:UIView {
             }
             setNeedsDisplay()
         }
-        if !outlines {guides.removeFromSuperlayer();return}
-        let guide=UIBezierPath()
-        for id in ids {
-            if let well=slots[id] {guide.append(path(well))}
+        let shown=outlines ? active.intersection(open):Set<Int>()
+        for id in Set(guides.keys).subtracting(shown) {
+            guard let line=guides.removeValue(forKey:id) else{continue}
+            if !open.contains(id),UIView.areAnimationsEnabled,window != nil {
+                CATransaction.begin()
+                CATransaction.setCompletionBlock {line.removeFromSuperlayer()}
+                let fade=CABasicAnimation(keyPath:"opacity")
+                fade.fromValue=1;fade.toValue=0;fade.duration=0.20
+                fade.fillMode = .forwards;fade.isRemovedOnCompletion=false
+                line.add(fade,forKey:"land")
+                CATransaction.commit()
+            } else {line.removeFromSuperlayer()}
         }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        guides.frame = bounds
-        guides.path = guide.cgPath
-        guides.lineDashPattern = [4,3]
-        guides.lineWidth = 1.3
-        guides.fillColor = nil
-        guides.strokeColor = UIColor(hex:0xfff9da).withAlphaComponent(0.88).cgColor
-        if guides.superlayer == nil { layer.insertSublayer(guides, at: 0) }
-        CATransaction.commit()
+        for id in shown where guides[id]==nil {
+            guard let well=slots[id] else{continue}
+            let line=CAShapeLayer()
+            line.frame=bounds;line.path=path(well).cgPath;line.lineDashPattern=[4,3]
+            line.fillColor=nil;line.lineWidth=1.2
+            line.strokeColor=UIColor(hex:0xfff9da).withAlphaComponent(0.33).cgColor
+            layer.insertSublayer(line,at:0);guides[id]=line
+        }
     }
     static func printStock(in c:CGContext,rect:CGRect){
         c.saveGState();defer{c.restoreGState()}
@@ -131,22 +139,28 @@ final class ReleasePaper:UIView {
     override func draw(_ rect:CGRect){
         let c=UIGraphicsGetCurrentContext()!
         Self.printStock(in:c,rect:bounds)
-        UIColor(hex:0x343434).withAlphaComponent(0.65).setStroke()
-        seated.lineJoinStyle = .round
-        seated.lineWidth=1.04;seated.stroke()
+        // One continuous themed print emerges from under the liner.
+        // No stroke, grout or per-cell colour survives on a filled sheet.
+        if !seated.isEmpty {
+            c.saveGState();seated.addClip()
+            illustration.draw(in:bounds)
+            c.restoreGState()
+        }
         guard !missing.isEmpty else{return}
         c.saveGState()
         missing.addClip()
         let colors=Self.liner.map{UIColor(hex:$0).cgColor}
         let wash=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors as CFArray,locations:nil)!
         c.drawLinearGradient(wash,start:.zero,end:CGPoint(x:bounds.maxX*0.6,y:bounds.maxY),options:[.drawsAfterEndLocation])
+        design.accent.withAlphaComponent(0.12).setFill();c.fill(bounds)
+        Pulp.stock.draw(in:bounds,blendMode:.softLight,alpha:0.10)
         UIColor(patternImage:Pulp.fibres).setFill();c.fill(bounds)
         c.setShadow(offset:CGSize(width:1,height:2),blur:4,color:UIColor(hex:0x312c36).withAlphaComponent(0.84).cgColor)
         let rim=UIBezierPath(rect:bounds)
         rim.append(missing);rim.usesEvenOddFillRule=true
         UIColor.black.setFill();rim.fill()
         c.restoreGState()
-        UIColor(hex:0x453e3b).withAlphaComponent(0.65).setStroke()
+        UIColor(hex:0x453e3b).withAlphaComponent(0.32).setStroke()
         missing.lineWidth=0.6
         // Stroke just the exposed cut, never internal lines between blanks.
         c.saveGState()

@@ -57,7 +57,7 @@ def contour(i):
     return (np.column_stack((x,y))+.5)/len(mask)-.5
 
 
-def pack(sheet,wide):
+def pack(sheet,wide,compact=False):
     """Use similarities to nest adjacent prints, with each centre constrained
     to its original save slot. Solve in increments, rechecking the full
     resolution contour at each step as fins and tails pass one another.
@@ -126,7 +126,7 @@ def pack(sheet,wide):
                     continue
                 distances,indices=trees[j].query(cloud,distance_upper_bound=reach)
                 gap=distances.min()
-                margin=1.15+pitch*(.027+.012*np.sin(1.76*i+2.39*j))
+                margin=(1.55+.006*pitch if compact else 1.15+pitch*(.027+.012*np.sin(1.76*i+2.39*j)))
                 if not np.isfinite(gap) or (step and gap>=margin-.002):
                     continue
                 selected=[]
@@ -258,6 +258,39 @@ def seams(sheet,prints,wide):
     return result
 
 
+def dies(sheet,prints,cells,wide):
+    """Separate the physical weld from the invisible interlocking slots.
+    Offset each isolated subject in texture space by 5% of rotated width.
+    Preserve interior holes and keep a numerical bound on contour error.
+    """
+    ink_area=film_area=0
+    for p in sheet:
+        k=p["id"]
+        scale,dx,dy,angle=prints[k]
+        c,s=np.cos(angle),np.sin(angle)
+        mask=silhouette(p["art"])
+        width=np.ptp(contour(p["art"]) @ [c,-s])*len(mask)
+        pad=int(np.ceil(.07*width))+3
+        ink=np.pad(mask,pad)
+        distance=cv2.distanceTransform(1-ink,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+        die=(distance<=.05*width).astype("uint8")
+        contours,_=cv2.findContours(die,cv2.RETR_LIST,cv2.CHAIN_APPROX_SIMPLE)
+        rings=[]
+        for ring in contours:
+            xy=cv2.approxPolyDP(ring,.55,True).reshape(-1,2)
+            if len(xy)<3: continue
+            points=(xy-pad+.5)/len(mask)-.5
+            rings.append(np.round(points,5).ravel().tolist())
+        assert rings and .05+1.5/width<.07
+        cells[k]['die']=rings
+        pixel=(scale*p['d']/len(mask))**2
+        ink_area+=pixel*ink.sum()
+        film_area+=pixel*die.sum()
+    print("ink/field %.2f%%, ink/film %.2f%%" %
+          (100*ink_area/(640*(976 if wide else 640)),100*ink_area/film_area),flush=True)
+    return ink_area
+
+
 def build():
     volumes = [json.loads((MEDIA / (name + ".json")).read_text()) for name in ("cuts", "bonus")]
     result, lines = [], []
@@ -274,8 +307,26 @@ def build():
         wide = int(10<=i<20 or i==21)
         sheet = [dict(p,art=p['id']+offsets.get(page,0)) for p in original]
         print("Layout",i,flush=True)
-        result.append(pack(sheet,wide))
-        lines.append(seams(sheet,result[-1],wide))
+        original=pack(sheet,wide)
+        def area(fit):
+            return sum(silhouette(p["art"]).mean()*(fit[p["id"]][0]*p["d"])**2 for p in sheet)
+        fit=original
+        try:
+            tight=pack(sheet,wide,compact=True)
+            if area(tight)>area(original):
+                candidate=seams(sheet,tight,wide)
+                for p in sheet:
+                    k=p['id']
+                    _,dx,dy,_=tight[k]
+                    point=Point(p['x']+dx,p['y']*(1 if wide else 640/804)+dy)
+                    assert Polygon(np.array(candidate[k]['line']).reshape(-1,2)).contains(point)
+                    assert Polygon(np.array(p['line']).reshape(-1,2)).contains(Point(point.x,point.y*(1 if wide else 804/640)))
+                fit=tight
+        except (AssertionError,ValueError) as error:
+            print("Using original registration",error)
+        result.append(fit)
+        lines.append(seams(sheet,fit,wide))
+        dies(sheet,fit,lines[-1],wide)
     for name, data in [("subjects",index()[0]),("print-fit",result), ("paper-lines",lines)]:
         (MEDIA/(name+".json")).write_text(json.dumps(data,separators=(",",":"))+"\n",newline="\n")
 
