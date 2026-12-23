@@ -243,8 +243,7 @@ extension TableTests {
             let tile=try XCTUnwrap(g.sourcePiece(id))
             let start=tile.convert(CGPoint(x:tile.bounds.midX,y:tile.bounds.midY),to:g.view)
             let r=g.target(id)
-            let lift:CGFloat=g.parked[id]==nil ? min(42,r.width*0.45):0
-            let end=CGPoint(x:r.midX+dx,y:r.midY+dy+lift)
+            let end=CGPoint(x:r.midX+dx,y:r.midY+dy)
             g.start(id,start);g.move(end);g.drop(end)
             XCTAssertTrue(settle(g));checkSheet(g)
         }
@@ -359,5 +358,74 @@ extension TableTests {
             restored.resetCurrent()
             XCTAssertTrue(restored.onTable.isEmpty)
         }
+    }
+}
+
+extension TableTests {
+    func testReleaseNeverCorrectsThePieceOrItsNeighbor() throws {
+        let backup=UserDefaults.standard.data(forKey:Scrapbook.key)
+        let animations=UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer {
+            UIView.setAnimationsEnabled(animations)
+            UserDefaults.standard.set(backup,forKey:Scrapbook.key)
+        }
+        let g=Game()
+        g.loadViewIfNeeded();g.foley.quiet=true
+        g.view.frame=CGRect(x:0,y:0,width:390,height:820)
+        g.view.setNeedsLayout();g.view.layoutIfNeeded()
+        g.book=Scrapbook();g.book.enter(4);g.book.opened=true;g.rebuild()
+
+        func home(_ id:Int)->CGPoint {
+            let r=g.target(id)
+            return CGPoint(x:r.midX,y:r.midY)
+        }
+        func position(_ id:Int) throws -> CGPoint {
+            let v=try XCTUnwrap(g.sourcePiece(id) ?? g.stuck[id])
+            return v.convert(CGPoint(x:v.bounds.midX,y:v.bounds.midY),to:g.view)
+        }
+        func drag(_ id:Int,_ end:CGPoint) throws {
+            g.start(id,try position(id))
+            g.move(end)
+            let held=try XCTUnwrap(g.grabbed)
+            XCTAssertLessThan(held.center.distance(end),0.01)
+            g.drop(end)
+            XCTAssertTrue(settle(g))
+            XCTAssertLessThan(try position(id).distance(end),0.01)
+        }
+
+        // Crossing a match does not latch it. The final touch wins.
+        g.start(32,try position(32))
+        g.move(home(32))
+        let miss=home(32).offset(12,0)
+        g.drop(miss)
+        XCTAssertTrue(settle(g))
+        XCTAssertTrue(g.book.placed.isEmpty)
+        XCTAssertLessThan(try position(32).distance(miss),0.01)
+        try drag(32,home(32).offset(2,0))
+        XCTAssertEqual(g.book.placed,[32])
+        g.book=Scrapbook.restore();g.rebuild()
+        XCTAssertLessThan(try position(32).distance(home(32).offset(2,0)),0.01)
+        g.book.lift(32)
+        XCTAssertNil(g.book.seatOffsets?[4]?[32])
+
+        g.book=Scrapbook();g.book.enter(4);g.book.opened=true;g.rebuild()
+        let first=home(32).offset(20,155)
+        try drag(32,first)
+        try drag(33,first.offset(3,2)) // A stack must stay where it was dropped.
+        XCTAssertEqual(g.members(32),[32])
+        try drag(33,home(33).offset(30,155))
+        XCTAssertEqual(g.members(33),[33])
+        let second=home(33).offset(20.5,155)
+        try drag(33,second)
+        XCTAssertEqual(Set(g.members(33)),[32,33])
+        XCTAssertLessThan(try position(32).distance(first),0.01)
+        g.book=Scrapbook.restore();g.rebuild()
+        XCTAssertLessThan(try position(33).distance(second),0.01)
+        try drag(32,home(32).offset(1,0))
+        XCTAssertEqual(g.book.placed,[32,33])
+        XCTAssertLessThan(try position(33).distance(home(33).offset(1.5,0)),0.01)
+        g.book.resetCurrent()
+        XCTAssertNil(g.book.seatOffsets?[4])
     }
 }

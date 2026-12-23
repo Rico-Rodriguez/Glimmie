@@ -30,14 +30,11 @@ final class MotionTests: XCTestCase {
         }
     }
 
-    func testAdhesionAndMagneticFalloff() {
+    func testAdhesionRetainsPeelProgress() {
         let partial=Grip.peel(distance:20,reach:50,previous:0)
         XCTAssertLessThan(partial,0.4)
         XCTAssertEqual(Grip.peel(distance:9,reach:50,previous:partial),partial)
         XCTAssertEqual(Grip.peel(distance:120,reach:50,previous:partial),1)
-        XCTAssertEqual(Grip.attraction(distance:0,radius:38),1)
-        XCTAssertEqual(Grip.attraction(distance:19,radius:38),0.5)
-        XCTAssertEqual(Grip.attraction(distance:39,radius:38),0)
     }
 
     func testNearbyHandDoesNotRecenterOrZoom() {

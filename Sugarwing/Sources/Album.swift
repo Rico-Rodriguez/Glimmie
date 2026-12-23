@@ -245,10 +245,10 @@ extension Game {
         button(view,"gift.fill","Reopen foil packet",area.midX-90,bottom){g in
             g.book.opened=false;g.book.save();g.isAlbum=false;g.rebuild()
         }
-        let magnet=button(view,book.helped ? "wand.and.stars":"scope","Gentle snap assistance",area.midX-30,bottom){g in
+        let tapHints=button(view,book.helped ? "wand.and.stars":"scope","Highlight matching tray sticker when tapping the sheet",area.midX-30,bottom){g in
             g.book.helped.toggle();g.book.save();g.foley.play(.tick);g.rebuild()
         }
-        magnet.accessibilityValue=book.helped ? "On":"Off"
+        tapHints.accessibilityValue=book.helped ? "On":"Off"
         let guide=button(view,book.showOutlines == true ? "square.grid.2x2.fill":"square.dashed","Show individual piece outlines",area.midX+30,bottom){g in
             g.book.showOutlines = !(g.book.showOutlines ?? false)
             g.book.save();g.foley.play(.tick);g.rebuild()

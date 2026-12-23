@@ -43,7 +43,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var backingByPiece=[Int:JoinedBacking]()
     var liftedBacking:JoinedBacking?
     var friends=[Int:Vinyl]()
-    var joinID:Int?
     var toolsBar=UIView()
     private var travel:CADisplayLink?
     private var depart:CFTimeInterval=0
@@ -57,7 +56,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var pressPoint:CGPoint = .zero
     var leaning:CGFloat=0
     var pitch:CGFloat=0
-    var near=false
     var dragStarted=false
     var peelStep=0
     var peelProgress:CGFloat=0
@@ -176,9 +174,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
         zoom.delegate=nil
         surface=nil;carried=nil;traySurface=nil
         view.subviews.forEach{$0.removeFromSuperview()}
-        choice=nil;lastHint=nil;grabbed=nil;near=false;dragStarted=false;lock=false
+        choice=nil;lastHint=nil;grabbed=nil;dragStarted=false;lock=false
         backingByPiece=[:];liftedBacking=nil
-        slots=[:];stuck=[:];loose=[:];trayOrder=[];parked=[:];friends=[:];joinID=nil
+        slots=[:];stuck=[:];loose=[:];trayOrder=[];parked=[:];friends=[:]
         let wood=UIImageView(image:Art.desk)
         wood.contentMode = .scaleAspectFill;wood.frame=view.bounds
         view.addSubview(wood)
@@ -521,8 +519,7 @@ extension Game {
             guard let tile=self.sourcePiece(id),!self.lock else{return}
             let p=tile.convert(CGPoint(x:tile.bounds.midX,y:tile.bounds.midY),to:self.view)
             let r=self.target(id)
-            let lift:CGFloat=self.parked[id]==nil ? min(42,r.width*0.45):0
-            let q=CGPoint(x:r.midX+shift.x,y:r.midY+shift.y+lift)
+            let q=CGPoint(x:r.midX+shift.x,y:r.midY+shift.y)
             self.start(id,p)
             for i in 1...56 {
                 let u=CGFloat(i)/56

@@ -1,11 +1,12 @@
 import UIKit
 
-// A rigid cluster has one translation from the cut sheet. Store its
-// normalized center so any member can be picked up after a size change.
+// Keep the original group center format. Small per-member differences
+// preserve real contact positions when a new seam joins two groups.
 struct FloatingGroup: Codable {
     var ids:[Int]
     var x,y:CGFloat
     var wide:Bool
+    var offsets:[Int:CGPoint]? = nil
 }
 
 // The path includes both sides of every shared cut in one fill. Only
@@ -13,16 +14,19 @@ struct FloatingGroup: Codable {
 // between the separately hit-tested faces, even at fractional zoom.
 final class JoinedBacking: UIView {
     let ids: [Int]
-    init(_ ids:[Int], wells:[Int:Well], box:CGRect, frame:CGRect, lifted:Bool) {
+    let frames:[Int:CGRect]
+    init(_ ids:[Int], wells:[Int:Well], frames:[Int:CGRect], frame:CGRect, lifted:Bool) {
+        self.frames=frames
+        let box=frames.values.reduce(CGRect.null){$0.union($1)}
         self.ids=ids
         super.init(frame:frame)
         isUserInteractionEnabled=false
         let path=CGMutablePath()
         let sx=frame.width/box.width, sy=frame.height/box.height
         for id in ids {
-            guard let w=wells[id] else{continue}
+            guard let w=wells[id],let rect=frames[id] else{continue}
             let t=CGAffineTransform(a:sx,b:0,c:0,d:sy,
-                                    tx:(w.frame.minX-box.minX)*sx,ty:(w.frame.minY-box.minY)*sy)
+                                    tx:(rect.minX-box.minX)*sx,ty:(rect.minY-box.minY)*sy)
             path.addPath(w.edge.cgPath,transform:t)
         }
         for (depth,color) in [(lifted ? CGFloat(2.2):1.6,0xb39d87),(0,0xf9f3df)] {
@@ -49,16 +53,23 @@ extension Game {
     func groupRect(_ ids:[Int])->CGRect {
         ids.compactMap{slots[$0]?.frame}.reduce(CGRect.null){$0.union($1)}
     }
-    func offsetFor(_ pack:FloatingGroup)->CGPoint {
-        let box=groupRect(pack.ids), field=board.bounds
-        let x=pack.x*field.width-box.midX, y=pack.y*field.height-box.midY
-        return CGPoint(x:x.clamped(-box.minX,field.width-box.maxX),
-                       y:y.clamped(-box.minY,field.height-box.maxY))
+    func normalizedShift(_ p:CGPoint)->CGPoint {
+        let x=p.x/board.bounds.width, y=p.y/board.bounds.height
+        return landscape ? CGPoint(x:y,y:x) : CGPoint(x:x,y:y)
     }
-    func group(_ ids:[Int],shift:CGPoint)->FloatingGroup {
-        let box=groupRect(ids)
-        return FloatingGroup(ids:ids,x:(box.midX+shift.x)/board.bounds.width,
-                             y:(box.midY+shift.y)/board.bounds.height,wide:landscape)
+    func boardShift(_ p:CGPoint)->CGPoint {
+        CGPoint(x:(landscape ? p.y:p.x)*board.bounds.width,
+                y:(landscape ? p.x:p.y)*board.bounds.height)
+    }
+    private func frames(for pack:FloatingGroup)->[Int:CGRect] {
+        let box=groupRect(pack.ids)
+        let x=pack.x*board.bounds.width-box.midX, y=pack.y*board.bounds.height-box.midY
+        var frames=[Int:CGRect]()
+        for id in pack.ids {
+            let delta=boardShift(pack.offsets?[id] ?? .zero)
+            frames[id]=slots[id]?.frame.offsetBy(dx:x+delta.x,dy:y+delta.y)
+        }
+        return frames
     }
     func touchesParked(_ g:UIGestureRecognizer)->Bool {
         return parked.values.contains { v in
@@ -79,17 +90,16 @@ extension Game {
             if pack.wide != landscape {
                 swapCoordinates(&pack)
             }
-            let shift=offsetFor(pack)
+            let positions=frames(for:pack)
             if pack.ids.count>1 {
-                let box=groupRect(pack.ids)
-                let back=JoinedBacking(pack.ids,wells:slots,box:box,
-                                       frame:box.offsetBy(dx:shift.x,dy:shift.y),lifted:false)
+                let box=positions.values.reduce(CGRect.null){$0.union($1)}
+                let back=JoinedBacking(pack.ids,wells:slots,frames:positions,frame:box,lifted:false)
                 board.addSubview(back)
                 for id in pack.ids {backingByPiece[id]=back}
             }
             for id in pack.ids {
-                guard let well=slots[id] else{continue}
-                let hit=Pickup(self,id,well.frame.offsetBy(dx:shift.x,dy:shift.y))
+                guard let well=slots[id],let rect=positions[id] else{continue}
+                let hit=Pickup(self,id,rect)
                 hit.edge=well.edge
                 hit.accessibilityHint="Drag to match. Return to the tray to separate."
                 let v=well.makePiece(hit.bounds,foil:book.gilded?.contains(id)==true)
@@ -118,9 +128,8 @@ extension Game {
         b.tintColor=ink
     }
     func beginGroup(_ id:Int) {
-        joinID=nil
         if let back=backingByPiece[id] {
-            let copy=JoinedBacking(back.ids,wells:slots,box:groupRect(back.ids),
+            let copy=JoinedBacking(back.ids,wells:slots,frames:back.frames,
                                    frame:back.convert(back.bounds,to:view),lifted:true)
             view.addSubview(copy)
             liftedBacking=copy
@@ -142,103 +151,72 @@ extension Game {
             self.liftedBacking=nil
         }
         for (id,v) in friends {v.removeFromSuperview();parked[id]?.isHidden=false}
-        friends=[:];joinID=nil
+        friends=[:]
     }
-    func moveFriends(_ id:Int,_ p:CGPoint){
-        let r=target(id)
-        if let back=liftedBacking {
-            let box=board.convert(groupRect(back.ids),to:view)
-            back.center=p.offset(box.midX-r.midX,box.midY-r.midY)
-        }
-        for (key,v) in friends {
-            let frame=target(key)
-            v.center=p.offset(frame.midX-r.midX,frame.midY-r.midY)
-            v.cap?.setNeedsDisplay()
-            v.glint(leaning+0.1)
+    func moveFriends(dx:CGFloat,dy:CGFloat){
+        if let back=liftedBacking {back.center=back.center.offset(dx,dy)}
+        for tile in friends.values {
+            tile.center=tile.center.offset(dx,dy)
+            tile.cap?.setNeedsDisplay()
+            tile.glint(leaning+0.1)
         }
     }
-    // Adjacent cuts meet when their offsets from their final positions
-    // coincide. Distance is measured on screen, independent of zoom.
-    func neighbor(_ id:Int,_ p:CGPoint)->(Int,CGPoint)? {
-        guard  !parked.isEmpty else{return nil}
-        let ids=members(id)
+    // Matching cuts coincide only when their translations agree. Measure
+    // actual face centers at release, including any earlier seam offsets.
+    private func releasedGroup(_ v:Vinyl)->FloatingGroup {
+        let ids=members(v.id)
         let cuts=DieBook.shared.sheets[book.page+(landscape ? Sheet.allCases.count:0)]
-        let links=Set(cuts.filter{ids.contains($0.id)}.flatMap{$0.links})
-        let r=target(id)
-        var best:(Int,CGPoint)?
-        var limit:CGFloat=book.helped ? 33:18
-        for group in floating where !links.isDisjoint(with:group.ids) && !group.ids.contains(id) {
-            guard let key=group.ids.first,let v=parked[key] else{continue}
-            let at=v.convert(CGPoint(x:v.bounds.midX,y:v.bounds.midY),to:view)
-            let home=target(key)
-            let destination=at.offset(r.midX-home.midX,r.midY-home.midY)
-            let error=destination.distance(p)
-            // Once a seam has caught, tolerate a small tremor while
-            // lifting the finger. An unrelated group stays independent.
-            let retained = key == joinID && error < (book.helped ? 41 : 23)
-            if retained { return (key,destination) }
-            if error<limit {limit=error;best=(key,destination)}
+        var shifts=[Int:CGPoint]()
+        for id in book.waiting {
+            guard let tile = (id == v.id ? v : (friends[id] ?? parked[id])),
+                  let well=slots[id] else{continue}
+            let center=tile.convert(CGPoint(x:tile.bounds.midX,y:tile.bounds.midY),to:board)
+            shifts[id]=center.offset(-well.center.x,-well.center.y)
         }
-        return best
-    }
-    func leaveLoose(_ v:Vinyl,_ p:CGPoint) {
-        let id=v.id,ids=members(id)
-        guard let well=slots[id] else{putBack();return}
-        let wasParked=parked[id] != nil
-        if wasParked && rail.frame.insetBy(dx:-8,dy:-8).contains(p) {
-            v.removeFromSuperview();grabbed=nil;clearGroup()
-            zoom.isScrollEnabled=true;recall(ids);return
-        }
-        let field=board.convert(board.bounds,to:view).intersection(pageFrame)
-        guard field.contains(p) || field.contains(v.center) else{putBack();return}
         var joined=ids
-        let center=board.convert(v.center,from:view)
-        var shift=center.offset(-well.center.x,-well.center.y)
-        if let key=joinID,let partner=floating.first(where:{$0.ids.contains(key)}) {
-            joined+=partner.ids
-            shift=offsetFor(partner)
-        } else {
-            // A small nudge keeps a near-perfect stack pickable.
-            if let other=parked.values.first(where:{ tile in
-                !ids.contains(tile.id) && tile.convert(CGPoint(x:tile.bounds.midX,y:tile.bounds.midY),to:board).distance(center)<30
-            }) {
-                let amount:CGFloat=center.x<board.bounds.midX ? 42:-42
-                shift=shift.offset(amount,other.bounds.height*0.14)
+        for group in floating where !group.ids.contains(v.id) {
+            let contact=cuts.contains { cut in
+                guard ids.contains(cut.id),let a=shifts[cut.id] else{return false}
+                return cut.links.contains { other in
+                    guard group.ids.contains(other),let b=shifts[other] else{return false}
+                    return a.distance(b)*zoom.zoomScale <= 1.5
+                }
             }
+            if contact {joined += group.ids}
         }
-        let pack=group(joined,shift:shift)
-        let clamped=offsetFor(pack)
-        let isJoin=joined.count>ids.count
-        var next=floating.filter{Set($0.ids).isDisjoint(with:joined)}
-        next.append(group(joined,shift:clamped))
+        let anchor=shifts[v.id] ?? .zero
+        let box=groupRect(joined)
+        var pack=FloatingGroup(ids:joined,x:(box.midX+anchor.x)/board.bounds.width,
+                               y:(box.midY+anchor.y)/board.bounds.height,wide:landscape)
+        if joined.count>1 {
+            var offsets=[Int:CGPoint]()
+            for id in joined {
+                if let shift=shifts[id] {
+                    offsets[id]=normalizedShift(shift.offset(-anchor.x,-anchor.y))
+                }
+            }
+            pack.offsets=offsets
+        }
+        return pack
+    }
+    func leaveLoose(_ v:Vinyl) {
+        let id=v.id,pack=releasedGroup(v)
+        let isJoin=pack.ids.count>members(id).count
+        var next=floating.filter{Set($0.ids).isDisjoint(with:pack.ids)}
+        next.append(pack)
         book.onTable=next;book.save()
         let token=epoch
         carried?.removeFromSuperview();grabbed=nil;lock=true
         v.transform = .identity;v.peel(1,fromRight:false)
-        var moving=friends;moving[id]=v
-        let paper=board
-        UIView.animate(withDuration:reduced ? 0:0.16,delay:0,options:[.curveEaseOut]){
-            if let back=self.liftedBacking {
-                back.frame=paper.convert(self.groupRect(back.ids).offsetBy(dx:clamped.x,dy:clamped.y),to:self.view)
-                back.shade(4,0.49)
-            }
-            if let key=self.joinID,let back=self.backingByPiece[key] {
-                back.frame=self.groupRect(back.ids).offsetBy(dx:clamped.x,dy:clamped.y)
-            }
-            for (key,tile) in moving {
-                guard let w=self.slots[key] else{continue}
-                tile.frame=paper.convert(w.frame.offsetBy(dx:clamped.x,dy:clamped.y),to:self.view)
-                if ids.count==1 {tile.shade(5,0.54)}
-            }
-            for key in joined where moving[key]==nil {
-                if let w=self.slots[key] {self.parked[key]?.superview?.center=w.center.offset(clamped.x,clamped.y)}
-            }
+        UIView.animate(withDuration:reduced ? 0:0.11,delay:0,options:[.curveEaseOut]){
+            self.liftedBacking?.shade(4,0.49)
+            if self.friends.isEmpty {v.shade(5,0.54)}
         }completion:{_ in
             guard token==self.epoch else{return}
             v.removeFromSuperview();self.clearGroup();self.refill(replacing:id)
             self.zoom.isScrollEnabled=true;self.lock=false
             if isJoin {
-                for key in joined {self.parked[key]?.press(fromRight:key==id)}
+                for key in pack.ids {self.parked[key]?.press(fromRight:key==id)}
                 self.foley.play(.click,weight:0.57)
             } else {self.foley.play(.grip,weight:0.17)}
         }

@@ -105,6 +105,9 @@ struct Scrapbook: Codable {
             looseByPage?[page]=newValue
         }
     }
+    // Displacements from the printed slots in normalized portrait coordinates.
+    // Missing entries in earlier albums mean perfectly centered placements.
+    var seatOffsets:[Int:[Int:CGPoint]]?
     var filled = [Int:Set<Int>]()
     var order = [Int:[Int]]()
     var printing:[Int:Int]?
@@ -199,6 +202,7 @@ struct Scrapbook: Codable {
     }
     mutating func replay() {
         onTable=[]
+        seatOffsets?[page]=nil
         hintedPages?.remove(page)
         scores?[page] = nil
         linkedThisRun?[page] = nil
@@ -222,15 +226,21 @@ struct Scrapbook: Codable {
         guard placed.contains(id) else{return}
         let pending=waiting
         filled[page]?.remove(id)
+        seatOffsets?[page]?[id]=nil
         var other=(groups?[page] ?? []).map{$0.filter{$0 != id && !pending.contains($0)}}
         other.removeAll{$0.isEmpty}
         groups?[page]=[[id]+pending]+other
         order[page]?.removeAll{$0==id};order[page]?.insert(id,at:0)
     }
-    mutating func choose(_ id:Int, center: CGPoint, slot:CGRect, joining:[Int]=[]) -> Bool {
-        guard waiting.contains(id), !slot.isEmpty else { return false }
-        let radius=max(helped ? 26:17,slot.width*(helped ? 0.55:0.34))
-        guard center.distance(CGPoint(x:slot.midX,y:slot.midY)) <= min(radius,slot.width*0.65) else { return false }
+    static func fits(_ center:CGPoint, slot:CGRect) -> Bool {
+        let tolerance = min(4, min(slot.width,slot.height)*0.08)
+        return !slot.isEmpty && center.distance(CGPoint(x:slot.midX,y:slot.midY)) <= tolerance
+    }
+    mutating func choose(_ id:Int, center: CGPoint, slot:CGRect, joining:[Int]=[],
+                         displacement:CGPoint = .zero) -> Bool {
+        guard waiting.contains(id), Self.fits(center,slot:slot) else { return false }
+        if seatOffsets == nil { seatOffsets=[:] }
+        seatOffsets?[page,default:[:]][id]=displacement
         filled[page,default:[]].insert(id)
         if joining.last == id { award(joining) }
         if complete {
