@@ -1,5 +1,5 @@
-"""Fit ink to the shipped dies. Run after sculpt_cuts.py with scipy installed.
-Only print-fit.json is written. Neither cut geometry nor deals are regenerated.
+"""Pack the artwork across the shipped layouts. Run after sculpt_cuts.py with scipy installed.
+Writes print-fit.json and paper-lines.json. Keeps cut geometry and deals intact.
 """
 import json
 
@@ -100,15 +100,232 @@ def fit(p):
     return [round(scale, 5), round(dx, 3), round(dy, 3)]
 
 
+def pack(sheet, initial, wide):
+    """Pack ink, keeping the existing puzzle coordinates and deal identities.
+
+    Variables per sticker are fractional growth and two optical offsets in
+    sheet units. Each pass adds separating planes between nearby ink contours.
+    Recheck the full contours after each small move, including concavities.
+    """
+    from scipy.spatial import cKDTree
+    from shapely import Point
+
+    field = np.array([976, 640] if wide else [640, 804])
+    local, centers, sizes = [], [], []
+    for p in sheet:
+        scale, dx, dy = initial[p["id"]]
+        c, s = np.cos(p["angle"]), np.sin(p["angle"])
+        side = p["d"] * scale
+        local.append(trimmed_contour(p["id"]) @ np.array([[c,s],[-s,c]]) *
+                     (side / len(silhouette(p["id"]))))
+        centers.append([p["x"]+dx, p["y"]+dy])
+        sizes.append(side)
+    # The crab printed alongside the pearl is anchored to the old slot.
+    for p in sheet:
+        if p["id"] == 35:
+            loop = np.array(p["line"]).reshape(-1,2)
+            size = np.ptp(loop, axis=0)
+            centers.append(loop.min(axis=0) + size * ([.164,.824] if wide else [.214,.882]))
+            t = np.arange(128)*np.pi/64
+            local.append(np.column_stack((np.cos(t), np.sin(t))) * size.min()*.072)
+            sizes.append(0)
+    sizes = np.array(sizes)
+    centers = np.array(centers)
+    n = len(centers)
+    low = np.array([v.min(axis=0) for v in local])
+    high = np.array([v.max(axis=0) for v in local])
+    widths = (high-low)[:,0]
+    rows, rhs = [], []
+    bounds = []
+    cost = []
+    def constrain(i, a, limit, j=None, b=None):
+        row = np.zeros((n,5))
+        row[i,:len(a)] = a
+        if j is not None:
+            row[j,:len(b)] = b
+        rows.append(row.ravel())
+        rhs.append(limit)
+
+    for i, side in enumerate(sizes):
+        travel = side*.165
+        bounds.extend([(0,.32 if side else 0)] + [(-travel,travel)]*2 + [(0,None)]*2)
+        cost.extend([-1,0,0,.16/max(side,1),.16/max(side,1)])
+        for k, axis in enumerate(np.eye(2)):
+            # Keep ink on the sheet and pay a small cost for shifting it.
+            for sign, extent, room in [(1,high[i,k],field[k]-centers[i,k]),
+                                       (-1,-low[i,k],centers[i,k])]:
+                constrain(i, [extent, *(sign*axis)], max(0,room-extent-3))
+                constrain(i, [0, *(sign*axis), *-axis], 0)
+
+    # Use the initial direction between each pair of ink samples. Its
+    # projected separation is a lower bound on their Euclidean distance.
+    # Add only the tightest missing constraints until every pair clears.
+    state = np.zeros((n,5))
+    clearance = {}
+    for step in range(40):
+        clouds = [centers[i]+v*(1+state[i,0])+state[i,1:3] for i,v in enumerate(local)]
+        trees = [cKDTree(v) for v in clouds]
+        count = 0
+        for i, a in enumerate(clouds):
+            for j in range(i):
+                reach = max(widths[i],widths[j])*.20
+                if (np.maximum(trees[i].mins-trees[j].maxes, trees[j].mins-trees[i].maxes)>reach).any():
+                    continue
+                distances, indices = trees[j].query(a, distance_upper_bound=reach)
+                gap = distances.min()
+                if not np.isfinite(gap):
+                    continue
+                target = min(widths[i],widths[j])*.032 + .7
+                margin = clearance.setdefault((i,j), min(target,gap) if step == 0 else target)
+                if step and gap >= margin-.001:
+                    continue
+                # Sample along the entire contact, including projections
+                # that can become limiting as the two prints grow.
+                order = np.argsort(distances)
+                selected = []
+                for u in order:
+                    if distances[u] > min(reach, gap + .065*widths[i]):
+                        break
+                    if any(np.dot(a[u]-a[k],a[u]-a[k]) < (.04*widths[i])**2 for k in selected):
+                        continue
+                    selected.append(u)
+                    v = indices[u]
+                    delta = centers[j]-centers[i]+local[j][v]-local[i][u]
+                    length = np.linalg.norm(delta)
+                    normal = delta/length
+                    constrain(i, [local[i][u]@normal,*normal], max(0,length-margin),
+                              j, [-local[j][v]@normal,*-normal])
+                    count += 1
+        if step and not count:
+            break
+        solution = linprog(cost, rows, rhs, bounds=bounds)
+        assert solution.success, solution.message
+        state = solution.x.reshape(n,5)
+    else:
+        raise ValueError("Unresolved print contact")
+    result = {}
+    for i,p in enumerate(sheet):
+        scale, dx, dy = initial[p["id"]]
+        x, y = dx+state[i,1], dy+state[i,2]
+        assert Polygon(np.array(p["line"]).reshape(-1,2)).contains(Point(p["x"]+x,p["y"]+y))
+        # Tight rotated ink bounds, relative to the print centre. Include
+        # the companion and a little more than a full weld on all sides.
+        lo, hi = low[i]*(1+state[i,0]), high[i]*(1+state[i,0])
+        if p["id"] == 35:
+            delta = centers[-1]-centers[i]-state[i,1:3]
+            lo, hi = np.minimum(lo,delta+low[-1]), np.maximum(hi,delta+high[-1])
+        pad = .075*(hi[0]-lo[0]) + 1
+        canvas = [*(lo-pad), *(hi-lo+2*pad)]
+        result[p["id"]] = [round(scale*(1+state[i,0]),5), round(x,3), round(y,3),
+                           *(round(value,3) for value in canvas)]
+    return result
+
+
+def seams(sheet, prints, wide):
+    """Trace the shared lines printed on the release liner. Logical cut IDs,
+    drag positions and connectivity continue to come from the original dies.
+    """
+    import cv2
+    from scipy.ndimage import binary_fill_holes
+    from shapely import linestrings, polygonize, coverage_simplify, union_all
+
+    w, h = (976,640) if wide else (640,804)
+    pitch = np.sqrt(w*h/len(sheet))
+    labels = np.zeros((h,w), np.int32)
+    nearest = np.full((h,w), np.inf)
+    for i,p in enumerate(sheet,1):
+        idx = p["id"]
+        scale, dx, dy = prints[idx][:3]
+        n = len(silhouette(idx))
+        cell = np.zeros((n,n), np.uint8)
+        x, y = (trimmed_contour(idx)+n/2).astype(int).T
+        cell[y,x] = 1
+        cell = binary_fill_holes(cell).astype(np.uint8)
+        half = (n-1)/2
+        m = cv2.getRotationMatrix2D((half,half), -np.degrees(p["angle"]), p["d"]*scale/n)
+        m[:,2] += [p["x"]+dx-half-.5, p["y"]+dy-half-.5]
+        ink = cv2.warpAffine(cell,m,(w,h),flags=cv2.INTER_NEAREST)
+        if idx == 35:
+            xy = np.array(p["line"]).reshape(-1,2)
+            size = np.ptp(xy,axis=0)
+            crab = xy.min(axis=0) + size * ([.164,.824] if wide else [.214,.882])
+            cv2.circle(ink, tuple(np.rint(crab).astype(int)), int(size.min()*.07), 1, -1)
+        # A subpixel touch can round to one shared grid sample.
+        assert np.count_nonzero((nearest == 0) & (ink > 0)) <= 1, idx
+        distance = cv2.distanceTransform(1-ink,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+        labels[distance < nearest] = i
+        nearest = np.minimum(nearest,distance)
+
+    # Follow the outer prints but keep one continuous playable field.
+    yy,xx = np.indices(labels.shape)
+    inset = np.minimum.reduce([xx,yy,w-1-xx,h-1-yy])
+    labels[nearest > pitch*.054 + inset*1.42] = 0
+    grid = np.pad(labels, 1)
+    edges = []
+    for axis in (0,1):
+        y,x = np.where(np.diff(grid,axis=axis))
+        start = np.column_stack((x,y)) - np.eye(2,dtype=int)[axis]
+        edges.append(np.stack([start,start+np.eye(2)[axis]],axis=1))
+    regions = polygonize(linestrings(np.vstack(edges))).geoms
+    pieces = [None]*len(sheet)
+    extra = []
+    for poly in sorted(regions,key=lambda p:-p.area):
+        pt = poly.representative_point()
+        i = labels[int(pt.y),int(pt.x)]-1
+        if i >= 0 and pieces[i] is None:
+            pieces[i] = poly
+        else:
+            extra.append(poly)
+    for island in extra:
+        k = max(range(len(sheet)),key=lambda j:pieces[j].intersection(island).length)
+        pieces[k] = pieces[k].union(island)
+    pieces = coverage_simplify(pieces,1.9)
+    # Average both traversals of each interior segment together. Keep
+    # junctions fixed, so neighbours share identical endpoints at any zoom.
+    loops = [np.asarray(poly.exterior.coords)[:-1] for poly in pieces]
+    nodes = np.cumsum(list(map(len,loops)))[:-1]
+    points, ids = np.unique(np.vstack(loops),axis=0,return_inverse=True)
+    indices = np.split(ids.ravel(),nodes)
+    adjacent = [set() for _ in points]
+    for loop in indices:
+        for u,v in zip(loop,np.roll(loop,1)):
+            adjacent[u].add(v)
+            adjacent[v].add(u)
+    for _ in range(2):
+        smoothed = points.copy()
+        for i,neighbors in enumerate(adjacent):
+            if len(neighbors) == 2:
+                a,b = neighbors
+                delta = (points[a]+points[b])/2-points[i]
+                smoothed[i] += delta*.48/max(1,np.linalg.norm(delta)/1.5)
+        points = smoothed
+    loops = [np.round(points[line],2) for line in indices]
+    shapes = [Polygon(loop) for loop in loops]
+    assert all(s.is_valid and not s.interiors for s in shapes)
+    whole = union_all(shapes)
+    assert whole.geom_type == "Polygon" and not whole.interiors
+    assert abs(sum(s.area for s in shapes)-whole.area)<.001
+    # Match new loose joins to a real shared segment, never a corner.
+    result = {}
+    for p,loop,shape in zip(sheet,loops,shapes):
+        links = [q["id"] for q,other in zip(sheet,shapes)
+                 if q != p and shape.intersection(other).length > 0]
+        result[p["id"]] = dict(line=loop.ravel().tolist(), links=links)
+    return result
+
+
 def build():
     volumes = [json.loads((MEDIA / (name + ".json")).read_text()) for name in ("cuts", "bonus")]
-    result = []
+    result, lines = [], []
     for orientation in range(2):
         for volume in volumes:
             n = len(volume["deals"])
             for sheet in volume["sheets"][orientation*n:(orientation+1)*n]:
-                result.append({p["id"]: expand_print(p, fit(p)) for p in sheet})
-    (MEDIA / "print-fit.json").write_text(json.dumps(result, separators=(",", ":"))+"\n", newline="\n")
+                seed = {p["id"]: expand_print(p, fit(p)) for p in sheet}
+                result.append(pack(sheet, seed, orientation))
+                lines.append(seams(sheet, result[-1], orientation))
+    for name, data in [("print-fit",result), ("paper-lines",lines)]:
+        (MEDIA/(name+".json")).write_text(json.dumps(data,separators=(",",":"))+"\n",newline="\n")
 
 
 if __name__ == "__main__":
