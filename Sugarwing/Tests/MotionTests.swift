@@ -68,6 +68,18 @@ final class MotionTests: XCTestCase {
         XCTAssertLessThan(next.offset.x-pose.offset.x,42)
     }
 
+    func testZoomKeepsSharedAnchorStillBetweenEndpoints() {
+        let field=CGRect(x:6,y:88,width:378,height:530)
+        let a=SheetCamera.Pose(scale:1,offset:CGPoint(x:20,y:30))
+        let b=SheetCamera.Pose(scale:2,offset:CGPoint(x:140,y:230))
+        let move=SheetCamera.Move(from:a,to:b,field:field)
+        for frame in 0...60 {
+            let pose=move.sample(CGFloat(frame)/60)
+            XCTAssertEqual(120*pose.scale-pose.offset.x,100,accuracy:0.0001)
+            XCTAssertEqual(200*pose.scale-pose.offset.y,170,accuracy:0.0001)
+        }
+    }
+
     func testCameraCanBeInterruptedAndRetargeted() {
         let field = CGRect(x:6,y:95,width:378,height:510)
         let a = SheetCamera.Pose(scale:1,offset:CGPoint(x:-10,y:-44))

@@ -47,6 +47,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     private var travel:CADisplayLink?
     private var depart:CFTimeInterval=0
     private var cameraMove: SheetCamera.Move?
+    private var applyingPose=false
     private var cameraPose: SheetCamera.Pose {
         SheetCamera.Pose(scale: zoom.zoomScale, offset: zoom.contentOffset)
     }
@@ -145,8 +146,11 @@ final class Game:UIViewController,UIScrollViewDelegate {
             dy += 0.21 * (CGFloat(y - (baseline ?? y)).clamped(-0.65,0.65) - dy)
             self.leaning=dx;self.pitch=dy
             if let focus=self.previewSurface {focus.updateLighting(dx,1);return}
-            self.wrapper?.shine(dx)
-            self.surface?.updateLighting(dx,self.zoom.zoomScale)
+            if let packet=self.wrapper, !self.book.opened {
+                packet.shine(dx)
+                return
+            }
+            if !self.stuck.isEmpty {self.surface?.updateLighting(dx,self.zoom.zoomScale)}
             self.traySurface?.updateLighting(dx,1)
             self.carried?.updateLighting(dx,1)
             for tile in self.parked.values { tile.cap?.updateLighting(dx,self.zoom.zoomScale) }
@@ -261,6 +265,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
         // The sheet was laid out while the pouch was sealed. Avoid
         // decoding or painting puzzle pieces on the last frame of a rip.
         for child in view.subviews where child is UIButton {child.removeFromSuperview()}
+        // Frame the first hand under the sealed wrapper. The reveal then
+        // needs only one transform while the packet and stickers part.
+        if parked.isEmpty {frameGroup(animated:false)}
         stage.isHidden=false;rail.isHidden=false;toolsBar.isHidden=false;tally?.isHidden=false
         let token=epoch
         guard !reduced,UIView.areAnimationsEnabled else{packet.removeFromSuperview();return}
@@ -273,16 +280,13 @@ final class Game:UIViewController,UIScrollViewDelegate {
         stage.transform=CGAffineTransform(scaleX:fit,y:fit)
         stage.center=packet.center.offset(0,packet.bounds.height*0.04)
         toolsBar.alpha=0;rail.alpha=0;stage.isUserInteractionEnabled=false
-        // Move straight into the first playable area while the sleeve
-        // clears the board. The tray stays attached to the desk.
         packet.discard()
-        scheduleFocus()
         if !book.complete {
             view.bringSubviewToFront(rail)
             UIView.animate(withDuration:0.18) { self.rail.alpha = 1 }
             dealFromPacket(packet.center.offset(0, -packet.bounds.height * 0.27))
         }
-        // One continuous expansion. The focus pass supplies the pan.
+        // One continuous expansion with the tray attached to the desk.
         UIView.animate(withDuration:0.79,delay:0,options:.curveEaseOut,animations:{
             self.stage.center=end
             self.stage.transform = .identity
@@ -429,12 +433,13 @@ final class Game:UIViewController,UIScrollViewDelegate {
     }
     func counter(){countLabel.text="\(book.placed.count)/\(book.sheet.places.count)"}
     func scrollViewDidScroll(_ scrollView:UIScrollView) {
-        guard scrollView.zoomScale>1,!reduced else{return}
-        surface?.updateLighting(leaning,scrollView.zoomScale)
+        guard !applyingPose,!reduced else{return}
+        if !stuck.isEmpty {surface?.updateLighting(leaning,scrollView.zoomScale)}
         for tile in parked.values { tile.cap?.updateLighting(leaning,scrollView.zoomScale) }
         for piece in stuck.values {lightPiece(piece)}
     }
     func scrollViewDidZoom(_ scrollView:UIScrollView){
+        guard !applyingPose,!stuck.isEmpty else{return}
         surface?.updateLighting(leaning,scrollView.zoomScale)
     }
     func stopCamera(){
@@ -449,7 +454,12 @@ final class Game:UIViewController,UIScrollViewDelegate {
         // together so the liner never presents the intermediate origin.
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        defer { CATransaction.commit() }
+        applyingPose=true
+        defer {
+            applyingPose=false
+            scrollViewDidScroll(zoom)
+            CATransaction.commit()
+        }
         if abs(zoom.zoomScale-pose.scale)>0.0001 { zoom.setZoomScale(pose.scale, animated: false) }
         zoom.contentOffset = pose.offset
     }
@@ -487,7 +497,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         guard parked.isEmpty,!book.complete else{return}
         frameGroup()
     }
-    func frameGroup(region requested:CGRect?=nil){
+    func frameGroup(region requested:CGRect?=nil,animated:Bool=true){
         guard !book.complete,grabbed==nil,!zoom.isDragging,!zoom.isZooming else{return}
         if requested==nil && (reduced || view.window==nil) {return}
         let region=requested ?? groupRect(book.waiting)
@@ -496,7 +506,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let preferred: CGFloat = book.sheet == .fair ? 2.25 : (book.sheet.places.count > 20 ? 1.86 : 1.51)
         let keep = requested == nil && !book.placed.isEmpty ? cameraPose : nil
         let target = camera.focus(on: region, preferred: preferred, keeping: keep)
-        pan(target.scale, target.offset, animated:true)
+        pan(target.scale, target.offset, animated:animated)
     }
     func viewForZooming(in scrollView:UIScrollView)->UIView? {board}
     func magnify(_ p:CGPoint){

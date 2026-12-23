@@ -84,9 +84,13 @@ struct SheetCamera {
             // Minimum-jerk easing, with equal ratios of zoom per step.
             let t = progress * progress * progress * (10 + progress * (6 * progress - 15))
             let scale = from.scale * exp(log(to.scale / from.scale) * t)
-            let a = from.center(in: field), b = to.center(in: field)
-            let x = (a.x + (b.x - a.x) * t) * scale - field.midX
-            let y = (a.y + (b.y - a.y) * t) * scale - field.midY
+            // Use the same fraction for scale and translation in screen
+            // space. A corner shared by both views then stays pinned,
+            // and the ink never hooks backwards halfway through a zoom.
+            let span = to.scale - from.scale
+            let u = abs(span) < 0.000001 ? t : (scale - from.scale) / span
+            let x = from.offset.x + (to.offset.x - from.offset.x) * u
+            let y = from.offset.y + (to.offset.y - from.offset.y) * u
             return Pose(scale: scale, offset: CGPoint(x: x, y: y))
         }
     }
