@@ -132,6 +132,11 @@ enum Art {
         for i in 0..<n*n where alpha[i] > 0 {
             let j = 4*i
             let a = Int(alpha[i])
+            // Keep dark, partially covered brush strokes connected to
+            // solid pigment. A detached soft shadow has no opaque core.
+            let luma=Int(bytes[j])*3+Int(bytes[j+1])*6+Int(bytes[j+2])
+            if a>=80 && luma<5*a && i>=n && i<n*n-n &&
+                max(alpha[i-1],alpha[i+1],alpha[i-n],alpha[i+n])>=195 {continue}
             guard a <= 190 || Int(min(bytes[j],bytes[j+1],bytes[j+2]))*100 >= a*78 else {continue}
             let x = i % n, y = i / n
             var inset = a
@@ -139,6 +144,30 @@ enum Art {
             else {for step in offsets {inset=min(inset,Int(alpha[i+step]))}}
             if inset < a {
                 for k in j...j+3 {bytes[k]=UInt8((Int(bytes[k])*inset+a/2)/a)}
+            }
+        }
+        // Grade once in premultiplied space. Both the flat print and
+        // the Metal surface read these same pixels. Keep pale highlights
+        // while giving the softer watercolours a stronger midtone curve.
+        let stroke=max(2,n/110)
+        let diagonalStroke=max(1,Int((Double(stroke)*0.707).rounded()))
+        let u=diagonalStroke*(n-1),v=diagonalStroke*(n+1)
+        let probes=[stroke,-stroke,stroke*n,-stroke*n,u,-u,v,-v]
+        let contrast=id>=68 ? 111:145
+        for i in 0..<n*n {
+            let j=i*4,a=Int(bytes[j+3])
+            if a==0 {continue}
+            let x=i%n,y=i/n
+            var inner=a
+            if min(x,y,n-1-x,n-1-y)<stroke {inner=0}
+            else {for k in probes {inner=min(inner,Int(bytes[(i+k)*4+3]))}}
+            let edge=(a-inner)*(id>=68 ? 48:76)/a
+            let pivot=a*200/255
+            for channel in 0..<3 {
+                let value=Int(bytes[j+channel])
+                let graded=max(0,min(a,pivot+(value-pivot)*contrast/100))
+                let dark=a*(channel==0 ? 50:(channel==1 ? 32:62))/255
+                bytes[j+channel]=UInt8((graded*(100-edge)+dark*edge)/100)
             }
         }
         return UIImage(cgImage:ctx.makeImage()!)
@@ -248,13 +277,13 @@ final class Vinyl:UIView {
         layer.addSublayer(face)
         let mask=CALayer();mask.contents=self.image.cgImage
         sheen.mask=mask
-        sheen.colors=[0,0.01,0.145,0.04,0,0.025,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
+        sheen.colors=[0,0.005,0.072,0.02,0,0.012,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
         sheen.locations=[0,0.36,0.43,0.462,0.55,0.7,1]
         layer.addSublayer(sheen)
         reflection.type = .radial
         let silhouette=CALayer();silhouette.contents=self.image.cgImage
         reflection.mask=silhouette
-        reflection.colors=[UIColor.white.withAlphaComponent(0.71).cgColor,UIColor(hex:0xfff4cd).withAlphaComponent(0.25).cgColor,UIColor.white.withAlphaComponent(0).cgColor]
+        reflection.colors=[UIColor.white.withAlphaComponent(0.35).cgColor,UIColor(hex:0xfff4cd).withAlphaComponent(0.12).cgColor,UIColor.white.withAlphaComponent(0).cgColor]
         reflection.locations=[0,0.24,1]
         layer.addSublayer(reflection)
         shade(2.3,0.45)

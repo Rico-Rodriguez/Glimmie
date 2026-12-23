@@ -19,6 +19,28 @@ final class Well:UIView {
     let id:Int
     let edge:UIBezierPath
     let printFace:UIImage
+    lazy var film=Film(ink:printFace.cgImage!)
+    private let seatedRim=CALayer()
+    // Keep a removable paper carrier through the entire peel. Its margin
+    // stops at shared cuts so connected scraps can lie flat together.
+    lazy var looseFace:UIImage = {
+        let format=UIGraphicsImageRendererFormat()
+        format.scale=printFace.scale
+        return UIGraphicsImageRenderer(size:bounds.size,format:format).image { _ in
+            self.edge.addClip()
+            UIImage(cgImage:self.film.scrap).draw(in:self.film.frame(in:self.bounds))
+            self.printFace.draw(in:self.bounds)
+        }
+    }()
+    func seatRim(in sheet:UIView) {
+        // Keep every weld below every illustration so adjacent clear
+        // rims never wash over a neighbour, regardless of placement order.
+        seatedRim.frame=film.frame(in:frame)
+        seatedRim.contents=film.rim
+        sheet.layer.insertSublayer(seatedRim,at:0)
+    }
+    func liftRim(){seatedRim.removeFromSuperlayer()}
+
     let artRect:CGRect
     let rotation:CGFloat
     private let highlight=CAShapeLayer()
@@ -43,51 +65,17 @@ final class Well:UIView {
         let drawing=Art.stickers[cut.id]
         printFace=UIGraphicsImageRenderer(size:frame.size,format:format).image { render in
             let c=render.cgContext
-            local.addClip()
             c.translateBy(x:field.minX-frame.minX,y:field.minY-frame.minY)
             let sx=field.width/(wide ? 976:640),sy=field.height/(wide ? 640:804)
             c.scaleBy(x:sx,y:sy)
-            // Print a frosted carrier continuous across neighbouring dies.
-            // Large interlocking tabs read as liner, not extra white vinyl.
-            let colors=ReleasePaper.liner
-            let grad=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors.map{UIColor(hex:$0).cgColor} as CFArray,locations:nil)!
-            let end=CGPoint(x:(wide ? 976:640)*0.6,y:wide ? 640:804)
-            c.drawLinearGradient(grad,start:.zero,end:end,options:[.drawsAfterEndLocation])
-            ink.withAlphaComponent(0.135).setFill();c.fill(c.boundingBoxOfClipPath)
-            UIColor(hex:0xf4fff9).withAlphaComponent(0.30).setFill();c.fill(c.boundingBoxOfClipPath)
-            let x0=Int((frame.minX-field.minX)/sx/32)-1
-            let y0=Int((frame.minY-field.minY)/sy/32)-1
-            for y in y0...y0+Int(frame.height/sy/32)+3 {
-                for x in x0...x0+Int(frame.width/sx/32)+3 {
-                    let px=CGFloat(x*32+(y%2)*16),py=CGFloat(y*32)
-                    let charm=(x*7+y*5)%6==0
-                    let r:CGFloat=charm ? 4:1.6
-                    let star=UIBezierPath()
-                    for i in 0..<8 {
-                        let a=CGFloat(i) * .pi/4, d=i%2==0 ? r:r*0.32
-                        let q=CGPoint(x:px+d*cos(a),y:py+d*sin(a))
-                        if i==0 {star.move(to:q)} else {star.addLine(to:q)}
-                    }
-                    star.close()
-                    UIColor.white.withAlphaComponent(charm ? 0.32:0.21).setFill();star.fill()
-                }
-            }
             c.saveGState()
             c.translateBy(x:printBox.midX,y:printBox.midY);c.rotate(by:cut.angle)
             let art=printBox.offsetBy(dx:-printBox.midX,dy:-printBox.midY)
-            let contact = printBox.width / 245
-            c.setShadow(offset:CGSize(width:0.3*contact,height:contact),blur:1.4*contact,
-                        color:UIColor(hex:0x423040).withAlphaComponent(0.32).cgColor)
-            Relief.all[cut.id].weld.draw(in:art)
-            c.setShadow(offset:.zero,blur:0,color:nil)
             drawing.draw(in:art)
             c.restoreGState()
             c.scaleBy(x:1/sx,y:1/sy)
             c.translateBy(x:frame.minX-field.minX,y:frame.minY-field.minY)
             if cut.id==35 {Self.pearlCharm(in:c,size:frame.size,wide:wide)}
-            local.lineJoinStyle = .round
-            UIColor(hex:0x544456).withAlphaComponent(0.13).setStroke()
-            local.lineWidth=max(0.25,0.48*sx);local.stroke()
         }
         super.init(frame:frame)
         isUserInteractionEnabled=false

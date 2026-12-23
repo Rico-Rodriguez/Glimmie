@@ -166,7 +166,8 @@ extension Game {
     func stick(_ id:Int){
         guard book.placed.contains(id),stuck[id]==nil,let well=slots[id] else{return}
         well.isHidden=true
-        let v=well.makePiece(well.frame)
+        well.seatRim(in:board)
+        let v=well.makePiece(well.frame,seated:true)
         v.shade(0,0) // The sheet supplies the shared contact shadow.
         if book.gilded?.contains(id)==true {v.gild()}
         board.addSubview(v);stuck[id]=v
@@ -431,6 +432,7 @@ extension Game {
         }
         book.lift(v.id)
         book.save();foley.play(.peel,weight:0.57)
+        slots[v.id]?.liftRim()
         slots[v.id]?.isHidden=false;stuck[v.id]=nil;surface?.setNeedsDisplay()
         counter();refill()
         let rect=board.convert(v.frame,to:view)

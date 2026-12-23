@@ -3,8 +3,6 @@ import UIKit
 // The sheet is always bare until a sticker is earned. A single pressed
 // recess shows the area to fill, without revealing the seams unless asked.
 final class ReleasePaper:UIView {
-    // The matte paper and the clear part of a cut share the same colour
-    // ramp in sheet coordinates. Only the weld around the ink is ivory.
     static let liner=[0xb7b1a2,0xd1cbbb,0xc2b9a9,0xb1aa9f]
     private(set) var active=Set<Int>()
     var tint=UIColor(hex:0x0c7882)
@@ -99,7 +97,6 @@ final class ReleasePaper:UIView {
 // increases inward until the vinyl flattens. Opposing lights are rendered
 // once per character, then cross-faded as the phone tilts.
 struct Relief {
-    let weld:UIImage
     let depth:[UInt8]
     let side:Int
     let left:UIImage
@@ -116,28 +113,6 @@ struct Relief {
         let source=bitmap()
         source.draw(art.cgImage!,in:CGRect(x:0,y:0,width:n,height:n))
         let pixels=source.data!.assumingMemoryBound(to:UInt8.self)
-        // Dilate the trimmed artwork alpha by about 1.5 texels. A
-        // fractional outer sample keeps curves soft at maximum zoom.
-        // Cache this with the relief so a pickup never rebuilds a mask.
-        let base=bitmap()
-        let rim=base.data!.assumingMemoryBound(to:UInt8.self)
-        let near=[-1,1,-n,n,1-n,n-1,n+1,-n-1]
-        let far=[-2,2,-2*n,2*n]
-        for y in 2..<(n-2) {
-            for x in 2..<(n-2) {
-                let i=y*n+x
-                var a=Int(pixels[4*i+3])
-                if a<255 {
-                    for k in near {a=max(a,Int(pixels[4*(i+k)+3]))}
-                    for k in far {a=max(a,Int(pixels[4*(i+k)+3])/2)}
-                }
-                rim[i*4]=UInt8(a)
-                rim[i*4+1]=UInt8(a*249/255)
-                rim[i*4+2]=UInt8(a*229/255)
-                rim[i*4+3]=UInt8(a)
-            }
-        }
-        weld=UIImage(cgImage:base.makeImage()!)
         var distance=[Float](repeating:0,count:n*n)
         for y in 1..<(n-1) {
             for x in 1..<(n-1) {
@@ -201,8 +176,8 @@ struct Relief {
 }
 
 extension Well {
-    func makePiece(_ frame:CGRect,foil:Bool=false)->Vinyl {
-        let v=Vinyl(id,frame,image:printFace)
+    func makePiece(_ frame:CGRect,foil:Bool=false,seated:Bool=false)->Vinyl {
+        let v=Vinyl(id,frame,image:seated ? printFace:looseFace)
         v.fitEmboss(artRect,rotation:rotation)
         if foil {v.gild()}
         return v

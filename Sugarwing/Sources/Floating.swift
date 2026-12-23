@@ -9,9 +9,8 @@ struct FloatingGroup: Codable {
     var offsets:[Int:CGPoint]? = nil
 }
 
-// The path includes both sides of every shared cut in one fill. Only
-// the outside edge casts a shadow. A narrow underprint covers AA gaps
-// between the separately hit-tested faces, even at fractional zoom.
+// Composite the actual scraps before shadowing. Nothing fills the empty
+// parts of a die, and a shared edge has no second bevel or raised wall.
 final class JoinedBacking: UIView {
     let ids: [Int]
     let frames:[Int:CGRect]
@@ -21,25 +20,18 @@ final class JoinedBacking: UIView {
         self.ids=ids
         super.init(frame:frame)
         isUserInteractionEnabled=false
-        let path=CGMutablePath()
         let sx=frame.width/box.width, sy=frame.height/box.height
         for id in ids {
-            guard let w=wells[id],let rect=frames[id] else{continue}
-            let t=CGAffineTransform(a:sx,b:0,c:0,d:sy,
-                                    tx:(rect.minX-box.minX)*sx,ty:(rect.minY-box.minY)*sy)
-            path.addPath(w.edge.cgPath,transform:t)
-        }
-        for (depth,color) in [(lifted ? CGFloat(1.7):1.2,0xb39d87),(0,0xc7c7be)] {
-            let ply=CAShapeLayer()
-            ply.frame=bounds.offsetBy(dx:depth*0.2,dy:depth)
-            ply.path=path
-            ply.fillColor=UIColor(hex:color).cgColor
-            ply.strokeColor=ply.fillColor
-            ply.lineJoin = .round
-            ply.lineWidth=0.65
+            guard let well=wells[id],let rect=frames[id] else{continue}
+            let ply=CALayer()
+            ply.frame=CGRect(x:(rect.minX-box.minX)*sx,y:(rect.minY-box.minY)*sy,
+                             width:rect.width*sx,height:rect.height*sy)
+            ply.contents=well.looseFace.cgImage
             layer.addSublayer(ply)
         }
-        layer.shadowPath=path
+        // Cache only the static compound shadow while the group moves.
+        layer.shouldRasterize=true
+        layer.rasterizationScale=UIScreen.main.scale
         shade(lifted ? 7:4,0.49)
     }
     required init?(coder:NSCoder){fatalError()}

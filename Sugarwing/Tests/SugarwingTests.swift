@@ -21,25 +21,65 @@ final class SugarwingTests:XCTestCase {
         XCTAssertEqual(entries[4],4)
         XCTAssertEqual(requests,[39,4])
     }
-    func testIvoryWeldHugsInkAndLeavesDeepRecessesClear() throws {
+    func testClearWeldFollowsTheInkThroughConcaveRecesses() throws {
         let format=UIGraphicsImageRendererFormat()
         format.scale=1
-        let size=CGSize(width:176,height:176)
+        let size=CGSize(width:256,height:256)
         let ink=UIGraphicsImageRenderer(size:size,format:format).image { ctx in
             UIColor.black.setFill()
-            ctx.fill(CGRect(x:30,y:30,width:116,height:116))
-            ctx.cgContext.clear(CGRect(x:84,y:62,width:62,height:52))
+            ctx.fill(CGRect(x:28,y:28,width:200,height:200))
+            ctx.cgContext.clear(CGRect(x:84,y:62,width:144,height:132))
         }
-        let mask=try XCTUnwrap(Relief(ink).weld.cgImage)
-        let ctx=try XCTUnwrap(CGContext(data:nil,width:176,height:176,bitsPerComponent:8,
-            bytesPerRow:176*4,space:CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
-        ctx.draw(mask,in:CGRect(origin:.zero,size:size))
-        let pixels=try XCTUnwrap(ctx.data).assumingMemoryBound(to:UInt8.self)
-        func alpha(_ x:Int)->UInt8 {pixels[(88*176+x)*4+3]}
-        XCTAssertGreaterThan(alpha(84),200)
-        XCTAssertEqual(alpha(88),0)
-        XCTAssertEqual(alpha(26),0)
+        let film=Film(ink:try XCTUnwrap(ink.cgImage))
+        let rim=film.rim
+        let data=try XCTUnwrap(rim.dataProvider?.data)
+        let pixels=try XCTUnwrap(CFDataGetBytePtr(data))
+        let pad=(rim.width-256)/2
+        func alpha(_ x:Int)->UInt8 {pixels[(128+pad)*rim.bytesPerRow+(x+pad)*4+3]}
+        XCTAssertGreaterThan(alpha(90),0)
+        XCTAssertLessThan(alpha(90),150)
+        XCTAssertEqual(alpha(95),0)
+        XCTAssertGreaterThan(alpha(19),0)
+        XCTAssertEqual(alpha(16),0)
+    }
+
+    @MainActor func testFilmWidthForEveryPrintAndOrientation() {
+        for (index,cuts) in DieBook.shared.sheets.enumerated() {
+            let wide=index>=Sheet.allCases.count
+            let rect=CGRect(x:0,y:0,width:wide ? 488:320,height:wide ? 320:402)
+            for cut in cuts {
+                autoreleasepool {
+                    let well=Well(cut,field:rect,sheet:index,ink:.black)
+                    let rim=well.film.rim
+                    let data=rim.dataProvider!.data!
+                    let pixels=CFDataGetBytePtr(data)!
+                    let w=well.printFace.cgImage!.width,h=well.printFace.cgImage!.height
+                    let scale=256.0/Double(max(w,h))
+                    let width=Int((Double(w)*scale).rounded()),height=Int((Double(h)*scale).rounded())
+                    let pad=(rim.width-width)/2
+                    let ink=CGContext(data:nil,width:rim.width,height:rim.height,bitsPerComponent:8,
+                        bytesPerRow:rim.width*4,space:CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+                    ink.draw(well.printFace.cgImage!,in:CGRect(x:pad,y:pad,width:width,height:height))
+                    let colors=ink.data!.assumingMemoryBound(to:UInt8.self)
+                    var left=rim.width,right=0,first=rim.width,last=0,peak:UInt8=0
+                    for y in 0..<rim.height {
+                        for x in 0..<rim.width {
+                            if colors[(y*rim.width+x)*4+3]>=128 {left=min(left,x);right=max(right,x)}
+                            let alpha=pixels[y*rim.bytesPerRow+x*4+3]
+                            if alpha>0 {first=min(first,x);last=max(last,x);peak=max(peak,alpha)}
+                        }
+                    }
+                    let span=Double(max(1,right-left+1))
+                    for extensionWidth in [left-first,last-right] {
+                        let fraction=Double(extensionWidth)/span
+                        XCTAssertTrue((0.04...0.06).contains(fraction),"layout \(index), id \(cut.id), rim \(fraction)")
+                    }
+                    XCTAssertLessThan(peak,160)
+                    withExtendedLifetime(data) {}
+                }
+            }
+        }
     }
     func testPrintFitsEveryExistingDie() throws {
         let sheets = DieBook.shared.sheets
