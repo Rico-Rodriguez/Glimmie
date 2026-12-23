@@ -18,7 +18,13 @@ constexpr sampler bilinear(coord::normalized, address::clamp_to_edge, filter::li
 float dome(texture2d<float> elevation, float2 uv, constant Params &p) {
     float z=elevation.sample(bilinear,uv,level(0)).r;
     float2 v=uv-p.finger.xy;
-    return z*(1.0-p.finger.z*exp(-dot(v,v)*22.0));
+    // Keep the contact patch roughly fingertip-sized across the different
+    // print scales. The displaced rim rises a little around the dimple.
+    float size=clamp(p.placement.z/96.0,0.72,1.8);
+    float r2=dot(v,v)*size*size;
+    float dent=exp(-r2*22.0);
+    float shoulder=exp(-r2*9.0)-dent;
+    return z*(1.0-p.finger.z*(dent-0.22*shoulder));
 }
 vertex Pixel vinylVertex(uint index [[vertex_id]],constant Params &p [[buffer(0)]],
                          texture2d<float> elevation [[texture(0)]]) {
@@ -29,7 +35,8 @@ vertex Pixel vinylVertex(uint index [[vertex_id]],constant Params &p [[buffer(0)
     float2 local=(uv-0.5)*size;
     float height=depth*p.finger.w;
     float2 radial=uv-p.finger.xy;
-    float pull=p.finger.z*exp(-dot(radial,radial)*20.0);
+    float sizeFactor=clamp(size.x/96.0,0.72,1.8);
+    float pull=p.finger.z*exp(-dot(radial,radial)*20.0*sizeFactor*sizeFactor);
     local+=size*radial*0.145*pull*depth;
     float2 xy=center+p.basis.xy*local.x+p.basis.zw*local.y;
     // Keep the welded edge pinned. Light can travel much farther than

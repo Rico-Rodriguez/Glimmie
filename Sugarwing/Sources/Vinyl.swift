@@ -331,9 +331,9 @@ final class Vinyl:UIView {
         }
     }
 
-    // Bend the detached side over a moving cylinder. Each strip samples
-    // its own UVs. The attached edge stays on the carrier until it releases.
-    func peel(_ fraction:CGFloat,fromRight:Bool) {
+    // Build strips across the direction of travel. Lift the contacted lip
+    // first, hold the far side and ease the curve flat at separation.
+    func peel(_ fraction:CGFloat,fromRight:Bool,vertical:Bool=false) {
         guard !UIAccessibility.isReduceMotionEnabled else {return}
         CATransaction.begin();CATransaction.setDisableActions(true)
         defer {CATransaction.commit()}
@@ -352,27 +352,37 @@ final class Vinyl:UIView {
             }
         }
         let w=bounds.width,h=bounds.height
+        let extent=vertical ? h:w
         let sign:CGFloat=fromRight ? 1:-1
-        let amplitude=sin(fraction * .pi)
+        let amplitude=sin(fraction * .pi)*fraction
+        func lift(_ x:CGFloat)->CGFloat {
+            let dist=fromRight ? 1-x:x
+            let t=max(0,fraction-dist)/max(0.01,fraction)
+            return amplitude*(1-cos(t*1.45))
+        }
+        var z=lift(0)
         for (i,r) in ribs.enumerated(){
             let u=CGFloat(i)/CGFloat(count)
             let v=CGFloat(i+1)/CGFloat(count)
-            func lift(_ x:CGFloat)->CGFloat {
-                let dist=fromRight ? 1-x:x
-                let t=max(0,fraction-dist)/max(0.01,fraction)
-                return amplitude*fraction*(1-cos(t*1.45))
-            }
-            // Project both edges of the strip. Compress the curled side
-            // as it turns away and catch a narrow highlight on the fold.
-            let z=lift(u), next=lift(v)
-            let a=w*(u-sign*0.32*z),b=w*(v-sign*0.32*next)
-            r.contentsRect=CGRect(x:u,y:0,width:v-u,height:1)
-            r.bounds=CGRect(x:0,y:0,width:b-a+0.6,height:h)
+            let next=lift(v)
+            let a=extent*(u-sign*0.34*z), b=extent*(v-sign*0.34*next)
+            let span=b-a
             r.anchorPoint = .zero
-            r.position=CGPoint(x:a,y:-h*0.41*z)
-            let dy = -h*0.41*(next-z)
-            r.setAffineTransform(CGAffineTransform(a:1,b:dy/max(0.01,b-a),c:0,d:1+0.065*z,tx:0,ty:0))
-            r.opacity=Float(1-0.12*min(1,abs(dy)*CGFloat(count)/max(1,h)))
+            if vertical {
+                r.contentsRect=CGRect(x:0,y:u,width:1,height:v-u)
+                r.bounds=CGRect(x:0,y:0,width:w,height:span+0.55)
+                r.position=CGPoint(x:-w*0.055*z,y:a)
+                let skew = -w*0.055*(next-z)/span
+                r.setAffineTransform(CGAffineTransform(a:1+0.11*z,b:0,c:skew,d:1,tx:0,ty:0))
+            } else {
+                r.contentsRect=CGRect(x:u,y:0,width:v-u,height:1)
+                r.bounds=CGRect(x:0,y:0,width:span+0.55,height:h)
+                r.position=CGPoint(x:a,y:-h*0.34*z)
+                let skew = -h*0.34*(next-z)/span
+                r.setAffineTransform(CGAffineTransform(a:1,b:skew,c:0,d:1+0.065*z,tx:0,ty:0))
+            }
+            r.opacity=Float(1-0.13*min(1,abs(next-z)*CGFloat(count)))
+            z=next
         }
     }
 }

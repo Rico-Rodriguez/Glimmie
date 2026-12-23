@@ -105,8 +105,11 @@ final class PuffCanvas:MTKView {
     }
     func compress(at p:CGPoint,pressed:Bool){
         guard !UIAccessibility.isReduceMotionEnabled else{return}
-        if pressed {point=p};down=pressed
-        if pressed {speed=2.8}
+        if pressed {
+            point=p
+            if !down {speed=2.8}
+        }
+        down=pressed
         startSpring()
     }
     func seat(at p:CGPoint){
@@ -156,13 +159,16 @@ final class PuffCanvas:MTKView {
             let px=0.5+(delta.x*axisX.x+delta.y*axisX.y)/max(1,w)
             let py=0.5+(delta.x*axisY.x+delta.y*axisY.y)/max(1,h)
             let onSheet = superview === g.board || g.parked[tile.id] === tile
-            let zoom = onSheet ? (g.zoom.zoomScale-1).clamped(0,1) : 0
+            // When a joined cluster is lifted, retain the viewing angle of
+            // the sheet. A change in parent view must not flip the gloss.
+            let fromBoard = onSheet || (isHand && g.parked[tile.id] != nil)
+            let zoom = fromBoard ? (g.zoom.zoomScale-1).clamped(0,1) : 0
             let screen = convert(u, to:g.view)
             let travel = ((screen.x-g.area.midX)/max(1,g.area.width)).clamped(-0.7,0.7)
             let rise = ((screen.y-g.area.midY)/max(1,g.area.height)).clamped(-0.7,0.7)
             let vx: CGFloat = g.reduced ? 0 : g.leaning*0.63 + travel*0.38
             let vy: CGFloat = g.reduced ? -0.12 : -0.12 - zoom*0.15 + g.pitch*0.58 + rise*0.26
-            let amplitude = min(w,h)*(onSheet ? 0.105:0.124)
+            let amplitude = min(w,h)*(fromBoard ? 0.105:0.124)
             let floats:[CGFloat]=[u.x,u.y,w,h,axisX.x,axisX.y,axisY.x,axisY.y,
                 bounds.width,bounds.height,vx,vy,px,py,compression,amplitude,
                 tile.isGilded ? 1:0, onSheet ? 0:1, travel, rise]

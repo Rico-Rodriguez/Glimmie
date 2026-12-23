@@ -266,7 +266,12 @@ extension Game {
         v.center=center
         if parked[v.id]==nil {
             v.thickness=1.45+0.8*q
-            v.peel(q,fromRight:pressPoint.x>origin.x)
+            // The tray determines the axis for the entire peel. A grip
+            // near the center lifts the edge facing the board.
+            let farEdge = landscape
+                ? (abs(pressPoint.x-origin.x)<5 ? book.mirror : pressPoint.x>origin.x)
+                : pressPoint.y>origin.y+5
+            v.peel(q,fromRight:farEdge,vertical:!landscape)
         }
         carried?.setNeedsDisplay()
         let shadow = (liftedBacking as UIView?) ?? v
