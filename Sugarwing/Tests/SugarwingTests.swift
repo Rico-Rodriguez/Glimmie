@@ -81,6 +81,24 @@ final class SugarwingTests:XCTestCase {
             }
         }
     }
+    func testSharedPaperEdgesCoverEveryLayout() throws {
+        XCTAssertEqual(PrintFit.lines.count,DieBook.shared.sheets.count)
+        for (sheet,cuts) in DieBook.shared.sheets.enumerated() {
+            let cells=PrintFit.lines[sheet]
+            XCTAssertEqual(Set(cells.keys),Set(cuts.map(\.id)))
+            for cut in cuts {
+                let cell=try XCTUnwrap(cells[cut.id])
+                XCTAssertEqual(PrintFit.sheets[sheet][cut.id]?.count,7)
+                XCTAssertFalse(cell.links.isEmpty)
+                XCTAssertFalse(cell.links.contains(cut.id))
+                XCTAssertEqual(cell.line.count%2,0)
+                for id in cell.links {
+                    XCTAssertTrue(cells[id]?.links.contains(cut.id)==true)
+                }
+            }
+        }
+    }
+
     func testPrintFitsEveryExistingDie() throws {
         let sheets = DieBook.shared.sheets
         XCTAssertEqual(PrintFit.sheets.count,sheets.count)

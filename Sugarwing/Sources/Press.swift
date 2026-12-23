@@ -8,6 +8,15 @@ struct PrintFit {
         return try! JSONDecoder().decode([[Int:[CGFloat]]].self,from:Data(contentsOf:url))
     }()
 
+    struct PaperCell:Decodable {
+        let line:[CGFloat]
+        let links:Set<Int>
+    }
+    static let lines: [[Int:PaperCell]] = {
+        let url=Bundle.main.url(forResource:"paper-lines",withExtension:"json",subdirectory:"Media")!
+        return try! JSONDecoder().decode([[Int:PaperCell]].self,from:Data(contentsOf:url))
+    }()
+
     static func rect(_ cut:Cut, sheet:Int) -> CGRect {
         let fit = sheets[sheet][cut.id] ?? [1,0,0]
         let side = cut.d * fit[0]
@@ -21,21 +30,34 @@ final class Well:UIView {
     let printFace:UIImage
     lazy var film=Film(ink:printFace.cgImage!)
     private let seatedRim=CALayer()
-    // Keep a removable paper carrier through the entire peel. Its margin
-    // stops at shared cuts so connected scraps can lie flat together.
+    // Pickup, save and group coordinates refer to the original slot.
+    // Project only the printed layers into the shared paper margins.
+    let contacts:Set<Int>
+    let seam:UIBezierPath
+    let canvas:CGRect
+    var imageRect:CGRect {
+        CGRect(x:canvas.minX/bounds.width,y:canvas.minY/bounds.height,
+               width:canvas.width/bounds.width,height:canvas.height/bounds.height)
+    }
     lazy var looseFace:UIImage = {
         let format=UIGraphicsImageRendererFormat()
         format.scale=printFace.scale
-        return UIGraphicsImageRenderer(size:bounds.size,format:format).image { _ in
-            self.edge.addClip()
-            UIImage(cgImage:self.film.scrap).draw(in:self.film.frame(in:self.bounds))
-            self.printFace.draw(in:self.bounds)
+        return UIGraphicsImageRenderer(size:canvas.size,format:format).image { render in
+            let c=render.cgContext
+            c.translateBy(x:-self.canvas.minX,y:-self.canvas.minY)
+            c.saveGState()
+            self.seam.addClip()
+            c.translateBy(x:-self.frame.minX,y:-self.frame.minY)
+            ReleasePaper.printStock(in:c,rect:self.canvas.offsetBy(dx:self.frame.minX,dy:self.frame.minY))
+            c.restoreGState()
+            UIImage(cgImage:self.film.rim).draw(in:self.film.frame(in:self.canvas))
+            self.printFace.draw(in:self.canvas)
         }
     }()
     func seatRim(in sheet:UIView) {
         // Keep every weld below every illustration so adjacent clear
         // rims never wash over a neighbour, regardless of placement order.
-        seatedRim.frame=film.frame(in:frame)
+        seatedRim.frame=film.frame(in:canvas.offsetBy(dx:frame.minX,dy:frame.minY))
         seatedRim.contents=film.rim
         sheet.layer.insertSublayer(seatedRim,at:0)
     }
@@ -59,13 +81,24 @@ final class Well:UIView {
         artRect=CGRect(x:(field.minX+printBox.minX*xScale-frame.minX)/frame.width,
                        y:(field.minY+printBox.minY*yScale-frame.minY)/frame.height,
                        width:printBox.width*xScale/frame.width,height:printBox.height*yScale/frame.height)
+        let cell=PrintFit.lines[sheet][cut.id]!
+        contacts=cell.links
+        let line=DieBook.path(cell.line,in:field,wide:wide)
+        line.apply(CGAffineTransform(translationX:-frame.minX,y:-frame.minY))
+        seam=line
+        let fit=PrintFit.sheets[sheet][cut.id]!
+        let inkBox=CGRect(x:field.minX+(printBox.midX+fit[3])*xScale-frame.minX,
+                          y:field.minY+(printBox.midY+fit[4])*yScale-frame.minY,
+                          width:fit[5]*xScale,height:fit[6]*yScale)
+        let paint=inkBox.union(line.bounds)
+        canvas=paint
         rotation=cut.angle
         let format=UIGraphicsImageRendererFormat()
-        format.scale=(470/max(frame.width,frame.height)).clamped(1.6,6)
+        format.scale=(470/max(paint.width,paint.height)).clamped(1.6,6)
         let drawing=Art.stickers[cut.id]
-        printFace=UIGraphicsImageRenderer(size:frame.size,format:format).image { render in
+        printFace=UIGraphicsImageRenderer(size:paint.size,format:format).image { render in
             let c=render.cgContext
-            c.translateBy(x:field.minX-frame.minX,y:field.minY-frame.minY)
+            c.translateBy(x:field.minX-frame.minX-paint.minX,y:field.minY-frame.minY-paint.minY)
             let sx=field.width/(wide ? 976:640),sy=field.height/(wide ? 640:804)
             c.scaleBy(x:sx,y:sy)
             c.saveGState()
@@ -79,7 +112,7 @@ final class Well:UIView {
         }
         super.init(frame:frame)
         isUserInteractionEnabled=false
-        highlight.path=edge.cgPath;highlight.fillColor=UIColor(hex:0xffe799).cgColor
+        highlight.path=seam.cgPath;highlight.fillColor=UIColor(hex:0xffe799).cgColor
         highlight.strokeColor=UIColor.white.cgColor;highlight.lineWidth=2
         highlight.opacity=0;layer.addSublayer(highlight)
     }
@@ -145,13 +178,16 @@ final class WrapperTop:UIView {
                       [0x183785,0x4855cb,0x2677b2,0x4233a6,0x227ba3,0x22206f]]
         let g=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:palettes[max(0,theme-3)].map{UIColor(hex:$0).cgColor} as CFArray,locations:nil)!
         c.drawLinearGradient(g,start:.zero,end:CGPoint(x:w,y:h*0.3),options:[])
-        for i in -1...Int(w/17)+2 {
-            for j in 0...2 {
-                let a=CGFloat(i*17)+CGFloat(j*7),b=CGFloat(j)*h/3
-                let p=UIBezierPath()
-                p.move(to:CGPoint(x:a,y:b));p.addLine(to:CGPoint(x:a+10,y:b+h/6))
-                p.addLine(to:CGPoint(x:a,y:b+h/3));p.addLine(to:CGPoint(x:a-10,y:b+h/6));p.close()
-                UIColor.white.withAlphaComponent(i%3==0 ? 0.14:0.06).setFill();p.fill()
+        // Scalloped crimp printed in two spot colours.
+        let count=max(6,Int((w/(h*0.46)).rounded()))
+        let pitch=w/CGFloat(count)
+        for (color,offset) in [(0xef7843,0.058),(0xffdb58,0.0)] {
+            UIColor(hex:color).setFill()
+            let base=h*(0.132+CGFloat(offset))
+            c.fill(CGRect(x:0,y:0,width:w,height:base))
+            for i in 0..<count {
+                c.fillEllipse(in:CGRect(x:CGFloat(i)*pitch,y:base-pitch*0.47,
+                                        width:pitch,height:pitch*0.88))
             }
         }
         let foil=[0,0.18,0.02,0.19,0,0.018,0.18,0.025,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
@@ -161,20 +197,20 @@ final class WrapperTop:UIView {
             UIColor.white.withAlphaComponent(i%2==0 ? 0.84:0.56).setFill()
             c.fill(CGRect(x:2*i,y:0,width:2,height:5))
         }
-        for dy in [6,h-3] {
-            UIColor(hex:0xffda78).setFill();c.fill(CGRect(x:0,y:dy,width:w,height:1.5))
-        }
         let mascot=Sheet(rawValue:theme)!.mascot
         let icon=Art.stickers[mascot]
         c.saveGState()
-        c.translateBy(x:h*0.6,y:h*0.62);c.rotate(by:-0.16)
-        icon.draw(in:CGRect(x:-h*0.52,y:-h*0.52,width:h*1.04,height:h*1.04))
+        c.translateBy(x:h*0.60,y:h*0.55);c.rotate(by:-0.16)
+        icon.draw(in:CGRect(x:-h*0.47,y:-h*0.47,width:h*0.94,height:h*0.94))
         c.restoreGState()
-        let font=UIFont(name:"Georgia-BoldItalic",size:min(h*0.50,max(12,(w-2.45*h)/max(5,CGFloat(name.count)*0.61)))) ?? lettering(24)
-        let title=name as NSString
+        let title=name.uppercased() as NSString
+        let base=UIFont.systemFont(ofSize:h*0.49,weight:.black)
+        let rounded=base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor
+        let sample=title.size(withAttributes:[.font:UIFont(descriptor:rounded,size:base.pointSize)])
+        let font=UIFont(descriptor:rounded,size:base.pointSize*min(1,(w-2.58*h)/sample.width))
         let dim=title.size(withAttributes:[.font:font])
-        let p=CGPoint(x:w*0.50-dim.width/2,y:(h-dim.height)*0.38)
-        for (width,color,off) in [(23,0x672046,2),(16,0xffbe43,1),(10,0xfff6ce,0),(0,0xe02769,0)] {
+        let p=CGPoint(x:(w-dim.width)/2,y:h*0.48-dim.height/2)
+        for (width,color,off) in [(25,0xfff5df,1),(19,0x472539,1),(9,0xa53824,0),(0,0xffb33d,0)] {
             title.draw(at:p.offset(0,CGFloat(off)),withAttributes:[.font:font,.foregroundColor:UIColor(hex:color),.strokeWidth:-width])
         }
         let subtitle="S U G A R W I N G" as NSString

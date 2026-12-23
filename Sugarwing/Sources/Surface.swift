@@ -3,27 +3,39 @@ import UIKit
 // The sheet is always bare until a sticker is earned. A single pressed
 // recess shows the area to fill, without revealing the seams unless asked.
 final class ReleasePaper:UIView {
-    static let liner=[0xb7b1a2,0xd1cbbb,0xc2b9a9,0xb1aa9f]
+    static let liner=[0xb5a797,0xc2b5a4,0xb3a796,0xa59586]
     private(set) var active=Set<Int>()
-    var tint=UIColor(hex:0x0c7882)
-    var entire = UIBezierPath()
+    private(set) var missing = UIBezierPath()
+    private var seated = UIBezierPath()
+    private var remaining:Set<Int>?
     private let guides = CAShapeLayer()
     func showGroup(_ ids:[Int],slots:[Int:Well],outlines:Bool){
         active = Set(ids)
-        // One fixed liner. A change of hand only updates the optional
-        // guides, never the paper bitmap beneath a moving camera.
-        if !outlines { guides.removeFromSuperlayer(); return }
-        let path = UIBezierPath()
+        // Only empty cells expose the recessed liner. Draw the occupied
+        // stock as one plane so the paper print runs across every joint.
+        let open=Set(slots.values.filter{!$0.isHidden}.map(\.id))
+        func path(_ well:Well)->UIBezierPath {
+            let line=UIBezierPath(cgPath:well.seam.cgPath)
+            line.apply(CGAffineTransform(translationX:well.frame.minX,y:well.frame.minY))
+            return line
+        }
+        if remaining != open {
+            remaining=open
+            missing=UIBezierPath();seated=UIBezierPath()
+            for well in slots.values {
+                (well.isHidden ? seated:missing).append(path(well))
+            }
+            setNeedsDisplay()
+        }
+        if !outlines {guides.removeFromSuperlayer();return}
+        let guide=UIBezierPath()
         for id in ids {
-            guard let well = slots[id] else { continue }
-            let edge = UIBezierPath(cgPath: well.edge.cgPath)
-            edge.apply(CGAffineTransform(translationX: well.frame.minX, y: well.frame.minY))
-            path.append(edge)
+            if let well=slots[id] {guide.append(path(well))}
         }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         guides.frame = bounds
-        guides.path = path.cgPath
+        guides.path = guide.cgPath
         guides.lineDashPattern = [4,3]
         guides.lineWidth = 1.3
         guides.fillColor = nil
@@ -50,45 +62,91 @@ final class ReleasePaper:UIView {
             }
         }
     }()
-    override func draw(_ rect:CGRect){
-        let c=UIGraphicsGetCurrentContext()!
-        func wash(_ colors:[Int]){
-            let gradient=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors.map{UIColor(hex:$0).cgColor} as CFArray,locations:nil)!
-            c.drawLinearGradient(gradient,start:.zero,end:CGPoint(x:bounds.maxX*0.6,y:bounds.maxY),options:[.drawsAfterEndLocation])
-            UIColor(patternImage:Self.fibres).setFill()
-            c.fill(bounds)
-        }
-        wash([0xfff6dd,0xf4fff7,0xffefd0])
-        tint.withAlphaComponent(0.075).setFill();c.fill(bounds)
-        let pitch=(min(bounds.width,bounds.height)/8).clamped(34,60)
-        let emboss=UIBezierPath()
-        for j in 0...Int(bounds.height/pitch) {
-            for i in 0...Int(bounds.width/pitch) {
-                let x=(CGFloat(i)+(j%2==0 ? 0.25:0.75))*pitch
-                let y=(CGFloat(j)+0.5)*pitch
-                let r:CGFloat=(i+j*3)%4==0 ? pitch*0.125:pitch*0.056
-                emboss.move(to:CGPoint(x:x,y:y-r))
-                for k in 0..<4 {
-                    let a=CGFloat(k)*CGFloat.pi*0.5
-                    let b=a+CGFloat.pi*0.25
-                    emboss.addQuadCurve(to:CGPoint(x:x+r*cos(a),y:y+r*sin(a)),controlPoint:CGPoint(x:x+r*0.18*sin(b),y:y-r*0.18*cos(b)))
+    // A single, registration-aligned tile for the tray, parked pieces
+    // and sheet. A shell, candy, flower and sparkle alternate diagonally.
+    private static let stock:UIImage = {
+        let size=CGSize(width:74,height:74)
+        let format=UIGraphicsImageRendererFormat()
+        format.scale=3;format.opaque=true
+        return UIGraphicsImageRenderer(size:size,format:format).image { renderer in
+            let c=renderer.cgContext
+            let rect=CGRect(origin:.zero,size:size)
+            UIColor(hex:0xe4e4da).setFill();c.fill(rect)
+            fibres.draw(at:.zero)
+            c.setLineWidth(1.05);c.setLineCap(.round);c.setLineJoin(.round)
+            c.setStrokeColor(UIColor(hex:0x987848).withAlphaComponent(0.30).cgColor)
+            let offsets:[CGFloat]=[12,49,30,66]
+            let angles:[CGFloat]=[-0.52,0.28,0.41,-0.33]
+            for i in 0..<4 {
+                c.saveGState()
+                c.translateBy(x:offsets[i],y:i<2 ? 16:53)
+                c.rotate(by:angles[i])
+                switch i {
+                case 0:
+                    c.move(to:CGPoint(x:-2,y:4))
+                    c.addCurve(to:CGPoint(x:2,y:4),control1:CGPoint(x:-16,y:-9),control2:CGPoint(x:16,y:-9))
+                    c.closePath()
+                    for x in [-2,0,2] {
+                        c.move(to:CGPoint(x:0,y:3));c.addLine(to:CGPoint(x:x,y:-2))
+                    }
+                case 1:
+                    c.addEllipse(in:CGRect(x:-3,y:-3,width:6,height:6))
+                    for sign:CGFloat in [-1,1] {
+                        c.move(to:CGPoint(x:3*sign,y:0));c.addLine(to:CGPoint(x:6*sign,y:-2.3))
+                        c.addLine(to:CGPoint(x:6*sign,y:2.3));c.closePath()
+                    }
+                case 2:
+                    for j in 0..<5 {
+                        c.rotate(by:2 * .pi/5)
+                        c.addEllipse(in:CGRect(x:-1.85,y:-5.3,width:3.7,height:3.6))
+                    }
+                default:
+                    for j in 0..<8 {
+                        let a=CGFloat(j) * .pi/4
+                        let r:CGFloat=j%2==0 ? 5.5:1.9
+                        let p=CGPoint(x:r*cos(a),y:r*sin(a))
+                        if j==0 {c.move(to:p)} else {c.addLine(to:p)}
+                    }
+                    c.closePath()
                 }
-                emboss.close()
+                c.strokePath();c.restoreGState()
             }
         }
-        UIColor(hex:0xdab584).withAlphaComponent(0.38).setFill();emboss.fill()
-        let trim=UIBezierPath(roundedRect:bounds.insetBy(dx:5,dy:5),cornerRadius:5)
-        UIColor(hex:0xcba477).withAlphaComponent(0.59).setStroke()
-        c.saveGState();c.setLineDash(phase:0,lengths:[2,3]);trim.stroke();c.restoreGState()
-        // The same matte substrate stays under every hand.
+    }()
+    static func printStock(in c:CGContext,rect:CGRect){
+        c.saveGState();defer{c.restoreGState()}
+        c.clip(to:rect)
+        let step=stock.size.width
+        for y in stride(from:floor(rect.minY/step)*step,to:rect.maxY,by:step) {
+            for x in stride(from:floor(rect.minX/step)*step,to:rect.maxX,by:step) {
+                stock.draw(at:CGPoint(x:x,y:y))
+            }
+        }
+    }
+    override func draw(_ rect:CGRect){
+        let c=UIGraphicsGetCurrentContext()!
+        Self.printStock(in:c,rect:bounds)
+        UIColor(hex:0x403e39).withAlphaComponent(0.52).setStroke()
+        seated.lineJoinStyle = .round
+        seated.lineWidth=0.94;seated.stroke()
+        guard !missing.isEmpty else{return}
         c.saveGState()
-        entire.addClip()
-        wash(Self.liner)
-        tint.withAlphaComponent(0.145).setFill();c.fill(bounds)
+        missing.addClip()
+        let colors=Self.liner.map{UIColor(hex:$0).cgColor}
+        let wash=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors as CFArray,locations:nil)!
+        c.drawLinearGradient(wash,start:.zero,end:CGPoint(x:bounds.maxX*0.6,y:bounds.maxY),options:[.drawsAfterEndLocation])
+        UIColor(patternImage:Self.fibres).setFill();c.fill(bounds)
         c.setShadow(offset:CGSize(width:1,height:2),blur:4,color:UIColor(hex:0x312c36).withAlphaComponent(0.84).cgColor)
         let rim=UIBezierPath(rect:bounds)
-        rim.append(entire);rim.usesEvenOddFillRule=true
+        rim.append(missing);rim.usesEvenOddFillRule=true
         UIColor.black.setFill();rim.fill()
+        c.restoreGState()
+        UIColor(hex:0x453e3b).withAlphaComponent(0.65).setStroke()
+        missing.lineWidth=0.6
+        // Stroke just the exposed cut, never internal lines between blanks.
+        c.saveGState()
+        rim.addClip()
+        missing.stroke()
         c.restoreGState()
     }
 }
@@ -177,7 +235,7 @@ struct Relief {
 
 extension Well {
     func makePiece(_ frame:CGRect,foil:Bool=false,seated:Bool=false)->Vinyl {
-        let v=Vinyl(id,frame,image:seated ? printFace:looseFace)
+        let v=Vinyl(id,frame,image:seated ? printFace:looseFace,imageRect:imageRect)
         v.fitEmboss(artRect,rotation:rotation)
         if foil {v.gild()}
         return v

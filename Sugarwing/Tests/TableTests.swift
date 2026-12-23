@@ -325,6 +325,36 @@ extension TableTests {
         XCTAssertTrue(g.parked.isEmpty);XCTAssertTrue(g.stuck.isEmpty)
         XCTAssertEqual(Scrapbook.restore().pearlPieces?.count,0)
     }
+    func testFinishedPaperHasNoRecessAndLiftingReopensOnlyOneCell() throws {
+        let paper=ReleasePaper(frame:CGRect(x:0,y:0,width:320,height:402))
+        let index=Sheet.pearl.rawValue
+        var slots=[Int:Well]()
+        for cut in DieBook.shared.sheets[index] {
+            let well=Well(cut,field:paper.bounds,sheet:index,ink:.black)
+            slots[cut.id]=well
+            let loose=well.makePiece(well.frame)
+            let fixed=well.makePiece(well.frame,seated:true)
+            XCTAssertEqual(loose.paint,fixed.paint)
+            XCTAssertEqual(loose.paint.minX,well.canvas.minX,accuracy:0.001)
+            XCTAssertEqual(loose.paint.width,well.canvas.width,accuracy:0.001)
+            XCTAssertEqual(loose.printRect,fixed.printRect)
+            XCTAssertEqual(loose.image.size,fixed.image.size)
+            well.isHidden=true
+        }
+        paper.showGroup([],slots:slots,outlines:false)
+        XCTAssertTrue(paper.missing.isEmpty)
+        let chest=try XCTUnwrap(slots[39])
+        chest.isHidden=false
+        paper.showGroup([39],slots:slots,outlines:true)
+        let opening=chest.seam.bounds.offsetBy(dx:chest.frame.minX,dy:chest.frame.minY)
+        XCTAssertEqual(paper.missing.bounds.minX,opening.minX,accuracy:0.001)
+        XCTAssertEqual(paper.missing.bounds.height,opening.height,accuracy:0.001)
+        XCTAssertFalse(paper.missing.contains(try XCTUnwrap(slots[32]).center))
+        chest.isHidden=true
+        paper.showGroup([],slots:slots,outlines:false)
+        XCTAssertTrue(paper.missing.isEmpty)
+    }
+
     func testNoWhiteIntermission() throws {
         let g=Game()
         g.loadViewIfNeeded();g.foley.quiet=true

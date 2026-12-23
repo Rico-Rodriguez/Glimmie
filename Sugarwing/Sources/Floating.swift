@@ -24,8 +24,9 @@ final class JoinedBacking: UIView {
         for id in ids {
             guard let well=wells[id],let rect=frames[id] else{continue}
             let ply=CALayer()
-            ply.frame=CGRect(x:(rect.minX-box.minX)*sx,y:(rect.minY-box.minY)*sy,
-                             width:rect.width*sx,height:rect.height*sy)
+            let paint=well.imageRect.applying(CGAffineTransform(scaleX:rect.width,y:rect.height))
+            ply.frame=CGRect(x:(rect.minX+paint.minX-box.minX)*sx,y:(rect.minY+paint.minY-box.minY)*sy,
+                             width:paint.width*sx,height:paint.height*sy)
             ply.contents=well.looseFace.cgImage
             layer.addSublayer(ply)
         }
@@ -65,7 +66,7 @@ extension Game {
     }
     func touchesParked(_ g:UIGestureRecognizer)->Bool {
         return parked.values.contains { v in
-            guard let edge=slots[v.id]?.edge else{return false}
+            guard let edge=slots[v.id]?.seam else{return false}
             return edge.contains(g.location(in:v))
         }
     }
@@ -92,7 +93,7 @@ extension Game {
             for id in pack.ids {
                 guard let well=slots[id],let rect=positions[id] else{continue}
                 let hit=Pickup(self,id,rect)
-                hit.edge=well.edge
+                hit.edge=well.seam
                 hit.accessibilityHint="Drag to match. Return to the tray to separate."
                 let v=well.makePiece(hit.bounds,foil:book.gilded?.contains(id)==true)
                 if pack.ids.count>1 {v.shade(0,0)} else {v.thickness=1.8;v.shade(5,0.54)}
@@ -157,7 +158,6 @@ extension Game {
     // actual face centers at release, including any earlier seam offsets.
     private func releasedGroup(_ v:Vinyl)->FloatingGroup {
         let ids=members(v.id)
-        let cuts=DieBook.shared.sheets[book.sheet.rawValue+(landscape ? Sheet.allCases.count:0)]
         var shifts=[Int:CGPoint]()
         for id in book.waiting {
             guard let tile = (id == v.id ? v : (friends[id] ?? parked[id])),
@@ -167,9 +167,9 @@ extension Game {
         }
         var joined=ids
         for group in floating where !group.ids.contains(v.id) {
-            let contact=cuts.contains { cut in
-                guard ids.contains(cut.id),let a=shifts[cut.id] else{return false}
-                return cut.links.contains { other in
+            let contact=ids.contains { id in
+                guard let well=slots[id],let a=shifts[id] else{return false}
+                return well.contacts.contains { other in
                     guard group.ids.contains(other),let b=shifts[other] else{return false}
                     return a.distance(b)*zoom.zoomScale <= 1.5
                 }

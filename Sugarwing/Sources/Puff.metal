@@ -68,7 +68,7 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     float3 reflected=reflect(-eye,n);
     // Warm key, broad overhead softbox and a thin cool rim on the far edge.
     float nh=saturate(dot(n,h));
-    float shine=pow(nh,145.0);
+    float shine=pow(nh,235.0);
     float stripe=reflected.x+0.38*reflected.y+0.26;
     float soft=exp(-stripe*stripe*96.0)*smoothstep(-0.09,0.56,-reflected.y);
     float edge=pow(1.0-saturate(dot(n,eye)),2.0);
@@ -78,7 +78,7 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     // The cast edge collapses when pressed onto the liner. Retain a
     // narrow reflection on the inward-facing side of the curved weld.
     float ambientShadow=(0.055+0.12*p.finish.y)*seam+0.09*compression;
-    float light=0.735+0.285*saturate(dot(n,key))+0.052*z-ambientShadow;
+    float light=0.80+0.195*saturate(dot(n,key))+0.022*z-ambientShadow;
     float3 color=art.rgb*light;
     float bar=reflected.x-0.23*reflected.y-0.52;
     float ribbon=exp(-bar*bar*340.0)*smoothstep(0.35,0.95,n.z);
@@ -103,7 +103,11 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
           +sky*(0.37*edge+0.17*ribbon+0.19*rim*saturate(n.y+0.46)));
     // Preserve pigment on the resting print. A lifted or pressed
     // surface still catches the full window as its normal changes.
-    float3 gloss=(color-base)*mix(0.54,1.0,saturate(p.finish.y+compression*2.0));
+    // Keep dark outlines crisp. The strongest glint belongs to the
+    // domed interior, where a small specular streak follows the tilt.
+    float3 gloss=(color-base)*mix(0.40,0.83,saturate(p.finish.y+compression*2.0));
+    gloss*=smoothstep(0.0,0.15,shell);
+    gloss+=art.a*warm*glaze*(shine*0.26+ribbon*0.09);
     float3 room=max(float3(0.025),art.aaa-base);
     color=base+gloss*room/(room+0.70*gloss);
     if (p.finish.x>0.5) {

@@ -350,8 +350,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let index = book.sheet.rawValue + (landscape ? Sheet.allCases.count : 0)
         let paper = ReleasePaper(frame: CGRect(x:0,y:0,width:w,height:h))
         let field = paper.bounds.insetBy(dx:7,dy:7)
-        paper.entire = DieBook.path(DieBook.shared.rims[index], in:field, wide:landscape)
-        paper.tint = ink
         board = paper
         board.isOpaque=true;board.contentScaleFactor=UIScreen.main.scale
         board.shade(5,0.49)

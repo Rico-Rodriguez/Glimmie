@@ -81,10 +81,12 @@ extension Game {
             guard waiting.contains(id),let well=slots[id] else{continue}
             let p=start+(CGFloat(k)+0.5)*step
             let stagger:CGFloat=trayOrder.count>1 ? (k%2==0 ? -1:1)*min(5,depth*0.04):0
-            let center=landscape ? CGPoint(x:depth/2+stagger,y:p):CGPoint(x:p,y:depth/2+stagger)
-            let limit=side/max(well.bounds.width,well.bounds.height)
+            let lane=landscape ? CGPoint(x:depth/2+stagger,y:p):CGPoint(x:p,y:depth/2+stagger)
+            let limit=side/max(well.canvas.width,well.canvas.height)
             // Maintain the relative sizes of the pieces in small hands.
             let ratio=min(limit,zoom.zoomScale*1.1)
+            let center=lane.offset((well.bounds.midX-well.canvas.midX)*ratio,
+                                   (well.bounds.midY-well.canvas.midY)*ratio)
             let d=CGSize(width:well.bounds.width*ratio,height:well.bounds.height*ratio)
             let frame=CGRect(x:center.x-d.width/2,y:center.y-d.height/2,width:d.width,height:d.height)
             let v=well.makePiece(frame,foil:book.gilded?.contains(id)==true)
@@ -394,13 +396,13 @@ extension Game {
         }else if let piece=seatedPiece(at:t) {
             if book.complete {previewSticker(piece.id);return}
             surface?.seat(at:t.location(in:board));piece.flash();foley.play(.press,weight:0.52)
-        }else if book.helped,let well=slots.values.first(where:{$0.edge.contains(t.location(in:$0))}) {
+        }else if book.helped,let well=slots.values.first(where:{$0.seam.contains(t.location(in:$0))}) {
             loose[well.id]?.flash()
         }
     }
     private func seatedPiece(at gesture:UIGestureRecognizer)->Vinyl? {
         for case let tile as Vinyl in board.subviews.reversed() {
-            if slots[tile.id]?.edge.contains(gesture.location(in:tile)) == true {return tile}
+            if slots[tile.id]?.seam.contains(gesture.location(in:tile)) == true {return tile}
         }
         return nil
     }
@@ -417,16 +419,18 @@ extension Game {
         slots[v.id]?.isHidden=false;stuck[v.id]=nil;surface?.setNeedsDisplay()
         counter();refill()
         let rect=board.convert(v.frame,to:view)
-        view.addSubview(v);v.frame=rect
-        if let end=loose[v.id] {
+        v.removeFromSuperview()
+        if let end=loose[v.id],let well=slots[v.id] {
+            let lifted=well.makePiece(rect,foil:v.isGilded)
+            view.addSubview(lifted)
             end.isHidden=true;lock=true
             let token=epoch
             UIView.animate(withDuration:reduced ? 0.1:0.32){
-                v.center=self.rail.convert(end.center,to:self.view)
-                v.bounds.size=end.bounds.size;v.transform=end.restingTransform
+                lifted.center=self.rail.convert(end.center,to:self.view)
+                lifted.bounds.size=end.bounds.size;lifted.transform=end.restingTransform
             }completion:{_ in
                 guard token==self.epoch else{return}
-                v.removeFromSuperview();end.isHidden=false;self.lock=false;end.flash();self.traySurface?.setNeedsDisplay()
+                lifted.removeFromSuperview();end.isHidden=false;self.lock=false;end.flash();self.traySurface?.setNeedsDisplay()
             }
         }
     }

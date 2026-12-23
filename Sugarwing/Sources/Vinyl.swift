@@ -146,31 +146,74 @@ enum Art {
                 for k in j...j+3 {bytes[k]=UInt8((Int(bytes[k])*inset+a/2)/a)}
             }
         }
-        // Grade once in premultiplied space. Both the flat print and
-        // the Metal surface read these same pixels. Keep pale highlights
-        // while giving the softer watercolours a stronger midtone curve.
-        let stroke=max(2,n/110)
-        let diagonalStroke=max(1,Int((Double(stroke)*0.707).rounded()))
-        let u=diagonalStroke*(n-1),v=diagonalStroke*(n+1)
-        let probes=[stroke,-stroke,stroke*n,-stroke*n,u,-u,v,-v]
-        let contrast=id>=68 ? 111:145
-        for i in 0..<n*n {
-            let j=i*4,a=Int(bytes[j+3])
-            if a==0 {continue}
-            let x=i%n,y=i/n
-            var inner=a
-            if min(x,y,n-1-x,n-1-y)<stroke {inner=0}
-            else {for k in probes {inner=min(inner,Int(bytes[(i+k)*4+3]))}}
-            let edge=(a-inner)*(id>=68 ? 48:76)/a
-            let pivot=a*200/255
-            for channel in 0..<3 {
-                let value=Int(bytes[j+channel])
-                let graded=max(0,min(a,pivot+(value-pivot)*contrast/100))
-                let dark=a*(channel==0 ? 50:(channel==1 ? 32:62))/255
-                bytes[j+channel]=UInt8((graded*(100-edge)+dark*edge)/100)
+        printInk(bytes,side:n)
+        return UIImage(cgImage:ctx.makeImage()!)
+    }
+    // Turn the painted atlas into broad colour regions once, at decode.
+    // Four overlapping windows compete on luminance variance. This keeps
+    // the edge of a cheek sharp while suppressing speckles inside it.
+    private static func printInk(_ bytes:UnsafeMutablePointer<UInt8>,side n:Int) {
+        let stride=n+1
+        var sums=[SIMD4<Int>](repeating:.zero,count:stride*stride)
+        for y in 0..<n {
+            var line=SIMD4<Int>.zero
+            for x in 0..<n {
+                let j=(y*n+x)*4
+                let r=Int(bytes[j]),g=Int(bytes[j+1]),b=Int(bytes[j+2])
+                let l=r+2*g+b
+                line = line &+ SIMD4(r,g,b,l*l)
+                let p=y*stride+x+1
+                sums[p+stride]=sums[p] &+ line
             }
         }
-        return UIImage(cgImage:ctx.makeImage()!)
+        let stroke=max(4,n/60)
+        let diag=Int((Double(stroke)*0.707).rounded())
+        let u=diag*(n-1),v=diag*(n+1)
+        let probes=[stroke,-stroke,stroke*n,-stroke*n,u,-u,v,-v]
+        let size=stroke+1, area=size*size
+        let corners=[0,-stroke,-stroke*stride,-stroke*(stride+1)]
+        for i in 0..<n*n {
+            let j=i*4, a=Int(bytes[j+3])
+            if a==0 {continue}
+            let x=i%n, y=i/n
+            var inner=0
+            let source=SIMD4(Int(bytes[j]),Int(bytes[j+1]),Int(bytes[j+2]),0)
+            var fill=source
+            if min(x,y,n-1-x,n-1-y)>=stroke {
+                inner=a
+                for k in probes {inner=min(inner,Int(bytes[(i+k)*4+3]))}
+                let l=source.x+2*source.y+source.z
+                var best=Int.max
+                for corner in corners {
+                    let p=y*stride+x+corner
+                    let bottom=p+size*stride
+                    let box=(sums[bottom+size] &- sums[bottom]) &- (sums[p+size] &- sums[p])
+                    let total=box.x+2*box.y+box.z
+                    let drift=total-l*area
+                    let cost=box.w*area-total*total+drift*drift/3
+                    if cost<best {
+                        best=cost
+                        fill=box
+                    }
+                }
+                for channel in 0..<3 {
+                    fill[channel]=(fill[channel]+area/2)/area
+                }
+            }
+            // Strong interior marks (eyes and facial lines) retain their
+            // original shape. Other colours get a small set of tonal steps.
+            let luma=(source.x+2*source.y+source.z)/4
+            let detail=luma<95 ? 85:16
+            let edge=(a-inner)*97/a
+            for k in 0..<3 {
+                let value=(source[k]*detail+fill[k]*(100-detail))/100
+                let shade=max(0,min(255,181+(value-195)*141/100))
+                let flat=(shade*2+((shade+12)/24)*24*3)/5
+                let pigment=min(a,flat)
+                let ink=a*(k==0 ? 34:(k==1 ? 29:42))/255
+                bytes[j+k]=UInt8((pigment*(100-edge)+ink*edge)/100)
+            }
+        }
     }
 }
 
@@ -192,6 +235,8 @@ extension UIView {
 final class Vinyl:UIView {
     let id:Int
     let image:UIImage
+    let imageRect:CGRect
+    var paint:CGRect { imageRect.applying(CGAffineTransform(scaleX:bounds.width,y:bounds.height)) }
     private let face=CALayer()
     private let sheen=CAGradientLayer()
     private let reflection=CAGradientLayer()
@@ -203,6 +248,7 @@ final class Vinyl:UIView {
     // stickers it covers. Keep the embossed face attached through pickup.
     func addCap(in game: Game) {
         guard cap == nil, let canvas = PuffCanvas(game, parent:self, held:self) else { return }
+        canvas.frame=paint
         addSubview(canvas)
         cap = canvas
     }
@@ -213,7 +259,7 @@ final class Vinyl:UIView {
             UIColor(hex:$0).withAlphaComponent(0.38).cgColor
         }
         let alpha=CALayer();alpha.contents=image.cgImage
-        film.mask=alpha;film.frame=bounds;alpha.frame=bounds
+        film.mask=alpha;film.frame=paint;alpha.frame=film.bounds
         layer.addSublayer(film);foil=film;glint(0)
     }
     func foilSweep(){
@@ -236,12 +282,12 @@ final class Vinyl:UIView {
         guard thickness>0 else{underside.isHidden=true;return}
         if underside.superlayer==nil {
             let silhouette=CALayer();silhouette.contents=image.cgImage;underside.mask=silhouette
-            underside.backgroundColor=UIColor(hex:0xb39d87).cgColor
+            underside.backgroundColor=UIColor(hex:0x746f68).withAlphaComponent(0.63).cgColor
             layer.insertSublayer(underside,below:face)
         }
         underside.isHidden = !ribs.isEmpty
-        underside.frame=bounds.offsetBy(dx:0.2*thickness,dy:thickness)
-        underside.mask?.frame=bounds
+        underside.frame=paint.offsetBy(dx:0.1*thickness,dy:0.42*thickness)
+        underside.mask?.frame=underside.bounds
     }
     private let leftLight=CALayer()
     private let rightLight=CALayer()
@@ -262,14 +308,15 @@ final class Vinyl:UIView {
     }
     private func layoutRelief(){
         guard !printRect.isEmpty else{return}
-        relief.frame=bounds;relief.mask?.frame=bounds
+        relief.frame=paint;relief.mask?.frame=relief.bounds
         for light in [leftLight,rightLight] {
             light.bounds=CGRect(x:0,y:0,width:bounds.width*printRect.width,height:bounds.height*printRect.height)
-            light.position=CGPoint(x:bounds.width*printRect.midX,y:bounds.height*printRect.midY)
+            light.position=CGPoint(x:bounds.width*printRect.midX-paint.minX,y:bounds.height*printRect.midY-paint.minY)
             light.setAffineTransform(CGAffineTransform(rotationAngle:angle))
         }
     }
-    init(_ id:Int, _ rect:CGRect, image:UIImage?=nil){
+    init(_ id:Int, _ rect:CGRect, image:UIImage?=nil,imageRect:CGRect=CGRect(x:0,y:0,width:1,height:1)){
+        self.imageRect=imageRect
         self.id=id;self.image=image ?? Art.stickers[id]
         super.init(frame:rect)
         isUserInteractionEnabled=false
@@ -293,10 +340,11 @@ final class Vinyl:UIView {
     required init?(coder:NSCoder){fatalError()}
     override func layoutSubviews(){
         super.layoutSubviews()
-        face.frame=bounds;sheen.frame=bounds;sheen.mask?.frame=bounds
-        reflection.frame=bounds;reflection.mask?.frame=bounds
+        face.frame=paint;sheen.frame=paint;sheen.mask?.frame=sheen.bounds
+        cap?.frame=paint
+        reflection.frame=paint;reflection.mask?.frame=reflection.bounds
         layoutRelief();layoutUnderside()
-        foil?.frame=bounds;foil?.mask?.frame=bounds
+        if let foil {foil.frame=paint;foil.mask?.frame=foil.bounds}
     }
     func glint(_ t:CGFloat){
         CATransaction.begin();CATransaction.setDisableActions(true)
@@ -311,7 +359,8 @@ final class Vinyl:UIView {
         if id==35 && !printRect.isEmpty {
             // The little crab's pearl catches a moving pin of light.
             let wide=bounds.width<bounds.height
-            pt=CGPoint(x:(wide ? 0.164:0.214)+t*0.065,y:(wide ? 0.836:0.894)+t*0.025)
+            pt=CGPoint(x:((wide ? 0.164:0.214)-imageRect.minX)/imageRect.width+t*0.065,
+                       y:((wide ? 0.836:0.894)-imageRect.minY)/imageRect.height+t*0.025)
         }
         reflection.startPoint=pt
         reflection.endPoint=id==35 && !printRect.isEmpty ? pt.offset(0.028,0.022):pt.offset(0.135,0.055)
@@ -393,7 +442,7 @@ final class Vinyl:UIView {
                 layer.addSublayer(strip);ribs.append(strip)
             }
         }
-        let w=bounds.width,h=bounds.height
+        let w=paint.width,h=paint.height
         let extent=vertical ? h:w
         let sign:CGFloat=fromRight ? 1:-1
         let amplitude=sin(fraction * .pi)*fraction
@@ -413,13 +462,13 @@ final class Vinyl:UIView {
             if vertical {
                 r.contentsRect=CGRect(x:0,y:u,width:1,height:v-u)
                 r.bounds=CGRect(x:0,y:0,width:w,height:span+0.55)
-                r.position=CGPoint(x:-w*0.055*z,y:a)
+                r.position=paint.origin.offset(-w*0.055*z,a)
                 let skew = -w*0.055*(next-z)/span
                 r.setAffineTransform(CGAffineTransform(a:1+0.11*z,b:0,c:skew,d:1,tx:0,ty:0))
             } else {
                 r.contentsRect=CGRect(x:u,y:0,width:v-u,height:1)
                 r.bounds=CGRect(x:0,y:0,width:span+0.55,height:h)
-                r.position=CGPoint(x:a,y:-h*0.34*z)
+                r.position=paint.origin.offset(a,-h*0.34*z)
                 let skew = -h*0.34*(next-z)/span
                 r.setAffineTransform(CGAffineTransform(a:1,b:skew,c:0,d:1+0.065*z,tx:0,ty:0))
             }
