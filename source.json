@@ -12,10 +12,19 @@
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
       "version": "1.7",
       "versionDate": "2026-12-22",
-      "versionDescription": "Sugarwing trims sticker borders, keeps short drops under your finger and smooths camera moves, vinyl peel and foil tearing",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-30.ipa",
-      "size": 15030047,
+      "versionDescription": "Sugarwing accepts close drops on release, realigns old boards, trims sticker rims and adds Pearl Remix",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-32.ipa",
+      "size": 15036125,
       "versions": [
+        {
+          "version": "1.7",
+          "buildVersion": "32",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-32.ipa",
+          "date": "2026-12-22",
+          "size": 15036125,
+          "localizedDescription": "Sugarwing accepts close drops on release, realigns old boards, trims sticker rims and adds Pearl Remix"
+        },
         {
           "version": "1.7",
           "buildVersion": "30",
