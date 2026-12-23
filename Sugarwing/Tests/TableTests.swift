@@ -362,7 +362,7 @@ extension TableTests {
 }
 
 extension TableTests {
-    func testReleaseNeverCorrectsThePieceOrItsNeighbor() throws {
+    func testOnlyFingerUpSeatsCloseDropsAndOldAlbumsUseCanonicalSlots() throws {
         let backup=UserDefaults.standard.data(forKey:Scrapbook.key)
         let animations=UIView.areAnimationsEnabled
         UIView.setAnimationsEnabled(false)
@@ -391,7 +391,8 @@ extension TableTests {
             XCTAssertLessThan(held.center.distance(end),0.01)
             g.drop(end)
             XCTAssertTrue(settle(g))
-            XCTAssertLessThan(try position(id).distance(end),0.01)
+            let expected=g.book.placed.contains(id) ? home(id):end
+            XCTAssertLessThan(try position(id).distance(expected),0.01)
         }
 
         // A short pull starting at the top of the pickup must reach the
@@ -408,17 +409,34 @@ extension TableTests {
         // Crossing a match does not latch it. The final touch wins.
         g.start(32,try position(32))
         g.move(home(32))
-        let miss=home(32).offset(12,0)
+        let miss=home(32).offset(38,0)
         g.drop(miss)
         XCTAssertTrue(settle(g))
         XCTAssertTrue(g.book.placed.isEmpty)
         XCTAssertLessThan(try position(32).distance(miss),0.01)
-        try drag(32,home(32).offset(2,0))
+        try drag(32,home(32).offset(24,16))
         XCTAssertEqual(g.book.placed,[32])
+        // Inject a Build 30 save with stale displacements. A partially
+        // solved board must resume at the current die, with its deal intact.
+        let oldOrder=g.book.order, oldGroups=g.book.groups
+        var json=try XCTUnwrap(JSONSerialization.jsonObject(with:JSONEncoder().encode(g.book)) as? [String:Any])
+        json["seatOffsets"]=["4":["32":[0.018,-0.012]]]
+        UserDefaults.standard.set(try JSONSerialization.data(withJSONObject:json),forKey:Scrapbook.key)
         g.book=Scrapbook.restore();g.rebuild()
-        XCTAssertLessThan(try position(32).distance(home(32).offset(2,0)),0.01)
-        g.book.lift(32)
-        XCTAssertNil(g.book.seatOffsets?[4]?[32])
+        XCTAssertEqual(g.book.order,oldOrder)
+        XCTAssertEqual(g.book.groups,oldGroups)
+        XCTAssertEqual(g.book.waiting,[33])
+        XCTAssertEqual(g.stuck[32]?.frame,g.slots[32]?.frame)
+        try drag(33,home(33).offset(12,20))
+        XCTAssertEqual(g.book.placed,[32,33])
+        g.view.frame=CGRect(x:0,y:0,width:820,height:390)
+        g.view.setNeedsLayout();g.view.layoutIfNeeded()
+        for id in [32,33] {
+            XCTAssertEqual(g.stuck[id]?.frame,g.slots[id]?.frame)
+            XCTAssertEqual(g.stuck[id]?.transform,.identity)
+        }
+        g.view.frame=CGRect(x:0,y:0,width:390,height:820)
+        g.view.setNeedsLayout();g.view.layoutIfNeeded()
 
         g.book=Scrapbook();g.book.enter(4);g.book.opened=true;g.rebuild()
         let first=home(32).offset(20,155)
@@ -433,10 +451,19 @@ extension TableTests {
         XCTAssertLessThan(try position(32).distance(first),0.01)
         g.book=Scrapbook.restore();g.rebuild()
         XCTAssertLessThan(try position(33).distance(second),0.01)
-        try drag(32,home(32).offset(1,0))
+        try drag(32,home(32).offset(22,15))
         XCTAssertEqual(g.book.placed,[32,33])
-        XCTAssertLessThan(try position(33).distance(home(33).offset(1.5,0)),0.01)
+        XCTAssertLessThan(try position(33).distance(home(33)),0.01)
         g.book.resetCurrent()
-        XCTAssertNil(g.book.seatOffsets?[4])
+        XCTAssertTrue(g.book.placed.isEmpty)
+    }
+
+    func testReleaseRadiusUsesScreenPointsAtEveryZoom() {
+        for size:CGFloat in [32,84,210] {
+            let slot=CGRect(x:125-size/2,y:150-size/2,width:size,height:size)
+            XCTAssertTrue(Scrapbook.fits(CGPoint(x:143,y:174),slot:slot))
+            XCTAssertFalse(Scrapbook.fits(CGPoint(x:156,y:150),slot:slot))
+        }
+        XCTAssertFalse(Scrapbook.fits(.zero,slot:.zero))
     }
 }

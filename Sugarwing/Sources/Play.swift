@@ -166,8 +166,7 @@ extension Game {
     func stick(_ id:Int){
         guard book.placed.contains(id),stuck[id]==nil,let well=slots[id] else{return}
         well.isHidden=true
-        let delta=boardShift(book.seatOffsets?[book.page]?[id] ?? .zero)
-        let v=well.makePiece(well.frame.offsetBy(dx:delta.x,dy:delta.y))
+        let v=well.makePiece(well.frame)
         v.shade(0,0) // The sheet supplies the shared contact shadow.
         if book.gilded?.contains(id)==true {v.gild()}
         board.addSubview(v);stuck[id]=v
@@ -300,11 +299,15 @@ extension Game {
             return
         }
         let field=board.convert(board.bounds,to:view).intersection(pageFrame)
-        guard field.contains(v.center) else{putBack();return}
-        if members(v.id).allSatisfy({ id in
-            guard let tile=(id == v.id ? v : friends[id]) else{return false}
-            return Scrapbook.fits(tile.center,slot:target(id))
-        }) {land(v)} else {leaveLoose(v)}
+        // Edge pieces can land just over the paper rim. A missed drop
+        // still needs a valid parking spot on the sheet.
+        if pageFrame.contains(v.center), field.intersects(target(v.id)),
+           members(v.id).allSatisfy({ id in
+               guard let tile=(id == v.id ? v : friends[id]) else{return false}
+               return Scrapbook.fits(tile.center,slot:target(id))
+           }) {land(v)}
+        else if field.contains(v.center) {leaveLoose(v)}
+        else {putBack()}
     }
     func putBack(){
         guard let v=grabbed else{return}
@@ -331,13 +334,13 @@ extension Game {
         let r=target(v.id)
         let ids=members(v.id)
         var updated=book
+        var seats=[(Vinyl,CGRect)]()
         for id in ids {
             let frame=target(id)
-            guard let tile=(id == v.id ? v : friends[id]),let well=slots[id] else{putBack();return}
-            let center=board.convert(tile.center,from:view)
-            let shift=normalizedShift(center.offset(-well.center.x,-well.center.y))
-            guard updated.choose(id,center:tile.center,slot:frame,joining:ids,displacement:shift)
+            guard let tile=(id == v.id ? v : friends[id]),
+                  updated.choose(id,center:tile.center,slot:frame,joining:ids)
             else {putBack();return}
+            seats.append((tile,frame))
         }
         updated.onTable=floating.filter{!$0.ids.contains(v.id)}
         book=updated
@@ -347,11 +350,14 @@ extension Game {
         book.save();lock=true;grabbed=nil
         v.peel(1,fromRight:true);v.transform = .identity
         let token=epoch
-        // Only depth changes. The saved centers already match these views.
-        UIView.animate(withDuration:reduced ? 0.07:0.11,delay:0,options:.curveEaseOut){
+        // Finger-up is the first frame allowed to correct a close drop.
+        // Carry the shared shadow and close tiny joint offsets together.
+        let dx=r.midX-v.center.x,dy=r.midY-v.center.y
+        UIView.animate(withDuration:reduced ? 0:0.13,delay:0,options:.curveEaseOut){
+            if let back=self.liftedBacking {back.center=back.center.offset(dx,dy)}
             self.liftedBacking?.shade(0,0)
-            v.thickness=0;v.shade(0,0)
-            for tile in self.friends.values {
+            for (tile,frame) in seats {
+                tile.frame=frame
                 tile.thickness=0;tile.shade(0,0)
             }
         }completion:{_ in
