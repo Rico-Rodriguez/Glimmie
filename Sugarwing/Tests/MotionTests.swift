@@ -37,6 +37,17 @@ final class MotionTests: XCTestCase {
         XCTAssertEqual(Grip.peel(distance:120,reach:50,previous:partial),1)
     }
 
+    func testShortPeelIsFreeBeforeReachingTheBoard() {
+        let field=CGRect(x:65,y:65,width:310,height:410)
+        for (start, end) in [(CGPoint(x:160,y:489), CGPoint(x:162,y:474)),
+                             (CGPoint(x:51,y:210), CGPoint(x:66,y:210)),
+                             (CGPoint(x:389,y:150), CGPoint(x:374,y:150))] {
+            let reach=Grip.reach(from:start,field:field,width:110)
+            XCTAssertEqual(reach,14,accuracy:0.001)
+            XCTAssertEqual(Grip.peel(distance:start.distance(end),reach:reach,previous:0),1)
+        }
+    }
+
     func testNearbyHandDoesNotRecenterOrZoom() {
         let field=CGRect(x:6,y:88,width:378,height:530)
         let camera=SheetCamera(field:field,sheet:CGSize(width:370,height:470),header:50)

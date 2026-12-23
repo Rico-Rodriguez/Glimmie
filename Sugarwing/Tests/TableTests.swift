@@ -394,6 +394,17 @@ extension TableTests {
             XCTAssertLessThan(try position(id).distance(end),0.01)
         }
 
+        // A short pull starting at the top of the pickup must reach the
+        // finger on the first on-board sample, even before finger-up.
+        let lip=CGPoint(x:try position(32).x,y:g.rail.frame.minY+1)
+        let inside=CGPoint(x:lip.x,y:g.pageFrame.maxY-2)
+        g.start(32,lip)
+        g.move(inside)
+        XCTAssertEqual(g.grabbed?.center,inside)
+        XCTAssertFalse(try XCTUnwrap(g.grabbed).curled)
+        g.putBack()
+        XCTAssertTrue(settle(g))
+
         // Crossing a match does not latch it. The final touch wins.
         g.start(32,try position(32))
         g.move(home(32))

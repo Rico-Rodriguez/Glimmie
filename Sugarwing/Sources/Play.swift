@@ -34,6 +34,14 @@ final class Pickup:UIView {
 }
 
 enum Grip {
+    // A pickup can start at the very lip of the tray. End the resistance
+    // before reaching playable paper, even on a mirrored landscape tray.
+    static func reach(from point:CGPoint, field:CGRect, width:CGFloat)->CGFloat {
+        let edge=CGPoint(x:point.x.clamped(field.minX,field.maxX),
+                         y:point.y.clamped(field.minY,field.maxY))
+        return min(point.distance(edge), (0.61*width).clamped(34,60))
+    }
+
     // Adhesion resists the first few millimetres. Once lifted, a strip
     // cannot reattach until the player actually lets go.
     static func peel(distance:CGFloat,reach:CGFloat,previous:CGFloat)->CGFloat {
@@ -187,6 +195,7 @@ extension Game {
     func start(_ id:Int,_ p:CGPoint){
         guard !lock,grabbed==nil,let v=sourcePiece(id),let well=slots[id] else{return}
         stopCamera()
+        if zoom.isDecelerating {zoom.setContentOffset(zoom.contentOffset,animated:false)}
         select(nil)
         if parked[id] != nil {
             beginGroup(id)
@@ -223,7 +232,7 @@ extension Game {
             foley.play(parked[v.id]==nil ? .peel:.lift,weight:0.22)
         }
         let r=target(v.id)
-        let reach=min(60,max(34,0.61*source.bounds.width))
+        let reach=Grip.reach(from:pressPoint,field:pageFrame,width:source.bounds.width)
         let q=Grip.peel(distance:distance,reach:reach,previous:peelProgress)
         peelProgress=q
         let step=Int(q*4)
@@ -243,9 +252,14 @@ extension Game {
         // Adhesion only affects the peel. Once free, follow the touch
         // directly. A re-gripped piece keeps its original grab point.
         let follow=q*q*(3-2*q)
-        let center = parked[v.id] == nil
-            ? origin.offset(follow*(p.x-origin.x),follow*(p.y-origin.y))
-            : origin.offset(p.x-pressPoint.x,p.y-pressPoint.y)
+        let center:CGPoint
+        if parked[v.id] != nil {
+            center=origin.offset(p.x-pressPoint.x,p.y-pressPoint.y)
+        } else if q >= 1 {
+            center=p
+        } else {
+            center=origin.offset(follow*(p.x-origin.x),follow*(p.y-origin.y))
+        }
         if !friends.isEmpty {moveFriends(dx:center.x-v.center.x,dy:center.y-v.center.y)}
         v.transform = .identity
         v.bounds.size=CGSize(width:d,height:d*r.height/r.width)
