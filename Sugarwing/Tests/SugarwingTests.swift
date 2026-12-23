@@ -32,12 +32,14 @@ final class SugarwingTests:XCTestCase {
         }
         let mask=try XCTUnwrap(Relief(ink).weld.cgImage)
         let ctx=try XCTUnwrap(CGContext(data:nil,width:176,height:176,bitsPerComponent:8,
-            bytesPerRow:176,space:nil,bitmapInfo:CGImageAlphaInfo.alphaOnly.rawValue))
+            bytesPerRow:176*4,space:CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
         ctx.draw(mask,in:CGRect(origin:.zero,size:size))
-        let alpha=try XCTUnwrap(ctx.data).assumingMemoryBound(to:UInt8.self)
-        XCTAssertGreaterThan(alpha[88*176+84],200)
-        XCTAssertEqual(alpha[88*176+88],0)
-        XCTAssertEqual(alpha[88*176+26],0)
+        let pixels=try XCTUnwrap(ctx.data).assumingMemoryBound(to:UInt8.self)
+        func alpha(_ x:Int)->UInt8 {pixels[(88*176+x)*4+3]}
+        XCTAssertGreaterThan(alpha(84),200)
+        XCTAssertEqual(alpha(88),0)
+        XCTAssertEqual(alpha(26),0)
     }
     func testPrintFitsEveryExistingDie() throws {
         let sheets = DieBook.shared.sheets
