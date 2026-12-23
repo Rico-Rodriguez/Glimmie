@@ -108,14 +108,13 @@ final class SugarwingTests:XCTestCase {
             XCTAssertEqual(Set(PrintFit.sheets[index].keys),Set(cuts.map(\.id)))
             for cut in cuts {
                 let fit = PrintFit.rect(cut,sheet:index)
-                XCTAssertGreaterThan(fit.width,cut.d * (wide ? 1:640.0/804))
+                let pitch=sqrt(rect.width*rect.height/CGFloat(cuts.count))
+                XCTAssertGreaterThan(fit.width,pitch*0.35)
+                XCTAssertLessThan(fit.width,pitch*1.8)
                 let ink=CGPoint(x:fit.midX,y:fit.midY)
                 let cell=try XCTUnwrap(PrintFit.lines[index][cut.id])
                 let edge=DieBook.path(cell.line,in:rect,wide:wide,stage:true)
                 XCTAssertTrue(edge.contains(ink))
-                for detail in cell.accents {
-                    XCTAssertTrue(edge.contains(CGPoint(x:detail.x,y:detail.y)))
-                }
                 XCTAssertEqual(fit.width,fit.height)
                 XCTAssertTrue(cut.path(in:rect,wide:wide).contains(ink))
             }
@@ -125,6 +124,7 @@ final class SugarwingTests:XCTestCase {
         let ids=Sheet.allCases.filter{$0 != .party && $0 != .tour && $0 != .fair}.flatMap{$0.places.map(\.id)}
         XCTAssertEqual(ids.sorted(),Array(0..<92))
         XCTAssertEqual(Art.stickers.count,92)
+        XCTAssertEqual(Art.subjects.count,Art.stickers.count)
         for sheet in Sheet.allCases {
             XCTAssertTrue(sheet.places.contains{$0.id==sheet.mascot})
             let ids=sheet.places.map(\.id)

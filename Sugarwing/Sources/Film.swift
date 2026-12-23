@@ -1,7 +1,7 @@
 import UIKit
 
-// Measure the actual printed alpha after rotation and layout, including small
-// companion illustrations. There is deliberately no puzzle path in this API.
+// Measure the actual printed alpha after rotation and layout.
+// There is deliberately no puzzle path in this API.
 struct Film {
     let rim:CGImage
     let inset:CGFloat

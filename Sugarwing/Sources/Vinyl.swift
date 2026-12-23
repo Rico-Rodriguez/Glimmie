@@ -51,178 +51,57 @@ enum Art {
         return result
     }()
     static let desk=image("maple","jpg")
-    static let names=["Princess Bun","Rose teapot","Magic kitten","Unicorn","Moon lamb","Fire dragon","Birthday cake","Balloon puppy","Cookie bear","Fairy pig","Butterfly","Jam jar","Flamingo","Hatching chick","Spoon fairy","Frog prince","Hedgehog","Heart key","Sundae","Swan family","Teacup mouse","Mermaid","Shooting star","Chocolate strawberry","Castle","Snail","Flower fox","Macaron","Bow","Panda","Ballerina bunny","Croissant",
-        "Mermaid princess","Bubble dragon","Seahorse","Pink pearl","Octopus conductor","Royal seal","Whale captain","Treasure","Mermaid trumpeter","Flower fish","Sailor shark","Palace turtle",
+    static let names=["Princess Bun","Rose teapot","Magic kitten","Unicorn","Moon lamb","Fire dragon","Birthday cake","Balloon puppy","Cookie bear","Fairy pig","Butterfly","Jam jar","Flamingo","Hatching chick","Spoon fairy","Frog prince","Hedgehog","Heart key","Sundae","Swan","Teacup mouse","Mermaid","Shooting star","Chocolate strawberry","Castle","Snail","Flower fox","Macaron","Bow","Panda","Ballerina bunny","Croissant",
+        "Mermaid princess","Sea dragon","Seahorse","Pink pearl","Octopus captain","Seal pup","Whale","Treasure","Mermaid trumpeter","Goldfish","Sailor shark","Palace turtle",
         "Moon kitten","Rocket rabbit","Sleepy planet","Star fairy","Telescope bear","Flying saucer","Sleepy unicorn","Star lantern","Satellite robot","Camping raccoon","Star tent","Comet",
-        "Red panda conductor","Berry train","Apple carriage","Balloon bunny","Picnic","Hedgehog post","Pie baker","Melon snail","Bluebird","Berry squirrel","Honey bear","Boot mouse",
+        "Red panda conductor","Berry train","Apple carriage","Balloon bunny","Picnic","Hedgehog post","Berry pie","Melon snail","Bluebird","Berry squirrel","Honey bear","Boot mouse",
         "Queen Bumble","Daisy tea","Bunny pilot","Honey nap","Bee mail","Ladybird","Sunflower cat","Honey dipper",
         "Tutu bear","Pancake stack","Frog prince","Hive cottage","Puddle bunny","Love bug","Market mouse","Honeycomb kitten",
         "Little courier","Bear cup","Dewdrop dragon","Chef Cub","Sunny daisy","Fairy fox","Puppy bee","Hedgehog picnic"]
-    private static let atlases=IndexedAssets<CGImage>(6){ n in
-        image(["tea16","teafriends","pearl","star","berry","honey"][n]).cgImage!
+    struct Subject: Decodable {
+        let atlas,x,y,side,seed:Int
+    }
+    static let subjects:[Subject] = {
+        let url=Bundle.main.url(forResource:"subjects",withExtension:"json",subdirectory:"Media")!
+        return try! JSONDecoder().decode([Subject].self,from:Data(contentsOf:url))
+    }()
+    private static let atlases=IndexedAssets<CGImage>(5){
+        image(["garden","parlor","tide","voyage","meadow"][$0],"png").cgImage!
     }
     static let stickers=IndexedAssets<UIImage>(names.count){ id in
-        let atlasIndex=id>=68 ? 5:(id<32 ? id/16:2+(id-32)/12)
-        return cut(atlases[atlasIndex],id)
+        let cell=subjects[id]
+        return cut(atlases[cell.atlas],cell)
     }
 
-    // A few contours cross the nominal cell edge. Sample a gutter, then keep
-    // only the connected vinyl containing the center of this cell.
-    static func cut(_ atlas:CGImage,_ id:Int) -> UIImage {
-        let cell=CGFloat(atlas.width)/CGFloat(id<32 ? 4:3)
-        let x=Int((CGFloat(id%4)+0.5)*cell)
-        let y=Int((CGFloat((id/4)%4)+0.5)*cell)
-        let n=id>=68 ? 288:(id>=32 ? 396:(id == 14 ? 338:318))
-        let ox=(id>=68 ? (id-68)%4*256+128:(id>=32 ? (id-32)%3*362+181:(id == 14 ? 777:x)))-n/2
-        let oy=(id>=68 ? (id-68)/4*256+128:(id>=32 ? (id-32)%12/3*362+181:(id == 14 ? 1087:y)))-n/2
-        let r=CGRect(x:ox,y:oy,width:n,height:n).intersection(CGRect(x:0,y:0,width:atlas.width,height:atlas.height))
-        let ctx=CGContext(data:nil,width:n,height:n,bitsPerComponent:8,bytesPerRow:n*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
-        ctx.draw(atlas.cropping(to:r)!,in:CGRect(x:r.minX-CGFloat(ox),y:CGFloat(n+oy)-r.maxY,width:r.width,height:r.height))
+    // Keep exactly the component the nesting solver used. The seed is deep
+    // inside the ink even for crescents and keys with an open middle.
+    private static func cut(_ atlas:CGImage,_ cell:Subject)->UIImage {
+        let n=cell.side
+        let rect=CGRect(x:cell.x,y:cell.y,width:n,height:n)
+        let crop=rect.intersection(CGRect(x:0,y:0,width:atlas.width,height:atlas.height))
+        let ctx=CGContext(data:nil,width:n,height:n,bitsPerComponent:8,bytesPerRow:n*4,
+            space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+        ctx.draw(atlas.cropping(to:crop)!,in:CGRect(x:crop.minX-rect.minX,y:rect.maxY-crop.maxY,
+                                                  width:crop.width,height:crop.height))
         let bytes=ctx.data!.assumingMemoryBound(to:UInt8.self)
-        // Four cream borders touch in the new atlas. Isolate each pair
-        // before walking alpha so no neighbouring sticker enters its mesh.
-        if id>=68 {
-            let cell=id-68
-            for row in 0..<n {
-                // The bitmap's first row is the top of the cropped CGImage.
-                let y=row-144
-                for col in 0..<n {
-                    let x=col-144
-                    var trim=abs(x)>=143 || abs(y)>=143
-                    switch cell {
-                    case 6: trim = trim || x>=131
-                    case 7: trim = trim || x < -125
-                    case 17,20: trim = trim || x>=128
-                    case 18,21: trim = trim || x < -128
-                    case 8: trim = trim || y>=130
-                    case 12: trim = trim || y < -126
-                    default:break
-                    }
-                    if trim {
-                        let i = (row*n+col)*4
-                        for channel in 0..<4 {bytes[i+channel]=0}
-                    }
-                }
-            }
-        }
         var seen=[Bool](repeating:false,count:n*n)
-        var queue=[n/2*n+n/2]
-        seen[queue[0]]=true
-        var cursor=0
-        while cursor<queue.count {
-            let i=queue[cursor];cursor+=1
-            for j in [i-1,i+1,i-n,i+n] where j>=0 && j<n*n && !seen[j] {
-                if abs(i%n-j%n)>1 {continue}
-                seen[j]=true
-                if bytes[j*4+3]>58 {queue.append(j)}
+        var queue=[cell.seed],head=0
+        seen[cell.seed]=true
+        while head<queue.count {
+            let i=queue[head],x=i%n,y=i/n
+            head+=1
+            for row in max(0,y-1)...min(n-1,y+1) {
+                for col in max(0,x-1)...min(n-1,x+1) {
+                    let j=row*n+col
+                    if !seen[j] && bytes[j*4+3]>=48 {seen[j]=true;queue.append(j)}
+                }
             }
         }
-        for i in 0..<n*n where !seen[i] {
-            for j in 0..<4 {bytes[i*4+j]=0}
+        for i in seen.indices where !seen[i] {
+            let j=i*4
+            bytes[j]=0;bytes[j+1]=0;bytes[j+2]=0;bytes[j+3]=0
         }
-        // The atlas includes a soft cast shadow outside the cream bleed.
-        // Trim both together so it can't leave a detached dark ring. The
-        // live vinyl supplies its own shadow. Protect opaque colored ink.
-        let radius = id >= 68 ? 6 : 4
-        let diagonal = id >= 68 ? 4 : 3
-        let vertical = radius*n
-        let left = diagonal*(n-1), right = diagonal*(n+1)
-        let offsets:[Int] = [-radius,radius,-vertical,vertical,-left,left,-right,right]
-        let alpha = (0..<n*n).map { bytes[$0*4+3] }
-        for i in 0..<n*n where alpha[i] > 0 {
-            let j = 4*i
-            let a = Int(alpha[i])
-            // Keep dark, partially covered brush strokes connected to
-            // solid pigment. A detached soft shadow has no opaque core.
-            let luma=Int(bytes[j])*3+Int(bytes[j+1])*6+Int(bytes[j+2])
-            if a>=80 && luma<5*a && i>=n && i<n*n-n &&
-                max(alpha[i-1],alpha[i+1],alpha[i-n],alpha[i+n])>=195 {continue}
-            guard a <= 190 || Int(min(bytes[j],bytes[j+1],bytes[j+2]))*100 >= a*78 else {continue}
-            let x = i % n, y = i / n
-            var inset = a
-            if min(x,y,n-1-x,n-1-y) < radius {inset=0}
-            else {for step in offsets {inset=min(inset,Int(alpha[i+step]))}}
-            if inset < a {
-                for k in j...j+3 {bytes[k]=UInt8((Int(bytes[k])*inset+a/2)/a)}
-            }
-        }
-        printInk(bytes,side:n)
         return UIImage(cgImage:ctx.makeImage()!)
-    }
-    // Turn the painted atlas into broad colour regions once, at decode.
-    // Four overlapping windows compete on luminance variance. This keeps
-    // the edge of a cheek sharp while suppressing speckles inside it.
-    private static func printInk(_ bytes:UnsafeMutablePointer<UInt8>,side n:Int) {
-        let stride=n+1
-        var sums=[SIMD4<Int>](repeating:.zero,count:stride*stride)
-        for y in 0..<n {
-            var line=SIMD4<Int>.zero
-            for x in 0..<n {
-                let j=(y*n+x)*4
-                let r=Int(bytes[j]),g=Int(bytes[j+1]),b=Int(bytes[j+2])
-                let l=r+2*g+b
-                line = line &+ SIMD4(r,g,b,l*l)
-                let p=y*stride+x+1
-                sums[p+stride]=sums[p] &+ line
-            }
-        }
-        let stroke=max(4,n/60)
-        let diag=Int((Double(stroke)*0.707).rounded())
-        let u=diag*(n-1),v=diag*(n+1)
-        let probes=[stroke,-stroke,stroke*n,-stroke*n,u,-u,v,-v]
-        let size=stroke+1, area=size*size
-        let corners=[0,-stroke,-stroke*stride,-stroke*(stride+1)]
-        for i in 0..<n*n {
-            let j=i*4, a=Int(bytes[j+3])
-            if a==0 {continue}
-            let x=i%n, y=i/n
-            var inner=0
-            let source=SIMD4(Int(bytes[j]),Int(bytes[j+1]),Int(bytes[j+2]),0)
-            var fill=source
-            if min(x,y,n-1-x,n-1-y)>=stroke {
-                inner=a
-                for k in probes {inner=min(inner,Int(bytes[(i+k)*4+3]))}
-                let l=source.x+2*source.y+source.z
-                var best=Int.max
-                for corner in corners {
-                    let p=y*stride+x+corner
-                    let bottom=p+size*stride
-                    let box=(sums[bottom+size] &- sums[bottom]) &- (sums[p+size] &- sums[p])
-                    let total=box.x+2*box.y+box.z
-                    let drift=total-l*area
-                    let cost=box.w*area-total*total+drift*drift/3
-                    if cost<best {
-                        best=cost
-                        fill=box
-                    }
-                }
-                for channel in 0..<3 {
-                    fill[channel]=(fill[channel]+area/2)/area
-                }
-            }
-            // Strong interior marks (eyes and facial lines) retain their
-            // original shape. Other colours get a small set of tonal steps.
-            let luma=(source.x+2*source.y+source.z)/4
-            // Restore interior ink on the dark side of a colour boundary.
-            // Keep isolated light flecks in the broad fill, away from the line.
-            let at=y*stride+x
-            let extent=min(stroke,x,y,n-1-x,n-1-y)
-            let lo=at-extent*(stride+1), width=2*extent+1
-            let hi=lo+width*stride
-            let patch=(sums[hi+width] &- sums[hi]) &- (sums[lo+width] &- sums[lo])
-            let mean=(patch.x+2*patch.y+patch.z)/(4*width*width)
-            let line=min(78,max(0,mean-luma-14)*2)
-            let detail=luma<116 ? 91:28
-            let edge=max(line,(a-inner)*99/a)
-            for k in 0..<3 {
-                let value=(source[k]*detail+fill[k]*(100-detail))/100
-                let shade=max(0,min(255,164+(value-192)*152/100))
-                let flat=(shade*2+((shade+15)/30)*30*3)/5
-                let pigment=min(a,flat)
-                let ink=a*(k==0 ? 28:(k==1 ? 24:36))/255
-                bytes[j+k]=UInt8((pigment*(100-edge)+ink*edge)/100)
-            }
-        }
     }
 }
 

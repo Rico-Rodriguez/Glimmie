@@ -11,7 +11,6 @@ struct PrintFit {
     struct PaperCell:Decodable {
         let line:[CGFloat]
         let links:Set<Int>
-        let accents:[Companion]
     }
     static let lines: [[Int:PaperCell]] = {
         let url=Bundle.main.url(forResource:"paper-lines",withExtension:"json",subdirectory:"Media")!
@@ -92,7 +91,6 @@ final class Well:UIView {
             let art=printBox.offsetBy(dx:-printBox.midX,dy:-printBox.midY)
             drawing.draw(in:art)
             c.restoreGState()
-            for detail in cell.accents {detail.draw(in:c,theme:sheet % Sheet.allCases.count)}
         }
         super.init(frame:frame)
         isUserInteractionEnabled=false
