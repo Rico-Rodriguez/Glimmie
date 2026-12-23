@@ -128,6 +128,7 @@ extension Game {
         }
         if accepted {
             updated.onTable=floating.filter{!$0.ids.contains(face.id)}
+            newlyScored=updated.complete && book.score==nil
             book=updated
             land(face,ids:ids,seats:seats)
             return

@@ -214,7 +214,7 @@ extension Game {
                 for key in pack.ids {self.parked[key]?.press(fromRight:key==id)}
                 self.foley.play(.click,weight:0.57)
             } else {
-                self.foley.play(.grip,weight:0.17)
+                self.foley.play(.paper,weight:0.17)
             }
         }
     }

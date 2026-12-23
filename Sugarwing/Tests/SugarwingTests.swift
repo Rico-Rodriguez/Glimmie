@@ -128,6 +128,8 @@ final class SugarwingTests:XCTestCase {
             for cut in cuts {
                 let cell=try XCTUnwrap(cells[cut.id])
                 XCTAssertEqual(PrintFit.sheets[sheet][cut.id]?.count,4)
+                XCTAssertFalse(cell.die.isEmpty)
+                XCTAssertTrue(cell.die.allSatisfy{$0.count>=6 && $0.count%2==0})
                 XCTAssertFalse(cell.links.isEmpty)
                 XCTAssertFalse(cell.links.contains(cut.id))
                 XCTAssertEqual(cell.line.count%2,0)
@@ -294,20 +296,50 @@ final class SugarwingTests:XCTestCase {
         b.ribbons=[4]
         let data=try JSONEncoder().encode(b)
         b=try JSONDecoder().decode(Scrapbook.self,from:data)
-        XCTAssertEqual(b.nextSheet(after:0),.honey)
+        XCTAssertEqual(b.nextPage,Sheet.invitations.rawValue)
         XCTAssertEqual(b.collection.count,12)
         b.resetCurrent()
         XCTAssertTrue(Sheet.shelf.contains(.honey))
         XCTAssertEqual(b.stars,1)
         b.ribbons=[0,3,4]
-        XCTAssertEqual(b.nextSheet(after:2),.fair)
+        XCTAssertEqual(b.nextPage,Sheet.treats.rawValue)
         XCTAssertEqual(b.collection.count,52)
         b.ribbons=Set(Sheet.allCases.indices)
-        XCTAssertNil(b.nextSheet(after:10))
+        XCTAssertEqual(b.nextPage,Scrapbook.shellPage)
         XCTAssertEqual(b.collection.count,220)
         b.ribbons.insert(Scrapbook.shellPage)
         XCTAssertEqual(b.collection.count,232)
+        XCTAssertNil(b.nextPage)
     }
+    func testEveryUnlockIsReachableAndOldSavesStayPlayable() throws {
+        var b=Scrapbook()
+        XCTAssertEqual(b.unfinished,[0,1,4])
+        XCTAssertFalse(b.openPage(9))
+        XCTAssertEqual(b.homePages,[0,1,4,5])
+        var visited=Set<Int>()
+        let slot=CGRect(x:0,y:0,width:50,height:50)
+        while let page=b.nextPage {
+            guard visited.insert(page).inserted else{return XCTFail("Replay picked ahead of unfinished work")}
+            XCTAssertTrue(b.openPage(page))
+            XCTAssertLessThanOrEqual(b.homePages.count,6)
+            XCTAssertEqual(Set(b.catalog),Set(Scrapbook.ladder))
+            for _ in b.sheet.places {
+                let tile=try XCTUnwrap(b.waiting.first)
+                XCTAssertTrue(b.choose(tile,center:CGPoint(x:25,y:25),slot:slot))
+            }
+            if b.stars==1 {
+                XCTAssertTrue(b.pendingPacks?.contains(5)==true)
+                XCTAssertTrue(b.homePages.contains(5))
+            }
+        }
+        XCTAssertEqual(visited.count,11)
+        var old=Scrapbook()
+        old.unsealed=[9];old.filled[7]=[56]
+        XCTAssertTrue(old.openPage(9))
+        XCTAssertTrue(old.openPage(7))
+        XCTAssertFalse(old.openPage(8))
+    }
+
     func testGoldRequiresAGroupAndSurvivesReplay() throws {
         var b=Scrapbook()
         b.enter(4)
@@ -360,7 +392,7 @@ final class SugarwingTests:XCTestCase {
         XCTAssertEqual(first.base,1200)
         XCTAssertEqual(first.discovery,120)
         XCTAssertEqual(first.reward,264)
-        XCTAssertEqual(first.unlocked,Sheet.honey.rawValue)
+        XCTAssertEqual(first.unlocked,Sheet.star.rawValue)
         XCTAssertEqual(book.albumScore,1584)
         book.lift(44);solve(&book)
         XCTAssertEqual(book.albumScore,1584)
@@ -378,7 +410,7 @@ final class SugarwingTests:XCTestCase {
         XCTAssertEqual(book.albumScore,2904)
         book.enter(Sheet.berry.rawValue)
         book.markHint();solve(&book)
-        XCTAssertEqual(book.score?.unlocked,Sheet.fair.rawValue)
+        XCTAssertEqual(book.score?.unlocked,Sheet.berry.rawValue)
         XCTAssertEqual(book.score?.total,1440)
     }
 }

@@ -22,10 +22,23 @@ enum StudioPrint {
             DispatchQueue.main.async {apply(output)}
         }
     }
-    @MainActor static func cover(_ id:Int)->UIImageView {
+    @MainActor static func cover(_ id:Int,saturation:CGFloat=1)->UIImageView {
         let image=Art.packets[PackDesign(id).index]
-        let view=UIImageView(image:image)
-        illuminate(image,as:.foil,key:"pack-\(id)") { [weak view] lit in view?.image=lit }
+        func toned(_ image:UIImage)->UIImage {
+            guard saturation<1 else{return image}
+            let format=UIGraphicsImageRendererFormat()
+            format.scale=1;format.opaque=true
+            let size=CGSize(width:320,height:480)
+            return UIGraphicsImageRenderer(size:size,format:format).image{ output in
+                let r=CGRect(origin:.zero,size:size)
+                image.draw(in:r)
+                output.cgContext.setBlendMode(.saturation)
+                UIColor.gray.withAlphaComponent(1-saturation).setFill()
+                output.cgContext.fill(r)
+            }
+        }
+        let view=UIImageView(image:toned(image))
+        illuminate(image,as:.foil,key:"pack-\(id)") { [weak view] lit in view?.image=toned(lit) }
         return view
     }
 

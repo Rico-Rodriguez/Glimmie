@@ -176,6 +176,51 @@ final class MotionTests: XCTestCase {
         XCTAssertGreaterThan(ribbon.finish(at:1,duration:0.2)-ribbon.finish(at:0.98,duration:0.2),0.001)
     }
 
+    func testAssistanceIsMonotoneAndFinishesWithoutMoreFingerSamples() {
+        var tear=Tear()
+        tear.begin(.zero,width:300)
+        tear.assist(from:0,elapsed:1.19)
+        XCTAssertEqual(tear.fraction,0)
+        tear.assist(from:0,elapsed:1.86)
+        XCTAssertEqual(tear.fraction,0.5,accuracy:0.001)
+        tear.pull(CGPoint(x:210,y:0),width:300)
+        let faster=tear.fraction
+        tear.assist(from:0,elapsed:2.0)
+        XCTAssertEqual(tear.fraction,faster)
+        tear.assist(from:0,elapsed:2.53)
+        XCTAssertEqual(tear.fraction,1)
+    }
+    func testVisualPeelAndEdgeClearance(){
+        let frames=(1...6).map{Grip.bend(distanceProgress:1,elapsed:Double($0)/30)}
+        XCTAssertGreaterThanOrEqual(frames.filter{$0>0 && $0<1}.count,4)
+        XCTAssertEqual(frames.last,1)
+        let screen=CGRect(x:0,y:0,width:390,height:844)
+        let size=CGSize(width:100,height:120)
+        for p in [CGPoint(x:-90,y:980),CGPoint(x:560,y:-5)] {
+            let c=Grip.visibleCenter(p,size:size,screen:screen)
+            let rect=CGRect(x:c.x-50,y:c.y-60,width:100,height:120)
+            let visible=screen.intersection(rect)
+            XCTAssertGreaterThanOrEqual(visible.width*visible.height,0.4*100*120)
+        }
+    }
+    func testSoundBankLevelsAndLoop() throws {
+        let url=try XCTUnwrap(Bundle.main.url(forResource:"Daytrip",withExtension:"wav",subdirectory:"Media"))
+        let file=try Data(contentsOf:url)
+        let rms=file.dropFirst(44).withUnsafeBytes{ bytes -> Double in
+            let values=bytes.bindMemory(to:Int16.self)
+            let energy=values.reduce(0.0){$0+Double($1)*Double($1)}
+            return sqrt(energy/Double(values.count))/32767
+        }
+        XCTAssertEqual(20*log10(rms),-26,accuracy:0.1)
+        for cue in Foley.Cue.allCases {
+            let samples=Foley.sound(cue,0)
+            let peak=samples.dropFirst(44).withUnsafeBytes{ bytes in
+                bytes.bindMemory(to:Int16.self).reduce(0){max($0,abs(Int($1)))}
+            }
+            XCTAssertEqual(20*log10(Double(peak)/32767),cue == .celebrate ? -3:-6,accuracy:0.1)
+        }
+    }
+
     func testInterruptedTearDoesNotOpenOnRegrip() {
         for reverse in [false,true] {
             let x: CGFloat = reverse ? 295:5

@@ -204,13 +204,13 @@ final class Vinyl:UIView {
         layer.addSublayer(face)
         let mask=CALayer();mask.contents=self.image.cgImage
         sheen.mask=mask
-        sheen.colors=[0,0.005,0.072,0.02,0,0.012,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
+        sheen.colors=[0,0.003,0.045,0.012,0,0.008,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
         sheen.locations=[0,0.36,0.43,0.462,0.55,0.7,1]
         layer.addSublayer(sheen)
         reflection.type = .radial
         let silhouette=CALayer();silhouette.contents=self.image.cgImage
         reflection.mask=silhouette
-        reflection.colors=[UIColor.white.withAlphaComponent(0.35).cgColor,UIColor(hex:0xfff4cd).withAlphaComponent(0.12).cgColor,UIColor.white.withAlphaComponent(0).cgColor]
+        reflection.colors=[UIColor.white.withAlphaComponent(0.23).cgColor,UIColor(hex:0xfff4cd).withAlphaComponent(0.08).cgColor,UIColor.white.withAlphaComponent(0).cgColor]
         reflection.locations=[0,0.24,1]
         layer.addSublayer(reflection)
         shade(2.3,0.45)
@@ -244,9 +244,9 @@ final class Vinyl:UIView {
     func press(fromRight:Bool){
         guard !UIAccessibility.isReduceMotionEnabled,UIView.areAnimationsEnabled else{return}
         let pulse=CAKeyframeAnimation(keyPath:"transform.scale")
-        pulse.values=[1.0,0.969,1.007,1.0];pulse.keyTimes=[0,0.24,0.62,1]
-        pulse.duration=0.19
-        relief.add(pulse,forKey:"compression")
+        pulse.values=[1.0,0.95,1.007,1.0];pulse.keyTimes=[0,0.24,0.62,1]
+        pulse.duration=0.26
+        layer.add(pulse,forKey:"compression")
         let band=CABasicAnimation(keyPath:"startPoint")
         let end=CABasicAnimation(keyPath:"endPoint")
         let s:CGFloat=fromRight ? 1:-1
@@ -263,10 +263,10 @@ final class Vinyl:UIView {
         tint.frame=bounds
         cut.frame=tint.bounds;cut.contents=image.cgImage
         tint.mask=cut
-        tint.backgroundColor=UIColor(hex:0xf53e38).cgColor
+        tint.backgroundColor=UIColor(hex:0x534b45).cgColor
         tint.opacity=0
         let fade=CAKeyframeAnimation(keyPath:"opacity")
-        fade.values=[0,0.26,0];fade.keyTimes=[0,0.24,1];fade.duration=0.30
+        fade.values=[0,0.25,0];fade.keyTimes=[0,0.24,1];fade.duration=0.30
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         CATransaction.setCompletionBlock {tint.removeFromSuperlayer()}
@@ -275,33 +275,10 @@ final class Vinyl:UIView {
         CATransaction.commit()
     }
     func confirmFit() {
-        guard !UIAccessibility.isReduceMotionEnabled, UIView.areAnimationsEnabled else { return }
-        let spark=CAShapeLayer()
-        let point=CGPoint(x:printRect.midX*bounds.width,y:printRect.midY*bounds.height)
-        let side=min(printRect.width*bounds.width,printRect.height*bounds.height)
-        spark.position=point.offset(0.19*side,-0.24*side)
-        let star=UIBezierPath()
-        for j in 0..<8 {
-            let angle=CGFloat(j)*CGFloat.pi/4
-            let radius=(j%2==0 ? 1:0.24)*(side*0.105).clamped(5,14)
-            let p=CGPoint(x:radius*cos(angle),y:radius*sin(angle)*1.22)
-            if j==0 {star.move(to:p)} else {star.addLine(to:p)}
-        }
-        star.close()
-        spark.path=star.cgPath
-        spark.fillColor=UIColor(hex:0xfff9da).cgColor
-        spark.opacity=0
-        let fade=CAKeyframeAnimation(keyPath:"opacity")
-        fade.values=[0,1,0.9,0];fade.keyTimes=[0,0.18,0.48,1]
-        let pop=CAKeyframeAnimation(keyPath:"transform.scale")
-        pop.values=[0.2,1.12,0.3]
-        fade.duration=0.18;pop.duration=0.18
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        CATransaction.setCompletionBlock {spark.removeFromSuperlayer()}
-        layer.addSublayer(spark)
-        spark.add(fade,forKey:"gleam");spark.add(pop,forKey:"twinkle")
-        CATransaction.commit()
+        guard let parent=superview else{return}
+        let rect=CGRect(x:frame.minX+printRect.minX*bounds.width,y:frame.minY+printRect.minY*bounds.height,
+                        width:printRect.width*bounds.width,height:printRect.height*bounds.height)
+        Sparkle.scatter(on:parent.layer,around:rect,count:6)
     }
     func flash(){
         guard !UIAccessibility.isReduceMotionEnabled else {return}

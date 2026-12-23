@@ -163,7 +163,7 @@ final class PuffCanvas:MTKView {
         if isHand {list=held.map{[$0]} ?? []}
         else if superview === g.board {list=Array(g.stuck.values)}
         else {list=Array(g.loose.values)}
-        let visible=list.filter{!$0.isHidden && !$0.curled && !$0.printRect.isEmpty}
+        let visible=list.filter{!$0.isHidden && !$0.curled && $0.layer.animation(forKey:"compression")==nil && !$0.printRect.isEmpty}
         let ids=visible.reduce(UInt64(0)) { bits,tile in
             bits ^ (UInt64(tile.artID+1) &* 0x9e3779b97f4a7c15)
         }

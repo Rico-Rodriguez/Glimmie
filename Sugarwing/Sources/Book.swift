@@ -60,9 +60,7 @@ enum Sheet: Int, CaseIterable {
     case invitations, treats, ballroom, party, pearl, star, berry, tour, honey, fair
     var name: String { ["The invitations","Tea for two","Fairy ball","Everyone’s invited","Pearl Parade","Star Camp","Berry Express","Twilight Tour","Honey Hollow","Starlight Fair"][rawValue] }
     var color: UIColor { [UIColor(hex:0xb43060),UIColor(hex:0x096958),UIColor(hex:0x704191),UIColor(hex:0x9f4827),UIColor(hex:0x0c7882),UIColor(hex:0x493990),UIColor(hex:0xa31842),UIColor(hex:0xba4d35),UIColor(hex:0xb35c11),UIColor(hex:0x343699)][rawValue] }
-    static let shelf:[Sheet]=[.pearl,.honey,.star,.fair,.berry,.tour,.invitations,.treats,.ballroom,.party]
-    // Milestones feature a pack on the tally. Every pack is playable immediately.
-    var spotlightStar:Int {self == .honey ? 1:self == .fair ? 3:0}
+    static let shelf:[Sheet]=[.invitations,.treats,.pearl,.star,.berry,.ballroom,.honey,.party,.tour,.fair]
     var mascot:Int {[0,20,14,0,32,44,56,40,68,32][rawValue]}
     var coverArt:Int {PrintFit.art(mascot,page:rawValue)}
     var places:[Cut] {DieBook.shared.sheets[rawValue]}
@@ -100,7 +98,49 @@ struct Scrapbook: Codable {
         [[35,32,33,37],[34,36,39,40],[38,41,42,43]],
         [[42,43,39,40],[37,38,41,35],[32,33,34,36]]
     ]
+    // The bonus page unlocks at two stars but never consumes a star step.
+    static var ladder:[Int] {
+        var ids=Sheet.shelf.map(\.rawValue)
+        ids.insert(shellPage,at:4)
+        return ids
+    }
+    static func required(_ id:Int)->Int {
+        max(0,(ladder.firstIndex(of:id) ?? 100)-2)
+    }
     var shellUnlocked:Bool {stars>=2}
+    var pendingPacks:Set<Int>?
+    private var inheritedPacks:Set<Int>?
+    private var newFoil:[Int:Set<Int>]?
+    var foilPrize:Int? {newFoil?[page]?.min()}
+    func available(_ id:Int)->Bool {
+        guard Self.ladder.contains(id) else{return false}
+        if id==Self.shellPage {return shellUnlocked}
+        return stars>=Self.required(id) || ribbons.contains(id) || unsealed?.contains(id)==true
+            || filled[id]?.isEmpty==false || inheritedPacks?.contains(id)==true
+    }
+    var unfinished:[Int] {
+        Self.ladder.filter{available($0) && !ribbons.contains($0)}
+    }
+    var nextPage:Int? {unfinished.first}
+    var homePages:[Int] {
+        var working=Array(unfinished.prefix(3))
+        // Keep the newest unlock on the table even in an imported album.
+        if let new=unfinished.first(where:{pendingPacks?.contains($0)==true}),!working.contains(new) {
+            working=Array(working.prefix(2))+[new]
+        }
+        if let locked=Self.ladder.first(where:{!available($0)}) {working.append(locked)}
+        return Array((working+Self.ladder.filter{ribbons.contains($0)}).prefix(6))
+    }
+    var catalog:[Int] {
+        unfinished+Self.ladder.filter{!available($0)}+Self.ladder.filter{ribbons.contains($0)}
+    }
+    @discardableResult mutating func openPage(_ id:Int)->Bool {
+        guard available(id) else{return false}
+        enter(id)
+        opened=unsealed?.contains(id)==true
+        pendingPacks?.remove(id)
+        return true
+    }
     var isShell:Bool {page==Self.shellPage}
     var title:String {isShell ? "Pearl Remix":sheet.name}
     private var deals:[[[Int]]] {isShell ? Self.shellDeals:sheet.deals}
@@ -175,14 +215,12 @@ struct Scrapbook: Codable {
         if bestLinks==nil {bestLinks=[:]}
         let record=max(bestLinks?[page] ?? 0,ids.count)
         bestLinks?[page]=record
-        gilded=(gilded ?? []).union(ids.map{art($0)})
+        let fresh=Set(ids.map{art($0)}).subtracting(gilded ?? [])
+        if newFoil==nil {newFoil=[:]}
+        newFoil?[page,default:[]].formUnion(fresh)
+        gilded=(gilded ?? []).union(fresh)
         if linkedThisRun==nil {linkedThisRun=[:]}
         linkedThisRun?[page,default:[]].formUnion(ids)
-    }
-    func nextSheet(after oldStars:Int)->Sheet? {
-        let list=Sheet.shelf.filter{!ribbons.contains($0.rawValue)}
-        if let reward=list.first(where:{$0.spotlightStar>oldStars && $0.spotlightStar<=stars}) {return reward}
-        return list.first
     }
     var showOutlines:Bool?
     var generousSnap:Bool?
@@ -252,6 +290,7 @@ struct Scrapbook: Codable {
         hintedPages?.remove(page)
         scores?[page] = nil
         linkedThisRun?[page] = nil
+        newFoil?[page]=nil
         let old=printing?[page] ?? 0
         let previous=deals.indices.contains(old) ? old:0
         let options=deals.indices.filter{deals[$0].first != deals[previous].first}
@@ -290,13 +329,19 @@ struct Scrapbook: Codable {
         if joining.last == id { award(joining) }
         if complete {
             let before = stars
+            let locked=Self.ladder.filter{!available($0)}
             ribbons.insert(page)
+            let prizes=locked.filter{$0 != page && available($0)}
+            pendingPacks=(pendingPacks ?? []).union(prizes)
             // A long press can lift a completed piece. Reseating it or
             // opening an old page must never award a second bonus.
             if score == nil {
-                let pack = Sheet.shelf.first { $0.spotlightStar > before && $0.spotlightStar <= stars }
+                // Preserve the original +20% milestones independently of
+                // the new one-board-per-star progression.
+                let milestone=stars>before && (stars==1 || stars==3)
+                let pack=milestone ? Self.ladder.first{Self.required($0)==stars}:nil
                 let result = SheetScore(stickers:placed.count, usedHint:hintedPages?.contains(page) == true,
-                                        unlocked:pack?.rawValue,
+                                        unlocked:pack,
                                         joined:linkedThisRun?[page]?.intersection(placed).count,
                                         priorBest:bestScores?[page])
                 if scores == nil { scores = [:] }
@@ -316,6 +361,9 @@ struct Scrapbook: Codable {
         let data=UserDefaults.standard.data(forKey:key) ?? Data()
         var b=(try? JSONDecoder().decode(Self.self,from:data)) ?? Scrapbook()
         if Sheet(rawValue:b.page)==nil && !(b.isShell && b.shellUnlocked) {b.page=0}
+        if b.inheritedPacks==nil {
+            b.inheritedPacks=Set(b.scores?.values.compactMap{$0.unlocked} ?? [])
+        }
         b.upgradeCollection()
         b.prepare()
         if b.unsealed==nil {b.unsealed=Set(b.filled.filter{!$0.value.isEmpty}.keys)}

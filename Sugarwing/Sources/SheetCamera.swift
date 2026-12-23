@@ -77,21 +77,23 @@ struct SheetCamera {
         let field: CGRect
         let duration: Double
 
-        init(from: Pose, to: Pose, field: CGRect) {
+        private let easeOut:Bool
+        init(from: Pose, to: Pose, field: CGRect, duration:Double?=nil) {
+            easeOut=duration != nil
             self.from = from
             self.to = to
             self.field = field
             let distance = from.center(in: field).distance(to.center(in: field)) * min(from.scale, to.scale)
             let travel = distance / max(1, min(field.width, field.height))
             let zoom = abs(log(to.scale / from.scale))
-            duration = Double((0.23 + 0.43 * travel + 0.36 * zoom).clamped(0.25, 0.90))
+            self.duration = duration ?? Double((0.23 + 0.43 * travel + 0.36 * zoom).clamped(0.25, 0.90))
         }
 
         func sample(_ progress: CGFloat) -> Pose {
             if progress <= 0 { return from }
             if progress >= 1 { return to }
             // Minimum-jerk easing, with equal ratios of zoom per step.
-            let t = progress * progress * progress * (10 + progress * (6 * progress - 15))
+            let t = easeOut ? 1-pow(1-progress,3) : progress * progress * progress * (10 + progress * (6 * progress - 15))
             let scale = from.scale * exp(log(to.scale / from.scale) * t)
             // Use the same fraction for scale and translation in screen
             // space. A corner shared by both views then stays pinned,

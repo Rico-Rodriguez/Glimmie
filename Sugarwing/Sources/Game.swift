@@ -1,12 +1,15 @@
 import UIKit
 import CoreMotion
+import AVFoundation
 
 @main final class AppDelegate:UIResponder,UIApplicationDelegate {
     var window:UIWindow?
     func application(_ application:UIApplication,didFinishLaunchingWithOptions options:[UIApplication.LaunchOptionsKey:Any]?=nil)->Bool {
         DispatchQueue.global(qos:.userInitiated).async { _ = PuffEngine.shared; _ = Pulp.stock }
         let w=UIWindow(frame:UIScreen.main.bounds)
-        w.rootViewController=Game()
+        let game=Game()
+        game.isAlbum=true
+        w.rootViewController=game
         w.makeKeyAndVisible();window=w
         return true
     }
@@ -56,6 +59,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var origin:CGPoint = .zero
     var liftDistance:CGFloat=0
     var liftProgress:CGFloat=0
+    var gripTime:CFTimeInterval=0
+    var gripStart:CFTimeInterval=0
+    var trayPoses=[Int:(CGFloat,CGFloat)]()
     var gripLink:CADisplayLink?
     var gripPoint:CGPoint = .zero
     var directPlacement=false
@@ -71,22 +77,27 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var lastHint:Int?
     var countLabel=UILabel()
     var isAlbum=false
+    var catalogOpen=false
+    weak var menuBackdrop:UIView?
+    var ceremony:Celebration?
+    var newlyScored=false
     var pageFrame:CGRect = .zero
     var epoch=0
     var ink:UIColor {book.sheet.color}
     var reduced:Bool {UIAccessibility.isReduceMotionEnabled}
     override var prefersStatusBarHidden:Bool {true}
     override var prefersHomeIndicatorAutoHidden:Bool {true}
-    #if DEBUG
     override func viewDidAppear(_ animated:Bool) {
         super.viewDidAppear(animated)
+        foley.resume()
+        #if DEBUG
         guard let inspect=UserDefaults.standard.string(forKey:"inspect") else{return}
         DispatchQueue.main.asyncAfter(deadline:.now()+0.4) {
             let path=URL(fileURLWithPath:NSHomeDirectory()).appendingPathComponent("Documents/ready.txt")
             try? inspect.write(to:path,atomically:true,encoding:.utf8)
         }
+        #endif
     }
-    #endif
     override func viewDidLoad(){
         super.viewDidLoad()
         view.backgroundColor=UIColor(named:"Maple") ?? UIColor(hex:0xd6905c)
@@ -128,12 +139,19 @@ final class Game:UIViewController,UIScrollViewDelegate {
         }
         #endif
         foley.quiet=book.quiet
+        NotificationCenter.default.addObserver(self,selector:#selector(resumeAudio(_:)),name:UIApplication.didBecomeActiveNotification,object:nil)
+        NotificationCenter.default.addObserver(self,selector:#selector(resumeAudio(_:)),name:AVAudioSession.interruptionNotification,object:nil)
         NotificationCenter.default.addObserver(self,selector:#selector(suspend),name:UIApplication.willResignActiveNotification,object:nil)
         NotificationCenter.default.addObserver(self,selector:#selector(tilt),name:UIApplication.didBecomeActiveNotification,object:nil)
         NotificationCenter.default.addObserver(self,selector:#selector(tilt),name:UIAccessibility.reduceMotionStatusDidChangeNotification,object:nil)
     }
+    @objc func resumeAudio(_ notification:Notification){
+        if notification.name==AVAudioSession.interruptionNotification,
+           (notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) != AVAudioSession.InterruptionType.ended.rawValue {return}
+        if UIApplication.shared.applicationState == .active {foley.resume()}
+    }
     @objc func suspend(){
-        motion.stopAccelerometerUpdates();foley.stop()
+        motion.stopAccelerometerUpdates();foley.suspend()
         if grabbed != nil {rebuild()}
     }
     @objc func tilt(){
@@ -187,6 +205,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     }
     func rebuild(deal:Bool=false){
         guard area.width>150,area.height>150 else{return}
+        ceremony?.cancel();ceremony=nil;newlyScored=false
         stopCamera();stopLift();epoch+=1;browsingCollection=false
         zoom.delegate=nil
         surface=nil;carried=nil;traySurface=nil
@@ -223,6 +242,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         b.shade(2.7);b.accessibilityLabel=name
         b.addAction(UIAction{[weak self] _ in
             guard let self=self,self.grabbed==nil,!self.lock else{return}
+            self.foley.play(.tick)
             action(self)
         },for:.touchUpInside)
         parent.addSubview(b)
@@ -240,6 +260,8 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let w=h*2/3
         let packet=Packet(CGRect(x:area.midX-w/2,y:area.midY-h/2,width:w,height:h),page:book.page)
         wrapper=packet
+        foley.play(.swish)
+        packet.tearStarted={[weak self] in self?.foley.play(.tear)}
         packet.onGrip={[weak self] in self?.foley.prepareGrip()}
         packet.ripped={[weak self] force in self?.foley.play(.foil, weight:0.12+0.34*force, speed:0.82+0.44*force)}
         packet.opened={[weak self,weak packet] in
@@ -263,20 +285,24 @@ final class Game:UIViewController,UIScrollViewDelegate {
         }
         #endif
         soundButton(area.maxX-23,area.minY+24)
-        button(view,"book.fill","Album",area.minX+23,area.minY+24){g in g.isAlbum=true;g.rebuild()}
+        button(view,"book.fill","Album",area.minX+23,area.minY+24){g in g.goHome()}
     }
     func openPack(_ packet:Packet){
         book.opened=true
         if book.unsealed==nil {book.unsealed=[]}
         let openedPage=book.page
         book.unsealed?.insert(openedPage)
+        foley.endTear()
         book.save();foley.play(.release,weight:0.7)
         // The sheet was laid out while the pouch was sealed. Avoid
         // decoding or painting puzzle pieces on the last frame of a rip.
         for child in view.subviews where child is UIButton {child.removeFromSuperview()}
         // Frame the first hand under the sealed wrapper. The reveal then
         // needs only one transform while the packet and stickers part.
-        frameGroup(animated:false)
+        frameGroup(entry:true)
+        if let backdrop=menuBackdrop {
+            UIView.animate(withDuration:reduced ? 0:0.24){backdrop.alpha=0}completion:{_ in backdrop.removeFromSuperview()}
+        }
         stage.isHidden=false;rail.isHidden=false;toolsBar.isHidden=false;tally?.isHidden=false
         let token=epoch
         guard !reduced,UIView.areAnimationsEnabled else{packet.removeFromSuperview();return}
@@ -301,7 +327,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
             self.stage.transform = .identity
         }){_ in
             guard self.epoch==token else{return}
-            self.foley.play(.turn)
+            self.foley.play(.reveal)
             self.lock=false;self.stage.isUserInteractionEnabled=true;self.rail.alpha=1
             UIView.animate(withDuration:0.22){self.toolsBar.alpha=1}
             #if DEBUG
@@ -313,7 +339,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         book.resetCurrent()
         book.save()
         foley.play(.turn)
-        rebuild(deal:true)
+        transition(deal:true)
     }
     func table(_ deal:Bool){
         starsAtStart=book.stars
@@ -355,6 +381,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
                                        bottom:size.maxY-usable.maxY+my,right:size.maxX-usable.maxX+mx)
         let index = book.sheet.rawValue + (landscape ? Sheet.allCases.count : 0)
         let paper = ReleasePaper(frame: CGRect(x:0,y:0,width:w,height:h))
+        paper.design=PackDesign(book.page)
         let field = paper.bounds.insetBy(dx:6,dy:6)
         board = paper
         board.isOpaque=true;board.contentScaleFactor=UIScreen.main.scale
@@ -364,8 +391,8 @@ final class Game:UIViewController,UIScrollViewDelegate {
         zoom.addSubview(board);zoom.contentSize=board.bounds.size;stage.addSubview(zoom)
         let header=WrapperTop(CGRect(x:0,y:-bar,width:w,height:bar),page:book.page)
         board.addSubview(header)
-        countLabel=label("",min(15,bar*0.26),UIColor.white,CGRect(x:w-bar*1.10,y:0,width:bar,height:bar))
-        countLabel.font=UIFont.monospacedDigitSystemFont(ofSize:min(15,bar*0.235),weight:.heavy)
+        countLabel=label("",min(12,bar*0.21),UIColor(hex:0xfff0c4),CGRect(x:w-bar*1.10,y:0,width:bar,height:bar))
+        countLabel.font=UIFont.monospacedDigitSystemFont(ofSize:min(12,bar*0.188),weight:.heavy)
         countLabel.shade(1.5,0.85)
         header.addSubview(countLabel);counter()
         let toolsFrame=landscape
@@ -373,7 +400,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
             : CGRect(x:area.minX,y:area.minY,width:area.width,height:48)
         toolsBar=UIView(frame:toolsFrame);view.addSubview(toolsBar)
         let back=button(toolsBar,"arrow.left","My sticker album",25,24){g in
-            g.foley.play(.turn);g.isAlbum=true;g.rebuild()
+            g.goHome()
         }
         let bulb=button(toolsBar,"lightbulb","Show a match",toolsFrame.width-25,24){$0.hint()}
         for b in [back,bulb] {
@@ -434,7 +461,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         #if DEBUG
         if UserDefaults.standard.string(forKey:"inspect")=="completed" {previewSticker(book.art(3))}
         #endif
-        if book.opened && !book.complete {frameGroup()}
+        if book.opened && !book.complete {frameGroup(entry:true)}
         #if DEBUG
         if UserDefaults.standard.string(forKey:"inspect")=="lifting",let item=loose[12] {
             start(12,rail.convert(item.center,to:view))
@@ -482,7 +509,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         if abs(zoom.zoomScale-pose.scale)>0.0001 { zoom.setZoomScale(pose.scale, animated: false) }
         zoom.contentOffset = pose.offset
     }
-    private func pan(_ scale:CGFloat,_ point:CGPoint,animated:Bool){
+    private func pan(_ scale:CGFloat,_ point:CGPoint,animated:Bool,duration:Double?=nil){
         stopCamera()
         let target = SheetCamera.Pose(scale: scale, offset: point)
         let current = cameraPose
@@ -491,7 +518,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
             applyCamera(target)
             return
         }
-        cameraMove = SheetCamera.Move(from: current, to: target, field: pageFrame)
+        cameraMove = SheetCamera.Move(from: current, to: target, field: pageFrame, duration:duration)
         depart = CACurrentMediaTime()
         let link = CADisplayLink(target:self,selector:#selector(track(_:)))
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
@@ -510,9 +537,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
         zoom.minimumZoomScale=min(1,scale)
         let at=CGPoint(x:board.bounds.midX*scale-pageFrame.midX,
                        y:(board.bounds.midY-barHeight/2)*scale-pageFrame.midY-reserve/2)
-        pan(scale,at,animated:animated)
+        pan(scale,at,animated:animated,duration:0.6)
     }
-    func frameGroup(region requested:CGRect?=nil,animated:Bool=true){
+    func frameGroup(region requested:CGRect?=nil,animated:Bool=true,entry:Bool=false){
         guard !book.complete,grabbed==nil,!zoom.isDragging,!zoom.isZooming else{return}
         if requested==nil && view.window==nil {return}
         var region=requested ?? groupRect(book.waiting)
@@ -525,7 +552,10 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let preferred=SheetCamera.playScale(for:book.sheet.places.count)
         let keep = requested == nil && !book.placed.isEmpty && zoom.zoomScale<=preferred+0.01 ? cameraPose:nil
         let target = camera.focus(on: region, preferred: preferred, keeping: keep)
-        pan(target.scale, target.offset, animated:animated)
+        if entry && !reduced {
+            pan(1.08,CGPoint(x:board.bounds.midX*1.08-pageFrame.midX,y:-pageFrame.minY-barHeight*1.08),animated:false)
+        }
+        pan(target.scale, target.offset, animated:animated,duration:entry ? 0.40:nil)
     }
     func viewForZooming(in scrollView:UIScrollView)->UIView? {board}
     func magnify(_ p:CGPoint){
@@ -582,7 +612,8 @@ extension Game {
             if self.book.complete {
                 guard self.book.score?.total == 1634, self.book.score?.linkBonus == 50, self.tally?.superview === self.view,
                       self.stuck.count == 12, self.book.stars == 1 else {return}
-                later(3.8) {
+                later(6.9) {
+                    guard self.ceremony==nil,self.rail.alpha==1 else{return}
                     let file=URL(fileURLWithPath:NSHomeDirectory()).appendingPathComponent("Documents/placement.ok")
                     try? "joined, carried, placed and scored".write(to:file,atomically:true,encoding:.utf8)
                 }

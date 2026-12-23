@@ -9,17 +9,15 @@ final class Tally: UIButton {
     private let fill = UIView()
     private let score: SheetScore
     private let summary: String
-    private var link: CADisplayLink?
-    private var started: CFTimeInterval = 0
-    private var stage = -1
+    private let progress:CGFloat
     private var width: CGFloat = 0
     private let compact: Bool
     var open: (() -> Void)?
-    var chime: (() -> Void)?
 
-    init(score: SheetScore, sheet: Sheet, art: Int, summary: String, frame: CGRect) {
+    init(score: SheetScore, sheet: Sheet, art: Int, summary: String, progress: CGFloat, frame: CGRect) {
         self.score = score
         self.summary = summary
+        self.progress=progress
         compact = frame.height < 60
         super.init(frame: frame)
         let h = bounds.height
@@ -28,24 +26,10 @@ final class Tally: UIButton {
         icon.transform = CGAffineTransform(rotationAngle:-0.12)
         icon.shade(1.6,0.38)
         addSubview(icon)
-        backgroundColor = UIColor(hex:0xfff7e3)
-        layer.cornerRadius = compact ? 12:17
-        layer.cornerCurve = .continuous
-        layer.borderColor = UIColor(hex:0xffda90).cgColor
-        layer.borderWidth = 2
+        setBackgroundImage(PaperSlip.image(bounds.size),for:.normal)
         shade(3,0.4)
         let end = bounds.width - (compact ? 10:14)
-        var edge = end
-        if let id = score.unlocked {
-            let prize = StudioPrint.cover(id)
-            let height = h*0.85
-            edge -= height * 0.67
-            prize.frame = CGRect(x:edge,y:(h-height)/2,width:height*0.67,height:height)
-            prize.transform = CGAffineTransform(rotationAngle:0.09)
-            prize.shade(2,0.46)
-            addSubview(prize)
-            edge -= 6
-        }
+        let edge=end
         width = max(1, edge-h-3)
         points.font = .monospacedDigitSystemFont(ofSize:compact ? 17:26,weight:.heavy)
         points.textColor = UIColor(hex:0x42284e)
@@ -70,58 +54,15 @@ final class Tally: UIButton {
         track.addSubview(fill)
         accessibilityLabel = "\(score.total) points. " + summary
         addTarget(self, action:#selector(activate), for:.touchUpInside)
-        display(score.total,summary)
+        settle()
     }
-    required init?(coder:NSCoder) { fatalError() }
-
-    func play() {
-        guard window != nil, UIView.areAnimationsEnabled, !UIAccessibility.isReduceMotionEnabled else {return}
-        display(0,"\(score.stickers) stickers")
-        started = CACurrentMediaTime() + 0.40
-        let link = CADisplayLink(target:self,selector:#selector(step(_:)))
-        link.preferredFramesPerSecond = 30
-        link.add(to:.main,forMode:.common)
-        self.link = link
+    required init?(coder:NSCoder){fatalError()}
+    @objc private func activate(){open?()}
+    func update(count:CGFloat,bar:CGFloat) {
+        let value=Int((CGFloat(score.total)*count).rounded())
+        points.text="\(value.formatted()) pts"
+        detail.text=count<1 ? "\(score.stickers) stickers":summary
+        fill.frame.size.width=width*progress*bar
     }
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        if window == nil { stop() }
-    }
-    @objc private func activate() {
-        if link != nil { stop() } else { open?() }
-    }
-    private func stop() {
-        link?.invalidate()
-        link = nil
-        display(score.total,summary)
-    }
-    private func display(_ amount: Int, _ caption: String) {
-        points.text = "\(amount.formatted()) pts"
-        detail.text = caption
-        fill.frame.size.width = width * CGFloat(amount) / CGFloat(max(1,score.total))
-    }
-    @objc private func step(_ sender: CADisplayLink) {
-        var time = sender.targetTimestamp - started
-        guard time >= 0 else {return}
-        let steps: [(Int,String,Double)] = [
-            (score.base, "\(score.stickers) stickers", 0.95),
-            (score.linkBonus, "\(score.joined ?? 0) linked  +\(score.linkBonus)", 0.52),
-            (score.discovery, "No hints  +10%", 0.54),
-            (score.reward, "Star milestone  +20%", 0.57)
-        ]
-        var subtotal = 0
-        for (index,item) in steps.enumerated() where item.0 > 0 {
-            let (value,title,duration) = item
-            if time < duration+0.20 {
-                if stage != index { stage = index; chime?() }
-                let u = min(1,time/duration)
-                let credited = Int((Double(value)*u*u*(3-2*u)).rounded())
-                display(subtotal+credited,title)
-                return
-            }
-            time -= duration + 0.20
-            subtotal += value
-        }
-        stop()
-    }
+    func settle(){update(count:1,bar:1)}
 }
