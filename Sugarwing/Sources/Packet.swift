@@ -72,6 +72,7 @@ struct RibbonMotion {
 
 final class Packet:UIView {
     var ripped:((CGFloat)->Void)?
+    var onGrip:(()->Void)?
     var opened:(()->Void)?
     let image:UIImage
     private let pouch=UIView()
@@ -187,7 +188,10 @@ final class Packet:UIView {
         let sign:CGFloat=tear.reverse ? -1:1
         let split=fraction
         let t=CACurrentMediaTime()
-        if fraction - soundMark > 0.024 && t-lastSound > 0.061 {
+        // Start at the first broken crimp. Leave the last few millimetres
+        // quiet for the separate pop that accompanies the open mouth.
+        let spacing:CGFloat=soundMark==0 ? 0.008:0.035
+        if fraction < 0.96 && fraction-soundMark >= spacing && t-lastSound > 0.061 {
             ripped?(force);lastSound=t;soundMark=fraction
         }
         progress=fraction
@@ -216,6 +220,7 @@ final class Packet:UIView {
     }
     func begin(_ p:CGPoint){
         guard !done,!finishing else{return}
+        onGrip?()
         tear.begin(p,width:bounds.width)
     }
     func pull(_ p:CGPoint){
@@ -294,6 +299,38 @@ final class Packet:UIView {
         if reduced {
             UIView.animate(withDuration:0.15,animations:{self.alpha=0}){_ in self.removeFromSuperview()}
             return
+        }
+        // A short fan of glints escapes along the open seam. These ride
+        // the compositor while the paper expands, with no display link.
+        let star=UIBezierPath()
+        for j in 0..<8 {
+            let a=CGFloat(j)*CGFloat.pi/4
+            let r:CGFloat=j%2==0 ? 1:0.27
+            let p=CGPoint(x:cos(a)*r,y:sin(a)*r)
+            if j==0 {star.move(to:p)} else {star.addLine(to:p)}
+        }
+        star.close()
+        for i in 0..<7 {
+            let f=CGFloat(i+1)/8
+            let spark=CAShapeLayer()
+            let radius=CGFloat(4+(i*7)%9)
+            var scale=CGAffineTransform(scaleX:radius,y:radius*1.24)
+            spark.path=star.cgPath.copy(using:&scale)
+            spark.fillColor=UIColor(hex:i%2==0 ? 0xffec95:0xfffdee).cgColor
+            let start=CGPoint(x:bounds.width*(tear.reverse ? 1-f:f),y:y)
+            spark.position=start;spark.opacity=0
+            layer.addSublayer(spark)
+            let fly=CABasicAnimation(keyPath:"position")
+            fly.fromValue=start
+            fly.toValue=start.offset(sign*(f-0.5)*70,-h*(0.07+0.038*CGFloat(i%3)))
+            fly.duration=0.36
+            fly.timingFunction=CAMediaTimingFunction(name:.easeOut)
+            let glow=CAKeyframeAnimation(keyPath:"opacity")
+            glow.values=[0,1,0.74,0];glow.keyTimes=[0,0.17,0.42,1];glow.duration=fly.duration
+            let group=CAAnimationGroup()
+            group.animations=[fly,glow];group.duration=fly.duration
+            group.beginTime=CACurrentMediaTime()+0.09*Double(f)
+            spark.add(group,forKey:"unseal")
         }
         UIView.animate(withDuration:0.47,delay:0,options:.curveEaseOut){
             self.ribbon.transform=CGAffineTransform(translationX:sign*h*0.24,y:-h*0.39).rotated(by:sign*0.53)

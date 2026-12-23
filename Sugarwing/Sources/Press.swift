@@ -84,6 +84,7 @@ final class Well:UIView {
             c.restoreGState()
             c.scaleBy(x:1/sx,y:1/sy)
             c.translateBy(x:frame.minX-field.minX,y:frame.minY-field.minY)
+            if cut.id==35 {Self.pearlCharm(in:c,size:frame.size,wide:wide)}
             local.lineJoinStyle = .round
             UIColor(hex:0x544456).withAlphaComponent(0.13).setStroke()
             local.lineWidth=max(0.25,0.48*sx);local.stroke()
@@ -95,6 +96,39 @@ final class Well:UIView {
         highlight.opacity=0;layer.addSublayer(highlight)
     }
     required init?(coder:NSCoder){fatalError()}
+    // The tucked-in corner of the pearl die has room for a little
+    // companion in both layouts. It shares the same cut and hit target.
+    private static func pearlCharm(in c:CGContext,size:CGSize,wide:Bool){
+        c.saveGState()
+        defer {c.restoreGState()}
+        let radius=min(size.width,size.height)*0.078
+        c.translateBy(x:size.width*(wide ? 0.164:0.214),y:size.height*(wide ? 0.824:0.882))
+        c.scaleBy(x:radius,y:radius)
+        c.rotate(by:-0.15)
+        c.setStrokeColor(UIColor(hex:0x74364b).cgColor)
+        c.setLineWidth(0.075);c.setLineCap(.round)
+        func oval(_ x:CGFloat,_ y:CGFloat,_ w:CGFloat,_ h:CGFloat,_ color:Int){
+            c.setFillColor(UIColor(hex:color).cgColor)
+            c.addEllipse(in:CGRect(x:x-w/2,y:y-h/2,width:w,height:h))
+            c.drawPath(using:.fillStroke)
+        }
+        for sign:CGFloat in [-1,1] {
+            for j in 0...1 {
+                c.move(to:CGPoint(x:0.26*sign,y:0.2))
+                c.addLine(to:CGPoint(x:(0.48+CGFloat(j)*0.22)*sign,y:0.56-CGFloat(j)*0.16))
+                c.strokePath()
+            }
+            oval(0.63*sign,-0.16,0.43,0.49,0xf5765b)
+        }
+        oval(0,0.08,1.12,0.77,0xff956f)
+        for sign:CGFloat in [-1,1] {
+            oval(0.23*sign,-0.2,0.26,0.3,0xfff7e5)
+            oval(0.23*sign+0.035,-0.22,0.085,0.11,0x502a49)
+        }
+        oval(-0.07,0.29,0.49,0.49,0xffefd8)
+        c.setFillColor(UIColor.white.cgColor)
+        c.fillEllipse(in:CGRect(x:-0.21,y:0.12,width:0.17,height:0.17))
+    }
     func hint(){
         let a=CABasicAnimation(keyPath:"opacity")
         a.fromValue=0.93;a.toValue=0

@@ -21,8 +21,10 @@ final class Foley {
             }
         }
     }
+    func prepareGrip(){impact.prepare()}
     func play(_ cue:Cue, weight:CGFloat=0, speed:CGFloat=1){
         if weight>0 {impact.impactOccurred(intensity:weight)}
+        if cue == .grip || cue == .peel || cue == .tack || cue == .foil {impact.prepare()}
         guard !quiet, let list=players[cue],!list.isEmpty else {return}
         variation+=1
         let intensity = ((speed-0.82)/0.44).clamped(0,1)

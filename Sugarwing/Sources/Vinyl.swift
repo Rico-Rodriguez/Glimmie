@@ -278,9 +278,14 @@ final class Vinyl:UIView {
         leftLight.opacity=1-mix;rightLight.opacity=mix
         sheen.startPoint=CGPoint(x:t-0.22,y:0.04)
         sheen.endPoint=CGPoint(x:t+0.95,y:0.74)
-        let pt=CGPoint(x:0.40+t*0.94,y:0.19+CGFloat(id%7)*0.061+t*0.38)
+        var pt=CGPoint(x:0.40+t*0.94,y:0.19+CGFloat(id%7)*0.061+t*0.38)
+        if id==35 && !printRect.isEmpty {
+            // The little crab's pearl catches a moving pin of light.
+            let wide=bounds.width<bounds.height
+            pt=CGPoint(x:(wide ? 0.164:0.214)+t*0.065,y:(wide ? 0.836:0.894)+t*0.025)
+        }
         reflection.startPoint=pt
-        reflection.endPoint=pt.offset(0.135,0.055)
+        reflection.endPoint=id==35 && !printRect.isEmpty ? pt.offset(0.028,0.022):pt.offset(0.135,0.055)
         CATransaction.commit()
     }
     // A pressure wave crosses the material from the first contact point.

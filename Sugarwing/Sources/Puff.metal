@@ -75,7 +75,9 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     float rim=smoothstep(0.04,0.23,shell)*(1.0-smoothstep(0.24,0.50,shell));
     float seam=1.0-smoothstep(0.02,0.24,shell);
     float compression=saturate(shell-z);
-    float ambientShadow=(0.13+0.055*p.finish.y)*seam+0.09*compression;
+    // The cast edge collapses when pressed onto the liner. Retain a
+    // narrow reflection on the inward-facing side of the curved weld.
+    float ambientShadow=(0.055+0.12*p.finish.y)*seam+0.09*compression;
     float light=0.735+0.285*saturate(dot(n,key))+0.052*z-ambientShadow;
     float3 color=art.rgb*light;
     float bar=reflected.x-0.23*reflected.y-0.52;
@@ -93,6 +95,9 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     // Roll off the clear coat over light inks so the bright window
     // stays defined as it crosses pale cheeks and fine line work.
     float3 base=color;
+    float lip=exp(-powr(abs(shell-0.27),2.0)*215.0);
+    float catchLight=smoothstep(0.18,0.82,dot(n,normalize(float3(-0.72,-0.62,0.16)+0.35*eye)));
+    color+=art.a*contact*lip*catchLight*sky*0.29;
     color+=art.a*glaze*(warm*pane*(0.21+0.18*rim)+sky*fresnel*0.26);
     color+=art.a*contact*(warm*(0.54*shine+0.105*pow(nh,15.0)+0.20*soft)
           +sky*(0.37*edge+0.17*ribbon+0.19*rim*saturate(n.y+0.46)));

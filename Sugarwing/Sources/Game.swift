@@ -233,6 +233,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let w=h*2/3
         let packet=Packet(CGRect(x:area.midX-w/2,y:area.midY-h/2,width:w,height:h),sheet:book.sheet)
         wrapper=packet
+        packet.onGrip={[weak self] in self?.foley.prepareGrip()}
         packet.ripped={[weak self] force in self?.foley.play(.foil, weight:0.12+0.34*force, speed:0.82+0.44*force)}
         packet.opened={[weak self,weak packet] in
             guard let self=self,let packet=packet,packet.superview != nil else{return}
@@ -596,7 +597,9 @@ extension Game {
                     guard self.members(33).count==2,self.stuck.isEmpty else{return}
                     drag(32,CGPoint(x:middle.x+16,y:middle.y-68)){
                         guard self.members(32).count==2,self.book.placed.isEmpty else{return}
-                        drag(33,.zero){
+                        // Deliberately release short of home. The held pair
+                        // must travel freely and seat together on release.
+                        drag(33,CGPoint(x:-22,y:15)){
                             guard self.book.placed==[32,33],self.stuck.count==2,self.loose.count==3,self.parked.isEmpty else{return}
                             finishDemo()
                         }
