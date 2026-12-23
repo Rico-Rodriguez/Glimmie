@@ -47,15 +47,13 @@ struct Film {
                 let diagonal=min(d[i+stride-1],d[i+stride+1])+1.4142
                 d[i]=min(d[i],straight,diagonal)
                 let gap=radius+0.5-d[i]
-                let alpha:Float
-                if gap<0 {alpha=0}
-                else if gap<1.25 {alpha=0.34*min(1,gap*2)}
-                else if gap<2.35 {alpha=0.38}
-                else {alpha=0.105}
-                let a=Int(255*alpha)
-                g[j]=UInt8(gap<1.25 ? a*56/255:a*241/255)
-                g[j+1]=UInt8(gap<1.25 ? a*47/255:a*250/255)
-                g[j+2]=UInt8(gap<1.25 ? a*68/255:a)
+                // Clear bevel, with light strongest on the ink side and
+                // fading outwards. Never draw a second closed keyline.
+                let light=max(0,min(1,gap/max(1,radius)))
+                let a=gap<0 ? 0:Int(3+light*26)
+                g[j]=UInt8(a*238/255)
+                g[j+1]=UInt8(a*248/255)
+                g[j+2]=UInt8(a)
                 g[j+3]=UInt8(a)
             }
         }

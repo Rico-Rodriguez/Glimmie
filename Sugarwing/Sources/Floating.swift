@@ -24,9 +24,8 @@ final class JoinedBacking: UIView {
         for id in ids {
             guard let well=wells[id],let rect=frames[id] else{continue}
             let ply=CALayer()
-            let paint=well.imageRect.applying(CGAffineTransform(scaleX:rect.width,y:rect.height))
-            ply.frame=CGRect(x:(rect.minX+paint.minX-box.minX)*sx,y:(rect.minY+paint.minY-box.minY)*sy,
-                             width:paint.width*sx,height:paint.height*sy)
+            ply.frame=CGRect(x:(rect.minX-box.minX)*sx,y:(rect.minY-box.minY)*sy,
+                             width:rect.width*sx,height:rect.height*sy)
             ply.contents=well.looseFace.cgImage
             layer.addSublayer(ply)
         }

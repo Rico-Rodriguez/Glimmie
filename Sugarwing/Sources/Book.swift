@@ -24,9 +24,9 @@ struct DieBook:Decodable {
     let deals:[[[[Int]]]]
     let rims:[[CGFloat]]
 
-    static func path(_ coordinates: [CGFloat], in rect: CGRect, wide: Bool) -> UIBezierPath {
+    static func path(_ coordinates: [CGFloat], in rect: CGRect, wide: Bool, stage:Bool=false) -> UIBezierPath {
         let sx = rect.width / (wide ? 976 : 640)
-        let sy = rect.height / (wide ? 640 : 804)
+        let sy = rect.height / (wide || stage ? 640 : 804)
         let path = UIBezierPath()
         for i in stride(from: 0, to: coordinates.count, by: 2) {
             let point = CGPoint(x: rect.minX + coordinates[i] * sx,

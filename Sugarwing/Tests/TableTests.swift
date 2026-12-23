@@ -326,7 +326,7 @@ extension TableTests {
         XCTAssertEqual(Scrapbook.restore().pearlPieces?.count,0)
     }
     func testFinishedPaperHasNoRecessAndLiftingReopensOnlyOneCell() throws {
-        let paper=ReleasePaper(frame:CGRect(x:0,y:0,width:320,height:402))
+        let paper=ReleasePaper(frame:CGRect(x:0,y:0,width:320,height:320))
         let index=Sheet.pearl.rawValue
         var slots=[Int:Well]()
         for cut in DieBook.shared.sheets[index] {
@@ -334,9 +334,10 @@ extension TableTests {
             slots[cut.id]=well
             let loose=well.makePiece(well.frame)
             let fixed=well.makePiece(well.frame,seated:true)
-            XCTAssertEqual(loose.paint,fixed.paint)
-            XCTAssertEqual(loose.paint.minX,well.canvas.minX,accuracy:0.001)
-            XCTAssertEqual(loose.paint.width,well.canvas.width,accuracy:0.001)
+            XCTAssertEqual(loose.frame,fixed.frame)
+            XCTAssertEqual(well.bounds.width,well.seam.bounds.width,accuracy:0.001)
+            XCTAssertEqual(well.bounds.height,well.seam.bounds.height,accuracy:0.001)
+            XCTAssertEqual(well.artRect.width*well.bounds.width,well.artRect.height*well.bounds.height,accuracy:0.001)
             XCTAssertEqual(loose.printRect,fixed.printRect)
             XCTAssertEqual(loose.image.size,fixed.image.size)
             well.isHidden=true
@@ -353,6 +354,28 @@ extension TableTests {
         chest.isHidden=true
         paper.showGroup([],slots:slots,outlines:false)
         XCTAssertTrue(paper.missing.isEmpty)
+    }
+
+    func testPortraitStageUsesOneSquareOfInterlockingCells() throws {
+        let g=Game()
+        g.loadViewIfNeeded();g.foley.quiet=true
+        g.view.frame=CGRect(x:0,y:0,width:390,height:810)
+        g.view.setNeedsLayout();g.view.layoutIfNeeded()
+        g.book=Scrapbook();g.book.enter(Sheet.pearl.rawValue);g.book.opened=true
+        g.rebuild()
+        let stage=g.board.bounds
+        XCTAssertEqual(stage.width,stage.height,accuracy:0.001)
+        let cells=g.slots.values.map{Footprint($0.seam,in:$0.frame)}
+        let covered=cells.reduce(CGFloat.zero){$0+$1.area}
+        XCTAssertGreaterThan(covered,stage.width*stage.height*0.86)
+        XCTAssertLessThanOrEqual(covered,stage.width*stage.height)
+        for (i,cell) in cells.enumerated() {
+            for other in cells.prefix(i) {
+                XCTAssertLessThan(cell.overlap(other),0.1)
+            }
+        }
+        XCTAssertEqual(g.slots.count,12)
+        XCTAssertEqual(Set(g.book.waiting),[32,33])
     }
 
     func testNoWhiteIntermission() throws {

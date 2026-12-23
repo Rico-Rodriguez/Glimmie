@@ -203,14 +203,23 @@ enum Art {
             // Strong interior marks (eyes and facial lines) retain their
             // original shape. Other colours get a small set of tonal steps.
             let luma=(source.x+2*source.y+source.z)/4
-            let detail=luma<95 ? 85:16
-            let edge=(a-inner)*97/a
+            // Restore interior ink on the dark side of a colour boundary.
+            // Keep isolated light flecks in the broad fill, away from the line.
+            let at=y*stride+x
+            let extent=min(stroke,x,y,n-1-x,n-1-y)
+            let lo=at-extent*(stride+1), width=2*extent+1
+            let hi=lo+width*stride
+            let patch=(sums[hi+width] &- sums[hi]) &- (sums[lo+width] &- sums[lo])
+            let mean=(patch.x+2*patch.y+patch.z)/(4*width*width)
+            let line=min(78,max(0,mean-luma-14)*2)
+            let detail=luma<116 ? 91:28
+            let edge=max(line,(a-inner)*99/a)
             for k in 0..<3 {
                 let value=(source[k]*detail+fill[k]*(100-detail))/100
-                let shade=max(0,min(255,181+(value-195)*141/100))
-                let flat=(shade*2+((shade+12)/24)*24*3)/5
+                let shade=max(0,min(255,164+(value-192)*152/100))
+                let flat=(shade*2+((shade+15)/30)*30*3)/5
                 let pigment=min(a,flat)
-                let ink=a*(k==0 ? 34:(k==1 ? 29:42))/255
+                let ink=a*(k==0 ? 28:(k==1 ? 24:36))/255
                 bytes[j+k]=UInt8((pigment*(100-edge)+ink*edge)/100)
             }
         }
@@ -235,8 +244,6 @@ extension UIView {
 final class Vinyl:UIView {
     let id:Int
     let image:UIImage
-    let imageRect:CGRect
-    var paint:CGRect { imageRect.applying(CGAffineTransform(scaleX:bounds.width,y:bounds.height)) }
     private let face=CALayer()
     private let sheen=CAGradientLayer()
     private let reflection=CAGradientLayer()
@@ -248,7 +255,6 @@ final class Vinyl:UIView {
     // stickers it covers. Keep the embossed face attached through pickup.
     func addCap(in game: Game) {
         guard cap == nil, let canvas = PuffCanvas(game, parent:self, held:self) else { return }
-        canvas.frame=paint
         addSubview(canvas)
         cap = canvas
     }
@@ -259,7 +265,7 @@ final class Vinyl:UIView {
             UIColor(hex:$0).withAlphaComponent(0.38).cgColor
         }
         let alpha=CALayer();alpha.contents=image.cgImage
-        film.mask=alpha;film.frame=paint;alpha.frame=film.bounds
+        film.mask=alpha;film.frame=bounds;alpha.frame=film.bounds
         layer.addSublayer(film);foil=film;glint(0)
     }
     func foilSweep(){
@@ -286,7 +292,7 @@ final class Vinyl:UIView {
             layer.insertSublayer(underside,below:face)
         }
         underside.isHidden = !ribs.isEmpty
-        underside.frame=paint.offsetBy(dx:0.1*thickness,dy:0.42*thickness)
+        underside.frame=bounds.offsetBy(dx:0.1*thickness,dy:0.42*thickness)
         underside.mask?.frame=underside.bounds
     }
     private let leftLight=CALayer()
@@ -308,15 +314,14 @@ final class Vinyl:UIView {
     }
     private func layoutRelief(){
         guard !printRect.isEmpty else{return}
-        relief.frame=paint;relief.mask?.frame=relief.bounds
+        relief.frame=bounds;relief.mask?.frame=relief.bounds
         for light in [leftLight,rightLight] {
             light.bounds=CGRect(x:0,y:0,width:bounds.width*printRect.width,height:bounds.height*printRect.height)
-            light.position=CGPoint(x:bounds.width*printRect.midX-paint.minX,y:bounds.height*printRect.midY-paint.minY)
+            light.position=CGPoint(x:bounds.width*printRect.midX,y:bounds.height*printRect.midY)
             light.setAffineTransform(CGAffineTransform(rotationAngle:angle))
         }
     }
-    init(_ id:Int, _ rect:CGRect, image:UIImage?=nil,imageRect:CGRect=CGRect(x:0,y:0,width:1,height:1)){
-        self.imageRect=imageRect
+    init(_ id:Int, _ rect:CGRect, image:UIImage?=nil){
         self.id=id;self.image=image ?? Art.stickers[id]
         super.init(frame:rect)
         isUserInteractionEnabled=false
@@ -340,11 +345,10 @@ final class Vinyl:UIView {
     required init?(coder:NSCoder){fatalError()}
     override func layoutSubviews(){
         super.layoutSubviews()
-        face.frame=paint;sheen.frame=paint;sheen.mask?.frame=sheen.bounds
-        cap?.frame=paint
-        reflection.frame=paint;reflection.mask?.frame=reflection.bounds
+        face.frame=bounds;sheen.frame=bounds;sheen.mask?.frame=sheen.bounds
+        reflection.frame=bounds;reflection.mask?.frame=reflection.bounds
         layoutRelief();layoutUnderside()
-        if let foil {foil.frame=paint;foil.mask?.frame=foil.bounds}
+        if let foil {foil.frame=bounds;foil.mask?.frame=foil.bounds}
     }
     func glint(_ t:CGFloat){
         CATransaction.begin();CATransaction.setDisableActions(true)
@@ -355,15 +359,9 @@ final class Vinyl:UIView {
         leftLight.opacity=1-mix;rightLight.opacity=mix
         sheen.startPoint=CGPoint(x:t-0.22,y:0.04)
         sheen.endPoint=CGPoint(x:t+0.95,y:0.74)
-        var pt=CGPoint(x:0.40+t*0.94,y:0.19+CGFloat(id%7)*0.061+t*0.38)
-        if id==35 && !printRect.isEmpty {
-            // The little crab's pearl catches a moving pin of light.
-            let wide=bounds.width<bounds.height
-            pt=CGPoint(x:((wide ? 0.164:0.214)-imageRect.minX)/imageRect.width+t*0.065,
-                       y:((wide ? 0.836:0.894)-imageRect.minY)/imageRect.height+t*0.025)
-        }
+        let pt=CGPoint(x:0.40+t*0.94,y:0.19+CGFloat(id%7)*0.061+t*0.38)
         reflection.startPoint=pt
-        reflection.endPoint=id==35 && !printRect.isEmpty ? pt.offset(0.028,0.022):pt.offset(0.135,0.055)
+        reflection.endPoint=pt.offset(0.125,0.048)
         CATransaction.commit()
     }
     // A pressure wave crosses the material from the first contact point.
@@ -442,7 +440,7 @@ final class Vinyl:UIView {
                 layer.addSublayer(strip);ribs.append(strip)
             }
         }
-        let w=paint.width,h=paint.height
+        let w=bounds.width,h=bounds.height
         let extent=vertical ? h:w
         let sign:CGFloat=fromRight ? 1:-1
         let amplitude=sin(fraction * .pi)*fraction
@@ -462,13 +460,13 @@ final class Vinyl:UIView {
             if vertical {
                 r.contentsRect=CGRect(x:0,y:u,width:1,height:v-u)
                 r.bounds=CGRect(x:0,y:0,width:w,height:span+0.55)
-                r.position=paint.origin.offset(-w*0.055*z,a)
+                r.position=bounds.origin.offset(-w*0.055*z,a)
                 let skew = -w*0.055*(next-z)/span
                 r.setAffineTransform(CGAffineTransform(a:1+0.11*z,b:0,c:skew,d:1,tx:0,ty:0))
             } else {
                 r.contentsRect=CGRect(x:u,y:0,width:v-u,height:1)
                 r.bounds=CGRect(x:0,y:0,width:span+0.55,height:h)
-                r.position=paint.origin.offset(a,-h*0.34*z)
+                r.position=bounds.origin.offset(a,-h*0.34*z)
                 let skew = -h*0.34*(next-z)/span
                 r.setAffineTransform(CGAffineTransform(a:1,b:skew,c:0,d:1+0.065*z,tx:0,ty:0))
             }

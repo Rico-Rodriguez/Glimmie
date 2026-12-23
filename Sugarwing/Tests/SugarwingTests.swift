@@ -46,7 +46,7 @@ final class SugarwingTests:XCTestCase {
     @MainActor func testFilmWidthForEveryPrintAndOrientation() {
         for (index,cuts) in DieBook.shared.sheets.enumerated() {
             let wide=index>=Sheet.allCases.count
-            let rect=CGRect(x:0,y:0,width:wide ? 488:320,height:wide ? 320:402)
+            let rect=CGRect(x:0,y:0,width:wide ? 488:320,height:320)
             for cut in cuts {
                 autoreleasepool {
                     let well=Well(cut,field:rect,sheet:index,ink:.black)
@@ -75,7 +75,7 @@ final class SugarwingTests:XCTestCase {
                         let fraction=Double(extensionWidth)/span
                         XCTAssertTrue((0.04...0.06).contains(fraction),"layout \(index), id \(cut.id), rim \(fraction)")
                     }
-                    XCTAssertLessThan(peak,160)
+                    XCTAssertLessThan(peak,32,"A dark or opaque inner ring returned")
                     withExtendedLifetime(data) {}
                 }
             }
@@ -88,7 +88,7 @@ final class SugarwingTests:XCTestCase {
             XCTAssertEqual(Set(cells.keys),Set(cuts.map(\.id)))
             for cut in cuts {
                 let cell=try XCTUnwrap(cells[cut.id])
-                XCTAssertEqual(PrintFit.sheets[sheet][cut.id]?.count,7)
+                XCTAssertEqual(PrintFit.sheets[sheet][cut.id]?.count,4)
                 XCTAssertFalse(cell.links.isEmpty)
                 XCTAssertFalse(cell.links.contains(cut.id))
                 XCTAssertEqual(cell.line.count%2,0)
@@ -99,18 +99,25 @@ final class SugarwingTests:XCTestCase {
         }
     }
 
-    func testPrintFitsEveryExistingDie() throws {
+    func testPrintFitsItsSharedCutAndPreservesItsOriginalSlot() throws {
         let sheets = DieBook.shared.sheets
         XCTAssertEqual(PrintFit.sheets.count,sheets.count)
         for (index,cuts) in sheets.enumerated() {
             let wide = index >= Sheet.allCases.count
-            let rect = CGRect(x:0,y:0,width:wide ? 976:640,height:wide ? 640:804)
+            let rect = CGRect(x:0,y:0,width:wide ? 976:640,height:640)
             XCTAssertEqual(Set(PrintFit.sheets[index].keys),Set(cuts.map(\.id)))
             for cut in cuts {
                 let fit = PrintFit.rect(cut,sheet:index)
-                XCTAssertGreaterThan(fit.width,cut.d)
+                XCTAssertGreaterThan(fit.width,cut.d * (wide ? 1:640.0/804))
+                let ink=CGPoint(x:fit.midX,y:fit.midY)
+                let cell=try XCTUnwrap(PrintFit.lines[index][cut.id])
+                let edge=DieBook.path(cell.line,in:rect,wide:wide,stage:true)
+                XCTAssertTrue(edge.contains(ink))
+                for detail in cell.accents {
+                    XCTAssertTrue(edge.contains(CGPoint(x:detail.x,y:detail.y)))
+                }
                 XCTAssertEqual(fit.width,fit.height)
-                XCTAssertTrue(cut.path(in:rect,wide:wide).contains(CGPoint(x:fit.midX,y:fit.midY)))
+                XCTAssertTrue(cut.path(in:rect,wide:wide).contains(ink))
             }
         }
     }

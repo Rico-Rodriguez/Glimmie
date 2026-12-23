@@ -71,7 +71,7 @@ final class ReleasePaper:UIView {
         return UIGraphicsImageRenderer(size:size,format:format).image { renderer in
             let c=renderer.cgContext
             let rect=CGRect(origin:.zero,size:size)
-            UIColor(hex:0xe4e4da).setFill();c.fill(rect)
+            UIColor(hex:0xd1d2ca).setFill();c.fill(rect)
             fibres.draw(at:.zero)
             c.setLineWidth(1.05);c.setLineCap(.round);c.setLineJoin(.round)
             c.setStrokeColor(UIColor(hex:0x987848).withAlphaComponent(0.30).cgColor)
@@ -126,9 +126,9 @@ final class ReleasePaper:UIView {
     override func draw(_ rect:CGRect){
         let c=UIGraphicsGetCurrentContext()!
         Self.printStock(in:c,rect:bounds)
-        UIColor(hex:0x403e39).withAlphaComponent(0.52).setStroke()
+        UIColor(hex:0x343434).withAlphaComponent(0.65).setStroke()
         seated.lineJoinStyle = .round
-        seated.lineWidth=0.94;seated.stroke()
+        seated.lineWidth=1.04;seated.stroke()
         guard !missing.isEmpty else{return}
         c.saveGState()
         missing.addClip()
@@ -235,7 +235,7 @@ struct Relief {
 
 extension Well {
     func makePiece(_ frame:CGRect,foil:Bool=false,seated:Bool=false)->Vinyl {
-        let v=Vinyl(id,frame,image:seated ? printFace:looseFace,imageRect:imageRect)
+        let v=Vinyl(id,frame,image:seated ? printFace:looseFace)
         v.fitEmboss(artRect,rotation:rotation)
         if foil {v.gild()}
         return v

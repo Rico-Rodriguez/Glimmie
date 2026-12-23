@@ -105,9 +105,9 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     // surface still catches the full window as its normal changes.
     // Keep dark outlines crisp. The strongest glint belongs to the
     // domed interior, where a small specular streak follows the tilt.
-    float3 gloss=(color-base)*mix(0.40,0.83,saturate(p.finish.y+compression*2.0));
+    float3 gloss=(color-base)*mix(0.25,0.77,saturate(p.finish.y+compression*2.0));
     gloss*=smoothstep(0.0,0.15,shell);
-    gloss+=art.a*warm*glaze*(shine*0.26+ribbon*0.09);
+    gloss+=art.a*warm*glaze*(shine*0.19+ribbon*0.055);
     float3 room=max(float3(0.025),art.aaa-base);
     color=base+gloss*room/(room+0.70*gloss);
     if (p.finish.x>0.5) {

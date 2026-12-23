@@ -81,12 +81,10 @@ extension Game {
             guard waiting.contains(id),let well=slots[id] else{continue}
             let p=start+(CGFloat(k)+0.5)*step
             let stagger:CGFloat=trayOrder.count>1 ? (k%2==0 ? -1:1)*min(5,depth*0.04):0
-            let lane=landscape ? CGPoint(x:depth/2+stagger,y:p):CGPoint(x:p,y:depth/2+stagger)
-            let limit=side/max(well.canvas.width,well.canvas.height)
+            let center=landscape ? CGPoint(x:depth/2+stagger,y:p):CGPoint(x:p,y:depth/2+stagger)
+            let limit=side/max(well.bounds.width,well.bounds.height)
             // Maintain the relative sizes of the pieces in small hands.
             let ratio=min(limit,zoom.zoomScale*1.1)
-            let center=lane.offset((well.bounds.midX-well.canvas.midX)*ratio,
-                                   (well.bounds.midY-well.canvas.midY)*ratio)
             let d=CGSize(width:well.bounds.width*ratio,height:well.bounds.height*ratio)
             let frame=CGRect(x:center.x-d.width/2,y:center.y-d.height/2,width:d.width,height:d.height)
             let v=well.makePiece(frame,foil:book.gilded?.contains(id)==true)

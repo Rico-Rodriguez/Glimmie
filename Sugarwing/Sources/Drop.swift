@@ -74,12 +74,12 @@ extension Game {
         for id in ids {
             guard let tile=(id==face.id ? face:friends[id]),let well=slots[id] else{putBack();return}
             let slot=target(id)
-            let print=Footprint(well.edge,in:tile.frame)
+            let print=Footprint(well.seam,in:tile.frame)
             prints.append(print)
             seats.append((tile,slot))
             var fraction:CGFloat=0
             if !Scrapbook.fits(tile.center,slot:slot,generous:book.generousSnap == true),print.area>0 {
-                fraction=print.overlap(Footprint(well.edge,in:slot))/print.area
+                fraction=print.overlap(Footprint(well.seam,in:slot))/print.area
             }
             if !updated.choose(id,center:tile.center,slot:slot,joining:ids,overlap:fraction) {accepted=false}
         }
@@ -96,7 +96,7 @@ extension Game {
         for id in stuck.keys {
             let frame=target(id)
             guard prints.contains(where:{$0.box.intersects(frame)}),let well=slots[id] else{continue}
-            let fixed=Footprint(well.edge,in:frame)
+            let fixed=Footprint(well.seam,in:frame)
             for print in prints {covered+=print.overlap(fixed)}
             if covered>area*0.5 {zipToTray(face,ids:ids);return}
         }

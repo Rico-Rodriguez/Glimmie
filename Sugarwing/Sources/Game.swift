@@ -321,7 +321,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let inset:CGFloat=landscape ? 48:50
         let space=landscape ? area.width-depth-10:area.width
         let high=landscape ? area.height-inset:area.height-depth-inset-12
-        let aspect:CGFloat=landscape ? 976.0/640:640.0/804
+        let aspect:CGFloat=landscape ? 976.0/640:1
         let w=min(space-6,high/(1/aspect+(landscape ? 0.085:0.174)))
         let h=w/aspect
         let bar=min(86,w*(landscape ? 0.085:0.174))
@@ -349,7 +349,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
                                        bottom:size.maxY-usable.maxY+my,right:size.maxX-usable.maxX+mx)
         let index = book.sheet.rawValue + (landscape ? Sheet.allCases.count : 0)
         let paper = ReleasePaper(frame: CGRect(x:0,y:0,width:w,height:h))
-        let field = paper.bounds.insetBy(dx:7,dy:7)
+        let field = paper.bounds.insetBy(dx:6,dy:6)
         board = paper
         board.isOpaque=true;board.contentScaleFactor=UIScreen.main.scale
         board.shade(5,0.49)
