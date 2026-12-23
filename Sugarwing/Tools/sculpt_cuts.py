@@ -17,11 +17,11 @@ MEDIA = HERE.parent / "Media"
 
 @lru_cache(None)
 def atlas(name):
-    return cv2.imread(str(MEDIA / (name + ".webp")), cv2.IMREAD_UNCHANGED)[:, :, 3]
+    return cv2.imread(str(MEDIA / (name + ".webp")), cv2.IMREAD_UNCHANGED)
 
 
 @lru_cache(None)
-def silhouette(i):
+def print_cell(i):
     # Mirror Art.cut, including the touching cream borders in Honey Hollow.
     if i < 32:
         pixels = atlas("tea16" if i < 16 else "teafriends")
@@ -38,9 +38,16 @@ def silhouette(i):
         pixels = atlas("honey")
         j = i - 68
         x, y, n = j % 4 * 256 + 128, j // 4 * 256 + 128, 288
-    padded = np.pad(pixels, n // 2)
-    mask = (padded[y:y+n, x:x+n] > 58).astype(np.uint8)
+    padded = np.pad(pixels, ((n//2, n//2), (n//2, n//2), (0, 0)))
+    return padded[y:y+n, x:x+n].copy()
+
+
+@lru_cache(None)
+def silhouette(i):
+    mask = (print_cell(i)[:, :, 3] > 58).astype(np.uint8)
+    n = len(mask)
     if i >= 68:
+        j = i - 68
         yy, xx = np.indices(mask.shape) - 144
         mask[(abs(xx) >= 143) | (abs(yy) >= 143)] = 0
         if j in (6, 17, 20):

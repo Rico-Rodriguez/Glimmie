@@ -6,7 +6,48 @@ import json
 import numpy as np
 from scipy.ndimage import binary_erosion
 from scipy.optimize import linprog
-from sculpt_cuts import MEDIA, silhouette
+from functools import lru_cache
+from shapely import Polygon, contains_xy, prepare
+from sculpt_cuts import MEDIA, silhouette, print_cell
+
+
+@lru_cache(None)
+def trimmed_contour(i):
+    # Same exterior cream trim as Art.cut. Keep borderline pixels in
+    # the fit to allow for differences in WebP decoding and premultiplication.
+    cell = print_cell(i)
+    mask = silhouette(i).astype(bool)
+    r, d = (6, 4) if i >= 68 else (4, 3)
+    kernel = np.zeros((2*r+1, 2*r+1), bool)
+    for x, y in [(r,0),(0,r),(d,d),(-d,d)]:
+        kernel[r+y,r+x] = kernel[r-y,r-x] = True
+    fringe = (cell[:,:,:3].min(axis=2) >= 204) | (cell[:,:,3] <= 182)
+    trimmed = mask & (~fringe | binary_erosion(mask, kernel))
+    y, x = np.where(trimmed & ~binary_erosion(trimmed))
+    return np.column_stack((x, y)) + .5 - len(mask)/2
+
+
+def expand_print(p, fitted):
+    # Reuse the optical center. Only enlarge until the first actual ink
+    # contour approaches the existing cut, including concave corners.
+    scale, dx, dy = fitted
+    n = len(silhouette(p["id"]))
+    c, s = np.cos(p["angle"]), np.sin(p["angle"])
+    loop = np.array(p["line"]).reshape(-1,2) - [p["x"]+dx, p["y"]+dy]
+    die = Polygon(loop @ np.array([[c,-s],[s,c]]) * (n/p["d"])).buffer(-1.05)
+    prepare(die)
+    x, y = trimmed_contour(p["id"]).T
+    def fits(size):
+        return contains_xy(die, x*size, y*size).all()
+    assert fits(scale), p["id"]
+    low, high = scale, scale*1.07
+    for _ in range(14):
+        mid = (low+high)/2
+        if fits(mid):
+            low = mid
+        else:
+            high = mid
+    return [max(scale, np.floor(low*100000)/100000), dx, dy]
 
 
 def fit(p):
@@ -66,8 +107,8 @@ def build():
         for volume in volumes:
             n = len(volume["deals"])
             for sheet in volume["sheets"][orientation*n:(orientation+1)*n]:
-                result.append({p["id"]: fit(p) for p in sheet})
-    (MEDIA / "print-fit.json").write_text(json.dumps(result, separators=(",", ":"))+"\n")
+                result.append({p["id"]: expand_print(p, fit(p)) for p in sheet})
+    (MEDIA / "print-fit.json").write_text(json.dumps(result, separators=(",", ":"))+"\n", newline="\n")
 
 
 if __name__ == "__main__":

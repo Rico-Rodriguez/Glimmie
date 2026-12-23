@@ -47,10 +47,12 @@ final class Well:UIView {
             c.translateBy(x:field.minX-frame.minX,y:field.minY-frame.minY)
             let sx=field.width/(wide ? 976:640),sy=field.height/(wide ? 640:804)
             c.scaleBy(x:sx,y:sy)
-            let colors=[0xf3ecd9,0xecf3e9,0xf2e9d8]
+            // The thin ivory weld belongs to the illustration. Keep the
+            // unprinted parts of the die closer to the frosted liner.
+            let colors=[0xe5e0d4,0xdfe6dc,0xe8dfcf]
             let grad=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors.map{UIColor(hex:$0).cgColor} as CFArray,locations:nil)!
             c.drawLinearGradient(grad,start:.zero,end:CGPoint(x:wide ? 976:640,y:wide ? 640:804),options:[])
-            ink.withAlphaComponent(0.075).setFill();c.fill(c.boundingBoxOfClipPath)
+            ink.withAlphaComponent(0.055).setFill();c.fill(c.boundingBoxOfClipPath)
             let x0=Int((frame.minX-field.minX)/sx/32)-1
             let y0=Int((frame.minY-field.minY)/sy/32)-1
             for y in y0...y0+Int(frame.height/sy/32)+3 {
@@ -71,16 +73,16 @@ final class Well:UIView {
             }
             c.saveGState()
             c.translateBy(x:printBox.midX,y:printBox.midY);c.rotate(by:cut.angle)
-            c.setShadow(offset:CGSize(width:0.7,height:1.7),blur:2.4,color:UIColor(hex:0x462e43).withAlphaComponent(0.49).cgColor)
+            let contact = printBox.width / 190
+            c.setShadow(offset:CGSize(width:0.35*contact,height:contact),blur:1.65*contact,
+                        color:UIColor(hex:0x423040).withAlphaComponent(0.38).cgColor)
             drawing.draw(in:printBox.offsetBy(dx:-printBox.midX,dy:-printBox.midY))
             c.restoreGState()
             c.scaleBy(x:1/sx,y:1/sy)
             c.translateBy(x:frame.minX-field.minX,y:frame.minY-field.minY)
             local.lineJoinStyle = .round
-            UIColor.white.withAlphaComponent(0.58).setStroke()
-            local.lineWidth=max(0.45,0.95*sx);local.stroke()
-            UIColor(hex:0x544456).withAlphaComponent(0.34).setStroke()
-            local.lineWidth=max(0.38,0.72*sx);local.stroke()
+            UIColor(hex:0x544456).withAlphaComponent(0.23).setStroke()
+            local.lineWidth=max(0.30,0.58*sx);local.stroke()
         }
         super.init(frame:frame)
         isUserInteractionEnabled=false
