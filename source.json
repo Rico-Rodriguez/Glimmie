@@ -10,12 +10,21 @@
       "developerName": "Glimmie",
       "localizedDescription": "An offline sticker puzzle. Tear the foil, find where each piece fits and watch the page come to life.",
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "version": "1.14",
+      "version": "1.15",
       "versionDate": "2026-12-23",
-      "versionDescription": "Frame the active drawer targets and exercise both collisions in Sugarwing 1.14",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-39.ipa",
-      "size": 41682957,
+      "versionDescription": "Lift stickers and parked groups clear of the fingertip in Sugarwing 1.15",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-40.ipa",
+      "size": 41685162,
       "versions": [
+        {
+          "version": "1.15",
+          "buildVersion": "40",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-40.ipa",
+          "date": "2026-12-23",
+          "size": 41685162,
+          "localizedDescription": "Lift stickers and parked groups clear of the fingertip in Sugarwing 1.15"
+        },
         {
           "version": "1.14",
           "buildVersion": "39",
