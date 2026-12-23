@@ -272,7 +272,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         for child in view.subviews where child is UIButton {child.removeFromSuperview()}
         // Frame the first hand under the sealed wrapper. The reveal then
         // needs only one transform while the packet and stickers part.
-        if parked.isEmpty {frameGroup(animated:false)}
+        frameGroup(animated:false)
         stage.isHidden=false;rail.isHidden=false;toolsBar.isHidden=false;tally?.isHidden=false
         let token=epoch
         guard !reduced,UIView.areAnimationsEnabled else{packet.removeFromSuperview();return}
@@ -430,7 +430,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         #if DEBUG
         if UserDefaults.standard.string(forKey:"inspect")=="completed" {previewSticker(book.art(3))}
         #endif
-        if book.opened && !book.complete {scheduleFocus()}
+        if book.opened && !book.complete {frameGroup()}
         #if DEBUG
         if UserDefaults.standard.string(forKey:"inspect")=="lifting",let item=loose[12] {
             start(12,rail.convert(item.center,to:view))
@@ -508,21 +508,17 @@ final class Game:UIViewController,UIScrollViewDelegate {
                        y:(board.bounds.midY-barHeight/2)*scale-pageFrame.midY-reserve/2)
         pan(scale,at,animated:animated)
     }
-    func scheduleFocus(){
-        guard parked.isEmpty,!book.complete else{return}
-        frameGroup()
-    }
     func frameGroup(region requested:CGRect?=nil,animated:Bool=true){
         guard !book.complete,grabbed==nil,!zoom.isDragging,!zoom.isZooming else{return}
-        if requested==nil && (reduced || view.window==nil) {return}
-        let region=requested ?? groupRect(book.waiting)
+        if requested==nil && view.window==nil {return}
+        var region=requested ?? groupRect(book.waiting)
+        if requested==nil {
+            // A resumed game can have work parked away from its targets.
+            for tile in parked.values {region=region.union(tile.convert(tile.bounds,to:board))}
+        }
         guard !region.isNull else{return}
         let camera = SheetCamera(field: pageFrame, sheet: board.bounds.size, header: barHeight)
-        // Use a sheet-wide ceiling so moving between hands never blows up
-        // a large sticker. Manual zoom remains available up to 3x.
-        let longest=slots.values.map{max($0.bounds.width,$0.bounds.height)}.max() ?? 1
-        let short=min(pageFrame.width,pageFrame.height)
-        let preferred=(short*0.42/max(1,longest)).clamped(1,1.55)
+        let preferred=SheetCamera.playScale(for:book.sheet.places.count)
         let keep = requested == nil && !book.placed.isEmpty && zoom.zoomScale<=preferred+0.01 ? cameraPose:nil
         let target = camera.focus(on: region, preferred: preferred, keeping: keep)
         pan(target.scale, target.offset, animated:animated)
@@ -594,21 +590,39 @@ extension Game {
                 if self.travel != nil { later(0.55,finishDemo) } else { finishDemo() }
             }
         }
+        // Check the two collision outcomes in the recorded playthrough.
+        func nearCollision() {
+            if self.travel != nil {later(0.1,nearCollision);return}
+            drag(34,CGPoint(x:-0.55*self.target(34).width,y:0)){
+                guard self.parked[34] != nil,self.stuck.count==2 else{return}
+                drag(34,.zero) {
+                    guard self.stuck[34] != nil else{return}
+                    finishDemo()
+                }
+            }
+        }
         let middle=CGPoint(x:pageFrame.width*0.06,y:pageFrame.height*0.37)
+        func joinPair() {
+            drag(33,middle){
+                guard self.members(33).count==2,self.stuck.isEmpty else{return}
+                drag(32,CGPoint(x:middle.x+16,y:middle.y-68)){
+                    guard self.members(32).count==2,self.book.placed.isEmpty else{return}
+                    // The pair travels freely and seats together on release.
+                    drag(33,CGPoint(x:-22,y:15)){
+                        guard self.book.placed==[32,33],self.stuck.count==2,self.loose.count==3,self.parked.isEmpty else{return}
+                        nearCollision()
+                    }
+                }
+            }
+        }
         later(1.12){
+            guard self.zoom.zoomScale>1.2 else{return}
             drag(32,middle){
                 guard self.parked[32] != nil,self.stuck.isEmpty else{return}
-                drag(33,middle){
-                    guard self.members(33).count==2,self.stuck.isEmpty else{return}
-                    drag(32,CGPoint(x:middle.x+16,y:middle.y-68)){
-                        guard self.members(32).count==2,self.book.placed.isEmpty else{return}
-                        // Deliberately release short of home. The held pair
-                        // must travel freely and seat together on release.
-                        drag(33,CGPoint(x:-22,y:15)){
-                            guard self.book.placed==[32,33],self.stuck.count==2,self.loose.count==3,self.parked.isEmpty else{return}
-                            finishDemo()
-                        }
-                    }
+                let a=self.target(32),b=self.target(33)
+                drag(33,middle.offset(a.midX-b.midX,a.midY-b.midY)){
+                    guard self.parked.count==1,self.loose[33]?.isHidden==false else{return}
+                    joinPair()
                 }
             }
         }

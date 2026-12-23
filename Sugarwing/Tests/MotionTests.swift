@@ -14,19 +14,21 @@ final class MotionTests: XCTestCase {
             let field = wide ? CGRect(x:48,y:53,width:628,height:302) :
                                CGRect(x:6,y:107,width:378,height:534)
             let board = wide ? CGRect(x:0,y:0,width:384,height:252) :
-                               CGRect(x:0,y:0,width:372,height:467)
+                               CGRect(x:0,y:0,width:372,height:372)
             let camera = SheetCamera(field:field, sheet:board.size, header:44)
-            for sheet in Sheet.allCases {
-                let index = sheet.rawValue + (wide ? Sheet.allCases.count : 0)
-                let cuts = DieBook.shared.sheets[index]
-                let frames = Dictionary(uniqueKeysWithValues:cuts.map {
-                    ($0.id, $0.path(in:board.insetBy(dx:7,dy:7),wide:wide).bounds)
-                })
-                for deal in sheet.deals {
+            for page in Sheet.allCases.map(\.rawValue) + [Scrapbook.shellPage] {
+                let sheet=Sheet(rawValue:page) ?? .pearl
+                let index=PrintFit.layout(page:page,wide:wide)
+                let frames=PrintFit.lines[index].mapValues {
+                    DieBook.path($0.line,in:board.insetBy(dx:6,dy:6),wide:wide,stage:true).bounds
+                }
+                let preferred=SheetCamera.playScale(for:sheet.places.count)
+                let deals=page==Scrapbook.shellPage ? Scrapbook.shellDeals:sheet.deals
+                for deal in deals {
                     var pose: SheetCamera.Pose?
                     for hand in deal {
                         let region = hand.compactMap { frames[$0] }.reduce(CGRect.null) { $0.union($1) }
-                        let next = camera.focus(on:region,preferred:2.25,keeping:pose)
+                        let next = camera.focus(on:region,preferred:preferred,keeping:pose)
                         let scaled = region.applying(CGAffineTransform(scaleX:next.scale,y:next.scale))
                         let visible = scaled.offsetBy(dx:-next.offset.x,dy:-next.offset.y)
                         XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visible), "\(sheet), \(hand)")
@@ -66,6 +68,19 @@ final class MotionTests: XCTestCase {
             XCTAssertEqual(reach,14,accuracy:0.001)
             XCTAssertEqual(Grip.peel(distance:start.distance(end),reach:reach,previous:0),1)
         }
+    }
+
+    func testCompactHandRecoversFromFullSheetFraming() {
+        let field=CGRect(x:6,y:88,width:378,height:530)
+        let camera=SheetCamera(field:field,sheet:CGSize(width:372,height:372),header:60)
+        let scale=SheetCamera.playScale(for:36)
+        let full=camera.focus(on:CGRect(x:6,y:8,width:360,height:190),preferred:scale)
+        XCTAssertEqual(full.scale,1)
+        let narrower=camera.focus(on:CGRect(x:6,y:8,width:281,height:190),preferred:scale,keeping:full)
+        XCTAssertGreaterThan(narrower.scale,1.20)
+        let compact=camera.focus(on:CGRect(x:15,y:15,width:160,height:170),preferred:scale,keeping:narrower)
+        XCTAssertEqual(compact.scale,scale)
+        XCTAssertGreaterThan(compact.scale,1.5)
     }
 
     func testNearbyHandDoesNotRecenterOrZoom() {

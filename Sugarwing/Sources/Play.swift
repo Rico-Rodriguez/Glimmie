@@ -393,9 +393,13 @@ extension Game {
             self.refill(newBatch,replacing:newBatch ? nil:v.id)
             self.lock=false;self.zoom.isScrollEnabled=true
             if self.book.complete {self.finish(true)}
-            else if newBatch {
-                self.foley.play(.peel,weight:0.34)
-                self.frameGroup()
+            else {
+                if newBatch {self.foley.play(.peel,weight:0.34)}
+                // A hand spanning the whole sheet can narrow as it clears.
+                // Leave a parked arrangement and any closer manual zoom alone.
+                if newBatch || (self.parked.isEmpty && self.zoom.zoomScale<1.30) {
+                    self.frameGroup()
+                }
             }
         }
     }

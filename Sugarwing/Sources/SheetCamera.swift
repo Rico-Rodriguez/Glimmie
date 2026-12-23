@@ -16,6 +16,12 @@ struct SheetCamera {
     let sheet: CGSize
     let header: CGFloat
 
+    // Choose a consistent working scale for each sheet density. The
+    // current hand alone determines how far we need to pull back.
+    static func playScale(for count:Int)->CGFloat {
+        count>=50 ? 1.95:(count>20 ? 1.75:1.50)
+    }
+
     func focus(on region: CGRect, preferred: CGFloat, keeping previous: Pose? = nil) -> Pose {
         let margin = min(18, min(field.width, field.height) * 0.045)
         let safe = field.insetBy(dx: margin, dy: margin)
@@ -23,7 +29,10 @@ struct SheetCamera {
         var scale = max(1, min(preferred, fit))
         // A nearby hand that is already easy to reach shouldn't make the
         // camera hunt between slightly different magnifications.
-        if let previous, previous.scale <= fit, previous.scale >= 1.12 || abs(log(previous.scale / scale)) < 0.23 {
+        // A wide deal can force the overview. Don't carry that scale
+        // over to a compact hand that has room to zoom back in.
+        if let previous, previous.scale <= fit,
+           previous.scale >= 1.30 || abs(log(previous.scale / scale)) < 0.075 {
             scale = previous.scale
             let projected = region.applying(CGAffineTransform(scaleX:scale,y:scale))
                 .offsetBy(dx:-previous.offset.x,dy:-previous.offset.y)
