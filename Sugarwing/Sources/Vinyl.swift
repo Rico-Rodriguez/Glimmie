@@ -123,9 +123,11 @@ enum Art {
         // Thin the cream bleed already printed into the atlas. Sample the
         // original alpha so a pass never eats into the next row of ink.
         // Keep dark outlines and colored details even at the very edge.
-        let r = id >= 68 ? 4 : 2
-        let d = id >= 68 ? 3 : 1
-        let offsets = [-r,r,-r*n,r*n,-d*n-d,-d*n+d,d*n-d,d*n+d]
+        let radius = id >= 68 ? 4 : 2
+        let diagonal = id >= 68 ? 3 : 1
+        let vertical = radius*n
+        let left = diagonal*(n-1), right = diagonal*(n+1)
+        let offsets:[Int] = [-radius,radius,-vertical,vertical,-left,left,-right,right]
         let alpha = (0..<n*n).map { bytes[$0*4+3] }
         for i in 0..<n*n where alpha[i] > 0 {
             let j = 4*i
@@ -133,7 +135,7 @@ enum Art {
             guard a > 0, Int(min(bytes[j],bytes[j+1],bytes[j+2]))*100 >= a*78 else {continue}
             let x = i % n, y = i / n
             var inset = a
-            if min(x,y,n-1-x,n-1-y) < r {inset=0}
+            if min(x,y,n-1-x,n-1-y) < radius {inset=0}
             else {for step in offsets {inset=min(inset,Int(alpha[i+step]))}}
             if inset < a {
                 for k in j...j+3 {bytes[k]=UInt8((Int(bytes[k])*inset+a/2)/a)}
