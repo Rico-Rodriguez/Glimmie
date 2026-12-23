@@ -10,12 +10,21 @@
       "developerName": "Glimmie",
       "localizedDescription": "An offline sticker puzzle. Tear the foil, find where each piece fits and watch the page come to life.",
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "version": "1.8",
+      "version": "1.9",
       "versionDate": "2026-12-22",
-      "versionDescription": "Sugarwing 1.8 brings forgiving drops, realigned boards, thinner sticker borders and Pearl Remix",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-33.ipa",
-      "size": 15036125,
+      "versionDescription": "Sugarwing 1.9 adds clear vinyl rims, bolder ink, a shorter sparkle, overlap placement and adjustable finger distance",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-34.ipa",
+      "size": 15053337,
       "versions": [
+        {
+          "version": "1.9",
+          "buildVersion": "34",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-34.ipa",
+          "date": "2026-12-22",
+          "size": 15053337,
+          "localizedDescription": "Sugarwing 1.9 adds clear vinyl rims, bolder ink, a shorter sparkle, overlap placement and adjustable finger distance"
+        },
         {
           "version": "1.8",
           "buildVersion": "33",
