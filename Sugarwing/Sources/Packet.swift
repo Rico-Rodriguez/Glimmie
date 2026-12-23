@@ -25,6 +25,12 @@ struct Tear {
     var shouldFinish: Bool {
         fraction >= 0.78 || (baseline == 0 && distance < 5)
     }
+    // Advance only the intact portion. Once the assist takes over,
+    // lifting a finger cannot cancel it, and a faster pull always wins.
+    mutating func assist(from start:CGFloat,elapsed:TimeInterval) {
+        let u=CGFloat((elapsed-1.2)/1.32).clamped(0,1)
+        fraction=max(fraction,start+(1-start)*u)
+    }
     mutating func relax() { lift = 0 }
 }
 
@@ -72,6 +78,10 @@ struct RibbonMotion {
 
 final class Packet:UIView {
     var ripped:((CGFloat)->Void)?
+    var tearStarted:(()->Void)?
+    private var hold:DispatchWorkItem?
+    private var assisted:CFTimeInterval?
+    private var assistFrom:CGFloat=0
     var onGrip:(()->Void)?
     var opened:(()->Void)?
     let image:UIImage
@@ -158,13 +168,14 @@ final class Packet:UIView {
             fallback.image=image;fallback.layer.contentsRect=CGRect(x:0,y:0,width:1,height:(y+2)/bounds.height)
             ribbon.addSubview(fallback)
         }
-        tab.frame=CGRect(x:bounds.width*0.078,y:y-10,width:28,height:20)
+        tab.frame=CGRect(x:bounds.width*0.078,y:y-20,width:40,height:40)
         tab.tintColor=UIColor(hex:0xab154e);tab.contentMode = .scaleAspectFit
-        tab.backgroundColor=UIColor(hex:0xfff6e0);tab.layer.cornerRadius=10;tab.clipsToBounds=true
+        tab.backgroundColor=UIColor(hex:0xfff6e0);tab.layer.cornerRadius=20;tab.clipsToBounds=true
         addSubview(tab)
         if !reduced {
             UIView.animate(withDuration:0.85,delay:0.2,options:[.autoreverse,.repeat,.allowUserInteraction]){
-                self.tab.center.x+=self.bounds.width*0.15
+                self.tab.transform=CGAffineTransform(scaleX:1.13,y:1.13)
+                self.tab.alpha=0.74
             }
         }
         drawTear(0,force:0,lift:0)
@@ -172,7 +183,7 @@ final class Packet:UIView {
     required init?(coder:NSCoder){fatalError()}
     override func didMoveToWindow(){
         super.didMoveToWindow()
-        if window==nil {link?.invalidate();link=nil}
+        if window==nil {hold?.cancel();hold=nil;link?.invalidate();link=nil}
     }
     func shine(_ angle:CGFloat){
         tilt=angle
@@ -199,6 +210,11 @@ final class Packet:UIView {
         let spacing:CGFloat=soundMark==0 ? 0.008:0.035
         if fraction < 0.96 && fraction-soundMark >= spacing && t-lastSound > 0.061 {
             ripped?(force);lastSound=t;soundMark=fraction
+        }
+        if fraction>0 && progress==0 {
+            tab.layer.removeAllAnimations()
+            tearStarted?()
+            if !reduced {Sparkle.scatter(on:layer,around:CGRect(x:(tear.reverse ? width*0.95:width*0.05)-12,y:y-12,width:24,height:24),count:5)}
         }
         progress=fraction
         tab.isHidden=fraction>0
@@ -228,6 +244,17 @@ final class Packet:UIView {
         guard !done,!finishing else{return}
         onGrip?()
         tear.begin(p,width:bounds.width)
+        guard assisted==nil else{return}
+        hold?.cancel()
+        let began=CACurrentMediaTime()
+        let work=DispatchWorkItem{[weak self] in
+            guard let self,!self.finishing,!self.done,self.window != nil else{return}
+            self.assisted=began
+            self.assistFrom=self.tear.fraction
+            self.startLink()
+        }
+        hold=work
+        DispatchQueue.main.asyncAfter(deadline:.now()+1.2,execute:work)
     }
     func pull(_ p:CGPoint){
         guard !done,!finishing else{return}
@@ -249,18 +276,21 @@ final class Packet:UIView {
     }
     override func touchesEnded(_ touches:Set<UITouch>,with event:UIEvent?){
         if let t=touches.first {pull(t.location(in:self))}
+        if assisted != nil {return}
         if tear.shouldFinish { autoTear() } else { slacken() }
     }
     override func touchesCancelled(_ touches:Set<UITouch>,with event:UIEvent?) {
         slacken()
     }
     private func slacken() {
-        guard !done, !finishing else {return}
+        hold?.cancel();hold=nil
+        guard !done,!finishing,assisted==nil else{return}
         tear.relax()
         if !reduced && window != nil && UIView.areAnimationsEnabled { startLink() }
     }
     override func accessibilityActivate()->Bool {autoTear();return true}
     func autoTear(){
+        hold?.cancel();hold=nil
         guard !done,!finishing else{return}
         if reduced || window == nil || !UIView.areAnimationsEnabled {finish();return}
         finishing=true
@@ -278,9 +308,13 @@ final class Packet:UIView {
         let dt = CGFloat(timer.targetTimestamp - previousFrame)
         previousFrame = timer.targetTimestamp
         if !finishing {
+            if let assisted {
+                tear.assist(from:assistFrom,elapsed:timer.targetTimestamp-assisted)
+                if tear.fraction>=0.985 {autoTear();return}
+            }
             let settled = motion.step(to:tear.fraction, lift:tear.lift, elapsed:dt)
             drawTear(motion.fraction, force:motion.force, lift:motion.lift)
-            if settled {timer.invalidate();link=nil}
+            if settled && assisted==nil {timer.invalidate();link=nil}
             return
         }
         // Carry the current pull velocity into the final release. When a
@@ -295,6 +329,7 @@ final class Packet:UIView {
     }
     private func finish(){
         guard !done else{return}
+        hold?.cancel();hold=nil
         done=true;link?.invalidate();link=nil
         if progress<1 {drawTear(1,force:0.62,lift:0.14)}
         opened?()
