@@ -12,10 +12,19 @@
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
       "version": "1.7",
       "versionDate": "2026-12-22",
-      "versionDescription": "Sugarwing 1.7 brings a smoother tear, connected vinyl, steadier framing and group bonuses across all ten open packs",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-27.ipa",
-      "size": 15021823,
+      "versionDescription": "Sugarwing now has tighter sticker borders, free placement without magnetic pull, and steadier camera moves",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-29.ipa",
+      "size": 15028116,
       "versions": [
+        {
+          "version": "1.7",
+          "buildVersion": "29",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-29.ipa",
+          "date": "2026-12-22",
+          "size": 15028116,
+          "localizedDescription": "Sugarwing now has tighter sticker borders, free placement without magnetic pull, and steadier camera moves"
+        },
         {
           "version": "1.7",
           "buildVersion": "27",
