@@ -43,6 +43,13 @@ final class PlacementSettings:UIViewController {
         let header=UIStackView(arrangedSubviews:[title,done])
         header.spacing=12
         stack.addArrangedSubview(header)
+        let automatic=UISwitch()
+        automatic.onTintColor=view.tintColor
+        automatic.isOn=game.book.automaticDistance
+        automatic.accessibilityLabel="Automatic sticker distance"
+        let autoRow=UIStackView(arrangedSubviews:[caption("Automatic sticker distance",.headline),automatic])
+        autoRow.alignment = .center;autoRow.spacing=12
+        stack.addArrangedSubview(autoRow)
         let distance=UISlider()
         distance.minimumValue=0;distance.maximumValue=80
         distance.value=Float(game.book.stickerDistance)
@@ -54,7 +61,23 @@ final class PlacementSettings:UIViewController {
             amount.text="Sticker Distance  ·  \(points) pt"
             slider.accessibilityValue="\(points) points"
         }
+        let detail=caption("",.subheadline)
+        func updateMode(_ enabled:Bool){
+            amount.isHidden=enabled
+            distance.isHidden=enabled
+            detail.text=enabled
+                ? "Stickers lift above your finger as you drag. The gap adjusts to the size of the sticker or group."
+                : "Choose how far the sticker’s center sits above your finger. Set to zero to keep your original grip."
+        }
+        automatic.addAction(UIAction{[weak game,weak automatic] _ in
+            guard let game,let automatic else{return}
+            if automatic.isOn {game.book.resetDistance()}
+            else {game.book.stickerDistance=CGFloat(distance.value.rounded())}
+            updateMode(automatic.isOn)
+            game.book.save()
+        },for:.valueChanged)
         show(distance)
+        updateMode(automatic.isOn)
         distance.addAction(UIAction{[weak game,weak distance] _ in
             guard let distance else{return}
             show(distance)
@@ -63,7 +86,7 @@ final class PlacementSettings:UIViewController {
         },for:.valueChanged)
         stack.addArrangedSubview(amount)
         stack.addArrangedSubview(distance)
-        stack.addArrangedSubview(caption("Lift stickers above your finger as you peel them from the tray. Set to zero to hold them directly under your finger.",.subheadline))
+        stack.addArrangedSubview(detail)
         let generous=UISwitch()
         generous.onTintColor=view.tintColor
         generous.isOn=game.book.generousSnap == true

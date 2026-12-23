@@ -34,6 +34,15 @@ final class Pickup:UIView {
 }
 
 enum Grip {
+    // Measure from the lower edge in screen points, including any pieces
+    // attached below the one being carried. Leave room for a fingertip.
+    static func clearance(below:CGFloat,field:CGRect,screen:CGRect)->CGFloat {
+        let ideal=max(52,below+18)
+        // A landscape tray runs down the side. Keep the bottom row
+        // reachable without asking the player to drag past the glass.
+        return min(ideal,max(0,below+screen.maxY-field.maxY-8))
+    }
+
     // A pickup can start at the very lip of the tray. End the resistance
     // before reaching playable paper, even on a mirrored landscape tray.
     static func reach(from point:CGPoint, field:CGRect, width:CGFloat)->CGFloat {
@@ -216,12 +225,22 @@ extension Game {
     }
     func start(_ id:Int,_ p:CGPoint,direct:Bool=false){
         guard !lock,grabbed==nil,let v=sourcePiece(id),let well=slots[id] else{return}
-        // Tap-to-place aims at the tap directly. A parked group keeps
-        // the point the player grabbed instead of jumping on re-grip.
-        liftDistance=direct || parked[id] != nil ? 0:book.stickerDistance
-        sizeProgress=parked[id] == nil ? 0:1
         stopCamera()
         if zoom.isDecelerating {zoom.setContentOffset(zoom.contentOffset,animated:false)}
+        directPlacement=direct
+        liftProgress=0
+        // Freeze the grip at pickup. Resizing the tray preview or passing
+        // over other slots must never change the aiming point mid-drag.
+        let half=target(id).height/2
+        var below=half
+        if let group=backingByPiece[id] {
+            let tile=v.convert(v.bounds,to:view)
+            let bottom=group.convert(group.bounds,to:view).maxY
+            below=max(half,min(bottom-tile.midY,pageFrame.height*0.42))
+        }
+        let automatic=Grip.clearance(below:below,field:pageFrame,screen:view.bounds)
+        liftDistance=direct ? 0:(book.automaticDistance ? automatic:book.stickerDistance)
+        sizeProgress=parked[id] == nil ? 0:1
         select(nil)
         if parked[id] != nil {
             beginGroup(id)
@@ -248,12 +267,29 @@ extension Game {
         carried?.compress(at:copy.convert(p,from:view),pressed:true)
         foley.play(.grip,weight:0.17)
     }
+    func stopLift(){
+        gripLink?.invalidate();gripLink=nil
+    }
+    // A slow re-grip can pause after just a few points. Finish lifting
+    // under a still finger, without advancing the gesture at finger-up.
+    @objc private func liftFrame(_ link:CADisplayLink){
+        guard let v=grabbed,parked[v.id] != nil else{stopLift();return}
+        let t=CGFloat((link.targetTimestamp-lastRelease)/0.16).clamped(0,1)
+        liftProgress=max(liftProgress,t*t*(3-2*t))
+        move(gripPoint)
+    }
     func move(_ p:CGPoint){
         guard let v=grabbed,let source=sourcePiece(v.id) else{return}
         let distance=p.distance(pressPoint)
         if !dragStarted {
-            guard distance > (parked[v.id] == nil ? 4:0.5) else{return}
+            guard distance>4 else{return}
             dragStarted=true;lastRelease=CACurrentMediaTime()
+            if parked[v.id] != nil,liftDistance>0,!directPlacement,!reduced,
+               UIView.areAnimationsEnabled,view.window != nil {
+                let link=CADisplayLink(target:self,selector:#selector(liftFrame(_:)))
+                gripLink=link
+                link.add(to:.main,forMode:.common)
+            }
             carried?.compress(at:.zero,pressed:false)
             foley.play(parked[v.id]==nil ? .peel:.lift,weight:0.22)
         }
@@ -276,13 +312,22 @@ extension Game {
         let w=source.bounds.width
         sizeProgress=Grip.resize(distance:distance,from:source.bounds.size,to:r.size,previous:sizeProgress)
         let d=w+(r.width-w)*sizeProgress
-        // Adhesion only affects the peel. Once free, follow the touch
-        // directly. A re-gripped piece keeps its original grab point.
         let follow=q*q*(3-2*q)
         let center:CGPoint
-        if parked[v.id] != nil {
-            center=origin.offset(p.x-pressPoint.x,p.y-pressPoint.y)
-        } else if q >= 1 {
+        if directPlacement {
+            center=p
+        } else if parked[v.id] != nil {
+            // Ease out of the original grip instead of jumping on touch.
+            // Keep the horizontal grab point and move the group as one.
+            gripPoint=p
+            let reach=(liftDistance*0.42).clamped(24,54)
+            let t=(distance/reach).clamped(0,1)
+            liftProgress=max(liftProgress,t*t*(3-2*t))
+            if liftProgress>=1 {stopLift()}
+            let grab=origin.offset(p.x-pressPoint.x,p.y-pressPoint.y)
+            let rise=liftDistance>0 ? (grab.y-p.y+liftDistance)*liftProgress:0
+            center=grab.offset(0,-rise)
+        } else if q>=1 {
             center=p.offset(0,-liftDistance)
         } else {
             center=origin.offset(follow*(p.x-origin.x),follow*(p.y-origin.y-liftDistance))
@@ -312,14 +357,18 @@ extension Game {
     }
     func drop(_ p:CGPoint){
         guard let v=grabbed else{return}
-        if !dragStarted && p.distance(pressPoint) <= (parked[v.id] == nil ? 4:0.5) {
+        if !dragStarted && p.distance(pressPoint)<=4 {
             v.removeFromSuperview();grabbed=nil;sourcePiece(v.id)?.isHidden=false;clearGroup()
             traySurface?.setNeedsDisplay()
             zoom.isScrollEnabled=true;select(v.id);foley.play(.lift)
             return
         }
         move(p)
-        if rail.frame.contains(p) && !pageFrame.contains(v.center) {
+        stopLift()
+        // The fingertip may enter the top of the drawer while positioning
+        // a bottom-row sticker. Drag deeper to put the sticker away.
+        let returning = !landscape && p.y>=rail.frame.midY-6
+        if rail.frame.contains(p) && (returning || !pageFrame.contains(v.center)) {
             if parked[v.id] != nil {
                 v.removeFromSuperview();grabbed=nil;clearGroup()
                 zoom.isScrollEnabled=true;recall(members(v.id))
@@ -329,6 +378,7 @@ extension Game {
         if pageFrame.contains(v.center) {resolveDrop(v)} else {putBack()}
     }
     func putBack(){
+        stopLift()
         guard let v=grabbed else{return}
         carried?.removeFromSuperview()
         if let old=parked[v.id] {

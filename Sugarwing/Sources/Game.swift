@@ -55,6 +55,10 @@ final class Game:UIViewController,UIScrollViewDelegate {
     func sourcePiece(_ id:Int)->Vinyl? {loose[id] ?? parked[id]}
     var origin:CGPoint = .zero
     var liftDistance:CGFloat=0
+    var liftProgress:CGFloat=0
+    var gripLink:CADisplayLink?
+    var gripPoint:CGPoint = .zero
+    var directPlacement=false
     var pressPoint:CGPoint = .zero
     var leaning:CGFloat=0
     var pitch:CGFloat=0
@@ -183,7 +187,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     }
     func rebuild(deal:Bool=false){
         guard area.width>150,area.height>150 else{return}
-        stopCamera();epoch+=1;browsingCollection=false
+        stopCamera();stopLift();epoch+=1;browsingCollection=false
         zoom.delegate=nil
         surface=nil;carried=nil;traySurface=nil
         view.subviews.forEach{$0.removeFromSuperview()}
@@ -540,23 +544,35 @@ extension Game {
                 if self.epoch==token {work()}
             }
         }
+        // Show the simulated fingertip in the CI recording only.
+        let finger=UIView(frame:CGRect(x:0,y:0,width:32,height:32))
+        finger.isUserInteractionEnabled=false
+        finger.layer.cornerRadius=16
+        finger.layer.borderWidth=2
+        finger.layer.borderColor=UIColor.white.cgColor
+        finger.backgroundColor=UIColor(hex:0x402b51).withAlphaComponent(0.35)
+        finger.shade(2,0.45)
+        func touch(_ point:CGPoint) {
+            if finger.superview==nil {self.view.addSubview(finger)}
+            finger.center=point
+            self.move(point)
+        }
         // Exercise pickup, a wrong drop, joining, carrying either member
         // and finally scoring both stickers with a single landing.
         func drag(_ id:Int,_ shift:CGPoint,_ completion:@escaping ()->Void) {
             guard let tile=self.sourcePiece(id),!self.lock else{return}
             let p=tile.convert(CGPoint(x:tile.bounds.midX,y:tile.bounds.midY),to:self.view)
             let r=self.target(id)
-            let offset:CGFloat=self.parked[id] == nil ? self.book.stickerDistance:0
-            let q=CGPoint(x:r.midX+shift.x,y:r.midY+shift.y+offset)
             self.start(id,p)
+            let q=CGPoint(x:r.midX+shift.x,y:r.midY+shift.y+self.liftDistance)
             for i in 1...56 {
                 let u=CGFloat(i)/56
                 later(1.02*Double(u)){
                     let m=u*u*(3-2*u)
-                    self.move(CGPoint(x:p.x+(q.x-p.x)*m+22*sin(u * .pi),y:p.y+(q.y-p.y)*m))
+                    touch(CGPoint(x:p.x+(q.x-p.x)*m+22*sin(u * .pi),y:p.y+(q.y-p.y)*m))
                 }
             }
-            later(1.07){self.drop(q)}
+            later(1.07){finger.removeFromSuperview();self.drop(q)}
             later(2.04){completion()}
         }
         // Continue through the real placement and deal paths to verify
@@ -575,16 +591,16 @@ extension Game {
             guard let id = self.book.waiting.first, let tile = self.loose[id] else {return}
             let start = self.rail.convert(tile.center,to:self.view)
             let target = self.target(id)
-            let end = CGPoint(x:target.midX,y:target.midY+self.book.stickerDistance)
             self.start(id,start)
+            let end = CGPoint(x:target.midX,y:target.midY+self.liftDistance)
             for frame in 1...21 {
                 let t = CGFloat(frame)/21
                 later(0.39*Double(t)) {
                     let u = t*t*(3-2*t)
-                    self.move(start.offset((end.x-start.x)*u,(end.y-start.y)*u))
+                    touch(start.offset((end.x-start.x)*u,(end.y-start.y)*u))
                 }
             }
-            later(0.41) { self.drop(end) }
+            later(0.41) { finger.removeFromSuperview();self.drop(end) }
             later(0.91) {
                 guard self.book.placed.contains(id) else {return}
                 if self.travel != nil { later(0.55,finishDemo) } else { finishDemo() }

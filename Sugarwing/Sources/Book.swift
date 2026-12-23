@@ -187,6 +187,10 @@ struct Scrapbook: Codable {
     var showOutlines:Bool?
     var generousSnap:Bool?
     private var savedDistance:CGFloat?
+    // Older albums only stored an explicit slider choice. Keep that
+    // choice, and use the visible cut for players on the old default.
+    var automaticDistance:Bool {savedDistance == nil}
+    mutating func resetDistance() {savedDistance=nil}
     var stickerDistance:CGFloat {
         get {(savedDistance ?? 40).clamped(0,80)}
         set {savedDistance=newValue.clamped(0,80)}

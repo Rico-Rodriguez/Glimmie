@@ -62,7 +62,7 @@ import Metal
         for id in first {
             let piece=try XCTUnwrap(g.loose[id])
             g.start(id,g.rail.convert(piece.center,to:g.view))
-            let r=g.target(id),p=CGPoint(x:r.midX,y:r.midY+g.book.stickerDistance)
+            let r=g.target(id),p=CGPoint(x:r.midX,y:r.midY+g.liftDistance)
             g.move(p);g.drop(p)
             guard settle(g) else{return XCTFail("Placement unfinished")}
             checkSheet(g)
@@ -222,7 +222,7 @@ import Metal
                 XCTAssertFalse(item.isHidden)
                 XCTAssertFalse(g.book.placed.contains(id))
                 g.start(id,touch)
-                let destination=CGPoint(x:rect.midX,y:rect.midY+g.book.stickerDistance)
+                let destination=CGPoint(x:rect.midX,y:rect.midY+g.liftDistance)
                 g.move(destination)
                 g.drop(destination)
                 guard settle(g) else {return XCTFail("landing did not finish")}
@@ -262,9 +262,9 @@ extension TableTests {
             let tile=try XCTUnwrap(g.sourcePiece(id))
             let start=tile.convert(CGPoint(x:tile.bounds.midX,y:tile.bounds.midY),to:g.view)
             let r=g.target(id)
-            let lift:CGFloat=g.parked[id] == nil ? g.book.stickerDistance:0
-            let end=CGPoint(x:r.midX+dx,y:r.midY+dy+lift)
-            g.start(id,start);g.move(end);g.drop(end)
+            g.start(id,start)
+            let end=CGPoint(x:r.midX+dx,y:r.midY+dy+g.liftDistance)
+            g.move(end);g.drop(end)
             XCTAssertTrue(settle(g));checkSheet(g)
         }
         for first in [32,33] {
@@ -293,6 +293,16 @@ extension TableTests {
             XCTAssertEqual(tile.layer.shadowOpacity,0)
             XCTAssertEqual(tile.thickness,0)
             g.start(first,p);g.move(p.offset(10,15))
+            let touch=p.offset(72,75)
+            g.move(touch)
+            let raised=try XCTUnwrap(g.liftedBacking)
+            XCTAssertEqual(touch.y-raised.frame.maxY,18,accuracy:0.01)
+            let carried=try XCTUnwrap(g.grabbed)
+            let neighbour=try XCTUnwrap(g.friends[second])
+            let delta=carried.center.distance(neighbour.center)
+            g.move(p.offset(4,6))
+            XCTAssertEqual(p.y+6-raised.frame.maxY,18,accuracy:0.01)
+            XCTAssertEqual(delta,carried.center.distance(neighbour.center),accuracy:0.01)
             XCTAssertTrue(back.isHidden)
             XCTAssertNotNil(g.liftedBacking)
             XCTAssertEqual(g.grabbed?.layer.shadowOpacity,0)
@@ -570,6 +580,47 @@ extension TableTests {
         XCTAssertTrue(box(10,10).touches(box(22,10)))
     }
 
+    func testAutomaticClearanceOnTrayAndOffCenterRegrip() throws {
+        let backup=UserDefaults.standard.data(forKey:Scrapbook.key)
+        let animations=UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer {
+            UIView.setAnimationsEnabled(animations)
+            UserDefaults.standard.set(backup,forKey:Scrapbook.key)
+        }
+        let g=Game()
+        g.loadViewIfNeeded();g.foley.quiet=true
+        g.view.frame=CGRect(x:0,y:0,width:390,height:820)
+        g.view.setNeedsLayout();g.view.layoutIfNeeded()
+        g.book=Scrapbook();g.book.enter(4);g.book.opened=true;g.rebuild()
+        XCTAssertTrue(g.book.automaticDistance)
+        let tile=try XCTUnwrap(g.loose[33])
+        let target=g.target(33)
+        let touch=CGPoint(x:target.midX,y:target.maxY+170+18)
+        g.start(33,g.rail.convert(tile.center,to:g.view))
+        g.move(touch)
+        let held=try XCTUnwrap(g.grabbed)
+        XCTAssertEqual(touch.y-held.frame.maxY,18,accuracy:0.01)
+        let center=held.center
+        g.drop(touch)
+        XCTAssertTrue(settle(g))
+        let parked=try XCTUnwrap(g.parked[33])
+        XCTAssertLessThan(parked.convert(CGPoint(x:parked.bounds.midX,y:parked.bounds.midY),to:g.view).distance(center),0.01)
+        let contact=center.offset(17,-12)
+        g.start(33,contact)
+        let copy=try XCTUnwrap(g.grabbed)
+        XCTAssertLessThan(copy.center.distance(center),0.01)
+        g.move(contact.offset(2,0))
+        XCTAssertLessThan(copy.center.distance(center),4)
+        let next=contact.offset(70,-40)
+        g.move(next)
+        XCTAssertEqual(next.y-copy.frame.maxY,18,accuracy:0.01)
+        XCTAssertEqual(next.x-copy.center.x,17,accuracy:0.01)
+        g.drop(CGPoint(x:target.midX+17,y:target.maxY+18))
+        XCTAssertTrue(settle(g))
+        XCTAssertEqual(g.book.placed,[33])
+    }
+
     func testFingerClearanceOverlapAndZipBack() throws {
         let backup=UserDefaults.standard.data(forKey:Scrapbook.key)
         let animations=UIView.areAnimationsEnabled
@@ -589,8 +640,8 @@ extension TableTests {
         func drag(_ id:Int,_ end:CGPoint) throws {
             let tile=try XCTUnwrap(g.sourcePiece(id))
             let start=tile.convert(CGPoint(x:tile.bounds.midX,y:tile.bounds.midY),to:g.view)
-            let finger=end.offset(0,g.parked[id] == nil ? g.book.stickerDistance:0)
             g.start(id,start)
+            let finger=end.offset(0,g.liftDistance)
             g.move(finger)
             XCTAssertLessThan(try XCTUnwrap(g.grabbed).center.distance(end),0.01)
             g.drop(finger)
@@ -672,7 +723,12 @@ extension TableTests {
         }
         let all=controls(settings.view)
         let distance=try XCTUnwrap(all.compactMap{$0 as? UISlider}.first)
-        let generous=try XCTUnwrap(all.compactMap{$0 as? UISwitch}.first)
+        let automatic=try XCTUnwrap(all.first{$0.accessibilityLabel=="Automatic sticker distance"} as? UISwitch)
+        let generous=try XCTUnwrap(all.first{$0.accessibilityLabel=="Generous Snap"} as? UISwitch)
+        XCTAssertTrue(automatic.isOn)
+        XCTAssertTrue(distance.isHidden)
+        automatic.isOn=false;automatic.sendActions(for:.valueChanged)
+        XCTAssertFalse(distance.isHidden)
         XCTAssertEqual(distance.value,40)
         XCTAssertEqual(distance.minimumValue,0)
         XCTAssertEqual(distance.maximumValue,80)
@@ -681,6 +737,7 @@ extension TableTests {
         generous.isOn=true;generous.sendActions(for:.valueChanged)
         let saved=Scrapbook.restore()
         XCTAssertEqual(saved.stickerDistance,67)
+        XCTAssertFalse(saved.automaticDistance)
         XCTAssertEqual(saved.generousSnap,true)
         let tile=try XCTUnwrap(g.loose[32])
         let target=g.target(32)
@@ -691,6 +748,8 @@ extension TableTests {
         g.drop(p)
         XCTAssertTrue(settle(g))
         XCTAssertEqual(g.book.placed,[32])
+        automatic.isOn=true;automatic.sendActions(for:.valueChanged)
+        XCTAssertTrue(Scrapbook.restore().automaticDistance)
     }
 
     func testDieOverlapCountsOnlyPaintableArea() {
