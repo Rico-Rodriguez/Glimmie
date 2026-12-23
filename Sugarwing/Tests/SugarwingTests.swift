@@ -21,6 +21,24 @@ final class SugarwingTests:XCTestCase {
         XCTAssertEqual(entries[4],4)
         XCTAssertEqual(requests,[39,4])
     }
+    func testIvoryWeldHugsInkAndLeavesDeepRecessesClear() throws {
+        let format=UIGraphicsImageRendererFormat()
+        format.scale=1
+        let size=CGSize(width:176,height:176)
+        let ink=UIGraphicsImageRenderer(size:size,format:format).image { ctx in
+            UIColor.black.setFill()
+            ctx.fill(CGRect(x:30,y:30,width:116,height:116))
+            ctx.cgContext.clear(CGRect(x:84,y:62,width:62,height:52))
+        }
+        let mask=try XCTUnwrap(Relief(ink).weld.cgImage)
+        let ctx=try XCTUnwrap(CGContext(data:nil,width:176,height:176,bitsPerComponent:8,
+            bytesPerRow:176,space:nil,bitmapInfo:CGImageAlphaInfo.alphaOnly.rawValue))
+        ctx.draw(mask,in:CGRect(origin:.zero,size:size))
+        let alpha=try XCTUnwrap(ctx.data).assumingMemoryBound(to:UInt8.self)
+        XCTAssertGreaterThan(alpha[88*176+84],200)
+        XCTAssertEqual(alpha[88*176+88],0)
+        XCTAssertEqual(alpha[88*176+26],0)
+    }
     func testPrintFitsEveryExistingDie() throws {
         let sheets = DieBook.shared.sheets
         XCTAssertEqual(PrintFit.sheets.count,sheets.count)

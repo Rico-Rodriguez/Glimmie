@@ -29,7 +29,7 @@ final class JoinedBacking: UIView {
                                     tx:(rect.minX-box.minX)*sx,ty:(rect.minY-box.minY)*sy)
             path.addPath(w.edge.cgPath,transform:t)
         }
-        for (depth,color) in [(lifted ? CGFloat(1.7):1.2,0xb39d87),(0,0xdbddd1)] {
+        for (depth,color) in [(lifted ? CGFloat(1.7):1.2,0xb39d87),(0,0xc7c7be)] {
             let ply=CAShapeLayer()
             ply.frame=bounds.offsetBy(dx:depth*0.2,dy:depth)
             ply.path=path
