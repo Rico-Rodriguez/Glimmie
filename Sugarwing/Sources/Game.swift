@@ -604,7 +604,7 @@ extension Game {
             }
             later(1.07){finger.removeFromSuperview();self.drop(q)}
             later(2.04){
-                NSLog("Demo %d target %@ loose %@ parked %@ placed %@",id,NSStringFromCGPoint(q),
+                NSLog("Demo %d target %@ loose %@ parked %@ placed %@",id,String(describing:q),
                       String(describing:self.loose.keys.sorted()),String(describing:self.parked.keys.sorted()),
                       String(describing:self.book.placed.sorted()))
                 completion()
