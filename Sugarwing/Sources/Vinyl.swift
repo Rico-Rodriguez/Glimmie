@@ -120,6 +120,25 @@ enum Art {
         for i in 0..<n*n where !seen[i] {
             for j in 0..<4 {bytes[i*4+j]=0}
         }
+        // Thin the cream bleed already printed into the atlas. Sample the
+        // original alpha so a pass never eats into the next row of ink.
+        // Keep dark outlines and colored details even at the very edge.
+        let r = id >= 68 ? 4 : 2
+        let d = id >= 68 ? 3 : 1
+        let offsets = [-r,r,-r*n,r*n,-d*n-d,-d*n+d,d*n-d,d*n+d]
+        let alpha = (0..<n*n).map { bytes[$0*4+3] }
+        for i in 0..<n*n where alpha[i] > 0 {
+            let j = 4*i
+            let a = Int(alpha[i])
+            guard a > 0, Int(min(bytes[j],bytes[j+1],bytes[j+2]))*100 >= a*78 else {continue}
+            let x = i % n, y = i / n
+            var inset = a
+            if min(x,y,n-1-x,n-1-y) < r {inset=0}
+            else {for step in offsets {inset=min(inset,Int(alpha[i+step]))}}
+            if inset < a {
+                for k in j...j+3 {bytes[k]=UInt8((Int(bytes[k])*inset+a/2)/a)}
+            }
+        }
         return UIImage(cgImage:ctx.makeImage()!)
     }
 }

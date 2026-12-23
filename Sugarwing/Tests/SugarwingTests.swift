@@ -21,6 +21,21 @@ final class SugarwingTests:XCTestCase {
         XCTAssertEqual(entries[4],4)
         XCTAssertEqual(requests,[39,4])
     }
+    func testPrintFitsEveryExistingDie() throws {
+        let sheets = DieBook.shared.sheets
+        XCTAssertEqual(PrintFit.sheets.count,sheets.count)
+        for (index,cuts) in sheets.enumerated() {
+            let wide = index >= Sheet.allCases.count
+            let rect = CGRect(x:0,y:0,width:wide ? 976:640,height:wide ? 640:804)
+            XCTAssertEqual(Set(PrintFit.sheets[index].keys),Set(cuts.map(\.id)))
+            for cut in cuts {
+                let fit = PrintFit.rect(cut,sheet:index)
+                XCTAssertGreaterThan(fit.width,cut.d)
+                XCTAssertEqual(fit.width,fit.height)
+                XCTAssertTrue(cut.path(in:rect,wide:wide).contains(CGPoint(x:fit.midX,y:fit.midY)))
+            }
+        }
+    }
     func testSheetsAndAtlas(){
         let ids=Sheet.allCases.filter{$0 != .party && $0 != .tour && $0 != .fair}.flatMap{$0.places.map(\.id)}
         XCTAssertEqual(ids.sorted(),Array(0..<92))

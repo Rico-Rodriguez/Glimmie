@@ -364,7 +364,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         overview(false)
         let earned=book.placed
         for cut in DieBook.shared.sheets[index] {
-            let well=Well(cut,field:field,wide:landscape,ink:ink)
+            let well=Well(cut,field:field,sheet:index,ink:ink)
             slots[cut.id]=well;board.addSubview(well)
             if earned.contains(cut.id) {stick(cut.id)}
         }

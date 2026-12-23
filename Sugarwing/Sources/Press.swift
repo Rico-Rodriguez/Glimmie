@@ -2,6 +2,19 @@ import UIKit
 
 // All faces are rendered in the same coordinate system. The two sides
 // of a cut share the very same vertices, even after scaling and zoom.
+struct PrintFit {
+    static let sheets: [[Int:[CGFloat]]] = {
+        let url = Bundle.main.url(forResource:"print-fit",withExtension:"json",subdirectory:"Media")!
+        return try! JSONDecoder().decode([[Int:[CGFloat]]].self,from:Data(contentsOf:url))
+    }()
+
+    static func rect(_ cut:Cut, sheet:Int) -> CGRect {
+        let fit = sheets[sheet][cut.id] ?? [1,0,0]
+        let side = cut.d * fit[0]
+        return CGRect(x:cut.x+fit[1]-side/2, y:cut.y+fit[2]-side/2, width:side, height:side)
+    }
+}
+
 final class Well:UIView {
     let id:Int
     let edge:UIBezierPath
@@ -9,7 +22,8 @@ final class Well:UIView {
     let artRect:CGRect
     let rotation:CGFloat
     private let highlight=CAShapeLayer()
-    init(_ cut:Cut, field:CGRect, wide:Bool,ink:UIColor){
+    init(_ cut:Cut, field:CGRect, sheet:Int,ink:UIColor){
+        let wide = sheet >= Sheet.allCases.count
         id=cut.id
         let path=cut.path(in:field,wide:wide)
         let frame=path.bounds
@@ -18,9 +32,11 @@ final class Well:UIView {
         edge=local
         let xScale=field.width/(wide ? 976:640)
         let yScale=field.height/(wide ? 640:804)
-        artRect=CGRect(x:(field.minX+(cut.x-cut.d/2)*xScale-frame.minX)/frame.width,
-                       y:(field.minY+(cut.y-cut.d/2)*yScale-frame.minY)/frame.height,
-                       width:cut.d*xScale/frame.width,height:cut.d*yScale/frame.height)
+        // The flat print, relief and Metal mesh all use this single ink rectangle.
+        let printBox = PrintFit.rect(cut,sheet:sheet)
+        artRect=CGRect(x:(field.minX+printBox.minX*xScale-frame.minX)/frame.width,
+                       y:(field.minY+printBox.minY*yScale-frame.minY)/frame.height,
+                       width:printBox.width*xScale/frame.width,height:printBox.height*yScale/frame.height)
         rotation=cut.angle
         let format=UIGraphicsImageRendererFormat()
         format.scale=(470/max(frame.width,frame.height)).clamped(1.6,6)
@@ -31,7 +47,7 @@ final class Well:UIView {
             c.translateBy(x:field.minX-frame.minX,y:field.minY-frame.minY)
             let sx=field.width/(wide ? 976:640),sy=field.height/(wide ? 640:804)
             c.scaleBy(x:sx,y:sy)
-            let colors=[0xfff7df,0xf8fff5,0xfff4df]
+            let colors=[0xf3ecd9,0xecf3e9,0xf2e9d8]
             let grad=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors.map{UIColor(hex:$0).cgColor} as CFArray,locations:nil)!
             c.drawLinearGradient(grad,start:.zero,end:CGPoint(x:wide ? 976:640,y:wide ? 640:804),options:[])
             ink.withAlphaComponent(0.075).setFill();c.fill(c.boundingBoxOfClipPath)
@@ -54,15 +70,15 @@ final class Well:UIView {
                 }
             }
             c.saveGState()
-            c.translateBy(x:cut.x,y:cut.y);c.rotate(by:cut.angle)
+            c.translateBy(x:printBox.midX,y:printBox.midY);c.rotate(by:cut.angle)
             c.setShadow(offset:CGSize(width:0.7,height:1.7),blur:2.4,color:UIColor(hex:0x462e43).withAlphaComponent(0.49).cgColor)
-            drawing.draw(in:CGRect(x:-cut.d/2,y:-cut.d/2,width:cut.d,height:cut.d))
+            drawing.draw(in:printBox.offsetBy(dx:-printBox.midX,dy:-printBox.midY))
             c.restoreGState()
             c.scaleBy(x:1/sx,y:1/sy)
             c.translateBy(x:frame.minX-field.minX,y:frame.minY-field.minY)
             local.lineJoinStyle = .round
             UIColor.white.withAlphaComponent(0.58).setStroke()
-            local.lineWidth=max(0.8,1.8*sx);local.stroke()
+            local.lineWidth=max(0.45,0.95*sx);local.stroke()
             UIColor(hex:0x544456).withAlphaComponent(0.34).setStroke()
             local.lineWidth=max(0.38,0.72*sx);local.stroke()
         }
