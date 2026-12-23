@@ -322,36 +322,44 @@ final class Vinyl:UIView {
     func press(fromRight:Bool){
         guard !UIAccessibility.isReduceMotionEnabled,UIView.areAnimationsEnabled else{return}
         let pulse=CAKeyframeAnimation(keyPath:"transform.scale")
-        pulse.values=[1.0,0.936,1.015,1.0];pulse.keyTimes=[0,0.24,0.62,1]
-        pulse.duration=0.29
+        pulse.values=[1.0,0.969,1.007,1.0];pulse.keyTimes=[0,0.24,0.62,1]
+        pulse.duration=0.19
         relief.add(pulse,forKey:"compression")
         let band=CABasicAnimation(keyPath:"startPoint")
         let end=CABasicAnimation(keyPath:"endPoint")
         let s:CGFloat=fromRight ? 1:-1
         band.fromValue=CGPoint(x:-0.22+s,y:0.04);band.toValue=CGPoint(x:-0.22-s,y:0.04)
         end.fromValue=CGPoint(x:0.95+s,y:0.74);end.toValue=CGPoint(x:0.95-s,y:0.74)
-        band.duration=0.32;end.duration=0.32
+        band.duration=0.20;end.duration=0.20
         sheen.add(band,forKey:"seatStart");sheen.add(end,forKey:"seatEnd")
     }
     func confirmFit() {
         guard !UIAccessibility.isReduceMotionEnabled, UIView.areAnimationsEnabled else { return }
-        let light = CALayer()
-        light.frame = bounds
-        let cut = CALayer()
-        cut.frame = bounds
-        cut.contents = image.cgImage
-        light.mask = cut
-        light.backgroundColor = UIColor(hex:0x8aefb3).cgColor
-        light.opacity = 0
-        let fade = CAKeyframeAnimation(keyPath:"opacity")
-        fade.values = [0,0.65,0.32,0]
-        fade.keyTimes = [0,0.16,0.46,1]
-        fade.duration = 0.38
+        let spark=CAShapeLayer()
+        let point=CGPoint(x:printRect.midX*bounds.width,y:printRect.midY*bounds.height)
+        let side=min(printRect.width*bounds.width,printRect.height*bounds.height)
+        spark.position=point.offset(0.19*side,-0.24*side)
+        let star=UIBezierPath()
+        for j in 0..<8 {
+            let angle=CGFloat(j)*CGFloat.pi/4
+            let radius=(j%2==0 ? 1:0.24)*(side*0.105).clamped(5,14)
+            let p=CGPoint(x:radius*cos(angle),y:radius*sin(angle)*1.22)
+            if j==0 {star.move(to:p)} else {star.addLine(to:p)}
+        }
+        star.close()
+        spark.path=star.cgPath
+        spark.fillColor=UIColor(hex:0xfff9da).cgColor
+        spark.opacity=0
+        let fade=CAKeyframeAnimation(keyPath:"opacity")
+        fade.values=[0,1,0.9,0];fade.keyTimes=[0,0.18,0.48,1]
+        let pop=CAKeyframeAnimation(keyPath:"transform.scale")
+        pop.values=[0.2,1.12,0.3]
+        fade.duration=0.18;pop.duration=0.18
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        CATransaction.setCompletionBlock { light.removeFromSuperlayer() }
-        layer.addSublayer(light)
-        light.add(fade,forKey:"matched")
+        CATransaction.setCompletionBlock {spark.removeFromSuperlayer()}
+        layer.addSublayer(spark)
+        spark.add(fade,forKey:"gleam");spark.add(pop,forKey:"twinkle")
         CATransaction.commit()
     }
     func flash(){

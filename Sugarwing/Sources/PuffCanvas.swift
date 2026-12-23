@@ -79,6 +79,7 @@ final class PuffCanvas:MTKView {
     private var lastPitch:CGFloat = -99
     private var lastOffset = CGPoint.zero
     private var lastZoom:CGFloat = -99
+    private var seatTime:CFTimeInterval?
     private var timer:CADisplayLink?
     init?(_ game:Game,parent:UIView,held:Vinyl?=nil) {
         guard let renderer=PuffEngine.shared else{return nil}
@@ -105,6 +106,7 @@ final class PuffCanvas:MTKView {
     }
     func compress(at p:CGPoint,pressed:Bool){
         guard !UIAccessibility.isReduceMotionEnabled else{return}
+        seatTime=nil
         if pressed {
             point=p
             if !down {speed=2.8}
@@ -114,7 +116,8 @@ final class PuffCanvas:MTKView {
     }
     func seat(at p:CGPoint){
         guard !UIAccessibility.isReduceMotionEnabled else{return}
-        point=p;down=false;compression=0.77;speed=1
+        seatTime=CACurrentMediaTime()
+        point=p;down=false;compression=0.55;speed=1
         startSpring()
     }
     private func startSpring(){
@@ -130,6 +133,11 @@ final class PuffCanvas:MTKView {
         for _ in 0..<4 {
             speed+=((goal-compression)*710-speed*32)*dt/4
             compression+=speed*dt/4
+        }
+        if let start=seatTime {
+            let tail=CGFloat((link.targetTimestamp-start)/0.20)
+            if tail>0.75 {compression*=max(0,4*(1-tail))}
+            if tail>=1 {seatTime=nil;speed=0;compression=0}
         }
         setNeedsDisplay()
         if abs(speed)<0.025 && abs(compression-goal)<0.003 {

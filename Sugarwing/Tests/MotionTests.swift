@@ -2,6 +2,13 @@ import XCTest
 @testable import Sugarwing
 
 final class MotionTests: XCTestCase {
+    func testLongPanHasTimeToGlide(){
+        let field=CGRect(x:6,y:95,width:378,height:510)
+        let a=SheetCamera.Pose(scale:1,offset:.zero)
+        let b=SheetCamera.Pose(scale:2.25,offset:CGPoint(x:860,y:997))
+        let move=SheetCamera.Move(from:a,to:b,field:field)
+        XCTAssertEqual(move.duration,0.9,accuracy:0.001)
+    }
     func testEachDealFitsAboveTheTray() {
         for wide in [false,true] {
             let field = wide ? CGRect(x:48,y:53,width:628,height:302) :

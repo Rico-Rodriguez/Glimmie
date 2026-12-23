@@ -101,7 +101,9 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     color+=art.a*glaze*(warm*pane*(0.21+0.18*rim)+sky*fresnel*0.26);
     color+=art.a*contact*(warm*(0.54*shine+0.105*pow(nh,15.0)+0.20*soft)
           +sky*(0.37*edge+0.17*ribbon+0.19*rim*saturate(n.y+0.46)));
-    float3 gloss=color-base;
+    // Preserve pigment on the resting print. A lifted or pressed
+    // surface still catches the full window as its normal changes.
+    float3 gloss=(color-base)*mix(0.54,1.0,saturate(p.finish.y+compression*2.0));
     float3 room=max(float3(0.025),art.aaa-base);
     color=base+gloss*room/(room+0.70*gloss);
     if (p.finish.x>0.5) {

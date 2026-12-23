@@ -75,7 +75,7 @@ struct SheetCamera {
             let distance = from.center(in: field).distance(to.center(in: field)) * min(from.scale, to.scale)
             let travel = distance / max(1, min(field.width, field.height))
             let zoom = abs(log(to.scale / from.scale))
-            duration = Double((0.23 + 0.43 * travel + 0.36 * zoom).clamped(0.25, 0.81))
+            duration = Double((0.23 + 0.43 * travel + 0.36 * zoom).clamped(0.25, 0.90))
         }
 
         func sample(_ progress: CGFloat) -> Pose {
