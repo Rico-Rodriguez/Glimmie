@@ -181,11 +181,21 @@ extension Game {
         selected?.flash();traySurface?.setNeedsDisplay()
     }
     func hint(){
-        guard let id=choice ?? book.waiting.first,let well=slots[id] else{return}
+        guard !lock,grabbed==nil,let id=choice ?? book.waiting.first,let well=slots[id] else{return}
         book.markHint();book.save()
-        if parked[id] != nil {recall(members(id))}
-        frameGroup(region:well.frame)
-        select(id);lastHint=id;well.hint();foley.play(.tick)
+        // Keep the workbench intact. Frame the joint and its destination
+        // together, even if the player panned away from a parked pair.
+        let ids=members(id)
+        var region=groupRect(ids)
+        for key in ids {
+            if let piece=parked[key] {
+                region=region.union(piece.convert(piece.bounds,to:board))
+                piece.flash()
+            }
+        }
+        frameGroup(region:region)
+        select(parked[id] == nil ? id:nil)
+        lastHint=id;well.hint();foley.play(.tick)
     }
     func target(_ id:Int)->CGRect {
         guard let well=slots[id] else{return .zero}

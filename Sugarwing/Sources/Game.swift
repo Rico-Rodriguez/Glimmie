@@ -329,8 +329,14 @@ final class Game:UIViewController,UIScrollViewDelegate {
 
         // The entire printed sheet, including its header and shadow, moves
         // across the desk. The controls and rack are in screen coordinates.
-        stage=UIView(frame:view.bounds);view.addSubview(stage)
-        zoom=UIScrollView(frame:stage.bounds)
+        // Keep sheet coordinates in screen points, but clip moving paper
+        // at the wood lip. A pan can't put a piece behind a control.
+        let viewport=usable.insetBy(dx:landscape ? -3:-6,dy:0)
+        stage=UIView(frame:viewport)
+        stage.bounds=viewport
+        stage.clipsToBounds=true
+        view.addSubview(stage)
+        zoom=UIScrollView(frame:view.bounds)
         zoom.delaysContentTouches=false
         zoom.maximumZoomScale=3;zoom.minimumZoomScale=1
         zoom.showsVerticalScrollIndicator=false;zoom.showsHorizontalScrollIndicator=false
@@ -406,6 +412,13 @@ final class Game:UIViewController,UIScrollViewDelegate {
         }
         shade.backgroundColor=UIColor(hex:0x341820).withAlphaComponent(0.39).cgColor
         rail.layer.addSublayer(shade)
+        let lip=CALayer()
+        lip.backgroundColor=UIColor(hex:0xffdba2).withAlphaComponent(0.47).cgColor
+        let wood=shade.frame
+        lip.frame=landscape
+            ? CGRect(x:book.mirror ? wood.maxX-1:wood.minX,y:wood.minY,width:1,height:wood.height)
+            : CGRect(x:wood.minX,y:wood.minY,width:wood.width,height:1)
+        rail.layer.addSublayer(lip)
         view.addSubview(rail)
         refill(deal)
         if book.complete {finish(false)}
