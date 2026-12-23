@@ -53,7 +53,7 @@ final class PuffEngine {
         cacheLock.lock();defer {cacheLock.unlock()}
         let key=NSNumber(value:id)
         if let cache=tiles.object(forKey:key){return cache.maps}
-        let art=Art.stickers[id].cgImage!
+        let art=Mould.images[id].cgImage!
         let bump=Relief.all[id]
         let n=bump.side
         let spec=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:n,height:n,mipmapped:false)
@@ -172,7 +172,7 @@ final class PuffCanvas:MTKView {
                                    anchor:anchor,signature:ids,reduce:g.reduced) else{return}
         e.setRenderPipelineState(engine.pipeline);e.setDepthStencilState(engine.depthState)
         for tile in visible {
-            guard let maps=engine.maps(tile.artID) else{continue}
+            guard let maps=engine.maps(tile.printKey) else{continue}
             let art=tile.printRect
             let p=CGPoint(x:art.midX*tile.bounds.width,y:art.midY*tile.bounds.height)
             let a=tile.angle, s=sin(a),c=cos(a)

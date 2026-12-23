@@ -258,42 +258,9 @@ def seams(sheet,prints,wide):
     return result
 
 
-def dies(sheet,prints,cells,wide):
-    """Separate the physical weld from the invisible interlocking slots.
-    Offset each isolated subject in texture space by 5% of rotated width.
-    Preserve interior holes and keep a numerical bound on contour error.
-    """
-    ink_area=film_area=0
-    for p in sheet:
-        k=p["id"]
-        scale,dx,dy,angle=prints[k]
-        c,s=np.cos(angle),np.sin(angle)
-        mask=silhouette(p["art"])
-        width=np.ptp(contour(p["art"]) @ [c,-s])*len(mask)
-        pad=int(np.ceil(.07*width))+3
-        ink=np.pad(mask,pad)
-        distance=cv2.distanceTransform(1-ink,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
-        die=(distance<=.05*width).astype("uint8")
-        contours,_=cv2.findContours(die,cv2.RETR_LIST,cv2.CHAIN_APPROX_SIMPLE)
-        rings=[]
-        for ring in contours:
-            xy=cv2.approxPolyDP(ring,.55,True).reshape(-1,2)
-            if len(xy)<3: continue
-            points=(xy-pad+.5)/len(mask)-.5
-            rings.append(np.round(points,5).ravel().tolist())
-        assert rings and .05+1.5/width<.07
-        cells[k]['die']=rings
-        pixel=(scale*p['d']/len(mask))**2
-        ink_area+=pixel*ink.sum()
-        film_area+=pixel*die.sum()
-    print("ink/field %.2f%%, ink/film %.2f%%" %
-          (100*ink_area/(640*(976 if wide else 640)),100*ink_area/film_area),flush=True)
-    return ink_area
-
-
 def build():
     volumes = [json.loads((MEDIA / (name + ".json")).read_text()) for name in ("cuts", "bonus")]
-    result, lines = [], []
+    result = []
     layouts = []
     for orientation in range(2):
         for volume in volumes:
@@ -325,10 +292,10 @@ def build():
         except (AssertionError,ValueError) as error:
             print("Using original registration",error)
         result.append(fit)
-        lines.append(seams(sheet,fit,wide))
-        dies(sheet,fit,lines[-1],wide)
-    for name, data in [("subjects",index()[0]),("print-fit",result), ("paper-lines",lines)]:
+    for name, data in [("subjects",index()[0]),("print-fit",result)]:
         (MEDIA/(name+".json")).write_text(json.dumps(data,separators=(",",":"))+"\n",newline="\n")
+    from mould import build as mould_prints
+    mould_prints()
 
 
 if __name__ == "__main__":

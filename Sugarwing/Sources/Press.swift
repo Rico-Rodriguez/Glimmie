@@ -10,7 +10,8 @@ struct PrintFit {
 
     struct PaperCell:Decodable {
         let art:Int
-        let line:[CGFloat]
+        let box:[CGFloat]
+        let uv:Data
         let die:[[CGFloat]]
         let links:Set<Int>
     }
@@ -46,36 +47,23 @@ final class Well:UIView {
     let artID:Int
     let printFace:UIImage
     lazy var film=Film(ink:printFace.cgImage!)
-    private let seatedRim=CAShapeLayer()
-    let die=UIBezierPath()
-    // The invisible registration cell owns placement and shared joints.
-    // Only the alpha-derived die is ever printed on a sticker.
+    let die:UIBezierPath
     let contacts:Set<Int>
-    let seam:UIBezierPath
-    lazy var looseFace:UIImage = {
+    let printKey:Int
+
+    // The same clear, tightly cut film travels from tray to sheet. Its
+    // shared edges stop at the neighbouring print, even inside concavities.
+    lazy var face:UIImage = {
         let format=UIGraphicsImageRendererFormat()
         format.scale=printFace.scale
         return UIGraphicsImageRenderer(size:bounds.size,format:format).image { render in
-            UIColor(hex:0xfffcf2).withAlphaComponent(0.74).setFill()
-            self.die.fill()
+            self.die.addClip()
+            UIColor(hex:0xfffcf2).withAlphaComponent(0.35).setFill()
+            render.fill(self.bounds)
             UIImage(cgImage:self.film.rim).draw(in:self.film.frame(in:self.bounds))
             self.printFace.draw(in:self.bounds)
         }
     }()
-    func seatRim(in sheet:UIView) {
-        // Keep every weld below every illustration so adjacent clear
-        // rims never wash over a neighbour, regardless of placement order.
-        seatedRim.frame=frame
-        seatedRim.path=die.cgPath
-        seatedRim.fillRule = .evenOdd
-        seatedRim.fillColor=UIColor(hex:0xfffcf3).withAlphaComponent(0.50).cgColor
-        seatedRim.contents=film.rim
-        seatedRim.contentsGravity = .resize
-        seatedRim.contentsRect=CGRect(x:film.inset/(1+2*film.inset),y:film.inset*frame.width/(frame.height+2*film.inset*frame.width),
-                                      width:1/(1+2*film.inset),height:frame.height/(frame.height+2*film.inset*frame.width))
-        sheet.layer.insertSublayer(seatedRim,at:0)
-    }
-    func liftRim(){seatedRim.removeFromSuperlayer()}
 
     let artRect:CGRect
     let rotation:CGFloat
@@ -86,45 +74,32 @@ final class Well:UIView {
         let cell=PrintFit.lines[sheet][cut.id]!
         artID=cell.art
         contacts=cell.links
-        let line=DieBook.path(cell.line,in:field,wide:wide,stage:true)
+        printKey=Mould.key(cell.art,wide:wide)
+        let line=UIBezierPath()
+        line.usesEvenOddFillRule=true
+        for ring in cell.die {
+            line.append(DieBook.path(ring,in:field,wide:wide,stage:true))
+        }
         let frame=line.bounds
         line.apply(CGAffineTransform(translationX:-frame.minX,y:-frame.minY))
-        seam=line
-        let xScale=field.width/(wide ? 976:640)
-        let yScale=field.height/640
-        let printBox=PrintFit.rect(cut,sheet:sheet)
-        artRect=CGRect(x:(field.minX+printBox.minX*xScale-frame.minX)/frame.width,
-                       y:(field.minY+printBox.minY*yScale-frame.minY)/frame.height,
-                       width:printBox.width*xScale/frame.width,height:printBox.height*yScale/frame.height)
-        let angle=PrintFit.sheets[sheet][cut.id]![3]
-        rotation=angle
+        die=line
+        let sx=field.width/(wide ? 976:640),sy=field.height/640
+        let side=cell.box[2]
+        let printBox=CGRect(x:field.minX+(cell.box[0]-side/2)*sx-frame.minX,
+                            y:field.minY+(cell.box[1]-side/2)*sy-frame.minY,
+                            width:side*sx,height:side*sy)
+        artRect=printBox.applying(CGAffineTransform(scaleX:1/frame.width,y:1/frame.height))
+        rotation=0
         let format=UIGraphicsImageRendererFormat()
         format.scale=(470/max(frame.width,frame.height)).clamped(1.6,6)
-        let drawing=Art.stickers[cell.art]
-        printFace=UIGraphicsImageRenderer(size:frame.size,format:format).image { render in
-            let c=render.cgContext
-            c.translateBy(x:field.minX-frame.minX,y:field.minY-frame.minY)
-            c.scaleBy(x:xScale,y:yScale)
-            c.saveGState()
-            c.translateBy(x:printBox.midX,y:printBox.midY);c.rotate(by:angle)
-            let art=printBox.offsetBy(dx:-printBox.midX,dy:-printBox.midY)
-            drawing.draw(in:art)
-            c.restoreGState()
+        let drawing=Mould.images[printKey]
+        printFace=UIGraphicsImageRenderer(size:frame.size,format:format).image { _ in
+            line.addClip()
+            drawing.draw(in:printBox)
         }
         super.init(frame:frame)
-        die.usesEvenOddFillRule=true
-        for ring in cell.die {
-            for j in stride(from:0,to:ring.count,by:2) {
-                let local=CGPoint(x:ring[j]*printBox.width,y:ring[j+1]*printBox.height)
-                    .applying(CGAffineTransform(rotationAngle:angle))
-                let pt=CGPoint(x:(printBox.midX+local.x)*xScale+field.minX-frame.minX,
-                               y:(printBox.midY+local.y)*yScale+field.minY-frame.minY)
-                if j==0 {die.move(to:pt)} else {die.addLine(to:pt)}
-            }
-            die.close()
-        }
         isUserInteractionEnabled=false
-        highlight.path=seam.cgPath;highlight.fillColor=UIColor(hex:0xffe799).cgColor
+        highlight.path=die.cgPath;highlight.fillRule = .evenOdd;highlight.fillColor=UIColor(hex:0xffe799).cgColor
         highlight.strokeColor=UIColor.white.cgColor;highlight.lineWidth=2
         highlight.opacity=0;layer.addSublayer(highlight)
     }

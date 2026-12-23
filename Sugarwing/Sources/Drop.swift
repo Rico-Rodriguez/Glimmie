@@ -4,38 +4,45 @@ import UIKit
 // in the same screen coordinates, including zoom and landscape layouts.
 struct Footprint {
     let box:CGRect
-    private let points:[CGPoint]
+    private let segments:[(CGPoint,CGPoint)]
     let area:CGFloat
 
     init(_ edge:UIBezierPath, in frame:CGRect) {
         box=frame
         let source=edge.bounds
         let sx=frame.width/source.width, sy=frame.height/source.height
-        var vertices=[CGPoint]()
+        // Each interior hole has its own closed ring. Never connect the
+        // last point of one ring to the first point of another.
+        var edges=[(CGPoint,CGPoint)]()
+        var start=CGPoint.zero,last=CGPoint.zero
+        var sum:CGFloat=0,ring:CGFloat=0
+        func append(_ p:CGPoint) {
+            edges.append((last,p))
+            ring+=last.x*p.y-last.y*p.x
+            last=p
+        }
         edge.cgPath.applyWithBlock { e in
-            // DieBook paths contain only straight segments.
-            guard e.pointee.type == .moveToPoint || e.pointee.type == .addLineToPoint else{return}
+            if e.pointee.type == .closeSubpath {
+                append(start)
+                sum += sum==0 ? abs(ring):-abs(ring)
+                ring=0
+                return
+            }
             let p=e.pointee.points[0]
-            vertices.append(CGPoint(x:frame.minX+(p.x-source.minX)*sx,y:frame.minY+(p.y-source.minY)*sy))
+            let point=CGPoint(x:frame.minX+(p.x-source.minX)*sx,y:frame.minY+(p.y-source.minY)*sy)
+            if e.pointee.type == .moveToPoint {start=point;last=point}
+            else {append(point)}
         }
-        points=vertices
-        var sum:CGFloat=0
-        var previous=vertices.last ?? .zero
-        for p in vertices {
-            sum+=previous.x*p.y-previous.y*p.x
-            previous=p
-        }
-        area=abs(sum)*0.5
+        segments=edges
+        area=sum*0.5
     }
 
     private func crossings(_ y:CGFloat, into result:inout [CGFloat]) {
         result.removeAll(keepingCapacity:true)
-        var a=points.last ?? .zero
-        for b in points {
+        for (a,b) in segments {
             if (a.y>y) != (b.y>y) {
                 result.append(a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y))
             }
-            a=b
         }
         result.sort()
     }
@@ -47,20 +54,16 @@ struct Footprint {
     // A glancing edge counts even when the shared area is zero. Test
     // the cut segments, since neighbouring bounding boxes often overlap.
     func touches(_ other:Footprint)->Bool {
-        guard couldTouch(other.box),let first=points.last,let last=other.points.last else{return false}
+        guard couldTouch(other.box),let first=segments.first?.0,let last=other.segments.first?.0 else{return false}
         func side(_ a:CGPoint,_ b:CGPoint,_ p:CGPoint)->CGFloat {
             (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x)
         }
-        var a=first
-        for b in points {
+        for (a,b) in segments {
             let x=min(a.x,b.x),y=min(a.y,b.y),right=max(a.x,b.x),bottom=max(a.y,b.y)
-            var c=last
-            for d in other.points {
+            for (c,d) in other.segments {
                 if x<=max(c.x,d.x),right>=min(c.x,d.x),y<=max(c.y,d.y),bottom>=min(c.y,d.y),
                    side(a,b,c)*side(a,b,d)<=0,side(c,d,a)*side(c,d,b)<=0 {return true}
-                c=d
             }
-            a=b
         }
         // One cut can be completely inside the other without crossing it.
         return containsPoint(last) || other.containsPoint(first)
@@ -111,12 +114,12 @@ extension Game {
             // the physical cut at the release centre, independent of easing.
             let rect=CGRect(x:tile.center.x-slot.width/2,y:tile.center.y-slot.height/2,
                             width:slot.width,height:slot.height)
-            let print=Footprint(well.seam,in:rect)
+            let print=Footprint(well.die,in:rect)
             prints.append(print)
             seats.append((tile,slot))
             var fraction:CGFloat=0
             if !Scrapbook.fits(tile.center,slot:slot,generous:book.generousSnap == true),print.area>0 {
-                fraction=print.overlap(Footprint(well.seam,in:slot))/print.area
+                fraction=print.overlap(Footprint(well.die,in:slot))/print.area
             }
             if !updated.choose(id,center:tile.center,slot:slot,joining:ids,overlap:fraction) {
                 accepted=false
@@ -140,7 +143,7 @@ extension Game {
         // and the group's own hidden originals when checking other cuts.
         func hits(_ id:Int,_ frame:CGRect)->Bool {
             guard let well=slots[id],prints.contains(where:{$0.couldTouch(frame)}) else{return false}
-            let fixed=Footprint(well.seam,in:frame)
+            let fixed=Footprint(well.die,in:frame)
             return prints.contains{$0.touches(fixed)}
         }
         let collision=stuck.keys.contains{hits($0,target($0))} || parked.contains { id,other in
@@ -155,7 +158,6 @@ extension Game {
     private func zipToTray(_ face:Vinyl,ids:[Int]) {
         let token=epoch
         lock=true;grabbed=nil
-        carried?.removeFromSuperview()
         var moving=friends
         moving[face.id]=face
         if parked[face.id] != nil {

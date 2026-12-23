@@ -26,7 +26,7 @@ final class JoinedBacking: UIView {
             let ply=CALayer()
             ply.frame=CGRect(x:(rect.minX-box.minX)*sx,y:(rect.minY-box.minY)*sy,
                              width:rect.width*sx,height:rect.height*sy)
-            ply.contents=well.looseFace.cgImage
+            ply.contents=well.face.cgImage
             layer.addSublayer(ply)
         }
         // Cache only the static compound shadow while the group moves.
@@ -65,7 +65,7 @@ extension Game {
     }
     func touchesParked(_ g:UIGestureRecognizer)->Bool {
         return parked.values.contains { v in
-            guard let edge=slots[v.id]?.seam else{return false}
+            guard let edge=slots[v.id]?.die else{return false}
             return edge.contains(g.location(in:v))
         }
     }
@@ -92,7 +92,7 @@ extension Game {
             for id in pack.ids {
                 guard let well=slots[id],let rect=positions[id] else{continue}
                 let hit=Pickup(self,id,rect)
-                hit.edge=well.seam
+                hit.edge=well.die
                 hit.accessibilityHint="Drag to match. Return to the tray to separate."
                 let v=well.makePiece(hit.bounds,foil:book.gilded?.contains(well.artID)==true)
                 if pack.ids.count>1 {v.shade(0,0)} else {v.thickness=1.8;v.shade(5,0.54)}
@@ -133,7 +133,6 @@ extension Game {
             let copy=well.makePiece(old.convert(old.bounds,to:view),foil:old.isGilded)
             copy.shade(0,0)
             friends[other]=copy;view.addSubview(copy)
-            copy.addCap(in:self)
             old.isHidden=true
         }
     }
@@ -199,7 +198,7 @@ extension Game {
         next.append(pack)
         book.onTable=next;book.save()
         let token=epoch
-        carried?.removeFromSuperview();grabbed=nil;lock=true
+        grabbed=nil;lock=true
         v.transform = .identity;v.peel(1,fromRight:false)
         UIView.animate(withDuration:reduced ? 0:0.11,delay:0,options:[.curveEaseOut]){
             v.bounds.size=self.target(id).size

@@ -118,6 +118,7 @@ final class Vinyl:UIView {
     let id:Int
     let image:UIImage
     let artID:Int
+    let printKey:Int
     private let face=CALayer()
     private let sheen=CAGradientLayer()
     private let reflection=CAGradientLayer()
@@ -180,7 +181,7 @@ final class Vinyl:UIView {
         let shape=CALayer();shape.contents=image.cgImage
         relief.mask=shape
         layer.insertSublayer(relief,above:face)
-        let lights=Relief.all[artID]
+        let lights=Relief.all[printKey]
         leftLight.contents=lights.left.cgImage;rightLight.contents=lights.right.cgImage
         relief.addSublayer(leftLight);relief.addSublayer(rightLight)
         layoutRelief()
@@ -195,7 +196,8 @@ final class Vinyl:UIView {
             light.setAffineTransform(CGAffineTransform(rotationAngle:angle))
         }
     }
-    init(_ id:Int, _ rect:CGRect, image:UIImage?=nil,artID:Int?=nil){
+    init(_ id:Int, _ rect:CGRect, image:UIImage?=nil,artID:Int?=nil,printKey:Int?=nil){
+        self.printKey=printKey ?? artID ?? id
         self.artID=artID ?? id
         self.id=id;self.image=image ?? Art.stickers[artID ?? id]
         super.init(frame:rect)
@@ -297,6 +299,7 @@ final class Vinyl:UIView {
         guard !UIAccessibility.isReduceMotionEnabled else {return}
         CATransaction.begin();CATransaction.setDisableActions(true)
         defer {CATransaction.commit()}
+        if fraction>=1 && ribs.isEmpty {return}
         foil?.isHidden=fraction>0 && fraction<1
         if fraction>=1 || fraction<=0 {
             ribs.forEach{$0.removeFromSuperlayer()};ribs=[]

@@ -77,29 +77,27 @@ enum Pulp {
 // The sheet is always bare until a sticker is earned. A single pressed
 // recess shows the area to fill, without revealing the seams unless asked.
 final class ReleasePaper:UIView {
-    static let liner=[0xb5a797,0xc2b5a4,0xb3a796,0xa59586]
+    static let liner=[0xbeb4aa,0xc7beb4,0xbfb5aa,0xb3a89f]
     private(set) var active=Set<Int>()
     private(set) var missing = UIBezierPath()
-    private var seated = UIBezierPath()
     private var remaining:Set<Int>?
     var design=PackDesign(4)
     private var guides=[Int:CAShapeLayer]()
-    private lazy var illustration=StageInk.printSheet(design,size:bounds.size)
     func showGroup(_ ids:[Int],slots:[Int:Well],outlines:Bool){
         active = Set(ids)
-        // Only empty cells expose the recessed liner. Draw the occupied
-        // stock as one plane so the paper print runs across every joint.
+        // Empty spaces, guides and stickers share the exact same cut.
         let open=Set(slots.values.filter{!$0.isHidden}.map(\.id))
         func path(_ well:Well)->UIBezierPath {
-            let line=UIBezierPath(cgPath:well.seam.cgPath)
+            let line=UIBezierPath(cgPath:well.die.cgPath)
             line.apply(CGAffineTransform(translationX:well.frame.minX,y:well.frame.minY))
             return line
         }
         if remaining != open {
             remaining=open
-            missing=UIBezierPath();seated=UIBezierPath()
-            for well in slots.values {
-                (well.isHidden ? seated:missing).append(path(well))
+            missing=UIBezierPath()
+            missing.usesEvenOddFillRule=true
+            for id in open {
+                if let well=slots[id] {missing.append(path(well))}
             }
             setNeedsDisplay()
         }
@@ -139,23 +137,16 @@ final class ReleasePaper:UIView {
     override func draw(_ rect:CGRect){
         let c=UIGraphicsGetCurrentContext()!
         Self.printStock(in:c,rect:bounds)
-        // One continuous themed print emerges from under the liner.
-        // No stroke, grout or per-cell colour survives on a filled sheet.
-        if !seated.isEmpty {
-            c.saveGState();seated.addClip()
-            illustration.draw(in:bounds)
-            c.restoreGState()
-        }
         guard !missing.isEmpty else{return}
         c.saveGState()
         missing.addClip()
         let colors=Self.liner.map{UIColor(hex:$0).cgColor}
         let wash=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors as CFArray,locations:nil)!
         c.drawLinearGradient(wash,start:.zero,end:CGPoint(x:bounds.maxX*0.6,y:bounds.maxY),options:[.drawsAfterEndLocation])
-        design.accent.withAlphaComponent(0.12).setFill();c.fill(bounds)
+        design.accent.withAlphaComponent(0.035).setFill();c.fill(bounds)
         Pulp.stock.draw(in:bounds,blendMode:.softLight,alpha:0.10)
         UIColor(patternImage:Pulp.fibres).setFill();c.fill(bounds)
-        c.setShadow(offset:CGSize(width:1,height:2),blur:4,color:UIColor(hex:0x312c36).withAlphaComponent(0.84).cgColor)
+        c.setShadow(offset:CGSize(width:1,height:2),blur:2,color:UIColor(hex:0x312c36).withAlphaComponent(0.40).cgColor)
         let rim=UIBezierPath(rect:bounds)
         rim.append(missing);rim.usesEvenOddFillRule=true
         UIColor.black.setFill();rim.fill()
@@ -179,7 +170,7 @@ struct Relief {
     let side:Int
     let left:UIImage
     let right:UIImage
-    static let all=IndexedAssets<Relief>(Art.names.count){ Relief(Art.stickers[$0]) }
+    static let all=IndexedAssets<Relief>(Mould.count){ Relief(Mould.images[$0]) }
 
     init(_ art:UIImage){
         let n=176
@@ -271,7 +262,7 @@ struct Relief {
 
 extension Well {
     func makePiece(_ frame:CGRect,foil:Bool=false,seated:Bool=false)->Vinyl {
-        let v=Vinyl(id,frame,image:seated ? printFace:looseFace,artID:artID)
+        let v=Vinyl(id,frame,image:face,artID:artID,printKey:printKey)
         v.fitEmboss(artRect,rotation:rotation)
         if foil {v.gild()}
         return v

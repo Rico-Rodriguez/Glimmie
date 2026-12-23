@@ -125,6 +125,12 @@ final class SugarwingTests:XCTestCase {
         for (sheet,cuts) in layouts.enumerated() {
             let cells=PrintFit.lines[sheet]
             XCTAssertEqual(Set(cells.keys),Set(cuts.map(\.id)))
+            var connected=Set(cuts.prefix(1).map(\.id))
+            for _ in cuts {
+                let next=connected.flatMap { cells[$0]!.links }
+                connected.formUnion(next)
+            }
+            XCTAssertEqual(connected,Set(cells.keys))
             for cut in cuts {
                 let cell=try XCTUnwrap(cells[cut.id])
                 XCTAssertEqual(PrintFit.sheets[sheet][cut.id]?.count,4)
@@ -132,7 +138,8 @@ final class SugarwingTests:XCTestCase {
                 XCTAssertTrue(cell.die.allSatisfy{$0.count>=6 && $0.count%2==0})
                 XCTAssertFalse(cell.links.isEmpty)
                 XCTAssertFalse(cell.links.contains(cut.id))
-                XCTAssertEqual(cell.line.count%2,0)
+                XCTAssertEqual(cell.uv.count,49*49*4)
+                XCTAssertEqual(cell.box.count,3)
                 for id in cell.links {
                     XCTAssertTrue(cells[id]?.links.contains(cut.id)==true)
                 }
@@ -154,8 +161,9 @@ final class SugarwingTests:XCTestCase {
                 XCTAssertLessThan(fit.width,pitch*1.8)
                 let ink=CGPoint(x:fit.midX,y:fit.midY)
                 let cell=try XCTUnwrap(PrintFit.lines[index][cut.id])
-                let edge=DieBook.path(cell.line,in:rect,wide:wide,stage:true)
-                XCTAssertTrue(edge.contains(ink))
+                let edge=DieBook.path(cell.die[0],in:rect,wide:wide,stage:true)
+                XCTAssertTrue(edge.bounds.contains(ink))
+                XCTAssertTrue(rect.insetBy(dx:-0.001,dy:-0.001).contains(edge.bounds))
                 XCTAssertEqual(fit.width,fit.height)
                 XCTAssertTrue(cut.path(in:rect,wide:wide).contains(ink))
             }
