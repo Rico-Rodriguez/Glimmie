@@ -60,13 +60,11 @@ enum Grip {
         return min(point.distance(edge), (0.61*width).clamped(34,60))
     }
 
-    // Size is independent of the short adhesive strip. Even a start at
-    // the lip of the tray gets a continuous transition to board scale.
-    static func resize(distance:CGFloat,from:CGSize,to:CGSize,previous:CGFloat)->CGFloat {
-        let growth=max(abs(to.width-from.width),abs(to.height-from.height))
-        let reach=max(104,2.3*growth)
-        let x=((distance-6)/reach).clamped(0,1)
-        return max(previous,x*x*(3-2*x))
+    // One clock owns the scale. No switch at the drawer lip, no
+    // distance-dependent acceleration or second resize when peeling ends.
+    static func carryScale(from start:CGFloat,elapsed:Double)->CGFloat {
+        let t=CGFloat(elapsed/0.30).clamped(0,1)
+        return start+(1-start)*t*t*(3-2*t)
     }
 
     // The lifted sticker can reach the sheet while the fingertip is still
@@ -107,22 +105,28 @@ extension Game {
         if used==nil || !Set(trayOrder).isSuperset(of:book.waiting) {trayOrder=book.waiting}
         let span=landscape ? rail.bounds.height:rail.bounds.width
         let depth=landscape ? rail.bounds.width:rail.bounds.height
-        let step=min(span/CGFloat(max(1,trayOrder.count)),depth*1.26)
-        // Use one physical scale for the entire deal, including its empty
-        // lanes. The last piece cannot grow just because its friends left.
-        let ratio=trayOrder.compactMap{slots[$0]}.reduce(CGFloat(1.38)) { scale,well in
+        // Dense deals use two rows. Reserve room for every lane until
+        // the next deal so a pickup never resizes its neighbours.
+        let count=max(1,trayOrder.count)
+        let rows=count>=5 && depth>=span*0.36 ? 2:1
+        let columns=(count+rows-1)/rows
+        let high=depth/CGFloat(rows)
+        let step=min(span/CGFloat(columns),high*1.48)
+        let ratio=trayOrder.compactMap{slots[$0]}.reduce(CGFloat(1.40)) { scale,well in
             let across=landscape ? well.bounds.height:well.bounds.width
-            let high=landscape ? well.bounds.width:well.bounds.height
-            return min(scale,(step-5)/across,(depth-10)/high)
+            let tall=landscape ? well.bounds.width:well.bounds.height
+            return min(scale,(step-5)/across,(high-10)/tall)
         }
-        let start=(span-step*CGFloat(trayOrder.count))*0.5
         let recallID=trayOrder.first{parked[$0] != nil}
         for (k,id) in trayOrder.enumerated(){
-            let p=start+(CGFloat(k)+0.5)*step
-            let pose=trayPoses[id] ?? (CGFloat.random(in:-10...10) * .pi/180,CGFloat.random(in:-6...6))
+            let row=k/columns
+            let start=(span-step*CGFloat(min(columns,count-row*columns)))*0.5
+            let p=start+(CGFloat(k%columns)+0.5)*step
+            let cross=high*(CGFloat(row)+0.5)
+            let pose=trayPoses[id] ?? (CGFloat.random(in:-8...8) * .pi/180,CGFloat.random(in:-4...4))
             trayPoses[id]=pose
             let stagger=pose.1
-            let center=landscape ? CGPoint(x:depth/2+stagger,y:p):CGPoint(x:p,y:depth/2+stagger)
+            let center=landscape ? CGPoint(x:cross+stagger,y:p):CGPoint(x:p,y:cross+stagger)
             if id==recallID {addRecall(center,width:step);continue}
             guard waiting.contains(id),let well=slots[id] else{continue}
             let d=CGSize(width:well.bounds.width*ratio,height:well.bounds.height*ratio)
@@ -133,7 +137,7 @@ extension Game {
             v.transform=v.restingTransform;v.thickness=1.1
             v.shade(3.5,0.64)
             loose[id]=v
-            var hit=landscape ? CGRect(x:0,y:p-step/2,width:depth,height:step):CGRect(x:p-step/2,y:0,width:step,height:depth)
+            var hit=landscape ? CGRect(x:cross-high/2,y:p-step/2,width:high,height:step):CGRect(x:p-step/2,y:cross-high/2,width:step,height:high)
             hit=hit.intersection(rail.bounds)
             rail.addSubview(v);rail.addSubview(Pickup(self,id,hit))
             if let point=prior[id],used != nil,!reduced {
@@ -206,7 +210,6 @@ extension Game {
     func stick(_ id:Int){
         guard book.placed.contains(id),stuck[id]==nil,let well=slots[id] else{return}
         well.isHidden=true
-        well.seatRim(in:board)
         let v=well.makePiece(well.frame,seated:true)
         v.shade(0.85,0.36) // Contact follows the printed silhouette, never the shared seams.
         if book.gilded?.contains(well.artID)==true {v.gild()}
@@ -260,31 +263,34 @@ extension Game {
         }
         let automatic=Grip.clearance(below:below,field:pageFrame,screen:view.bounds)
         liftDistance=direct ? 0:(book.automaticDistance ? automatic:book.stickerDistance)
-        sizeProgress=parked[id] == nil ? 0:1
+        let startPose=v.transform
+        gripAngle=atan2(startPose.b,startPose.a)
+        startScale=1;carryTilt=0;tiltGoal=0
         select(nil)
         if parked[id] != nil {
             beginGroup(id)
             let copy=well.makePiece(v.convert(v.bounds,to:view),foil:v.isGilded)
             v.isHidden=true;view.addSubview(copy);grabbed=copy
-            copy.addCap(in:self);carried=copy.cap
             if liftedBacking != nil {copy.shade(0,0)} else {copy.shade(6);copy.thickness=2}
-            carried?.compress(at:copy.convert(p,from:view),pressed:true)
             pressPoint=p;origin=copy.center;dragStarted=false;peelStep=4;peelProgress=1
             zoom.isScrollEnabled=false;foley.play(.grip,weight:0.18)
             return
         }
         let source=rail.convert(v.center,to:view)
-        let rect=CGRect(x:source.x-v.bounds.midX,y:source.y-v.bounds.midY,width:v.bounds.width,height:v.bounds.height)
+        // Render a single face at its final resolution. Scaling its parent
+        // transform never resizes a Metal drawable or lags the UIKit ink.
+        let rect=target(id)
         let copy=well.makePiece(rect,foil:v.isGilded)
-        copy.transform=v.restingTransform;copy.thickness=1.45
+        copy.center=source
+        startScale=v.bounds.width*hypot(startPose.a,startPose.b)/rect.width
+        copy.transform=CGAffineTransform(rotationAngle:gripAngle).scaledBy(x:startScale,y:startScale)
+        copy.thickness=1.45
         v.isHidden=true;view.addSubview(copy);grabbed=copy
         traySurface?.setNeedsDisplay()
-        copy.addCap(in:self);carried=copy.cap
         pressPoint=p;origin=copy.center;dragStarted=false;peelStep=0;lastRelease=0
         zoom.isScrollEnabled=false
         peelProgress=0
         copy.shade(2.1,0.42)
-        carried?.compress(at:copy.convert(p,from:view),pressed:true)
         foley.play(.grip,weight:0.17)
     }
     func stopLift(){
@@ -297,7 +303,10 @@ extension Game {
         let t=CGFloat((link.targetTimestamp-gripStart)/0.16).clamped(0,1)
         liftProgress=max(liftProgress,t*t*(3-2*t))
         move(gripPoint,frame:true)
-        if link.timestamp-gripStart>0.30 {stopLift()}
+        // Idle fingers need no redraw. A new touch sample restarts the clock.
+        if link.timestamp-gripStart>0.32 && link.timestamp-gripTime>0.14 && abs(carryTilt)<0.001 {
+            link.isPaused=true
+        }
     }
     func move(_ p:CGPoint,frame:Bool=false){
         guard let v=grabbed,let source=sourcePiece(v.id) else{return}
@@ -309,18 +318,23 @@ extension Game {
             if !directPlacement,!reduced,
                UIView.areAnimationsEnabled,view.window != nil {
                 let link=CADisplayLink(target:self,selector:#selector(liftFrame(_:)))
+                link.preferredFrameRateRange=CAFrameRateRange(minimum:60,maximum:120,preferred:120)
                 gripLink=link
                 link.add(to:.main,forMode:.common)
             }
-            carried?.compress(at:.zero,pressed:false)
             foley.play(.peel,weight:0.22)
         }
         let r=target(v.id)
         let reach=Grip.reach(from:pressPoint,field:pageFrame,width:source.bounds.width)
         let now=CACurrentMediaTime()
-        let onSheet=pageFrame.contains(p.offset(0,-liftDistance))
+        if !frame,let link=gripLink {
+            let speed=(p.x-gripPoint.x)/CGFloat(max(now-gripTime,1.0/120))
+            tiltGoal=(speed/1450).clamped(-1,1) * .pi/36
+            gripPoint=p;gripTime=now;link.isPaused=false
+            return
+        }
         var q=Grip.peel(distance:distance,reach:reach,previous:peelProgress)
-        if parked[v.id]==nil && onSheet {
+        if parked[v.id]==nil && gripLink != nil {
             q=max(q,Grip.shortPull(distance:distance,elapsed:now-gripStart))
         }
         peelProgress=q
@@ -337,14 +351,8 @@ extension Game {
                 lastRelease=now
             }
         }
-        let w=source.bounds.width
-        sizeProgress=Grip.resize(distance:distance,from:source.bounds.size,to:r.size,previous:sizeProgress)
-        if onSheet && !directPlacement && gripLink != nil {
-            let t=CGFloat((now-gripStart)/0.29).clamped(0,1)
-            sizeProgress=max(sizeProgress,q*t*t*(3-2*t))
-        }
-        let d=w+(r.width-w)*sizeProgress
-        let follow=q*q*(3-2*q)
+        let scale=gripLink == nil ? 1:Grip.carryScale(from:startScale,elapsed:now-gripStart)
+        let follow=gripLink == nil ? q*q*(3-2*q):liftProgress
         var center:CGPoint
         if directPlacement {
             center=p
@@ -357,16 +365,16 @@ extension Game {
             let grab=origin.offset(p.x-pressPoint.x,p.y-pressPoint.y)
             let rise=liftDistance>0 ? (grab.y-p.y+liftDistance)*liftProgress:0
             center=grab.offset(0,-rise)
-        } else if q>=1 {
-            center=p.offset(0,-liftDistance)
         } else {
-            center=origin.offset(follow*(p.x-origin.x),follow*(p.y-origin.y-liftDistance))
+            // Translate 1:1 from the original point of contact. Only the
+            // extra clearance and off-centre grip ease in over the lift.
+            let dx=(origin.x-pressPoint.x)*(1-follow)
+            let dy=(origin.y-pressPoint.y)*(1-follow)-liftDistance*follow
+            center=p.offset(dx,dy)
         }
-        let carriedSize=CGSize(width:d,height:d*r.height/r.width)
+        let carriedSize=CGSize(width:r.width*scale,height:r.height*scale)
         center=Grip.visibleCenter(center,size:carriedSize,screen:view.bounds)
         if !friends.isEmpty {moveFriends(dx:center.x-v.center.x,dy:center.y-v.center.y)}
-        v.transform = .identity
-        v.bounds.size=carriedSize
         v.center=center
         if parked[v.id]==nil {
             v.thickness=1.0+0.75*q
@@ -376,43 +384,28 @@ extension Game {
                 ? (abs(pressPoint.x-origin.x)<5 ? book.mirror : pressPoint.x>origin.x)
                 : pressPoint.y>origin.y+5
             v.peel(visual,fromRight:farEdge,vertical:!landscape)
-        } else if !directPlacement {
+        } else if !directPlacement && friends.isEmpty {
             v.peel(min(1,liftProgress*4),fromRight:pressPoint.x>origin.x)
         }
-        carried?.setNeedsDisplay()
         let shadow = (liftedBacking as UIView?) ?? v
         shadow.shade(4+6*q,0.58)
         lightPiece(v)
-        if !frame && !reduced && !directPlacement {
-            let dt=now-gripTime
-            let velocity=(p.x-gripPoint.x)/CGFloat(max(dt,1.0/120))
-            if abs(velocity)>12 {
-                let tilt=(velocity/1450).clamped(-1,1) * .pi/36
-                let pivot=v.center
-                var pieces:[UIView]=[v]
-                pieces.append(contentsOf:Array(friends.values))
-                if let backing=liftedBacking {pieces.append(backing)}
-                for part in pieces {
-                    let rotate=CABasicAnimation(keyPath:"transform.rotation.z")
-                    rotate.fromValue=tilt;rotate.toValue=0;rotate.isAdditive=true
-                    rotate.duration=0.12;rotate.timingFunction=CAMediaTimingFunction(name:.easeOut)
-                    part.layer.add(rotate,forKey:"carryTilt")
-                    if part !== v {
-                        let delta=part.center.offset(-pivot.x,-pivot.y)
-                        let point=delta.applying(CGAffineTransform(rotationAngle:tilt))
-                        let orbit=CABasicAnimation(keyPath:"position")
-                        orbit.isAdditive=true;orbit.fromValue=point.offset(-delta.x,-delta.y)
-                        orbit.toValue=CGPoint.zero;orbit.duration=rotate.duration;orbit.timingFunction=rotate.timingFunction
-                        part.layer.add(orbit,forKey:"carryOrbit")
-                    }
-                }
-            }
-            gripTime=now;gripPoint=p
-        }
-        if !reduced && q<1 && friends.isEmpty {
-            let lift=(p.x-pressPoint.x).clamped(-100,100)*0.00094
-            let angle=atan2(source.restingTransform.b,source.restingTransform.a)
-            v.transform=CGAffineTransform(rotationAngle:angle*(1-q)+4*q*(1-q)*lift)
+        if now-gripTime>0.035 {tiltGoal=0}
+        let dt=gripLink.map{$0.targetTimestamp-$0.timestamp} ?? 0
+        carryTilt+=(tiltGoal-carryTilt)*CGFloat(1-exp(-dt/0.033))
+        let angle=friends.isEmpty && !reduced ? gripAngle*(1-follow)+carryTilt*follow:0
+        v.transform=CGAffineTransform(rotationAngle:angle).scaledBy(x:scale,y:scale)
+    }
+
+    // Hand over the currently displayed size to the landing animation.
+    // A fast finger-up must not jump straight to the final scale.
+    private func releasePose(_ v:Vinyl) {
+        let scale=hypot(v.transform.a,v.transform.b)
+        v.transform = .identity
+        v.peel(1,fromRight:false)
+        if abs(scale-1)>0.0001 {
+            v.bounds.size=CGSize(width:v.bounds.width*scale,height:v.bounds.height*scale)
+            v.layoutIfNeeded()
         }
     }
     func drop(_ p:CGPoint){
@@ -423,12 +416,13 @@ extension Game {
             zoom.isScrollEnabled=true;select(v.id);foley.play(.lift)
             return
         }
-        move(p)
+        if gripLink != nil && p.distance(pressPoint)>24 {liftProgress=1}
+        move(p,frame:true)
         stopLift()
-        v.peel(1,fromRight:false)
+        releasePose(v)
         // The fingertip may enter the top of the drawer while positioning
         // a bottom-row sticker. Drag deeper to put the sticker away.
-        let returning = !landscape && p.y>=rail.frame.midY-6
+        let returning = parked[v.id]==nil && p.distance(pressPoint)<10
         if rail.frame.contains(p) && (returning || !pageFrame.contains(v.center)) {
             if parked[v.id] != nil {
                 v.removeFromSuperview();grabbed=nil;clearGroup()
@@ -441,14 +435,13 @@ extension Game {
     func putBack(){
         stopLift()
         guard let v=grabbed else{return}
-        carried?.removeFromSuperview()
         if let old=parked[v.id] {
             old.isHidden=false;clearGroup();v.removeFromSuperview()
             grabbed=nil;zoom.isScrollEnabled=true
             return
         }
         grabbed=nil;lock=true;zoom.isScrollEnabled=true
-        v.peel(1,fromRight:true);v.transform = .identity
+        releasePose(v)
         foley.play(.putBack)
         let token=epoch
         UIView.animate(withDuration:reduced ? 0.1:0.35,delay:0,usingSpringWithDamping:0.71,initialSpringVelocity:0.7,options:[]){
@@ -464,7 +457,6 @@ extension Game {
         let r=target(v.id)
         let newBatch=book.waiting.contains(where:{sourcePiece($0)==nil})
         let right=v.center.x>r.midX
-        carried?.removeFromSuperview()
         book.save();lock=true;grabbed=nil
         v.peel(1,fromRight:true);v.transform = .identity
         let token=epoch
@@ -537,13 +529,13 @@ extension Game {
         }else if let piece=seatedPiece(at:t) {
             if book.complete {previewSticker(piece.artID);return}
             surface?.seat(at:t.location(in:board));piece.flash();foley.play(.paper,weight:0.52)
-        }else if book.helped,let well=slots.values.first(where:{$0.seam.contains(t.location(in:$0))}) {
+        }else if book.helped,let well=slots.values.first(where:{$0.die.contains(t.location(in:$0))}) {
             loose[well.id]?.flash()
         }
     }
     private func seatedPiece(at gesture:UIGestureRecognizer)->Vinyl? {
         for case let tile as Vinyl in board.subviews.reversed() {
-            if slots[tile.id]?.seam.contains(gesture.location(in:tile)) == true {return tile}
+            if slots[tile.id]?.die.contains(gesture.location(in:tile)) == true {return tile}
         }
         return nil
     }
@@ -556,7 +548,6 @@ extension Game {
         }
         book.lift(v.id)
         book.save();foley.play(.peel,weight:0.57)
-        slots[v.id]?.liftRim()
         slots[v.id]?.isHidden=false;stuck[v.id]=nil;surface?.setNeedsDisplay()
         counter();refill()
         let rect=board.convert(v.frame,to:view)

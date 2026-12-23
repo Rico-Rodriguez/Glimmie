@@ -147,6 +147,37 @@ import Metal
             XCTAssertGreaterThan(pixel >> 24,127,"Empty subject at index \(id)")
         }
     }
+    func testTeaCakeSharesOnePhysicalOutlineFromDrawerToSeat() throws {
+        let game=Game()
+        game.loadViewIfNeeded();game.foley.quiet=true
+        game.view.frame=CGRect(x:0,y:0,width:402,height:874)
+        game.view.setNeedsLayout();game.view.layoutIfNeeded()
+        game.book=Scrapbook();game.book.enter(Sheet.treats.rawValue)
+        game.book.opened=true
+        let ids=[6,11,20,23,25,27]
+        let rest=game.book.sheet.places.map(\.id).filter{!ids.contains($0)}
+        game.book.groups?[Sheet.treats.rawValue]=[ids,rest]
+        game.rebuild()
+        let cake=try XCTUnwrap(game.loose[6])
+        let well=try XCTUnwrap(game.slots[6])
+        let tray=game.loose.values.map{ $0.center.y }
+        XCTAssertGreaterThan(try XCTUnwrap(tray.max())-(try XCTUnwrap(tray.min())),60)
+        XCTAssertGreaterThan(cake.bounds.width,65)
+        game.zoom.setZoomScale(1.5,animated:false)
+        let start=game.rail.convert(cake.center,to:game.view)
+        game.start(6,start)
+        let held=try XCTUnwrap(game.grabbed)
+        let original=held.bounds
+        for distance in stride(from:5,through:250,by:5) {
+            game.move(start.offset(0,-CGFloat(distance)))
+            XCTAssertEqual(held.bounds,original)
+            XCTAssertNil(held.cap)
+        }
+        XCTAssertEqual(held.bounds.width,game.target(6).width,accuracy:0.001)
+        XCTAssertTrue(held.image === well.makePiece(well.frame,seated:true).image)
+        game.putBack()
+        XCTAssertTrue(settle(game))
+    }
     func testDetachedPieceStaysLooseUntilRelease() throws {
         let game=Game()
         game.loadViewIfNeeded()
@@ -160,7 +191,12 @@ import Metal
         let loose=try XCTUnwrap(game.loose[id])
         let origin=game.rail.convert(loose.center,to:game.view)
         game.start(id,origin)
-        XCTAssertNotNil(game.carried)
+        let held=try XCTUnwrap(game.grabbed)
+        XCTAssertNil(held.cap)
+        XCTAssertTrue(held.image === loose.image)
+        XCTAssertEqual(held.bounds.width,game.target(id).width,accuracy:0.001)
+        XCTAssertEqual(held.frame.width,loose.frame.width,accuracy:0.001)
+        XCTAssertTrue(loose.isHidden)
         game.move(origin.offset(0,-14))
         XCTAssertLessThan(game.peelStep,4)
         let lifted=game.peelProgress
@@ -364,11 +400,12 @@ extension TableTests {
             let loose=well.makePiece(well.frame)
             let fixed=well.makePiece(well.frame,seated:true)
             XCTAssertEqual(loose.frame,fixed.frame)
-            XCTAssertEqual(well.bounds.width,well.seam.bounds.width,accuracy:0.001)
-            XCTAssertEqual(well.bounds.height,well.seam.bounds.height,accuracy:0.001)
+            XCTAssertEqual(well.bounds.width,well.die.bounds.width,accuracy:0.001)
+            XCTAssertEqual(well.bounds.height,well.die.bounds.height,accuracy:0.001)
             XCTAssertEqual(well.artRect.width*well.bounds.width,well.artRect.height*well.bounds.height,accuracy:0.001)
             XCTAssertEqual(loose.printRect,fixed.printRect)
-            XCTAssertEqual(loose.image.size,fixed.image.size)
+            XCTAssertTrue(loose.image === fixed.image)
+            XCTAssertEqual(loose.printKey,fixed.printKey)
             well.isHidden=true
         }
         paper.showGroup([],slots:slots,outlines:false)
@@ -376,7 +413,7 @@ extension TableTests {
         let chest=try XCTUnwrap(slots[39])
         chest.isHidden=false
         paper.showGroup([39],slots:slots,outlines:true)
-        let opening=chest.seam.bounds.offsetBy(dx:chest.frame.minX,dy:chest.frame.minY)
+        let opening=chest.die.bounds.offsetBy(dx:chest.frame.minX,dy:chest.frame.minY)
         XCTAssertEqual(paper.missing.bounds.minX,opening.minX,accuracy:0.001)
         XCTAssertEqual(paper.missing.bounds.height,opening.height,accuracy:0.001)
         XCTAssertFalse(paper.missing.contains(try XCTUnwrap(slots[32]).center))
@@ -394,9 +431,12 @@ extension TableTests {
         g.rebuild()
         let stage=g.board.bounds
         XCTAssertEqual(stage.width,stage.height,accuracy:0.001)
-        let cells=g.slots.values.map{Footprint($0.seam,in:$0.frame)}
+        let cells=g.slots.values.map{Footprint($0.die,in:$0.frame)}
         let covered=cells.reduce(CGFloat.zero){$0+$1.area}
-        XCTAssertGreaterThan(covered,stage.width*stage.height*0.86)
+        // Measure the sticker silhouettes in the printable area. The
+        // previous metric included the painted cells and the outer margin.
+        let field=stage.insetBy(dx:6,dy:6)
+        XCTAssertGreaterThan(covered,field.width*field.height*0.84)
         XCTAssertLessThanOrEqual(covered,stage.width*stage.height)
         for (i,cell) in cells.enumerated() {
             for other in cells.prefix(i) {
@@ -655,9 +695,9 @@ extension TableTests {
         let home33=CGPoint(x:slot.midX,y:slot.midY)
         // A slight brush with 32 well away from 33's slot returns to the drawer.
         let brush=home33.offset(-0.90*slot.width,0.43*slot.height)
-        let cut=try XCTUnwrap(g.slots[33]).seam
+        let cut=try XCTUnwrap(g.slots[33]).die
         let moved=Footprint(cut,in:slot.offsetBy(dx:brush.x-slot.midX,dy:brush.y-slot.midY))
-        let overlap=moved.overlap(Footprint(try XCTUnwrap(g.slots[32]).seam,in:home))/moved.area
+        let overlap=moved.overlap(Footprint(try XCTUnwrap(g.slots[32]).die,in:home))/moved.area
         XCTAssertGreaterThan(overlap,0);XCTAssertLessThan(overlap,0.15)
         try drag(33,brush)
         XCTAssertNil(g.parked[33]);XCTAssertNotNil(g.loose[33])
@@ -750,6 +790,18 @@ extension TableTests {
         XCTAssertEqual(g.book.placed,[32])
         automatic.isOn=true;automatic.sendActions(for:.valueChanged)
         XCTAssertTrue(Scrapbook.restore().automaticDistance)
+    }
+
+    func testInteriorHolesRemainEmptyForBothTouchAndDrop() {
+        let box=CGRect(x:0,y:0,width:100,height:100)
+        let path=UIBezierPath(rect:box)
+        path.append(UIBezierPath(rect:box.insetBy(dx:25,dy:25)))
+        let cut=Footprint(path,in:box)
+        let other=box.insetBy(dx:30,dy:30)
+        let island=Footprint(UIBezierPath(rect:other),in:other)
+        XCTAssertEqual(cut.area,7500,accuracy:0.01)
+        XCTAssertFalse(cut.touches(island))
+        XCTAssertEqual(cut.overlap(island),0)
     }
 
     func testDieOverlapCountsOnlyPaintableArea() {

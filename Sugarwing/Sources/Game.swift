@@ -24,7 +24,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var landscape:Bool {area.width>area.height}
     weak var surface:PuffCanvas?
     weak var traySurface:PuffCanvas?
-    weak var carried:PuffCanvas?
     weak var preview: UIView?
     var browsingCollection=false
     var starsAtStart=0
@@ -71,7 +70,10 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var dragStarted=false
     var peelStep=0
     var peelProgress:CGFloat=0
-    var sizeProgress:CGFloat=0
+    var startScale:CGFloat=1
+    var gripAngle:CGFloat=0
+    var carryTilt:CGFloat=0
+    var tiltGoal:CGFloat=0
     var lastRelease:CFTimeInterval=0
     var lock=false
     var lastHint:Int?
@@ -177,7 +179,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
             }
             if !self.stuck.isEmpty {self.surface?.updateLighting(dx,self.zoom.zoomScale)}
             self.traySurface?.updateLighting(dx,1)
-            self.carried?.updateLighting(dx,1)
             for tile in self.parked.values { tile.cap?.updateLighting(dx,self.zoom.zoomScale) }
             for tile in self.friends.values { tile.cap?.updateLighting(dx,1) }
             if self.zoom.zoomScale>1.01 && self.grabbed==nil && !self.lock {self.scrollViewDidScroll(self.zoom)}
@@ -208,7 +209,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         ceremony?.cancel();ceremony=nil;newlyScored=false
         stopCamera();stopLift();epoch+=1;browsingCollection=false
         zoom.delegate=nil
-        surface=nil;carried=nil;traySurface=nil
+        surface=nil;traySurface=nil
         view.subviews.forEach{$0.removeFromSuperview()}
         choice=nil;lastHint=nil;grabbed=nil;dragStarted=false;lock=false
         backingByPiece=[:];liftedBacking=nil
@@ -343,13 +344,15 @@ final class Game:UIViewController,UIScrollViewDelegate {
     }
     func table(_ deal:Bool){
         starsAtStart=book.stars
-        let activeIDs=book.sheet.places.map{book.art($0.id)}
+        let activeIDs=book.sheet.places.map{Mould.key(book.art($0.id),wide:landscape)}
         DispatchQueue.global(qos:.userInitiated).async {
             guard let engine=PuffEngine.shared else{return}
             for id in activeIDs {autoreleasepool { _ = engine.maps(id) }}
         }
         let span=landscape ? area.height:area.width
-        let depth=min(162,span*0.305,landscape ? area.width*0.23:area.height*0.18)
+        let crowded=book.groups?[book.page]?.contains(where:{$0.count>=5}) == true
+        let depth=crowded ? min(242,span*0.51,landscape ? area.width*0.26:area.height*0.245)
+                          : min(176,span*0.335,landscape ? area.width*0.23:area.height*0.19)
         let inset:CGFloat=landscape ? 48:50
         let space=landscape ? area.width-depth-10:area.width
         let high=landscape ? area.height-inset:area.height-depth-inset-12

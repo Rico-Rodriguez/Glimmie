@@ -20,7 +20,7 @@ final class MotionTests: XCTestCase {
                 let sheet=Sheet(rawValue:page) ?? .pearl
                 let index=PrintFit.layout(page:page,wide:wide)
                 let frames=PrintFit.lines[index].mapValues {
-                    DieBook.path($0.line,in:board.insetBy(dx:6,dy:6),wide:wide,stage:true).bounds
+                    DieBook.path($0.die[0],in:board.insetBy(dx:6,dy:6),wide:wide,stage:true).bounds
                 }
                 let preferred=SheetCamera.playScale(for:sheet.places.count)
                 let deals=page==Scrapbook.shellPage ? Scrapbook.shellDeals:sheet.deals
@@ -39,18 +39,20 @@ final class MotionTests: XCTestCase {
         }
     }
 
-    func testSizeDoesNotJumpWhenPeelFinishesAtTrayEdge() {
-        let start=CGSize(width:44,height:56),end=CGSize(width:190,height:240)
-        var previous:CGFloat=0
-        for distance in 0...500 {
-            let size=Grip.resize(distance:CGFloat(distance),from:start,to:end,previous:previous)
-            XCTAssertGreaterThanOrEqual(size,previous)
-            XCTAssertLessThan((size-previous)*184,1)
-            if distance==14 {XCTAssertLessThan(size,0.01)}
-            previous=size
+    func testPickupUsesOneContinuousScaleAtEveryRefreshRate() {
+        for hz in [60,120] {
+            for start:CGFloat in [0.28,0.6,1,1.15] {
+                var last=start
+                for tick in 0...hz {
+                    let t=Double(tick)/Double(hz)
+                    let size=Grip.carryScale(from:start,elapsed:t)
+                    XCTAssertLessThanOrEqual(abs(size-last),abs(1-start)*5/CGFloat(hz)+0.0001)
+                    XCTAssertLessThanOrEqual(abs(1-size),abs(1-last)+0.0001)
+                    if t>=0.30 {XCTAssertEqual(size,1,accuracy:0.0001)}
+                    last=size
+                }
+            }
         }
-        XCTAssertEqual(previous,1)
-        XCTAssertEqual(Grip.resize(distance:4,from:start,to:end,previous:1),1)
     }
     func testAdhesionRetainsPeelProgress() {
         let partial=Grip.peel(distance:20,reach:50,previous:0)
