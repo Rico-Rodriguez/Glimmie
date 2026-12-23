@@ -12,7 +12,10 @@ final class Foley {
         for cue in Cue.allCases {
             players[cue]=(0..<3).compactMap{v in
                 let p=try? AVAudioPlayer(data:Self.sound(cue,v))
-                p?.enableRate = cue == .tack || cue == .release || cue == .foil
+                // The tear retriggers every few millimetres. Give those
+                // bursts their own pitched samples instead of restarting
+                // a time-stretch processor in the display link.
+                p?.enableRate = cue == .tack || cue == .release
                 p?.prepareToPlay()
                 return p
             }
@@ -22,7 +25,13 @@ final class Foley {
         if weight>0 {impact.impactOccurred(intensity:weight)}
         guard !quiet, let list=players[cue],!list.isEmpty else {return}
         variation+=1
-        let p=list[variation%list.count]
+        let intensity = ((speed-0.82)/0.44).clamped(0,1)
+        let sample = Int((intensity*CGFloat(list.count-1)).rounded())
+        let index = cue == .foil ? sample : variation%list.count
+        let p=list[index]
+        if cue == .foil {
+            p.volume=Float((0.46+weight).clamped(0,1))
+        }
         if p.enableRate {p.rate=Float(speed.clamped(0.68,1.32))}
         p.currentTime=0;p.play()
     }
@@ -30,7 +39,7 @@ final class Foley {
     // Short bursts of band-limited friction with irregular adhesive releases.
     static func sound(_ cue:Cue,_ v:Int)->Data {
         let rate=24000
-        let length=[0.09,0.22,0.20,0.11,0.056,0.20,0.27,1.42,0.054,0.067,0.115,0.124][cue.rawValue]
+        let length=[0.059,0.22,0.20,0.11,0.056,0.20,0.27,1.42,0.054,0.067,0.115,0.124][cue.rawValue]
         let count=Int(length*Double(rate))
         var data=Data()
         func put<T:FixedWidthInteger>(_ number:T){
@@ -42,7 +51,7 @@ final class Foley {
         data.append(contentsOf:"data".utf8);put(UInt32(count*2))
         var state=UInt32(153+v)
         var low=0.0,burst=0.0,adhesion=0.0
-        let pitch=Double(v)*0.044+0.95
+        let pitch=cue == .foil ? 0.82+Double(v)*0.22 : Double(v)*0.044+0.95
         for i in 0..<count {
             let t=Double(i)/Double(rate),u=t/length
             state=1664525 &* state &+ 1013904223

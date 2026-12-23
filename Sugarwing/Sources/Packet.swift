@@ -76,7 +76,10 @@ final class Packet:UIView {
     let image:UIImage
     private let pouch=UIView()
     private let body=CALayer()
+    private let glossWindow=CALayer()
     private let glimmer=CAGradientLayer()
+    private var tilt:CGFloat=0
+    private var pullLight:CGFloat=0
     private let ribbon=UIView()
     private let tab=UIImageView(image:UIImage(systemName:"chevron.forward.2"))
     private let lip=CAShapeLayer()
@@ -105,7 +108,6 @@ final class Packet:UIView {
         accessibilityHint="Swipe across the top seam, or double tap."
         pouch.frame=bounds;ribbon.frame=bounds
         addSubview(pouch);addSubview(ribbon)
-        let mask=CAShapeLayer()
         let line=UIBezierPath()
         let dx=bounds.width/CGFloat(count)
         line.move(to:CGPoint(x:0,y:y))
@@ -115,16 +117,26 @@ final class Packet:UIView {
         let outline=line.copy() as! UIBezierPath
         outline.addLine(to:CGPoint(x:bounds.width,y:bounds.height))
         outline.addLine(to:CGPoint(x:0,y:bounds.height));outline.close()
-        mask.path=outline.cgPath
-        body.frame=bounds;body.contents=image.cgImage;body.mask=mask
+        // The body never changes shape. Clip it once at print resolution
+        // instead of nesting full-size masks under every moving reflection.
+        let format=UIGraphicsImageRendererFormat()
+        format.scale=min(UIScreen.main.scale,image.size.width/bounds.width)
+        let printImage=UIGraphicsImageRenderer(size:bounds.size,format:format).image { _ in
+            outline.addClip()
+            self.image.draw(in:self.bounds)
+        }
+        body.frame=bounds;body.contents=printImage.cgImage
         pouch.layer.addSublayer(mouth);pouch.layer.addSublayer(silver)
         pouch.layer.addSublayer(body)
         mouth.fillColor=UIColor(hex:0x3d2144).cgColor
         silver.fillColor=UIColor(hex:0xdbdee8).cgColor
-        pouch.layer.addSublayer(glimmer)
-        let alpha=CALayer();alpha.frame=bounds;alpha.contents=image.cgImage
-        let cut=CAShapeLayer();cut.path=outline.cgPath;alpha.mask=cut;glimmer.mask=alpha
-        glimmer.frame=bounds
+        let alpha=CALayer();alpha.frame=bounds;alpha.contents=printImage.cgImage
+        glossWindow.frame=bounds;glossWindow.mask=alpha
+        pouch.layer.addSublayer(glossWindow)
+        glossWindow.addSublayer(glimmer)
+        glimmer.frame=bounds.insetBy(dx:-bounds.width,dy:0)
+        glimmer.startPoint=CGPoint(x:0.20,y:0.11)
+        glimmer.endPoint=CGPoint(x:1.97/3,y:0.66)
         glimmer.colors=[0,0.015,0.34,0.05,0.18,0,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
         glimmer.locations=[0,0.33,0.44,0.48,0.51,0.59,1]
         shine(0)
@@ -156,9 +168,15 @@ final class Packet:UIView {
         if window==nil {link?.invalidate();link=nil}
     }
     func shine(_ angle:CGFloat){
+        tilt=angle
+        updateReflection()
+    }
+    private func updateReflection(){
+        // Motion samples and the tearing finger share one reflection.
+        // Neither input can reset the other's progress between frames.
+        let angle=(tilt*0.66+pullLight).clamped(-0.90,0.90)
         CATransaction.begin();CATransaction.setDisableActions(true)
-        glimmer.startPoint=CGPoint(x:-0.4+angle,y:0.11)
-        glimmer.endPoint=CGPoint(x:0.97+angle,y:0.66)
+        glimmer.setAffineTransform(CGAffineTransform(translationX:angle*bounds.width,y:0))
         CATransaction.commit()
     }
     private func fray(_ i:Int)->CGFloat {
@@ -193,7 +211,8 @@ final class Packet:UIView {
         mouth.path=opening(width*(0.088+0.051*strain))
         silver.path=opening(width*(0.048+0.038*strain))
         mouth.isHidden=split==0;silver.isHidden=split==0
-        shine((fraction-0.25)*0.6+lift)
+        pullLight=sign*(fraction*0.46+lift*0.72)
+        updateReflection()
     }
     func begin(_ p:CGPoint){
         guard !done,!finishing else{return}
@@ -258,8 +277,9 @@ final class Packet:UIView {
         let duration = 0.105 + (tear.fraction > 0.5 ? 0.20 : 0.58) * (1-motion.fraction)
         let t = CGFloat((timer.targetTimestamp-startTime)/Double(duration)).clamped(0,1)
         let value = motion.finish(at:t, duration:duration)
-        let force = motion.force*(1-t) + 0.48*sin(.pi*t)+0.52*t
-        drawTear(value,force:force,lift:motion.lift*(1-t)+0.14*t)
+        let eased=t*t*(3-2*t)
+        let force = motion.force*(1-eased) + 0.34*sin(.pi*t)+0.68*eased
+        drawTear(value,force:force,lift:motion.lift*(1-eased)+0.12*eased)
         if t>=1 {finish()}
     }
     private func finish(){
