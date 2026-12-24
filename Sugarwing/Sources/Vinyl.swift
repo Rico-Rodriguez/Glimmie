@@ -133,6 +133,14 @@ final class Vinyl:UIView {
         addSubview(canvas)
         cap = canvas
     }
+    // Flatten the idle radial reflection to a whisper (1.25
+    // spec R6): the puffy dome is lit by the shader, and a second
+    // baked sheen on top of it read as printed gloss.
+    func calmReflection(){
+        reflection.colors=[UIColor.white.withAlphaComponent(0.02).cgColor,
+                           UIColor(hex:0xfff4cd).withAlphaComponent(0.008).cgColor,
+                           UIColor.white.withAlphaComponent(0).cgColor]
+    }
     func gild(){
         guard foil==nil else{return}
         let film=CAGradientLayer()

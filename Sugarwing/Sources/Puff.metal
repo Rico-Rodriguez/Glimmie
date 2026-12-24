@@ -107,14 +107,6 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     float3 eye=normalize(float3(p.camera.zw,1));
     float3 pigment=linearInk(art);
     pigment*=mix(.70,1.0,smoothstep(.025,.32,dot(pigment,float3(.2126,.7152,.0722))));
-    // A fine two-ink stipple in the shadow side of the print. Keep it
-    // registered to the illustration and fade before the dots alias.
-    float2 grid=uv*52.0;
-    float2 dotUV=fract(grid+float2(.5*fmod(floor(grid.y),2.0),0))-.5;
-    float coverage=1.0-smoothstep(.13,.29,length(dotUV));
-    float shade=smoothstep(-.18,.46,dot(n.xy,float2(.48,.81)));
-    float detail=1.0-smoothstep(.25,.55,max(fwidth(grid.x),fwidth(grid.y)));
-    pigment*=1.0-.23*coverage*shade*detail;
     float foil=p.finish.x;
     float3 ray=reflect(-eye,n);
     if (foil>.5) {
@@ -128,6 +120,19 @@ fragment float4 vinylFragment(Pixel in [[stage_in]],constant Params &p [[buffer(
     // crown. A narrow contact zone keeps black line work legible.
     ao*=mix(.32,1.0,smoothstep(.0,.52,map.r));
     float3 light=materialLight(room,pigment,n,eye,rough,foil*.17,ao,.002*(1.0-p.finish.y));
+    // Domed puffy read (1.25 spec R6). The compressed edge band of
+    // the height field darkens 22 percent, the way a real puffy
+    // sticker's rim catches less light than its crown. One key
+    // hotspot rides the dome: a tight Blinn-Phong term from a
+    // single key direction, gated by height so it can only sit on
+    // the crown, small enough to stay a countable few percent of
+    // the print. No stipple, no printed texture: the dome is the
+    // texture.
+    float edgeBand=1.0-0.22*(1.0-smoothstep(0.10,0.34,map.r));
+    float3 keyDir=normalize(float3(-0.48,0.81,0.65));
+    float3 halfVec=normalize(eye+keyDir);
+    float hotspot=pow(saturate(dot(n,halfVec)),90.0)*smoothstep(0.45,0.80,map.r);
+    light=light*edgeBand+float3(1.0,0.98,0.94)*hotspot*0.55;
     return float4(light*art.a,art.a);
 }
 // A continuous foil ribbon. X runs along the sealed edge. The distance
