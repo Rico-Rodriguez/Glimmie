@@ -138,19 +138,15 @@ final class ReleasePaper:UIView {
         let c=UIGraphicsGetCurrentContext()!
         Self.printStock(in:c,rect:bounds)
         guard !missing.isEmpty else{return}
+        // The unfilled page is one flat sheet of liner. Nothing is
+        // printed, tinted or shaded into the gaps: the stickers
+        // themselves are the picture, the page under them stays plain.
         c.saveGState()
         missing.addClip()
-        let colors=Self.liner.map{UIColor(hex:$0).cgColor}
-        let wash=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors as CFArray,locations:nil)!
-        c.drawLinearGradient(wash,start:.zero,end:CGPoint(x:bounds.maxX*0.6,y:bounds.maxY),options:[.drawsAfterEndLocation])
-        design.accent.withAlphaComponent(0.035).setFill();c.fill(bounds)
-        Pulp.stock.draw(in:bounds,blendMode:.softLight,alpha:0.10)
-        UIColor(patternImage:Pulp.fibres).setFill();c.fill(bounds)
-        c.setShadow(offset:CGSize(width:1,height:2),blur:2,color:UIColor(hex:0x312c36).withAlphaComponent(0.40).cgColor)
+        UIColor(hex:Self.liner[1]).setFill();c.fill(bounds)
+        c.restoreGState()
         let rim=UIBezierPath(rect:bounds)
         rim.append(missing);rim.usesEvenOddFillRule=true
-        UIColor.black.setFill();rim.fill()
-        c.restoreGState()
         UIColor(hex:0x453e3b).withAlphaComponent(0.32).setStroke()
         missing.lineWidth=0.6
         // Stroke just the exposed cut, never internal lines between blanks.
