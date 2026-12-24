@@ -53,6 +53,13 @@ final class Well:UIView {
     // True on the Honey Hollow layouts (portrait and wide): the
     // sheet whose dies wear an opaque white sticker backing.
     let stickerBacked:Bool
+    // Per-slot ink scale for the Honey Hollow chunkiness pass,
+    // keyed by slot id and applied only on Honey layouts (where
+    // stickerBacked holds; the same slot numbers on other sheets
+    // are different pieces). The factors live in code on purpose:
+    // the data routes (atlas, print-fit) would move the dies.
+    static let inkScale:[Int:CGFloat] = [68:1.04, 70:1.08, 75:1.08,
+        78:1.05, 80:1.07, 81:1.06, 89:1.05, 90:1.06, 91:1.02]
 
     // The same clear, tightly cut film travels from tray to sheet. Its
     // shared edges stop at the neighbouring print, even inside concavities.
@@ -115,6 +122,33 @@ final class Well:UIView {
         return UIImage(cgImage:out,scale:image.scale,orientation:.up)
     }
 
+    // The alpha-weighted centre of an image's ink, in the image's
+    // own point space, measured on a small bitmap (the Relief and
+    // Film alpha-walk precedent). Falls back to the image centre
+    // when the ink carries no weight.
+    private static func inkCentroid(_ image:UIImage)->CGPoint {
+        let fallback=CGPoint(x:image.size.width/2,y:image.size.height/2)
+        guard let cg=image.cgImage else{return fallback}
+        let n=88
+        let space=CGColorSpaceCreateDeviceRGB()
+        guard let ctx=CGContext(data:nil,width:n,height:n,bitsPerComponent:8,bytesPerRow:n*4,space:space,
+                                bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue) else{return fallback}
+        ctx.translateBy(x:0,y:CGFloat(n));ctx.scaleBy(x:1,y:-1)
+        ctx.draw(cg,in:CGRect(x:0,y:0,width:n,height:n))
+        let px=ctx.data!.assumingMemoryBound(to:UInt8.self)
+        var sx:CGFloat=0,sy:CGFloat=0,sw:CGFloat=0
+        for y in 0..<n {
+            for x in 0..<n {
+                let a=CGFloat(px[(y*n+x)*4+3])
+                guard a>0 else{continue}
+                sx+=a*CGFloat(x);sy+=a*CGFloat(y);sw+=a
+            }
+        }
+        guard sw>0 else{return fallback}
+        return CGPoint(x:(sx/sw+0.5)/CGFloat(n)*image.size.width,
+                       y:(sy/sw+0.5)/CGFloat(n)*image.size.height)
+    }
+
     let artRect:CGRect
     let rotation:CGFloat
     private let highlight=CAShapeLayer()
@@ -144,9 +178,27 @@ final class Well:UIView {
         let format=UIGraphicsImageRendererFormat()
         format.scale=(470/max(frame.width,frame.height)).clamped(1.6,6)
         let drawing=Mould.images[printKey]
-        printFace=UIGraphicsImageRenderer(size:frame.size,format:format).image { _ in
+        let base=UIGraphicsImageRenderer(size:frame.size,format:format).image { _ in
             line.addClip()
             drawing.draw(in:printBox)
+        }
+        // Chunkiness: on Honey layouts the nine tabled pieces wear
+        // their ink a few percent larger, scaled about the ink's own
+        // centroid and clipped by the same die, so the art fills its
+        // seat the way the judged sample board does. Face, film and
+        // ghost all derive from printFace, so tray, placed and seat
+        // prints agree; Relief keeps the unscaled silhouette, an
+        // accepted residual in the tilt lighting only.
+        if stickerBacked,let factor=Self.inkScale[id] {
+            let centre=Self.inkCentroid(base)
+            let grown=CGRect(x:centre.x-centre.x*factor,y:centre.y-centre.y*factor,
+                             width:frame.width*factor,height:frame.height*factor)
+            printFace=UIGraphicsImageRenderer(size:frame.size,format:format).image { _ in
+                line.addClip()
+                base.draw(in:grown)
+            }
+        } else {
+            printFace=base
         }
         super.init(frame:frame)
         isUserInteractionEnabled=false
