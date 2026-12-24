@@ -73,6 +73,48 @@ final class Well:UIView {
         }
     }()
 
+    // The seat's memory of its piece: the print face washed toward
+    // the sheet's liner cream, baked once per well. ReleasePaper
+    // draws it into an empty Honey Hollow seat at a per-slot alpha,
+    // so the hole shows the picture its missing sticker carries.
+    // Never Well.face: its opaque backing would bury the wash.
+    lazy var ghostImage:UIImage = { Self.makeGhost(printFace) }()
+
+    // The ghost bake, per pixel on straight (unpremultiplied)
+    // colour: keep 55% of the colour against its own luminance,
+    // then lighten 22% toward the liner cream (248,240,218). Alpha
+    // is left untouched; ReleasePaper applies it at draw time. The
+    // bitmap is premultiplied, so each channel is unpremultiplied
+    // before the wash and repremultiplied after, which keeps the
+    // soft ink edges from darkening. The context is flipped while
+    // the pixels are copied so the bake keeps the print face's own
+    // orientation.
+    private static func makeGhost(_ image:UIImage)->UIImage {
+        guard let cg=image.cgImage else{return image}
+        let w=cg.width,h=cg.height
+        let space=CGColorSpaceCreateDeviceRGB()
+        guard let ctx=CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:w*4,space:space,
+                                bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue) else{return image}
+        ctx.translateBy(x:0,y:CGFloat(h));ctx.scaleBy(x:1,y:-1)
+        ctx.draw(cg,in:CGRect(x:0,y:0,width:w,height:h))
+        let px=ctx.data!.assumingMemoryBound(to:UInt8.self)
+        for i in 0..<(w*h) {
+            let j=i*4
+            let a=CGFloat(px[j+3])
+            guard a>0 else{continue}
+            let r=CGFloat(px[j])*255/a,g=CGFloat(px[j+1])*255/a,b=CGFloat(px[j+2])*255/a
+            let lum=0.299*r+0.587*g+0.114*b
+            let nr=(r*0.55+lum*0.45)*0.78+248*0.22
+            let ng=(g*0.55+lum*0.45)*0.78+240*0.22
+            let nb=(b*0.55+lum*0.45)*0.78+218*0.22
+            px[j]=UInt8(min(255,max(0,nr*a/255)))
+            px[j+1]=UInt8(min(255,max(0,ng*a/255)))
+            px[j+2]=UInt8(min(255,max(0,nb*a/255)))
+        }
+        guard let out=ctx.makeImage() else{return image}
+        return UIImage(cgImage:out,scale:image.scale,orientation:.up)
+    }
+
     let artRect:CGRect
     let rotation:CGFloat
     private let highlight=CAShapeLayer()
