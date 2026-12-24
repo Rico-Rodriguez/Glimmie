@@ -29,14 +29,22 @@ enum Pulp {
     // board stops reading as a grey picture frame and the sheet's
     // edge is its drop shadow. A second tile, not a change to the
     // shared one: every other sheet keeps its paper exactly.
-    static let stockHoney:UIImage = StudioPrint.render(rawStock(0xfffcf2),.paper)
+    static let stockHoney:UIImage = StudioPrint.render(rawStock(0xfffcf2,themed:true),.paper)
     // The print alone (fibres and glyphs, no base colour): overlaid
-    // inside Honey's empty seats so the exposed backing reads as
-    // the sheet's printed paper in a deeper tone (1.23 spec §1,
+    // inside empty seats so the exposed backing reads as the
+    // sheet's printed paper in a deeper tone (1.23 spec §1,
     // route B). The bake keeps alpha, so the tile's clear field
-    // stays clear and only the print lands.
+    // stays clear and only the print lands. The generic tile is
+    // uncalled after the 1.24 pass (Honey's seats use the themed
+    // tile below); it stays as the generic print other sheets
+    // will want if their seats ever print.
     static let stockPrint:UIImage = StudioPrint.render(rawStock(nil),.paper)
-    private static func rawStock(_ base:Int?)->UIImage {
+    // Honey's print alone, themed (1.24 spec §3): filled bee,
+    // hexagon and honey-drop silhouettes in place of the generic
+    // glyphs, overlaid inside Honey's empty seats on the same
+    // origin-anchored lattice as the face paper.
+    static let stockPrintHoney:UIImage = StudioPrint.render(rawStock(nil,themed:true),.paper)
+    private static func rawStock(_ base:Int?,themed:Bool=false)->UIImage {
         let size=CGSize(width:74,height:74)
         let format=UIGraphicsImageRendererFormat()
         format.scale=3;format.opaque=base != nil
@@ -45,14 +53,51 @@ enum Pulp {
             let rect=CGRect(origin:.zero,size:size)
             if let baseValue=base {UIColor(hex:baseValue).setFill();c.fill(rect)}
             fibres.draw(at:.zero)
-            c.setLineWidth(1.05);c.setLineCap(.round);c.setLineJoin(.round)
-            c.setStrokeColor(UIColor(hex:0x987848).withAlphaComponent(0.39).cgColor)
+            if themed {
+                c.setFillColor(UIColor(hex:0x987848).withAlphaComponent(0.25).cgColor)
+            } else {
+                c.setLineWidth(1.05);c.setLineCap(.round);c.setLineJoin(.round)
+                c.setStrokeColor(UIColor(hex:0x987848).withAlphaComponent(0.39).cgColor)
+            }
             let offsets:[CGFloat]=[12,49,30,66]
             let angles:[CGFloat]=[-0.52,0.28,0.41,-0.33]
             for i in 0..<4 {
                 c.saveGState()
                 c.translateBy(x:offsets[i],y:i<2 ? 16:53)
                 c.rotate(by:angles[i])
+                if themed {
+                    // The Honey set (1.24 spec §3.1): filled
+                    // silhouettes in the same four slots, one flat
+                    // tone, no internal detail. The bee reads by
+                    // its outline: oval body, head bump, wing bump.
+                    switch i {
+                    case 0:
+                        c.addEllipse(in:CGRect(x:-5.5,y:-3.05,width:11,height:8.5))
+                        c.addEllipse(in:CGRect(x:-2.6,y:-7.2,width:5.2,height:5.2))
+                        c.saveGState()
+                        c.translateBy(x:2.2,y:-2.6);c.rotate(by:-0.5)
+                        c.addEllipse(in:CGRect(x:-3.25,y:-2,width:6.5,height:4))
+                        c.restoreGState()
+                        for sign:CGFloat in [-1,1] {
+                            c.saveGState()
+                            c.translateBy(x:1.8*sign,y:-8.2);c.rotate(by:0.5*sign)
+                            c.addEllipse(in:CGRect(x:-0.45,y:-1.6,width:0.9,height:3.2))
+                            c.restoreGState()
+                        }
+                    case 1:
+                        hexPath(c,radius:6.35)
+                    case 2:
+                        c.move(to:CGPoint(x:0,y:-5.75))
+                        c.addCurve(to:CGPoint(x:4,y:1.75),control1:CGPoint(x:2.2,y:-3.2),control2:CGPoint(x:4,y:-0.8))
+                        c.addCurve(to:CGPoint(x:0,y:5.6),control1:CGPoint(x:4,y:4.2),control2:CGPoint(x:2.2,y:5.6))
+                        c.addCurve(to:CGPoint(x:-4,y:1.75),control1:CGPoint(x:-2.2,y:5.6),control2:CGPoint(x:-4,y:4.2))
+                        c.addCurve(to:CGPoint(x:0,y:-5.75),control1:CGPoint(x:-4,y:-0.8),control2:CGPoint(x:-2.2,y:-3.2))
+                        c.closePath()
+                    default:
+                        hexPath(c,radius:5.2)
+                    }
+                    c.fillPath()
+                } else {
                 switch i {
                 case 0:
                     c.move(to:CGPoint(x:-2,y:4))
@@ -81,9 +126,22 @@ enum Pulp {
                     }
                     c.closePath()
                 }
-                c.strokePath();c.restoreGState()
+                c.strokePath()
+                }
+                c.restoreGState()
             }
         }
+    }
+    // A regular hexagon with flat top and bottom edges, centred on
+    // the origin; the radius is centre to vertex, so the width
+    // across flats is radius * sqrt(3).
+    private static func hexPath(_ c:CGContext,radius:CGFloat){
+        for j in 0..<6 {
+            let a=CGFloat(j) * .pi/3
+            let p=CGPoint(x:radius*cos(a),y:radius*sin(a))
+            if j==0 {c.move(to:p)} else {c.addLine(to:p)}
+        }
+        c.closePath()
     }
 }
 
@@ -174,12 +232,12 @@ final class ReleasePaper:UIView {
         UIColor(hex:Self.liner[1]).setFill();c.fill(bounds)
         if design.page == Sheet.honey.rawValue {
             // 1.23 spec §1, route B: the seat keeps its liner tone
-            // and gains the sheet's own print (fibres and glyphs,
-            // no base) on the same origin-anchored lattice, so an
-            // empty Honey seat reads as printed backing paper.
-            // No picture of the missing piece: print only.
+            // and gains the sheet's own print (fibres and themed
+            // glyphs, no base) on the same origin-anchored lattice,
+            // so an empty Honey seat reads as printed backing
+            // paper. No picture of the missing piece: print only.
             c.setAlpha(Self.seatPrintAlpha)
-            Self.tileStock(Pulp.stockPrint,in:c,rect:bounds)
+            Self.tileStock(Pulp.stockPrintHoney,in:c,rect:bounds)
         }
         c.restoreGState()
         let rim=UIBezierPath(rect:bounds)
