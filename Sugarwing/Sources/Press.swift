@@ -342,7 +342,7 @@ final class WrapperTop:UIView {
             }
         }
         let subtitle="S U G A R W I N G" as NSString
-        let attributes:[NSAttributedString.Key:Any]= honey
+        let attributes:[NSAttributedString.Key:Any] = honey
             ? [.font:UIFont.systemFont(ofSize:min(h*0.173,w/28),weight:.heavy),.kern:1,.foregroundColor:UIColor(hex:0x472539)]
             : [.font:UIFont.systemFont(ofSize:min(h*0.16,w/28),weight:.heavy),.kern:1,.foregroundColor:UIColor(hex:0xfff6d5)]
         let sz=subtitle.size(withAttributes:attributes)
