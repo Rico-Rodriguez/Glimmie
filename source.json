@@ -10,12 +10,21 @@
       "developerName": "Glimmie",
       "localizedDescription": "An offline sticker puzzle. Tear the foil, find where each piece fits and watch the page come to life.",
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "version": "1.20",
-      "versionDate": "2026-12-23",
-      "versionDescription": "Give Honey Hollow its honey: motes, drips, pool and a working bee in Sugarwing 1.20",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-50.ipa",
-      "size": 49622109,
+      "version": "1.21",
+      "versionDate": "2026-12-24",
+      "versionDescription": "Header: consistent whitespace around the subhead attributes assignment",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-52.ipa",
+      "size": 49878591,
       "versions": [
+        {
+          "version": "1.21",
+          "buildVersion": "52",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-52.ipa",
+          "date": "2026-12-24",
+          "size": 49878591,
+          "localizedDescription": "Header: consistent whitespace around the subhead attributes assignment"
+        },
         {
           "version": "1.20",
           "buildVersion": "50",
