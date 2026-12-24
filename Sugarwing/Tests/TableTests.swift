@@ -162,7 +162,24 @@ import Metal
         let well=try XCTUnwrap(game.slots[6])
         let tray=game.loose.values.map{ $0.center.y }
         XCTAssertGreaterThan(try XCTUnwrap(tray.max())-(try XCTUnwrap(tray.min())),60)
-        XCTAssertGreaterThan(cake.bounds.width,65)
+        // The tray scales every piece in the hand by one shared ratio so
+        // the largest physical cut fits its lane (see Play.refill). Since
+        // the sheets became one partition, each die owns the page out to
+        // its shared borders, so the shared ratio is set by the tallest
+        // neighbour in the hand, not by this cake's own outline: here
+        // id 27's die height grew 216 to 295 sheet units, the ratio fell
+        // 0.707 to 0.522, and the cake tile measures 64.38pt. The old
+        // assertion demanded the cake tile exceed 65pt, a size only the
+        // halo-era tray scale produced. Assert the sharing itself, plus
+        // a 44pt floor a child's finger can still hit. The Pickup hit
+        // targets are the full lane cells and never shrank.
+        let scale=cake.bounds.width/well.bounds.width
+        for id in ids {
+            let tile=try XCTUnwrap(game.loose[id])
+            let slot=try XCTUnwrap(game.slots[id])
+            XCTAssertEqual(tile.bounds.width/slot.bounds.width,scale,accuracy:0.001,"id \(id) does not share the tray scale")
+            XCTAssertGreaterThan(tile.bounds.width,44,"id \(id) tray tile too small to tap")
+        }
         game.zoom.setZoomScale(1.5,animated:false)
         let start=game.rail.convert(cake.center,to:game.view)
         game.start(6,start)
