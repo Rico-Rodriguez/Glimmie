@@ -58,8 +58,13 @@ final class Well:UIView {
     // stickerBacked holds; the same slot numbers on other sheets
     // are different pieces). The factors live in code on purpose:
     // the data routes (atlas, print-fit) would move the dies.
-    static let inkScale:[Int:CGFloat] = [68:1.04, 70:1.08, 75:1.08,
-        78:1.05, 80:1.07, 81:1.06, 89:1.05, 90:1.06, 91:1.02]
+    // Measured on the sheet-sample12 recut (the dies were fitted
+    // to unscaled ink; slots 70 and 78 measured 1.00 and carry no
+    // entry).
+    static let inkScale:[Int:CGFloat] = [68:1.09, 71:1.11,
+        75:1.09, 76:1.15, 80:1.07, 81:1.03, 82:1.02, 83:1.10,
+        84:1.09, 86:1.01, 87:1.05, 88:1.01, 89:1.08, 90:1.05,
+        91:1.02]
 
     // The same clear, tightly cut film travels from tray to sheet. Its
     // shared edges stop at the neighbouring print, even inside concavities.
@@ -166,7 +171,7 @@ final class Well:UIView {
             line.addClip()
             drawing.draw(in:printBox)
         }
-        // Chunkiness: on Honey layouts the nine tabled pieces wear
+        // Chunkiness: on Honey layouts the fifteen tabled pieces wear
         // their ink a few percent larger, scaled about the ink's own
         // centroid and clipped by the same die, so the art fills its
         // seat the way the judged sample board does. Face and film
