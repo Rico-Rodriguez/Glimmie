@@ -75,11 +75,15 @@ final class SugarwingTests:XCTestCase {
         let pixels=try XCTUnwrap(CFDataGetBytePtr(data))
         let pad=(rim.width-256)/2
         func alpha(_ x:Int)->UInt8 {pixels[(128+pad)*rim.bytesPerRow+(x+pad)*4+3]}
-        XCTAssertGreaterThan(alpha(90),0)
-        XCTAssertLessThan(alpha(90),150)
-        XCTAssertEqual(alpha(95),0)
-        XCTAssertGreaterThan(alpha(19),0)
-        XCTAssertEqual(alpha(16),0)
+        // 1.25 spec R5: the bevel band outside the ink fades over
+        // 0.45 of the old radius (about 4.8 grid px here), so the
+        // weld hugs the print: lit 3px into the notch, dark by 6px,
+        // lit 4px out from the square's edge, dark by 5px.
+        XCTAssertGreaterThan(alpha(87),0)
+        XCTAssertLessThan(alpha(87),150)
+        XCTAssertEqual(alpha(90),0)
+        XCTAssertGreaterThan(alpha(24),0)
+        XCTAssertEqual(alpha(23),0)
     }
 
     @MainActor func testFilmWidthForEveryPrintAndOrientation() {
@@ -93,7 +97,7 @@ final class SugarwingTests:XCTestCase {
                     let data=rim.dataProvider!.data!
                     let pixels=CFDataGetBytePtr(data)!
                     let w=well.printFace.cgImage!.width,h=well.printFace.cgImage!.height
-                    let scale=256.0/Double(max(w,h))
+                    let scale=well.film.gridScale
                     let width=Int((Double(w)*scale).rounded()),height=Int((Double(h)*scale).rounded())
                     let pad=(rim.width-width)/2
                     let ink=CGContext(data:nil,width:rim.width,height:rim.height,bitsPerComponent:8,
@@ -112,7 +116,10 @@ final class SugarwingTests:XCTestCase {
                     let span=Double(max(1,right-left+1))
                     for extensionWidth in [left-first,last-right] {
                         let fraction=Double(extensionWidth)/span
-                        XCTAssertTrue((0.04...0.06).contains(fraction),"layout \(index), id \(cut.id), rim \(fraction)")
+                        // 1.25 spec R5: band = 0.45 x the old
+                        // 0.048 radius, so the rim reaches about
+                        // 2.2 percent of the ink span past the ink.
+                        XCTAssertTrue((0.012...0.035).contains(fraction),"layout \(index), id \(cut.id), rim \(fraction)")
                     }
                     XCTAssertLessThan(peak,32,"A dark or opaque inner ring returned")
                     withExtendedLifetime(data) {}
@@ -145,6 +152,97 @@ final class SugarwingTests:XCTestCase {
                 }
             }
         }
+    }
+
+    // 1.25 spec R3/R4: Honey's empty seats are one plain backing
+    // token with fibre grain. The motif pattern never appears on
+    // the backing (it lives on the stickers, R1), and no seat
+    // carries an outline or a picture of its missing piece.
+    @MainActor func testHoneyBackingIsPlainAndMotifFree() throws {
+        let sheet=PrintFit.layout(page:Sheet.honey.rawValue,wide:false)
+        let cuts=DieBook.shared.sheets[Sheet.honey.rawValue]
+        let field=CGRect(x:0,y:0,width:320,height:320)
+        var slots=[Int:Well]()
+        for cut in cuts {slots[cut.id]=Well(cut,field:field,sheet:sheet,ink:.black)}
+        let paper=ReleasePaper(frame:field)
+        paper.design=PackDesign(Sheet.honey.rawValue)
+        paper.showGroup(cuts.map(\.id),slots:slots,outlines:false)
+        let format=UIGraphicsImageRendererFormat()
+        format.scale=1
+        let image=UIGraphicsImageRenderer(size:field.size,format:format).image { _ in
+            paper.draw(field)
+        }
+        let cg=try XCTUnwrap(image.cgImage)
+        let ctx=CGContext(data:nil,width:cg.width,height:cg.height,bitsPerComponent:8,bytesPerRow:cg.width*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+        ctx.draw(cg,in:CGRect(x:0,y:0,width:cg.width,height:cg.height))
+        let px=ctx.data!.assumingMemoryBound(to:UInt8.self)
+        func pixel(_ x:Int,_ y:Int)->(Int,Int,Int) {
+            let i=(y*cg.width+x)*4
+            return (Int(px[i]),Int(px[i+1]),Int(px[i+2]))
+        }
+        let well=try XCTUnwrap(slots[cuts[0].id])
+        let c=pixel(Int(well.frame.midX),Int(well.frame.midY))
+        XCTAssertLessThan(abs(c.0-0xcd),16,"backing red off token: \(c)")
+        XCTAssertLessThan(abs(c.1-0xb9),16,"backing green off token: \(c)")
+        XCTAssertLessThan(abs(c.2-0x8c),16,"backing blue off token: \(c)")
+        var motif=0
+        for y in 0..<cg.height {
+            for x in 0..<cg.width where pixel(x,y)==(0xeb,0xcf,0x9a) {motif+=1}
+        }
+        XCTAssertEqual(motif,0,"motif leaked onto the board")
+    }
+
+    // 1.25 spec R1/R3: a Honey sticker's own paper is the paper
+    // token, and the sheet motif is printed on that paper (it
+    // travels with the piece), in the motif tone.
+    @MainActor func testHoneyFaceCarriesPaperTokenAndMotif() throws {
+        let sheet=PrintFit.layout(page:Sheet.honey.rawValue,wide:false)
+        let cuts=DieBook.shared.sheets[Sheet.honey.rawValue]
+        let field=CGRect(x:0,y:0,width:320,height:320)
+        var paperPixels=0,motifPixels=0
+        for cut in cuts {
+            let well=Well(cut,field:field,sheet:sheet,ink:.black)
+            let cg=try XCTUnwrap(well.face.cgImage)
+            let ctx=CGContext(data:nil,width:cg.width,height:cg.height,bitsPerComponent:8,bytesPerRow:cg.width*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+            ctx.draw(cg,in:CGRect(x:0,y:0,width:cg.width,height:cg.height))
+            let px=ctx.data!.assumingMemoryBound(to:UInt8.self)
+            for i in 0..<(cg.width*cg.height) where px[i*4+3]>200 {
+                let rgb=(Int(px[i*4]),Int(px[i*4+1]),Int(px[i*4+2]))
+                if rgb==(0xff,0xf3,0xd6) {paperPixels+=1}
+                if rgb==(0xeb,0xcf,0x9a) {motifPixels+=1}
+            }
+        }
+        XCTAssertGreaterThan(paperPixels,0,"no paper token on the faces")
+        XCTAssertGreaterThan(motifPixels,0,"no motif printed on the pieces")
+    }
+
+    // 1.25 spec R4/R7 segment discipline: an edge shared by two
+    // dies is not part of the union boundary, and the cut-line
+    // set keeps it exactly once.
+    @MainActor func testDieEdgesShareOnceAndBoundarySkipsShared() throws {
+        let sheet=PrintFit.layout(page:Sheet.honey.rawValue,wide:false)
+        let cuts=DieBook.shared.sheets[Sheet.honey.rawValue]
+        let field=CGRect(x:0,y:0,width:320,height:320)
+        var slots=[Int:Well]()
+        for cut in cuts {slots[cut.id]=Well(cut,field:field,sheet:sheet,ink:.black)}
+        func segments(_ path:UIBezierPath)->Int {
+            var n=0
+            path.cgPath.applyWithBlock { e in
+                if e.pointee.type == .moveToPoint {n+=1}
+            }
+            return n
+        }
+        let first=cuts[0]
+        let a=try XCTUnwrap(slots[first.id])
+        let linked=try XCTUnwrap(PrintFit.lines[sheet][first.id]).links
+        let b=try XCTUnwrap(slots[try XCTUnwrap(linked.first)])
+        let soloA=segments(DieEdges.boundary(of:[a]))
+        let soloB=segments(DieEdges.boundary(of:[b]))
+        let pair=segments(DieEdges.boundary(of:[a,b]))
+        let all=segments(DieEdges.allEdges(of:[a,b]))
+        XCTAssertLessThan(pair,soloA+soloB,"shared edge stayed on the union boundary")
+        XCTAssertGreaterThan(all,pair,"shared edge missing from the cut set")
+        XCTAssertEqual(all-pair,(soloA+soloB-pair)/2,"shared edges must be kept exactly once")
     }
 
     func testPrintFitsItsSharedCutAndPreservesItsOriginalSlot() throws {
