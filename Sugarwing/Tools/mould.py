@@ -46,6 +46,48 @@ def mould(labels, pitch):
     return back.transpose(2,0,1)
 
 
+def partition(inksets, shape):
+    """Divide the whole sheet between the prints: every point belongs to
+    the print whose ink is nearest. Neighbours share one traced border,
+    so the clear rim on a shared edge is half the local gap between the
+    two drawings, varying organically with the contours. No point of the
+    sheet is left unowned, and a print's own ink always belongs to it.
+    """
+    count = len(inksets)
+    best = np.full(shape,np.inf,'f')
+    owners = np.zeros(shape,np.int32)
+    for i,(yy,xx) in enumerate(inksets,1):
+        mask = np.ones(shape,np.uint8)
+        mask[yy,xx] = 0
+        dist = cv2.distanceTransform(mask,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
+        take = dist<best
+        owners[take] = i
+        best[take] = dist[take]
+    # A region can come out in two pieces if another print's ink sits
+    # between two parts of it. The app cuts one die per print, so hand
+    # each detached island to the neighbour it touches most.
+    for _ in range(4):
+        detached = False
+        for owner in range(1,count+1):
+            found,components = cv2.connectedComponents((owners==owner).astype(np.uint8),connectivity=4)
+            if found<=2:
+                continue
+            sizes = np.bincount(components.ravel(),minlength=found)
+            main = np.argmax(sizes[1:])+1
+            for island in range(1,found):
+                if island==main:
+                    continue
+                detached = True
+                mask = components==island
+                border = cv2.dilate(mask.astype(np.uint8),np.ones((3,3),np.uint8)).astype(bool)&~mask
+                neighbours = owners[border]
+                neighbours = neighbours[neighbours>0]
+                owners[mask] = np.bincount(neighbours,minlength=count+1).argmax()
+        if not detached:
+            break
+    return owners
+
+
 def cuts(labels, count):
     """Trace both sides of a contact from exactly the same vertices."""
     grid = np.pad(labels,1)
@@ -96,8 +138,7 @@ def fit(sheet, prints, wide):
     # the CPU print and the Metal surface. No per-frame deformation.
     cells = {}
     occupied = np.zeros((h*RES,w*RES),np.uint8)
-    owners = np.zeros_like(occupied)
-    best = np.full_like(occupied,np.inf,dtype='f')
+    inksets = []
     for i,(p,(center,basis,mask,side)) in enumerate(zip(sheet,poses),1):
         extent = np.ceil(side*1.29+pitch*.19)
         n = int(extent*RES)
@@ -129,17 +170,15 @@ def fit(sheet, prints, wide):
         uv = sample((packed/16384).transpose(2,0,1),grid+.5)
         ink = cv2.remap(mask,(uv*len(mask)-.5).astype('f'),None,cv2.INTER_NEAREST)
         ink[~inside] = 0
-        dist = cv2.distanceTransform(1-ink,cv2.DIST_L2,cv2.DIST_MASK_PRECISE)
-        width = np.ptp(np.where(ink)[1])+1
-        eligible = inside & (dist<=width*.05)
-        y,x = np.where(eligible)
+        y,x = np.where(ink)
         target = y+origin[1],x+origin[0]
         occupied[target] += ink[y,x]
-        use = dist[y,x]<best[target]
-        region = tuple(a[use] for a in target)
-        owners[region] = i
-        best[region] = dist[y[use],x[use]]
+        inksets.append((target[0].copy(),target[1].copy()))
     assert occupied.max()==1, np.sum(occupied>1)
+    # The page is divided between the prints only after every print is
+    # placed: the die is the print's share of the page, not a halo grown
+    # around the print on its own.
+    owners = partition(inksets,occupied.shape)
     shapes = cuts(owners,len(sheet))
     for p,poly in zip(sheet,shapes):
         cell = cells[p['id']]
