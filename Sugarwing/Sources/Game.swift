@@ -217,14 +217,23 @@ final class Game:UIViewController,UIScrollViewDelegate {
         ambienceLayer=nil;beeGuide=nil;Ambience.current=nil
         backingByPiece=[:];liftedBacking=nil
         slots=[:];stuck=[:];loose=[:];trayOrder=[];parked=[:];friends=[:]
-        let wood=UIImageView(image:Art.desk)
-        StudioPrint.illuminate(Art.desk,as:.maple,key:"maple") { [weak wood] lit in wood?.image=lit }
+        // Sheet sample: the Honey Hollow sheet lies on its own
+        // themed table (painted wood, honey at the edges) instead
+        // of the shared maple desk. The painted table is finished
+        // art, so it takes neither the maple relight nor the stain.
+        let honeyTable = book.page == Sheet.honey.rawValue ? AuthoredArt.tableHoney:nil
+        let wood=UIImageView(image:honeyTable ?? Art.desk)
+        if honeyTable == nil {
+            StudioPrint.illuminate(Art.desk,as:.maple,key:"maple") { [weak wood] lit in wood?.image=lit }
+        }
         wood.contentMode = .scaleAspectFill;wood.frame=view.bounds
         view.addSubview(wood)
-        let stain=CAGradientLayer()
-        stain.frame=wood.bounds
-        stain.colors=[0x873f24,0x67260f,0x371314].map{UIColor(hex:$0).withAlphaComponent(0.31).cgColor}
-        wood.layer.addSublayer(stain)
+        if honeyTable == nil {
+            let stain=CAGradientLayer()
+            stain.frame=wood.bounds
+            stain.colors=[0x873f24,0x67260f,0x371314].map{UIColor(hex:$0).withAlphaComponent(0.31).cgColor}
+            wood.layer.addSublayer(stain)
+        }
         if isAlbum {album();return}
         if !book.opened {
             table(false)
@@ -377,6 +386,10 @@ final class Game:UIViewController,UIScrollViewDelegate {
         stage.bounds=viewport
         stage.clipsToBounds=true
         view.addSubview(stage)
+        // Sheet sample: no backdrop covers the desk any more. The
+        // sheet lies directly on the table Game.rebuild laid down
+        // (the themed honey table for Honey Hollow, the shared
+        // maple desk for every other sheet).
         zoom=UIScrollView(frame:view.bounds)
         zoom.delaysContentTouches=false
         zoom.maximumZoomScale=3;zoom.minimumZoomScale=1
@@ -395,6 +408,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
         board.layer.shadowPath=UIBezierPath(rect:CGRect(x:0,y:-bar,width:w,height:h+bar)).cgPath
         board.layer.masksToBounds=false
         zoom.addSubview(board);zoom.contentSize=board.bounds.size;stage.addSubview(zoom)
+        // Sheet sample: no shelf, no frame ring, no deepened
+        // cast shadow. The board is a sheet of paper on the table
+        // and keeps the soft shadow board.shade gave it above.
         let header=WrapperTop(CGRect(x:0,y:-bar,width:w,height:bar),page:book.page)
         board.addSubview(header)
         countLabel=label("",min(12,bar*0.21),UIColor(hex:0xfff0c4),CGRect(x:w-bar*1.10,y:0,width:bar,height:bar))

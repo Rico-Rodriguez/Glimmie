@@ -50,6 +50,9 @@ final class Well:UIView {
     let die:UIBezierPath
     let contacts:Set<Int>
     let printKey:Int
+    // True on the Honey Hollow layouts (portrait and wide): the
+    // sheet whose dies wear an opaque white sticker backing.
+    let stickerBacked:Bool
 
     // The same clear, tightly cut film travels from tray to sheet. Its
     // shared edges stop at the neighbouring print, even inside concavities.
@@ -58,7 +61,12 @@ final class Well:UIView {
         format.scale=printFace.scale
         return UIGraphicsImageRenderer(size:bounds.size,format:format).image { render in
             self.die.addClip()
-            UIColor(hex:0xfffcf2).withAlphaComponent(0.35).setFill()
+            // Sheet sample: on the Honey Hollow sheet the die is
+            // backed with opaque sticker white, so a placed piece
+            // reads as a physical sticker with a clean white border
+            // on the paper. Other sheets keep the translucent
+            // cream face they shipped with.
+            UIColor(hex:0xfffcf2).withAlphaComponent(stickerBacked ? 1:0.35).setFill()
             render.fill(self.bounds)
             UIImage(cgImage:self.film.rim).draw(in:self.film.frame(in:self.bounds))
             self.printFace.draw(in:self.bounds)
@@ -71,6 +79,7 @@ final class Well:UIView {
     init(_ cut:Cut, field:CGRect, sheet:Int,ink:UIColor){
         let wide = PrintFit.wide(sheet)
         id=cut.id
+        stickerBacked = sheet % Sheet.allCases.count == Sheet.honey.rawValue
         let cell=PrintFit.lines[sheet][cut.id]!
         artID=cell.art
         contacts=cell.links

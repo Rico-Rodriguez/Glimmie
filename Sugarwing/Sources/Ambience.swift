@@ -18,15 +18,34 @@ struct Ambience {
     static var current: Ambience?
 
     static func forPage(_ page: Int) -> Ambience? {
-        guard page == Sheet.honey.rawValue else { return nil }
-        return Ambience(style: .honey,
-                        moteGold: UIColor(hex: 0xf6b73c),
-                        puffCream: UIColor(hex: 0xfff3c4),
-                        poolDeep: UIColor(hex: 0xcf7d0a),
-                        poolLight: UIColor(hex: 0xffb52e),
-                        sheenGold: UIColor(hex: 0xffc93c),
-                        moteCount: 26)
+        // Sheet sample, Dec 23 2026 (user ruling): a themed sheet
+        // is a sticker sheet lying on a table, not a living scene.
+        // No sheet carries a living layer any more: the honey entry
+        // is gone, so the motes, drips, pool and bee guide never
+        // engage, and Honey Hollow plays with exactly the behaviour
+        // every unthemed sheet ships with. The theme lives in the
+        // sheet's own art and in the themed table it lies on (see
+        // Game.rebuild). The machinery stays compiled for the day
+        // a sheet earns it back.
+        return nil
     }
+}
+
+// Authored art the sheet-on-table presentation loads from Media.
+// Files sit next to the other sheet art; a missing file simply
+// leaves the shared presentation in place, so the board never
+// breaks.
+enum AuthoredArt {
+    private static func load(_ name: String) -> UIImage? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png",
+                                        subdirectory: "Media") else { return nil }
+        return UIImage(contentsOfFile: url.path)
+    }
+    // The themed wooden table the Honey Hollow sheet lies on
+    // (honeycomb and drips at the frame edges, plain wood under
+    // the sheet). Game.rebuild uses it as the desk for the honey
+    // page only.
+    static let tableHoney = load("table_honey")
 }
 
 // The living layer of a themed sheet: drifting motes, slow drips on the
