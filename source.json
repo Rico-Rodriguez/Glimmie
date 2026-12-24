@@ -10,12 +10,21 @@
       "developerName": "Glimmie",
       "localizedDescription": "An offline sticker puzzle. Tear the foil, find where each piece fits and watch the page come to life.",
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "version": "1.16",
+      "version": "1.17",
       "versionDate": "2026-12-23",
-      "versionDescription": "Use Swift point formatting in the simulator placement trace",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-43.ipa",
-      "size": 45315982,
+      "versionDescription": "Carry a single fixed-resolution face from the drawer in Sugarwing 1.17",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-44.ipa",
+      "size": 49702607,
       "versions": [
+        {
+          "version": "1.17",
+          "buildVersion": "44",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-44.ipa",
+          "date": "2026-12-23",
+          "size": 49702607,
+          "localizedDescription": "Carry a single fixed-resolution face from the drawer in Sugarwing 1.17"
+        },
         {
           "version": "1.16",
           "buildVersion": "43",
