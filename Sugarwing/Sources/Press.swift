@@ -200,10 +200,42 @@ final class Well:UIView {
 
 final class WrapperTop:UIView {
     let design:PackDesign
+    // The Honey mascot lives in a subview, not in draw(_:): a
+    // view's backing store is exactly its bounds, so ink drawn
+    // above y=0 has nowhere to land, while a subview of a
+    // non-clipping header renders over the desk freely (1.23
+    // spec §2, route B). Game adds the count label after the
+    // header exists, so it stays on top of the mascot.
+    private var mascotView:UIImageView?
     init(_ rect:CGRect,page:Int){
         design=PackDesign(page)
         super.init(frame:rect);isOpaque=false
         backgroundColor = .clear
+        if design.page == Sheet.honey.rawValue {
+            let view=UIImageView(image:bakedMascot())
+            view.isUserInteractionEnabled=false
+            mascotView=view
+            addSubview(view)
+            layoutMascot()
+        }
+    }
+    override func layoutSubviews(){
+        super.layoutSubviews()
+        layoutMascot()
+    }
+    // Ink height 1.02 of the band, bottom anchored at 0.98 of
+    // the band, so about 0.04 of band height pokes above the
+    // top edge onto the desk and crosses the scallop row, the
+    // way the reference mascot crowds its band edge to edge.
+    // Measured on piece 68's art (spun aspect 0.95): at the
+    // narrowest supported widths the mascot's right edge stays
+    // well clear of the shrunk title's first glyph, so the
+    // spec's 0.96 title-protection cap does not fire.
+    private func layoutMascot(){
+        guard let view=mascotView,let image=view.image else{return}
+        let w=bounds.width,h=bounds.height
+        let mh=h*1.02,mw=mh*image.size.width/image.size.height
+        view.frame=CGRect(x:w*0.023,y:-h*0.04,width:mw,height:mh)
     }
     required init?(coder:NSCoder){fatalError()}
     override func draw(_ rect:CGRect){
@@ -281,17 +313,11 @@ final class WrapperTop:UIView {
             UIColor.white.withAlphaComponent(i%2==0 ? 0.84:0.56).setFill()
             c.fill(CGRect(x:2*i,y:0,width:2,height:5))
         }
-        if honey {
-            // The baked mascot (tight ink crop, -6 degrees) placed
-            // by its left edge, centred under the scallop, clipped
-            // to the band so the turn can never spill outside it.
-            let mascot=bakedMascot()
-            let mh=h*0.74,mw=mh*mascot.size.width/mascot.size.height
-            c.saveGState()
-            c.clip(to:bounds)
-            mascot.draw(in:CGRect(x:w*0.023,y:h*0.555-mh/2,width:mw,height:mh))
-            c.restoreGState()
-        } else {
+        // The Honey mascot is not drawn here: it is the
+        // mascotView subview (see init), sized past the band so
+        // its ink crosses the top edge, which draw(_:) can
+        // never reach. Non-Honey bands draw theirs as shipped.
+        if !honey {
             let icon=Art.stickers[design.art]
             c.saveGState()
             c.translateBy(x:h*0.60,y:h*0.55);c.rotate(by:-0.16)
@@ -335,9 +361,10 @@ final class WrapperTop:UIView {
 
     // The Honey header mascot, baked once per band: the queen's
     // tight ink crop turned -6 degrees with room to spare, so
-    // draw() only has to place it. Measured on the current art,
-    // the old 0.94h-square draw puts the ink at 0.89 of the band
-    // height, well past the judged 0.74, so the crop is real.
+    // the mascot subview only has to place it. Measured on the
+    // current art, the old 0.94h-square draw puts the ink at
+    // 0.89 of the band height, well past the judged 0.74, so
+    // the crop is real.
     private var honeyMascot:UIImage?
     private func bakedMascot()->UIImage {
         if let m=honeyMascot {return m}
