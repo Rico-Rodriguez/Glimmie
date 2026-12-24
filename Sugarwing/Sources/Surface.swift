@@ -30,14 +30,20 @@ enum Pulp {
     // edge is its drop shadow. A second tile, not a change to the
     // shared one: every other sheet keeps its paper exactly.
     static let stockHoney:UIImage = StudioPrint.render(rawStock(0xfffcf2),.paper)
-    private static func rawStock(_ base:Int)->UIImage {
+    // The print alone (fibres and glyphs, no base colour): overlaid
+    // inside Honey's empty seats so the exposed backing reads as
+    // the sheet's printed paper in a deeper tone (1.23 spec §1,
+    // route B). The bake keeps alpha, so the tile's clear field
+    // stays clear and only the print lands.
+    static let stockPrint:UIImage = StudioPrint.render(rawStock(nil),.paper)
+    private static func rawStock(_ base:Int?)->UIImage {
         let size=CGSize(width:74,height:74)
         let format=UIGraphicsImageRendererFormat()
-        format.scale=3;format.opaque=true
+        format.scale=3;format.opaque=base != nil
         return UIGraphicsImageRenderer(size:size,format:format).image { renderer in
             let c=renderer.cgContext
             let rect=CGRect(origin:.zero,size:size)
-            UIColor(hex:base).setFill();c.fill(rect)
+            if let baseValue=base {UIColor(hex:baseValue).setFill();c.fill(rect)}
             fibres.draw(at:.zero)
             c.setLineWidth(1.05);c.setLineCap(.round);c.setLineJoin(.round)
             c.setStrokeColor(UIColor(hex:0x987848).withAlphaComponent(0.39).cgColor)
@@ -85,6 +91,11 @@ enum Pulp {
 // recess shows the area to fill, without revealing the seams unless asked.
 final class ReleasePaper:UIView {
     static let liner=[0xbeb4aa,0xc7beb4,0xbfb5aa,0xb3a89f]
+    // Strength of the print overlay inside Honey's empty seats
+    // (1.23 spec §1). At full strength the glyphs sit over the
+    // darker liner, so they read fainter than on the face paper,
+    // which is the reference's faintness. Judged on the render.
+    static let seatPrintAlpha:CGFloat=1.0
     private(set) var active=Set<Int>()
     private(set) var missing = UIBezierPath()
     private var remaining:Set<Int>?
@@ -136,7 +147,14 @@ final class ReleasePaper:UIView {
     static func printStock(in c:CGContext,rect:CGRect,honey:Bool){
         c.saveGState();defer{c.restoreGState()}
         c.clip(to:rect)
-        let stock=honey ? Pulp.stockHoney:Pulp.stock
+        tileStock(honey ? Pulp.stockHoney:Pulp.stock,in:c,rect:rect)
+    }
+    // One lattice for every tiling of the sheet's papers: the
+    // stride is anchored to the context origin (floor of the
+    // rect), never to a clip or a call site, so a second pass
+    // inside a seat lands glyph for glyph on the face paper's
+    // print and the two can never drift apart.
+    private static func tileStock(_ stock:UIImage,in c:CGContext,rect:CGRect){
         let step=stock.size.width
         for y in stride(from:floor(rect.minY/step)*step,to:rect.maxY,by:step) {
             for x in stride(from:floor(rect.minX/step)*step,to:rect.maxX,by:step) {
@@ -154,6 +172,15 @@ final class ReleasePaper:UIView {
         c.saveGState()
         missing.addClip()
         UIColor(hex:Self.liner[1]).setFill();c.fill(bounds)
+        if design.page == Sheet.honey.rawValue {
+            // 1.23 spec §1, route B: the seat keeps its liner tone
+            // and gains the sheet's own print (fibres and glyphs,
+            // no base) on the same origin-anchored lattice, so an
+            // empty Honey seat reads as printed backing paper.
+            // No picture of the missing piece: print only.
+            c.setAlpha(Self.seatPrintAlpha)
+            Self.tileStock(Pulp.stockPrint,in:c,rect:bounds)
+        }
         c.restoreGState()
         let rim=UIBezierPath(rect:bounds)
         rim.append(missing);rim.usesEvenOddFillRule=true
