@@ -85,14 +85,6 @@ enum Pulp {
 // recess shows the area to fill, without revealing the seams unless asked.
 final class ReleasePaper:UIView {
     static let liner=[0xbeb4aa,0xc7beb4,0xbfb5aa,0xb3a89f]
-    // Ghost seats (Honey Hollow only): an empty seat keeps a pale
-    // print of its own piece on the liner cream, the way a real
-    // sticker sheet shows what belongs there. Alpha is per slot;
-    // the cat in the comb (83) sits denser than the rest.
-    static let ghostAlphaDefault:CGFloat = 0.55
-    static let ghostAlpha:[Int:CGFloat] = [83:0.70]
-    private struct GhostSeat { let path:UIBezierPath; let frame:CGRect; let image:UIImage; let alpha:CGFloat }
-    private var ghostSeats=[GhostSeat]()
     private(set) var active=Set<Int>()
     private(set) var missing = UIBezierPath()
     private var remaining:Set<Int>?
@@ -113,18 +105,6 @@ final class ReleasePaper:UIView {
             missing.usesEvenOddFillRule=true
             for id in open {
                 if let well=slots[id] {missing.append(path(well))}
-            }
-            // Ghosts rebuild exactly when the missing set rebuilds,
-            // and only on the Honey Hollow sheet; every other sheet
-            // keeps the flat liner fill below, untouched.
-            if design.page == Sheet.honey.rawValue {
-                ghostSeats=open.compactMap { id in
-                    guard let well=slots[id] else{return nil}
-                    return GhostSeat(path:path(well),frame:well.frame,image:well.ghostImage,
-                                     alpha:Self.ghostAlpha[id] ?? Self.ghostAlphaDefault)
-                }
-            } else {
-                ghostSeats=[]
             }
             setNeedsDisplay()
         }
@@ -171,23 +151,10 @@ final class ReleasePaper:UIView {
         // The unfilled page is one flat sheet of liner. Nothing is
         // printed, tinted or shaded into the gaps: the stickers
         // themselves are the picture, the page under them stays plain.
-        // Honey Hollow is the one exception: its seats carry the
-        // ghost print of the piece that belongs there (see showGroup).
-        if ghostSeats.isEmpty {
-            c.saveGState()
-            missing.addClip()
-            UIColor(hex:Self.liner[1]).setFill();c.fill(bounds)
-            c.restoreGState()
-        } else {
-            for seat in ghostSeats {
-                c.saveGState()
-                seat.path.addClip()
-                UIColor(hex:0xf8f0da).setFill();c.fill(seat.path.bounds)
-                c.setAlpha(seat.alpha)
-                seat.image.draw(in:seat.frame)
-                c.restoreGState()
-            }
-        }
+        c.saveGState()
+        missing.addClip()
+        UIColor(hex:Self.liner[1]).setFill();c.fill(bounds)
+        c.restoreGState()
         let rim=UIBezierPath(rect:bounds)
         rim.append(missing);rim.usesEvenOddFillRule=true
         UIColor(hex:0x453e3b).withAlphaComponent(0.32).setStroke()
