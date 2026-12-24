@@ -12,10 +12,19 @@
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
       "version": "1.17",
       "versionDate": "2026-12-23",
-      "versionDescription": "Leave the unfilled Sugarwing page a plain flat liner",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-46.ipa",
-      "size": 49701459,
+      "versionDescription": "Cut each Sugarwing sheet as a partition of the page, not a halo per print",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-45.ipa",
+      "size": 49702607,
       "versions": [
+        {
+          "version": "1.17",
+          "buildVersion": "45",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-45.ipa",
+          "date": "2026-12-23",
+          "size": 49702607,
+          "localizedDescription": "Cut each Sugarwing sheet as a partition of the page, not a halo per print"
+        },
         {
           "version": "1.17",
           "buildVersion": "46",
