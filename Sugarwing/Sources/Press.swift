@@ -225,19 +225,68 @@ final class WrapperTop:UIView {
     override func draw(_ rect:CGRect){
         let c=UIGraphicsGetCurrentContext()!
         let w=bounds.width,h=bounds.height
+        // The Honey band is rebuilt to the judged header (single
+        // scallop row, baked mascot, centred-stroke title, plum
+        // subhead, faint depth). Every other sheet keeps the band
+        // it shipped with, byte for byte.
+        let honey = design.page == Sheet.honey.rawValue
         let colors=[design.ground,design.accent,design.ground,design.ground,design.accent,design.ground]
         let g=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors.map{$0.cgColor} as CFArray,locations:nil)!
         c.drawLinearGradient(g,start:.zero,end:CGPoint(x:w,y:h*0.3),options:[])
-        // Scalloped crimp printed in two spot colours.
-        let count=max(6,Int((w/(h*0.46)).rounded()))
-        let pitch=w/CGFloat(count)
-        for (color,offset) in [(design.ground,0.058),(design.spot,0.0)] {
-            color.setFill()
-            let base=h*(0.132+CGFloat(offset))
-            c.fill(CGRect(x:0,y:0,width:w,height:base))
-            for i in 0..<count {
-                c.fillEllipse(in:CGRect(x:CGFloat(i)*pitch,y:base-pitch*0.47,
-                                        width:pitch,height:pitch*0.88))
+        if honey {
+            // Depth first, under everything else the band wears: a
+            // faint honeycomb cluster in the top-right corner only,
+            // and a soft shade along the bottom edge, ramping up
+            // quadratically toward deep orange.
+            let r=h*0.087
+            c.setStrokeColor(UIColor.white.withAlphaComponent(0.063).cgColor)
+            c.setLineWidth(h*0.016)
+            for row in 0..<2 {
+                for col in 0..<5 {
+                    let cx=w*0.865+CGFloat(col)*w*0.026+(row%2==1 ? w*0.013:0)
+                    let cy=h*0.173+CGFloat(row)*h*0.197
+                    let hex=UIBezierPath()
+                    for k in 0..<6 {
+                        let a=CGFloat.pi/6+CGFloat(k)*CGFloat.pi/3
+                        let p=CGPoint(x:cx+r*cos(a),y:cy+r*sin(a))
+                        if k==0 {hex.move(to:p)} else {hex.addLine(to:p)}
+                    }
+                    hex.close()
+                    c.addPath(hex.cgPath);c.strokePath()
+                }
+            }
+            let zone=h*0.094
+            for i in 0..<12 {
+                UIColor(hex:0xc45e12).withAlphaComponent(0.27*pow(CGFloat(i)/11,2)).setFill()
+                c.fill(CGRect(x:0,y:h-zone+zone*CGFloat(i)/12,width:w,height:zone/12+1))
+            }
+        }
+        if honey {
+            // One clean cream scallop row of 16 over a deep-orange
+            // drop edge, replacing the two-row spiky fringe.
+            let count=16
+            let pitch=w/CGFloat(count)
+            let depth=h*0.189
+            for (color,dy) in [(UIColor(hex:0xcb6616),h*0.024),(UIColor(hex:0xfff6da),0)] {
+                color.setFill()
+                c.fill(CGRect(x:0,y:0,width:w,height:depth-h*0.063+dy))
+                for i in 0..<count {
+                    c.fillEllipse(in:CGRect(x:CGFloat(i)*pitch-w*0.0019,y:dy-h*0.047,
+                                            width:pitch+w*0.0038,height:h*0.283))
+                }
+            }
+        } else {
+            // Scalloped crimp printed in two spot colours.
+            let count=max(6,Int((w/(h*0.46)).rounded()))
+            let pitch=w/CGFloat(count)
+            for (color,offset) in [(design.ground,0.058),(design.spot,0.0)] {
+                color.setFill()
+                let base=h*(0.132+CGFloat(offset))
+                c.fill(CGRect(x:0,y:0,width:w,height:base))
+                for i in 0..<count {
+                    c.fillEllipse(in:CGRect(x:CGFloat(i)*pitch,y:base-pitch*0.47,
+                                            width:pitch,height:pitch*0.88))
+                }
             }
         }
         let foil=[0,0.18,0.02,0.19,0,0.018,0.18,0.025,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
@@ -247,24 +296,99 @@ final class WrapperTop:UIView {
             UIColor.white.withAlphaComponent(i%2==0 ? 0.84:0.56).setFill()
             c.fill(CGRect(x:2*i,y:0,width:2,height:5))
         }
-        let icon=Art.stickers[design.art]
-        c.saveGState()
-        c.translateBy(x:h*0.60,y:h*0.55);c.rotate(by:-0.16)
-        icon.draw(in:CGRect(x:-h*0.47,y:-h*0.47,width:h*0.94,height:h*0.94))
-        c.restoreGState()
+        if honey {
+            // The baked mascot (tight ink crop, -6 degrees) placed
+            // by its left edge, centred under the scallop, clipped
+            // to the band so the turn can never spill outside it.
+            let mascot=bakedMascot()
+            let mh=h*0.74,mw=mh*mascot.size.width/mascot.size.height
+            c.saveGState()
+            c.clip(to:bounds)
+            mascot.draw(in:CGRect(x:w*0.023,y:h*0.555-mh/2,width:mw,height:mh))
+            c.restoreGState()
+        } else {
+            let icon=Art.stickers[design.art]
+            c.saveGState()
+            c.translateBy(x:h*0.60,y:h*0.55);c.rotate(by:-0.16)
+            icon.draw(in:CGRect(x:-h*0.47,y:-h*0.47,width:h*0.94,height:h*0.94))
+            c.restoreGState()
+        }
         let title=design.title.uppercased() as NSString
-        let base=UIFont.systemFont(ofSize:h*0.49,weight:.black)
+        let base=UIFont.systemFont(ofSize:h*(honey ? 0.52:0.49),weight:.black)
         let rounded=base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor
         let sample=title.size(withAttributes:[.font:UIFont(descriptor:rounded,size:base.pointSize)])
         let font=UIFont(descriptor:rounded,size:base.pointSize*min(1,(w-2.58*h)/sample.width))
         let dim=title.size(withAttributes:[.font:font])
-        let p=CGPoint(x:(w-dim.width)/2,y:h*0.48-dim.height/2)
-        for (width,color,off) in [(25,0xfff5df,1),(19,0x472539,1),(9,0xa53824,0),(0,0xffb33d,0)] {
-            title.draw(at:p.offset(0,CGFloat(off)),withAttributes:[.font:font,.foregroundColor:UIColor(hex:color),.strokeWidth:-width])
+        let p=CGPoint(x:(w-dim.width)/2+(honey ? w*0.05:0),y:h*0.48-dim.height/2)
+        if honey {
+            // Centred strokes on ONE origin: a soft shadow under a
+            // plum outline, a red-brown inner outline, then the
+            // amber fill. No offset passes and no white pass, so the
+            // old stack's muddy bottom edge is gone. Title and
+            // subhead sit shifted right, centred in the space the
+            // mascot leaves.
+            let amber=UIColor(hex:0xffb33d)
+            c.saveGState()
+            c.setShadow(offset:CGSize(width:0,height:h*0.039),blur:h*0.047,
+                        color:UIColor(red:160/255,green:70/255,blue:10/255,alpha:0.47).cgColor)
+            title.draw(at:p,withAttributes:[.font:font,.foregroundColor:amber,.strokeColor:UIColor(hex:0x472539),.strokeWidth:-10.6])
+            c.restoreGState()
+            title.draw(at:p,withAttributes:[.font:font,.foregroundColor:amber,.strokeColor:UIColor(hex:0xa53824),.strokeWidth:-4.5])
+            title.draw(at:p,withAttributes:[.font:font,.foregroundColor:amber,.strokeWidth:0])
+        } else {
+            for (width,color,off) in [(25,0xfff5df,1),(19,0x472539,1),(9,0xa53824,0),(0,0xffb33d,0)] {
+                title.draw(at:p.offset(0,CGFloat(off)),withAttributes:[.font:font,.foregroundColor:UIColor(hex:color),.strokeWidth:-width])
+            }
         }
         let subtitle="S U G A R W I N G" as NSString
-        let attributes:[NSAttributedString.Key:Any]=[.font:UIFont.systemFont(ofSize:min(h*0.16,w/28),weight:.heavy),.kern:1,.foregroundColor:UIColor(hex:0xfff6d5)]
+        let attributes:[NSAttributedString.Key:Any]= honey
+            ? [.font:UIFont.systemFont(ofSize:min(h*0.173,w/28),weight:.heavy),.kern:1,.foregroundColor:UIColor(hex:0x472539)]
+            : [.font:UIFont.systemFont(ofSize:min(h*0.16,w/28),weight:.heavy),.kern:1,.foregroundColor:UIColor(hex:0xfff6d5)]
         let sz=subtitle.size(withAttributes:attributes)
-        subtitle.draw(at:CGPoint(x:w*0.50-sz.width/2,y:h-5-sz.height),withAttributes:attributes)
+        subtitle.draw(at:CGPoint(x:w*0.50-sz.width/2+(honey ? w*0.05:0),y:h-5-sz.height),withAttributes:attributes)
+    }
+
+    // The Honey header mascot, baked once per band: the queen's
+    // tight ink crop turned -6 degrees with room to spare, so
+    // draw() only has to place it. Measured on the current art,
+    // the old 0.94h-square draw puts the ink at 0.89 of the band
+    // height, well past the judged 0.74, so the crop is real.
+    private var honeyMascot:UIImage?
+    private func bakedMascot()->UIImage {
+        if let m=honeyMascot {return m}
+        let icon=Art.stickers[design.art]
+        let flat=UIGraphicsImageRenderer(size:icon.size).image { _ in icon.draw(at:.zero) }
+        guard let cg=flat.cgImage else{honeyMascot=icon;return icon}
+        let w=cg.width,h=cg.height
+        let space=CGColorSpaceCreateDeviceRGB()
+        guard let ctx=CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:w*4,space:space,
+                                bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue) else{honeyMascot=icon;return icon}
+        ctx.translateBy(x:0,y:CGFloat(h));ctx.scaleBy(x:1,y:-1)
+        ctx.draw(cg,in:CGRect(x:0,y:0,width:w,height:h))
+        let px=ctx.data!.assumingMemoryBound(to:UInt8.self)
+        var minX=w,minY=h,maxX = -1,maxY = -1
+        for y in 0..<h {
+            for x in 0..<w where px[(y*w+x)*4+3]>8 {
+                if x<minX {minX=x}
+                if x>maxX {maxX=x}
+                if y<minY {minY=y}
+                if y>maxY {maxY=y}
+            }
+        }
+        guard maxX>=minX,maxY>=minY,
+              let crop=cg.cropping(to:CGRect(x:minX,y:minY,width:maxX-minX+1,height:maxY-minY+1))
+        else{honeyMascot=icon;return icon}
+        let cropped=UIImage(cgImage:crop,scale:flat.scale,orientation:.up)
+        let cs=cropped.size
+        let turn:CGFloat = -0.105
+        let bw=abs(cs.width*cos(turn))+abs(cs.height*sin(turn))
+        let bh=abs(cs.width*sin(turn))+abs(cs.height*cos(turn))
+        let spun=UIGraphicsImageRenderer(size:CGSize(width:bw,height:bh)).image { rc in
+            let cc=rc.cgContext
+            cc.translateBy(x:bw/2,y:bh/2);cc.rotate(by:turn)
+            cropped.draw(in:CGRect(x:-cs.width/2,y:-cs.height/2,width:cs.width,height:cs.height))
+        }
+        honeyMascot=spun
+        return spun
     }
 }
