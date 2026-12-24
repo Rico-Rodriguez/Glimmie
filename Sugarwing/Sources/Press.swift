@@ -46,7 +46,13 @@ final class Well:UIView {
     let id:Int
     let artID:Int
     let printFace:UIImage
-    lazy var film=Film(ink:printFace.cgImage!)
+    // The piece's origin within the sheet, in sheet units, and
+    // the points-per-sheet-unit of its field (1.25 spec R1): the
+    // face pattern is phased by these, so one pattern defined in
+    // sheet coordinates lands continuous across every cut.
+    let sheetOffset:CGPoint
+    let unitPt:CGFloat
+    lazy var film=Film(ink:printFace.cgImage!,resolution:stickerBacked ? 768:256)
     let die:UIBezierPath
     let contacts:Set<Int>
     let printKey:Int
@@ -58,13 +64,14 @@ final class Well:UIView {
     // stickerBacked holds; the same slot numbers on other sheets
     // are different pieces). The factors live in code on purpose:
     // the data routes (atlas, print-fit) would move the dies.
-    // Measured on the sheet-sample12 recut (the dies were fitted
-    // to unscaled ink; slots 70 and 78 measured 1.00 and carry no
-    // entry).
-    static let inkScale:[Int:CGFloat] = [68:1.09, 71:1.11,
-        75:1.09, 76:1.15, 80:1.07, 81:1.03, 82:1.02, 83:1.10,
-        84:1.09, 86:1.01, 87:1.05, 88:1.01, 89:1.08, 90:1.05,
-        91:1.02]
+    // 1.25: the table was re-proven against the R2 dies. Every
+    // entry had to pass the pipeline clearance test with the
+    // growth applied, on BOTH Honey layouts; only five survived
+    // (mould.py prints the per-entry grown clearances). The rest
+    // of the cast wears its ink at natural size inside the new
+    // offset margins.
+    static let inkScale:[Int:CGFloat] = [81:1.03, 82:1.02,
+        86:1.01, 87:1.05, 88:1.01]
 
     // The same clear, tightly cut film travels from tray to sheet. Its
     // shared edges stop at the neighbouring print, even inside concavities.
@@ -73,40 +80,45 @@ final class Well:UIView {
         format.scale=printFace.scale
         return UIGraphicsImageRenderer(size:bounds.size,format:format).image { render in
             self.die.addClip()
-            // Sheet sample: on the Honey Hollow sheet the die is
-            // backed with opaque sticker white, so a placed piece
-            // reads as a physical sticker with a clean white border
-            // on the paper. Other sheets keep the translucent
-            // cream face they shipped with.
-            UIColor(hex:0xfffcf2).withAlphaComponent(stickerBacked ? 1:0.35).setFill()
-            render.fill(self.bounds)
-            UIImage(cgImage:self.film.rim).draw(in:self.film.frame(in:self.bounds))
-            self.printFace.draw(in:self.bounds)
             if self.stickerBacked {
-                // Baked gloss (1.23 spec §3): a soft diagonal
-                // streak resting on the ink, on the same axis
-                // Vinyl.sheen idles on, so a still reads as vinyl
-                // instead of matte. Inside a transparency layer
-                // the gradient is cut back by printFace itself
-                // drawn with destinationIn, at UIImage level, so
-                // the cut keeps printFace's own orientation (a
-                // raw CGImage mask in this flipped context is the
-                // flip trap that turned 1.21's ghosts over). The
-                // streak lands only on ink: never on the sticker
-                // white inside the die, never on Film.rim's outer
-                // half, so the rim is not double-lit.
-                let c=render.cgContext
-                let bw=self.bounds.width,bh=self.bounds.height
-                c.beginTransparencyLayer(auxiliaryInfo:nil)
-                let gloss=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),
-                    colors:[0,0.01,0.16,0.05,0,0.03,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor} as CFArray,
-                    locations:[0,0.36,0.43,0.462,0.55,0.7,1])!
-                c.drawLinearGradient(gloss,start:CGPoint(x:-0.22*bw,y:0.04*bh),
-                                     end:CGPoint(x:0.95*bw,y:0.74*bh),options:[])
-                c.setBlendMode(.destinationIn)
+                // 1.25 spec R1/R3: the sticker's paper is the flat
+                // paper token, grained, then the sheet pattern
+                // printed on the paper margin. The pattern is
+                // defined once in sheet coordinates and rendered
+                // per piece, phased by sheetOffset and clipped to
+                // this die, so a motif crossing a cut continues
+                // across the seam and the backing never carries
+                // one. No baked gloss streak: the dome is lit by
+                // the shader (R6), not printed.
+                UIColor(hex:0xfff3d6).setFill()
+                render.fill(self.bounds)
+                let fstep=Pulp.fibres.size.width
+                for y in stride(from:0,to:self.bounds.height,by:fstep) {
+                    for x in stride(from:0,to:self.bounds.width,by:fstep) {
+                        Pulp.fibres.draw(at:CGPoint(x:x,y:y))
+                    }
+                }
+                let step=74*self.unitPt
+                let startX=-(self.sheetOffset.x.truncatingRemainder(dividingBy:74))*self.unitPt
+                let startY=-(self.sheetOffset.y.truncatingRemainder(dividingBy:74))*self.unitPt
+                var ty=startY
+                while ty<self.bounds.height {
+                    var tx=startX
+                    while tx<self.bounds.width {
+                        Pulp.motifTile.draw(in:CGRect(x:tx,y:ty,width:step,height:step))
+                        tx+=step
+                    }
+                    ty+=step
+                }
+                UIImage(cgImage:self.film.rim).draw(in:self.film.frame(in:self.bounds))
                 self.printFace.draw(in:self.bounds)
-                c.setBlendMode(.normal)
-                c.endTransparencyLayer()
+            } else {
+                // Other sheets keep the translucent cream face
+                // they shipped with.
+                UIColor(hex:0xfffcf2).withAlphaComponent(0.35).setFill()
+                render.fill(self.bounds)
+                UIImage(cgImage:self.film.rim).draw(in:self.film.frame(in:self.bounds))
+                self.printFace.draw(in:self.bounds)
             }
         }
     }()
@@ -158,6 +170,8 @@ final class Well:UIView {
         line.apply(CGAffineTransform(translationX:-frame.minX,y:-frame.minY))
         die=line
         let sx=field.width/(wide ? 976:640),sy=field.height/640
+        sheetOffset=CGPoint(x:(frame.minX-field.minX)/sx,y:(frame.minY-field.minY)/sy)
+        unitPt=sx
         let side=cell.box[2]
         let printBox=CGRect(x:field.minX+(cell.box[0]-side/2)*sx-frame.minX,
                             y:field.minY+(cell.box[1]-side/2)*sy-frame.minY,

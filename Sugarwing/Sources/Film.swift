@@ -5,10 +5,17 @@ import UIKit
 struct Film {
     let rim:CGImage
     let inset:CGFloat
+    // Grid pixels per ink pixel of the rim measurement, exposed
+    // so tests can rebuild the rim's geometry exactly.
+    let gridScale:Double
 
-    init(ink:CGImage) {
+    init(ink:CGImage,resolution:CGFloat=256) {
         // Leave room outside the slot's bounds for a full-width weld.
-        let scale=256.0/Double(max(ink.width,ink.height))
+        // Honey faces measure their rim on a 768 grid (1.25 spec
+        // R5) so the bevel registers to the print within a point
+        // at face scale; other sheets keep the 256 grid.
+        let scale=Double(resolution)/Double(max(ink.width,ink.height))
+        gridScale=scale
         let w=Int((Double(ink.width)*scale).rounded())
         let h=Int((Double(ink.height)*scale).rounded())
         let pad=Int(ceil(Double(w)*0.065))+2
@@ -46,10 +53,14 @@ struct Film {
                 let straight=min(d[i+1],d[i+stride])+1
                 let diagonal=min(d[i+stride-1],d[i+stride+1])+1.4142
                 d[i]=min(d[i],straight,diagonal)
-                let gap=radius+0.5-d[i]
+                // 1.25 spec R5: the bevel band outside the ink
+                // fades over 0.45 of the old radius, so the weld
+                // hugs the print instead of haloing past it.
+                let band=radius*0.45
+                let gap=band+0.5-d[i]
                 // Clear bevel, with light strongest on the ink side and
                 // fading outwards. Never draw a second closed keyline.
-                let light=max(0,min(1,gap/max(1,radius)))
+                let light=max(0,min(1,gap/max(1,band)))
                 let a=gap<0 ? 0:Int(3+light*26)
                 g[j]=UInt8(a*238/255)
                 g[j+1]=UInt8(a*248/255)
