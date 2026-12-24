@@ -77,6 +77,32 @@ final class Well:UIView {
             render.fill(self.bounds)
             UIImage(cgImage:self.film.rim).draw(in:self.film.frame(in:self.bounds))
             self.printFace.draw(in:self.bounds)
+            if self.stickerBacked {
+                // Baked gloss (1.23 spec §3): a soft diagonal
+                // streak resting on the ink, on the same axis
+                // Vinyl.sheen idles on, so a still reads as vinyl
+                // instead of matte. Inside a transparency layer
+                // the gradient is cut back by printFace itself
+                // drawn with destinationIn, at UIImage level, so
+                // the cut keeps printFace's own orientation (a
+                // raw CGImage mask in this flipped context is the
+                // flip trap that turned 1.21's ghosts over). The
+                // streak lands only on ink: never on the sticker
+                // white inside the die, never on Film.rim's outer
+                // half, so the rim is not double-lit.
+                let c=render.cgContext
+                let bw=self.bounds.width,bh=self.bounds.height
+                c.beginTransparencyLayer(auxiliaryInfo:nil)
+                let gloss=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),
+                    colors:[0,0.01,0.16,0.05,0,0.03,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor} as CFArray,
+                    locations:[0,0.36,0.43,0.462,0.55,0.7,1])!
+                c.drawLinearGradient(gloss,start:CGPoint(x:-0.22*bw,y:0.04*bh),
+                                     end:CGPoint(x:0.95*bw,y:0.74*bh),options:[])
+                c.setBlendMode(.destinationIn)
+                self.printFace.draw(in:self.bounds)
+                c.setBlendMode(.normal)
+                c.endTransparencyLayer()
+            }
         }
     }()
 
