@@ -12,10 +12,10 @@ enum Pulp {
                 return CGFloat(seed>>8)/16777216
             }
             let c=renderer.cgContext
-            for index in 0..<3600 {
+            for index in 0..<2200 {
                 let bright=index%2==0
                 let color:UIColor=bright ? .white:UIColor(hex:0x473850)
-                c.setFillColor(color.withAlphaComponent(0.025+unit()*0.105).cgColor)
+                c.setFillColor(color.withAlphaComponent(0.02+unit()*0.08).cgColor)
                 c.fill(CGRect(x:unit()*96,y:unit()*96,width:0.4+unit()*1.55,height:0.5))
             }
         }
@@ -44,6 +44,81 @@ enum Pulp {
     // glyphs, overlaid inside Honey's empty seats on the same
     // origin-anchored lattice as the face paper.
     static let stockPrintHoney:UIImage = StudioPrint.render(rawStock(nil,themed:true),.paper)
+    // The same fibre field at backing strength (1.25 spec R3):
+    // identical seed and dot placement to `fibres`, alpha scaled
+    // up so the darker backing carries the same luminance grain
+    // (sigma about 3) as the paper face.
+    static let fibresBacking:UIImage = {
+        let size=CGSize(width:96,height:96)
+        let format=UIGraphicsImageRendererFormat()
+        format.scale=2
+        return UIGraphicsImageRenderer(size:size,format:format).image { renderer in
+            var seed:UInt32=181
+            func unit()->CGFloat {
+                seed=seed &* 1664525 &+ 1013904223
+                return CGFloat(seed>>8)/16777216
+            }
+            let c=renderer.cgContext
+            for index in 0..<2200 {
+                let bright=index%2==0
+                let color:UIColor=bright ? .white:UIColor(hex:0x473850)
+                c.setFillColor(color.withAlphaComponent(0.026+unit()*0.104).cgColor)
+                c.fill(CGRect(x:unit()*96,y:unit()*96,width:0.4+unit()*1.55,height:0.5))
+            }
+        }
+    }()
+    // The Honey motif tile (1.25 spec R1/R3): one 74-unit cell of
+    // the sheet pattern, drawn once and tiled by Well.face in
+    // sheet coordinates so the pattern is continuous across cuts.
+    // The themed glyphs at 1.5x the old seat-print size (motifs
+    // about 19x16 sheet units), solid motif tone #EBCF9A on a
+    // clear field; the paper colour comes from the face fill
+    // under the tile, never from the tile itself.
+    static let motifTile:UIImage = {
+        let size=CGSize(width:74,height:74)
+        let format=UIGraphicsImageRendererFormat()
+        format.scale=3;format.opaque=false
+        return UIGraphicsImageRenderer(size:size,format:format).image { renderer in
+            let c=renderer.cgContext
+            c.setFillColor(UIColor(hex:0xebcf9a).cgColor)
+            let offsets:[CGFloat]=[12,49,30,66]
+            let angles:[CGFloat]=[-0.52,0.28,0.41,-0.33]
+            for i in 0..<4 {
+                c.saveGState()
+                c.translateBy(x:offsets[i],y:i<2 ? 16:53)
+                c.rotate(by:angles[i])
+                c.scaleBy(x:1.5,y:1.5)
+                switch i {
+                case 0:
+                    c.addEllipse(in:CGRect(x:-5.5,y:-3.05,width:11,height:8.5))
+                    c.addEllipse(in:CGRect(x:-2.6,y:-7.2,width:5.2,height:5.2))
+                    c.saveGState()
+                    c.translateBy(x:2.2,y:-2.6);c.rotate(by:-0.5)
+                    c.addEllipse(in:CGRect(x:-3.25,y:-2,width:6.5,height:4))
+                    c.restoreGState()
+                    for sign:CGFloat in [-1,1] {
+                        c.saveGState()
+                        c.translateBy(x:1.8*sign,y:-8.2);c.rotate(by:0.5*sign)
+                        c.addEllipse(in:CGRect(x:-0.45,y:-1.6,width:0.9,height:3.2))
+                        c.restoreGState()
+                    }
+                case 1:
+                    hexPath(c,radius:6.35)
+                case 2:
+                    c.move(to:CGPoint(x:0,y:-5.75))
+                    c.addCurve(to:CGPoint(x:4,y:1.75),control1:CGPoint(x:2.2,y:-3.2),control2:CGPoint(x:4,y:-0.8))
+                    c.addCurve(to:CGPoint(x:0,y:5.6),control1:CGPoint(x:4,y:4.2),control2:CGPoint(x:2.2,y:5.6))
+                    c.addCurve(to:CGPoint(x:-4,y:1.75),control1:CGPoint(x:-2.2,y:5.6),control2:CGPoint(x:-4,y:4.2))
+                    c.addCurve(to:CGPoint(x:0,y:-5.75),control1:CGPoint(x:-4,y:-0.8),control2:CGPoint(x:-2.2,y:-3.2))
+                    c.closePath()
+                default:
+                    hexPath(c,radius:5.2)
+                }
+                c.fillPath()
+                c.restoreGState()
+            }
+        }
+    }()
     private static func rawStock(_ base:Int?,themed:Bool=false)->UIImage {
         let size=CGSize(width:74,height:74)
         let format=UIGraphicsImageRendererFormat()
@@ -149,13 +224,13 @@ enum Pulp {
 // recess shows the area to fill, without revealing the seams unless asked.
 final class ReleasePaper:UIView {
     static let liner=[0xbeb4aa,0xc7beb4,0xbfb5aa,0xb3a89f]
-    // Strength of the print overlay inside Honey's empty seats
-    // (1.23 spec §1). At full strength the glyphs sit over the
-    // darker liner, so they read fainter than on the face paper,
-    // which is the reference's faintness. Judged on the render.
-    static let seatPrintAlpha:CGFloat=1.0
     private(set) var active=Set<Int>()
     private(set) var missing = UIBezierPath()
+    // The exposed boundary of the missing union (1.25 spec R4):
+    // edges of open dies not shared with another open die. The
+    // resting board strokes nothing else; this path only carries
+    // the optional inner shadow inside the recess.
+    private var unionEdge=UIBezierPath()
     private var remaining:Set<Int>?
     var design=PackDesign(4)
     private var guides=[Int:CAShapeLayer]()
@@ -175,6 +250,7 @@ final class ReleasePaper:UIView {
             for id in open {
                 if let well=slots[id] {missing.append(path(well))}
             }
+            unionEdge=DieEdges.boundary(of:open.compactMap{slots[$0]})
             setNeedsDisplay()
         }
         let shown=outlines ? active.intersection(open):Set<Int>()
@@ -220,34 +296,52 @@ final class ReleasePaper:UIView {
             }
         }
     }
+    // Tile the fibre field over a rect, anchored to the context
+    // origin like every other lattice in this file.
+    private static func tileFibres(_ tile:UIImage,in c:CGContext,rect:CGRect){
+        let step=tile.size.width
+        for y in stride(from:floor(rect.minY/step)*step,to:rect.maxY,by:step) {
+            for x in stride(from:floor(rect.minX/step)*step,to:rect.maxX,by:step) {
+                tile.draw(at:CGPoint(x:x,y:y))
+            }
+        }
+    }
     override func draw(_ rect:CGRect){
         let c=UIGraphicsGetCurrentContext()!
-        Self.printStock(in:c,rect:bounds,honey:design.page == Sheet.honey.rawValue)
+        let honey=design.page == Sheet.honey.rawValue
+        if honey {
+            // 1.25 spec R1/R3: the sheet's own surface is the flat
+            // paper token plus fibre grain. The motif pattern
+            // lives on the stickers (Well.face), never on the
+            // sheet surround and never on the backing.
+            UIColor(hex:0xfff3d6).setFill();c.fill(bounds)
+            Self.tileFibres(Pulp.fibres,in:c,rect:bounds)
+        } else {
+            Self.printStock(in:c,rect:bounds,honey:false)
+        }
         guard !missing.isEmpty else{return}
-        // The unfilled page is one flat sheet of liner. Nothing is
-        // printed, tinted or shaded into the gaps: the stickers
-        // themselves are the picture, the page under them stays plain.
+        // The unfilled page is one flat sheet of backing. Nothing
+        // is printed, tinted or shaded into the gaps: the stickers
+        // themselves are the picture, the page under them stays
+        // plain (1.25 spec R4: no per-seat outline, no motif, no
+        // picture of the missing piece).
         c.saveGState()
         missing.addClip()
-        UIColor(hex:Self.liner[1]).setFill();c.fill(bounds)
-        if design.page == Sheet.honey.rawValue {
-            // 1.23 spec §1, route B: the seat keeps its liner tone
-            // and gains the sheet's own print (fibres and themed
-            // glyphs, no base) on the same origin-anchored lattice,
-            // so an empty Honey seat reads as printed backing
-            // paper. No picture of the missing piece: print only.
-            c.setAlpha(Self.seatPrintAlpha)
-            Self.tileStock(Pulp.stockPrintHoney,in:c,rect:bounds)
+        if honey {
+            UIColor(hex:0xcdb98c).setFill();c.fill(bounds)
+            Self.tileFibres(Pulp.fibresBacking,in:c,rect:bounds)
+        } else {
+            UIColor(hex:Self.liner[1]).setFill();c.fill(bounds)
         }
-        c.restoreGState()
-        let rim=UIBezierPath(rect:bounds)
-        rim.append(missing);rim.usesEvenOddFillRule=true
-        UIColor(hex:0x453e3b).withAlphaComponent(0.32).setStroke()
-        missing.lineWidth=0.6
-        // Stroke just the exposed cut, never internal lines between blanks.
-        c.saveGState()
-        rim.addClip()
-        missing.stroke()
+        // The one allowed depth cue: a faint inner shadow along
+        // the exposed boundary of the missing union, inside the
+        // recess only (2.6pt of a 5.2pt stroke, 4% black, within
+        // the spec's 4u / 8% limits).
+        if !unionEdge.isEmpty {
+            unionEdge.lineWidth=5.2
+            UIColor.black.withAlphaComponent(0.04).setStroke()
+            unionEdge.stroke()
+        }
         c.restoreGState()
     }
 }
@@ -355,6 +449,10 @@ extension Well {
     func makePiece(_ frame:CGRect,foil:Bool=false,seated:Bool=false)->Vinyl {
         let v=Vinyl(id,frame,image:face,artID:artID,printKey:printKey)
         v.fitEmboss(artRect,rotation:rotation)
+        // 1.25 spec R6: on Honey pieces the baked radial reflection
+        // in Vinyl is near-zeroed; the dome light comes from the
+        // Metal shader's own key terms, not a second gradient.
+        if stickerBacked {v.calmReflection()}
         if foil {v.gild()}
         return v
     }
