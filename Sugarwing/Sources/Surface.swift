@@ -22,15 +22,22 @@ enum Pulp {
     }()
     // A single, registration-aligned tile for the tray, parked pieces
     // and sheet. A shell, candy, flower and sparkle alternate diagonally.
-    static let stock:UIImage = StudioPrint.render(rawStock,.paper)
-    private static let rawStock:UIImage = {
+    static let stock:UIImage = StudioPrint.render(rawStock(0xd1d2ca),.paper)
+    // Honey Hollow's sheet is printed on the board-face cream
+    // (0xFFFCF2, the cream Well.face already wears) instead of the
+    // shared grey base, so the strip of paper showing around the
+    // board stops reading as a grey picture frame and the sheet's
+    // edge is its drop shadow. A second tile, not a change to the
+    // shared one: every other sheet keeps its paper exactly.
+    static let stockHoney:UIImage = StudioPrint.render(rawStock(0xfffcf2),.paper)
+    private static func rawStock(_ base:Int)->UIImage {
         let size=CGSize(width:74,height:74)
         let format=UIGraphicsImageRendererFormat()
         format.scale=3;format.opaque=true
         return UIGraphicsImageRenderer(size:size,format:format).image { renderer in
             let c=renderer.cgContext
             let rect=CGRect(origin:.zero,size:size)
-            UIColor(hex:0xd1d2ca).setFill();c.fill(rect)
+            UIColor(hex:base).setFill();c.fill(rect)
             fibres.draw(at:.zero)
             c.setLineWidth(1.05);c.setLineCap(.round);c.setLineJoin(.round)
             c.setStrokeColor(UIColor(hex:0x987848).withAlphaComponent(0.39).cgColor)
@@ -71,7 +78,7 @@ enum Pulp {
                 c.strokePath();c.restoreGState()
             }
         }
-    }()
+    }
 }
 
 // The sheet is always bare until a sticker is earned. A single pressed
@@ -144,9 +151,12 @@ final class ReleasePaper:UIView {
         }
     }
     static func printStock(in c:CGContext,rect:CGRect){
+        printStock(in:c,rect:rect,honey:false)
+    }
+    static func printStock(in c:CGContext,rect:CGRect,honey:Bool){
         c.saveGState();defer{c.restoreGState()}
         c.clip(to:rect)
-        let stock=Pulp.stock
+        let stock=honey ? Pulp.stockHoney:Pulp.stock
         let step=stock.size.width
         for y in stride(from:floor(rect.minY/step)*step,to:rect.maxY,by:step) {
             for x in stride(from:floor(rect.minX/step)*step,to:rect.maxX,by:step) {
@@ -156,7 +166,7 @@ final class ReleasePaper:UIView {
     }
     override func draw(_ rect:CGRect){
         let c=UIGraphicsGetCurrentContext()!
-        Self.printStock(in:c,rect:bounds)
+        Self.printStock(in:c,rect:bounds,honey:design.page == Sheet.honey.rawValue)
         guard !missing.isEmpty else{return}
         // The unfilled page is one flat sheet of liner. Nothing is
         // printed, tinted or shaded into the gaps: the stickers
