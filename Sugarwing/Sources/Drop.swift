@@ -172,10 +172,10 @@ extension Game {
             self.liftedBacking?.alpha=0
             for (id,tile) in moving {
                 guard let destination=self.loose[id] else{continue}
-                tile.center=self.rail.convert(destination.center,to:self.view)
+                tile.center=destination.convert(CGPoint(x:destination.bounds.midX,y:destination.bounds.midY),to:self.view)
                 tile.bounds.size=destination.bounds.size
                 tile.transform=destination.restingTransform
-                tile.shade(3.5,0.5)
+                tile.shade(6.5,0.30)
             }
         } completion:{_ in
             guard self.epoch==token else{return}

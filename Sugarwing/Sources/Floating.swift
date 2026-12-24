@@ -113,7 +113,7 @@ extension Game {
         book.save();refill(true);foley.play(.peel,weight:0.32)
     }
     func addRecall(_ center:CGPoint,width:CGFloat) {
-        let b=button(rail,"arrow.uturn.backward","Return loose stickers to tray",center.x,center.y-6,40){
+        let b=button(trayContent,"arrow.uturn.backward","Return loose stickers to tray",center.x,center.y-6,40){
             $0.recall(Array($0.parked.keys))
         }
         let caption=label("Return",11,.white,CGRect(x:(40-width)/2,y:41,width:width,height:15))

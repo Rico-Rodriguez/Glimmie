@@ -85,61 +85,67 @@ enum Grip {
 extension Game {
     func refill(_ deal:Bool=false, replacing used:Int?=nil){
         choice=nil;lastHint=nil
-        if deal {trayPoses.removeAll()}
+        if deal {trayPoses.removeAll();trayShift=0}
         let hadRecall = !parked.isEmpty
         restoreFloating()
         let waiting=book.waiting.filter{parked[$0]==nil}
+        // The finish ceremony clears the rail itself; if it took
+        // the tray strip with it, put the strip back underneath.
+        if trayContent.superview==nil {rail.insertSubview(trayContent,at:0)}
         (board as? ReleasePaper)?.showGroup(book.waiting,slots:slots,outlines:book.showOutlines == true)
+        cutLines?.update(slots:slots,placed:Set(stuck.keys))
         // Leave holes in the hand. Keep both the faces and their hit
         // targets in place when a piece is parked or seated.
         if let used, !waiting.isEmpty, !hadRecall, parked.isEmpty,
            Set(loose.keys).subtracting([used]) == Set(waiting) {
             loose.removeValue(forKey:used)?.removeFromSuperview()
-            rail.subviews.compactMap{$0 as? Pickup}.filter{$0.id==used}.forEach{$0.removeFromSuperview()}
+            trayContent.subviews.compactMap{$0 as? Pickup}.filter{$0.id==used}.forEach{$0.removeFromSuperview()}
             traySurface?.setNeedsDisplay()
             return
         }
         let prior=loose.mapValues { $0.center }
-        rail.subviews.forEach{$0.removeFromSuperview()}
+        trayContent.subviews.forEach{$0.removeFromSuperview()}
         loose=[:]
         if used==nil || !Set(trayOrder).isSuperset(of:book.waiting) {trayOrder=book.waiting}
         let span=landscape ? rail.bounds.height:rail.bounds.width
         let depth=landscape ? rail.bounds.width:rail.bounds.height
-        // Dense deals use two rows. Reserve room for every lane until
-        // the next deal so a pickup never resizes its neighbours.
-        let count=max(1,trayOrder.count)
-        let rows=count>=5 && depth>=span*0.36 ? 2:1
-        let columns=(count+rows-1)/rows
-        let high=depth/CGFloat(rows)
-        let step=min(span/CGFloat(columns),high*1.48)
-        let ratio=trayOrder.compactMap{slots[$0]}.reduce(CGFloat(1.40)) { scale,well in
-            let across=landscape ? well.bounds.height:well.bounds.width
-            let tall=landscape ? well.bounds.width:well.bounds.height
-            return min(scale,(step-5)/across,(high-10)/tall)
+        // 1.25 spec R9: tray pieces rest at board scale (ratio
+        // exactly 1) and rotation 0, in a single strip. The old
+        // fit-ratio shrink and the random resting tilt are gone;
+        // a hand wider than the rail slides under a pan instead
+        // of shrinking (see Game.trayPan).
+        let gap:CGFloat=8,pad:CGFloat=10
+        var along=[Int:CGFloat]()
+        for id in trayOrder {
+            let well=slots[id]
+            along[id]=well.map{landscape ? $0.bounds.height:$0.bounds.width} ?? 64
         }
+        let total=along.values.reduce(0,+)+gap*CGFloat(max(0,trayOrder.count-1))+pad*2
+        trayExtent=max(span,total)
+        trayShift=trayShift.clamped(min(0,span-trayExtent),0)
+        trayContent.frame=landscape
+            ? CGRect(x:0,y:trayShift,width:depth,height:trayExtent)
+            : CGRect(x:trayShift,y:0,width:trayExtent,height:depth)
         let recallID=trayOrder.first{parked[$0] != nil}
+        var cursor=total<=span ? (span-total)/2+pad:pad
         for (k,id) in trayOrder.enumerated(){
-            let row=k/columns
-            let start=(span-step*CGFloat(min(columns,count-row*columns)))*0.5
-            let p=start+(CGFloat(k%columns)+0.5)*step
-            let cross=high*(CGFloat(row)+0.5)
-            let pose=trayPoses[id] ?? (CGFloat.random(in:-8...8) * .pi/180,CGFloat.random(in:-4...4))
-            trayPoses[id]=pose
-            let stagger=pose.1
-            let center=landscape ? CGPoint(x:cross+stagger,y:p):CGPoint(x:p,y:cross+stagger)
-            if id==recallID {addRecall(center,width:step);continue}
+            let extent=along[id] ?? 64
+            let p=cursor+extent/2
+            cursor+=extent+gap
+            let center=landscape ? CGPoint(x:depth/2,y:p):CGPoint(x:p,y:depth/2)
+            trayPoses[id]=(0,0)
+            if id==recallID {addRecall(center,width:extent);continue}
             guard waiting.contains(id),let well=slots[id] else{continue}
-            let d=CGSize(width:well.bounds.width*ratio,height:well.bounds.height*ratio)
+            let d=well.bounds.size
             let frame=CGRect(x:center.x-d.width/2,y:center.y-d.height/2,width:d.width,height:d.height)
             let v=well.makePiece(frame,foil:book.gilded?.contains(well.artID)==true)
-            let tilt=pose.0
-            v.restingTransform=CGAffineTransform(rotationAngle:tilt)
-            v.transform=v.restingTransform;v.thickness=1.1
-            v.shade(3.5,0.64)
+            v.restingTransform = .identity
+            v.transform = .identity;v.thickness=1.1
+            v.shade(6.5,0.30)
             loose[id]=v
-            var hit=landscape ? CGRect(x:cross-high/2,y:p-step/2,width:high,height:step):CGRect(x:p-step/2,y:cross-high/2,width:step,height:high)
-            hit=hit.intersection(rail.bounds)
-            rail.addSubview(v);rail.addSubview(Pickup(self,id,hit))
+            var hit=frame.insetBy(dx:-6,dy:-6)
+            hit=hit.intersection(trayContent.bounds)
+            trayContent.addSubview(v);trayContent.addSubview(Pickup(self,id,hit))
             if let point=prior[id],used != nil,!reduced {
                 v.center=point
                 UIView.animate(withDuration:0.21,delay:0,options:[.allowUserInteraction,.curveEaseOut]){v.center=center}
@@ -148,15 +154,15 @@ extension Game {
                 v.center = landscape
                     ? center.offset(book.mirror ? -depth*1.5:depth*1.5,0)
                     : center.offset(0,depth*1.5)
-                v.transform=CGAffineTransform(rotationAngle:k%2==0 ? 0.16:-0.16).scaledBy(x:0.82,y:0.82)
+                v.transform=CGAffineTransform(scaleX:0.82,y:0.82)
                 UIView.animate(withDuration:0.43,delay:0.075+0.038*Double(k),usingSpringWithDamping:0.86,initialSpringVelocity:0.5,options:[.allowUserInteraction]){
                     v.transform = v.restingTransform;v.center=center;v.bounds.size=d
                 }
             }
         }
         guard !waiting.isEmpty else{return}
-        if let canvas=PuffCanvas(self,parent:rail) {
-            rail.addSubview(canvas)
+        if let canvas=PuffCanvas(self,parent:trayContent) {
+            trayContent.addSubview(canvas)
             traySurface=canvas
         }
         if !reduced && (deal || used != nil),let canvas=traySurface {
@@ -170,7 +176,7 @@ extension Game {
     // Reuse the preloaded pieces. Keep their Metal overlay hidden until
     // UIKit finishes moving the individual faces into the tray.
     func dealFromPacket(_ mouth: CGPoint) {
-        let start = rail.convert(mouth, from:view)
+        let start = trayContent.convert(mouth, from:view)
         let canvas = traySurface
         canvas?.isHidden = true
         let hand = book.waiting
@@ -211,17 +217,20 @@ extension Game {
         guard book.placed.contains(id),stuck[id]==nil,let well=slots[id] else{return}
         well.isHidden=true
         let v=well.makePiece(well.frame,seated:true)
-        v.shade(0.85,0.36) // Contact follows the printed silhouette, never the shared seams.
+        v.shade(0,0) // 1.25 spec R8: a placed sticker casts no paper shadow.
         if book.gilded?.contains(well.artID)==true {v.gild()}
         board.addSubview(v);stuck[id]=v
+        if let cuts=cutLines {board.bringSubviewToFront(cuts)}
         if let layer=surface {board.bringSubviewToFront(layer);layer.setNeedsDisplay()}
         v.isAccessibilityElement=true;v.accessibilityLabel=Art.names[well.artID]+", on sheet"
     }
     func select(_ id:Int?){
-        if let item=selected {item.transform=item.restingTransform;item.shade(3.5,0.64)}
+        if let item=selected {item.transform=item.restingTransform;item.shade(6.5,0.30)}
         choice=id
-        selected?.transform=CGAffineTransform(scaleX:1.09,y:1.09).rotated(by:-0.06)
-        selected?.shade(6)
+        // 1.25 spec R9: the selection pop scales only; rotation
+        // stays 0 in the tray as everywhere else.
+        selected?.transform=CGAffineTransform(scaleX:1.09,y:1.09)
+        selected?.shade(6.5,0.30)
         selected?.flash();traySurface?.setNeedsDisplay()
     }
     func hint(){
@@ -272,12 +281,12 @@ extension Game {
             beginGroup(id)
             let copy=well.makePiece(v.convert(v.bounds,to:view),foil:v.isGilded)
             v.isHidden=true;view.addSubview(copy);grabbed=copy
-            if liftedBacking != nil {copy.shade(0,0)} else {copy.shade(6);copy.thickness=2}
+            if liftedBacking != nil {copy.shade(0,0)} else {copy.shade(6.5,0.30);copy.thickness=2}
             pressPoint=p;origin=copy.center;dragStarted=false;peelStep=4;peelProgress=1
             zoom.isScrollEnabled=false;foley.play(.grip,weight:0.18)
             return
         }
-        let source=rail.convert(v.center,to:view)
+        let source=v.convert(CGPoint(x:v.bounds.midX,y:v.bounds.midY),to:view)
         // Render a single face at its final resolution. Scaling its parent
         // transform never resizes a Metal drawable or lags the UIKit ink.
         let rect=target(id)
@@ -291,7 +300,7 @@ extension Game {
         pressPoint=p;origin=copy.center;dragStarted=false;peelStep=0;lastRelease=0
         zoom.isScrollEnabled=false
         peelProgress=0
-        copy.shade(2.1,0.42)
+        copy.shade(6.5,0.30)
         foley.play(.grip,weight:0.17)
     }
     func stopLift(){
@@ -389,13 +398,15 @@ extension Game {
             v.peel(min(1,liftProgress*4),fromRight:pressPoint.x>origin.x)
         }
         let shadow = (liftedBacking as UIView?) ?? v
-        shadow.shade(4+6*q,0.58)
+        shadow.shade(3+3.5*q,0.30)
         lightPiece(v)
         if now-gripTime>0.035 {tiltGoal=0}
         let dt=gripLink.map{$0.targetTimestamp-$0.timestamp} ?? 0
         carryTilt+=(tiltGoal-carryTilt)*CGFloat(1-exp(-dt/0.033))
-        let angle=friends.isEmpty && !reduced ? gripAngle*(1-follow)+carryTilt*follow:0
-        v.transform=CGAffineTransform(rotationAngle:angle).scaledBy(x:scale,y:scale)
+        // 1.25 spec R9: rotation is 0 in the drag, as in the tray
+        // and the seat. The carry only scales, and at board scale
+        // (tray ratio 1) Grip.carryScale holds it at 1.
+        v.transform=CGAffineTransform(scaleX:scale,y:scale)
     }
 
     // Hand over the currently displayed size to the landing animation.
@@ -564,7 +575,7 @@ extension Game {
             end.isHidden=true;lock=true
             let token=epoch
             UIView.animate(withDuration:reduced ? 0.1:0.32){
-                lifted.center=self.rail.convert(end.center,to:self.view)
+                lifted.center=end.convert(CGPoint(x:end.bounds.midX,y:end.bounds.midY),to:self.view)
                 lifted.bounds.size=end.bounds.size;lifted.transform=end.restingTransform
             }completion:{_ in
                 guard token==self.epoch else{return}

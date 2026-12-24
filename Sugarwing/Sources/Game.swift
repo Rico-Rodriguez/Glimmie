@@ -34,6 +34,13 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var board=UIView()
     var zoom=UIScrollView()
     var rail=UIView()
+    // The tray's scrolling content (1.25 spec R9): pieces rest at
+    // board scale in a single strip inside the rail; the strip
+    // slides under a pan when a hand runs wider than the rail.
+    var trayContent=UIView()
+    var trayShift:CGFloat=0
+    var trayExtent:CGFloat=0
+    weak var cutLines:CutLines?
     var slots=[Int:Well]()
     var stuck=[Int:Vinyl]()
     var loose=[Int:Vinyl]()
@@ -200,7 +207,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
     }
     override func viewDidLayoutSubviews(){
         super.viewDidLayoutSubviews()
-        let rect=view.safeAreaLayoutGuide.layoutFrame.insetBy(dx:6,dy:5)
+        let rect=view.safeAreaLayoutGuide.layoutFrame.insetBy(dx:0,dy:5)
         if size != view.bounds || area != rect {
             area=rect;size=view.bounds
             rebuild()
@@ -369,7 +376,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let space=landscape ? area.width-depth-10:area.width
         let high=landscape ? area.height-inset:area.height-depth-inset-12
         let aspect:CGFloat=landscape ? 976.0/640:1
-        let w=min(space-6,high/(1/aspect+(landscape ? 0.085:0.174)))
+        // 1.25 spec R10: the sheet takes the full safe width; the
+        // old 6pt breathing room on each side is gone.
+        let w=min(space,high/(1/aspect+(landscape ? 0.085:0.174)))
         let h=w/aspect
         let bar=min(86,w*(landscape ? 0.085:0.174))
         barHeight=bar
@@ -381,7 +390,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         // across the desk. The controls and rack are in screen coordinates.
         // Keep sheet coordinates in screen points, but clip moving paper
         // at the wood lip. A pan can't put a piece behind a control.
-        let viewport=usable.insetBy(dx:landscape ? -3:-6,dy:0)
+        let viewport=usable.insetBy(dx:landscape ? -3:0,dy:0)
         stage=UIView(frame:viewport)
         stage.bounds=viewport
         stage.clipsToBounds=true
@@ -401,7 +410,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let index = book.sheet.rawValue + (landscape ? Sheet.allCases.count : 0)
         let paper = ReleasePaper(frame: CGRect(x:0,y:0,width:w,height:h))
         paper.design=PackDesign(book.page)
-        let field = paper.bounds.insetBy(dx:6,dy:6)
+        let field = paper.bounds.insetBy(dx:0,dy:0)
         board = paper
         board.isOpaque=true;board.contentScaleFactor=UIScreen.main.scale
         board.shade(5,0.49)
@@ -431,6 +440,11 @@ final class Game:UIViewController,UIScrollViewDelegate {
         }
         zoom.delegate=self
         overview(false)
+        // The cut-line overlay (1.25 spec R7) sits over the placed
+        // stickers and under the living canvas; stick() keeps it
+        // in front of each new placement.
+        let cuts=CutLines(frame:paper.bounds)
+        board.addSubview(cuts);cutLines=cuts
         let earned=book.placed
         for cut in DieBook.shared.sheets[index] {
             let well=Well(cut,field:field,sheet:PrintFit.layout(page:book.page,wide:landscape),ink:ink)
@@ -485,6 +499,12 @@ final class Game:UIViewController,UIScrollViewDelegate {
             : CGRect(x:wood.minX,y:wood.minY,width:wood.width,height:1)
         rail.layer.addSublayer(lip)
         view.addSubview(rail)
+        trayContent=UIView(frame:rail.bounds)
+        rail.addSubview(trayContent)
+        let trayPan=UIPanGestureRecognizer(target:self,action:#selector(trayPan(_:)))
+        trayPan.delegate=self
+        trayPan.cancelsTouchesInView=false
+        rail.addGestureRecognizer(trayPan)
         refill(deal)
         if book.complete {finish(false)}
         #if DEBUG
@@ -496,7 +516,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         if book.opened && !book.complete {frameGroup(entry:true)}
         #if DEBUG
         if UserDefaults.standard.string(forKey:"inspect")=="lifting",let item=loose[12] {
-            start(12,rail.convert(item.center,to:view))
+            start(12,item.convert(CGPoint(x:item.bounds.midX,y:item.bounds.midY),to:view))
             move(CGPoint(x:usable.midX+0.12*w,y:usable.minY+0.52*h))
         }
         if UserDefaults.standard.string(forKey:"inspect")=="detail" {
@@ -563,9 +583,31 @@ final class Game:UIViewController,UIScrollViewDelegate {
         applyCamera(move.sample(progress))
         if progress >= 1 { stopCamera() }
     }
+    // Slide the tray strip (1.25 spec R9). Pickup touches never
+    // reach this recogniser (the delegate's shouldReceive already
+    // excludes them), and a carried piece freezes the strip.
+    @objc func trayPan(_ g:UIPanGestureRecognizer){
+        guard grabbed==nil else{return}
+        let t=g.translation(in:rail)
+        g.setTranslation(.zero,in:rail)
+        let span=landscape ? rail.bounds.height:rail.bounds.width
+        let lo=min(0,span-trayExtent)
+        trayShift=(trayShift+(landscape ? t.y:t.x)).clamped(lo,0)
+        applyTrayShift()
+    }
+    func applyTrayShift(){
+        if landscape {trayContent.frame.origin.y=trayShift}
+        else {trayContent.frame.origin.x=trayShift}
+        traySurface?.setNeedsDisplay()
+    }
     func overview(_ animated:Bool){
         let reserve:CGFloat=book.complete && !landscape ? 82:0
-        let scale=min(1,(pageFrame.height-reserve)/(board.bounds.height+barHeight))
+        // 1.25 spec R10: portrait fits the sheet to the width of
+        // the play area, not the height; the sheet runs long and
+        // the camera travels it. Landscape keeps its fit.
+        let scale=landscape
+            ? min(1,(pageFrame.height-reserve)/(board.bounds.height+barHeight))
+            : min(1,pageFrame.width/board.bounds.width)
         zoom.minimumZoomScale=min(1,scale)
         let at=CGPoint(x:board.bounds.midX*scale-pageFrame.midX,
                        y:(board.bounds.midY-barHeight/2)*scale-pageFrame.midY-reserve/2)
@@ -657,7 +699,7 @@ extension Game {
                 return
             }
             guard let id = self.book.waiting.first, let tile = self.loose[id] else {return}
-            let start = self.rail.convert(tile.center,to:self.view)
+            let start = tile.convert(CGPoint(x:tile.bounds.midX,y:tile.bounds.midY),to:self.view)
             let target = self.target(id)
             self.start(id,start)
             let end = CGPoint(x:target.midX,y:target.midY+self.liftDistance)
