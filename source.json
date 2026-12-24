@@ -10,12 +10,21 @@
       "developerName": "Glimmie",
       "localizedDescription": "An offline sticker puzzle. Tear the foil, find where each piece fits and watch the page come to life.",
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "version": "1.19",
+      "version": "1.20",
       "versionDate": "2026-12-23",
-      "versionDescription": "Assert the shared tray scale instead of the halo-era cake size in Sugarwing 1.19",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-49.ipa",
-      "size": 49604803,
+      "versionDescription": "Give Honey Hollow its honey: motes, drips, pool and a working bee in Sugarwing 1.20",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-50.ipa",
+      "size": 49622109,
       "versions": [
+        {
+          "version": "1.20",
+          "buildVersion": "50",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-50.ipa",
+          "date": "2026-12-23",
+          "size": 49622109,
+          "localizedDescription": "Give Honey Hollow its honey: motes, drips, pool and a working bee in Sugarwing 1.20"
+        },
         {
           "version": "1.19",
           "buildVersion": "49",
