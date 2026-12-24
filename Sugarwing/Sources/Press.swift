@@ -257,7 +257,8 @@ final class WrapperTop:UIView {
             }
             let zone=h*0.094
             for i in 0..<12 {
-                UIColor(hex:0xc45e12).withAlphaComponent(0.27*pow(CGFloat(i)/11,2)).setFill()
+                let t=CGFloat(i)/11
+                UIColor(hex:0xc45e12).withAlphaComponent(0.27*t*t).setFill()
                 c.fill(CGRect(x:0,y:h-zone+zone*CGFloat(i)/12,width:w,height:zone/12+1))
             }
         }
