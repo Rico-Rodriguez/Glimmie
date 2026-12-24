@@ -240,6 +240,7 @@ extension Game {
         frameGroup(region:region)
         select(parked[id] == nil ? id:nil)
         lastHint=id;well.hint();foley.play(.hint)
+        beeGuide?.guide(to:well)
     }
     func target(_ id:Int)->CGRect {
         guard let well=slots[id] else{return .zero}
@@ -470,7 +471,7 @@ extension Game {
                 guard let self,self.epoch==token else{return}
                 for id in ids {
                     guard let well=self.slots[id] else{continue}
-                    Sparkle.scatter(on:self.board.layer,around:well.frame)
+                    Sparkle.burst(on:self.board.layer,around:well.frame)
                 }
             }
         }
@@ -505,6 +506,11 @@ extension Game {
                 }completion:{_ in badge.removeFromSuperview()}
             }
             self.counter()
+            if let layer=self.ambienceLayer {
+                let total=max(1,self.book.sheet.places.count)
+                layer.notePlacement(x:self.slots[v.id]?.frame.midX ?? r.midX,
+                                    progress:CGFloat(self.book.placed.count)/CGFloat(total))
+            }
             // Commit the landing and the next hand in one transaction.
             // Never clear the liner or jump to an overview between deals.
             self.refill(newBatch,replacing:newBatch ? nil:v.id)

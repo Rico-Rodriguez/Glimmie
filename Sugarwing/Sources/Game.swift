@@ -82,6 +82,8 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var catalogOpen=false
     weak var menuBackdrop:UIView?
     var ceremony:Celebration?
+    var ambienceLayer:AmbienceLayer?
+    var beeGuide:BeeGuide?
     var newlyScored=false
     var pageFrame:CGRect = .zero
     var epoch=0
@@ -212,6 +214,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         surface=nil;traySurface=nil
         view.subviews.forEach{$0.removeFromSuperview()}
         choice=nil;lastHint=nil;grabbed=nil;dragStarted=false;lock=false
+        ambienceLayer=nil;beeGuide=nil;Ambience.current=nil
         backingByPiece=[:];liftedBacking=nil
         slots=[:];stuck=[:];loose=[:];trayOrder=[];parked=[:];friends=[:]
         let wood=UIImageView(image:Art.desk)
@@ -417,6 +420,16 @@ final class Game:UIViewController,UIScrollViewDelegate {
             let well=Well(cut,field:field,sheet:PrintFit.layout(page:book.page,wide:landscape),ink:ink)
             slots[cut.id]=well;board.addSubview(well)
             if earned.contains(cut.id) {stick(cut.id)}
+        }
+        // A themed sheet gets its living layer under the stickers and its
+        // bee. Sealed packets and unthemed sheets skip this entirely.
+        Ambience.current = book.opened ? Ambience.forPage(book.page):nil
+        if book.opened,let ambience=Ambience.forPage(book.page) {
+            let layer=AmbienceLayer(ambience:ambience,frame:board.bounds)
+            board.insertSubview(layer,at:0)
+            ambienceLayer=layer
+            layer.setProgress(CGFloat(book.placed.count)/CGFloat(max(1,book.sheet.places.count)),animated:false)
+            beeGuide=BeeGuide(game:self,board:board)
         }
         if let canvas=PuffCanvas(self,parent:board) {
             board.addSubview(canvas)

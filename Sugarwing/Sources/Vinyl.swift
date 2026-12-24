@@ -280,7 +280,7 @@ final class Vinyl:UIView {
         guard let parent=superview else{return}
         let rect=CGRect(x:frame.minX+printRect.minX*bounds.width,y:frame.minY+printRect.minY*bounds.height,
                         width:printRect.width*bounds.width,height:printRect.height*bounds.height)
-        Sparkle.scatter(on:parent.layer,around:rect,count:6)
+        Sparkle.burst(on:parent.layer,around:rect,count:6)
     }
     func flash(){
         guard !UIAccessibility.isReduceMotionEnabled else {return}

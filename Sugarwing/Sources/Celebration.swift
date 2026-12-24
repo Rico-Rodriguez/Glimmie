@@ -8,6 +8,7 @@ extension Game {
         let improved=score.total>(score.priorBest ?? 0)
         let play=celebrate && newlyScored && (improved || earned != nil || unlock != nil)
             && !reduced && UIView.areAnimationsEnabled && view.window != nil
+        beeGuide?.rest()
         overview(play)
         rail.subviews.forEach{$0.removeFromSuperview()}
         let span=landscape ? rail.bounds.height:rail.bounds.width
@@ -62,6 +63,11 @@ final class Celebration:UIControl {
     private let card:Tally
     private let bee=UIImageView(image:Art.stickers[68])
     private let sweep=CAGradientLayer()
+    private var goldSweep:CAGradientLayer?
+    private var goldShown=false
+    private var beeHome:CGPoint = .zero
+    private var beeSide:CGFloat=0
+    private var honey=false
     private var prize:UIView?
     private var link:CADisplayLink?
     private var start:CFTimeInterval=0
@@ -78,6 +84,18 @@ final class Celebration:UIControl {
         let side=min(area.width*0.56,area.height*0.49,310)
         bee.frame=CGRect(x:area.maxX-side-10,y:area.maxY-side-8,width:side,height:side)
         bee.shade(9,0.42);bee.isHidden=true;addSubview(bee)
+        beeHome=bee.center;beeSide=side
+        if let ambience=Ambience.forPage(game.book.page) {
+            // The themed sheet opens its ceremony with its own sheen,
+            // in the half-second before the white sweep's beat.
+            honey=true
+            let gold=CAGradientLayer()
+            gold.frame=game.board.bounds
+            gold.colors=[UIColor.clear.cgColor,ambience.sheenGold.withAlphaComponent(0.32).cgColor,UIColor.clear.cgColor]
+            gold.startPoint=CGPoint(x:0,y:0.6);gold.endPoint=CGPoint(x:1,y:0.4)
+            gold.actions=["locations":NSNull(),"opacity":NSNull()]
+            goldSweep=gold
+        }
         if unlock != nil || foil != nil {
             let gift:UIView
             if let unlock {gift=StudioPrint.cover(unlock)}
@@ -110,6 +128,17 @@ final class Celebration:UIControl {
         guard let game,window != nil else{cancel();return}
         let time=timer.targetTimestamp-start
         func fraction(_ at:Double,_ duration:Double)->CGFloat {CGFloat((time-at)/duration).clamped(0,1)}
+        // The gold sheen owns the window before 0.6 on a themed sheet.
+        // Nothing else ever ran there; no existing beat moves.
+        if let gold=goldSweep {
+            if time>=0.6 {
+                if gold.superlayer != nil {gold.removeFromSuperlayer()}
+            } else if time>=0.02 {
+                if !goldShown {goldShown=true;game.board.layer.addSublayer(gold)}
+                let g=Double(fraction(0.02,0.53))*1.6-0.3
+                gold.locations=[NSNumber(value:g-0.26),NSNumber(value:g),NSNumber(value:g+0.26)]
+            }
+        }
         guard time>=0.6 else{return}
         if !shimmer {
             shimmer=true;game.board.layer.addSublayer(sweep)
@@ -128,6 +157,15 @@ final class Celebration:UIControl {
         let bounce:CGFloat=pop<0.65 ? rise:1+0.15*overshoot*overshoot
         let scale=bounce*(1-fraction(2.35,0.18))
         bee.transform=CGAffineTransform(rotationAngle:(1-pop)*0.24).scaledBy(x:scale,y:scale)
+        if honey {
+            // One happy loop in the quiet between the pop settling
+            // (1.45) and the shrink at 2.35. Home again before both.
+            let loop=fraction(1.5,0.8)
+            if loop>0 && loop<1 {
+                let a=Double(loop)*2*Double.pi
+                bee.center=beeHome.offset(CGFloat(sin(a))*beeSide*0.30,CGFloat(1-cos(a))*beeSide*0.22)
+            } else {bee.center=beeHome}
+        }
         guard time>=2.53 else{return}
         bee.isHidden=true
         let slide=fraction(2.53,0.32)
@@ -164,7 +202,7 @@ final class Celebration:UIControl {
     func cancel(){
         link?.invalidate();link=nil
         card.settle();card.alpha=1;card.transform = .identity
-        sweep.removeFromSuperlayer();removeFromSuperview()
+        sweep.removeFromSuperlayer();goldSweep?.removeFromSuperlayer();removeFromSuperview()
         game?.foley.stopSting()
         game?.rail.alpha=1;game?.ceremony=nil
     }
