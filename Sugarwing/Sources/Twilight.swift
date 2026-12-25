@@ -2,7 +2,6 @@ import UIKit
 
 enum Twilight {
     static let ids = 124...159
-    private static let atlas = Art.image("tour-cast","png").cgImage!
     static let band = Art.image("tour-band","png")
     static let underlays=IndexedAssets<UIImage>(2) {
         Art.image($0==0 ? "tour-underlay":"tour-underlay-wide","png")
@@ -17,15 +16,6 @@ enum Twilight {
         let url=Bundle.main.url(forResource:"tour-placements",withExtension:"json",subdirectory:"Media")!
         return try! JSONDecoder().decode([Int:[Int:[CGFloat]]].self,from:Data(contentsOf:url))
     }()
-    static func sticker(_ id:Int)->UIImage {
-        let i=id-ids.lowerBound, n=atlas.width/6
-        let cell=CGRect(x:(i%6)*n,y:(i/6)*n,width:n,height:n)
-        // Both the relief and Metal paths read packed premultiplied RGBA.
-        let c=CGContext(data:nil,width:n,height:n,bitsPerComponent:8,bytesPerRow:n*4,
-            space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
-        c.draw(atlas.cropping(to:cell)!,in:CGRect(x:0,y:0,width:n,height:n))
-        return UIImage(cgImage:c.makeImage()!)
-    }
 }
 
 @MainActor enum TourMotion {

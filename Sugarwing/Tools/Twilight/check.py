@@ -14,6 +14,13 @@ data=json.loads((media/'paper-lines.json').read_text())
 boxes=json.loads((media/'tour-placements.json').read_text())
 cast=np.array(Image.open(media/'tour-cast.png'))[:,:,3]
 assert cast.shape==(1920,1920)
+subjects=json.loads((media/'subjects.json').read_text())
+for k,cell in enumerate(subjects[124:160]):
+    x,y,side=cell['x'],cell['y'],cell['side']
+    assert (cell['atlas'],x,y,side)==(12,k%6*320,k//6*320,320)
+    assert 0<=cell['seed']<side*side
+    assert cast[y:y+side,x:x+side].flat[cell['seed']]>127
+
 for i,sheet in enumerate(data):
     ids={a['art'] for a in sheet.values()}
     if i not in (7,17):

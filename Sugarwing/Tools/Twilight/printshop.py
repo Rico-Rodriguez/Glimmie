@@ -7,6 +7,7 @@ import cv2 as cv
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
 import resvg_py
+from tour_index import register_cast
 root=Path(__file__).resolve().parents[2]
 media=root/'Media'
 out=root.parent/'Twilight-Review'
@@ -98,6 +99,10 @@ def cast():
     for i,d in enumerate(pics):
         atlas.alpha_composite(render(d,100,100,320),(320*(i%6),320*(i//6)))
     atlas.save(media/'tour-cast.png',optimize=True)
+    index=media/'subjects.json'
+    subjects=json.loads(index.read_text())
+    register_cast(subjects,np.asarray(atlas)[:,:,3])
+    index.write_text(json.dumps(subjects,separators=(',',':'))+'\n',newline='\n')
     card=Image.new("RGB",atlas.size,"#fffaed")
     card.paste(atlas,mask=atlas.getchannel('A'))
     card.save(out/'Cast.png')

@@ -571,7 +571,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let seat=requested ?? book.waiting.first.flatMap{slots[$0]?.frame} ?? .null
         guard !seat.isNull else{return}
         let camera=SheetCamera(field:pageFrame,sheet:board.bounds.size,header:barHeight,screenWidth:view.bounds.width)
-        let target=camera.frame(seat)
+        // UIScrollView can align the offset to a display pixel. Leave one
+        // point per edge so a full-height seat survives that rounding.
+        let target=camera.frame(seat,edgeClearance:1)
         zoom.minimumZoomScale=min(zoom.minimumZoomScale,target.scale)
         pan(target.scale,target.offset,animated:animated,duration:entry ? 0.40:0.55)
     }

@@ -59,18 +59,17 @@ enum Art {
         let url=Bundle.main.url(forResource:"subjects",withExtension:"json",subdirectory:"Media")!
         return try! JSONDecoder().decode([Subject].self,from:Data(contentsOf:url))
     }()
-    private static let atlases=IndexedAssets<CGImage>(12){
-        image(["garden","parlor","tide","voyage","meadow","matinee","afterparty","nightline","moonbay","midway","sideshow","snackbar"][$0],"png").cgImage!
+    private static let atlases=IndexedAssets<CGImage>(13){
+        image(["garden","parlor","tide","voyage","meadow","matinee","afterparty","nightline","moonbay","midway","sideshow","snackbar","tour-cast"][$0],"png").cgImage!
     }
     static let stickers=IndexedAssets<UIImage>(names.count){ id in
-        if Twilight.ids.contains(id) {return Twilight.sticker(id)}
         let cell=subjects[id]
-        return cut(atlases[cell.atlas],cell)
+        return cut(atlases[cell.atlas],cell,isolated:Twilight.ids.contains(id))
     }
 
     // Keep exactly the component the nesting solver used. The seed is deep
     // inside the ink even for crescents and keys with an open middle.
-    private static func cut(_ atlas:CGImage,_ cell:Subject)->UIImage {
+    private static func cut(_ atlas:CGImage,_ cell:Subject,isolated:Bool)->UIImage {
         let n=cell.side
         let rect=CGRect(x:cell.x,y:cell.y,width:n,height:n)
         let crop=rect.intersection(CGRect(x:0,y:0,width:atlas.width,height:atlas.height))
@@ -78,6 +77,9 @@ enum Art {
             space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
         ctx.draw(atlas.cropping(to:crop)!,in:CGRect(x:crop.minX-rect.minX,y:rect.maxY-crop.maxY,
                                                   width:crop.width,height:crop.height))
+        // Tour tiles have their own transparent gutters. Keep disconnected
+        // ink such as stars and steam that the legacy flood fill would drop.
+        if isolated {return UIImage(cgImage:ctx.makeImage()!)}
         let bytes=ctx.data!.assumingMemoryBound(to:UInt8.self)
         var seen=[Bool](repeating:false,count:n*n)
         var queue=[cell.seed],head=0

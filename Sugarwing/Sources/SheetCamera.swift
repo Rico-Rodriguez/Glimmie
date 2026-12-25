@@ -78,11 +78,14 @@ struct SheetCamera {
 
     // Aim for 41.5% of screen width, zooming in if needed to limit the
     // visible sheet. Cap that zoom so the whole seat fits on both axes.
-    func frame(_ seat: CGRect) -> Pose {
+    func frame(_ seat: CGRect, edgeClearance: CGFloat = 0) -> Pose {
         let width = max(seat.width, 1)
         let target = screenWidth * Self.playDieFraction / width
         let floor = field.width / (Self.playVisibleFraction * max(sheet.width, 1))
-        let fit = min(field.width / width, field.height / max(seat.height, 1))
+        // Reserve clearance only for fit. The visible fraction still uses
+        // the full viewport, and smaller seats keep their preferred zoom.
+        let available = field.insetBy(dx: edgeClearance, dy: edgeClearance)
+        let fit = min(available.width / width, available.height / max(seat.height, 1))
         let scale = min(Self.playMaxScale, fit, max(target, floor))
         return Pose(scale: scale, offset: CGPoint(x: seat.midX * scale - field.midX,
                                                  y: seat.midY * scale - field.midY))

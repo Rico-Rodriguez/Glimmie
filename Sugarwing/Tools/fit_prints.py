@@ -292,7 +292,12 @@ def build():
         except (AssertionError,ValueError) as error:
             print("Using original registration",error)
         result.append(fit)
-    for name, data in [("subjects",index()[0]),("print-fit",result)]:
+    # The historical silhouettes above define the shared cuts. Only the
+    # exported texture index follows the replacement Tour illustrations.
+    from Twilight.tour_index import register_cast
+    subjects = index()[0].copy()
+    register_cast(subjects, cv2.imread(str(MEDIA/'tour-cast.png'),cv2.IMREAD_UNCHANGED)[:,:,3])
+    for name, data in [("subjects",subjects),("print-fit",result)]:
         (MEDIA/(name+".json")).write_text(json.dumps(data,separators=(",",":"))+"\n",newline="\n")
     from mould import build as mould_prints
     mould_prints()
