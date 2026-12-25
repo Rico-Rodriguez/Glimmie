@@ -10,12 +10,21 @@
       "developerName": "Glimmie",
       "localizedDescription": "An offline sticker puzzle. Tear the foil, find where each piece fits and watch the page come to life.",
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "version": "1.26",
+      "version": "1.27",
       "versionDate": "2026-12-25",
-      "versionDescription": "Camera: frame the active hand seat cluster, lock free panning (1.26)",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-60.ipa",
-      "size": 49207791,
+      "versionDescription": "Fix 1.27 TableTests: shared tour index for relief width, 1pt camera edge clearance for drag containment",
+      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-63.ipa",
+      "size": 56381377,
       "versions": [
+        {
+          "version": "1.27",
+          "buildVersion": "63",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-63.ipa",
+          "date": "2026-12-25",
+          "size": 56381377,
+          "localizedDescription": "Fix 1.27 TableTests: shared tour index for relief width, 1pt camera edge clearance for drag containment"
+        },
         {
           "version": "1.26",
           "buildVersion": "60",
