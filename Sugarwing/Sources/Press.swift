@@ -20,6 +20,33 @@ struct PrintFit {
         return try! JSONDecoder().decode([[Int:PaperCell]].self,from:Data(contentsOf:url))
     }()
 
+    // The A2 sheet outlines (offset-die pass): one organic inner
+    // contour per Honey layout, keyed by layout index. points is
+    // the flat contour in sheet units, splits the point indices
+    // where the top, right and bottom runs end (the left run
+    // wraps to the start), size the sheet's unit dimensions.
+    struct SheetOutline:Decodable {
+        let points:[CGFloat]
+        let splits:[Int]
+        let size:[CGFloat]
+        var wide:Bool { size[0] > 900 }
+        func path(in rect:CGRect)->UIBezierPath {
+            DieBook.path(points,in:rect,wide:wide,stage:true)
+        }
+        // The contour's vertices in a field rect, in run order.
+        func vertices(in rect:CGRect)->[CGPoint] {
+            let sx=rect.width/size[0],sy=rect.height/size[1]
+            return stride(from:0,to:points.count,by:2).map {
+                CGPoint(x:rect.minX+points[$0]*sx,y:rect.minY+points[$0+1]*sy)
+            }
+        }
+    }
+    static let outlines: [Int:SheetOutline] = {
+        let url=Bundle.main.url(forResource:"sheet-outlines",withExtension:"json",subdirectory:"Media")!
+        let raw=try! JSONDecoder().decode([String:SheetOutline].self,from:Data(contentsOf:url))
+        return Dictionary(uniqueKeysWithValues:raw.map{(Int($0.key)!,$0.value)})
+    }()
+
     // The bonus spread shares Pearl's save and deal vocabulary only.
     static func layout(page:Int,wide:Bool)->Int {
         if page==Scrapbook.shellPage {return 2*Sheet.allCases.count+(wide ? 1:0)}
@@ -64,14 +91,15 @@ final class Well:UIView {
     // stickerBacked holds; the same slot numbers on other sheets
     // are different pieces). The factors live in code on purpose:
     // the data routes (atlas, print-fit) would move the dies.
-    // 1.25: the table was re-proven against the R2 dies. Every
-    // entry had to pass the pipeline clearance test with the
-    // growth applied, on BOTH Honey layouts; only five survived
-    // (mould.py prints the per-entry grown clearances). The rest
-    // of the cast wears its ink at natural size inside the new
-    // offset margins.
-    static let inkScale:[Int:CGFloat] = [81:1.03, 82:1.02,
-        86:1.01, 87:1.05, 88:1.01]
+    // Offset-die pass: the table was re-proven against the new
+    // offset dies. Every entry has to pass the pipeline
+    // clearance test with the growth applied, on BOTH Honey
+    // layouts; the offset margins (medians inside A1's 5 to 11
+    // percent of the art's short side, split seams down near
+    // zero) leave no piece any growth clearance on the
+    // portrait layout, so the table is empty and the whole
+    // cast wears its ink at natural size inside its die.
+    static let inkScale:[Int:CGFloat] = [:]
 
     // The same clear, tightly cut film travels from tray to sheet. Its
     // shared edges stop at the neighbouring print, even inside concavities.

@@ -119,6 +119,61 @@ enum Pulp {
             }
         }
     }()
+    // The rim's softened motif (offset-die pass, A2 treatment as
+    // softened by the approved direction sample): the same four
+    // themed glyphs in the same 74-unit cell and phase as
+    // motifTile, but drawn as faint line work, stroked in the
+    // motif tone at half alpha instead of filled silhouettes, so
+    // the printed rim reads quieter than the stickers' own paper.
+    // Only ReleasePaper's rim wears it; the pieces keep the
+    // filled motifTile exactly as before.
+    static let motifTileSoft:UIImage = {
+        let size=CGSize(width:74,height:74)
+        let format=UIGraphicsImageRendererFormat()
+        format.scale=3;format.opaque=false
+        return UIGraphicsImageRenderer(size:size,format:format).image { renderer in
+            let c=renderer.cgContext
+            c.setStrokeColor(UIColor(hex:0xebcf9a).withAlphaComponent(0.5).cgColor)
+            c.setLineWidth(1.15)
+            c.setLineCap(.round);c.setLineJoin(.round)
+            let offsets:[CGFloat]=[12,49,30,66]
+            let angles:[CGFloat]=[-0.52,0.28,0.41,-0.33]
+            for i in 0..<4 {
+                c.saveGState()
+                c.translateBy(x:offsets[i],y:i<2 ? 16:53)
+                c.rotate(by:angles[i])
+                c.scaleBy(x:1.5,y:1.5)
+                switch i {
+                case 0:
+                    c.addEllipse(in:CGRect(x:-5.5,y:-3.05,width:11,height:8.5))
+                    c.addEllipse(in:CGRect(x:-2.6,y:-7.2,width:5.2,height:5.2))
+                    c.saveGState()
+                    c.translateBy(x:2.2,y:-2.6);c.rotate(by:-0.5)
+                    c.addEllipse(in:CGRect(x:-3.25,y:-2,width:6.5,height:4))
+                    c.restoreGState()
+                    for sign:CGFloat in [-1,1] {
+                        c.saveGState()
+                        c.translateBy(x:1.8*sign,y:-8.2);c.rotate(by:0.5*sign)
+                        c.addEllipse(in:CGRect(x:-0.45,y:-1.6,width:0.9,height:3.2))
+                        c.restoreGState()
+                    }
+                case 1:
+                    hexPath(c,radius:6.35)
+                case 2:
+                    c.move(to:CGPoint(x:0,y:-5.75))
+                    c.addCurve(to:CGPoint(x:4,y:1.75),control1:CGPoint(x:2.2,y:-3.2),control2:CGPoint(x:4,y:-0.8))
+                    c.addCurve(to:CGPoint(x:0,y:5.6),control1:CGPoint(x:4,y:4.2),control2:CGPoint(x:2.2,y:5.6))
+                    c.addCurve(to:CGPoint(x:-4,y:1.75),control1:CGPoint(x:-2.2,y:5.6),control2:CGPoint(x:-4,y:4.2))
+                    c.addCurve(to:CGPoint(x:0,y:-5.75),control1:CGPoint(x:-4,y:-0.8),control2:CGPoint(x:-2.2,y:-3.2))
+                    c.closePath()
+                default:
+                    hexPath(c,radius:5.2)
+                }
+                c.strokePath()
+                c.restoreGState()
+            }
+        }
+    }()
     private static func rawStock(_ base:Int?,themed:Bool=false)->UIImage {
         let size=CGSize(width:74,height:74)
         let format=UIGraphicsImageRendererFormat()
@@ -233,6 +288,15 @@ final class ReleasePaper:UIView {
     private var unionEdge=UIBezierPath()
     private var remaining:Set<Int>?
     var design=PackDesign(4)
+    // The layout index Game is showing, set beside design;
+    // -1 in tests and previews, where the portrait Honey
+    // outline is the fallback.
+    var layout = -1
+    private var outline:PrintFit.SheetOutline? {
+        guard design.page == Sheet.honey.rawValue else{return nil}
+        if layout >= 0 {return PrintFit.outlines[layout]}
+        return PrintFit.outlines[PrintFit.layout(page:Sheet.honey.rawValue,wide:false)]
+    }
     private var guides=[Int:CAShapeLayer]()
     func showGroup(_ ids:[Int],slots:[Int:Well],outlines:Bool){
         active = Set(ids)
@@ -306,9 +370,82 @@ final class ReleasePaper:UIView {
             }
         }
     }
+    // Tile the softened rim motif in sheet phase: the cell is
+    // 74 sheet units, anchored to this view's origin (the sheet
+    // origin), the same phase Well.face uses for the pieces'
+    // filled motif, so rim and stickers share one print.
+    private func tileSoftMotif(unit:CGFloat){
+        let step=74*unit
+        guard step>0 else{return}
+        for y in stride(from:0,to:bounds.height,by:step) {
+            for x in stride(from:0,to:bounds.width,by:step) {
+                Pulp.motifTileSoft.draw(in:CGRect(x:x,y:y,width:step,height:step))
+            }
+        }
+    }
+    // A2's inner shadow along the contour, lit from the top
+    // left: layered strokes, widest and faintest first, so the
+    // band fades with depth. About 20u at 20 percent along the
+    // top, 8u at 15 percent along the left, a whisper of 5
+    // percent on the right, none on the bottom. The caller
+    // clips to the contour's interior, so only the inner half
+    // of each stroke lands.
+    private func contourShadow(_ outline:PrintFit.SheetOutline){
+        let v=outline.vertices(in:bounds)
+        guard v.count>8,outline.splits.count==3 else{return}
+        let s=outline.splits
+        let unit=bounds.width/outline.size[0]
+        func pathOf(_ pts:[CGPoint])->UIBezierPath {
+            let p=UIBezierPath()
+            for (k,pt) in pts.enumerated() {
+                if k==0 {p.move(to:pt)} else {p.addLine(to:pt)}
+            }
+            return p
+        }
+        func stroke(_ path:UIBezierPath,band:CGFloat,total:CGFloat){
+            let passes=6
+            for k in 0..<passes {
+                path.lineWidth=2*band*(1-CGFloat(k)/CGFloat(passes))
+                UIColor.black.withAlphaComponent(total/CGFloat(passes)).setStroke()
+                path.stroke()
+            }
+        }
+        stroke(pathOf(Array(v[0...s[0]])),band:20*0.54*unit,total:0.20)
+        stroke(pathOf(Array(v[s[2]...])+[v[0]]),band:8*0.54*unit,total:0.15)
+        stroke(pathOf(Array(v[s[0]...s[1]])),band:8*0.54*unit,total:0.05)
+    }
+    // The offset-die Honey board (A2): a rectangular card of
+    // printed paper. The rim between the card edge and the
+    // organic contour wears the softened motif in sheet phase
+    // and never moves; inside the contour the field is one
+    // plain recess of backing carrying the A2 inner shadow.
+    // The stickers sit on the backing wherever their dies
+    // land, so the recess no longer follows the missing set.
+    private func drawHoneyContour(_ c:CGContext,_ outline:PrintFit.SheetOutline){
+        UIColor(hex:0xfff3d6).setFill();c.fill(bounds)
+        Self.tileFibres(Pulp.fibres,in:c,rect:bounds)
+        let contour=outline.path(in:bounds)
+        c.saveGState()
+        let rim=UIBezierPath(rect:bounds)
+        rim.append(contour)
+        rim.usesEvenOddFillRule=true
+        rim.addClip()
+        tileSoftMotif(unit:bounds.width/outline.size[0])
+        c.restoreGState()
+        c.saveGState()
+        contour.addClip()
+        UIColor(hex:0xcdb98c).setFill();c.fill(bounds)
+        Self.tileFibres(Pulp.fibresBacking,in:c,rect:bounds)
+        contourShadow(outline)
+        c.restoreGState()
+    }
     override func draw(_ rect:CGRect){
         let c=UIGraphicsGetCurrentContext()!
         let honey=design.page == Sheet.honey.rawValue
+        if honey,let outline=self.outline {
+            drawHoneyContour(c,outline)
+            return
+        }
         if honey {
             // 1.25 spec R1/R3: the sheet's own surface is the flat
             // paper token plus fibre grain. The motif pattern

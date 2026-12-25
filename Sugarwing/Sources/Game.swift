@@ -410,6 +410,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let index = book.sheet.rawValue + (landscape ? Sheet.allCases.count : 0)
         let paper = ReleasePaper(frame: CGRect(x:0,y:0,width:w,height:h))
         paper.design=PackDesign(book.page)
+        paper.layout=index
         let field = paper.bounds.insetBy(dx:0,dy:0)
         board = paper
         board.isOpaque=true;board.contentScaleFactor=UIScreen.main.scale
