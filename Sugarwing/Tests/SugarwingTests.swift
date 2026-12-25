@@ -260,11 +260,113 @@ final class SugarwingTests:XCTestCase {
                 let ink=CGPoint(x:fit.midX,y:fit.midY)
                 let cell=try XCTUnwrap(PrintFit.lines[index][cut.id])
                 let edge=DieBook.path(cell.die[0],in:rect,wide:wide,stage:true)
-                XCTAssertTrue(edge.bounds.contains(ink))
+                if PrintFit.outlines[index] != nil {
+                    // Offset-die pass: the Honey prints were
+                    // re-fit into the A2 contour field, so the
+                    // shared cut is an offset of the print's new
+                    // pose, not of its original slot. The cell's
+                    // own ink box centre (the rect here is the
+                    // sheet rect, so sheet units map 1:1) rides
+                    // inside the full cut, all of its rings.
+                    let full=UIBezierPath()
+                    full.usesEvenOddFillRule=true
+                    for ring in cell.die {
+                        full.append(DieBook.path(ring,in:rect,wide:wide,stage:true))
+                    }
+                    XCTAssertTrue(full.contains(CGPoint(x:cell.box[0],y:cell.box[1])),
+                                  "box centre outside its offset die on layout \(index)")
+                } else {
+                    XCTAssertTrue(edge.bounds.contains(ink))
+                }
                 XCTAssertTrue(rect.insetBy(dx:-0.001,dy:-0.001).contains(edge.bounds))
                 XCTAssertEqual(fit.width,fit.height)
                 XCTAssertTrue(cut.path(in:rect,wide:wide).contains(ink))
             }
+        }
+    }
+    // Offset-die pass (A2): every Honey layout carries its
+    // sheet outline, one closed contour whose rim to the card
+    // edge stays inside A2's 50 to 145u band, with the top,
+    // right and bottom run splits ordered around the path.
+    func testHoneyOutlinesFrameTheField() throws {
+        for layout in [8,18] {
+            let outline=try XCTUnwrap(PrintFit.outlines[layout])
+            XCTAssertEqual(outline.size[1],640)
+            XCTAssertEqual(outline.splits.count,3)
+            XCTAssertTrue(outline.splits[0]>0 && outline.splits[0]<outline.splits[1]
+                          && outline.splits[1]<outline.splits[2]
+                          && outline.splits[2]<outline.points.count/2)
+            let w=outline.size[0]
+            for i in stride(from:0,to:outline.points.count,by:2) {
+                let x=outline.points[i],y=outline.points[i+1]
+                let rim=min(x,w-x,y,640-y)/0.54
+                XCTAssertGreaterThanOrEqual(rim,45,"rim \(rim)u on layout \(layout)")
+                XCTAssertLessThanOrEqual(rim,150,"rim \(rim)u on layout \(layout)")
+            }
+        }
+    }
+    // Rasterise a sheet-space path at unit scale (one pixel
+    // per sheet unit) into a filled mask, even-odd like the
+    // app's own die paths.
+    private func sheetMask(_ path:UIBezierPath,width:Int,height:Int)->[Bool] {
+        let format=UIGraphicsImageRendererFormat()
+        format.scale=1;format.opaque=true
+        let image=UIGraphicsImageRenderer(size:CGSize(width:width,height:height),format:format).image { ctx in
+            UIColor.black.setFill();ctx.fill(CGRect(x:0,y:0,width:width,height:height))
+            UIColor.white.setFill();path.fill()
+        }
+        let cg=image.cgImage!
+        let ctx=CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:width*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+        ctx.draw(cg,in:CGRect(x:0,y:0,width:width,height:height))
+        let px=ctx.data!.assumingMemoryBound(to:UInt8.self)
+        return (0..<width*height).map{px[$0*4]>127}
+    }
+    private func inkPixels(_ image:UIImage)->Int {
+        let cg=image.cgImage!
+        let n=cg.width
+        let ctx=CGContext(data:nil,width:n,height:n,bitsPerComponent:8,bytesPerRow:n*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
+        ctx.draw(cg,in:CGRect(x:0,y:0,width:n,height:n))
+        let px=ctx.data!.assumingMemoryBound(to:UInt8.self)
+        var count=0
+        for i in 0..<n*n where px[i*4+3]>=48 {count+=1}
+        return count
+    }
+    // Offset-die pass (A1/A2): every Honey die stays inside
+    // its sheet outline, and the offset model's ink-to-die
+    // coverage lands in A1's band. The pipeline measures the
+    // band exactly (0.58 pooled, 0.50 to 0.72 per piece); the
+    // bands here are widened for this test's unit-scale raster
+    // and its mesh-free ink estimate from the subject atlas.
+    func testHoneyDiesStayInsideOutlineAndCover() throws {
+        for layout in [8,18] {
+            let outline=try XCTUnwrap(PrintFit.outlines[layout])
+            let wide=outline.wide
+            let w=wide ? 976:640
+            let rect=CGRect(x:0,y:0,width:w,height:640)
+            let field=sheetMask(outline.path(in:rect),width:w,height:640)
+            let cells=PrintFit.lines[layout]
+            var inkTotal=0.0,dieTotal=0.0
+            for (id,cell) in cells {
+                let die=UIBezierPath()
+                die.usesEvenOddFillRule=true
+                for ring in cell.die {
+                    die.append(DieBook.path(ring,in:rect,wide:wide,stage:true))
+                }
+                let dm=sheetMask(die,width:w,height:640)
+                var area=0
+                for i in dm.indices where dm[i] {
+                    XCTAssertTrue(field[i],"die \(id) escapes the contour on layout \(layout)")
+                    area+=1
+                }
+                let subject=Art.subjects[cell.art]
+                let scale=cell.box[2]/CGFloat(subject.side)
+                let ink=Double(inkPixels(Art.stickers[cell.art]))*Double(scale*scale)
+                let cover=ink/Double(area)
+                XCTAssertGreaterThanOrEqual(cover,0.40,"piece \(id) cover \(cover) on layout \(layout)")
+                XCTAssertLessThanOrEqual(cover,0.85,"piece \(id) cover \(cover) on layout \(layout)")
+                inkTotal+=ink;dieTotal+=Double(area)
+            }
+            XCTAssertGreaterThanOrEqual(inkTotal/dieTotal,0.50,"pooled cover on layout \(layout)")
         }
     }
     func testSheetsAndAtlas(){
