@@ -19,7 +19,13 @@ final class Foley {
         play(.tack,speed:0.92+min(0.25,distance/90))
     }
     func scene(_ page:Sheet?){
-        let next=page == nil ? "Daytrip":(page == .tour ? "NightService":"PaperTrail")
+        let next:String
+        switch page {
+        case nil: next="Daytrip"
+        case .tour: next="NightService"
+        case .honey: next="CloverWaltz"
+        default: next="PaperTrail"
+        }
         guard next != track else{return}
         retiring?.stop()
         retiring=music

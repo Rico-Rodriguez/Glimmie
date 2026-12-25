@@ -227,7 +227,11 @@ if __name__=='__main__':
 
 def liner(w):
     # A pale train route printed underneath the removable sheet.
-    d=rect(0,0,w,1000,0,'#9691BC',0)
+    d=rect(0,0,w,1000,0,'#7878B4',0)
+    for i,c in enumerate(['#8481BC','#9088C3','#A38FC3','#BE99BE']):
+        y=238+108*i
+        d+=path(f'M0 {y}q{w*.24} -116 {w*.54} -18T{w} {y-55}V1000H0Z',c,0)
+    d+=dot(w*.66,301,125,'#9A90C9')+dot(w*.66,301,103,'#ABA0D1')
     for j in range(96):
         x=(j*179+53)%w;y=(j*251+19+j*j*7)%840
         d+=dot(x,y,2+j%3,'#B3ADD1')
@@ -236,25 +240,41 @@ def liner(w):
     for x,y,k in [(w*.265,350,.77),(w*.693,582,1),(w*.79,168,.68)]:
         line='M-91 -51L-56 -5L8 -19L51 27L90 13'
         d+=at(path(line,'none',2,'#B3ADD1')+''.join(star(a,b,r,'#CAC2E1',4,0) for a,b,r in [(-91,-51,11),(-56,-5,8),(8,-19,12),(51,27,8),(90,13,10)]),x,y,k)
-    d+=moon(w*.66,301,80,'#D7CAE1').replace(ink,'#D7CAE1')
-    d+=star(w*.699,265,19,'#E2CFE2',4,0)+star(w*.75,316,10,'#D5CBE4',4,0)
-    d+=path(f'M0 720Q{w*.18} 584 {w*.34} 704T{w*.64} 714T{w} 666V1000H0Z','#A39AC1',0)
-    d+=path(f'M0 762Q{w*.22} 675 {w*.51} 770T{w} 720V1000H0Z','#8986B1',0)
+    d+=moon(w*.66,301,80,'#FFE1AA').replace(ink,'#FFE1AA')
+    d+=star(w*.699,265,19,'#FFF0BB',4,0)+star(w*.75,316,10,'#D5CBE4',4,0)
+    for x,y,k in [(.18,190,1.05),(.46,385,.7),(.81,223,.6),(.26,532,.84)]:
+        d+=at(path('M0 0Q83 -77 213 -82Q84 -65 1 5Z','#DDADC1',0)+path('M0 6Q54 -33 116 -40Q63 -26 0 9Z','#F8CDAD',0)+star(0,0,18,'#FFE1AA',4,0),w*x,y,k)
+    for x,y,k in [(.12,394,1.2),(.5,477,.85),(.59,367,.65),(.81,452,1.24),(.33,250,.69)]:
+        d+=at(path('M-93 0Q-82 -19 -58 -13Q-36 -44 -12 -32C17 -67 52 -36 53 -20Q75 -23 89 0Z','#D2B1CF',0)+rect(-102,7,74,5,2,'#E6BDCC',0)+rect(53,11,32,5,2,'#E6BDCC',0),w*x,y,k)
+    for i in range(8):
+        x=w*(i-.5)/6
+        y=594+67*math.cos(i*1.74)
+        d+=at(path('M-215 238L-14 3Q0 -14 14 3L215 238Z','#807BB0',0)+path('M0 -3L14 3L215 238H117Z','#726FA5',0)+path('M-65 64L-13 2Q0 -13 13 2L67 66L22 44L-4 68L-30 46Z','#E1C3D5',0),x,y)
+    d+=path(f'M0 720Q{w*.18} 584 {w*.34} 704T{w*.64} 714T{w} 666V1000H0Z','#7C79AE',0)
+    d+=path(f'M0 762Q{w*.22} 675 {w*.51} 770T{w} 720V1000H0Z','#696D9F',0)
     for j in range(w//55+2):
         x=j*55;y=839+22*math.cos(j*.94)
-        d+=pine(x,y,2.3+(j*7%5)*.5,'#797DA6').replace(ink,'#797DA6').replace(brown,'#797DA6')
-    d+=path(f'M0 832Q{w*.33} 741 {w*.64} 838T{w} 801V1000H0Z','#797DA6',0)
+        d+=pine(x,y,2.3+(j*7%5)*.5,'#545F90').replace(ink,'#545F90').replace(brown,'#545F90')
+    d+=path(f'M0 832Q{w*.33} 741 {w*.64} 838T{w} 801V1000H0Z','#545F90',0)
+    # The hillside station and the observatory sit on opposite sides of the track.
+    for x,y,k in [(.19,758,1.2),(.82,704,.82)]:
+        tower=rect(-45,0,90,198,3,'#565581',0)+path('M-54 0Q-52 -54 0 -55T54 0Z','#565581',0)
+        tower+=path('M-26 -45Q-1 -58 24 -45L40 -43Q15 -71 -26 -45Z','#BC9DC7',0)
+        tower+=at(rect(-13,-79,26,66,4,'#565581',0)+rect(-18,-87,36,13,4,'#F7C392',0),0,0,1,36)
+        tower+=rect(-54,-3,108,9,4,'#C7ACD1',0)
+        for kx in [-30,-6,18]:tower+=rect(kx,17,12,28,6,'#FFD590',0)
+        d+=at(tower,w*x,y,k)
     base=862
-    d+=rect(0,base,w,9,2,'#666E9A',0)
+    d+=rect(0,base,w,9,2,'#444A7E',0)
     for x in range(0,w,106):
-        d+=rect(x,base,95,173,42,'#666E9A',0)+rect(x+9,base+18,77,155,37,'#8586AF',0)
+        d+=rect(x,base,95,173,42,'#444A7E',0)+rect(x+9,base+18,77,155,37,'#8586AF',0)
     for j in range(4):
         x=w*.70-117*j
-        d+=rect(x,804,108,55,10,'#606690',0)
+        d+=rect(x,804,108,55,10,'#3D4776',0)
         d+=rect(x,802,108,10,5,'#B1A7C9',0)
-        for k in range(4):d+=rect(x+9+24*k,818,16,18,4,'#E6CFBB',0)
+        for k in range(4):d+=rect(x+9+24*k,818,16,18,4,'#FFD590',0)
         for k in [22,86]:d+=dot(x+k,857,7,'#555F8C')
-    d+=rect(w*.70+70,781,20,24,3,'#606690',0)
+    d+=rect(w*.70+70,781,20,24,3,'#3D4776',0)
     for j in range(4):d+=dot(w*.70+76-j*17,770-j*11,6+j*2,'#C4BAD5')
     render(d,w,1000,w*2).save(media/('tour-underlay'+('-wide' if w>1000 else '')+'.png'))
 if __name__=='__main__':

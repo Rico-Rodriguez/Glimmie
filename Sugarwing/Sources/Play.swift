@@ -91,6 +91,7 @@ extension Game {
         (board as? ReleasePaper)?.showGroup(book.waiting,slots:slots,outlines:false)
         cutLines?.update(slots:slots,placed:Set(stuck.keys))
         refreshHint()
+        let changingHands = deal && used != nil
         let prior=loose.mapValues { $0.convert(CGPoint(x:$0.bounds.midX,y:$0.bounds.midY),to:view) }
         let old=loose
         trayContent.subviews.forEach{$0.removeFromSuperview()}
@@ -124,7 +125,8 @@ extension Game {
             let hit=Pickup(self,id,frame)
             hit.edge=well.die
             trayContent.addSubview(v);trayContent.addSubview(hit)
-            if !reduced && (deal || used != nil) {
+            // On hand changes the whole rail enters with the camera.
+            if !reduced && !changingHands && (deal || used != nil) {
                 if let point=prior[id] {
                     v.center=trayContent.convert(point,from:view)
                 } else {
@@ -175,10 +177,9 @@ extension Game {
             guard let self,self.epoch==token else{return}
             self.refreshHint()
         }
-        // Frame the hinted piece's seat and flash any parked piece.
+        // Every seat in the hand is already visible. A hint only marks it.
         let ids=members(id)
         for key in ids { parked[key]?.flash() }
-        frameGroup(region:slots[id]?.frame)
         select(parked[id] == nil ? id:nil)
         lastHint=id;well.hint();foley.play(.hint)
         beeGuide?.guide(to:well)
@@ -247,7 +248,7 @@ extension Game {
         }
     }
     func land(_ v:Vinyl,ids:[Int],seats:[(Vinyl,CGRect)]){
-        let newBatch=book.waiting.contains(where:{sourcePiece($0)==nil})
+        let newBatch = !book.complete && Set(ids).isDisjoint(with:book.currentHand)
         book.save();lock=true;grabbed=nil
         let token=epoch
         let r=target(v.id)
@@ -265,7 +266,9 @@ extension Game {
             for id in ids {
                 self.parked.removeValue(forKey:id)?.superview?.removeFromSuperview()
                 self.stick(id)
-                if self.book.sheet == .tour,let piece=self.stuck[id] {
+                if self.book.sheet == .honey,let piece=self.stuck[id] {
+                    TourMotion.press(piece)
+                } else if self.book.sheet == .tour,let piece=self.stuck[id] {
                     TourMotion.settle(piece,lead:id==v.id)
                 } else {
                     self.stuck[id]?.wash(success:true)
@@ -278,8 +281,10 @@ extension Game {
                 self.completeSheet()
             } else {
                 self.lock=false;self.lockPlayCamera()
-                if newBatch {self.foley.play(.deal,weight:0.34)}
-                self.frameGroup()
+                if newBatch {
+                    self.foley.play(.deal,weight:0.34)
+                    self.frameGroup()
+                }
             }
         }
     }
@@ -287,6 +292,7 @@ extension Game {
         let token=epoch
         let animate = !reduced && UIView.areAnimationsEnabled && view.window != nil
         overview(animate)
+        if animate { DeckScene(book.sheet)?.arrive(tableRunner) }
         if book.sheet == .tour && animate {
             DispatchQueue.main.asyncAfter(deadline:.now()+0.52){[weak self] in
                 guard let self,self.epoch==token,self.book.complete else{return}
@@ -347,6 +353,8 @@ extension Game {
             }completion:{_ in
                 guard token==self.epoch else{return}
                 lifted.removeFromSuperview();end.isHidden=false;self.lock=false;end.flash();self.traySurface?.setNeedsDisplay()
+                // A lifted die can extend the pending group beyond the old crop.
+                if !self.pageFrame.contains(rect) {self.frameGroup()}
             }
         }
     }

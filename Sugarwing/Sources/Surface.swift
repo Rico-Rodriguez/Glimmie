@@ -29,7 +29,7 @@ enum Pulp {
     // The motif, fibres and colour are registered to the same field origin
     // in every context, including cropped loose faces and the outer rim.
     static func printPaper(in c:CGContext,rect:CGRect,origin:CGPoint,unit:CGFloat,page:Int) {
-        UIColor(hex:page == Sheet.tour.rawValue ? 0xf6f3ff:paper).setFill()
+        UIColor(hex:page == Sheet.tour.rawValue ? 0xf6f3ff:(page == Sheet.honey.rawValue ? 0xfff9eb:paper)).setFill()
         c.fill(rect)
         tile(fibres,over:rect,origin:origin,unit:unit)
         tile(motifs[page == Scrapbook.shellPage ? Sheet.allCases.count:page],
@@ -126,6 +126,9 @@ enum Pulp {
     }
     private static let motifs=IndexedAssets<UIImage>(Sheet.allCases.count+1) { index in
         if index == Sheet.tour.rawValue {return Twilight.stock}
+        if index == Sheet.honey.rawValue {
+            return UIImage(cgImage:DeckScene.honey.image("paper").cgImage!,scale:4,orientation:.up)
+        }
         let sets:[[Mark]]=[
             [.letter,.heart,.crown,.flower], [.cup,.flower,.candy,.heart],
             [.crown,.note,.star,.heart], [.balloon,.note,.candy,.star],
@@ -157,7 +160,7 @@ enum Pulp {
     static let stock = sample(page:Sheet.pearl.rawValue)
     static let stockHoney = sample(page:Sheet.honey.rawValue)
     private static func sample(page:Int)->UIImage {
-        let size=motifTile.size
+        let size=motifs[page].size
         let format=UIGraphicsImageRendererFormat()
         format.scale=3;format.opaque=true
         return UIGraphicsImageRenderer(size:size,format:format).image {
@@ -177,6 +180,7 @@ final class ReleasePaper:UIView {
     private var field:CGRect?
     var design=PackDesign(4)
     var layout = -1
+    var linerPrint:LinerPrint?
 
     func showGroup(_ ids:[Int],slots:[Int:Well],outlines:Bool) {
         active=Set(ids)
@@ -188,6 +192,7 @@ final class ReleasePaper:UIView {
         remaining=open
         field=nextField
         missing=DieEdges.recess(of:open.compactMap{slots[$0]})
+        linerPrint?.expose(missing)
         setNeedsDisplay()
     }
 
@@ -211,6 +216,8 @@ final class ReleasePaper:UIView {
         missing.addClip()
         if design.page == Sheet.tour.rawValue {
             Twilight.underlays[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
+        } else if design.page == Sheet.honey.rawValue {
+            DeckScene.garden[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
         } else {
             UIColor(hex:Pulp.backing).setFill()
             c.fill(bounds)

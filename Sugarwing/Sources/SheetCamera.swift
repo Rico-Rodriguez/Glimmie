@@ -66,8 +66,7 @@ struct SheetCamera {
                                            y:(sheet.height-header)*z/2-field.midY))
     }
 
-    // Kept so older density checks still compile. Play framing now
-    // holds a tight working crop around the current piece.
+    // Legacy density checks use this estimate. Play uses the actual dies.
     static func playScale(for count:Int)->CGFloat {
         count>=50 ? 1.95:(count>20 ? 1.75:1.50)
     }
@@ -79,26 +78,52 @@ struct SheetCamera {
     // Aim for 41.5% of screen width, zooming in if needed to limit the
     // visible sheet. Cap that zoom so the whole seat fits on both axes.
     func frame(_ seat: CGRect, edgeClearance: CGFloat = 0) -> Pose {
-        let width = max(seat.width, 1)
-        let target = screenWidth * Self.playDieFraction / width
+        frame(hand:seat, deal:[seat], typicalWidth:seat.width, edgeClearance:edgeClearance)
+    }
+
+    // The tray and sheet share one magnification for the entire printing.
+    // Constrain it by the widest and tallest hands, even if they occur later.
+    // A lifted piece can create an extra hand outside the printed deal.
+    func frame(hand: CGRect, deal: [CGRect], typicalWidth: CGFloat, edgeClearance: CGFloat = 1) -> Pose {
+        let target = screenWidth * Self.playDieFraction / max(typicalWidth, 1)
         let floor = field.width / (Self.playVisibleFraction * max(sheet.width, 1))
         // Reserve clearance only for fit. The visible fraction still uses
         // the full viewport, and smaller seats keep their preferred zoom.
         let available = field.insetBy(dx: edgeClearance, dy: edgeClearance)
-        let fit = min(available.width / width, available.height / max(seat.height, 1))
+        let width = deal.reduce(hand.width) { max($0, $1.width) }
+        let height = deal.reduce(hand.height) { max($0, $1.height) }
+        let fit = min(available.width / max(width, 1), available.height / max(height, 1))
         let scale = min(Self.playMaxScale, fit, max(target, floor))
-        return Pose(scale: scale, offset: CGPoint(x: seat.midX * scale - field.midX,
-                                                 y: seat.midY * scale - field.midY))
+        return Pose(scale: scale, offset: CGPoint(x: hand.midX * scale - field.midX,
+                                                 y: hand.midY * scale - field.midY))
     }
 
     func visibleSheetFraction(_ pose: Pose) -> CGFloat {
         field.width / max(sheet.width * pose.scale, 1)
     }
 
-    func focus(on region: CGRect, preferred: CGFloat, keeping previous: Pose? = nil) -> Pose {
-        _ = preferred
-        _ = previous
-        return frame(region)
+    // Start on the first displayed frame. Loading the next tray or missing a
+    // refresh must never spend half the move before the player can see it.
+    struct GlideClock {
+        private var last: Double?
+        private var elapsed: Double = 0
+
+        mutating func advance(to timestamp: Double) -> CGFloat {
+            if let last { elapsed += min(1.0/30, max(0, timestamp-last)) }
+            last = timestamp
+            return CGFloat(elapsed)
+        }
+    }
+
+    // Seconds from the start of the pan. The empty rail clears first,
+    // then the new stickers come in from the outside edge as the pan ends.
+    struct TrayReveal {
+        let time: CGFloat
+        var opacity: CGFloat { max(1-time/0.10, (time-0.80)/0.16).clamped(0,1) }
+        func remaining(_ index: Int) -> CGFloat {
+            let start = 0.96 + 0.045 * CGFloat(index)
+            return pow((1-(time-start)/0.22).clamped(0,1),3)
+        }
     }
 
     struct Move {
@@ -107,23 +132,32 @@ struct SheetCamera {
         let field: CGRect
         let duration: Double
 
-        private let easeOut:Bool
-        init(from: Pose, to: Pose, field: CGRect, duration:Double?=nil) {
-            easeOut=duration != nil
+        enum Curve { case smooth, easeOut, hand }
+        let curve: Curve
+        init(from: Pose, to: Pose, field: CGRect, duration:Double?=nil, curve:Curve = .smooth) {
+            self.curve = curve
             self.from = from
             self.to = to
             self.field = field
             let distance = from.center(in: field).distance(to.center(in: field)) * min(from.scale, to.scale)
             let travel = distance / max(1, min(field.width, field.height))
             let zoom = abs(log(to.scale / from.scale))
-            self.duration = duration ?? Double((0.23 + 0.43 * travel + 0.36 * zoom).clamped(0.25, 0.90))
+            self.duration = curve == .hand ? 1 : duration ?? Double((0.23 + 0.43 * travel + 0.36 * zoom).clamped(0.25, 0.90))
         }
 
         func sample(_ progress: CGFloat) -> Pose {
             if progress <= 0 { return from }
             if progress >= 1 { return to }
-            // Minimum-jerk easing, with equal ratios of zoom per step.
-            let t = easeOut ? 1-pow(1-progress,3) : progress * progress * progress * (10 + progress * (6 * progress - 15))
+            let t: CGFloat
+            switch curve {
+            case .hand:
+                // Symmetric cubic, with no initial kick and a matching soft stop.
+                let u = min(progress, 1-progress)
+                let distance = 4*u*u*u
+                t = progress < 0.5 ? distance : 1-distance
+            case .easeOut: t = 1-pow(1-progress,3)
+            case .smooth: t = progress * progress * progress * (10 + progress * (6 * progress - 15))
+            }
             let scale = from.scale * exp(log(to.scale / from.scale) * t)
             // Use the same fraction for scale and translation in screen
             // space. A corner shared by both views then stays pinned,

@@ -241,8 +241,17 @@ struct Scrapbook: Codable {
     var sheet: Sheet { isShell ? .pearl:(Sheet(rawValue:page) ?? .invitations) }
     var placed:Set<Int> { filled[page] ?? [] }
     var complete:Bool { placed.count == sheet.places.count }
+    var printedDeal:[[Int]] {
+        let choices=deals
+        let index=printing?[page] ?? 0
+        return choices[choices.indices.contains(index) ? index:0]
+    }
+    // Keep seated members in the camera bounds until the entire hand is done.
+    var currentHand:[Int] {
+        groups?[page]?.first(where:{!placed.isSuperset(of:$0)}) ?? []
+    }
     var waiting:[Int] {
-        guard let group=groups?[page]?.first(where:{!placed.isSuperset(of:$0)}) else{return []}
+        let group=currentHand
         let active=Set(group).subtracting(placed)
         return (order[page] ?? []).filter { active.contains($0) }
     }
@@ -260,8 +269,7 @@ struct Scrapbook: Codable {
         let saved=groups?[page]?.flatMap{$0} ?? []
         guard Set(saved) != Set(all) || saved.count != all.count else{return}
         if groups==nil {groups=[:]}
-        let index=printing?[page] ?? 0
-        let batches=deals[deals.indices.contains(index) ? index:0]
+        let batches=printedDeal
         // Preserve earned placements from the old silhouette save. Split
         // any interrupted clusters into their still-connected components.
         var result=[[Int]]()

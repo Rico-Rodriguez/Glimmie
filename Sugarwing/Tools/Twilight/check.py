@@ -48,7 +48,7 @@ cues=set(re.search(r'CaseIterable \{case ([^}]+)',foley)[1].split(', '))
 src='\n'.join(p.read_text(encoding='utf8') for p in (root/'Sources').glob('*.swift'))
 assert cues==set(re.findall(r'play\(\.(\w+)',src))
 wanted={f'{cue}{v}.wav' for cue in cues for v in range(1 if cue in ('tear','celebrate') else 3)}
-wanted.update(['Daytrip.wav','NightService.wav','PaperTrail.wav'])
+wanted.update(['Daytrip.wav','NightService.wav','PaperTrail.wav','CloverWaltz.wav'])
 html=(report/'Listening.html').read_text(encoding='utf8')
 assert wanted=={p.name for p in media.glob('*.wav')}==set(re.findall('data-file="../Sugarwing/Media/(.+?)"',html))
 assert len({md5((media/f).read_bytes()).digest() for f in wanted})==len(wanted)
@@ -65,5 +65,5 @@ for f in sorted(wanted):
     else:
         assert abs(20*np.log10(peak)+(3 if f.startswith('celebrate') else 6))<.01
         assert a[0]==a[-1]==0
-print(len(cues),'routed cues,',len(wanted),'unique WAVs including 3 loop beds. Levels, endpoints and listening rows OK.')
+print(len(cues),'routed cues,',len(wanted),'unique WAVs including 4 loop beds. Levels, endpoints and listening rows OK.')
 

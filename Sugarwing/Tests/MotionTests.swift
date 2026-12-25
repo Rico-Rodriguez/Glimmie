@@ -55,6 +55,84 @@ final class MotionTests: XCTestCase {
         }
     }
 
+    func testWholeHandFitsAtOneScaleForTheDeal() {
+        for wide in [false,true] {
+            let screen=CGRect(x:0,y:0,width:wide ? 844:390,height:wide ? 390:844)
+            let safe=wide ? CGRect(x:47,y:5,width:750,height:359):CGRect(x:0,y:52,width:390,height:753)
+            for page in Sheet.allCases.map(\.rawValue) + [Scrapbook.shellPage] {
+                let sheet=Sheet(rawValue:page) ?? .pearl
+                let layout=PlayLayout(screen:screen,safe:safe,wide:wide,mirror:false,honey:sheet == .honey)
+                let field=layout.viewport
+                let camera=SheetCamera(field:field,sheet:layout.paper,header:layout.header,screenWidth:screen.width)
+                let index=PrintFit.layout(page:page,wide:wide)
+                let seats=PrintFit.lines[index].mapValues { cell in
+                    cell.die.reduce(CGRect.null) {
+                        $0.union(DieBook.path($1,in:layout.field,wide:wide,stage:true).bounds)
+                    }
+                }
+                let widths=seats.values.map { $0.width }.sorted()
+                let deals=page==Scrapbook.shellPage ? Scrapbook.shellDeals:sheet.deals
+                for deal in deals {
+                    let regions=deal.map { group in group.reduce(CGRect.null) { $0.union(seats[$1]!) } }
+                    let width=widths[widths.count/2]
+                    let zoom=camera.frame(hand:regions[0],deal:regions,typicalWidth:width).scale
+                    let limit=regions.reduce(CGFloat(8)) {
+                        min($0,(field.width-2)/$1.width,(field.height-2)/$1.height)
+                    }
+                    let preferred=max(screen.width*0.415/width,field.width/(layout.paper.width*0.65))
+                    XCTAssertEqual(zoom,min(limit,preferred),accuracy:0.00001)
+                    for (group,region) in zip(deal,regions) {
+                        let pose=camera.frame(hand:region,deal:regions,typicalWidth:width)
+                        XCTAssertEqual(pose.scale,zoom)
+                        for id in group {
+                            let seat=seats[id]!.applying(CGAffineTransform(scaleX:zoom,y:zoom))
+                                .offsetBy(dx:-pose.offset.x,dy:-pose.offset.y)
+                            XCTAssertTrue(field.insetBy(dx:0.99,dy:0.99).contains(seat))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testDealGlideStartsAtRestAndKeepsItsScale() {
+        let field=CGRect(x:0,y:90,width:390,height:580)
+        let a=SheetCamera.Pose(scale:1.5,offset:.zero)
+        let b=SheetCamera.Pose(scale:1.5,offset:CGPoint(x:320,y:-160))
+        let move=SheetCamera.Move(from:a,to:b,field:field,curve:.hand)
+        XCTAssertEqual(move.duration,1)
+        XCTAssertEqual(move.sample(0.25).offset.x,20,accuracy:0.001)
+        XCTAssertEqual(move.sample(0.5).offset.x,160,accuracy:0.001)
+        XCTAssertEqual(move.sample(0.75).offset.x,300,accuracy:0.001)
+        for hz in [30,60,120] {
+            var clock=SheetCamera.GlideClock()
+            var previous=a
+            for i in 0...hz {
+                let t=clock.advance(to:51.2+Double(i)/Double(hz))
+                let pose=move.sample(t)
+                XCTAssertEqual(pose.scale,a.scale)
+                XCTAssertLessThanOrEqual(pose.offset.distance(previous.offset),a.offset.distance(b.offset)*3/CGFloat(hz))
+                previous=pose
+            }
+            XCTAssertEqual(previous.offset.x,b.offset.x,accuracy:0.001)
+        }
+        var clock=SheetCamera.GlideClock()
+        XCTAssertEqual(clock.advance(to:12.4),0)
+        XCTAssertLessThanOrEqual(clock.advance(to:12.7),1.0/30)
+    }
+
+    func testTrayFollowsHandGlide() {
+        XCTAssertEqual(SheetCamera.TrayReveal(time:0).opacity,1)
+        XCTAssertEqual(SheetCamera.TrayReveal(time:0.5).opacity,0)
+        let arrival=SheetCamera.TrayReveal(time:0.96)
+        XCTAssertEqual(arrival.opacity,1,accuracy:0.0001)
+        XCTAssertEqual(arrival.remaining(0),1)
+        let cascade=SheetCamera.TrayReveal(time:1.07)
+        XCTAssertEqual(cascade.remaining(0),0.125,accuracy:0.0001)
+        XCTAssertEqual(cascade.remaining(3),1)
+        XCTAssertEqual(SheetCamera.TrayReveal(time:1.41).remaining(5),0)
+    }
+
     func testWideSeatCanForceTheCameraBelowTheZoomFloor() {
         let field = CGRect(x:50,y:60,width:300,height:400)
         let camera = SheetCamera(field:field,sheet:CGSize(width:400,height:400),header:40)
@@ -251,7 +329,7 @@ final class MotionTests: XCTestCase {
         }
     }
     func testSoundBankLevelsAndLoop() throws {
-        for track in ["Daytrip","PaperTrail","NightService"] {
+        for track in ["Daytrip","PaperTrail","NightService","CloverWaltz"] {
             let url=try XCTUnwrap(Bundle.main.url(forResource:track,withExtension:"wav",subdirectory:"Media"))
             let file=try Data(contentsOf:url)
             let rms=file.dropFirst(44).withUnsafeBytes{ bytes -> Double in

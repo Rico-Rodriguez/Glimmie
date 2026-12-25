@@ -277,17 +277,19 @@ final class WrapperTop:UIView {
         // for the rest. Keep the brand, title and punched slot legible.
         if design.page == Sheet.tour.rawValue {
             Twilight.band.draw(in:bounds)
-        } else if honey || design.page == Sheet.treats.rawValue || design.page == Sheet.ballroom.rawValue {
+        } else if honey {
+            DeckScene.honey.image("band").draw(in:bounds)
+        } else if design.page == Sheet.treats.rawValue || design.page == Sheet.ballroom.rawValue {
             let count=max(8,Int((w/(0.68*h)).rounded()))
             let step=w/CGFloat(count)
-            (honey ? ivory:design.spot).setFill()
+            design.spot.setFill()
             for i in 0..<count {
                 c.fillEllipse(in:CGRect(x:CGFloat(i)*step-step*0.03,y:-h*0.37,
                                         width:step*1.06,height:h*0.54))
             }
         }
         let palette=[ivory,design.spot,honey ? design.ground:design.accent,UIColor(hex:0x91e8ca)]
-        for i in 0..<54 where design.page != Sheet.tour.rawValue {
+        for i in 0..<54 where !honey && design.page != Sheet.tour.rawValue {
             let x=CGFloat((i*37+design.index*5)%101)/100*w
             let y=CGFloat((i*43+design.index*7)%97)/96*h
             if x>w*0.24 && x<w*0.87 && y>h*0.15 && y<h*0.87 {continue}
@@ -324,7 +326,7 @@ final class WrapperTop:UIView {
             text.draw(at:p,withAttributes:[.font:font,.foregroundColor:colour])
         }
         let titleEnd=mascot.center.x-mascot.bounds.width*0.58
-        if design.page != Sheet.tour.rawValue {
+        if !honey && design.page != Sheet.tour.rawValue {
             lettering(design.title as NSString,center:CGPoint(x:(w*0.25+titleEnd)/2,y:h*0.50),
                       limit:titleEnd-w*0.25,size:h*0.81,colour:gold,outline:true)
         }

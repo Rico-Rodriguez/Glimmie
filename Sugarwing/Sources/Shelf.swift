@@ -210,7 +210,7 @@ final class ShelfPack:UIButton {
             art.layer.shadowPath=UIBezierPath(rect:bounds).cgPath
         }
         addSubview(art)
-        if id == Sheet.tour.rawValue && !locked && !done {TourMotion.sheen(art,focused:focused)}
+        if (id == Sheet.tour.rawValue || id == Sheet.honey.rawValue) && !locked && !done {TourMotion.sheen(art,focused:focused)}
         if let condition {
             let banner=Shelf.slip(in:self,CGRect(x:-w*0.046,y:h*0.37,width:w*1.092,height:h*0.27),tape:true)
             let pad=w*0.051

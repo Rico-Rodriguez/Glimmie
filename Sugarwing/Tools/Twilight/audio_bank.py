@@ -182,6 +182,60 @@ def music(track,bpm,changes,line,kind,trigger):
     a=np.tanh(a*.78)
     save(track,a,["Window shopping • skipping wood keys","Paper trail • felt piano & brushed mallets","Night service • glass, soft reeds & muted piano"][kind],trigger,True)
 
+def clover():
+    """32 bars in 3/4. Fingerpicked strings, mellow clarinet and pizzicato bass."""
+    beat=60/96
+    a=np.zeros(SR*60)
+    rng=np.random.default_rng(810)
+    changes=[(41,57,60,64,67),(45,55,60,64,69),(46,57,62,65,69),(43,58,62,65,69),
+             (38,57,60,65,69),(43,58,62,65,69),(36,55,60,62,65),(36,55,58,62,64)]
+    # Each phrase leaves the third beat open for a fingerpicked reply.
+    line=[[(0,72),(.7,76),(1,77)],[(.5,74),(1.5,72)],[(0,69),(1,65),(1.7,67)],
+          [(0,70)],[(.5,69),(1,72),(2,77)],[(.5,74),(1.25,70)],
+          [(0,67),(1.5,65),(2,62)],[(.5,64)],
+          [(0,69),(1.5,72)],[(0,76),(.5,72),(1.25,69)],[(0,74),(1.75,77)],
+          [(.5,79),(1,77),(2,74)],[(0,72),(.7,69),(1,65)],[(1,67),(2,70)],
+          [(0,69),(.5,67),(1.5,65)],[(0,64)]]
+    def play(at,pitch,voice,level):
+        t=np.arange(round(1.85*SR))/SR
+        phi=tau*freq(pitch)*t
+        if voice=='wind':
+            ph=phi+.083*np.sin(32*t)*np.minimum(1,t*3)
+            y=(np.sin(ph)+.20*np.sin(3*ph)+.07*np.sin(2*ph)+.032*np.sin(5*ph))
+            y*=(1-np.exp(-t/.045))*np.exp(-t/.59-np.maximum(0,t-.39)/.088)
+        else:
+            low=voice=='bass'
+            y=np.zeros_like(t)
+            for j,gain in enumerate([1,.47,.21,.145,.09,.05] if low else [1,.36,.23,.06,.07,.018],1):
+                y+=gain*np.sin(phi*j*(1+.000052*j*j))*np.exp(-t*(1+.39*j)/(.54 if low else .41))
+            y*=(1-np.exp(-t/(.011 if low else .005)))*np.minimum(1,(1.85-t)/.09)
+        start=round((beat*at+rng.uniform(-.007,.007))*SR)%len(a)
+        y*=level*rng.uniform(.945,1.05)
+        n=min(len(y),len(a)-start)
+        a[start:start+n]+=y[:n]
+        a[:len(y)-n]+=y[n:]
+    for bar in range(32):
+        base=bar*3
+        bass,*ch=changes[bar%8]
+        play(base,bass,'bass',.45)
+        if bar%4==1:play(base+2.07,bass+7,'bass',.17)
+        for j in range(3):
+            play(base+1+.038*j,ch[j],'pluck',.184-.024*j)
+        if bar%8!=7:
+            play(base+2.04,ch[1],'pluck',.115)
+            play(base+2.59,ch[3 if bar%2 else 2],'pluck',.15)
+        for t,p in line[bar%16]:
+            if 8<=bar<24:
+                play(base+t,p,'pluck',.39)
+            else:
+                play(base+t,p,'wind',.275)
+        if 16<=bar<24 and bar%2:play(base+1.95,ch[-1],'wind',.17)
+    dry=a.copy()
+    for dt,gain in [(.035,.122),(.094,.093),(.14,.081),(.245,.062),(.37,.039),(.49,.022)]:
+        a+=gain*np.roll(dry,round(dt*SR))
+    save('CloverWaltz',a,'Clover waltz · fingerpicked strings, clarinet and pizzicato bass',
+         'Game.rebuild → Honey Hollow, wrapper through tally',True)
+
 def main():
     for i,spec in enumerate(cues):
         for v in range(1 if spec[0] in ("celebrate","tear") else 3):effect(i,spec,v)
@@ -194,7 +248,8 @@ def main():
     music('NightService',72,[(40,55,59,62,66),(36,55,59,62,64),(43,54,59,62,69),(38,57,60,64,66),
         (45,55,60,64,71),(40,55,59,62,67),(36,55,59,64,69),(38,54,57,62,64)],
         [[(.75,1),(1.5,2),(3,0)],[(.5,3),(2.25,1)],[(0,2),(1.5,0),(2.5,1)],[(1,3)],[(0,0),(1,2),(1.75,3)],[(.75,2),(2.5,1)],[(0,2),(1.5,0),(3,1)],[(1,2)]],2,'Game.rebuild → Twilight Tour, wrapper through tally')
-    table=''.join(f'<tr><td><button data-file="../Sugarwing/Media/{file}">▶ {file}</button></td><td>{desc}</td><td>{d:.3f}</td><td>{trig}</td></tr>' for file,desc,d,trig in rows[-3:]+rows[:-3])
+    clover()
+    table=''.join(f'<tr><td><button data-file="../Sugarwing/Media/{file}">▶ {file}</button></td><td>{desc}</td><td>{d:.3f}</td><td>{trig}</td></tr>' for file,desc,d,trig in rows[-4:]+rows[:-4])
     (OUT/'Listening.html').write_text("""<!doctype html><meta charset="utf-8"><title>Sugarwing • Listening sheet</title>
 <style>body{max-width:1100px;margin:3em auto;padding:0 2%;background:#faf6ef;color:#2f2849;font:16px/1.45 system-ui}header{position:sticky;top:0;background:#faf6ef;padding:10px 0;border-bottom:2px solid #7165a8}h1{margin:0}button{background:#493b7b;color:white;border:none;border-radius:18px;padding:.6em 1em;cursor:pointer;white-space:nowrap}button:hover,.active{background:#0c746d}td,th{text-align:left;padding:9px;border-bottom:1px solid #ded6cf}audio{width:55%;vertical-align:middle}</style>
 <header><h1>Sugarwing · Listening sheet</h1>24 kHz · mono · 16-bit PCM. Raw files, before in-game gain. Start at low volume.<br>

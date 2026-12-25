@@ -39,6 +39,17 @@ import Metal
         XCTAssertTrue(Set(g.loose.keys).isDisjoint(with:g.parked.keys),file:file,line:line)
         XCTAssertEqual((g.board as? ReleasePaper)?.active,Set(g.book.waiting),file:file,line:line)
         XCTAssertTrue(g.book.placed.isDisjoint(with:g.loose.keys),file:file,line:line)
+        let themed = g.book.sheet == .tour || g.book.sheet == .honey
+        XCTAssertEqual(g.route != nil,themed,file:file,line:line)
+        XCTAssertEqual(g.tableRunner != nil,themed,file:file,line:line)
+        XCTAssertEqual((g.board as? ReleasePaper)?.linerPrint != nil,themed,file:file,line:line)
+        if let route=g.route {
+            XCTAssertFalse(route.isUserInteractionEnabled,file:file,line:line)
+            XCTAssertEqual(route.subviews.compactMap { ($0 as? UILabel)?.text }.first,g.countLabel.text,file:file,line:line)
+            for case let button as UIButton in g.toolsBar.subviews {
+                XCTAssertFalse(button.frame.intersects(route.frame),file:file,line:line)
+            }
+        }
         XCTAssertEqual(g.countLabel.text,"\(g.book.placed.count)/\(g.book.sheet.places.count)",file:file,line:line)
     }
     func testResetAfterFirstGroupAndRelaunch() throws {
@@ -263,6 +274,12 @@ import Metal
                 guard let id=g.book.waiting.first,let item=g.loose[id] else {return XCTFail("missing piece")}
                 let touch=rail.convert(item.center,to:g.view)
                 let rect=g.target(id)
+                let originalOffset=g.zoom.contentOffset
+                let originalScale=g.zoom.zoomScale
+                let hand=g.book.currentHand
+                for member in g.book.waiting {
+                    XCTAssertTrue(g.pageFrame.insetBy(dx:-0.01,dy:-0.01).contains(g.target(member)))
+                }
                 XCTAssertTrue(g.pageFrame.insetBy(dx:-0.01,dy:-0.01).contains(rect))
                 XCTAssertEqual(Set(g.loose.keys),Set(g.book.waiting))
                 g.start(id,touch)
@@ -277,6 +294,8 @@ import Metal
                 g.drop(destination)
                 guard settle(g) else {return XCTFail("landing did not finish")}
                 checkSheet(g)
+                if !g.book.complete {XCTAssertEqual(g.zoom.zoomScale,originalScale,accuracy:0.001)}
+                if g.book.currentHand==hand {XCTAssertEqual(g.zoom.contentOffset,originalOffset)}
                 XCTAssertTrue(g.book.placed.contains(id))
                 XCTAssertTrue(g.stuck[id] != nil)
                 XCTAssertTrue(g.slots[id]?.isHidden==true)

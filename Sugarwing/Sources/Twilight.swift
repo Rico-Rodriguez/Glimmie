@@ -99,13 +99,17 @@ enum Twilight {
             star.add(light,forKey:"sunrise")
         }
     }
-    static func settle(_ piece:Vinyl,lead:Bool) {
+    static func press(_ piece:Vinyl) {
         guard enabled else{return}
         let press=CAKeyframeAnimation(keyPath:"transform.scale.y")
         press.values=[1,0.964,1.003,1];press.keyTimes=[0,0.28,0.72,1]
         press.duration=0.18
         press.calculationMode = .cubic
         piece.layer.add(press,forKey:"settle")
+    }
+    static func settle(_ piece:Vinyl,lead:Bool) {
+        guard enabled else{return}
+        press(piece)
         guard lead else{return}
         let box=piece.printRect.applying(CGAffineTransform(scaleX:piece.bounds.width,y:piece.bounds.height))
         for i in 0...1 {
