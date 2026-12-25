@@ -379,8 +379,9 @@ final class Game:UIViewController,UIScrollViewDelegate {
         zoom.backgroundColor = .clear
         zoom.isOpaque=false
         zoom.delaysContentTouches=false
-        zoom.maximumZoomScale=3;zoom.minimumZoomScale=1
+        zoom.maximumZoomScale=3;zoom.minimumZoomScale=0.4
         zoom.showsVerticalScrollIndicator=false;zoom.showsHorizontalScrollIndicator=false
+        lockPlayCamera()
         zoom.contentInsetAdjustmentBehavior = .never
         let mx=usable.width*0.30,my=usable.height*0.29
         zoom.contentInset=UIEdgeInsets(top:usable.minY+my+bar*3,left:usable.minX+mx,
@@ -411,7 +412,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
         bulb.layer.cornerRadius=bulb.bounds.width/2
         refreshHint()
         zoom.delegate=self
-        overview(false)
         let cuts=CutLines(frame:paper.bounds)
         board.addSubview(cuts);cutLines=cuts
         let earned=book.placed
@@ -452,11 +452,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         if UserDefaults.standard.string(forKey:"inspect")=="completed" {previewSticker(book.art(3))}
         #endif
         if !book.complete {
-            if book.placed.isEmpty {
-                frameOpening(animated:false)
-            } else {
-                frameGroup(animated:false,entry:true)
-            }
+            frameGroup(animated:false,entry:true)
         }
         #if DEBUG
         if UserDefaults.standard.string(forKey:"inspect")=="lifting",let item=loose[12] {
@@ -469,9 +465,15 @@ final class Game:UIViewController,UIScrollViewDelegate {
         #endif
     }
     @objc func doubleTap(_ g:UITapGestureRecognizer){
-        guard !lock,choice==nil,grabbed==nil,!touchesParked(g) else{return}
-        if zoom.zoomScale>1.01 {overview(true)}
-        else {magnify(g.location(in:board))}
+        _ = g
+    }
+    func lockPlayCamera(){
+        zoom.isScrollEnabled=false
+        zoom.pinchGestureRecognizer?.isEnabled=false
+        zoom.bounces=false
+        zoom.bouncesZoom=false
+        zoom.alwaysBounceVertical=false
+        zoom.alwaysBounceHorizontal=false
     }
     func counter(){countLabel.text="\(book.placed.count)/\(book.sheet.places.count)"}
     func scrollViewDidScroll(_ scrollView:UIScrollView) {
@@ -558,44 +560,19 @@ final class Game:UIViewController,UIScrollViewDelegate {
     func overview(_ animated:Bool){
         let fit=SheetCamera(field:pageFrame,sheet:board.bounds.size,header:barHeight)
             .overview(completed:book.complete)
-        zoom.minimumZoomScale=min(1,fit.scale)
+        zoom.minimumZoomScale=min(zoom.minimumZoomScale,fit.scale)
         pan(fit.scale,fit.offset,animated:animated,duration:0.64)
     }
-    // A fresh sheet opens on the header and the first empty field, matching
-    // the recording: the hang hole and title stay in view until play moves on.
-    func frameOpening(animated:Bool){
-        guard !book.complete,grabbed==nil else{return}
-        let camera=SheetCamera(field:pageFrame,sheet:board.bounds.size,header:barHeight)
-        // Keep the whole card width, header included, on screen at the opening.
-        let fit=min(pageFrame.width*0.96/board.bounds.width,
-                    pageFrame.height*0.96/(board.bounds.height+barHeight))
-        let preferred=max(1,fit)
-        let visible=pageFrame.height/max(preferred,1)
-        let region=CGRect(x:0,y:0,width:board.bounds.width,height:min(board.bounds.height,visible))
-        let target=camera.focus(on:region,preferred:preferred)
-        pan(target.scale,target.offset,animated:animated,duration:0.40)
-    }
     func frameGroup(region requested:CGRect?=nil,animated:Bool=true,entry:Bool=false){
-        guard !book.complete,grabbed==nil,!zoom.isDragging,!zoom.isZooming else{return}
-        var region=requested ?? groupRect(book.waiting)
-        if requested==nil {
-            for tile in parked.values {region=region.union(tile.convert(tile.bounds,to:board))}
-        }
+        guard !book.complete,grabbed==nil else{return}
+        let region=requested ?? groupRect(book.waiting)
         guard !region.isNull else{return}
         let camera=SheetCamera(field:pageFrame,sheet:board.bounds.size,header:barHeight)
-        let depth=landscape ? rail.bounds.width:rail.bounds.height
-        let across=book.waiting.compactMap { slots[$0]?.bounds }.map { landscape ? $0.width:$0.height }
-        let preferred=min(SheetCamera.playScale(for:book.sheet.places.count),
-                          max(1,depth*1.06/max(1,across.max() ?? 1)))
-        let keep = !entry && requested==nil && zoom.zoomScale<=preferred+0.01 ? cameraPose:nil
-        let target=camera.focus(on:region,preferred:preferred,keeping:keep)
+        let target=camera.frame(region)
+        zoom.minimumZoomScale=min(zoom.minimumZoomScale,target.scale)
         pan(target.scale,target.offset,animated:animated,duration:entry ? 0.40:0.55)
     }
     func viewForZooming(in scrollView:UIScrollView)->UIView? {board}
-    func magnify(_ p:CGPoint){
-        let scale:CGFloat=2
-        pan(scale,CGPoint(x:p.x*scale-pageFrame.midX,y:p.y*scale-pageFrame.midY),animated:true)
-    }
 }
 
 #if DEBUG

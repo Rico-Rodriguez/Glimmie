@@ -58,59 +58,62 @@ struct SheetCamera {
                                            y:(sheet.height-header)*z/2-field.midY))
     }
 
-    // Choose a consistent working scale for each sheet density. The
-    // current hand alone determines how far we need to pull back.
+    // Kept so older density checks still compile. Play framing now
+    // follows the current hand's seat cluster, not a sheet-wide scale.
     static func playScale(for count:Int)->CGFloat {
         count>=50 ? 1.95:(count>20 ? 1.75:1.50)
     }
 
-    func focus(on region: CGRect, preferred: CGFloat, keeping previous: Pose? = nil) -> Pose {
-        let margin = min(18, min(field.width, field.height) * 0.045)
+    // Fit the active seat cluster in the play field, with a margin, and
+    // centre it above the tray. Wide hands pull back; a few remaining
+    // seats tighten in. When the zoomed sheet can cover the view, keep
+    // that cover so an edge hand does not open onto empty desk.
+    func frame(_ region: CGRect) -> Pose {
+        let margin = min(12, min(field.width, field.height) * 0.04)
         let safe = field.insetBy(dx: margin, dy: margin)
-        let fit = min(safe.width / region.width, safe.height / region.height)
-        var scale = max(1, min(preferred, fit))
-        // A nearby hand that is already easy to reach shouldn't make the
-        // camera hunt between slightly different magnifications.
-        // A wide deal can force the overview. Don't carry that scale
-        // over to a compact hand that has room to zoom back in.
-        if let previous, previous.scale <= fit,
-           previous.scale >= 1.30 || abs(log(previous.scale / scale)) < 0.075 {
-            scale = previous.scale
-            let projected = region.applying(CGAffineTransform(scaleX:scale,y:scale))
-                .offsetBy(dx:-previous.offset.x,dy:-previous.offset.y)
-            if safe.contains(projected) { return previous }
+        let width = max(region.width, 1)
+        let height = max(region.height, 1)
+        let fit = min(safe.width / width, safe.height / height)
+        let fill = max(field.width / max(sheet.width, 1), field.height / max(sheet.height, 1))
+        var scale = min(3, fit)
+        if fill > scale, width * fill <= safe.width, height * fill <= safe.height {
+            scale = min(3, fill)
         }
-        func axis(_ minEdge: CGFloat, _ maxEdge: CGFloat, _ length: CGFloat,
-                  _ start: CGFloat, _ end: CGFloat, _ extra: CGFloat,
-                  _ old: CGFloat?) -> CGFloat {
-            let span = end - start
-            let aim = ((minEdge + maxEdge) * scale - start - end) / 2
-            let near = -start - span * 0.18 - extra
-            let far = length * scale - end + span * 0.18
-            var offset = aim.clamped(near, max(near, far))
-            if let old {
-                let distance = old - offset
-                offset += distance.clamped(-span * 0.14, span * 0.14)
+        func axis(_ regionMin: CGFloat, _ regionMax: CGFloat, _ sheetLen: CGFloat,
+                  _ fieldMin: CGFloat, _ fieldMax: CGFloat,
+                  _ safeMin: CGFloat, _ safeMax: CGFloat, _ extra: CGFloat) -> CGFloat {
+            let fieldMid = (fieldMin + fieldMax) / 2
+            let centered = (regionMin + regionMax) / 2 * scale - fieldMid
+            let keepMin = regionMax * scale - safeMax
+            let keepMax = regionMin * scale - safeMin
+            let sheetSpan = sheetLen * scale
+            let fieldSpan = fieldMax - fieldMin
+            if sheetSpan >= fieldSpan - 0.5 {
+                let coverLo = -fieldMin
+                let coverHi = sheetSpan - fieldMax
+                let lo = max(keepMin, coverLo)
+                let hi = min(keepMax, coverHi)
+                if lo <= hi { return centered.clamped(lo, hi) }
+            } else {
+                // The sheet cannot cover this axis. Pin it to the field
+                // start so the play area stays filled while the cluster
+                // remains inside the margin.
+                let pinned = -fieldMin - extra
+                if pinned >= keepMin && pinned <= keepMax { return pinned }
             }
-            // The cut takes precedence over decorative desk margins. On a
-            // full-width hand use the actual width, including its paper rim.
-            let low = maxEdge * scale - end
-            let high = minEdge * scale - start
-            // Keep the other axis still during a short pan. Move just
-            // beyond the newly exposed edge to leave room for the finger.
-            if let old, previous?.scale == scale, low <= high {
-                if old >= low && old <= high {return old}
-                let padding = min(span * 0.055, (high - low) / 2)
-                return old < low ? low + padding : high - padding
-            }
-            return low <= high ? offset.clamped(low, high) : aim
+            return centered.clamped(min(keepMin, keepMax), max(keepMin, keepMax))
         }
-        let center = previous?.center(in: field)
-        let x = axis(region.minX, region.maxX, sheet.width, safe.minX, safe.maxX, 0,
-                     center.map { $0.x * scale - field.midX })
-        let y = axis(region.minY, region.maxY, sheet.height, safe.minY, safe.maxY, header * scale,
-                     center.map { $0.y * scale - field.midY })
+        let x = axis(region.minX, region.maxX, sheet.width,
+                     field.minX, field.maxX, safe.minX, safe.maxX, 0)
+        let y = axis(region.minY, region.maxY, sheet.height,
+                     field.minY, field.maxY, safe.minY, safe.maxY, header)
         return Pose(scale: scale, offset: CGPoint(x: x, y: y))
+    }
+
+    func focus(on region: CGRect, preferred: CGFloat, keeping previous: Pose? = nil) -> Pose {
+        _ = preferred
+        _ = previous
+        return frame(region)
     }
 
     struct Move {

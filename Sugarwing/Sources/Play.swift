@@ -175,17 +175,10 @@ extension Game {
             guard let self,self.epoch==token else{return}
             self.refreshHint()
         }
-        // Keep the workbench intact. Frame the joint and its destination
-        // together, even if the player panned away from a parked pair.
+        // Frame the seats for the hinted stickers and flash any parked piece.
         let ids=members(id)
-        var region=groupRect(ids)
-        for key in ids {
-            if let piece=parked[key] {
-                region=region.union(piece.convert(piece.bounds,to:board))
-                piece.flash()
-            }
-        }
-        frameGroup(region:region)
+        for key in ids { parked[key]?.flash() }
+        frameGroup(region:groupRect(ids))
         select(parked[id] == nil ? id:nil)
         lastHint=id;well.hint();foley.play(.hint)
         beeGuide?.guide(to:well)
@@ -228,7 +221,7 @@ extension Game {
         move(p)
         if !dragStarted {
             v.removeFromSuperview();grabbed=nil;sourcePiece(v.id)?.isHidden=false;clearGroup()
-            zoom.isScrollEnabled=true;select(v.id);foley.play(.lift)
+            lockPlayCamera();select(v.id);foley.play(.lift)
             return
         }
         resolveDrop(v)
@@ -237,10 +230,10 @@ extension Game {
         guard let v=grabbed else{return}
         if let old=parked[v.id] {
             old.isHidden=false;clearGroup();v.removeFromSuperview()
-            grabbed=nil;zoom.isScrollEnabled=true
+            grabbed=nil;lockPlayCamera()
             return
         }
-        grabbed=nil;lock=true;zoom.isScrollEnabled=true
+        grabbed=nil;lock=true;lockPlayCamera()
         foley.play(.putBack)
         let token=epoch
         UIView.animate(withDuration:reduced ? 0.1:0.35,delay:0,usingSpringWithDamping:0.71,initialSpringVelocity:0.7,options:[]){
@@ -279,7 +272,7 @@ extension Game {
             if self.book.complete {
                 self.completeSheet()
             } else {
-                self.lock=false;self.zoom.isScrollEnabled=true
+                self.lock=false;self.lockPlayCamera()
                 if newBatch {self.foley.play(.peel,weight:0.34)}
                 self.frameGroup()
             }
@@ -292,7 +285,7 @@ extension Game {
         func showScore(){
             guard token==epoch,book.complete else{return}
             lock=false
-            zoom.isScrollEnabled=true
+            lockPlayCamera()
             finish(true)
         }
         guard animate else{showScore();return}

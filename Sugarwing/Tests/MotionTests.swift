@@ -22,17 +22,14 @@ final class MotionTests: XCTestCase {
                 let frames=PrintFit.lines[index].mapValues {
                     DieBook.path($0.die[0],in:board.insetBy(dx:6,dy:6),wide:wide,stage:true).bounds
                 }
-                let preferred=SheetCamera.playScale(for:sheet.places.count)
                 let deals=page==Scrapbook.shellPage ? Scrapbook.shellDeals:sheet.deals
                 for deal in deals {
-                    var pose: SheetCamera.Pose?
                     for hand in deal {
                         let region = hand.compactMap { frames[$0] }.reduce(CGRect.null) { $0.union($1) }
-                        let next = camera.focus(on:region,preferred:preferred,keeping:pose)
+                        let next = camera.frame(region)
                         let scaled = region.applying(CGAffineTransform(scaleX:next.scale,y:next.scale))
                         let visible = scaled.offsetBy(dx:-next.offset.x,dy:-next.offset.y)
                         XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visible), "\(sheet), \(hand)")
-                        pose = next
                     }
                 }
             }
@@ -72,37 +69,53 @@ final class MotionTests: XCTestCase {
         }
     }
 
-    func testCompactHandRecoversFromFullSheetFraming() {
+    func testCompactHandTightensBeyondAWideCluster() {
         let field=CGRect(x:6,y:88,width:378,height:530)
         let camera=SheetCamera(field:field,sheet:CGSize(width:372,height:372),header:60)
-        let scale=SheetCamera.playScale(for:36)
-        let full=camera.focus(on:CGRect(x:6,y:8,width:360,height:190),preferred:scale)
-        XCTAssertEqual(full.scale,1)
-        let narrower=camera.focus(on:CGRect(x:6,y:8,width:281,height:190),preferred:scale,keeping:full)
-        XCTAssertGreaterThan(narrower.scale,1.20)
-        let compact=camera.focus(on:CGRect(x:15,y:15,width:160,height:170),preferred:scale,keeping:narrower)
-        XCTAssertEqual(compact.scale,scale)
+        let wide=camera.frame(CGRect(x:6,y:8,width:360,height:190))
+        let compact=camera.frame(CGRect(x:15,y:15,width:160,height:170))
+        XCTAssertGreaterThan(compact.scale,wide.scale)
         XCTAssertGreaterThan(compact.scale,1.5)
+        let visible=CGRect(x:15,y:15,width:160,height:170)
+            .applying(CGAffineTransform(scaleX:compact.scale,y:compact.scale))
+            .offsetBy(dx:-compact.offset.x,dy:-compact.offset.y)
+        XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visible))
     }
 
-    func testNearbyHandDoesNotRecenterOrZoom() {
+    func testHandFramingCentresTheActiveCluster() {
         let field=CGRect(x:6,y:88,width:378,height:530)
         let camera=SheetCamera(field:field,sheet:CGSize(width:370,height:470),header:50)
-        let current=SheetCamera.Pose(scale:1.68,offset:CGPoint(x:52,y:18))
-        let next=camera.focus(on:CGRect(x:64,y:99,width:117,height:102),preferred:1.86,keeping:current)
-        XCTAssertEqual(next.offset,current.offset)
-        XCTAssertEqual(next.scale,current.scale)
+        let region=CGRect(x:126,y:184,width:117,height:102)
+        let next=camera.frame(region)
+        let visible=region.applying(CGAffineTransform(scaleX:next.scale,y:next.scale))
+            .offsetBy(dx:-next.offset.x,dy:-next.offset.y)
+        XCTAssertEqual(visible.midX,field.midX,accuracy:0.05)
+        XCTAssertEqual(visible.midY,field.midY,accuracy:0.05)
+        XCTAssertGreaterThan(next.scale,1.5)
+        XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visible))
     }
 
-    func testHorizontalRevealKeepsVerticalFraming() {
-        let field=CGRect(x:0,y:0,width:360,height:500)
-        let camera=SheetCamera(field:field,sheet:CGSize(width:350,height:460),header:55)
-        let pose=SheetCamera.Pose(scale:1.5,offset:CGPoint(x:15,y:32))
-        let next=camera.focus(on:CGRect(x:180,y:60,width:70,height:72),preferred:2.25,keeping:pose)
-        XCTAssertEqual(next.scale,pose.scale)
-        XCTAssertEqual(next.offset.y,pose.offset.y)
-        XCTAssertGreaterThan(next.offset.x,pose.offset.x)
-        XCTAssertLessThan(next.offset.x-pose.offset.x,42)
+    func testEdgeHandKeepsTheSheetFillingTheView() {
+        let field=CGRect(x:6,y:107,width:378,height:534)
+        let camera=SheetCamera(field:field,sheet:CGSize(width:372,height:372),header:44)
+        let region=CGRect(x:18,y:12,width:220,height:120)
+        let pose=camera.frame(region)
+        let visible=region.applying(CGAffineTransform(scaleX:pose.scale,y:pose.scale))
+            .offsetBy(dx:-pose.offset.x,dy:-pose.offset.y)
+        XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visible))
+        let sheet=CGRect(x:-pose.offset.x,y:-pose.offset.y,
+                         width:372*pose.scale,height:372*pose.scale)
+        XCTAssertLessThanOrEqual(sheet.minX,field.minX+0.05)
+        XCTAssertGreaterThanOrEqual(sheet.maxX,field.maxX-0.05)
+    }
+
+    func testOpeningHandIsCloserThanTheWholeSheet() {
+        let field=CGRect(x:6,y:107,width:378,height:534)
+        let camera=SheetCamera(field:field,sheet:CGSize(width:372,height:372),header:44)
+        let overview=camera.overview(completed:false)
+        let hand=camera.frame(CGRect(x:20,y:16,width:210,height:150))
+        XCTAssertGreaterThan(hand.scale,overview.scale)
+        XCTAssertGreaterThan(hand.scale,1.2)
     }
 
     func testZoomKeepsSharedAnchorStillBetweenEndpoints() {

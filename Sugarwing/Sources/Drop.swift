@@ -181,7 +181,7 @@ extension Game {
             face.removeFromSuperview();self.clearGroup()
             for id in ids {self.loose[id]?.isHidden=false}
             if wrong && self.reduced {self.loose[face.id]?.wash(success:false)}
-            self.lock=false;self.zoom.isScrollEnabled=true
+            self.lock=false;self.lockPlayCamera()
         }
     }
 }

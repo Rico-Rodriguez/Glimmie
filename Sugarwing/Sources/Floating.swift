@@ -198,7 +198,7 @@ extension Game {
         }completion:{_ in
             guard token==self.epoch else{return}
             v.removeFromSuperview();self.clearGroup();self.refill(replacing:id)
-            self.zoom.isScrollEnabled=true;self.lock=false
+            self.lockPlayCamera();self.lock=false
             if nearMiss {for key in moving {self.parked[key]?.wash(success:false)}}
             if isJoin {
                 self.foley.play(.click,weight:0.57)
