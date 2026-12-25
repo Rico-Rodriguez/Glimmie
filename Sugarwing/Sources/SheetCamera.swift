@@ -49,6 +49,14 @@ struct SheetCamera {
     let field: CGRect
     let sheet: CGSize
     let header: CGFloat
+    let screenWidth: CGFloat
+
+    init(field: CGRect, sheet: CGSize, header: CGFloat, screenWidth: CGFloat? = nil) {
+        self.field = field
+        self.sheet = sheet
+        self.header = header
+        self.screenWidth = screenWidth ?? field.width
+    }
 
     func overview(completed:Bool)->Pose {
         let scale=min(1,field.width*0.96/sheet.width,field.height*0.96/(sheet.height+header))
@@ -59,55 +67,40 @@ struct SheetCamera {
     }
 
     // Kept so older density checks still compile. Play framing now
-    // follows the current hand's seat cluster, not a sheet-wide scale.
+    // holds a tight working crop around the current piece.
     static func playScale(for count:Int)->CGFloat {
         count>=50 ? 1.95:(count>20 ? 1.75:1.50)
     }
 
-    // Fit the active seat cluster in the play field, with a margin, and
-    // centre it above the tray. Wide hands pull back; a few remaining
-    // seats tighten in. When the zoomed sheet can cover the view, keep
-    // that cover so an edge hand does not open onto empty desk.
-    func frame(_ region: CGRect) -> Pose {
+    static let playVisibleFraction: CGFloat = 0.65
+    static let playDieFraction: CGFloat = 0.415
+    static let playMaxScale: CGFloat = 8
+
+    // Hold a puffies-style working crop: the current die fills about
+    // 41.5% of the screen width, and the visible sheet never exceeds
+    // 65% of its width. Centre that seat; neighbours stay in view.
+    func frame(_ seat: CGRect) -> Pose {
+        let die = max(seat.width, 1)
+        let dieScale = screenWidth * Self.playDieFraction / die
+        let floor = field.width / (Self.playVisibleFraction * max(sheet.width, 1))
+        let scale = min(Self.playMaxScale, max(dieScale, floor))
         let margin = min(12, min(field.width, field.height) * 0.04)
         let safe = field.insetBy(dx: margin, dy: margin)
-        let width = max(region.width, 1)
-        let height = max(region.height, 1)
-        let fit = min(safe.width / width, safe.height / height)
-        let fill = max(field.width / max(sheet.width, 1), field.height / max(sheet.height, 1))
-        var scale = min(3, fit)
-        if fill > scale, width * fill <= safe.width, height * fill <= safe.height {
-            scale = min(3, fill)
-        }
-        func axis(_ regionMin: CGFloat, _ regionMax: CGFloat, _ sheetLen: CGFloat,
+        func axis(_ mid: CGFloat, _ regionMin: CGFloat, _ regionMax: CGFloat,
                   _ fieldMin: CGFloat, _ fieldMax: CGFloat,
-                  _ safeMin: CGFloat, _ safeMax: CGFloat, _ extra: CGFloat) -> CGFloat {
-            let fieldMid = (fieldMin + fieldMax) / 2
-            let centered = (regionMin + regionMax) / 2 * scale - fieldMid
+                  _ safeMin: CGFloat, _ safeMax: CGFloat) -> CGFloat {
+            let centered = mid * scale - (fieldMin + fieldMax) / 2
             let keepMin = regionMax * scale - safeMax
             let keepMax = regionMin * scale - safeMin
-            let sheetSpan = sheetLen * scale
-            let fieldSpan = fieldMax - fieldMin
-            if sheetSpan >= fieldSpan - 0.5 {
-                let coverLo = -fieldMin
-                let coverHi = sheetSpan - fieldMax
-                let lo = max(keepMin, coverLo)
-                let hi = min(keepMax, coverHi)
-                if lo <= hi { return centered.clamped(lo, hi) }
-            } else {
-                // The sheet cannot cover this axis. Pin it to the field
-                // start so the play area stays filled while the cluster
-                // remains inside the margin.
-                let pinned = -fieldMin - extra
-                if pinned >= keepMin && pinned <= keepMax { return pinned }
-            }
             return centered.clamped(min(keepMin, keepMax), max(keepMin, keepMax))
         }
-        let x = axis(region.minX, region.maxX, sheet.width,
-                     field.minX, field.maxX, safe.minX, safe.maxX, 0)
-        let y = axis(region.minY, region.maxY, sheet.height,
-                     field.minY, field.maxY, safe.minY, safe.maxY, header)
+        let x = axis(seat.midX, seat.minX, seat.maxX, field.minX, field.maxX, safe.minX, safe.maxX)
+        let y = axis(seat.midY, seat.minY, seat.maxY, field.minY, field.maxY, safe.minY, safe.maxY)
         return Pose(scale: scale, offset: CGPoint(x: x, y: y))
+    }
+
+    func visibleSheetFraction(_ pose: Pose) -> CGFloat {
+        field.width / max(sheet.width * pose.scale, 1)
     }
 
     func focus(on region: CGRect, preferred: CGFloat, keeping previous: Pose? = nil) -> Pose {

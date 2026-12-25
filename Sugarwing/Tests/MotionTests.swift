@@ -15,7 +15,8 @@ final class MotionTests: XCTestCase {
                                CGRect(x:6,y:107,width:378,height:534)
             let board = wide ? CGRect(x:0,y:0,width:384,height:252) :
                                CGRect(x:0,y:0,width:372,height:372)
-            let camera = SheetCamera(field:field, sheet:board.size, header:44)
+            let screen = wide ? CGFloat(844) : CGFloat(390)
+            let camera = SheetCamera(field:field, sheet:board.size, header:44, screenWidth:screen)
             for page in Sheet.allCases.map(\.rawValue) + [Scrapbook.shellPage] {
                 let sheet=Sheet(rawValue:page) ?? .pearl
                 let index=PrintFit.layout(page:page,wide:wide)
@@ -25,11 +26,20 @@ final class MotionTests: XCTestCase {
                 let deals=page==Scrapbook.shellPage ? Scrapbook.shellDeals:sheet.deals
                 for deal in deals {
                     for hand in deal {
-                        let region = hand.compactMap { frames[$0] }.reduce(CGRect.null) { $0.union($1) }
-                        let next = camera.frame(region)
-                        let scaled = region.applying(CGAffineTransform(scaleX:next.scale,y:next.scale))
-                        let visible = scaled.offsetBy(dx:-next.offset.x,dy:-next.offset.y)
-                        XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visible), "\(sheet), \(hand)")
+                        guard let id=hand.first, let seat=frames[id] else {
+                            return XCTFail("missing seat")
+                        }
+                        let next = camera.frame(seat)
+                        let visibleSeat = seat.applying(CGAffineTransform(scaleX:next.scale,y:next.scale))
+                            .offsetBy(dx:-next.offset.x,dy:-next.offset.y)
+                        XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visibleSeat), "\(sheet), \(hand)")
+                        XCTAssertLessThanOrEqual(camera.visibleSheetFraction(next), 0.651, "\(sheet), \(hand)")
+                        let dieShare = seat.width * next.scale / screen
+                        XCTAssertGreaterThanOrEqual(dieShare, 0.38, "\(sheet), \(id)")
+                        let floor = field.width / (0.65 * board.width)
+                        if next.scale > floor + 0.01 {
+                            XCTAssertLessThanOrEqual(dieShare, 0.45, "\(sheet), \(id)")
+                        }
                     }
                 }
             }
@@ -69,53 +79,51 @@ final class MotionTests: XCTestCase {
         }
     }
 
-    func testCompactHandTightensBeyondAWideCluster() {
+    func testSpreadHandDoesNotZoomOutToTheWholeSheet() {
         let field=CGRect(x:6,y:88,width:378,height:530)
-        let camera=SheetCamera(field:field,sheet:CGSize(width:372,height:372),header:60)
-        let wide=camera.frame(CGRect(x:6,y:8,width:360,height:190))
-        let compact=camera.frame(CGRect(x:15,y:15,width:160,height:170))
-        XCTAssertGreaterThan(compact.scale,wide.scale)
-        XCTAssertGreaterThan(compact.scale,1.5)
-        let visible=CGRect(x:15,y:15,width:160,height:170)
-            .applying(CGAffineTransform(scaleX:compact.scale,y:compact.scale))
-            .offsetBy(dx:-compact.offset.x,dy:-compact.offset.y)
+        let camera=SheetCamera(field:field,sheet:CGSize(width:372,height:372),header:60,screenWidth:390)
+        let current=camera.frame(CGRect(x:18,y:22,width:86,height:90))
+        XCTAssertLessThanOrEqual(camera.visibleSheetFraction(current),0.65)
+        XCTAssertGreaterThan(current.scale,1.6)
+        let visible=CGRect(x:18,y:22,width:86,height:90)
+            .applying(CGAffineTransform(scaleX:current.scale,y:current.scale))
+            .offsetBy(dx:-current.offset.x,dy:-current.offset.y)
         XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visible))
     }
 
-    func testHandFramingCentresTheActiveCluster() {
+    func testHandFramingCentresTheCurrentSeat() {
         let field=CGRect(x:6,y:88,width:378,height:530)
-        let camera=SheetCamera(field:field,sheet:CGSize(width:370,height:470),header:50)
-        let region=CGRect(x:126,y:184,width:117,height:102)
-        let next=camera.frame(region)
-        let visible=region.applying(CGAffineTransform(scaleX:next.scale,y:next.scale))
+        let camera=SheetCamera(field:field,sheet:CGSize(width:370,height:470),header:50,screenWidth:390)
+        let seat=CGRect(x:126,y:184,width:86,height:90)
+        let next=camera.frame(seat)
+        let visible=seat.applying(CGAffineTransform(scaleX:next.scale,y:next.scale))
             .offsetBy(dx:-next.offset.x,dy:-next.offset.y)
         XCTAssertEqual(visible.midX,field.midX,accuracy:0.05)
         XCTAssertEqual(visible.midY,field.midY,accuracy:0.05)
         XCTAssertGreaterThan(next.scale,1.5)
         XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visible))
+        XCTAssertLessThanOrEqual(camera.visibleSheetFraction(next),0.65)
     }
 
-    func testEdgeHandKeepsTheSheetFillingTheView() {
+    func testWorkingZoomKeepsADieNearFortyPercentOfTheScreen() {
         let field=CGRect(x:6,y:107,width:378,height:534)
-        let camera=SheetCamera(field:field,sheet:CGSize(width:372,height:372),header:44)
-        let region=CGRect(x:18,y:12,width:220,height:120)
-        let pose=camera.frame(region)
-        let visible=region.applying(CGAffineTransform(scaleX:pose.scale,y:pose.scale))
-            .offsetBy(dx:-pose.offset.x,dy:-pose.offset.y)
-        XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visible))
-        let sheet=CGRect(x:-pose.offset.x,y:-pose.offset.y,
-                         width:372*pose.scale,height:372*pose.scale)
-        XCTAssertLessThanOrEqual(sheet.minX,field.minX+0.05)
-        XCTAssertGreaterThanOrEqual(sheet.maxX,field.maxX-0.05)
+        let camera=SheetCamera(field:field,sheet:CGSize(width:372,height:372),header:44,screenWidth:390)
+        let seat=CGRect(x:140,y:150,width:78,height:82)
+        let pose=camera.frame(seat)
+        let dieShare=seat.width*pose.scale/390
+        XCTAssertGreaterThanOrEqual(dieShare,0.38)
+        XCTAssertLessThanOrEqual(dieShare,0.45)
+        XCTAssertLessThanOrEqual(camera.visibleSheetFraction(pose),0.65)
     }
 
-    func testOpeningHandIsCloserThanTheWholeSheet() {
+    func testOpeningPieceIsCloserThanTheWholeSheet() {
         let field=CGRect(x:6,y:107,width:378,height:534)
-        let camera=SheetCamera(field:field,sheet:CGSize(width:372,height:372),header:44)
+        let camera=SheetCamera(field:field,sheet:CGSize(width:372,height:372),header:44,screenWidth:390)
         let overview=camera.overview(completed:false)
-        let hand=camera.frame(CGRect(x:20,y:16,width:210,height:150))
-        XCTAssertGreaterThan(hand.scale,overview.scale)
-        XCTAssertGreaterThan(hand.scale,1.2)
+        let piece=camera.frame(CGRect(x:40,y:36,width:82,height:88))
+        XCTAssertGreaterThan(piece.scale,overview.scale)
+        XCTAssertGreaterThan(piece.scale,1.2)
+        XCTAssertLessThanOrEqual(camera.visibleSheetFraction(piece),0.65)
     }
 
     func testZoomKeepsSharedAnchorStillBetweenEndpoints() {

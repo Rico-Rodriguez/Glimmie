@@ -381,7 +381,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         zoom.backgroundColor = .clear
         zoom.isOpaque=false
         zoom.delaysContentTouches=false
-        zoom.maximumZoomScale=3;zoom.minimumZoomScale=0.4
+        zoom.maximumZoomScale=SheetCamera.playMaxScale;zoom.minimumZoomScale=0.4
         zoom.showsVerticalScrollIndicator=false;zoom.showsHorizontalScrollIndicator=false
         lockPlayCamera()
         zoom.contentInsetAdjustmentBehavior = .never
@@ -561,17 +561,17 @@ final class Game:UIViewController,UIScrollViewDelegate {
                                       : CGPoint(x:along,y:rail.bounds.midY)
     }
     func overview(_ animated:Bool){
-        let fit=SheetCamera(field:pageFrame,sheet:board.bounds.size,header:barHeight)
+        let fit=SheetCamera(field:pageFrame,sheet:board.bounds.size,header:barHeight,screenWidth:view.bounds.width)
             .overview(completed:book.complete)
         zoom.minimumZoomScale=min(zoom.minimumZoomScale,fit.scale)
         pan(fit.scale,fit.offset,animated:animated,duration:0.64)
     }
     func frameGroup(region requested:CGRect?=nil,animated:Bool=true,entry:Bool=false){
         guard !book.complete,grabbed==nil else{return}
-        let region=requested ?? groupRect(book.waiting)
-        guard !region.isNull else{return}
-        let camera=SheetCamera(field:pageFrame,sheet:board.bounds.size,header:barHeight)
-        let target=camera.frame(region)
+        let seat=requested ?? book.waiting.first.flatMap{slots[$0]?.frame} ?? .null
+        guard !seat.isNull else{return}
+        let camera=SheetCamera(field:pageFrame,sheet:board.bounds.size,header:barHeight,screenWidth:view.bounds.width)
+        let target=camera.frame(seat)
         zoom.minimumZoomScale=min(zoom.minimumZoomScale,target.scale)
         pan(target.scale,target.offset,animated:animated,duration:entry ? 0.40:0.55)
     }

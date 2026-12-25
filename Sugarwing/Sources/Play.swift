@@ -175,10 +175,10 @@ extension Game {
             guard let self,self.epoch==token else{return}
             self.refreshHint()
         }
-        // Frame the seats for the hinted stickers and flash any parked piece.
+        // Frame the hinted piece's seat and flash any parked piece.
         let ids=members(id)
         for key in ids { parked[key]?.flash() }
-        frameGroup(region:groupRect(ids))
+        frameGroup(region:slots[id]?.frame)
         select(parked[id] == nil ? id:nil)
         lastHint=id;well.hint();foley.play(.hint)
         beeGuide?.guide(to:well)
