@@ -316,11 +316,11 @@ struct Scrapbook: Codable {
         groups?[page]=[[id]+pending]+other
         order[page]?.removeAll{$0==id};order[page]?.insert(id,at:0)
     }
-    static func snapRadius(generous:Bool)->CGFloat {generous ? 45:30}
     static func fits(_ center:CGPoint, slot:CGRect,generous:Bool=false,overlap:CGFloat=0) -> Bool {
-        // Both inputs are in view points, so zoom never shrinks the hit radius.
-        !slot.isEmpty && (center.distance(CGPoint(x:slot.midX,y:slot.midY)) <= snapRadius(generous:generous)
-                          || overlap >= 0.35)
+        // Compare like units after zoom. A long thin tip touching its seat
+        // is insufficient to pull a distant piece across the sheet.
+        let radius=slot.width*(generous ? 0.45:1.0/3)
+        return !slot.isEmpty && center.distance(CGPoint(x:slot.midX,y:slot.midY))<=radius
     }
     mutating func choose(_ id:Int, center:CGPoint, slot:CGRect, joining:[Int]=[],overlap:CGFloat=0) -> Bool {
         guard waiting.contains(id), Self.fits(center,slot:slot,generous:generousSnap == true,overlap:overlap)

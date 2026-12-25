@@ -1,124 +1,112 @@
 import UIKit
 
-// Segment bookkeeping over the shipped die polygons. The two
-// sides of a cut come from one polygonize pass, but the pipeline
-// rounds spiky corners per polygon afterwards, so the two sides
-// of a shared edge can drift apart by up to about two points at
-// the corners. Matching is therefore by proximity: an edge is
-// shared when another die in the set carries its reverse with
-// both endpoints within MATCH points.
+// Match in board coordinates before each die is translated into its
+// own view. An approximate match can swallow short, distinct segments.
 enum DieEdges {
-    private static let match:CGFloat=2.0
-    private static func rings(of well:Well)->[[CGPoint]] {
-        var rings:[[CGPoint]]=[]
-        var current:[CGPoint]=[]
-        well.die.cgPath.applyWithBlock { element in
-            let e=element.pointee
-            switch e.type {
-            case .moveToPoint:
-                if !current.isEmpty {rings.append(current)}
-                current=[e.points[0]]
-            case .addLineToPoint:
-                current.append(e.points[0])
-            case .closeSubpath:
-                if !current.isEmpty {rings.append(current);current=[]}
-            default:
-                break
+    private struct Vertex:Hashable {
+        let x,y:CGFloat
+        init(_ p:CGPoint) { x=p.x;y=p.y }
+        var point:CGPoint { CGPoint(x:x,y:y) }
+    }
+    private struct Edge:Hashable {
+        let start,end:Vertex
+    }
+
+    private static func exposed(_ wells:[Well],shared:UIBezierPath?=nil)->Set<Edge> {
+        var seen=Set<Edge>()
+        func visit(_ a:CGPoint,_ b:CGPoint) {
+            let start=Vertex(a),end=Vertex(b)
+            guard start != end else{return}
+            let reverse=Edge(start:end,end:start)
+            if seen.remove(reverse) != nil {
+                shared?.move(to:a);shared?.addLine(to:b)
+            } else {
+                seen.insert(Edge(start:start,end:end))
             }
         }
-        if !current.isEmpty {rings.append(current)}
-        return rings
-    }
-    // Every die edge of the set, in the wells' parent (board)
-    // coordinates.
-    private static func segments(of wells:[Well])->[(CGPoint,CGPoint)] {
-        var out:[(CGPoint,CGPoint)]=[]
         for well in wells {
-            let ox=well.frame.minX,oy=well.frame.minY
-            for ring in rings(of:well) {
-                for i in ring.indices {
-                    let a=CGPoint(x:ring[i].x+ox,y:ring[i].y+oy)
-                    let nxt=ring[(i+1)%ring.count]
-                    let b=CGPoint(x:nxt.x+ox,y:nxt.y+oy)
-                    out.append((a,b))
+            var first=CGPoint.zero,last=CGPoint.zero
+            well.boardDie.cgPath.applyWithBlock { element in
+                let e=element.pointee
+                switch e.type {
+                case .moveToPoint:
+                    first=e.points[0];last=first
+                case .addLineToPoint:
+                    visit(last,e.points[0]);last=e.points[0]
+                case .closeSubpath:
+                    visit(last,first)
+                default:
+                    break
                 }
             }
         }
-        return out
+        return seen
     }
-    // For each segment, the index of its reverse twin in the set,
-    // or nil. Endpoints are bucketed on a MATCH-wide grid so the
-    // search stays linear in practice.
-    private static func twins(of segs:[(CGPoint,CGPoint)])->[Int?] {
-        var buckets=[String:[Int]]()
-        for (i,s) in segs.enumerated() {
-            let k="\(Int(floor(s.0.x/match))),\(Int(floor(s.0.y/match)))"
-            buckets[k,default:[]].append(i)
+    static func boundary(of wells:[Well])->UIBezierPath { lines(wells,includeShared:false) }
+    static func allEdges(of wells:[Well])->UIBezierPath { lines(wells,includeShared:true) }
+    private static func lines(_ wells:[Well],includeShared:Bool)->UIBezierPath {
+        let result=UIBezierPath()
+        for edge in exposed(wells,shared:includeShared ? result:nil) {
+            result.move(to:edge.start.point)
+            result.addLine(to:edge.end.point)
         }
-        func near(_ p:CGPoint,_ q:CGPoint)->Bool {
-            abs(p.x-q.x)<=match && abs(p.y-q.y)<=match
-                && (p.x-q.x)*(p.x-q.x)+(p.y-q.y)*(p.y-q.y)<=match*match
-        }
-        return segs.enumerated().map { i,s in
-            let bx=Int(floor(s.1.x/match)),by=Int(floor(s.1.y/match))
-            for dx in -1...1 {
-                for dy in -1...1 {
-                    for j in buckets["\(bx+dx),\(by+dy)"] ?? [] where j != i {
-                        if near(segs[j].0,s.1) && near(segs[j].1,s.0) {return j}
-                    }
+        return result
+    }
+
+    // Trace just the open area's outer and inner loops. This eliminates
+    // shared segments from the shadow caster, including at triple joins.
+    // Honey also has tiny enclosed slivers from independently rounded
+    // corners (all under one square sheet unit). Ignore those loops so
+    // they cannot scatter paper or little shadows across the liner.
+    static func recess(of wells:[Well])->UIBezierPath {
+        let path=UIBezierPath()
+        path.usesEvenOddFillRule=true
+        guard let unit=wells.first?.unitPt else{return path}
+        var exits=[Vertex:[Vertex]]()
+        for edge in exposed(wells) { exits[edge.start,default:[]].append(edge.end) }
+        for start in exits.keys {
+            while exits[start]?.isEmpty == false {
+                var current=start
+                var loop=[start]
+                var twiceArea:CGFloat=0
+                while let next=exits[current]?.popLast() {
+                    twiceArea+=current.x*next.y-current.y*next.x
+                    current=next
+                    if current==start {break}
+                    loop.append(current)
                 }
+                guard abs(twiceArea)>4*unit*unit else{continue}
+                path.move(to:start.point)
+                for point in loop.dropFirst() {path.addLine(to:point.point)}
+                path.close()
             }
-            return nil
-        }
-    }
-    // Edges no other well in the set shares: the exposed boundary
-    // of the union. Used for the backing's inner shadow (R4).
-    static func boundary(of wells:[Well])->UIBezierPath {
-        let segs=segments(of:wells)
-        let twin=twins(of:segs)
-        let path=UIBezierPath()
-        for (i,s) in segs.enumerated() where twin[i]==nil {
-            path.move(to:s.0);path.addLine(to:s.1)
         }
         return path
     }
-    // Every edge of the set with shared edges kept once (the
-    // lower-indexed twin wins): the placed union's outline plus
-    // the seams between neighbours. Used for the cut lines (R7).
-    static func allEdges(of wells:[Well])->UIBezierPath {
-        let segs=segments(of:wells)
-        let twin=twins(of:segs)
-        let path=UIBezierPath()
-        for (i,s) in segs.enumerated() {
-            if let t=twin[i],t<i {continue}
-            path.move(to:s.0);path.addLine(to:s.1)
-        }
-        return path
-    }
+    static func width(unit:CGFloat)->CGFloat { (unit*0.92).clamped(0.46,1.05) }
+    static let ink=UIColor(hex:0x5d5362)
 }
 
-// The die-cut lines of the placed stickers (1.25 spec R7): a
-// hairline a step darker than the paper, drawn once per shared
-// edge, over the placed union only. Loose and missing dies wear
-// no line; the backing stays plain (R4).
+// A fine ink line inside the face travels with loose stickers. This one
+// pass reinforces the joins after seating, above both antialiased edges.
 final class CutLines:UIView {
     private var edgePath=UIBezierPath()
-    override init(frame:CGRect){
+    override init(frame:CGRect) {
         super.init(frame:frame)
         isOpaque=false;backgroundColor = .clear
         isUserInteractionEnabled=false
     }
     required init?(coder:NSCoder){fatalError()}
-    func update(slots:[Int:Well],placed:Set<Int>){
-        edgePath=DieEdges.allEdges(of:placed.compactMap{slots[$0]})
+    func update(slots:[Int:Well],placed:Set<Int>) {
+        let wells=placed.compactMap{slots[$0]}
+        edgePath=DieEdges.allEdges(of:wells)
+        edgePath.lineWidth=DieEdges.width(unit:wells.first?.unitPt ?? 1)
+        edgePath.lineCapStyle = .round
         setNeedsDisplay()
     }
-    override func draw(_ rect:CGRect){
+    override func draw(_ rect:CGRect) {
         guard !edgePath.isEmpty else{return}
-        // Each channel sits at 65 percent of the paper token
-        // #FFF3D6, inside the spec's 55 to 75 percent band.
-        UIColor(hex:0xa69e8b).setStroke()
-        edgePath.lineWidth=0.85
+        DieEdges.ink.setStroke()
         edgePath.stroke()
     }
 }

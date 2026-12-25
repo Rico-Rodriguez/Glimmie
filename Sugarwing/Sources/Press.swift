@@ -69,114 +69,94 @@ struct PrintFit {
     }
 }
 
+// Older layouts tile a rectangle. Continue only its exposed edges into
+// the paper allowance, preserving every shared seam and print anchor.
+// The profile is sampled in sheet units so adjacent pieces see the same
+// curve. Short arcs join the four sides outside the original print area.
+private enum Rim {
+    static func contour(_ ring:[CGFloat],wide:Bool,sheet:Int)->[CGFloat] {
+        let width:CGFloat=wide ? 976:640
+        let points=stride(from:0,to:ring.count,by:2).map {CGPoint(x:ring[$0],y:ring[$0+1])}
+        var output=[CGFloat]()
+        func add(_ p:CGPoint) {
+            output.append(p.x);output.append(p.y)
+        }
+        func corner(_ p:CGPoint)->Bool {
+            (p.x==0 || p.x==width) && (p.y==0 || p.y==640)
+        }
+        func outside(_ p:CGPoint,_ normal:CGPoint)->CGPoint {
+            let horizontal=normal.y != 0
+            let t=horizontal ? p.x:p.y
+            let length:CGFloat=horizontal ? width:640
+            let phase=CGFloat(sheet)*0.79+normal.x*1.39+normal.y*2.83
+            let swell=4.6*sin(t/29+phase)+2.6*cos(t/16.7-phase)+1.5*sin(t/9.3+phase)
+            let delta=10+swell*min(1,min(t,length-t)/34)
+            return p.offset(normal.x*delta,normal.y*delta)
+        }
+        for i in points.indices {
+            let a=points[i],b=points[(i+1)%points.count]
+            if !corner(a) {add(a)}
+            let normal:CGPoint
+            if a.x==b.x && (a.x==0 || a.x==width) {
+                normal=CGPoint(x:a.x==0 ? -1:1,y:0)
+            } else if a.y==b.y && (a.y==0 || a.y==640) {
+                normal=CGPoint(x:0,y:a.y==0 ? -1:1)
+            } else {continue}
+            if corner(a) {
+                let adjacent=CGPoint(x:normal.x==0 ? (a.x==0 ? -1:1):0,
+                                     y:normal.y==0 ? (a.y==0 ? -1:1):0)
+                for j in 1..<9 {
+                    let angle=CGFloat(j)*CGFloat.pi/18
+                    add(a.offset(10*(adjacent.x*cos(angle)+normal.x*sin(angle)),
+                                 10*(adjacent.y*cos(angle)+normal.y*sin(angle))))
+                }
+            }
+            let steps=max(1,Int(ceil(a.distance(b)/2)))
+            for j in 0...steps {
+                let t=CGFloat(j)/CGFloat(steps)
+                let p=j==steps ? b:a.offset((b.x-a.x)*t,(b.y-a.y)*t)
+                add(outside(p,normal))
+            }
+        }
+        return output
+    }
+}
+
 final class Well:UIView {
     let id:Int
     let artID:Int
     let printFace:UIImage
-    // The piece's origin within the sheet, in sheet units, and
-    // the points-per-sheet-unit of its field (1.25 spec R1): the
-    // face pattern is phased by these, so one pattern defined in
-    // sheet coordinates lands continuous across every cut.
+    let printField:CGRect
     let sheetOffset:CGPoint
     let unitPt:CGFloat
-    lazy var film=Film(ink:printFace.cgImage!,resolution:stickerBacked ? 768:256)
+    private let page:Int
     let die:UIBezierPath
+    let boardDie:UIBezierPath
     let contacts:Set<Int>
     let printKey:Int
-    // True on the Honey Hollow layouts (portrait and wide): the
-    // sheet whose dies wear an opaque white sticker backing.
-    let stickerBacked:Bool
-    // Per-slot ink scale for the Honey Hollow chunkiness pass,
-    // keyed by slot id and applied only on Honey layouts (where
-    // stickerBacked holds; the same slot numbers on other sheets
-    // are different pieces). The factors live in code on purpose:
-    // the data routes (atlas, print-fit) would move the dies.
-    // Offset-die pass: the table was re-proven against the new
-    // offset dies. Every entry has to pass the pipeline
-    // clearance test with the growth applied, on BOTH Honey
-    // layouts; the offset margins (medians inside A1's 5 to 11
-    // percent of the art's short side, split seams down near
-    // zero) leave no piece any growth clearance on the
-    // portrait layout, so the table is empty and the whole
-    // cast wears its ink at natural size inside its die.
+    let stickerBacked=true
+    lazy var film=Film(ink:printFace.cgImage!,resolution:page == Sheet.honey.rawValue ? 768:256)
     static let inkScale:[Int:CGFloat] = [:]
 
-    // The same clear, tightly cut film travels from tray to sheet. Its
-    // shared edges stop at the neighbouring print, even inside concavities.
+    // Hold the print in its home coordinates even when this sticker is
+    // travelling in the tray or parked elsewhere on the table.
     lazy var face:UIImage = {
         let format=UIGraphicsImageRendererFormat()
         format.scale=printFace.scale
         return UIGraphicsImageRenderer(size:bounds.size,format:format).image { render in
             self.die.addClip()
-            if self.stickerBacked {
-                // 1.25 spec R1/R3: the sticker's paper is the flat
-                // paper token, grained, then the sheet pattern
-                // printed on the paper margin. The pattern is
-                // defined once in sheet coordinates and rendered
-                // per piece, phased by sheetOffset and clipped to
-                // this die, so a motif crossing a cut continues
-                // across the seam and the backing never carries
-                // one. No baked gloss streak: the dome is lit by
-                // the shader (R6), not printed.
-                UIColor(hex:0xfff3d6).setFill()
-                render.fill(self.bounds)
-                let fstep=Pulp.fibres.size.width
-                for y in stride(from:0,to:self.bounds.height,by:fstep) {
-                    for x in stride(from:0,to:self.bounds.width,by:fstep) {
-                        Pulp.fibres.draw(at:CGPoint(x:x,y:y))
-                    }
-                }
-                let step=74*self.unitPt
-                let startX = -(self.sheetOffset.x.truncatingRemainder(dividingBy:74))*self.unitPt
-                let startY = -(self.sheetOffset.y.truncatingRemainder(dividingBy:74))*self.unitPt
-                var ty=startY
-                while ty<self.bounds.height {
-                    var tx=startX
-                    while tx<self.bounds.width {
-                        Pulp.motifTile.draw(in:CGRect(x:tx,y:ty,width:step,height:step))
-                        tx+=step
-                    }
-                    ty+=step
-                }
-                UIImage(cgImage:self.film.rim).draw(in:self.film.frame(in:self.bounds))
-                self.printFace.draw(in:self.bounds)
-            } else {
-                // Other sheets keep the translucent cream face
-                // they shipped with.
-                UIColor(hex:0xfffcf2).withAlphaComponent(0.35).setFill()
-                render.fill(self.bounds)
-                UIImage(cgImage:self.film.rim).draw(in:self.film.frame(in:self.bounds))
-                self.printFace.draw(in:self.bounds)
-            }
+            let origin=CGPoint(x:self.printField.minX-self.frame.minX,
+                               y:self.printField.minY-self.frame.minY)
+            Pulp.printPaper(in:render.cgContext,rect:self.bounds,origin:origin,
+                            unit:self.unitPt,page:self.page)
+            self.printFace.draw(in:self.bounds)
+            let c=render.cgContext
+            c.setStrokeColor(DieEdges.ink.cgColor)
+            c.setLineJoin(.round)
+            c.setLineWidth(DieEdges.width(unit:self.unitPt))
+            c.addPath(self.die.cgPath);c.strokePath()
         }
     }()
-
-    // The alpha-weighted centre of an image's ink, in the image's
-    // own point space, measured on a small bitmap (the Relief and
-    // Film alpha-walk precedent). Falls back to the image centre
-    // when the ink carries no weight.
-    private static func inkCentroid(_ image:UIImage)->CGPoint {
-        let fallback=CGPoint(x:image.size.width/2,y:image.size.height/2)
-        guard let cg=image.cgImage else{return fallback}
-        let n=88
-        let space=CGColorSpaceCreateDeviceRGB()
-        guard let ctx=CGContext(data:nil,width:n,height:n,bitsPerComponent:8,bytesPerRow:n*4,space:space,
-                                bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue) else{return fallback}
-        ctx.translateBy(x:0,y:CGFloat(n));ctx.scaleBy(x:1,y:-1)
-        ctx.draw(cg,in:CGRect(x:0,y:0,width:n,height:n))
-        let px=ctx.data!.assumingMemoryBound(to:UInt8.self)
-        var sx:CGFloat=0,sy:CGFloat=0,sw:CGFloat=0
-        for y in 0..<n {
-            for x in 0..<n {
-                let a=CGFloat(px[(y*n+x)*4+3])
-                guard a>0 else{continue}
-                sx+=a*CGFloat(x);sy+=a*CGFloat(y);sw+=a
-            }
-        }
-        guard sw>0 else{return fallback}
-        return CGPoint(x:(sx/sw+0.5)/CGFloat(n)*image.size.width,
-                       y:(sy/sw+0.5)/CGFloat(n)*image.size.height)
-    }
 
     let artRect:CGRect
     let rotation:CGFloat
@@ -184,7 +164,9 @@ final class Well:UIView {
     init(_ cut:Cut, field:CGRect, sheet:Int,ink:UIColor){
         let wide = PrintFit.wide(sheet)
         id=cut.id
-        stickerBacked = sheet % Sheet.allCases.count == Sheet.honey.rawValue
+        let count=Sheet.allCases.count
+        page=sheet>=2*count ? Scrapbook.shellPage:sheet%count
+        printField=field
         let cell=PrintFit.lines[sheet][cut.id]!
         artID=cell.art
         contacts=cell.links
@@ -192,8 +174,12 @@ final class Well:UIView {
         let line=UIBezierPath()
         line.usesEvenOddFillRule=true
         for ring in cell.die {
-            line.append(DieBook.path(ring,in:field,wide:wide,stage:true))
+            let padded=field.minX>0 && field.minY>0 && PrintFit.outlines[sheet]==nil
+            let points=padded ? Rim.contour(ring,wide:wide,sheet:sheet):ring
+            line.append(DieBook.path(points,in:field,wide:wide,stage:true))
         }
+        boardDie=UIBezierPath(cgPath:line.cgPath)
+        boardDie.usesEvenOddFillRule=true
         let frame=line.bounds
         line.apply(CGAffineTransform(translationX:-frame.minX,y:-frame.minY))
         die=line
@@ -209,27 +195,9 @@ final class Well:UIView {
         let format=UIGraphicsImageRendererFormat()
         format.scale=(470/max(frame.width,frame.height)).clamped(1.6,6)
         let drawing=Mould.images[printKey]
-        let base=UIGraphicsImageRenderer(size:frame.size,format:format).image { _ in
+        printFace=UIGraphicsImageRenderer(size:frame.size,format:format).image { _ in
             line.addClip()
             drawing.draw(in:printBox)
-        }
-        // Chunkiness: on Honey layouts the fifteen tabled pieces wear
-        // their ink a few percent larger, scaled about the ink's own
-        // centroid and clipped by the same die, so the art fills its
-        // seat the way the judged sample board does. Face and film
-        // both derive from printFace, so tray and placed prints
-        // agree; Relief keeps the unscaled silhouette, an
-        // accepted residual in the tilt lighting only.
-        if stickerBacked,let factor=Self.inkScale[id] {
-            let centre=Self.inkCentroid(base)
-            let grown=CGRect(x:centre.x-centre.x*factor,y:centre.y-centre.y*factor,
-                             width:frame.width*factor,height:frame.height*factor)
-            printFace=UIGraphicsImageRenderer(size:frame.size,format:format).image { _ in
-                line.addClip()
-                base.draw(in:grown)
-            }
-        } else {
-            printFace=base
         }
         super.init(frame:frame)
         isUserInteractionEnabled=false
@@ -247,207 +215,115 @@ final class Well:UIView {
 
 final class WrapperTop:UIView {
     let design:PackDesign
-    // The Honey mascot lives in a subview, not in draw(_:): a
-    // view's backing store is exactly its bounds, so ink drawn
-    // above y=0 has nowhere to land, while a subview of a
-    // non-clipping header renders over the desk freely (1.23
-    // spec §2, route B). Game adds the count label after the
-    // header exists, so it stays on top of the mascot.
-    private var mascotView:UIImageView?
-    init(_ rect:CGRect,page:Int){
-        design=PackDesign(page)
-        super.init(frame:rect);isOpaque=false
+    private let mascot:UIImageView
+
+    init(_ rect:CGRect,page:Int) {
+        let pack=PackDesign(page)
+        design=pack
+        mascot=UIImageView(image:Art.stickers[pack.art])
+        super.init(frame:rect)
+        isOpaque=false
         backgroundColor = .clear
-        if design.page == Sheet.honey.rawValue {
-            let view=UIImageView(image:bakedMascot())
-            view.isUserInteractionEnabled=false
-            mascotView=view
-            addSubview(view)
-            layoutMascot()
-        }
+        contentMode = .redraw
+        mascot.contentMode = .scaleAspectFit
+        mascot.transform=CGAffineTransform(rotationAngle:0.11)
+        addSubview(mascot)
+        layoutMascot()
     }
-    override func layoutSubviews(){
+    required init?(coder:NSCoder){fatalError()}
+    override func layoutSubviews() {
         super.layoutSubviews()
         layoutMascot()
     }
-    // Ink height 1.02 of the band, bottom anchored at 0.98 of
-    // the band, so about 0.04 of band height pokes above the
-    // top edge onto the desk and crosses the scallop row, the
-    // way the reference mascot crowds its band edge to edge.
-    // Measured on piece 68's art (spun aspect 0.95): at the
-    // narrowest supported widths the mascot's right edge stays
-    // well clear of the shrunk title's first glyph, so the
-    // spec's 0.96 title-protection cap does not fire.
-    private func layoutMascot(){
-        guard let view=mascotView,let image=view.image else{return}
-        let w=bounds.width,h=bounds.height
-        let mh=h*1.02,mw=mh*image.size.width/image.size.height
-        view.frame=CGRect(x:w*0.023,y:-h*0.04,width:mw,height:mh)
-    }
-    required init?(coder:NSCoder){fatalError()}
-    override func draw(_ rect:CGRect){
-        let c=UIGraphicsGetCurrentContext()!
-        let w=bounds.width,h=bounds.height
-        // The Honey band is rebuilt to the judged header (single
-        // scallop row, baked mascot, centred-stroke title, plum
-        // subhead, faint depth). Every other sheet keeps the band
-        // it shipped with, byte for byte.
-        let honey = design.page == Sheet.honey.rawValue
-        let colors=[design.ground,design.accent,design.ground,design.ground,design.accent,design.ground]
-        let g=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:colors.map{$0.cgColor} as CFArray,locations:nil)!
-        c.drawLinearGradient(g,start:.zero,end:CGPoint(x:w,y:h*0.3),options:[])
-        if honey {
-            // Depth first, under everything else the band wears: a
-            // faint honeycomb cluster in the top-right corner only,
-            // and a soft shade along the bottom edge, ramping up
-            // quadratically toward deep orange.
-            let r=h*0.087
-            c.setStrokeColor(UIColor.white.withAlphaComponent(0.063).cgColor)
-            c.setLineWidth(h*0.016)
-            for row in 0..<2 {
-                for col in 0..<5 {
-                    let cx=w*0.865+CGFloat(col)*w*0.026+(row%2==1 ? w*0.013:0)
-                    let cy=h*0.173+CGFloat(row)*h*0.197
-                    let hex=UIBezierPath()
-                    for k in 0..<6 {
-                        let a=CGFloat.pi/6+CGFloat(k)*CGFloat.pi/3
-                        let p=CGPoint(x:cx+r*cos(a),y:cy+r*sin(a))
-                        if k==0 {hex.move(to:p)} else {hex.addLine(to:p)}
-                    }
-                    hex.close()
-                    c.addPath(hex.cgPath);c.strokePath()
-                }
-            }
-            let zone=h*0.094
-            for i in 0..<12 {
-                let t=CGFloat(i)/11
-                UIColor(hex:0xc45e12).withAlphaComponent(0.27*t*t).setFill()
-                c.fill(CGRect(x:0,y:h-zone+zone*CGFloat(i)/12,width:w,height:zone/12+1))
-            }
-        }
-        if honey {
-            // One clean cream scallop row of 16 over a deep-orange
-            // drop edge, replacing the two-row spiky fringe.
-            let count=16
-            let pitch=w/CGFloat(count)
-            let depth=h*0.189
-            for (color,dy) in [(UIColor(hex:0xcb6616),h*0.024),(UIColor(hex:0xfff6da),0)] {
-                color.setFill()
-                c.fill(CGRect(x:0,y:0,width:w,height:depth-h*0.063+dy))
-                for i in 0..<count {
-                    c.fillEllipse(in:CGRect(x:CGFloat(i)*pitch-w*0.0019,y:dy-h*0.047,
-                                            width:pitch+w*0.0038,height:h*0.283))
-                }
-            }
-        } else {
-            // Scalloped crimp printed in two spot colours.
-            let count=max(6,Int((w/(h*0.46)).rounded()))
-            let pitch=w/CGFloat(count)
-            for (color,offset) in [(design.ground,0.058),(design.spot,0.0)] {
-                color.setFill()
-                let base=h*(0.132+CGFloat(offset))
-                c.fill(CGRect(x:0,y:0,width:w,height:base))
-                for i in 0..<count {
-                    c.fillEllipse(in:CGRect(x:CGFloat(i)*pitch,y:base-pitch*0.47,
-                                            width:pitch,height:pitch*0.88))
-                }
-            }
-        }
-        let foil=[0,0.18,0.02,0.19,0,0.018,0.18,0.025,0].map{UIColor.white.withAlphaComponent(CGFloat($0)).cgColor}
-        let polish=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:foil as CFArray,locations:[0,0.12,0.16,0.18,0.26,0.73,0.78,0.82,1])!
-        c.drawLinearGradient(polish,start:CGPoint(x:0,y:h),end:CGPoint(x:w,y:0),options:[])
-        for i in 0...Int(w/2) {
-            UIColor.white.withAlphaComponent(i%2==0 ? 0.84:0.56).setFill()
-            c.fill(CGRect(x:2*i,y:0,width:2,height:5))
-        }
-        // The Honey mascot is not drawn here: it is the
-        // mascotView subview (see init), sized past the band so
-        // its ink crosses the top edge, which draw(_:) can
-        // never reach. Non-Honey bands draw theirs as shipped.
-        if !honey {
-            let icon=Art.stickers[design.art]
-            c.saveGState()
-            c.translateBy(x:h*0.60,y:h*0.55);c.rotate(by:-0.16)
-            icon.draw(in:CGRect(x:-h*0.47,y:-h*0.47,width:h*0.94,height:h*0.94))
-            c.restoreGState()
-        }
-        let title=design.title.uppercased() as NSString
-        let base=UIFont.systemFont(ofSize:h*(honey ? 0.52:0.49),weight:.black)
-        let rounded=base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor
-        let sample=title.size(withAttributes:[.font:UIFont(descriptor:rounded,size:base.pointSize)])
-        let font=UIFont(descriptor:rounded,size:base.pointSize*min(1,(w-2.58*h)/sample.width))
-        let dim=title.size(withAttributes:[.font:font])
-        let p=CGPoint(x:(w-dim.width)/2+(honey ? w*0.05:0),y:h*0.48-dim.height/2)
-        if honey {
-            // Centred strokes on ONE origin: a soft shadow under a
-            // plum outline, a red-brown inner outline, then the
-            // amber fill. No offset passes and no white pass, so the
-            // old stack's muddy bottom edge is gone. Title and
-            // subhead sit shifted right, centred in the space the
-            // mascot leaves.
-            let amber=UIColor(hex:0xffb33d)
-            c.saveGState()
-            c.setShadow(offset:CGSize(width:0,height:h*0.039),blur:h*0.047,
-                        color:UIColor(red:160/255,green:70/255,blue:10/255,alpha:0.47).cgColor)
-            title.draw(at:p,withAttributes:[.font:font,.foregroundColor:amber,.strokeColor:UIColor(hex:0x472539),.strokeWidth:-10.6])
-            c.restoreGState()
-            title.draw(at:p,withAttributes:[.font:font,.foregroundColor:amber,.strokeColor:UIColor(hex:0xa53824),.strokeWidth:-4.5])
-            title.draw(at:p,withAttributes:[.font:font,.foregroundColor:amber,.strokeWidth:0])
-        } else {
-            for (width,color,off) in [(25,0xfff5df,1),(19,0x472539,1),(9,0xa53824,0),(0,0xffb33d,0)] {
-                title.draw(at:p.offset(0,CGFloat(off)),withAttributes:[.font:font,.foregroundColor:UIColor(hex:color),.strokeWidth:-width])
-            }
-        }
-        let subtitle="S U G A R W I N G" as NSString
-        let attributes:[NSAttributedString.Key:Any] = honey
-            ? [.font:UIFont.systemFont(ofSize:min(h*0.173,w/28),weight:.heavy),.kern:1,.foregroundColor:UIColor(hex:0x472539)]
-            : [.font:UIFont.systemFont(ofSize:min(h*0.16,w/28),weight:.heavy),.kern:1,.foregroundColor:UIColor(hex:0xfff6d5)]
-        let sz=subtitle.size(withAttributes:attributes)
-        subtitle.draw(at:CGPoint(x:w*0.50-sz.width/2+(honey ? w*0.05:0),y:h-5-sz.height),withAttributes:attributes)
+    private func layoutMascot() {
+        let side=min(bounds.height*1.18,bounds.width*0.16)
+        mascot.bounds=CGRect(x:0,y:0,width:side,height:side)
+        mascot.center=CGPoint(x:bounds.maxX-side*0.59,y:bounds.height*0.38)
     }
 
-    // The Honey header mascot, baked once per band: the queen's
-    // tight ink crop turned -6 degrees with room to spare, so
-    // the mascot subview only has to place it. Measured on the
-    // current art, the old 0.94h-square draw puts the ink at
-    // 0.89 of the band height, well past the judged 0.74, so
-    // the crop is real.
-    private var honeyMascot:UIImage?
-    private func bakedMascot()->UIImage {
-        if let m=honeyMascot {return m}
-        let icon=Art.stickers[design.art]
-        let flat=UIGraphicsImageRenderer(size:icon.size).image { _ in icon.draw(at:.zero) }
-        guard let cg=flat.cgImage else{honeyMascot=icon;return icon}
-        let w=cg.width,h=cg.height
-        let space=CGColorSpaceCreateDeviceRGB()
-        guard let ctx=CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:w*4,space:space,
-                                bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue) else{honeyMascot=icon;return icon}
-        ctx.translateBy(x:0,y:CGFloat(h));ctx.scaleBy(x:1,y:-1)
-        ctx.draw(cg,in:CGRect(x:0,y:0,width:w,height:h))
-        let px=ctx.data!.assumingMemoryBound(to:UInt8.self)
-        var minX=w,minY=h,maxX = -1,maxY = -1
-        for y in 0..<h {
-            for x in 0..<w where px[(y*w+x)*4+3]>8 {
-                if x<minX {minX=x}
-                if x>maxX {maxX=x}
-                if y<minY {minY=y}
-                if y>maxY {maxY=y}
+    // The punched slot is clear through both the ink and the shadow mask.
+    static func slot(in band:CGRect)->UIBezierPath {
+        let w=band.width*0.123,h=min(band.height*0.20,w*0.25)
+        let hole=CGRect(x:band.minX+band.width*0.086,y:band.minY+band.height*0.37,
+                        width:w,height:h)
+        return UIBezierPath(roundedRect:hole,cornerRadius:h/2)
+    }
+    static func cardShadowPath(board:CGRect,bar:CGFloat)->CGPath {
+        let band=CGRect(x:board.minX,y:board.minY-bar,width:board.width,height:bar)
+        let card=UIBezierPath(rect:board.union(band))
+        card.append(slot(in:band).reversing())
+        return card.cgPath
+    }
+
+    override func draw(_ rect:CGRect) {
+        guard let c=UIGraphicsGetCurrentContext(),!bounds.isEmpty else{return}
+        let w=bounds.width,h=bounds.height
+        let hole=Self.slot(in:bounds)
+        let card=UIBezierPath(rect:bounds)
+        card.append(hole)
+        card.usesEvenOddFillRule=true
+        card.addClip()
+
+        let honey=design.page == Sheet.honey.rawValue
+        let navy=UIColor(hex:0x2b2b4f)
+        let ivory=UIColor(hex:0xfff8e9)
+        let gold=UIColor(hex:0xffdf59)
+        let ground=honey ? design.accent:design.ground
+        ground.setFill()
+        c.fill(bounds)
+
+        // A scalloped edge for the garden packs, a sprinkle of spot inks
+        // for the rest. Keep the brand, title and punched slot legible.
+        if honey || design.page == Sheet.treats.rawValue || design.page == Sheet.ballroom.rawValue {
+            let count=max(8,Int((w/(0.68*h)).rounded()))
+            let step=w/CGFloat(count)
+            (honey ? ivory:design.spot).setFill()
+            for i in 0..<count {
+                c.fillEllipse(in:CGRect(x:CGFloat(i)*step-step*0.03,y:-h*0.37,
+                                        width:step*1.06,height:h*0.54))
             }
         }
-        guard maxX>=minX,maxY>=minY,
-              let crop=cg.cropping(to:CGRect(x:minX,y:minY,width:maxX-minX+1,height:maxY-minY+1))
-        else{honeyMascot=icon;return icon}
-        let cropped=UIImage(cgImage:crop,scale:flat.scale,orientation:.up)
-        let cs=cropped.size
-        let turn:CGFloat = -0.105
-        let bw=abs(cs.width*cos(turn))+abs(cs.height*sin(turn))
-        let bh=abs(cs.width*sin(turn))+abs(cs.height*cos(turn))
-        let spun=UIGraphicsImageRenderer(size:CGSize(width:bw,height:bh)).image { rc in
-            let cc=rc.cgContext
-            cc.translateBy(x:bw/2,y:bh/2);cc.rotate(by:turn)
-            cropped.draw(in:CGRect(x:-cs.width/2,y:-cs.height/2,width:cs.width,height:cs.height))
+        let palette=[ivory,design.spot,honey ? design.ground:design.accent,UIColor(hex:0x91e8ca)]
+        for i in 0..<54 {
+            let x=CGFloat((i*37+design.index*5)%101)/100*w
+            let y=CGFloat((i*43+design.index*7)%97)/96*h
+            if x>w*0.24 && x<w*0.87 && y>h*0.15 && y<h*0.87 {continue}
+            if x>w*0.04 && x<w*0.25 && y>h*0.24 && y<h*0.92 {continue}
+            let r=h*(0.025+0.012*CGFloat(i%4))
+            palette[(i+i/4)%palette.count].setFill()
+            c.fillEllipse(in:CGRect(x:x-r,y:y-r,width:r*2,height:r*2))
         }
-        honeyMascot=spun
-        return spun
+        Pulp.tile(Pulp.fibres,over:bounds,origin:.zero,unit:w/640)
+
+        ivory.withAlphaComponent(0.75).setStroke()
+        hole.lineWidth=h*0.053
+        hole.stroke()
+        c.saveGState()
+        c.translateBy(x:0,y:-h*0.022)
+        navy.withAlphaComponent(0.5).setStroke()
+        hole.stroke()
+        c.restoreGState()
+
+        func lettering(_ text:NSString,center:CGPoint,limit:CGFloat,size:CGFloat,
+                       colour:UIColor,outline:Bool) {
+            let base=UIFont.systemFont(ofSize:size,weight:.black)
+            let descriptor=base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor
+            let sample=text.size(withAttributes:[.font:UIFont(descriptor:descriptor,size:size)])
+            let font=UIFont(descriptor:descriptor,size:size*min(1,limit/max(1,sample.width)))
+            let measure=text.size(withAttributes:[.font:font])
+            let p=center.offset(-measure.width/2,-measure.height/2)
+            if outline {
+                c.setLineJoin(.round)
+                text.draw(at:p.offset(0,font.pointSize*0.05),
+                          withAttributes:[.font:font,.strokeWidth:-19,.strokeColor:ivory,.foregroundColor:navy])
+                text.draw(at:p,withAttributes:[.font:font,.strokeWidth:-15,.strokeColor:navy,.foregroundColor:navy])
+            }
+            text.draw(at:p,withAttributes:[.font:font,.foregroundColor:colour])
+        }
+        let titleEnd=mascot.center.x-mascot.bounds.width*0.58
+        lettering(design.title as NSString,center:CGPoint(x:(w*0.25+titleEnd)/2,y:h*0.50),
+                  limit:titleEnd-w*0.25,size:h*0.81,colour:gold,outline:true)
+        lettering("SUGARWING",center:CGPoint(x:hole.bounds.midX,y:h*0.76),
+                  limit:w*0.165,size:h*0.21,colour:honey ? navy:ivory,outline:false)
     }
 }

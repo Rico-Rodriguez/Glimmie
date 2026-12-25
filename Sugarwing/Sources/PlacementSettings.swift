@@ -43,50 +43,6 @@ final class PlacementSettings:UIViewController {
         let header=UIStackView(arrangedSubviews:[title,done])
         header.spacing=12
         stack.addArrangedSubview(header)
-        let automatic=UISwitch()
-        automatic.onTintColor=view.tintColor
-        automatic.isOn=game.book.automaticDistance
-        automatic.accessibilityLabel="Automatic sticker distance"
-        let autoRow=UIStackView(arrangedSubviews:[caption("Automatic sticker distance",.headline),automatic])
-        autoRow.alignment = .center;autoRow.spacing=12
-        stack.addArrangedSubview(autoRow)
-        let distance=UISlider()
-        distance.minimumValue=0;distance.maximumValue=80
-        distance.value=Float(game.book.stickerDistance)
-        distance.accessibilityLabel="Sticker Distance"
-        distance.isContinuous=true
-        let amount=caption("",.headline)
-        func show(_ slider:UISlider){
-            let points=Int(slider.value.rounded())
-            amount.text="Sticker Distance  ·  \(points) pt"
-            slider.accessibilityValue="\(points) points"
-        }
-        let detail=caption("",.subheadline)
-        func updateMode(_ enabled:Bool){
-            amount.isHidden=enabled
-            distance.isHidden=enabled
-            detail.text=enabled
-                ? "Stickers lift above your finger as you drag. The gap adjusts to the size of the sticker or group."
-                : "Choose how far the sticker’s center sits above your finger. Set to zero to keep your original grip."
-        }
-        automatic.addAction(UIAction{[weak game,weak automatic] _ in
-            guard let game,let automatic else{return}
-            if automatic.isOn {game.book.resetDistance()}
-            else {game.book.stickerDistance=CGFloat(distance.value.rounded())}
-            updateMode(automatic.isOn)
-            game.book.save()
-        },for:.valueChanged)
-        show(distance)
-        updateMode(automatic.isOn)
-        distance.addAction(UIAction{[weak game,weak distance] _ in
-            guard let distance else{return}
-            show(distance)
-            game?.book.stickerDistance=CGFloat(distance.value.rounded())
-            game?.book.save()
-        },for:.valueChanged)
-        stack.addArrangedSubview(amount)
-        stack.addArrangedSubview(distance)
-        stack.addArrangedSubview(detail)
         let generous=UISwitch()
         generous.onTintColor=view.tintColor
         generous.isOn=game.book.generousSnap == true
@@ -98,7 +54,7 @@ final class PlacementSettings:UIViewController {
         let row=UIStackView(arrangedSubviews:[caption("Generous Snap",.headline),generous])
         row.alignment = .center;row.spacing=12
         stack.addArrangedSubview(row)
-        stack.addArrangedSubview(caption("Accept drops within 45 points of the center instead of 30. Stickers only settle when you let go.",.subheadline))
+        stack.addArrangedSubview(caption("Allow drops up to 45% of the sticker width from its spot. Stickers settle when you let go.",.subheadline))
         func option(_ name:String,_ detail:String,_ enabled:Bool,_ change:@escaping (inout Scrapbook,Bool)->Void){
             let control=UISwitch()
             control.isOn=enabled;control.onTintColor=view.tintColor
@@ -113,7 +69,6 @@ final class PlacementSettings:UIViewController {
             stack.addArrangedSubview(row)
             stack.addArrangedSubview(caption(detail,.subheadline))
         }
-        option("Sticker outlines","Show the cuts for the current tray.",game.book.showOutlines==true){$0.showOutlines=$1}
         option("Tap for a clue","Tap an empty space to highlight its sticker in the tray.",game.book.helped){$0.helped=$1}
         option("Left-handed tray","Put the tray on the left in landscape.",game.book.mirror){$0.mirror=$1}
     }

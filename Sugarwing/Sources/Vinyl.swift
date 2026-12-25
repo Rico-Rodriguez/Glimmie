@@ -189,6 +189,7 @@ final class Vinyl:UIView {
         let shape=CALayer();shape.contents=image.cgImage
         relief.mask=shape
         layer.insertSublayer(relief,above:face)
+        relief.opacity=0.12
         let lights=Relief.all[printKey]
         leftLight.contents=lights.left.cgImage;rightLight.contents=lights.right.cgImage
         relief.addSublayer(leftLight);relief.addSublayer(rightLight)
@@ -239,7 +240,7 @@ final class Vinyl:UIView {
         CATransaction.begin();CATransaction.setDisableActions(true)
         foil?.startPoint=CGPoint(x:t*0.8-0.22,y:0.03)
         foil?.endPoint=CGPoint(x:t*0.8+0.93,y:0.99)
-        foil?.opacity=Float(0.46+0.24*cos(6*t))
+        foil?.opacity=Float(0.12+0.06*cos(6*t))
         let mix=Float((0.28+t*0.94).clamped(0.02,0.98))
         leftLight.opacity=1-mix;rightLight.opacity=mix
         sheen.startPoint=CGPoint(x:t-0.22,y:0.04)
@@ -265,18 +266,18 @@ final class Vinyl:UIView {
         band.duration=0.20;end.duration=0.20
         sheen.add(band,forKey:"seatStart");sheen.add(end,forKey:"seatEnd")
     }
-    func nearMiss() {
+    func wash(success:Bool) {
         // Tint only the paper cut, above its vinyl highlights. This is
         // transient feedback, never a change to its saved appearance.
         let tint=CALayer(),cut=CALayer()
-        tint.name="nearMiss"
+        tint.name=success ? "snap":"nearMiss"
         tint.frame=bounds
         cut.frame=tint.bounds;cut.contents=image.cgImage
         tint.mask=cut
-        tint.backgroundColor=UIColor(hex:0x534b45).cgColor
+        tint.backgroundColor=UIColor(hex:success ? 0x70ffb1:0xff343e).cgColor
         tint.opacity=0
         let fade=CAKeyframeAnimation(keyPath:"opacity")
-        fade.values=[0,0.25,0];fade.keyTimes=[0,0.24,1];fade.duration=0.30
+        fade.values=[0.12,0.72,0.48,0];fade.keyTimes=[0,0.15,0.42,1];fade.duration=0.32
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         CATransaction.setCompletionBlock {tint.removeFromSuperlayer()}

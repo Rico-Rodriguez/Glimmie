@@ -68,15 +68,32 @@ extension Game {
         })
         present(prompt,animated:!reduced)
     }
-    func album(){
-        let y=area.minY+24
-        let bookButton=button(view,catalogOpen ? "chevron.left":"book.fill",catalogOpen ? "Home":"All packs and stickers",area.minX+23,y){g in
-            g.catalogOpen.toggle();g.transition()
+    private func shelfCollection(){
+        guard let first=galleryForShelf else {
+            let message=UIAlertController(title:"My stickers",message:"Finish a pack to collect its stickers.",preferredStyle:.alert)
+            message.addAction(UIAlertAction(title:"OK",style:.default))
+            present(message,animated:!reduced)
+            return
         }
-        bookButton.accessibilityHint=catalogOpen ? "Return to the table":"Browse all boards and your collection"
-        let menu=button(view,"line.3.horizontal","Menu",area.maxX-23,y){_ in}
+        browsingCollection=true
+        previewSticker(first)
+    }
+    private var galleryForShelf:Int? {
+        book.gilded?.min() ?? book.collection.first
+    }
+    func album(){
+        let heading=Shelf.heading(book,in:view,area:area)
+        let menu=button(view,"line.3.horizontal","Menu",area.maxX-27,area.minY+25){_ in}
+        Shelf.sticker(menu)
         menu.showsMenuAsPrimaryAction=true
         menu.menu=UIMenu(children:[
+            UIAction(title:catalogOpen ? "Home":"All packs",image:UIImage(systemName:"book")){[weak self] _ in
+                guard let self else{return}
+                self.catalogOpen.toggle()
+                self.transition()
+            },
+            UIAction(title:"My stickers (\(book.collection.count)/\(Art.names.count), \(book.gilded?.count ?? 0) foil)",
+                     image:UIImage(systemName:"heart")){[weak self] _ in self?.shelfCollection()},
             UIAction(title:"Settings",image:UIImage(systemName:"gearshape")){[weak self] _ in
                 guard let self else{return}
                 let panel=PlacementSettings()
@@ -100,85 +117,120 @@ extension Game {
             UIAction(title:"Restart "+book.title,image:UIImage(systemName:"arrow.counterclockwise"),
                      attributes:.destructive){[weak self] _ in self?.askReset()}
         ])
-        let name=label(catalogOpen ? "My album":"Sugarwing",30,UIColor(hex:0xfff7d9),CGRect(x:area.minX+53,y:y-23,width:area.width-106,height:46))
-        name.shade(2,0.72);view.addSubview(name)
-        let strip=UIView(frame:CGRect(x:0,y:area.maxY-area.height*0.115,width:size.width,height:size.height-area.maxY+area.height*0.115))
-        strip.backgroundColor=UIColor(hex:0x341820).withAlphaComponent(0.34)
-        view.addSubview(strip)
-        let sequence=catalogOpen ? book.catalog:book.homePages
-        let foil=book.gilded?.count ?? 0
-        let objective=book.stars==10 ? (book.collection.count==Art.names.count ? "Collect foil stickers  ·  \(foil)/\(Art.names.count)":"Complete your collection  ·  \(book.collection.count)/\(Art.names.count)") :
-            "Finish a board for a star  ·  \(book.stars)/10"
-        let text=catalogOpen ? "My stickers  \(book.collection.count)/\(Art.names.count)    ✦  \(foil) foil":objective
-        let w=min(area.width-(landscape ? 130:30),380)
-        let card=UIButton(frame:CGRect(x:area.midX-w/2,y:landscape ? area.minY+1:area.minY+57,width:w,height:46))
-        card.setBackgroundImage(PaperSlip.image(card.bounds.size),for:.normal)
-        card.shade(2,0.45)
-        let title=label(text,16,UIColor(hex:0x41294e),card.bounds.insetBy(dx:9,dy:2))
-        title.adjustsFontSizeToFitWidth=true;title.minimumScaleFactor=0.6;card.addSubview(title)
-        card.accessibilityLabel=text;view.addSubview(card)
-        if landscape {name.removeFromSuperview()}
-        if catalogOpen {
-            card.addAction(UIAction{[weak self] _ in
-                guard let self else{return}
-                self.browsingCollection=true
-                if let first=self.gallery.first {self.previewSticker(first)}
-                else {self.browsingCollection=false;self.foley.play(.tick)}
-            },for:.touchUpInside)
-        } else {card.isUserInteractionEnabled=false;card.accessibilityTraits = .staticText}
-        let top:CGFloat=landscape ? 56:116
-        let content=CGRect(x:area.minX,y:area.minY+top,width:area.width,height:area.height-top-2)
-        let scroll=UIScrollView(frame:content)
+        let top=area.minY+heading+4
+        let bottom=area.maxY-54
+        let scroll=UIScrollView(frame:CGRect(x:area.minX,y:top,width:area.width,height:max(60,bottom-top)))
         scroll.contentInsetAdjustmentBehavior = .never
+        scroll.showsVerticalScrollIndicator=false
         view.addSubview(scroll)
-        let cols=catalogOpen ? (landscape ? 5:3) : (landscape ? 3:2)
-        let rows=(sequence.count+cols-1)/cols
-        let lane=content.width/CGFloat(cols)
-        let step=catalogOpen ? min(290,lane*1.54):content.height/CGFloat(max(1,rows))
-        scroll.contentSize=CGSize(width:content.width,height:step*CGFloat(rows))
-        scroll.isScrollEnabled=catalogOpen
-        for (pos,id) in sequence.enumerated() {
-            let row=pos/cols,col=pos%cols
-            let height=min(step-10,lane*1.40,landscape ? 255:315)
-            let width=height*2/3
-            let count=min(cols,sequence.count-row*cols)
-            let spread=min(lane,width*1.48)
-            let cx=content.width/2+(CGFloat(col)-CGFloat(count-1)/2)*spread
-            let cy=step*(CGFloat(row)+0.5)
-            let page=UIButton(type:.custom)
-            page.bounds=CGRect(x:0,y:0,width:width,height:height)
-            page.center=CGPoint(x:cx+CGFloat.random(in:-3...3),y:cy+CGFloat.random(in:-2...2))
-            page.transform=CGAffineTransform(rotationAngle:CGFloat.random(in:-2...2) * .pi/180)
-            scroll.addSubview(page)
-            let done=book.ribbons.contains(id),locked = !book.available(id)
-            let cover=StudioPrint.cover(id,saturation:locked ? 0:(done ? 0.55:1))
-            cover.frame=page.bounds;cover.shade(4,0.52);page.addSubview(cover)
-            let n=book.filled[id]?.count ?? 0
-            let total=(Sheet(rawValue:id) ?? .pearl).places.count
-            var caption=PackDesign(id).title
-            let fresh = !locked && !done && book.unsealed?.contains(id) != true
-            if locked || done || fresh || n>0 {
-                let needs=Scrapbook.required(id)
-                let stamp=locked ? "Finish \(needs) board\(needs==1 ? "":"s") to unlock":(done ? "★  Done":(fresh ? "NEW":"\(n) / \(total)"))
-                let badgeWidth=locked ? width+6:min(width*0.8,72)
-                let badge=label(stamp,locked ? 12:13,locked || fresh ? .white:UIColor(hex:0x533749),
-                                CGRect(x:width-badgeWidth+2,y:fresh ? 5:height-28,width:badgeWidth,height:24))
-                badge.backgroundColor=locked ? UIColor(hex:0x44354c):(fresh ? UIColor(hex:0xbf3854):UIColor(hex:0xffebbe))
-                badge.layer.cornerRadius=10;badge.clipsToBounds=true
-                badge.adjustsFontSizeToFitWidth=true;badge.minimumScaleFactor=0.42
-                page.addSubview(badge);caption+=". "+stamp
+        var pages=catalogOpen ? book.catalog:book.homePages
+        // A late clear can sit beyond the six-pack home selection.
+        if book.ribbons.contains(book.page),!pages.contains(book.page) {pages.append(book.page)}
+        let arrival=pendingUnlock ?? Scrapbook.ladder.first{book.pendingPacks?.contains($0)==true && book.available($0)}
+        pendingUnlock=nil
+        if let id=arrival,book.available(id),!pages.contains(id) {pages.insert(id,at:0)}
+        let rows=(pages.count+2)/3
+        let lane=min(area.width*0.304,landscape ? max(104,area.height*0.38):244)
+        let w=lane*0.813,h=w/PackDesign.aspect
+        let step=h*1.26
+        let padding=max(w*0.14,min(step*0.35,(scroll.bounds.height-CGFloat(rows)*step)*0.34))
+        scroll.contentSize=CGSize(width:area.width,height:padding+CGFloat(rows)*step+6)
+        for (index,id) in pages.enumerated() {
+            let x=area.width/2+CGFloat(index%3-1)*lane
+            let y=padding+step*(CGFloat(index/3)+0.5)
+            let pack=ShelfPack(id,book:book,frame:CGRect(x:x-w/2,y:y-h/2,width:w,height:h))
+            pack.addAction(UIAction{[weak self,weak pack] _ in
+                guard let self,let pack else{return}
+                self.focusPack(pack)
+            },for:.touchUpInside)
+            scroll.addSubview(pack)
+            if arrival==id {
+                scroll.scrollRectToVisible(pack.frame.insetBy(dx:0,dy:-8),animated:false)
+                book.pendingPacks?.remove(id)
+                book.save()
+                welcomePack(pack)
             }
-            page.accessibilityLabel=caption
-            page.isEnabled = !locked
-            page.addAction(UIAction{[weak self] _ in self?.presentPage(id)},for:.touchUpInside)
-            if book.pendingPacks?.contains(id)==true && !locked {
-                let token=epoch
-                DispatchQueue.main.asyncAfter(deadline:.now()+0.34){[weak self,weak page] in
-                    guard let self,let page,self.epoch==token,page.window != nil else{return}
-                    Sparkle.scatter(on:page.layer,around:page.bounds)
-                    self.foley.play(.reveal)
-                    self.book.pendingPacks?.remove(id);self.book.save()
-                }
+        }
+        let rocket=button(view,catalogOpen ? "arrow.left":"book.fill",catalogOpen ? "Home":"All packs",area.maxX-81,area.maxY-26){g in
+            g.catalogOpen.toggle()
+            g.transition()
+        }
+        if !catalogOpen {
+            rocket.setImage(nil,for:.normal)
+            let art=UIImageView(image:Art.stickers[184])
+            art.frame=rocket.bounds.insetBy(dx:4,dy:4)
+            rocket.addSubview(art)
+        }
+        Shelf.sticker(rocket,round:true)
+        let heart=button(view,"heart.fill","My stickers",area.maxX-28,area.maxY-26){$0.shelfCollection()}
+        Shelf.sticker(heart,round:true)
+        heart.setImage(UIImage(systemName:"heart.fill",withConfiguration:UIImage.SymbolConfiguration(pointSize:27,weight:.black)),for:.normal)
+        heart.tintColor=UIColor(hex:0xe65067)
+        let smile=UIImageView(image:UIImage(systemName:"face.smiling.fill"))
+        smile.frame=heart.bounds.insetBy(dx:15,dy:15)
+        smile.tintColor=Shelf.paper
+        heart.addSubview(smile)
+    }
+
+    private func welcomePack(_ pack:ShelfPack) {
+        guard !reduced,UIView.areAnimationsEnabled else{return}
+        let radius=pack.bounds.width*1.55
+        let burst=UIView(frame:CGRect(x:0,y:0,width:2*radius,height:2*radius))
+        burst.isUserInteractionEnabled=false
+        burst.center=CGPoint(x:area.midX-area.width*0.09,y:area.midY)
+        let rays=UIBezierPath()
+        let origin=CGPoint(x:radius,y:radius)
+        for i in 0..<20 {
+            let a=CGFloat(i) * .pi/10
+            rays.move(to:origin)
+            rays.addLine(to:origin.offset(cos(a)*radius,sin(a)*radius))
+            rays.addLine(to:origin.offset(cos(a+0.15)*radius,sin(a+0.15)*radius))
+            rays.close()
+        }
+        let mask=CAShapeLayer()
+        mask.frame=burst.bounds
+        mask.path=rays.cgPath
+        let glow=CAGradientLayer()
+        glow.frame=burst.bounds
+        glow.type = .radial
+        glow.startPoint=CGPoint(x:0.5,y:0.5)
+        glow.endPoint=CGPoint(x:1,y:1)
+        glow.colors=[UIColor.white.cgColor,UIColor(hex:0xffdc51).cgColor,UIColor.yellow.withAlphaComponent(0).cgColor]
+        glow.mask=mask
+        burst.layer.addSublayer(glow)
+        burst.alpha=0
+        view.addSubview(burst)
+        let target=pack.convert(pack.bounds,to:view)
+        let gift=ShelfPack(pack.page,book:book,frame:target)
+        gift.isUserInteractionEnabled=false
+        view.addSubview(gift)
+        pack.isHidden=true
+        let scroll=pack.superview as? UIScrollView
+        scroll?.isScrollEnabled=false
+        gift.center=CGPoint(x:burst.center.x,y:-target.height)
+        gift.transform=CGAffineTransform(rotationAngle:-0.27).scaledBy(x:1.6,y:1.6)
+        lock=true
+        let token=epoch
+        UIView.animate(withDuration:0.41,delay:0.15,options:.curveEaseIn){
+            gift.center=burst.center
+            gift.transform=CGAffineTransform(rotationAngle:-0.06).scaledBy(x:1.45,y:1.45)
+        } completion:{[weak self] _ in
+            guard let self,self.epoch==token else{return}
+            self.foley.play(.reveal)
+            Sparkle.scatter(on:gift.layer,around:gift.bounds.insetBy(dx:-24,dy:-32),count:12)
+            UIView.animate(withDuration:0.15){burst.alpha=1}
+            UIView.animate(withDuration:0.72){burst.transform=CGAffineTransform(rotationAngle:0.56)}
+            UIView.animate(withDuration:0.36,delay:0.35,options:.curveEaseInOut){
+                burst.alpha=0
+                gift.transform = .identity
+                gift.center=CGPoint(x:target.midX,y:target.midY)
+            } completion:{[weak self] _ in
+                guard let self,self.epoch==token else{return}
+                gift.removeFromSuperview()
+                burst.removeFromSuperview()
+                pack.isHidden=false
+                scroll?.isScrollEnabled=true
+                self.lock=false
             }
         }
     }

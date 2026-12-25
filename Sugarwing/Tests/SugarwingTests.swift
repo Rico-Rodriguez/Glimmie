@@ -154,10 +154,8 @@ final class SugarwingTests:XCTestCase {
         }
     }
 
-    // 1.25 spec R3/R4: Honey's empty seats are one plain backing
-    // token with fibre grain. The motif pattern never appears on
-    // the backing (it lives on the stickers, R1), and no seat
-    // carries an outline or a picture of its missing piece.
+    // The rim and sticker faces carry the same print. Empty seats
+    // expose matte backing even for a save that had guides enabled.
     @MainActor func testHoneyBackingIsPlainAndMotifFree() throws {
         let sheet=PrintFit.layout(page:Sheet.honey.rawValue,wide:false)
         let cuts=DieBook.shared.sheets[Sheet.honey.rawValue]
@@ -166,7 +164,8 @@ final class SugarwingTests:XCTestCase {
         for cut in cuts {slots[cut.id]=Well(cut,field:field,sheet:sheet,ink:.black)}
         let paper=ReleasePaper(frame:field)
         paper.design=PackDesign(Sheet.honey.rawValue)
-        paper.showGroup(cuts.map(\.id),slots:slots,outlines:false)
+        paper.showGroup(cuts.map(\.id),slots:slots,outlines:true)
+        XCTAssertTrue(paper.layer.sublayers?.isEmpty ?? true)
         let format=UIGraphicsImageRendererFormat()
         format.scale=1
         let image=UIGraphicsImageRenderer(size:field.size,format:format).image { _ in
@@ -180,21 +179,28 @@ final class SugarwingTests:XCTestCase {
             let i=(y*cg.width+x)*4
             return (Int(px[i]),Int(px[i+1]),Int(px[i+2]))
         }
-        let well=try XCTUnwrap(slots[cuts[0].id])
-        let c=pixel(Int(well.frame.midX),Int(well.frame.midY))
-        XCTAssertLessThan(abs(c.0-0xcd),16,"backing red off token: \(c)")
-        XCTAssertLessThan(abs(c.1-0xb9),16,"backing green off token: \(c)")
-        XCTAssertLessThan(abs(c.2-0x8c),16,"backing blue off token: \(c)")
-        var motif=0
-        for y in 0..<cg.height {
-            for x in 0..<cg.width where pixel(x,y)==(0xeb,0xcf,0x9a) {motif+=1}
+        var samples=0,bright=0
+        var red=0,green=0,blue=0
+        for y in stride(from:48,to:cg.height-48,by:4) {
+            for x in stride(from:48,to:cg.width-48,by:4) {
+                let p=CGPoint(x:CGFloat(x)+0.5,y:CGFloat(y)+0.5)
+                guard paper.missing.contains(p) else{continue}
+                let c=pixel(x,y)
+                samples+=1;red+=c.0;green+=c.1;blue+=c.2
+                if c.0>205 && c.1>193 && c.2>196 {bright+=1}
+            }
         }
-        XCTAssertEqual(motif,0,"motif leaked onto the board")
+        XCTAssertGreaterThan(samples,2900)
+        XCTAssertLessThan(abs(red/max(1,samples)-0xb1),5)
+        XCTAssertLessThan(abs(green/max(1,samples)-0xa1),5)
+        XCTAssertLessThan(abs(blue/max(1,samples)-0x9b),5)
+        XCTAssertEqual(bright,0,"printed paper leaked into the recess")
+        slots.values.forEach { $0.isHidden=true }
+        paper.showGroup([],slots:slots,outlines:false)
+        XCTAssertTrue(paper.missing.isEmpty)
     }
 
-    // 1.25 spec R1/R3: a Honey sticker's own paper is the paper
-    // token, and the sheet motif is printed on that paper (it
-    // travels with the piece), in the motif tone.
+    // Both the warm grey paper and faint doodles travel with the sticker.
     @MainActor func testHoneyFaceCarriesPaperTokenAndMotif() throws {
         let sheet=PrintFit.layout(page:Sheet.honey.rawValue,wide:false)
         let cuts=DieBook.shared.sheets[Sheet.honey.rawValue]
@@ -208,12 +214,38 @@ final class SugarwingTests:XCTestCase {
             let px=ctx.data!.assumingMemoryBound(to:UInt8.self)
             for i in 0..<(cg.width*cg.height) where px[i*4+3]>200 {
                 let rgb=(Int(px[i*4]),Int(px[i*4+1]),Int(px[i*4+2]))
-                if rgb==(0xff,0xf3,0xd6) {paperPixels+=1}
-                if rgb==(0xeb,0xcf,0x9a) {motifPixels+=1}
+                if rgb==(0xf5,0xf2,0xf4) {paperPixels+=1}
+                if rgb==(0xd6,0xcf,0xd7) {motifPixels+=1}
             }
         }
         XCTAssertGreaterThan(paperPixels,0,"no paper token on the faces")
         XCTAssertGreaterThan(motifPixels,0,"no motif printed on the pieces")
+    }
+
+    @MainActor func testHeaderSlotAlsoPunchesThroughTheCardShadow() {
+        let board=CGRect(x:0,y:0,width:360,height:440)
+        let band=CGRect(x:0,y:-38,width:360,height:38)
+        let slot=WrapperTop.slot(in:band).bounds
+        let path=WrapperTop.cardShadowPath(board:board,bar:band.height)
+        XCTAssertLessThan(slot.midX,band.midX)
+        XCTAssertFalse(path.contains(CGPoint(x:slot.midX,y:slot.midY)))
+        XCTAssertTrue(path.contains(CGPoint(x:band.midX,y:band.midY)))
+        XCTAssertTrue(path.contains(CGPoint(x:board.midX,y:board.midY)))
+    }
+
+    @MainActor func testPaddedPearlRimPreservesInteriorJoins() {
+        let board=CGRect(x:0,y:0,width:360,height:360)
+        let field=board.insetBy(dx:18,dy:18)
+        let wells=Sheet.pearl.places.map { Well($0,field:field,sheet:Sheet.pearl.rawValue,ink:.black) }
+        let edge=DieEdges.boundary(of:wells)
+        XCTAssertTrue(board.contains(edge.bounds))
+        XCTAssertTrue(edge.bounds.contains(field))
+        var inside=0
+        edge.cgPath.applyWithBlock { element in
+            if element.pointee.type == .moveToPoint,
+               field.insetBy(dx:0.1,dy:0.1).contains(element.pointee.points[0]) {inside+=1}
+        }
+        XCTAssertEqual(inside,0,"a shared seam escaped onto the rim")
     }
 
     // 1.25 spec R4/R7 segment discipline: an edge shared by two

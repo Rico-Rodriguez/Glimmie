@@ -85,132 +85,68 @@ enum Grip {
 extension Game {
     func refill(_ deal:Bool=false, replacing used:Int?=nil){
         choice=nil;lastHint=nil
-        if deal {trayPoses.removeAll();trayShift=0}
-        let hadRecall = !parked.isEmpty
         restoreFloating()
         let waiting=book.waiting.filter{parked[$0]==nil}
-        // The finish ceremony clears the rail itself; if it took
-        // the tray strip with it, put the strip back underneath.
         if trayContent.superview==nil {rail.insertSubview(trayContent,at:0)}
-        (board as? ReleasePaper)?.showGroup(book.waiting,slots:slots,outlines:book.showOutlines == true)
+        (board as? ReleasePaper)?.showGroup(book.waiting,slots:slots,outlines:false)
         cutLines?.update(slots:slots,placed:Set(stuck.keys))
-        // Leave holes in the hand. Keep both the faces and their hit
-        // targets in place when a piece is parked or seated.
-        if let used, !waiting.isEmpty, !hadRecall, parked.isEmpty,
-           Set(loose.keys).subtracting([used]) == Set(waiting) {
-            loose.removeValue(forKey:used)?.removeFromSuperview()
-            trayContent.subviews.compactMap{$0 as? Pickup}.filter{$0.id==used}.forEach{$0.removeFromSuperview()}
-            traySurface?.setNeedsDisplay()
-            return
-        }
-        let prior=loose.mapValues { $0.center }
+        refreshHint()
+        let prior=loose.mapValues { $0.convert(CGPoint(x:$0.bounds.midX,y:$0.bounds.midY),to:view) }
+        let old=loose
         trayContent.subviews.forEach{$0.removeFromSuperview()}
         loose=[:]
-        if used==nil || !Set(trayOrder).isSuperset(of:book.waiting) {trayOrder=book.waiting}
-        let span=landscape ? rail.bounds.height:rail.bounds.width
+        trayOrder=waiting
         let depth=landscape ? rail.bounds.width:rail.bounds.height
-        // 1.25 spec R9: tray pieces rest at board scale (ratio
-        // exactly 1) and rotation 0, in a single strip. The old
-        // fit-ratio shrink and the random resting tilt are gone;
-        // a hand wider than the rail slides under a pan instead
-        // of shrinking (see Game.trayPan).
-        let gap:CGFloat=8,pad:CGFloat=10
-        var along=[Int:CGFloat]()
-        for id in trayOrder {
-            let well=slots[id]
-            along[id]=well.map{landscape ? $0.bounds.height:$0.bounds.width} ?? 64
-        }
-        let total=along.values.reduce(0,+)+gap*CGFloat(max(0,trayOrder.count-1))+pad*2
-        trayExtent=max(span,total)
-        trayShift=trayShift.clamped(min(0,span-trayExtent),0)
-        trayContent.frame=landscape
-            ? CGRect(x:0,y:trayShift,width:depth,height:trayExtent)
-            : CGRect(x:trayShift,y:0,width:trayExtent,height:depth)
-        let recallID=trayOrder.first{parked[$0] != nil}
-        var cursor=total<=span ? (span-total)/2+pad:pad
-        for (k,id) in trayOrder.enumerated(){
-            let extent=along[id] ?? 64
-            let p=cursor+extent/2
-            cursor+=extent+gap
-            let center=landscape ? CGPoint(x:depth/2,y:p):CGPoint(x:p,y:depth/2)
-            trayPoses[id]=(0,0)
-            if id==recallID {addRecall(center,width:extent);continue}
-            guard waiting.contains(id),let well=slots[id] else{continue}
+        let sizes=waiting.compactMap {slots[$0]?.bounds.size}
+        let widths=sizes.map{landscape ? $0.height:$0.width}
+        let padding:CGFloat=10
+        let overlap=min(8,(widths.min() ?? 0)*0.06)
+        trayExtent=2*padding+widths.reduce(0,+)-overlap*CGFloat(max(0,widths.count-1))
+        trayContent.bounds=CGRect(origin:.zero,size:landscape
+            ? CGSize(width:depth*2,height:trayExtent)
+            : CGSize(width:trayExtent,height:depth*2))
+        if deal || used != nil {trayShift=0}
+        applyTrayShift()
+        var cursor=padding
+        for (k,id) in waiting.enumerated(){
+            guard let well=slots[id] else{continue}
             let d=well.bounds.size
+            let extent=landscape ? d.height:d.width
+            let p=cursor+extent/2
+            cursor+=extent-overlap
+            let center=landscape ? CGPoint(x:depth,y:p):CGPoint(x:p,y:depth)
             let frame=CGRect(x:center.x-d.width/2,y:center.y-d.height/2,width:d.width,height:d.height)
-            let v=well.makePiece(frame,foil:book.gilded?.contains(well.artID)==true)
-            v.restingTransform = .identity
-            v.transform = .identity;v.thickness=1.1
-            v.shade(6.5,0.30)
+            let v=old[id] ?? well.makePiece(frame,foil:book.gilded?.contains(well.artID)==true)
+            v.layer.removeAllAnimations()
+            v.frame=frame;v.isHidden=false;v.thickness=1.1
+            v.shade(5,0.35)
             loose[id]=v
-            var hit=frame.insetBy(dx:-6,dy:-6)
-            hit=hit.intersection(trayContent.bounds)
-            trayContent.addSubview(v);trayContent.addSubview(Pickup(self,id,hit))
-            if let point=prior[id],used != nil,!reduced {
-                v.center=point
-                UIView.animate(withDuration:0.21,delay:0,options:[.allowUserInteraction,.curveEaseOut]){v.center=center}
-            }else if deal && !reduced {
-                // Each piece slides into its own lane as the sheet pans.
-                v.center = landscape
-                    ? center.offset(book.mirror ? -depth*1.5:depth*1.5,0)
-                    : center.offset(0,depth*1.5)
-                v.transform=CGAffineTransform(scaleX:0.82,y:0.82)
-                UIView.animate(withDuration:0.43,delay:0.075+0.038*Double(k),usingSpringWithDamping:0.86,initialSpringVelocity:0.5,options:[.allowUserInteraction]){
-                    v.transform = v.restingTransform;v.center=center;v.bounds.size=d
+            let hit=Pickup(self,id,frame)
+            hit.edge=well.die
+            trayContent.addSubview(v);trayContent.addSubview(hit)
+            if !reduced && (deal || used != nil) {
+                if let point=prior[id] {
+                    v.center=trayContent.convert(point,from:view)
+                } else {
+                    let span=landscape ? rail.bounds.height:rail.bounds.width
+                    let start=span/zoom.zoomScale+extent/2
+                    v.center=landscape ? CGPoint(x:depth,y:max(start,p+extent))
+                                       : CGPoint(x:max(start,p+extent),y:depth)
                 }
-            }
-        }
-        guard !waiting.isEmpty else{return}
-        if let canvas=PuffCanvas(self,parent:trayContent) {
-            trayContent.addSubview(canvas)
-            traySurface=canvas
-        }
-        if !reduced && (deal || used != nil),let canvas=traySurface {
-            canvas.isHidden=true
-            DispatchQueue.main.asyncAfter(deadline:.now()+(deal ? 0.74 : 0.23)){[weak canvas] in
-                canvas?.isHidden=false
-                canvas?.setNeedsDisplay()
+                UIView.animate(withDuration:0.26,delay:prior[id]==nil ? 0.035*Double(k):0,
+                               options:[.allowUserInteraction,.curveEaseOut]) {v.center=center}
             }
         }
     }
-    // Reuse the preloaded pieces. Keep their Metal overlay hidden until
-    // UIKit finishes moving the individual faces into the tray.
-    func dealFromPacket(_ mouth: CGPoint) {
-        let start = trayContent.convert(mouth, from:view)
-        let canvas = traySurface
-        canvas?.isHidden = true
-        let hand = book.waiting
-        for (index,id) in hand.enumerated() {
-            guard let tile = loose[id] else { continue }
-            let end = tile.center
-            // Clear the crimp first, then let the pieces fan out in the air.
-            // Keep the high point on screen even on a short landscape phone.
-            let side = CGFloat(2*index - hand.count + 1) / CGFloat(max(1,hand.count-1))
-            let rise = min(area.height*0.15, max(0, mouth.y - area.minY - tile.bounds.height*0.76))
-            let apex = start.offset(side*min(area.width*0.17,105), -rise)
-            let delay = min(0.105, Double(index)*0.035)
-            tile.center = start
-            tile.transform = CGAffineTransform(rotationAngle:side*0.13).scaledBy(x:0.90,y:0.90)
-            tile.alpha = 0
-            UIView.animateKeyframes(withDuration:0.68,delay:delay,options:[.calculationModeCubic],animations:{
-                UIView.addKeyframe(withRelativeStartTime:0,relativeDuration:0.13) { tile.alpha=1 }
-                UIView.addKeyframe(withRelativeStartTime:0,relativeDuration:0.31) {
-                    tile.center = apex
-                    tile.transform = CGAffineTransform(rotationAngle:side*0.34).scaledBy(x:1.025,y:1.025)
-                }
-                UIView.addKeyframe(withRelativeStartTime:0.31,relativeDuration:0.50) {
-                    tile.center = end.offset(0,3)
-                    tile.transform = tile.restingTransform.scaledBy(x:1.035,y:0.96)
-                }
-                UIView.addKeyframe(withRelativeStartTime:0.81,relativeDuration:0.19) {
-                    tile.center = end
-                    tile.transform = tile.restingTransform
-                }
-            })
-        }
-        DispatchQueue.main.asyncAfter(deadline:.now()+0.80) { [weak canvas] in
-            canvas?.isHidden=false
-            canvas?.setNeedsDisplay()
+    func dealFromPacket(_ mouth:CGPoint) {
+        // Reveal an already full strip as the sheet slides out.
+        for (index,id) in trayOrder.enumerated() {
+            guard let tile=loose[id] else{continue}
+            let end=tile.center
+            tile.center=end.offset(landscape ? 0:24,landscape ? 24:0)
+            UIView.animate(withDuration:0.28,delay:Double(index)*0.035,options:.curveEaseOut){
+                tile.center=end
+            }
         }
     }
     func stick(_ id:Int){
@@ -227,15 +163,18 @@ extension Game {
     func select(_ id:Int?){
         if let item=selected {item.transform=item.restingTransform;item.shade(6.5,0.30)}
         choice=id
-        // 1.25 spec R9: the selection pop scales only; rotation
-        // stays 0 in the tray as everywhere else.
-        selected?.transform=CGAffineTransform(scaleX:1.09,y:1.09)
         selected?.shade(6.5,0.30)
         selected?.flash();traySurface?.setNeedsDisplay()
     }
     func hint(){
         guard !lock,grabbed==nil,let id=choice ?? book.waiting.first,let well=slots[id] else{return}
         book.markHint();book.save()
+        refreshHint(active:true)
+        let token=epoch
+        DispatchQueue.main.asyncAfter(deadline:.now()+1.2){ [weak self] in
+            guard let self,self.epoch==token else{return}
+            self.refreshHint()
+        }
         // Keep the workbench intact. Frame the joint and its destination
         // together, even if the player panned away from a parked pair.
         let ids=members(id)
@@ -258,194 +197,43 @@ extension Game {
     func start(_ id:Int,_ p:CGPoint,direct:Bool=false){
         guard !lock,grabbed==nil,let v=sourcePiece(id),let well=slots[id] else{return}
         stopCamera()
-        if zoom.isDecelerating {zoom.setContentOffset(zoom.contentOffset,animated:false)}
-        gripPoint=p;gripTime=CACurrentMediaTime()
-        directPlacement=direct
-        liftProgress=0
-        // Freeze the grip at pickup. Resizing the tray preview or passing
-        // over other slots must never change the aiming point mid-drag.
-        let half=target(id).height/2
-        var below=half
-        if let group=backingByPiece[id] {
-            let tile=v.convert(v.bounds,to:view)
-            let bottom=group.convert(group.bounds,to:view).maxY
-            below=max(half,min(bottom-tile.midY,pageFrame.height*0.42))
-        }
-        let automatic=Grip.clearance(below:below,field:pageFrame,screen:view.bounds)
-        liftDistance=direct ? 0:(book.automaticDistance ? automatic:book.stickerDistance)
-        let startPose=v.transform
-        gripAngle=atan2(startPose.b,startPose.a)
-        startScale=1;carryTilt=0;tiltGoal=0
-        select(nil)
-        if parked[id] != nil {
-            beginGroup(id)
-            let copy=well.makePiece(v.convert(v.bounds,to:view),foil:v.isGilded)
-            v.isHidden=true;view.addSubview(copy);grabbed=copy
-            if liftedBacking != nil {copy.shade(0,0)} else {copy.shade(6.5,0.30);copy.thickness=2}
-            pressPoint=p;origin=copy.center;dragStarted=false;peelStep=4;peelProgress=1
-            zoom.isScrollEnabled=false;foley.play(.grip,weight:0.18)
-            return
-        }
-        let source=v.convert(CGPoint(x:v.bounds.midX,y:v.bounds.midY),to:view)
-        // Render a single face at its final resolution. Scaling its parent
-        // transform never resizes a Metal drawable or lags the UIKit ink.
-        let rect=target(id)
-        let copy=well.makePiece(rect,foil:v.isGilded)
-        copy.center=source
-        startScale=v.bounds.width*hypot(startPose.a,startPose.b)/rect.width
-        copy.transform=CGAffineTransform(rotationAngle:gripAngle).scaledBy(x:startScale,y:startScale)
-        copy.thickness=1.45
-        v.isHidden=true;view.addSubview(copy);grabbed=copy
-        traySurface?.setNeedsDisplay()
-        pressPoint=p;origin=copy.center;dragStarted=false;peelStep=0;lastRelease=0
         zoom.isScrollEnabled=false
-        peelProgress=0
-        copy.shade(6.5,0.30)
-        foley.play(.grip,weight:0.17)
-    }
-    func stopLift(){
-        gripLink?.invalidate();gripLink=nil
-    }
-    // A slow re-grip can pause after just a few points. Finish lifting
-    // under a still finger, without advancing the gesture at finger-up.
-    @objc private func liftFrame(_ link:CADisplayLink){
-        guard grabbed != nil else{stopLift();return}
-        let t=CGFloat((link.targetTimestamp-gripStart)/0.16).clamped(0,1)
-        liftProgress=max(liftProgress,t*t*(3-2*t))
-        move(gripPoint,frame:true)
-        // Idle fingers need no redraw. A new touch sample restarts the clock.
-        if link.timestamp-gripStart>0.32 && link.timestamp-gripTime>0.14 && abs(carryTilt)<0.001 {
-            link.isPaused=true
-        }
+        directPlacement=direct
+        pressPoint=p;liftDistance=0
+        dragStarted=false;peelProgress=0
+        select(nil)
+        if parked[id] != nil {beginGroup(id)}
+        let source=v.convert(v.bounds,to:view)
+        let copy=well.makePiece(source,foil:v.isGilded)
+        v.isHidden=true;view.addSubview(copy);grabbed=copy
+        origin=copy.center
+        if liftedBacking != nil {copy.shade(0,0)}
+        else {copy.shade(7,0.38);copy.thickness=1.5}
+        foley.play(.grip,weight:0.18)
     }
     func move(_ p:CGPoint,frame:Bool=false){
-        guard let v=grabbed,let source=sourcePiece(v.id) else{return}
-        let distance=p.distance(pressPoint)
+        guard let v=grabbed else{return}
         if !dragStarted {
-            guard distance>4 else{return}
-            dragStarted=true;lastRelease=CACurrentMediaTime()
-            gripStart=lastRelease
-            if !directPlacement,!reduced,
-               UIView.areAnimationsEnabled,view.window != nil {
-                let link=CADisplayLink(target:self,selector:#selector(liftFrame(_:)))
-                link.preferredFrameRateRange=CAFrameRateRange(minimum:60,maximum:120,preferred:120)
-                gripLink=link
-                link.add(to:.main,forMode:.common)
-            }
+            guard directPlacement || p.distance(pressPoint)>4 else{return}
+            dragStarted=true;peelProgress=1
             foley.play(.peel,weight:0.22)
         }
-        let r=target(v.id)
-        let reach=Grip.reach(from:pressPoint,field:pageFrame,width:source.bounds.width)
-        let now=CACurrentMediaTime()
-        if !frame,let link=gripLink {
-            let speed=(p.x-gripPoint.x)/CGFloat(max(now-gripTime,1.0/120))
-            tiltGoal=(speed/1450).clamped(-1,1) * .pi/36
-            gripPoint=p;gripTime=now;link.isPaused=false
-            return
-        }
-        var q=Grip.peel(distance:distance,reach:reach,previous:peelProgress)
-        if parked[v.id]==nil && gripLink != nil {
-            q=max(q,Grip.shortPull(distance:distance,elapsed:now-gripStart))
-        }
-        peelProgress=q
-        let visual=gripLink==nil ? q:Grip.bend(distanceProgress:q,elapsed:now-gripStart)
-        let step=Int(visual*4)
-        if step>peelStep {
-            peelStep=step
-            let now=CACurrentMediaTime()
-            if step==4 || now-lastRelease>0.04 {
-                let speed=CGFloat(0.068/max(0.025,now-lastRelease)).clamped(0.5,1.4)
-                // The last strip releases more sharply on a fast peel.
-                let weight:CGFloat = step==4 ? 0.25+0.17*speed : 0.07+0.03*CGFloat(step)
-                foley.play(step==4 ? .release:.tack,weight:weight,speed:speed)
-                lastRelease=now
-            }
-        }
-        let scale=gripLink == nil ? 1:Grip.carryScale(from:startScale,elapsed:now-gripStart)
-        let follow=gripLink == nil ? q*q*(3-2*q):liftProgress
-        var center:CGPoint
-        if directPlacement {
-            center=p
-        } else if parked[v.id] != nil {
-            // Ease out of the original grip instead of jumping on touch.
-            // Keep the horizontal grab point and move the group as one.
-            let reach=(liftDistance*0.42).clamped(24,54)
-            let t=(distance/reach).clamped(0,1)
-            liftProgress=max(liftProgress,t*t*(3-2*t))
-            let grab=origin.offset(p.x-pressPoint.x,p.y-pressPoint.y)
-            let rise=liftDistance>0 ? (grab.y-p.y+liftDistance)*liftProgress:0
-            center=grab.offset(0,-rise)
-        } else {
-            // Translate 1:1 from the original point of contact. Only the
-            // extra clearance and off-centre grip ease in over the lift.
-            let dx=(origin.x-pressPoint.x)*(1-follow)
-            let dy=(origin.y-pressPoint.y)*(1-follow)-liftDistance*follow
-            center=p.offset(dx,dy)
-        }
-        let carriedSize=CGSize(width:r.width*scale,height:r.height*scale)
-        center=Grip.visibleCenter(center,size:carriedSize,screen:view.bounds)
+        let center=directPlacement ? p:origin.offset(p.x-pressPoint.x,p.y-pressPoint.y)
         if !friends.isEmpty {moveFriends(dx:center.x-v.center.x,dy:center.y-v.center.y)}
         v.center=center
-        if parked[v.id]==nil {
-            v.thickness=1.0+0.75*q
-            // The tray determines the axis for the entire peel. A grip
-            // near the center lifts the edge facing the board.
-            let farEdge = landscape
-                ? (abs(pressPoint.x-origin.x)<5 ? book.mirror : pressPoint.x>origin.x)
-                : pressPoint.y>origin.y+5
-            v.peel(visual,fromRight:farEdge,vertical:!landscape)
-        } else if !directPlacement && friends.isEmpty {
-            v.peel(min(1,liftProgress*4),fromRight:pressPoint.x>origin.x)
-        }
-        let shadow = (liftedBacking as UIView?) ?? v
-        shadow.shade(3+3.5*q,0.30)
         lightPiece(v)
-        if now-gripTime>0.035 {tiltGoal=0}
-        let dt=gripLink.map{$0.targetTimestamp-$0.timestamp} ?? 0
-        carryTilt+=(tiltGoal-carryTilt)*CGFloat(1-exp(-dt/0.033))
-        // 1.25 spec R9: rotation is 0 in the drag, as in the tray
-        // and the seat. The carry only scales, and at board scale
-        // (tray ratio 1) Grip.carryScale holds it at 1.
-        v.transform=CGAffineTransform(scaleX:scale,y:scale)
-    }
-
-    // Hand over the currently displayed size to the landing animation.
-    // A fast finger-up must not jump straight to the final scale.
-    private func releasePose(_ v:Vinyl) {
-        let scale=hypot(v.transform.a,v.transform.b)
-        v.transform = .identity
-        v.peel(1,fromRight:false)
-        if abs(scale-1)>0.0001 {
-            v.bounds.size=CGSize(width:v.bounds.width*scale,height:v.bounds.height*scale)
-            v.layoutIfNeeded()
-        }
     }
     func drop(_ p:CGPoint){
         guard let v=grabbed else{return}
-        if !dragStarted && p.distance(pressPoint)<=4 {
+        move(p)
+        if !dragStarted {
             v.removeFromSuperview();grabbed=nil;sourcePiece(v.id)?.isHidden=false;clearGroup()
-            traySurface?.setNeedsDisplay()
             zoom.isScrollEnabled=true;select(v.id);foley.play(.lift)
             return
         }
-        if gripLink != nil && p.distance(pressPoint)>24 {liftProgress=1}
-        move(p,frame:true)
-        stopLift()
-        releasePose(v)
-        // The fingertip may enter the top of the drawer while positioning
-        // a bottom-row sticker. Drag deeper to put the sticker away.
-        let returning = parked[v.id]==nil && p.distance(pressPoint)<10
-        if rail.frame.contains(p) && (returning || !pageFrame.contains(v.center)) {
-            if parked[v.id] != nil {
-                v.removeFromSuperview();grabbed=nil;clearGroup()
-                zoom.isScrollEnabled=true;recall(members(v.id))
-            } else {putBack()}
-            return
-        }
-        if pageFrame.contains(v.center) {resolveDrop(v)} else {putBack()}
+        resolveDrop(v)
     }
     func putBack(){
-        stopLift()
         guard let v=grabbed else{return}
         if let old=parked[v.id] {
             old.isHidden=false;clearGroup();v.removeFromSuperview()
@@ -453,11 +241,10 @@ extension Game {
             return
         }
         grabbed=nil;lock=true;zoom.isScrollEnabled=true
-        releasePose(v)
         foley.play(.putBack)
         let token=epoch
         UIView.animate(withDuration:reduced ? 0.1:0.35,delay:0,usingSpringWithDamping:0.71,initialSpringVelocity:0.7,options:[]){
-            v.center=self.origin;v.bounds.size=self.loose[v.id]?.bounds.size ?? v.bounds.size
+            v.center=self.origin
             v.transform=self.loose[v.id]?.restingTransform ?? .identity
         }completion:{_ in
             guard token==self.epoch else{return}
@@ -466,32 +253,16 @@ extension Game {
         }
     }
     func land(_ v:Vinyl,ids:[Int],seats:[(Vinyl,CGRect)]){
-        let r=target(v.id)
         let newBatch=book.waiting.contains(where:{sourcePiece($0)==nil})
-        let right=v.center.x>r.midX
         book.save();lock=true;grabbed=nil
-        v.peel(1,fromRight:true);v.transform = .identity
         let token=epoch
-        // Finger-up is the first frame allowed to correct a close drop.
-        // Carry the shared shadow and close tiny joint offsets together.
+        let r=target(v.id)
         let dx=r.midX-v.center.x,dy=r.midY-v.center.y
-        if !reduced,UIView.areAnimationsEnabled,view.window != nil {
-            // Start the sparkle during the glide. It lasts through the
-            // press while the entire positive cue stays under 400 ms.
-            DispatchQueue.main.asyncAfter(deadline:.now()+0.04){[weak self] in
-                guard let self,self.epoch==token else{return}
-                for id in ids {
-                    guard let well=self.slots[id] else{continue}
-                    Sparkle.burst(on:self.board.layer,around:well.frame)
-                }
-            }
-        }
-        UIView.animate(withDuration:reduced ? 0:0.13,delay:0,options:.curveEaseOut){
+        UIView.animate(withDuration:reduced ? 0:0.085,delay:0,options:.curveEaseOut){
             if let back=self.liftedBacking {back.center=back.center.offset(dx,dy)}
             self.liftedBacking?.shade(0,0)
             for (tile,frame) in seats {
-                tile.frame=frame
-                tile.thickness=0;tile.shade(0,0)
+                tile.frame=frame;tile.thickness=0;tile.shade(0,0)
             }
         }completion:{_ in
             guard token==self.epoch else{return}
@@ -499,43 +270,34 @@ extension Game {
             self.clearGroup()
             for id in ids {
                 self.parked.removeValue(forKey:id)?.superview?.removeFromSuperview()
-                self.stick(id);self.stuck[id]?.press(fromRight:right)
+                self.stick(id)
+                self.stuck[id]?.wash(success:true)
             }
             v.removeFromSuperview()
-            if let item=self.stuck[v.id] {self.surface?.seat(at:item.center)}
-            DispatchQueue.main.asyncAfter(deadline:.now()+0.28){[weak self] in
-                guard let self,self.epoch==token else{return}
-                self.surface?.setNeedsDisplay()
-            }
-            if ids.count>1 && !self.reduced {
-                let badge=label("✦  ×"+String(ids.count),15,UIColor(hex:0x522049),CGRect(x:0,y:0,width:64,height:30))
-                badge.layer.cornerRadius=15;badge.clipsToBounds=true;badge.backgroundColor=UIColor(hex:0xffdf80)
-                badge.center=CGPoint(x:r.midX.clamped(35,self.size.width-35),y:max(self.area.minY+75,r.minY))
-                self.view.addSubview(badge)
-                UIView.animate(withDuration:0.195,delay:0.015,options:[.curveEaseOut,.allowUserInteraction]){
-                    badge.center.y-=16;badge.alpha=0
-                }completion:{_ in badge.removeFromSuperview()}
-            }
             self.counter()
-            if let layer=self.ambienceLayer {
-                let total=max(1,self.book.sheet.places.count)
-                layer.notePlacement(x:self.slots[v.id]?.frame.midX ?? r.midX,
-                                    progress:CGFloat(self.book.placed.count)/CGFloat(total))
-            }
-            // Commit the landing and the next hand in one transaction.
-            // Never clear the liner or jump to an overview between deals.
-            self.refill(newBatch,replacing:newBatch ? nil:v.id)
-            self.lock=false;self.zoom.isScrollEnabled=true
-            if self.book.complete {self.finish(true)}
-            else {
+            self.refill(newBatch,replacing:v.id)
+            if self.book.complete {
+                self.completeSheet()
+            } else {
+                self.lock=false;self.zoom.isScrollEnabled=true
                 if newBatch {self.foley.play(.peel,weight:0.34)}
-                // A hand spanning the whole sheet can narrow as it clears.
-                // Leave a parked arrangement and any closer manual zoom alone.
-                if newBatch || (self.parked.isEmpty && self.zoom.zoomScale<1.30) {
-                    self.frameGroup()
-                }
+                self.frameGroup()
             }
         }
+    }
+    private func completeSheet(){
+        let token=epoch
+        let animate = !reduced && UIView.areAnimationsEnabled && view.window != nil
+        overview(animate)
+        func showScore(){
+            guard token==epoch,book.complete else{return}
+            lock=false
+            zoom.isScrollEnabled=true
+            finish(true)
+        }
+        guard animate else{showScore();return}
+        UIView.animate(withDuration:0.27){self.rail.alpha=0;self.toolsBar.alpha=0}
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.84){showScore()}
     }
     @objc func tapBoard(_ t:UITapGestureRecognizer){
         guard grabbed==nil,!lock,!touchesParked(t) else{return}
@@ -561,6 +323,7 @@ extension Game {
         guard let v=seatedPiece(at:hold) else{return}
         if book.complete {
             tally?.removeFromSuperview()
+            rail.alpha=1;toolsBar.alpha=1
             toolsBar.subviews.forEach { $0.isHidden = false }
         }
         book.lift(v.id)
@@ -576,7 +339,7 @@ extension Game {
             let token=epoch
             UIView.animate(withDuration:reduced ? 0.1:0.32){
                 lifted.center=end.convert(CGPoint(x:end.bounds.midX,y:end.bounds.midY),to:self.view)
-                lifted.bounds.size=end.bounds.size;lifted.transform=end.restingTransform
+                lifted.bounds.size=end.convert(end.bounds,to:self.view).size
             }completion:{_ in
                 guard token==self.epoch else{return}
                 lifted.removeFromSuperview();end.isHidden=false;self.lock=false;end.flash();self.traySurface?.setNeedsDisplay()

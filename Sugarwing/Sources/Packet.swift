@@ -92,7 +92,6 @@ final class Packet:UIView {
     private var tilt:CGFloat=0
     private var pullLight:CGFloat=0
     private let ribbon=UIView()
-    private let tab=UIImageView(image:UIImage(systemName:"chevron.forward.2"))
     private let lip=CAShapeLayer()
     private let mouth=CAShapeLayer()
     private let silver=CAShapeLayer()
@@ -168,16 +167,6 @@ final class Packet:UIView {
             fallback.image=image;fallback.layer.contentsRect=CGRect(x:0,y:0,width:1,height:(y+2)/bounds.height)
             ribbon.addSubview(fallback)
         }
-        tab.frame=CGRect(x:bounds.width*0.078,y:y-20,width:40,height:40)
-        tab.tintColor=UIColor(hex:0xab154e);tab.contentMode = .scaleAspectFit
-        tab.backgroundColor=UIColor(hex:0xfff6e0);tab.layer.cornerRadius=20;tab.clipsToBounds=true
-        addSubview(tab)
-        if !reduced {
-            UIView.animate(withDuration:0.85,delay:0.2,options:[.autoreverse,.repeat,.allowUserInteraction]){
-                self.tab.transform=CGAffineTransform(scaleX:1.13,y:1.13)
-                self.tab.alpha=0.74
-            }
-        }
         drawTear(0,force:0,lift:0)
     }
     required init?(coder:NSCoder){fatalError()}
@@ -212,12 +201,10 @@ final class Packet:UIView {
             ripped?(force);lastSound=t;soundMark=fraction
         }
         if fraction>0 && progress==0 {
-            tab.layer.removeAllAnimations()
             tearStarted?()
             if !reduced {Sparkle.scatter(on:layer,around:CGRect(x:(tear.reverse ? width*0.95:width*0.05)-12,y:y-12,width:24,height:24),count:5)}
         }
         progress=fraction
-        tab.isHidden=fraction>0
         let root=width*(tear.reverse ? 1-fraction:fraction)
         let bend=reduced ? 0:(0.37+force*0.31+lift*1.25).clamped(0.13,0.98)
         foil?.bend(fraction,tear.reverse,bend)
@@ -319,7 +306,7 @@ final class Packet:UIView {
         }
         // Carry the current pull velocity into the final release. When a
         // quick swipe outruns the display, don't replay it at tap speed.
-        let duration = 0.105 + (tear.fraction > 0.5 ? 0.20 : 0.58) * (1-motion.fraction)
+        let duration = 0.105 + (tear.fraction > 0.5 ? 0.20 : 0.34) * (1-motion.fraction)
         let t = CGFloat((timer.targetTimestamp-startTime)/Double(duration)).clamped(0,1)
         let value = motion.finish(at:t, duration:duration)
         let eased=t*t*(3-2*t)
@@ -351,19 +338,20 @@ final class Packet:UIView {
             if j==0 {star.move(to:p)} else {star.addLine(to:p)}
         }
         star.close()
-        for i in 0..<7 {
-            let f=CGFloat(i+1)/8
+        let inks=[0xffdd57,0xfffdf3,0x76ecc2,0xc9a1ff,0xffb55d]
+        for i in 0..<13 {
+            let f=CGFloat(i+1)/14
             let spark=CAShapeLayer()
             let radius=CGFloat(4+(i*7)%9)
             var scale=CGAffineTransform(scaleX:radius,y:radius*1.24)
             spark.path=star.cgPath.copy(using:&scale)
-            spark.fillColor=UIColor(hex:i%2==0 ? 0xffec95:0xfffdee).cgColor
+            spark.fillColor=UIColor(hex:inks[i%inks.count]).cgColor
             let start=CGPoint(x:bounds.width*(tear.reverse ? 1-f:f),y:y)
             spark.position=start;spark.opacity=0
             layer.addSublayer(spark)
             let fly=CABasicAnimation(keyPath:"position")
             fly.fromValue=start
-            fly.toValue=start.offset(sign*(f-0.5)*70,-h*(0.07+0.038*CGFloat(i%3)))
+            fly.toValue=start.offset(sign*(f-0.5)*h*0.44,-h*(0.11+0.06*CGFloat(i%3)))
             fly.duration=0.36
             fly.timingFunction=CAMediaTimingFunction(name:.easeOut)
             let glow=CAKeyframeAnimation(keyPath:"opacity")
@@ -374,11 +362,11 @@ final class Packet:UIView {
             spark.add(group,forKey:"unseal")
         }
         UIView.animate(withDuration:0.47,delay:0,options:.curveEaseOut){
-            self.ribbon.transform=CGAffineTransform(translationX:sign*h*0.24,y:-h*0.39).rotated(by:sign*0.53)
+            self.ribbon.transform=CGAffineTransform(translationX:sign*h*0.43,y:-h*0.96).rotated(by:sign*0.53)
             self.ribbon.alpha=0
         }
         UIView.animate(withDuration:0.60,delay:0,options:.curveEaseIn){
-            self.pouch.transform=CGAffineTransform(translationX:-h*0.08,y:h*1.47).rotated(by:-0.16)
+            self.pouch.transform=CGAffineTransform(translationX:-h*0.08,y:max(h*1.47,(self.superview?.bounds.height ?? h)*0.87)).rotated(by:-0.16)
         }completion:{_ in self.removeFromSuperview()}
     }
 }

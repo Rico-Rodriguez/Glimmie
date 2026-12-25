@@ -1,7 +1,13 @@
 import UIKit
 
 enum Pulp {
-    static let fibres:UIImage = {
+    static let paper = 0xf5f2f4
+    static let ink = 0xd6cfd7
+    static let backing = 0xb1a19b
+    static let fibres = grain(strength:1)
+    static let fibresBacking = grain(strength:1.35)
+
+    private static func grain(strength:CGFloat)->UIImage {
         let size=CGSize(width:96,height:96)
         let format=UIGraphicsImageRendererFormat()
         format.scale=2
@@ -13,473 +19,208 @@ enum Pulp {
             }
             let c=renderer.cgContext
             for index in 0..<2200 {
-                let bright=index%2==0
-                let color:UIColor=bright ? .white:UIColor(hex:0x473850)
-                c.setFillColor(color.withAlphaComponent(0.02+unit()*0.08).cgColor)
+                let color:UIColor=index.isMultiple(of:2) ? .white:UIColor(hex:0x473850)
+                c.setFillColor(color.withAlphaComponent((0.02+unit()*0.08)*strength).cgColor)
                 c.fill(CGRect(x:unit()*96,y:unit()*96,width:0.4+unit()*1.55,height:0.5))
             }
         }
-    }()
-    // A single, registration-aligned tile for the tray, parked pieces
-    // and sheet. A shell, candy, flower and sparkle alternate diagonally.
-    static let stock:UIImage = StudioPrint.render(rawStock(0xd1d2ca),.paper)
-    // Honey Hollow's sheet is printed on the board-face cream
-    // (0xFFFCF2, the cream Well.face already wears) instead of the
-    // shared grey base, so the strip of paper showing around the
-    // board stops reading as a grey picture frame and the sheet's
-    // edge is its drop shadow. A second tile, not a change to the
-    // shared one: every other sheet keeps its paper exactly.
-    static let stockHoney:UIImage = StudioPrint.render(rawStock(0xfffcf2,themed:true),.paper)
-    // The print alone (fibres and glyphs, no base colour): overlaid
-    // inside empty seats so the exposed backing reads as the
-    // sheet's printed paper in a deeper tone (1.23 spec §1,
-    // route B). The bake keeps alpha, so the tile's clear field
-    // stays clear and only the print lands. The generic tile is
-    // uncalled after the 1.24 pass (Honey's seats use the themed
-    // tile below); it stays as the generic print other sheets
-    // will want if their seats ever print.
-    static let stockPrint:UIImage = StudioPrint.render(rawStock(nil),.paper)
-    // Honey's print alone, themed (1.24 spec §3): filled bee,
-    // hexagon and honey-drop silhouettes in place of the generic
-    // glyphs, overlaid inside Honey's empty seats on the same
-    // origin-anchored lattice as the face paper.
-    static let stockPrintHoney:UIImage = StudioPrint.render(rawStock(nil,themed:true),.paper)
-    // The same fibre field at backing strength (1.25 spec R3):
-    // identical seed and dot placement to `fibres`, alpha scaled
-    // up so the darker backing carries the same luminance grain
-    // (sigma about 3) as the paper face.
-    static let fibresBacking:UIImage = {
-        let size=CGSize(width:96,height:96)
-        let format=UIGraphicsImageRendererFormat()
-        format.scale=2
-        return UIGraphicsImageRenderer(size:size,format:format).image { renderer in
-            var seed:UInt32=181
-            func unit()->CGFloat {
-                seed=seed &* 1664525 &+ 1013904223
-                return CGFloat(seed>>8)/16777216
-            }
-            let c=renderer.cgContext
-            for index in 0..<2200 {
-                let bright=index%2==0
-                let color:UIColor=bright ? .white:UIColor(hex:0x473850)
-                c.setFillColor(color.withAlphaComponent(0.026+unit()*0.104).cgColor)
-                c.fill(CGRect(x:unit()*96,y:unit()*96,width:0.4+unit()*1.55,height:0.5))
+    }
+
+    // The motif, fibres and colour are registered to the same field origin
+    // in every context, including cropped loose faces and the outer rim.
+    static func printPaper(in c:CGContext,rect:CGRect,origin:CGPoint,unit:CGFloat,page:Int) {
+        UIColor(hex:paper).setFill()
+        c.fill(rect)
+        tile(fibres,over:rect,origin:origin,unit:unit)
+        tile(motifs[page == Scrapbook.shellPage ? Sheet.allCases.count:page],
+             over:rect,origin:origin,unit:unit)
+    }
+    static func tile(_ image:UIImage,over rect:CGRect,origin:CGPoint,unit:CGFloat) {
+        let step=image.size.width*unit
+        guard step>0 else{return}
+        let x0=origin.x+floor((rect.minX-origin.x)/step)*step
+        let y0=origin.y+floor((rect.minY-origin.y)/step)*step
+        for y in stride(from:y0,to:rect.maxY,by:step) {
+            for x in stride(from:x0,to:rect.maxX,by:step) {
+                image.draw(in:CGRect(x:x,y:y,width:step,height:step))
             }
         }
-    }()
-    // The Honey motif tile (1.25 spec R1/R3): one 74-unit cell of
-    // the sheet pattern, drawn once and tiled by Well.face in
-    // sheet coordinates so the pattern is continuous across cuts.
-    // The themed glyphs at 1.5x the old seat-print size (motifs
-    // about 19x16 sheet units), solid motif tone #EBCF9A on a
-    // clear field; the paper colour comes from the face fill
-    // under the tile, never from the tile itself.
-    static let motifTile:UIImage = {
-        let size=CGSize(width:74,height:74)
-        let format=UIGraphicsImageRendererFormat()
-        format.scale=3;format.opaque=false
-        return UIGraphicsImageRenderer(size:size,format:format).image { renderer in
-            let c=renderer.cgContext
-            c.setFillColor(UIColor(hex:0xebcf9a).cgColor)
-            let offsets:[CGFloat]=[12,49,30,66]
-            let angles:[CGFloat]=[-0.52,0.28,0.41,-0.33]
-            for i in 0..<4 {
-                c.saveGState()
-                c.translateBy(x:offsets[i],y:i<2 ? 16:53)
-                c.rotate(by:angles[i])
-                c.scaleBy(x:1.5,y:1.5)
-                switch i {
-                case 0:
-                    c.addEllipse(in:CGRect(x:-5.5,y:-3.05,width:11,height:8.5))
-                    c.addEllipse(in:CGRect(x:-2.6,y:-7.2,width:5.2,height:5.2))
-                    c.saveGState()
-                    c.translateBy(x:2.2,y:-2.6);c.rotate(by:-0.5)
-                    c.addEllipse(in:CGRect(x:-3.25,y:-2,width:6.5,height:4))
-                    c.restoreGState()
-                    for sign:CGFloat in [-1,1] {
-                        c.saveGState()
-                        c.translateBy(x:1.8*sign,y:-8.2);c.rotate(by:0.5*sign)
-                        c.addEllipse(in:CGRect(x:-0.45,y:-1.6,width:0.9,height:3.2))
-                        c.restoreGState()
-                    }
-                case 1:
-                    hexPath(c,radius:6.35)
-                case 2:
-                    c.move(to:CGPoint(x:0,y:-5.75))
-                    c.addCurve(to:CGPoint(x:4,y:1.75),control1:CGPoint(x:2.2,y:-3.2),control2:CGPoint(x:4,y:-0.8))
-                    c.addCurve(to:CGPoint(x:0,y:5.6),control1:CGPoint(x:4,y:4.2),control2:CGPoint(x:2.2,y:5.6))
-                    c.addCurve(to:CGPoint(x:-4,y:1.75),control1:CGPoint(x:-2.2,y:5.6),control2:CGPoint(x:-4,y:4.2))
-                    c.addCurve(to:CGPoint(x:0,y:-5.75),control1:CGPoint(x:-4,y:-0.8),control2:CGPoint(x:-2.2,y:-3.2))
-                    c.closePath()
-                default:
-                    hexPath(c,radius:5.2)
-                }
-                c.fillPath()
-                c.restoreGState()
+    }
+
+    // Small line drawings for each of the eleven Sugarwing packs.
+    private enum Mark {
+        case letter,heart,cup,candy,crown,note,shell,fish,moon,star,berry,flower,bee,comb,wheel,balloon
+        func draw(in c:CGContext) {
+            func oval(_ x:CGFloat,_ y:CGFloat,_ w:CGFloat,_ h:CGFloat) {
+                c.addEllipse(in:CGRect(x:x,y:y,width:w,height:h))
             }
+            func move(_ x:CGFloat,_ y:CGFloat) { c.move(to:CGPoint(x:x,y:y)) }
+            func line(_ x:CGFloat,_ y:CGFloat) { c.addLine(to:CGPoint(x:x,y:y)) }
+            func bend(_ x:CGFloat,_ y:CGFloat,_ cx:CGFloat,_ cy:CGFloat) {
+                c.addQuadCurve(to:CGPoint(x:x,y:y),control:CGPoint(x:cx,y:cy))
+            }
+            switch self {
+            case .letter:
+                c.addRect(CGRect(x:-8,y:-5,width:16,height:10))
+                move(-8,-5);line(0,1);line(8,-5)
+            case .heart:
+                move(0,7);bend(-7,-2,-7,1);bend(0,-4,-7,-9)
+                bend(7,-2,7,-9);bend(0,7,7,1)
+            case .cup:
+                move(-7,-3);line(4,-3);bend(-1,5,4,5);bend(-7,-3,-7,5)
+                move(4,-2);bend(3,2,11,-2);move(-7,6);line(5,6)
+                move(-2,-6);bend(-2,-9,0,-8)
+            case .candy:
+                oval(-4,-4,8,8)
+                for s:CGFloat in [-1,1] {
+                    move(4*s,0);line(8*s,-3);line(8*s,3);c.closePath()
+                }
+            case .crown:
+                move(-6,5);line(-8,-5);line(-3,-1);line(0,-7)
+                line(3,-1);line(8,-5);line(6,5);c.closePath()
+                move(-6,2);line(6,2)
+            case .note:
+                oval(-7,2,5,4);oval(2,0,5,4)
+                move(-2,4);line(-2,-5);line(7,-7);line(7,2)
+            case .shell:
+                move(-2,6)
+                c.addCurve(to:CGPoint(x:2,y:6),control1:CGPoint(x:-23,y:-10),control2:CGPoint(x:23,y:-10))
+                c.closePath()
+                for x:CGFloat in [-4,0,4] {move(0,5);line(x,-3)}
+            case .fish:
+                oval(-8,-4.5,12,9);oval(-5,-1.3,1,1)
+                move(4,0);line(9,-4);line(9,4);c.closePath()
+            case .moon:
+                move(3,-7)
+                c.addCurve(to:CGPoint(x:7,y:4),control1:CGPoint(x:-12,y:-7),control2:CGPoint(x:-5,y:15))
+                bend(3,-7,-3,4)
+            case .star,.comb:
+                let n=self == .star ? 10:6
+                for j in 0..<n {
+                    let a=CGFloat(j)*2 * .pi/CGFloat(n) - .pi/2
+                    let r:CGFloat = self == .star && j%2==1 ? 3.8:7.5
+                    if j==0 {move(0,-r)} else {line(r*cos(a),r*sin(a))}
+                }
+                c.closePath()
+            case .berry:
+                move(0,7);bend(-6,-2,-6,2);bend(6,-2,0,-7);bend(0,7,6,2)
+                move(-4,-7);line(0,-4);line(4,-7)
+                move(-2,-1);line(-2,0);move(2,-1);line(2,0);move(0,2);line(0,3)
+            case .flower:
+                for _ in 0..<5 {oval(-2.5,-7.5,5,5);c.rotate(by:2 * .pi/5)}
+                oval(-1.5,-1.5,3,3)
+            case .bee:
+                oval(-7,-2.5,14,9)
+                move(-4,-2);bend(0,-2,-7,-12);bend(4,-2,7,-12)
+                move(-2,-2);line(-2,6);move(1,-2);line(1,6);oval(4,0,1,1)
+            case .wheel:
+                oval(-7,-7,14,14)
+                for _ in 0..<6 {move(0,0);line(0,-7);c.rotate(by:.pi/3)}
+                move(-4,9);line(0,0);line(4,9)
+            case .balloon:
+                oval(-5,-8,10,11);move(0,3);bend(0,9,5,6)
+                move(-3,-3);bend(-1,-6,-3,-5)
+            }
+            c.strokePath()
         }
-    }()
-    // The rim's softened motif (offset-die pass, A2 treatment as
-    // softened by the approved direction sample): the same four
-    // themed glyphs in the same 74-unit cell and phase as
-    // motifTile, but drawn as faint line work, stroked in the
-    // motif tone at half alpha instead of filled silhouettes, so
-    // the printed rim reads quieter than the stickers' own paper.
-    // Only ReleasePaper's rim wears it; the pieces keep the
-    // filled motifTile exactly as before.
-    static let motifTileSoft:UIImage = {
-        let size=CGSize(width:74,height:74)
+    }
+    private static let motifs=IndexedAssets<UIImage>(Sheet.allCases.count+1) { index in
+        let sets:[[Mark]]=[
+            [.letter,.heart,.crown,.flower], [.cup,.flower,.candy,.heart],
+            [.crown,.note,.star,.heart], [.balloon,.note,.candy,.star],
+            [.shell,.fish,.star,.shell], [.moon,.star,.balloon,.star],
+            [.berry,.flower,.heart,.berry], [.moon,.letter,.star,.cup],
+            [.bee,.comb,.flower,.bee], [.wheel,.balloon,.star,.candy],
+            [.fish,.shell,.fish,.note]
+        ]
         let format=UIGraphicsImageRendererFormat()
-        format.scale=3;format.opaque=false
-        return UIGraphicsImageRenderer(size:size,format:format).image { renderer in
+        format.scale=4
+        return UIGraphicsImageRenderer(size:CGSize(width:76,height:76),format:format).image { renderer in
             let c=renderer.cgContext
-            c.setStrokeColor(UIColor(hex:0xebcf9a).withAlphaComponent(0.5).cgColor)
-            c.setLineWidth(1.15)
-            c.setLineCap(.round);c.setLineJoin(.round)
-            let offsets:[CGFloat]=[12,49,30,66]
-            let angles:[CGFloat]=[-0.52,0.28,0.41,-0.33]
-            for i in 0..<4 {
+            c.setStrokeColor(UIColor(hex:ink).cgColor)
+            c.setLineWidth(1.35);c.setLineCap(.round);c.setLineJoin(.round)
+            let xs:[CGFloat]=[13,51,31,64],ys:[CGFloat]=[16,21,56,54]
+            let angles:[CGFloat]=[-0.38,0.24,0.42,-0.21]
+            for (i,mark) in sets[index].enumerated() {
                 c.saveGState()
-                c.translateBy(x:offsets[i],y:i<2 ? 16:53)
-                c.rotate(by:angles[i])
-                c.scaleBy(x:1.5,y:1.5)
-                switch i {
-                case 0:
-                    c.addEllipse(in:CGRect(x:-5.5,y:-3.05,width:11,height:8.5))
-                    c.addEllipse(in:CGRect(x:-2.6,y:-7.2,width:5.2,height:5.2))
-                    c.saveGState()
-                    c.translateBy(x:2.2,y:-2.6);c.rotate(by:-0.5)
-                    c.addEllipse(in:CGRect(x:-3.25,y:-2,width:6.5,height:4))
-                    c.restoreGState()
-                    for sign:CGFloat in [-1,1] {
-                        c.saveGState()
-                        c.translateBy(x:1.8*sign,y:-8.2);c.rotate(by:0.5*sign)
-                        c.addEllipse(in:CGRect(x:-0.45,y:-1.6,width:0.9,height:3.2))
-                        c.restoreGState()
-                    }
-                case 1:
-                    hexPath(c,radius:6.35)
-                case 2:
-                    c.move(to:CGPoint(x:0,y:-5.75))
-                    c.addCurve(to:CGPoint(x:4,y:1.75),control1:CGPoint(x:2.2,y:-3.2),control2:CGPoint(x:4,y:-0.8))
-                    c.addCurve(to:CGPoint(x:0,y:5.6),control1:CGPoint(x:4,y:4.2),control2:CGPoint(x:2.2,y:5.6))
-                    c.addCurve(to:CGPoint(x:-4,y:1.75),control1:CGPoint(x:-2.2,y:5.6),control2:CGPoint(x:-4,y:4.2))
-                    c.addCurve(to:CGPoint(x:0,y:-5.75),control1:CGPoint(x:-4,y:-0.8),control2:CGPoint(x:-2.2,y:-3.2))
-                    c.closePath()
-                default:
-                    hexPath(c,radius:5.2)
-                }
-                c.strokePath()
-                c.restoreGState()
-            }
-        }
-    }()
-    private static func rawStock(_ base:Int?,themed:Bool=false)->UIImage {
-        let size=CGSize(width:74,height:74)
-        let format=UIGraphicsImageRendererFormat()
-        format.scale=3;format.opaque=base != nil
-        return UIGraphicsImageRenderer(size:size,format:format).image { renderer in
-            let c=renderer.cgContext
-            let rect=CGRect(origin:.zero,size:size)
-            if let baseValue=base {UIColor(hex:baseValue).setFill();c.fill(rect)}
-            fibres.draw(at:.zero)
-            if themed {
-                c.setFillColor(UIColor(hex:0x987848).withAlphaComponent(0.25).cgColor)
-            } else {
-                c.setLineWidth(1.05);c.setLineCap(.round);c.setLineJoin(.round)
-                c.setStrokeColor(UIColor(hex:0x987848).withAlphaComponent(0.39).cgColor)
-            }
-            let offsets:[CGFloat]=[12,49,30,66]
-            let angles:[CGFloat]=[-0.52,0.28,0.41,-0.33]
-            for i in 0..<4 {
-                c.saveGState()
-                c.translateBy(x:offsets[i],y:i<2 ? 16:53)
-                c.rotate(by:angles[i])
-                if themed {
-                    // The Honey set (1.24 spec §3.1): filled
-                    // silhouettes in the same four slots, one flat
-                    // tone, no internal detail. The bee reads by
-                    // its outline: oval body, head bump, wing bump.
-                    switch i {
-                    case 0:
-                        c.addEllipse(in:CGRect(x:-5.5,y:-3.05,width:11,height:8.5))
-                        c.addEllipse(in:CGRect(x:-2.6,y:-7.2,width:5.2,height:5.2))
-                        c.saveGState()
-                        c.translateBy(x:2.2,y:-2.6);c.rotate(by:-0.5)
-                        c.addEllipse(in:CGRect(x:-3.25,y:-2,width:6.5,height:4))
-                        c.restoreGState()
-                        for sign:CGFloat in [-1,1] {
-                            c.saveGState()
-                            c.translateBy(x:1.8*sign,y:-8.2);c.rotate(by:0.5*sign)
-                            c.addEllipse(in:CGRect(x:-0.45,y:-1.6,width:0.9,height:3.2))
-                            c.restoreGState()
-                        }
-                    case 1:
-                        hexPath(c,radius:6.35)
-                    case 2:
-                        c.move(to:CGPoint(x:0,y:-5.75))
-                        c.addCurve(to:CGPoint(x:4,y:1.75),control1:CGPoint(x:2.2,y:-3.2),control2:CGPoint(x:4,y:-0.8))
-                        c.addCurve(to:CGPoint(x:0,y:5.6),control1:CGPoint(x:4,y:4.2),control2:CGPoint(x:2.2,y:5.6))
-                        c.addCurve(to:CGPoint(x:-4,y:1.75),control1:CGPoint(x:-2.2,y:5.6),control2:CGPoint(x:-4,y:4.2))
-                        c.addCurve(to:CGPoint(x:0,y:-5.75),control1:CGPoint(x:-4,y:-0.8),control2:CGPoint(x:-2.2,y:-3.2))
-                        c.closePath()
-                    default:
-                        hexPath(c,radius:5.2)
-                    }
-                    c.fillPath()
-                } else {
-                switch i {
-                case 0:
-                    c.move(to:CGPoint(x:-2,y:4))
-                    c.addCurve(to:CGPoint(x:2,y:4),control1:CGPoint(x:-16,y:-9),control2:CGPoint(x:16,y:-9))
-                    c.closePath()
-                    for x in [-2,0,2] {
-                        c.move(to:CGPoint(x:0,y:3));c.addLine(to:CGPoint(x:x,y:-2))
-                    }
-                case 1:
-                    c.addEllipse(in:CGRect(x:-3,y:-3,width:6,height:6))
-                    for sign:CGFloat in [-1,1] {
-                        c.move(to:CGPoint(x:3*sign,y:0));c.addLine(to:CGPoint(x:6*sign,y:-2.3))
-                        c.addLine(to:CGPoint(x:6*sign,y:2.3));c.closePath()
-                    }
-                case 2:
-                    for j in 0..<5 {
-                        c.rotate(by:2 * .pi/5)
-                        c.addEllipse(in:CGRect(x:-1.85,y:-5.3,width:3.7,height:3.6))
-                    }
-                default:
-                    for j in 0..<8 {
-                        let a=CGFloat(j) * .pi/4
-                        let r:CGFloat=j%2==0 ? 5.5:1.9
-                        let p=CGPoint(x:r*cos(a),y:r*sin(a))
-                        if j==0 {c.move(to:p)} else {c.addLine(to:p)}
-                    }
-                    c.closePath()
-                }
-                c.strokePath()
-                }
+                c.translateBy(x:xs[i],y:ys[i]);c.rotate(by:angles[i])
+                mark.draw(in:c)
                 c.restoreGState()
             }
         }
     }
-    // A regular hexagon with flat top and bottom edges, centred on
-    // the origin; the radius is centre to vertex, so the width
-    // across flats is radius * sqrt(3).
-    private static func hexPath(_ c:CGContext,radius:CGFloat){
-        for j in 0..<6 {
-            let a=CGFloat(j) * .pi/3
-            let p=CGPoint(x:radius*cos(a),y:radius*sin(a))
-            if j==0 {c.move(to:p)} else {c.addLine(to:p)}
+    static var motifTile:UIImage { motifs[Sheet.honey.rawValue] }
+    static var motifTileSoft:UIImage { motifTile }
+    static var stockPrint:UIImage { motifs[Sheet.pearl.rawValue] }
+    static var stockPrintHoney:UIImage { motifTile }
+    static let stock = sample(page:Sheet.pearl.rawValue)
+    static let stockHoney = sample(page:Sheet.honey.rawValue)
+    private static func sample(page:Int)->UIImage {
+        let size=motifTile.size
+        let format=UIGraphicsImageRendererFormat()
+        format.scale=3;format.opaque=true
+        return UIGraphicsImageRenderer(size:size,format:format).image {
+            printPaper(in:$0.cgContext,rect:CGRect(origin:.zero,size:size),origin:.zero,unit:1,page:page)
         }
-        c.closePath()
     }
 }
 
-// The sheet is always bare until a sticker is earned. A single pressed
-// recess shows the area to fill, without revealing the seams unless asked.
+// All open dies are clipped at once. A single shadow from their inverse
+// reaches the exposed liner only. A shared cut between two open dies
+// has paper on neither side and therefore casts no shadow.
 final class ReleasePaper:UIView {
-    static let liner=[0xbeb4aa,0xc7beb4,0xbfb5aa,0xb3a89f]
+    static let liner=Array(repeating:Pulp.backing,count:4)
     private(set) var active=Set<Int>()
-    private(set) var missing = UIBezierPath()
-    // The exposed boundary of the missing union (1.25 spec R4):
-    // edges of open dies not shared with another open die. The
-    // resting board strokes nothing else; this path only carries
-    // the optional inner shadow inside the recess.
-    private var unionEdge=UIBezierPath()
+    private(set) var missing=UIBezierPath()
     private var remaining:Set<Int>?
+    private var field:CGRect?
     var design=PackDesign(4)
-    // The layout index Game is showing, set beside design;
-    // -1 in tests and previews, where the portrait Honey
-    // outline is the fallback.
     var layout = -1
-    private var outline:PrintFit.SheetOutline? {
-        guard design.page == Sheet.honey.rawValue else{return nil}
-        if layout >= 0 {return PrintFit.outlines[layout]}
-        return PrintFit.outlines[PrintFit.layout(page:Sheet.honey.rawValue,wide:false)]
-    }
-    private var guides=[Int:CAShapeLayer]()
-    func showGroup(_ ids:[Int],slots:[Int:Well],outlines:Bool){
-        active = Set(ids)
-        // Empty spaces, guides and stickers share the exact same cut.
+
+    func showGroup(_ ids:[Int],slots:[Int:Well],outlines:Bool) {
+        active=Set(ids)
+        // Old saves may have enabled seat guides. Hints are transient
+        // highlights on Well, never persistent marks in the recess.
         let open=Set(slots.values.filter{!$0.isHidden}.map(\.id))
-        func path(_ well:Well)->UIBezierPath {
-            let line=UIBezierPath(cgPath:well.die.cgPath)
-            line.apply(CGAffineTransform(translationX:well.frame.minX,y:well.frame.minY))
-            return line
-        }
-        if remaining != open {
-            remaining=open
-            missing=UIBezierPath()
-            missing.usesEvenOddFillRule=true
-            for id in open {
-                if let well=slots[id] {missing.append(path(well))}
-            }
-            unionEdge=DieEdges.boundary(of:open.compactMap{slots[$0]})
-            setNeedsDisplay()
-        }
-        let shown=outlines ? active.intersection(open):Set<Int>()
-        for id in Set(guides.keys).subtracting(shown) {
-            guard let line=guides.removeValue(forKey:id) else{continue}
-            if !open.contains(id),UIView.areAnimationsEnabled,window != nil {
-                CATransaction.begin()
-                CATransaction.setCompletionBlock {line.removeFromSuperlayer()}
-                let fade=CABasicAnimation(keyPath:"opacity")
-                fade.fromValue=1;fade.toValue=0;fade.duration=0.20
-                fade.fillMode = .forwards;fade.isRemovedOnCompletion=false
-                line.add(fade,forKey:"land")
-                CATransaction.commit()
-            } else {line.removeFromSuperlayer()}
-        }
-        for id in shown where guides[id]==nil {
-            guard let well=slots[id] else{continue}
-            let line=CAShapeLayer()
-            line.frame=bounds;line.path=path(well).cgPath;line.lineDashPattern=[4,3]
-            line.fillColor=nil;line.lineWidth=1.2
-            line.strokeColor=UIColor(hex:0xfff9da).withAlphaComponent(0.33).cgColor
-            layer.insertSublayer(line,at:0);guides[id]=line
-        }
+        let nextField=slots.values.first?.printField
+        guard remaining != open || nextField != field else{return}
+        remaining=open
+        field=nextField
+        missing=DieEdges.recess(of:open.compactMap{slots[$0]})
+        setNeedsDisplay()
     }
-    static func printStock(in c:CGContext,rect:CGRect){
+
+    static func printStock(in c:CGContext,rect:CGRect) {
         printStock(in:c,rect:rect,honey:false)
     }
-    static func printStock(in c:CGContext,rect:CGRect,honey:Bool){
+    static func printStock(in c:CGContext,rect:CGRect,honey:Bool) {
         c.saveGState();defer{c.restoreGState()}
         c.clip(to:rect)
-        tileStock(honey ? Pulp.stockHoney:Pulp.stock,in:c,rect:rect)
+        Pulp.printPaper(in:c,rect:rect,origin:.zero,unit:1,
+                        page:honey ? Sheet.honey.rawValue:Sheet.pearl.rawValue)
     }
-    // One lattice for every tiling of the sheet's papers: the
-    // stride is anchored to the context origin (floor of the
-    // rect), never to a clip or a call site, so a second pass
-    // inside a seat lands glyph for glyph on the face paper's
-    // print and the two can never drift apart.
-    private static func tileStock(_ stock:UIImage,in c:CGContext,rect:CGRect){
-        let step=stock.size.width
-        for y in stride(from:floor(rect.minY/step)*step,to:rect.maxY,by:step) {
-            for x in stride(from:floor(rect.minX/step)*step,to:rect.maxX,by:step) {
-                stock.draw(at:CGPoint(x:x,y:y))
-            }
-        }
-    }
-    // Tile the fibre field over a rect, anchored to the context
-    // origin like every other lattice in this file.
-    private static func tileFibres(_ tile:UIImage,in c:CGContext,rect:CGRect){
-        let step=tile.size.width
-        for y in stride(from:floor(rect.minY/step)*step,to:rect.maxY,by:step) {
-            for x in stride(from:floor(rect.minX/step)*step,to:rect.maxX,by:step) {
-                tile.draw(at:CGPoint(x:x,y:y))
-            }
-        }
-    }
-    // Tile the softened rim motif in sheet phase: the cell is
-    // 74 sheet units, anchored to this view's origin (the sheet
-    // origin), the same phase Well.face uses for the pieces'
-    // filled motif, so rim and stickers share one print.
-    private func tileSoftMotif(unit:CGFloat){
-        let step=74*unit
-        guard step>0 else{return}
-        for y in stride(from:0,to:bounds.height,by:step) {
-            for x in stride(from:0,to:bounds.width,by:step) {
-                Pulp.motifTileSoft.draw(in:CGRect(x:x,y:y,width:step,height:step))
-            }
-        }
-    }
-    // A2's inner shadow along the contour, lit from the top
-    // left: layered strokes, widest and faintest first, so the
-    // band fades with depth. About 20u at 20 percent along the
-    // top, 8u at 15 percent along the left, a whisper of 5
-    // percent on the right, none on the bottom. The caller
-    // clips to the contour's interior, so only the inner half
-    // of each stroke lands.
-    private func contourShadow(_ outline:PrintFit.SheetOutline){
-        let v=outline.vertices(in:bounds)
-        guard v.count>8,outline.splits.count==3 else{return}
-        let s=outline.splits
-        let unit=bounds.width/outline.size[0]
-        func pathOf(_ pts:[CGPoint])->UIBezierPath {
-            let p=UIBezierPath()
-            for (k,pt) in pts.enumerated() {
-                if k==0 {p.move(to:pt)} else {p.addLine(to:pt)}
-            }
-            return p
-        }
-        func stroke(_ path:UIBezierPath,band:CGFloat,total:CGFloat){
-            let passes=6
-            for k in 0..<passes {
-                path.lineWidth=2*band*(1-CGFloat(k)/CGFloat(passes))
-                UIColor.black.withAlphaComponent(total/CGFloat(passes)).setStroke()
-                path.stroke()
-            }
-        }
-        stroke(pathOf(Array(v[0...s[0]])),band:20*0.54*unit,total:0.20)
-        stroke(pathOf(Array(v[s[2]...])+[v[0]]),band:8*0.54*unit,total:0.15)
-        stroke(pathOf(Array(v[s[0]...s[1]])),band:8*0.54*unit,total:0.05)
-    }
-    // The offset-die Honey board (A2): a rectangular card of
-    // printed paper. The rim between the card edge and the
-    // organic contour wears the softened motif in sheet phase
-    // and never moves; inside the contour the field is one
-    // plain recess of backing carrying the A2 inner shadow.
-    // The stickers sit on the backing wherever their dies
-    // land, so the recess no longer follows the missing set.
-    private func drawHoneyContour(_ c:CGContext,_ outline:PrintFit.SheetOutline){
-        UIColor(hex:0xfff3d6).setFill();c.fill(bounds)
-        Self.tileFibres(Pulp.fibres,in:c,rect:bounds)
-        let contour=outline.path(in:bounds)
-        c.saveGState()
-        let rim=UIBezierPath(rect:bounds)
-        rim.append(contour)
-        rim.usesEvenOddFillRule=true
-        rim.addClip()
-        tileSoftMotif(unit:bounds.width/outline.size[0])
-        c.restoreGState()
-        c.saveGState()
-        contour.addClip()
-        UIColor(hex:0xcdb98c).setFill();c.fill(bounds)
-        Self.tileFibres(Pulp.fibresBacking,in:c,rect:bounds)
-        contourShadow(outline)
-        c.restoreGState()
-    }
-    override func draw(_ rect:CGRect){
-        let c=UIGraphicsGetCurrentContext()!
-        let honey=design.page == Sheet.honey.rawValue
-        if honey,let outline=self.outline {
-            drawHoneyContour(c,outline)
-            return
-        }
-        if honey {
-            // 1.25 spec R1/R3: the sheet's own surface is the flat
-            // paper token plus fibre grain. The motif pattern
-            // lives on the stickers (Well.face), never on the
-            // sheet surround and never on the backing.
-            UIColor(hex:0xfff3d6).setFill();c.fill(bounds)
-            Self.tileFibres(Pulp.fibres,in:c,rect:bounds)
-        } else {
-            Self.printStock(in:c,rect:bounds,honey:false)
-        }
+    override func draw(_ rect:CGRect) {
+        guard let c=UIGraphicsGetCurrentContext() else{return}
+        let printRect=field ?? bounds
+        let unit=printRect.width/(PrintFit.wide(layout) ? 976:640)
+        Pulp.printPaper(in:c,rect:bounds,origin:printRect.origin,unit:unit,page:design.page)
         guard !missing.isEmpty else{return}
-        // The unfilled page is one flat sheet of backing. Nothing
-        // is printed, tinted or shaded into the gaps: the stickers
-        // themselves are the picture, the page under them stays
-        // plain (1.25 spec R4: no per-seat outline, no motif, no
-        // picture of the missing piece).
-        c.saveGState()
+
+        c.saveGState();defer{c.restoreGState()}
         missing.addClip()
-        if honey {
-            UIColor(hex:0xcdb98c).setFill();c.fill(bounds)
-            Self.tileFibres(Pulp.fibresBacking,in:c,rect:bounds)
-        } else {
-            UIColor(hex:Self.liner[1]).setFill();c.fill(bounds)
-        }
-        // The one allowed depth cue: a faint inner shadow along
-        // the exposed boundary of the missing union, inside the
-        // recess only (2.6pt of a 5.2pt stroke, 4% black, within
-        // the spec's 4u / 8% limits).
-        if !unionEdge.isEmpty {
-            unionEdge.lineWidth=5.2
-            UIColor.black.withAlphaComponent(0.04).setStroke()
-            unionEdge.stroke()
-        }
-        c.restoreGState()
+        UIColor(hex:Pulp.backing).setFill()
+        c.fill(bounds)
+        Pulp.tile(Pulp.fibresBacking,over:bounds,origin:printRect.origin,unit:unit)
+
+        // Extend the shadow caster beyond the card. Bias the light from
+        // above so the top lip shades more liner than the bottom lip.
+        let caster=UIBezierPath(rect:bounds.insetBy(dx:-18*unit,dy:-18*unit))
+        caster.append(missing)
+        caster.usesEvenOddFillRule=true
+        c.setShadow(offset:CGSize(width:0.85*unit,height:3*unit),blur:6.5*unit,
+                    color:UIColor(hex:0x372236).withAlphaComponent(0.36).cgColor)
+        UIColor(hex:Pulp.paper).setFill()
+        caster.fill()
     }
 }
 
@@ -586,10 +327,7 @@ extension Well {
     func makePiece(_ frame:CGRect,foil:Bool=false,seated:Bool=false)->Vinyl {
         let v=Vinyl(id,frame,image:face,artID:artID,printKey:printKey)
         v.fitEmboss(artRect,rotation:rotation)
-        // 1.25 spec R6: on Honey pieces the baked radial reflection
-        // in Vinyl is near-zeroed; the dome light comes from the
-        // Metal shader's own key terms, not a second gradient.
-        if stickerBacked {v.calmReflection()}
+        v.calmReflection()
         if foil {v.gild()}
         return v
     }

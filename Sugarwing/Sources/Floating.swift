@@ -97,7 +97,6 @@ extension Game {
                 let v=well.makePiece(hit.bounds,foil:book.gilded?.contains(well.artID)==true)
                 if pack.ids.count>1 {v.shade(0,0)} else {v.thickness=1.8;v.shade(5,0.54)}
                 hit.addSubview(v);board.addSubview(hit)
-                v.addCap(in:self)
                 parked[id]=v
             }
             valid.append(pack);available.subtract(pack.ids)
@@ -111,14 +110,6 @@ extension Game {
         guard !ids.isEmpty else{return}
         book.onTable=floating.filter{Set($0.ids).isDisjoint(with:ids)}
         book.save();refill(true);foley.play(.peel,weight:0.32)
-    }
-    func addRecall(_ center:CGPoint,width:CGFloat) {
-        let b=button(trayContent,"arrow.uturn.backward","Return loose stickers to tray",center.x,center.y-6,40){
-            $0.recall(Array($0.parked.keys))
-        }
-        let caption=label("Return",11,.white,CGRect(x:(40-width)/2,y:41,width:width,height:15))
-        caption.adjustsFontSizeToFitWidth=true
-        caption.shade(1,0.8);b.addSubview(caption)
     }
     func beginGroup(_ id:Int) {
         if let back=backingByPiece[id] {
@@ -199,7 +190,7 @@ extension Game {
         book.onTable=next;book.save()
         let token=epoch
         grabbed=nil;lock=true
-        v.transform = .identity;v.peel(1,fromRight:false)
+        v.transform = .identity
         UIView.animate(withDuration:reduced ? 0:0.11,delay:0,options:[.curveEaseOut]){
             v.bounds.size=self.target(id).size
             self.liftedBacking?.shade(4,0.49)
@@ -208,9 +199,8 @@ extension Game {
             guard token==self.epoch else{return}
             v.removeFromSuperview();self.clearGroup();self.refill(replacing:id)
             self.zoom.isScrollEnabled=true;self.lock=false
-            if nearMiss {for key in moving {self.parked[key]?.nearMiss()}}
+            if nearMiss {for key in moving {self.parked[key]?.wash(success:false)}}
             if isJoin {
-                for key in pack.ids {self.parked[key]?.press(fromRight:key==id)}
                 self.foley.play(.click,weight:0.57)
             } else {
                 self.foley.play(.paper,weight:0.17)

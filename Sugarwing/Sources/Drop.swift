@@ -98,64 +98,55 @@ struct Footprint {
 }
 
 extension Game {
-    // Decide the complete group atomically. A near centre wins immediately,
-    // then try the actual occupied area of each translated cut.
     func resolveDrop(_ face:Vinyl) {
         let ids=members(face.id)
         var updated=book
         var seats=[(Vinyl,CGRect)]()
         var prints=[Footprint]()
-        var accepted=true,near=true
-        let radius=Scrapbook.snapRadius(generous:book.generousSnap == true)
+        var accepted=true
         for id in ids {
             guard let tile=(id==face.id ? face:friends[id]),let well=slots[id] else{putBack();return}
             let slot=target(id)
-            // A short drag may still be blending from tray size. Evaluate
-            // the physical cut at the release centre, independent of easing.
-            let rect=CGRect(x:tile.center.x-slot.width/2,y:tile.center.y-slot.height/2,
-                            width:slot.width,height:slot.height)
-            let print=Footprint(well.die,in:rect)
-            prints.append(print)
+            prints.append(Footprint(well.die,in:tile.frame))
             seats.append((tile,slot))
-            var fraction:CGFloat=0
-            if !Scrapbook.fits(tile.center,slot:slot,generous:book.generousSnap == true),print.area>0 {
-                fraction=print.overlap(Footprint(well.die,in:slot))/print.area
-            }
-            if !updated.choose(id,center:tile.center,slot:slot,joining:ids,overlap:fraction) {
-                accepted=false
-                // Give an almost-correct drop priority over a collision.
-                // Large cuts can be close even beyond the centre radius.
-                let distance=tile.center.distance(CGPoint(x:slot.midX,y:slot.midY))
-                if distance>radius+24 && fraction<0.10 {near=false}
-            }
+            if !updated.choose(id,center:tile.center,slot:slot,joining:ids) {accepted=false}
         }
-        if accepted {
+        // Never pull a fully returned sticker underneath the wooden strip.
+        let strip=rail.frame
+        func inTray(_ p:CGPoint)->Bool {
+            if landscape {return book.mirror ? p.x<=strip.maxX:p.x>=strip.minX}
+            return p.y>=strip.minY
+        }
+        let fullyReturned=prints.allSatisfy {
+            let r=$0.box
+            return inTray(CGPoint(x:r.minX,y:r.minY)) && inTray(CGPoint(x:r.maxX,y:r.maxY))
+        }
+        if accepted && !fullyReturned {
             updated.onTable=floating.filter{!$0.ids.contains(face.id)}
             newlyScored=updated.complete && book.score==nil
             book=updated
             land(face,ids:ids,seats:seats)
             return
         }
-        let pack=releasedGroup(face)
         let paper=board.convert(board.bounds,to:view)
-        let onPaper=paper.contains(face.center)
-        // Members of a genuine joint are supposed to touch. Ignore them
-        // and the group's own hidden originals when checking other cuts.
-        func hits(_ id:Int,_ frame:CGRect)->Bool {
-            guard let well=slots[id],prints.contains(where:{$0.couldTouch(frame)}) else{return false}
-            let fixed=Footprint(well.die,in:frame)
-            return prints.contains{$0.touches(fixed)}
+        if inTray(face.center) || !paper.contains(face.center) {
+            zipToTray(face,ids:ids,wrong:!fullyReturned)
+            return
         }
-        let collision=stuck.keys.contains{hits($0,target($0))} || parked.contains { id,other in
-            !pack.ids.contains(id) && hits(id,other.convert(other.bounds,to:view))
+        // The printed rim is part of the physical card. Only a cut crossing
+        // its outer edge or a seated piece triggers a wrong placement.
+        let wrong=prints.contains { cut in
+            if !paper.contains(cut.box) {return true}
+            return stuck.keys.contains { id in
+                let r=target(id)
+                guard cut.couldTouch(r),let well=slots[id] else{return false}
+                return cut.overlap(Footprint(well.die,in:r))>0
+            }
         }
-        if collision && (!near || !onPaper) {zipToTray(face,ids:ids);return}
-        guard onPaper else {putBack();return}
-        // Unoccupied paper is always a quiet workspace, even near home.
-        leaveLoose(face,pack:pack,nearMiss:collision)
+        leaveLoose(face,pack:releasedGroup(face),nearMiss:wrong)
     }
 
-    private func zipToTray(_ face:Vinyl,ids:[Int]) {
+    private func zipToTray(_ face:Vinyl,ids:[Int],wrong:Bool) {
         let token=epoch
         lock=true;grabbed=nil
         var moving=friends
@@ -165,6 +156,14 @@ extension Game {
             book.save()
             refill()
         }
+        // Returning an older parked piece may require scrolling the row.
+        if let destination=loose[face.id] {
+            let along=landscape ? destination.center.y:destination.center.x
+            let span=landscape ? rail.bounds.height:rail.bounds.width
+            trayShift=span/2-along*zoom.zoomScale
+            applyTrayShift()
+        }
+        if wrong {for tile in moving.values {tile.wash(success:false)}}
         for id in ids {loose[id]?.isHidden=true}
         traySurface?.setNeedsDisplay()
         foley.play(.putBack)
@@ -173,7 +172,7 @@ extension Game {
             for (id,tile) in moving {
                 guard let destination=self.loose[id] else{continue}
                 tile.center=destination.convert(CGPoint(x:destination.bounds.midX,y:destination.bounds.midY),to:self.view)
-                tile.bounds.size=destination.bounds.size
+                tile.bounds.size=destination.convert(destination.bounds,to:self.view).size
                 tile.transform=destination.restingTransform
                 tile.shade(6.5,0.30)
             }
@@ -181,7 +180,7 @@ extension Game {
             guard self.epoch==token else{return}
             face.removeFromSuperview();self.clearGroup()
             for id in ids {self.loose[id]?.isHidden=false}
-            self.traySurface?.setNeedsDisplay()
+            if wrong && self.reduced {self.loose[face.id]?.wash(success:false)}
             self.lock=false;self.zoom.isScrollEnabled=true
         }
     }

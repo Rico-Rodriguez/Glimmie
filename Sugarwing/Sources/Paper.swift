@@ -1,7 +1,8 @@
 import UIKit
 
 func lettering(_ size:CGFloat) -> UIFont {
-    UIFont(name:"Georgia-BoldItalic",size:size) ?? .systemFont(ofSize:size,weight:.bold)
+    let base=UIFont.systemFont(ofSize:size,weight:.heavy)
+    return UIFont(descriptor:base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor,size:size)
 }
 func label(_ text:String,_ size:CGFloat,_ ink:UIColor,_ frame:CGRect)->UILabel {
     let l=UILabel(frame:frame)

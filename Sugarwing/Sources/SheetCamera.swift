@@ -1,5 +1,39 @@
 import UIKit
 
+/// The darker strip extends through the home indicator. Keep its touch
+/// targets inside the safe area. Wide sheets retain the mirrored side rail.
+struct PlayLayout {
+    let tray,plank,stage,viewport,field:CGRect
+    let paper:CGSize
+    let header:CGFloat
+    init(screen:CGRect,safe:CGRect,wide:Bool,mirror:Bool,honey:Bool) {
+        if wide {
+            let d=safe.width*0.19
+            let boundary=mirror ? safe.minX+d:safe.maxX-d
+            tray=CGRect(x:mirror ? safe.minX:boundary,y:safe.minY,width:d,height:safe.height)
+            plank=CGRect(x:mirror ? screen.minX:boundary,y:screen.minY,
+                         width:mirror ? boundary-screen.minX:screen.maxX-boundary,height:screen.height)
+            stage=CGRect(x:mirror ? boundary:screen.minX,y:screen.minY,
+                         width:screen.width-plank.width,height:screen.height)
+        } else {
+            let top=screen.maxY-screen.height*0.19
+            tray=CGRect(x:safe.minX,y:top,width:safe.width,height:safe.maxY-top)
+            plank=CGRect(x:screen.minX,y:top,width:screen.width,height:screen.maxY-top)
+            stage=CGRect(x:screen.minX,y:screen.minY,width:screen.width,height:top-screen.minY)
+        }
+        let area=stage.intersection(safe)
+        viewport=CGRect(x:area.minX,y:area.minY+49,width:area.width,height:area.height-49)
+        // Keep every layout isotropic so characters stay round. Portrait
+        // cards are square fields plus the 8% header; wide cards keep 976x640.
+        let aspect:CGFloat=wide ? 976.0/640:1
+        let w=min(viewport.width*0.96,viewport.height*0.91*aspect)
+        paper=CGSize(width:w,height:w/aspect)
+        header=paper.height*(0.08/0.92)
+        let pad=honey ? 0:w*0.05
+        field=CGRect(origin:.zero,size:paper).insetBy(dx:pad,dy:pad)
+    }
+}
+
 /// Coordinates are in points on the liner before zoom and in screen points
 /// after zoom. The tray and toolbar always stay outside the usable field.
 struct SheetCamera {
@@ -15,6 +49,14 @@ struct SheetCamera {
     let field: CGRect
     let sheet: CGSize
     let header: CGFloat
+
+    func overview(completed:Bool)->Pose {
+        let scale=min(1,field.width*0.96/sheet.width,field.height*0.96/(sheet.height+header))
+        // Leave a little space around the finished print before scoring.
+        let z=completed ? scale*0.94:scale
+        return Pose(scale:z,offset:CGPoint(x:sheet.width*z/2-field.midX,
+                                           y:(sheet.height-header)*z/2-field.midY))
+    }
 
     // Choose a consistent working scale for each sheet density. The
     // current hand alone determines how far we need to pull back.
