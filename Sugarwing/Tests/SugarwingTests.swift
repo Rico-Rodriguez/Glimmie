@@ -154,73 +154,95 @@ final class SugarwingTests:XCTestCase {
         }
     }
 
-    // The rim and sticker faces carry the same print. Empty seats
-    // expose matte backing even for a save that had guides enabled.
-    @MainActor func testHoneyBackingIsPlainAndMotifFree() throws {
-        let sheet=PrintFit.layout(page:Sheet.honey.rawValue,wide:false)
-        let cuts=DieBook.shared.sheets[Sheet.honey.rawValue]
-        let field=CGRect(x:0,y:0,width:320,height:320)
-        var slots=[Int:Well]()
-        for cut in cuts {slots[cut.id]=Well(cut,field:field,sheet:sheet,ink:.black)}
-        let paper=ReleasePaper(frame:field)
-        paper.design=PackDesign(Sheet.honey.rawValue)
-        paper.showGroup(cuts.map(\.id),slots:slots,outlines:true)
-        XCTAssertTrue(paper.layer.sublayers?.isEmpty ?? true)
-        let format=UIGraphicsImageRendererFormat()
-        format.scale=1
-        let image=UIGraphicsImageRenderer(size:field.size,format:format).image { _ in
-            paper.draw(field)
-        }
-        let cg=try XCTUnwrap(image.cgImage)
-        let ctx=CGContext(data:nil,width:cg.width,height:cg.height,bitsPerComponent:8,bytesPerRow:cg.width*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
-        ctx.draw(cg,in:CGRect(x:0,y:0,width:cg.width,height:cg.height))
-        let px=ctx.data!.assumingMemoryBound(to:UInt8.self)
-        func pixel(_ x:Int,_ y:Int)->(Int,Int,Int) {
-            let i=(y*cg.width+x)*4
-            return (Int(px[i]),Int(px[i+1]),Int(px[i+2]))
-        }
-        var samples=0,bright=0
-        var red=0,green=0,blue=0
-        for y in stride(from:48,to:cg.height-48,by:4) {
-            for x in stride(from:48,to:cg.width-48,by:4) {
-                let p=CGPoint(x:CGFloat(x)+0.5,y:CGFloat(y)+0.5)
-                guard paper.missing.contains(p) else{continue}
-                let c=pixel(x,y)
-                samples+=1;red+=c.0;green+=c.1;blue+=c.2
-                if c.0>205 && c.1>193 && c.2>196 {bright+=1}
+    // Compare the drawn recess with the approved garden, independently of
+    // ReleasePaper's choice of resource. No guides or face stock belong here.
+    @MainActor func testHoneyBackingShowsGardenWithoutGuides() throws {
+        for wide in [false,true] {
+            let sheet=PrintFit.layout(page:Sheet.honey.rawValue,wide:wide)
+            let cuts=DieBook.shared.sheets[sheet]
+            let field=CGRect(x:0,y:0,width:wide ? 488:320,height:320)
+            var slots=[Int:Well]()
+            for cut in cuts {slots[cut.id]=Well(cut,field:field,sheet:sheet,ink:.black)}
+            let paper=ReleasePaper(frame:field)
+            paper.design=PackDesign(Sheet.honey.rawValue)
+            paper.layout=sheet
+            paper.showGroup(cuts.map(\.id),slots:slots,outlines:true)
+            XCTAssertTrue(paper.layer.sublayers?.isEmpty ?? true)
+            let format=UIGraphicsImageRendererFormat()
+            format.scale=1
+            let renderer=UIGraphicsImageRenderer(size:field.size,format:format)
+            let image=renderer.image { _ in paper.draw(field) }
+            let garden=Art.image(wide ? "honey-underlay-wide":"honey-underlay","png")
+            let reference=renderer.image { _ in garden.draw(in:field) }
+            let actual=try rgbaBytes(image)
+            let expected=try rgbaBytes(reference)
+            let width=Int(field.width),height=Int(field.height)
+            var samples=0,bright=0,sky=0,roofs=0,grass=0
+            var red=0,green=0,blue=0
+            for y in stride(from:48,to:height-48,by:4) {
+                for x in stride(from:48,to:width-48,by:4) {
+                    let p=CGPoint(x:CGFloat(x)+0.5,y:CGFloat(y)+0.5)
+                    guard paper.missing.contains(p) else{continue}
+                    let i=(y*width+x)*4
+                    let r=Int(actual[i]),g=Int(actual[i+1]),b=Int(actual[i+2])
+                    samples+=1
+                    red+=abs(r-Int(expected[i]))
+                    green+=abs(g-Int(expected[i+1]))
+                    blue+=abs(b-Int(expected[i+2]))
+                    if r>205 && g>193 && b>196 {bright+=1}
+                    if abs(r-234)<=4 && abs(g-187)<=4 && abs(b-117)<=4 {sky+=1}
+                    if abs(r-192)<=4 && abs(g-105)<=4 && abs(b-70)<=4 {roofs+=1}
+                    if abs(r-125)<=4 && abs(g-158)<=4 && abs(b-105)<=4 {grass+=1}
+                }
             }
+            XCTAssertGreaterThan(samples,wide ? 5200:2900)
+            // Allow fine backing fibres. Absolute errors cannot cancel out.
+            XCTAssertLessThan(red,5*samples,"garden red on layout \(sheet)")
+            XCTAssertLessThan(green,5*samples,"garden green on layout \(sheet)")
+            XCTAssertLessThan(blue,5*samples,"garden blue on layout \(sheet)")
+            XCTAssertGreaterThan(sky,500)
+            XCTAssertGreaterThan(roofs,20)
+            XCTAssertGreaterThan(grass,60)
+            XCTAssertEqual(bright,0,"printed paper leaked into the recess")
+            slots.values.forEach { $0.isHidden=true }
+            paper.showGroup([],slots:slots,outlines:false)
+            XCTAssertTrue(paper.missing.isEmpty)
         }
-        XCTAssertGreaterThan(samples,2900)
-        XCTAssertLessThan(abs(red/max(1,samples)-0xb1),5)
-        XCTAssertLessThan(abs(green/max(1,samples)-0xa1),5)
-        XCTAssertLessThan(abs(blue/max(1,samples)-0x9b),5)
-        XCTAssertEqual(bright,0,"printed paper leaked into the recess")
-        slots.values.forEach { $0.isHidden=true }
-        paper.showGroup([],slots:slots,outlines:false)
-        XCTAssertTrue(paper.missing.isEmpty)
     }
 
-    // Both the warm grey paper and faint doodles travel with the sticker.
+    private func rgbaBytes(_ image:UIImage) throws -> [UInt8] {
+        let cg=try XCTUnwrap(image.cgImage)
+        let ctx=try XCTUnwrap(CGContext(data:nil,width:cg.width,height:cg.height,bitsPerComponent:8,
+            bytesPerRow:cg.width*4,space:CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+        ctx.draw(cg,in:CGRect(x:0,y:0,width:cg.width,height:cg.height))
+        let bytes=try XCTUnwrap(ctx.data).assumingMemoryBound(to:UInt8.self)
+        return Array(UnsafeBufferPointer(start:bytes,count:cg.width*cg.height*4))
+    }
+
+    // Count only paper outside the printed character. A similarly coloured
+    // illustration cannot stand in for the cream stock or the honeycomb ink.
     @MainActor func testHoneyFaceCarriesPaperTokenAndMotif() throws {
-        let sheet=PrintFit.layout(page:Sheet.honey.rawValue,wide:false)
-        let cuts=DieBook.shared.sheets[Sheet.honey.rawValue]
-        let field=CGRect(x:0,y:0,width:320,height:320)
-        var paperPixels=0,motifPixels=0
-        for cut in cuts {
-            let well=Well(cut,field:field,sheet:sheet,ink:.black)
-            let cg=try XCTUnwrap(well.face.cgImage)
-            let ctx=CGContext(data:nil,width:cg.width,height:cg.height,bitsPerComponent:8,bytesPerRow:cg.width*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue)!
-            ctx.draw(cg,in:CGRect(x:0,y:0,width:cg.width,height:cg.height))
-            let px=ctx.data!.assumingMemoryBound(to:UInt8.self)
-            for i in 0..<(cg.width*cg.height) where px[i*4+3]>200 {
-                let rgb=(Int(px[i*4]),Int(px[i*4+1]),Int(px[i*4+2]))
-                if rgb==(0xf5,0xf2,0xf4) {paperPixels+=1}
-                if rgb==(0xd6,0xcf,0xd7) {motifPixels+=1}
+        for wide in [false,true] {
+            let sheet=PrintFit.layout(page:Sheet.honey.rawValue,wide:wide)
+            let field=CGRect(x:0,y:0,width:wide ? 488:320,height:320)
+            for cut in DieBook.shared.sheets[sheet] {
+                let well=Well(cut,field:field,sheet:sheet,ink:.black)
+                let pixels=try rgbaBytes(well.face)
+                let art=try rgbaBytes(well.printFace)
+                guard pixels.count==art.count else{return XCTFail("face and art sizes differ")}
+                var paperPixels=0,motifPixels=0
+                for i in stride(from:0,to:pixels.count,by:4) where pixels[i+3]>200 && art[i+3]==0 {
+                    let rgb=(pixels[i],pixels[i+1],pixels[i+2])
+                    if rgb==(0xff,0xf9,0xeb) {paperPixels+=1}
+                    if rgb==(0xed,0xd4,0xaa) || rgb==(0xee,0xd6,0xb3) {motifPixels+=1}
+                }
+                XCTAssertGreaterThan(paperPixels,0,"missing cream stock on layout \(sheet), piece \(cut.id)")
+                XCTAssertGreaterThan(motifPixels,0,"missing Honey print on layout \(sheet), piece \(cut.id)")
             }
         }
-        XCTAssertGreaterThan(paperPixels,0,"no paper token on the faces")
-        XCTAssertGreaterThan(motifPixels,0,"no motif printed on the pieces")
     }
+
 
     @MainActor func testHeaderSlotAlsoPunchesThroughTheCardShadow() {
         let board=CGRect(x:0,y:0,width:360,height:440)
