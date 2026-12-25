@@ -127,8 +127,8 @@ final class Well:UIView {
                     }
                 }
                 let step=74*self.unitPt
-                let startX=-(self.sheetOffset.x.truncatingRemainder(dividingBy:74))*self.unitPt
-                let startY=-(self.sheetOffset.y.truncatingRemainder(dividingBy:74))*self.unitPt
+                let startX = -(self.sheetOffset.x.truncatingRemainder(dividingBy:74))*self.unitPt
+                let startY = -(self.sheetOffset.y.truncatingRemainder(dividingBy:74))*self.unitPt
                 var ty=startY
                 while ty<self.bounds.height {
                     var tx=startX

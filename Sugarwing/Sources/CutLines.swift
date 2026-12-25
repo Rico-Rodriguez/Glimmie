@@ -105,7 +105,7 @@ final class CutLines:UIView {
     private var edgePath=UIBezierPath()
     override init(frame:CGRect){
         super.init(frame:frame)
-        isOpaque=false;backgroundColor=.clear
+        isOpaque=false;backgroundColor = .clear
         isUserInteractionEnabled=false
     }
     required init?(coder:NSCoder){fatalError()}
