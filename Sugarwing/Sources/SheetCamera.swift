@@ -76,27 +76,16 @@ struct SheetCamera {
     static let playDieFraction: CGFloat = 0.415
     static let playMaxScale: CGFloat = 8
 
-    // Hold a puffies-style working crop: the current die fills about
-    // 41.5% of the screen width, and the visible sheet never exceeds
-    // 65% of its width. Centre that seat; neighbours stay in view.
+    // Aim for 41.5% of screen width, zooming in if needed to limit the
+    // visible sheet. Cap that zoom so the whole seat fits on both axes.
     func frame(_ seat: CGRect) -> Pose {
-        let die = max(seat.width, 1)
-        let dieScale = screenWidth * Self.playDieFraction / die
+        let width = max(seat.width, 1)
+        let target = screenWidth * Self.playDieFraction / width
         let floor = field.width / (Self.playVisibleFraction * max(sheet.width, 1))
-        let scale = min(Self.playMaxScale, max(dieScale, floor))
-        let margin = min(12, min(field.width, field.height) * 0.04)
-        let safe = field.insetBy(dx: margin, dy: margin)
-        func axis(_ mid: CGFloat, _ regionMin: CGFloat, _ regionMax: CGFloat,
-                  _ fieldMin: CGFloat, _ fieldMax: CGFloat,
-                  _ safeMin: CGFloat, _ safeMax: CGFloat) -> CGFloat {
-            let centered = mid * scale - (fieldMin + fieldMax) / 2
-            let keepMin = regionMax * scale - safeMax
-            let keepMax = regionMin * scale - safeMin
-            return centered.clamped(min(keepMin, keepMax), max(keepMin, keepMax))
-        }
-        let x = axis(seat.midX, seat.minX, seat.maxX, field.minX, field.maxX, safe.minX, safe.maxX)
-        let y = axis(seat.midY, seat.minY, seat.maxY, field.minY, field.maxY, safe.minY, safe.maxY)
-        return Pose(scale: scale, offset: CGPoint(x: x, y: y))
+        let fit = min(field.width / width, field.height / max(seat.height, 1))
+        let scale = min(Self.playMaxScale, fit, max(target, floor))
+        return Pose(scale: scale, offset: CGPoint(x: seat.midX * scale - field.midX,
+                                                 y: seat.midY * scale - field.midY))
     }
 
     func visibleSheetFraction(_ pose: Pose) -> CGFloat {

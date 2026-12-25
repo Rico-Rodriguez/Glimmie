@@ -25,25 +25,43 @@ final class MotionTests: XCTestCase {
                 }
                 let deals=page==Scrapbook.shellPage ? Scrapbook.shellDeals:sheet.deals
                 for deal in deals {
-                    for hand in deal {
-                        guard let id=hand.first, let seat=frames[id] else {
-                            return XCTFail("missing seat")
-                        }
+                    // Tray order is shuffled, so every member can lead its hand.
+                    for id in deal.joined() {
+                        guard let seat=frames[id] else { return XCTFail("missing seat \(id)") }
+                        let label = "page \(page), wide \(wide), seat \(id)"
                         let next = camera.frame(seat)
                         let visibleSeat = seat.applying(CGAffineTransform(scaleX:next.scale,y:next.scale))
                             .offsetBy(dx:-next.offset.x,dy:-next.offset.y)
-                        XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visibleSeat), "\(sheet), \(hand)")
-                        XCTAssertLessThanOrEqual(camera.visibleSheetFraction(next), 0.651, "\(sheet), \(hand)")
-                        let dieShare = seat.width * next.scale / screen
-                        XCTAssertGreaterThanOrEqual(dieShare, 0.38, "\(sheet), \(id)")
+                        XCTAssertTrue(field.insetBy(dx:-0.01,dy:-0.01).contains(visibleSeat), label)
+                        XCTAssertEqual(visibleSeat.midX, field.midX, accuracy:0.01, label)
+                        XCTAssertEqual(visibleSeat.midY, field.midY, accuracy:0.01, label)
+
+                        // Only geometry or the zoom limit can justify backing off.
+                        let limit = min(field.width / seat.width, field.height / seat.height, 8)
                         let floor = field.width / (0.65 * board.width)
-                        if next.scale > floor + 0.01 {
-                            XCTAssertLessThanOrEqual(dieShare, 0.45, "\(sheet), \(id)")
+                        let fraction = camera.visibleSheetFraction(next)
+                        if limit < floor {
+                            XCTAssertEqual(next.scale, limit, accuracy:0.00001, label)
+                        } else {
+                            XCTAssertLessThanOrEqual(fraction, 0.650001, label)
                         }
+                        let targetShare = max(0.415, seat.width * floor / screen)
+                        let maxShare = seat.width * limit / screen
+                        XCTAssertEqual(visibleSeat.width / screen, min(targetShare, maxShare),
+                                       accuracy:0.00001, label)
                     }
                 }
             }
         }
+    }
+
+    func testWideSeatCanForceTheCameraBelowTheZoomFloor() {
+        let field = CGRect(x:50,y:60,width:300,height:400)
+        let camera = SheetCamera(field:field,sheet:CGSize(width:400,height:400),header:40)
+        let seat = CGRect(x:10,y:90,width:350,height:100)
+        let pose = camera.frame(seat)
+        XCTAssertEqual(seat.minX * pose.scale - pose.offset.x, field.minX, accuracy:0.01)
+        XCTAssertEqual(seat.maxX * pose.scale - pose.offset.x, field.maxX, accuracy:0.01)
     }
 
     func testPickupUsesOneContinuousScaleAtEveryRefreshRate() {
