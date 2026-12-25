@@ -85,6 +85,7 @@ final class Packet:UIView {
     var onGrip:(()->Void)?
     var opened:(()->Void)?
     let image:UIImage
+    private let tour:Bool
     private let pouch=UIView()
     private let body=CALayer()
     private let glossWindow=CALayer()
@@ -112,6 +113,7 @@ final class Packet:UIView {
     private var reduced:Bool {UIAccessibility.isReduceMotionEnabled}
     init(_ rect:CGRect,page:Int){
         let design=PackDesign(page)
+        tour=page == Sheet.tour.rawValue
         image=Art.packets[design.index]
         super.init(frame:rect)
         isAccessibilityElement=true;accessibilityTraits = .button
@@ -202,7 +204,7 @@ final class Packet:UIView {
         }
         if fraction>0 && progress==0 {
             tearStarted?()
-            if !reduced {Sparkle.scatter(on:layer,around:CGRect(x:(tear.reverse ? width*0.95:width*0.05)-12,y:y-12,width:24,height:24),count:5)}
+            if !reduced && !tour {Sparkle.scatter(on:layer,around:CGRect(x:(tear.reverse ? width*0.95:width*0.05)-12,y:y-12,width:24,height:24),count:5)}
         }
         progress=fraction
         let root=width*(tear.reverse ? 1-fraction:fraction)
@@ -339,7 +341,8 @@ final class Packet:UIView {
         }
         star.close()
         let inks=[0xffdd57,0xfffdf3,0x76ecc2,0xc9a1ff,0xffb55d]
-        for i in 0..<13 {
+        if tour {TourMotion.flutter(ribbon)}
+        for i in 0..<13 where !tour {
             let f=CGFloat(i+1)/14
             let spark=CAShapeLayer()
             let radius=CGFloat(4+(i*7)%9)

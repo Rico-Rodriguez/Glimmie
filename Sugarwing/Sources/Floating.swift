@@ -200,10 +200,11 @@ extension Game {
             v.removeFromSuperview();self.clearGroup();self.refill(replacing:id)
             self.lockPlayCamera();self.lock=false
             if nearMiss {for key in moving {self.parked[key]?.wash(success:false)}}
+            if nearMiss {self.foley.play(.wrong)}
             if isJoin {
                 self.foley.play(.click,weight:0.57)
-            } else {
-                self.foley.play(.paper,weight:0.17)
+            } else if !nearMiss {
+                self.foley.play(.park,weight:0.17)
             }
         }
     }

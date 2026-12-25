@@ -89,7 +89,7 @@ extension Game {
         menu.menu=UIMenu(children:[
             UIAction(title:catalogOpen ? "Home":"All packs",image:UIImage(systemName:"book")){[weak self] _ in
                 guard let self else{return}
-                self.catalogOpen.toggle()
+                self.catalogOpen.toggle();self.foley.play(.turn)
                 self.transition()
             },
             UIAction(title:"My stickers (\(book.collection.count)/\(Art.names.count), \(book.gilded?.count ?? 0) foil)",
@@ -152,7 +152,7 @@ extension Game {
             }
         }
         let rocket=button(view,catalogOpen ? "arrow.left":"book.fill",catalogOpen ? "Home":"All packs",area.maxX-81,area.maxY-26){g in
-            g.catalogOpen.toggle()
+            g.catalogOpen.toggle();g.foley.play(.turn)
             g.transition()
         }
         if !catalogOpen {

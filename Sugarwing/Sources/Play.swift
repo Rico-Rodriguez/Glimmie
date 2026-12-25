@@ -212,6 +212,7 @@ extension Game {
             foley.play(.peel,weight:0.22)
         }
         let center=directPlacement ? p:origin.offset(p.x-pressPoint.x,p.y-pressPoint.y)
+        if !directPlacement {foley.drag(center.distance(v.center))}
         if !friends.isEmpty {moveFriends(dx:center.x-v.center.x,dy:center.y-v.center.y)}
         v.center=center
         lightPiece(v)
@@ -264,7 +265,11 @@ extension Game {
             for id in ids {
                 self.parked.removeValue(forKey:id)?.superview?.removeFromSuperview()
                 self.stick(id)
-                self.stuck[id]?.wash(success:true)
+                if self.book.sheet == .tour,let piece=self.stuck[id] {
+                    TourMotion.settle(piece,lead:id==v.id)
+                } else {
+                    self.stuck[id]?.wash(success:true)
+                }
             }
             v.removeFromSuperview()
             self.counter()
@@ -273,7 +278,7 @@ extension Game {
                 self.completeSheet()
             } else {
                 self.lock=false;self.lockPlayCamera()
-                if newBatch {self.foley.play(.peel,weight:0.34)}
+                if newBatch {self.foley.play(.deal,weight:0.34)}
                 self.frameGroup()
             }
         }
@@ -282,6 +287,12 @@ extension Game {
         let token=epoch
         let animate = !reduced && UIView.areAnimationsEnabled && view.window != nil
         overview(animate)
+        if book.sheet == .tour && animate {
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.52){[weak self] in
+                guard let self,self.epoch==token,self.book.complete else{return}
+                TourMotion.finish(self.board)
+            }
+        }
         func showScore(){
             guard token==epoch,book.complete else{return}
             lock=false

@@ -29,7 +29,7 @@ enum Pulp {
     // The motif, fibres and colour are registered to the same field origin
     // in every context, including cropped loose faces and the outer rim.
     static func printPaper(in c:CGContext,rect:CGRect,origin:CGPoint,unit:CGFloat,page:Int) {
-        UIColor(hex:paper).setFill()
+        UIColor(hex:page == Sheet.tour.rawValue ? 0xf6f3ff:paper).setFill()
         c.fill(rect)
         tile(fibres,over:rect,origin:origin,unit:unit)
         tile(motifs[page == Scrapbook.shellPage ? Sheet.allCases.count:page],
@@ -125,11 +125,12 @@ enum Pulp {
         }
     }
     private static let motifs=IndexedAssets<UIImage>(Sheet.allCases.count+1) { index in
+        if index == Sheet.tour.rawValue {return Twilight.stock}
         let sets:[[Mark]]=[
             [.letter,.heart,.crown,.flower], [.cup,.flower,.candy,.heart],
             [.crown,.note,.star,.heart], [.balloon,.note,.candy,.star],
             [.shell,.fish,.star,.shell], [.moon,.star,.balloon,.star],
-            [.berry,.flower,.heart,.berry], [.moon,.letter,.star,.cup],
+            [.berry,.flower,.heart,.berry], [],
             [.bee,.comb,.flower,.bee], [.wheel,.balloon,.star,.candy],
             [.fish,.shell,.fish,.note]
         ]
@@ -208,8 +209,12 @@ final class ReleasePaper:UIView {
 
         c.saveGState();defer{c.restoreGState()}
         missing.addClip()
-        UIColor(hex:Pulp.backing).setFill()
-        c.fill(bounds)
+        if design.page == Sheet.tour.rawValue {
+            Twilight.underlays[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
+        } else {
+            UIColor(hex:Pulp.backing).setFill()
+            c.fill(bounds)
+        }
         Pulp.tile(Pulp.fibresBacking,over:bounds,origin:printRect.origin,unit:unit)
 
         // Extend the shadow caster beyond the card. Bias the light from

@@ -94,7 +94,7 @@ extension Game {
         let tick = Int(11 * count)
         if tick > lastTick {
             lastTick = tick
-            game.foley.play(.tick)
+            game.foley.play(.count)
         }
         if bonus == 1, !finalized {
             finalized = true

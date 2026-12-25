@@ -166,6 +166,7 @@ extension Game {
         if wrong {for tile in moving.values {tile.wash(success:false)}}
         for id in ids {loose[id]?.isHidden=true}
         traySurface?.setNeedsDisplay()
+        if wrong {foley.play(.wrong)}
         foley.play(.putBack)
         UIView.animate(withDuration:reduced ? 0:0.22,delay:0,options:.curveEaseOut) {
             self.liftedBacking?.alpha=0

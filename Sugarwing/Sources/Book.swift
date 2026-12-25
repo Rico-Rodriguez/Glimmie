@@ -59,7 +59,7 @@ struct DieBook:Decodable {
 enum Sheet: Int, CaseIterable {
     case invitations, treats, ballroom, party, pearl, star, berry, tour, honey, fair
     var name: String { ["The invitations","Tea for two","Fairy ball","Everyone’s invited","Pearl Parade","Star Camp","Berry Express","Twilight Tour","Honey Hollow","Starlight Fair"][rawValue] }
-    var color: UIColor { [UIColor(hex:0xb43060),UIColor(hex:0x096958),UIColor(hex:0x704191),UIColor(hex:0x9f4827),UIColor(hex:0x0c7882),UIColor(hex:0x493990),UIColor(hex:0xa31842),UIColor(hex:0xba4d35),UIColor(hex:0xb35c11),UIColor(hex:0x343699)][rawValue] }
+    var color: UIColor { [UIColor(hex:0xb43060),UIColor(hex:0x096958),UIColor(hex:0x704191),UIColor(hex:0x9f4827),UIColor(hex:0x0c7882),UIColor(hex:0x493990),UIColor(hex:0xa31842),UIColor(hex:0x51448c),UIColor(hex:0xb35c11),UIColor(hex:0x343699)][rawValue] }
     static let shelf:[Sheet]=[.invitations,.treats,.pearl,.star,.berry,.ballroom,.honey,.party,.tour,.fair]
     var mascot:Int {[0,20,14,0,32,44,56,40,68,32][rawValue]}
     var coverArt:Int {PrintFit.art(mascot,page:rawValue)}

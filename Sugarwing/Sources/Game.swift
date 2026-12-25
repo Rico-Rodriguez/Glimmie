@@ -224,6 +224,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         stain.frame=wood.bounds
         wood.layer.addSublayer(stain)
         view.addSubview(wood)
+        foley.scene(isAlbum ? nil:book.sheet)
         if isAlbum {album();return}
         if !book.opened {
             table(false)
@@ -295,6 +296,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         foley.endTear()
         book.save()
         foley.play(.release,weight:0.7)
+        if !book.complete {foley.play(.deal)}
         for child in view.subviews where child is UIButton {child.removeFromSuperview()}
         let animated = !reduced && UIView.areAnimationsEnabled
         if let backdrop=menuBackdrop {
@@ -390,6 +392,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let paper = ReleasePaper(frame: CGRect(x:0,y:0,width:w,height:h))
         paper.design=PackDesign(book.page)
         paper.layout=index
+        if book.sheet == .tour {TourMotion.printStars(paper)}
         let field = layout.field
         board = paper
         board.isOpaque=true;board.contentScaleFactor=UIScreen.main.scale

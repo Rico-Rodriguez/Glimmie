@@ -18,7 +18,7 @@ struct PackDesign {
             [0xc83250,0xf7ad9e,0xffd552], [0x166358,0x96dabf,0xf6bb65],
             [0x5c3892,0xe3aafa,0xffbb45], [0xce4127,0xffbd38,0x57c7b5],
             [0x087289,0x6ddccc,0xffbc59], [0x302a74,0x7e90ea,0xffcd58],
-            [0xa82446,0xfc7a66,0xffd18b], [0x163958,0x549290,0xf99b46],
+            [0xa82446,0xfc7a66,0xffd18b], [0x36316e,0x61cebc,0xffca53],
             [0xed8021,0xffc632,0xffee87], [0x942542,0xf16a41,0xffce49],
             [0x15516b,0x42b8b2,0xff9560]
         ][page == Scrapbook.shellPage ? 10:page]
@@ -28,6 +28,7 @@ struct PackDesign {
     }
 
     func printPacket()->UIImage {
+        if page == Sheet.tour.rawValue {return Art.image("tour-wrapper","png")}
         let format=UIGraphicsImageRendererFormat()
         format.scale=1;format.opaque=true
         return UIGraphicsImageRenderer(size:CGSize(width:600,height:720),format:format).image { renderer in

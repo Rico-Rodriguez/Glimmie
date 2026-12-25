@@ -63,6 +63,7 @@ enum Art {
         image(["garden","parlor","tide","voyage","meadow","matinee","afterparty","nightline","moonbay","midway","sideshow","snackbar"][$0],"png").cgImage!
     }
     static let stickers=IndexedAssets<UIImage>(names.count){ id in
+        if Twilight.ids.contains(id) {return Twilight.sticker(id)}
         let cell=subjects[id]
         return cut(atlases[cell.atlas],cell)
     }

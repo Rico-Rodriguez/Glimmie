@@ -225,20 +225,25 @@ final class MotionTests: XCTestCase {
         }
     }
     func testSoundBankLevelsAndLoop() throws {
-        let url=try XCTUnwrap(Bundle.main.url(forResource:"Daytrip",withExtension:"wav",subdirectory:"Media"))
-        let file=try Data(contentsOf:url)
-        let rms=file.dropFirst(44).withUnsafeBytes{ bytes -> Double in
-            let values=bytes.bindMemory(to:Int16.self)
-            let energy=values.reduce(0.0){$0+Double($1)*Double($1)}
-            return sqrt(energy/Double(values.count))/32767
-        }
-        XCTAssertEqual(20*log10(rms),-26,accuracy:0.1)
-        for cue in Foley.Cue.allCases {
-            let samples=Foley.sound(cue,0)
-            let peak=samples.dropFirst(44).withUnsafeBytes{ bytes in
-                bytes.bindMemory(to:Int16.self).reduce(0){max($0,abs(Int($1)))}
+        for track in ["Daytrip","PaperTrail","NightService"] {
+            let url=try XCTUnwrap(Bundle.main.url(forResource:track,withExtension:"wav",subdirectory:"Media"))
+            let file=try Data(contentsOf:url)
+            let rms=file.dropFirst(44).withUnsafeBytes{ bytes -> Double in
+                let values=bytes.bindMemory(to:Int16.self)
+                let energy=values.reduce(0.0){$0+Double($1)*Double($1)}
+                return sqrt(energy/Double(values.count))/32767
             }
-            XCTAssertEqual(20*log10(Double(peak)/32767),cue == .celebrate ? -3:-6,accuracy:0.1)
+            XCTAssertEqual(20*log10(rms),-26,accuracy:0.1)
+        }
+        for cue in Foley.Cue.allCases {
+            for index in 0..<Foley.variants(cue) {
+                let samples=Foley.sound(cue,index)
+                XCTAssertGreaterThan(samples.count,44)
+                let peak=samples.dropFirst(44).withUnsafeBytes{ bytes in
+                    bytes.bindMemory(to:Int16.self).reduce(0){max($0,abs(Int($1)))}
+                }
+                XCTAssertEqual(20*log10(Double(peak)/32767),cue == .celebrate ? -3:-6,accuracy:0.1)
+            }
         }
     }
 

@@ -19,7 +19,7 @@ enum Mould {
     }()
     static let images=IndexedAssets<UIImage>(count) { key in
         let source=Art.stickers[key % Art.names.count]
-        guard key >= Art.names.count else{return source}
+        guard key >= Art.names.count,!Twilight.ids.contains(key % Art.names.count) else{return source}
         return sample(source.cgImage!,grids[key]!)
     }
 

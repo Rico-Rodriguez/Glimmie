@@ -112,7 +112,7 @@ extension Game {
             focus.center=origin
             focus.transform=small
         }
-        foley.play(.swish)
+        foley.play(.bloom)
         UIView.animate(withDuration:motion ? 0.34:0,delay:0,options:.curveEaseInOut) {
             blur.effect=UIBlurEffect(style:.systemUltraThinMaterialLight)
             focus.center=center

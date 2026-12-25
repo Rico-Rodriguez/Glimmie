@@ -186,10 +186,11 @@ final class Well:UIView {
         let sx=field.width/(wide ? 976:640),sy=field.height/640
         sheetOffset=CGPoint(x:(frame.minX-field.minX)/sx,y:(frame.minY-field.minY)/sy)
         unitPt=sx
-        let side=cell.box[2]
-        let printBox=CGRect(x:field.minX+(cell.box[0]-side/2)*sx-frame.minX,
-                            y:field.minY+(cell.box[1]-side/2)*sy-frame.minY,
-                            width:side*sx,height:side*sy)
+        let box = page == Sheet.tour.rawValue ? Twilight.boxes[sheet]![cut.id]! : cell.box
+        let width=box[2],height=box.last!
+        let printBox=CGRect(x:field.minX+(box[0]-width/2)*sx-frame.minX,
+                            y:field.minY+(box[1]-height/2)*sy-frame.minY,
+                            width:width*sx,height:height*sy)
         artRect=printBox.applying(CGAffineTransform(scaleX:1/frame.width,y:1/frame.height))
         rotation=0
         let format=UIGraphicsImageRendererFormat()
@@ -274,7 +275,9 @@ final class WrapperTop:UIView {
 
         // A scalloped edge for the garden packs, a sprinkle of spot inks
         // for the rest. Keep the brand, title and punched slot legible.
-        if honey || design.page == Sheet.treats.rawValue || design.page == Sheet.ballroom.rawValue {
+        if design.page == Sheet.tour.rawValue {
+            Twilight.band.draw(in:bounds)
+        } else if honey || design.page == Sheet.treats.rawValue || design.page == Sheet.ballroom.rawValue {
             let count=max(8,Int((w/(0.68*h)).rounded()))
             let step=w/CGFloat(count)
             (honey ? ivory:design.spot).setFill()
@@ -284,7 +287,7 @@ final class WrapperTop:UIView {
             }
         }
         let palette=[ivory,design.spot,honey ? design.ground:design.accent,UIColor(hex:0x91e8ca)]
-        for i in 0..<54 {
+        for i in 0..<54 where design.page != Sheet.tour.rawValue {
             let x=CGFloat((i*37+design.index*5)%101)/100*w
             let y=CGFloat((i*43+design.index*7)%97)/96*h
             if x>w*0.24 && x<w*0.87 && y>h*0.15 && y<h*0.87 {continue}
@@ -321,8 +324,10 @@ final class WrapperTop:UIView {
             text.draw(at:p,withAttributes:[.font:font,.foregroundColor:colour])
         }
         let titleEnd=mascot.center.x-mascot.bounds.width*0.58
-        lettering(design.title as NSString,center:CGPoint(x:(w*0.25+titleEnd)/2,y:h*0.50),
-                  limit:titleEnd-w*0.25,size:h*0.81,colour:gold,outline:true)
+        if design.page != Sheet.tour.rawValue {
+            lettering(design.title as NSString,center:CGPoint(x:(w*0.25+titleEnd)/2,y:h*0.50),
+                      limit:titleEnd-w*0.25,size:h*0.81,colour:gold,outline:true)
+        }
         lettering("SUGARWING",center:CGPoint(x:hole.bounds.midX,y:h*0.76),
                   limit:w*0.165,size:h*0.21,colour:honey ? navy:ivory,outline:false)
     }
