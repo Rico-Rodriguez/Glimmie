@@ -705,8 +705,8 @@ extension Game {
                 }
             }
         }
-        later(1.12){
-            guard self.zoom.zoomScale>1.2 else{return}
+        func beginDemo(_ tries:Int=0){
+            if (self.travel != nil||self.lock) && tries<48 {later(0.25){beginDemo(tries+1)};return}
             drag(32,middle){
                 guard self.parked[32] != nil,self.stuck.isEmpty else{return}
                 let a=self.target(32),b=self.target(33)
@@ -716,6 +716,7 @@ extension Game {
                 }
             }
         }
+        later(1.12){beginDemo()}
     }
 }
 #endif
