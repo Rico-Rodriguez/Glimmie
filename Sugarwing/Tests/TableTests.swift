@@ -39,7 +39,7 @@ import Metal
         XCTAssertTrue(Set(g.loose.keys).isDisjoint(with:g.parked.keys),file:file,line:line)
         XCTAssertEqual((g.board as? ReleasePaper)?.active,Set(g.book.waiting),file:file,line:line)
         XCTAssertTrue(g.book.placed.isDisjoint(with:g.loose.keys),file:file,line:line)
-        let themed = g.book.sheet != .invitations && g.book.sheet != .treats
+        let themed = true
         XCTAssertEqual(g.route != nil,themed,file:file,line:line)
         XCTAssertEqual(g.tableRunner != nil,themed,file:file,line:line)
         XCTAssertEqual((g.board as? ReleasePaper)?.linerPrint != nil,themed,file:file,line:line)
