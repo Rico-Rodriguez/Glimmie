@@ -24,10 +24,11 @@ struct PackDesign {
         ][page == Scrapbook.shellPage ? 10:page]
         ground=UIColor(hex:colors[0]);accent=UIColor(hex:colors[1]);spot=UIColor(hex:colors[2])
         art=PrintFit.art(pack.mascot,page:page)
-        title=page == Scrapbook.shellPage ? "Pearl Remix":pack.name
+        title=page == Scrapbook.shellPage ? "Pearl Remix":(pack == .ballroom ? "Fairy Ball":pack.name)
     }
 
     func printPacket()->UIImage {
+        if page == Sheet.ballroom.rawValue {return DeckScene.ball.image("wrapper")}
         if page == Scrapbook.shellPage {return DeckScene.remix.image("wrapper")}
         if page == Sheet.fair.rawValue {return DeckScene.fair.image("wrapper")}
         if page == Sheet.honey.rawValue {return DeckScene.honey.image("wrapper")}

@@ -2,7 +2,7 @@ import UIKit
 
 /// Illustrated stock, furniture and progress trim. No gameplay coordinates live here.
 enum DeckScene: String {
-    case tour, honey, fair, remix
+    case tour, honey, fair, remix, ball
 
     // Pearl Parade and the bonus page share a Sheet, but have distinct art.
     init?(page: Int) {
@@ -11,6 +11,7 @@ enum DeckScene: String {
         case Sheet.tour.rawValue: self = .tour
         case Sheet.honey.rawValue: self = .honey
         case Sheet.fair.rawValue: self = .fair
+        case Sheet.ballroom.rawValue: self = .ball
         default: return nil
         }
     }
@@ -24,6 +25,10 @@ enum DeckScene: String {
         DeckScene.fair.image($0 == 0 ? "underlay" : "underlay-wide")
     }
 
+    static let ballroom = IndexedAssets<UIImage>(2) {
+        DeckScene.ball.image($0 == 0 ? "underlay" : "underlay-wide")
+    }
+
     static let reef = IndexedAssets<UIImage>(2) {
         DeckScene.remix.image($0 == 0 ? "underlay" : "underlay-wide")
     }
@@ -33,6 +38,7 @@ enum DeckScene: String {
         case .tour: return (0x433878, 0xffcd72, 0xfff4d9)
         case .fair: return (0x162a4d, 0xffc353, 0xfff2cd)
         case .honey: return (0x27645b, 0xffac34, 0xfff7da)
+        case .ball: return (0x422052, 0xffcf5c, 0xfff6e1)
         case .remix: return (0x142046, 0x59e6ca, 0xfff2ce)
         }
     }
@@ -89,6 +95,7 @@ enum DeckScene: String {
 
     @MainActor func arrive(_ runner: UIImageView?) {
         guard let runner, !UIAccessibility.isReduceMotionEnabled, UIView.areAnimationsEnabled else { return }
+        if self == .ball { FairyBall.finish(runner); return }
         let w = runner.bounds.width
         let travel = CAKeyframeAnimation(keyPath: "position")
         let p = runner.center
@@ -216,7 +223,9 @@ final class DeckRoute: UIView {
         guard animate else { return }
         let move = CAKeyframeAnimation(keyPath: "position")
         move.values = [start, CGPoint(x: (start.x+end.x)/2, y: theme == .tour ? 15.5 : 11), end]
-        if theme == .remix {
+        if theme == .ball {
+            move.values = [start,start.offset(0,2),CGPoint(x:(start.x+end.x)/2,y:9),end]
+        } else if theme == .remix {
             move.values = [start, start.offset(0,2), CGPoint(x:(start.x+end.x)/2,y:7), end]
         } else if theme == .fair {
             move.values = [start, CGPoint(x: (start.x+end.x)/2, y: 8), end, end.offset(0,-2), end]
@@ -248,6 +257,36 @@ final class DeckRoute: UIView {
         paper.layer.addSublayer(ink)
         let w = paper.bounds.width, h = paper.bounds.height
         switch theme {
+        case .ball:
+            let pendant = theme.image("pendant").cgImage
+            let unit = h/640
+            let scale = unit * (w > h ? 1.04 : 0.84)
+            for fraction: CGFloat in [0.25,0.75] {
+                let light = CALayer()
+                light.bounds.size = CGSize(width:120*scale,height:164*scale)
+                light.anchorPoint = CGPoint(x:0.5,y:0)
+                light.position = CGPoint(x:fraction*w,y:66*unit)
+                light.contents = pendant
+                ink.addSublayer(light)
+                parts.append(light)
+            }
+            // A sweep across the parquet remains visible on later hands
+            // even when both fixtures are behind placed stickers.
+            for i in 0..<9 {
+                let star = CAShapeLayer()
+                let path = UIBezierPath()
+                path.move(to:CGPoint(x:0,y:-14*unit))
+                for (x,y): (CGFloat,CGFloat) in [(3,-3),(10,0),(3,3),(0,14),(-3,3),(-10,0),(-3,-3)] {
+                    path.addLine(to:CGPoint(x:x*unit,y:y*unit))
+                }
+                path.close()
+                star.path = path.cgPath
+                star.position = CGPoint(x:w*(0.18+0.08*CGFloat(i)),y:(555+28*cos(CGFloat(i)*0.78))*unit)
+                star.fillColor = UIColor(hex:0xfff5ae).cgColor
+                star.opacity = 0
+                ink.addSublayer(star)
+                parts.append(star)
+            }
         case .remix:
             // Three streams at different depths keep the motif visible as
             // the centre of the record disappears beneath seated stickers.
@@ -335,6 +374,20 @@ final class DeckRoute: UIView {
         for (i, part) in parts.enumerated() {
             let motion: CAAnimation
             switch theme {
+            case .ball:
+                if i < 2 {
+                    let swing = CAKeyframeAnimation(keyPath:"transform.rotation.z")
+                    let sign: Double = i == 0 ? 1 : -1
+                    swing.values = [0,0.23*sign,-0.15*sign,0.08*sign,-0.03*sign,0]
+                    swing.calculationMode = .cubic
+                    swing.duration = 1.12
+                    motion = swing
+                } else {
+                    let gleam = CAKeyframeAnimation(keyPath:"opacity")
+                    gleam.values = [0,1,0.8,0]
+                    gleam.duration = 0.38
+                    motion = gleam
+                }
             case .remix:
                 let drift = CAKeyframeAnimation(keyPath:"position")
                 let p = part.position, r = part.bounds.width

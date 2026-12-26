@@ -273,9 +273,12 @@ extension Game {
                     TourMotion.press(piece)
                 } else if self.book.sheet == .tour,let piece=self.stuck[id] {
                     TourMotion.settle(piece,lead:id==v.id)
-                } else {
+                } else if self.book.sheet != .ballroom {
                     self.stuck[id]?.wash(success:true)
                 }
+            }
+            if self.book.sheet == .ballroom, let seat=self.stuck[v.id] {
+                FairyBall.dance(on:self.board, at:seat.frame, placed:self.book.placed.count, landing:ids.count)
             }
             v.removeFromSuperview()
             self.counter()

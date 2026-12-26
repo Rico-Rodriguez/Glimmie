@@ -2,6 +2,13 @@ import XCTest
 @testable import Sugarwing
 
 final class MotionTests: XCTestCase {
+    func testFairyBallMilestoneHandlesJoinedLandings() {
+        XCTAssertEqual(DeckScene(page:Sheet.ballroom.rawValue), .ball)
+        XCTAssertTrue(FairyBall.crossesTenth(placed:10,landing:1))
+        XCTAssertTrue(FairyBall.crossesTenth(placed:11,landing:3))
+        XCTAssertFalse(FairyBall.crossesTenth(placed:9,landing:4))
+        XCTAssertFalse(FairyBall.crossesTenth(placed:13,landing:3))
+    }
     func testLongPanHasTimeToGlide(){
         let field=CGRect(x:6,y:95,width:378,height:510)
         let a=SheetCamera.Pose(scale:1,offset:.zero)
@@ -332,7 +339,7 @@ final class MotionTests: XCTestCase {
         }
     }
     func testSoundBankLevelsAndLoop() throws {
-        for track in ["Daytrip","PaperTrail","NightService","CloverWaltz","MidwaySwing","PearlGroove"] {
+        for track in ["Daytrip","PaperTrail","NightService","CloverWaltz","MidwaySwing","PearlGroove","RoseglassWaltz"] {
             let url=try XCTUnwrap(Bundle.main.url(forResource:track,withExtension:"wav",subdirectory:"Media"))
             let file=try Data(contentsOf:url)
             let rms=file.dropFirst(44).withUnsafeBytes{ bytes -> Double in
