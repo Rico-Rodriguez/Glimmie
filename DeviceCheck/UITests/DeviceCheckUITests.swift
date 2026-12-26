@@ -38,6 +38,12 @@ final class DeviceCheckUITests: XCTestCase {
         print(text)
     }
 
+    func stickerButtons() -> [XCUIElement] {
+        app.buttons.allElementsBoundByIndex.filter {
+            $0.isHittable && !$0.label.isEmpty && !["Back", "Hint", "Menu", "Light", "bulb", "PLAY", "Done. Return to the pack grid"].contains($0.label)
+        }
+    }
+
     func test01PortraitTrayAndBadges() {
         launch("honey")
         saveShot("honey-portrait")
@@ -71,17 +77,24 @@ final class DeviceCheckUITests: XCTestCase {
         saveShot("reduce-pearl-start")
         let buttons = app.buttons.allElementsBoundByIndex
         writeText("reduce-pearl-buttons.txt", buttons.map { "\($0.label) hittable=\($0.isHittable) frame=\($0.frame)" }.joined(separator: "\n"))
-        guard let piece = buttons.first(where: { $0.isHittable && !$0.label.isEmpty && !["Back", "Hint", "Menu"].contains($0.label) }) else {
+        guard let piece = stickerButtons().first else {
             writeText("reduce-pearl-drag.txt", "no hittable sticker button")
+            saveShot("reduce-pearl-no-button")
             return
         }
         let start = piece.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let dest = app.coordinate(withNormalizedOffset: CGVector(dx: 0.50, dy: 0.42))
         start.press(forDuration: 0.15, thenDragTo: dest)
-        sleep(1)
-        saveShot("reduce-pearl-after-drop")
+        saveShot("reduce-pearl-drop-0")
+        usleep(80_000)
+        saveShot("reduce-pearl-drop-1")
+        usleep(80_000)
+        saveShot("reduce-pearl-drop-2")
+        usleep(80_000)
+        saveShot("reduce-pearl-drop-3")
         sleep(1)
         saveShot("reduce-pearl-after-settle")
+        writeText("reduce-pearl-drag.txt", "dragged \(piece.label) from \(piece.frame)")
     }
 
     func test04LandscapeTallySmallPhone() {
@@ -90,6 +103,7 @@ final class DeviceCheckUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2)
         saveShot("fair-landscape-left-tally")
+        writeText("fair-landscape-left-size.txt", "\(XCUIScreen.main.screenshot().image.size)")
         XCUIDevice.shared.orientation = .landscapeRight
         sleep(2)
         saveShot("fair-landscape-right-tally")
@@ -103,22 +117,28 @@ final class DeviceCheckUITests: XCTestCase {
         writeText("reward-landscape-texts.txt", labels.joined(separator: "\n"))
         let buttons = app.buttons.allElementsBoundByIndex.map { "\($0.label) frame=\($0.frame)" }
         writeText("reward-landscape-buttons.txt", buttons.joined(separator: "\n"))
+        XCUIDevice.shared.orientation = .portrait
     }
 
     func test05SlowPickupUnderFinger() {
         launch("pearl")
         saveShot("pickup-start")
-        let buttons = app.buttons.allElementsBoundByIndex.filter { $0.isHittable && !$0.label.isEmpty }
+        let buttons = stickerButtons()
         writeText("pickup-buttons.txt", buttons.map { "\($0.label) frame=\($0.frame)" }.joined(separator: "\n"))
-        guard let piece = buttons.first(where: { !["Back", "Hint", "Menu", "Light", "bulb"].contains($0.label) && $0.frame.minY > 200 }) ?? buttons.first else {
+        guard let piece = buttons.first(where: { $0.frame.minY > 200 }) ?? buttons.first else {
             writeText("pickup-result.txt", "no sticker button")
             return
         }
         let start = piece.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let mid = piece.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -1.8))
+        let mid = piece.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: -1.8))
         start.press(forDuration: 0.8, thenDragTo: mid, withVelocity: .slow, thenHoldForDuration: 1.2)
         saveShot("pickup-after-slow-drag")
         writeText("pickup-result.txt", "dragged \(piece.label) from \(piece.frame)")
+        XCUIDevice.shared.press(.home)
+        sleep(1)
+        app.activate()
+        sleep(1)
+        saveShot("pickup-after-cancel")
     }
 
     func test06AccessibilityOrder() {
@@ -141,8 +161,10 @@ final class DeviceCheckUITests: XCTestCase {
                 }
             }
             saveShot("ax-\(inspect)")
+            if inspect == "pearl" {
+                writeText("accessibility-tree-pearl.txt", app.debugDescription)
+            }
         }
         writeText("accessibility-order.txt", report.joined(separator: "\n"))
-        writeText("accessibility-tree-pearl.txt", app.debugDescription)
     }
 }
