@@ -10,12 +10,21 @@
       "developerName": "Glimmie",
       "localizedDescription": "An offline sticker puzzle. Tear the foil, find where each piece fits and watch the page come to life.",
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "version": "1.29",
+      "version": "1.30",
       "versionDate": "2026-12-25",
-      "versionDescription": "Fitted sticker hand proof on the new print path (1.29)",
-      "downloadURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-66.ipa",
-      "size": 63109553,
+      "versionDescription": "Fix release step variable expansion",
+      "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/sugarwing-1.30-69/Sugarwing-69.ipa",
+      "size": 135404515,
       "versions": [
+        {
+          "version": "1.30",
+          "buildVersion": "69",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/sugarwing-1.30-69/Sugarwing-69.ipa",
+          "date": "2026-12-25",
+          "size": 135404515,
+          "localizedDescription": "Fix release step variable expansion"
+        },
         {
           "version": "1.29",
           "buildVersion": "66",
