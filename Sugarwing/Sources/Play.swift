@@ -255,7 +255,7 @@ extension Game {
         book.save();lock=true;grabbed=nil
         let token=epoch
         let scene = DeckScene(page:book.page)
-        let customLanding = scene == .camp || scene == .express || scene == .pearl
+        let customLanding = scene == .camp || scene == .express || scene == .pearl || scene == .tea || scene == .invitations
         let r=target(v.id)
         let dx=r.midX-v.center.x,dy=r.midY-v.center.y
         UIView.animate(withDuration:reduced ? 0:0.085,delay:0,options:.curveEaseOut){

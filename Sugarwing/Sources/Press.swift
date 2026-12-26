@@ -356,7 +356,11 @@ final class WrapperTop:UIView {
 
         // A scalloped edge for the garden packs, a sprinkle of spot inks
         // for the rest. Keep the brand, title and punched slot legible.
-        if design.page == Sheet.tour.rawValue {
+        if design.page == Sheet.treats.rawValue {
+            DeckScene.tea.image("band").draw(in:bounds)
+        } else if design.page == Sheet.invitations.rawValue {
+            DeckScene.invitations.image("band").draw(in:bounds)
+        } else if design.page == Sheet.tour.rawValue {
             Twilight.band.draw(in:bounds)
         } else if design.page == Scrapbook.shellPage {
             DeckScene.remix.image("band").draw(in:bounds)

@@ -2,7 +2,7 @@ import UIKit
 
 /// Illustrated stock, furniture and progress trim. No gameplay coordinates live here.
 enum DeckScene: String {
-    case tour, honey, fair, remix, ball, party, camp, express
+    case tour, honey, fair, remix, ball, party, camp, express, tea, invitations
     case pearl = "parade"
 
     // Pearl Parade and the bonus page share a Sheet, but have distinct art.
@@ -17,11 +17,15 @@ enum DeckScene: String {
         case Sheet.star.rawValue: self = .camp
         case Sheet.berry.rawValue: self = .express
         case Sheet.pearl.rawValue: self = .pearl
+        case Sheet.treats.rawValue: self = .tea
+        case Sheet.invitations.rawValue: self = .invitations
         default: return nil
         }
     }
 
     func image(_ suffix: String) -> UIImage { Art.image(rawValue + "-" + suffix, "png") }
+    static let teaGarden = IndexedAssets<UIImage>(2) { DeckScene.tea.image($0 == 0 ? "underlay" : "underlay-wide") }
+    static let writingDesk = IndexedAssets<UIImage>(2) { DeckScene.invitations.image($0 == 0 ? "underlay" : "underlay-wide") }
     static let palace = IndexedAssets<UIImage>(2) {
         DeckScene.pearl.image($0 == 0 ? "underlay" : "underlay-wide")
     }
@@ -59,6 +63,8 @@ enum DeckScene: String {
         case .tour: return (0x433878, 0xffcd72, 0xfff4d9)
         case .fair: return (0x162a4d, 0xffc353, 0xfff2cd)
         case .honey: return (0x27645b, 0xffac34, 0xfff7da)
+        case .tea: return (0x336b61, 0xdfaf5b, 0xfff5df)
+        case .invitations: return (0x39365f, 0xdfaf5b, 0xfff5df)
         case .pearl: return (0x103b62, 0xffdb80, 0xf2fcff)
         case .express: return (0x7b1c3f, 0xffd465, 0xfff8ef)
         case .camp: return (0x252459, 0xffce66, 0xf6f5ff)
@@ -120,6 +126,7 @@ enum DeckScene: String {
 
     @MainActor func arrive(_ runner: UIImageView?) {
         guard let runner, !UIAccessibility.isReduceMotionEnabled, UIView.areAnimationsEnabled else { return }
+        if self == .tea || self == .invitations { CorrespondenceMotion.finish(runner, tea: self == .tea); return }
         if self == .pearl { PearlParade.finish(runner); return }
         if self == .express { BerryExpress.finish(runner); return }
         if self == .camp { StarCamp.finish(runner); return }
@@ -290,6 +297,8 @@ final class DeckRoute: UIView {
         paper.layer.addSublayer(ink)
         let w = paper.bounds.width, h = paper.bounds.height
         switch theme {
+        case .tea, .invitations:
+            parts = CorrespondenceMotion.prepare(ink, scene: theme)
         case .pearl:
             parts = PearlParade.school(ink)
         case .express:
@@ -432,6 +441,8 @@ final class DeckRoute: UIView {
         for (i, part) in parts.enumerated() {
             let motion: CAAnimation
             switch theme {
+            case .tea, .invitations:
+                motion = CorrespondenceMotion.reveal(part, index: i, tea: theme == .tea)
             case .pearl:
                 motion = PearlParade.reveal(part, index:i)
             case .express:

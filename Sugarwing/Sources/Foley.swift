@@ -25,6 +25,8 @@ final class Foley {
         case Scrapbook.shellPage: next="PearlGroove"
         case Sheet.tour.rawValue: next="NightService"
         case Sheet.honey.rawValue: next="CloverWaltz"
+        case Sheet.treats.rawValue: next="PorcelainLeaves"
+        case Sheet.invitations.rawValue: next="LettersAtDusk"
         case Sheet.pearl.rawValue: next="TidalFanfare"
         case Sheet.berry.rawValue: next="OrchardLocal"
         case Sheet.star.rawValue: next="FireflyLake"

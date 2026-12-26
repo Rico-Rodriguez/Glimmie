@@ -8,6 +8,8 @@ final class MotionTests: XCTestCase {
         XCTAssertEqual(DeckScene(page:Scrapbook.shellPage), .remix)
         XCTAssertEqual(DeckScene(page:Sheet.berry.rawValue), .express)
         XCTAssertEqual(DeckScene(page:Sheet.star.rawValue), .camp)
+        XCTAssertEqual(DeckScene(page:Sheet.treats.rawValue), .tea)
+        XCTAssertEqual(DeckScene(page:Sheet.invitations.rawValue), .invitations)
         for count in 1...12 {
             for size in 1...min(6,count) {
                 XCTAssertEqual(DeckMotion.crossesTenth(placed:count,landing:size),
@@ -17,7 +19,7 @@ final class MotionTests: XCTestCase {
     }
 
     @MainActor func testSmallDeckMotionDisabled() throws {
-        for theme in [DeckScene.camp, .express, .pearl] {
+        for theme in [DeckScene.camp, .express, .pearl, .tea, .invitations] {
             for wide in [false,true] {
                 let paper = ReleasePaper(frame:CGRect(x:0,y:0,width:wide ? 488:320,height:320))
                 let printLayer = LinerPrint(theme,paper:paper)

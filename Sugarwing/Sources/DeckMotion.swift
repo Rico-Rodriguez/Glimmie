@@ -55,6 +55,7 @@ enum DeckMotion {
         plane.frame = board.bounds
         board.layer.addSublayer(plane)
         switch scene {
+        case .tea, .invitations: CorrespondenceMotion.land(scene, plane, center, radius, tenth)
         case .pearl: PearlParade.bubbles(plane, center, radius, tenth)
         case .express: BerryExpress.deliver(plane, center, radius, tenth)
         case .camp: StarCamp.sparks(plane, center, radius, tenth)

@@ -138,6 +138,8 @@ enum Pulp {
         }
     }
     private static let motifs=IndexedAssets<UIImage>(Sheet.allCases.count+1) { index in
+        if index == Sheet.treats.rawValue { return UIImage(cgImage:DeckScene.tea.image("paper").cgImage!,scale:4,orientation:.up) }
+        if index == Sheet.invitations.rawValue { return UIImage(cgImage:DeckScene.invitations.image("paper").cgImage!,scale:4,orientation:.up) }
         if index == Sheet.tour.rawValue {return Twilight.stock}
         if index == Sheet.honey.rawValue {
             return UIImage(cgImage:DeckScene.honey.image("paper").cgImage!,scale:4,orientation:.up)
@@ -248,7 +250,11 @@ final class ReleasePaper:UIView {
 
         c.saveGState();defer{c.restoreGState()}
         missing.addClip()
-        if design.page == Sheet.tour.rawValue {
+        if design.page == Sheet.treats.rawValue {
+            DeckScene.teaGarden[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
+        } else if design.page == Sheet.invitations.rawValue {
+            DeckScene.writingDesk[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
+        } else if design.page == Sheet.tour.rawValue {
             Twilight.underlays[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
         } else if design.page == Sheet.honey.rawValue {
             DeckScene.garden[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
