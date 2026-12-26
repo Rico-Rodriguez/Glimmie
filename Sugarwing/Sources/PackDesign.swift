@@ -33,12 +33,7 @@ struct PackDesign {
     }
 
     func printPacket()->UIImage {
-        if page == Sheet.party.rawValue {return DeckScene.party.image("wrapper")}
-        if page == Sheet.ballroom.rawValue {return DeckScene.ball.image("wrapper")}
-        if page == Scrapbook.shellPage {return DeckScene.remix.image("wrapper")}
-        if page == Sheet.fair.rawValue {return DeckScene.fair.image("wrapper")}
-        if page == Sheet.honey.rawValue {return DeckScene.honey.image("wrapper")}
-        if page == Sheet.tour.rawValue {return Art.image("tour-wrapper","png")}
+        if let scene=DeckScene(page:page) {return scene.image("wrapper")}
         let format=UIGraphicsImageRendererFormat()
         format.scale=1;format.opaque=true
         return UIGraphicsImageRenderer(size:CGSize(width:600,height:720),format:format).image { renderer in

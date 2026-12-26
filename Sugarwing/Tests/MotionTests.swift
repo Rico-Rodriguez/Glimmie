@@ -1,7 +1,46 @@
 import XCTest
+import UIKit
 @testable import Sugarwing
 
 final class MotionTests: XCTestCase {
+    func testSmallDeckMilestones() {
+        XCTAssertEqual(DeckScene(page:Sheet.pearl.rawValue), .pearl)
+        XCTAssertEqual(DeckScene(page:Scrapbook.shellPage), .remix)
+        XCTAssertEqual(DeckScene(page:Sheet.berry.rawValue), .express)
+        XCTAssertEqual(DeckScene(page:Sheet.star.rawValue), .camp)
+        for count in 1...12 {
+            for size in 1...min(6,count) {
+                XCTAssertEqual(DeckMotion.crossesTenth(placed:count,landing:size),
+                               count-size < 10 && count >= 10)
+            }
+        }
+    }
+
+    @MainActor func testSmallDeckMotionDisabled() throws {
+        for theme in [DeckScene.camp, .express, .pearl] {
+            for wide in [false,true] {
+                let paper = ReleasePaper(frame:CGRect(x:0,y:0,width:wide ? 488:320,height:320))
+                let printLayer = LinerPrint(theme,paper:paper)
+                let ink = try XCTUnwrap(paper.layer.sublayers?.last)
+                let parts = try XCTUnwrap(ink.sublayers)
+                XCTAssertFalse(parts.isEmpty)
+                printLayer.expose(UIBezierPath(rect:paper.bounds))
+                let runner = UIImageView(image:theme.image("runner"))
+                let seat = CGRect(x:30,y:60,width:90,height:96)
+                UIView.performWithoutAnimation {
+                    printLayer.play()
+                    DeckMotion.land(theme,on:paper,at:seat,placed:11,landing:2)
+                    theme.arrive(runner)
+                }
+                XCTAssertTrue(parts.allSatisfy { $0.opacity == 0 && $0.animation(forKey:"deal") == nil })
+                XCTAssertEqual(paper.layer.sublayers?.count,1)
+                XCTAssertTrue((runner.layer.animationKeys() ?? []).isEmpty)
+                printLayer.expose(UIBezierPath())
+                XCTAssertTrue(ink.isHidden)
+            }
+        }
+    }
+
     func testPartyParadeLandings() {
         XCTAssertEqual(DeckScene(page:Sheet.party.rawValue), .party)
         for count in 1...32 {
@@ -349,7 +388,7 @@ final class MotionTests: XCTestCase {
         }
     }
     func testSoundBankLevelsAndLoop() throws {
-        for track in ["Daytrip","PaperTrail","NightService","CloverWaltz","MidwaySwing","PearlGroove","RoseglassWaltz","SidewalkStrut"] {
+        for track in ["Daytrip","PaperTrail","NightService","CloverWaltz","MidwaySwing","PearlGroove","RoseglassWaltz","SidewalkStrut","FireflyLake","OrchardLocal","TidalFanfare"] {
             let url=try XCTUnwrap(Bundle.main.url(forResource:track,withExtension:"wav",subdirectory:"Media"))
             let file=try Data(contentsOf:url)
             let rms=file.dropFirst(44).withUnsafeBytes{ bytes -> Double in

@@ -2,7 +2,8 @@ import UIKit
 
 /// Illustrated stock, furniture and progress trim. No gameplay coordinates live here.
 enum DeckScene: String {
-    case tour, honey, fair, remix, ball, party
+    case tour, honey, fair, remix, ball, party, camp, express
+    case pearl = "parade"
 
     // Pearl Parade and the bonus page share a Sheet, but have distinct art.
     init?(page: Int) {
@@ -13,11 +14,26 @@ enum DeckScene: String {
         case Sheet.fair.rawValue: self = .fair
         case Sheet.ballroom.rawValue: self = .ball
         case Sheet.party.rawValue: self = .party
+        case Sheet.star.rawValue: self = .camp
+        case Sheet.berry.rawValue: self = .express
+        case Sheet.pearl.rawValue: self = .pearl
         default: return nil
         }
     }
 
     func image(_ suffix: String) -> UIImage { Art.image(rawValue + "-" + suffix, "png") }
+    static let palace = IndexedAssets<UIImage>(2) {
+        DeckScene.pearl.image($0 == 0 ? "underlay" : "underlay-wide")
+    }
+
+    static let orchard = IndexedAssets<UIImage>(2) {
+        DeckScene.express.image($0 == 0 ? "underlay" : "underlay-wide")
+    }
+
+    static let campsite = IndexedAssets<UIImage>(2) {
+        DeckScene.camp.image($0 == 0 ? "underlay" : "underlay-wide")
+    }
+
     static let garden = IndexedAssets<UIImage>(2) {
         DeckScene.honey.image($0 == 0 ? "underlay" : "underlay-wide")
     }
@@ -43,6 +59,9 @@ enum DeckScene: String {
         case .tour: return (0x433878, 0xffcd72, 0xfff4d9)
         case .fair: return (0x162a4d, 0xffc353, 0xfff2cd)
         case .honey: return (0x27645b, 0xffac34, 0xfff7da)
+        case .pearl: return (0x103b62, 0xffdb80, 0xf2fcff)
+        case .express: return (0x7b1c3f, 0xffd465, 0xfff8ef)
+        case .camp: return (0x252459, 0xffce66, 0xf6f5ff)
         case .party: return (0x123957, 0xffcf48, 0xfff8dd)
         case .ball: return (0x422052, 0xffcf5c, 0xfff6e1)
         case .remix: return (0x142046, 0x59e6ca, 0xfff2ce)
@@ -101,6 +120,9 @@ enum DeckScene: String {
 
     @MainActor func arrive(_ runner: UIImageView?) {
         guard let runner, !UIAccessibility.isReduceMotionEnabled, UIView.areAnimationsEnabled else { return }
+        if self == .pearl { PearlParade.finish(runner); return }
+        if self == .express { BerryExpress.finish(runner); return }
+        if self == .camp { StarCamp.finish(runner); return }
         if self == .party { PartyParade.finish(runner); return }
         if self == .ball { FairyBall.finish(runner); return }
         let w = runner.bounds.width
@@ -230,7 +252,9 @@ final class DeckRoute: UIView {
         guard animate else { return }
         let move = CAKeyframeAnimation(keyPath: "position")
         move.values = [start, CGPoint(x: (start.x+end.x)/2, y: theme == .tour ? 15.5 : 11), end]
-        if theme == .party {
+        if theme == .express {
+            move.values = [start,end.offset(1,0),end]
+        } else if theme == .party {
             move.values = [start, start.offset(0,-5), CGPoint(x:(start.x+end.x)/2,y:17), end.offset(0,-4), end]
         } else if theme == .ball {
             move.values = [start,start.offset(0,2),CGPoint(x:(start.x+end.x)/2,y:9),end]
@@ -243,7 +267,7 @@ final class DeckRoute: UIView {
         move.calculationMode = .cubic
         runner.layer.add(move, forKey: "hop")
         let tilt = CAKeyframeAnimation(keyPath: "transform.rotation.z")
-        tilt.values = theme == .tour ? [0, -0.075, 0.035, 0] : [0, -0.21, 0.12, 0]
+        tilt.values = (theme == .tour || theme == .express) ? [0, -0.075, 0.035, 0] : [0, -0.21, 0.12, 0]
         tilt.duration = move.duration
         runner.layer.add(tilt, forKey: "tip")
     }
@@ -266,6 +290,12 @@ final class DeckRoute: UIView {
         paper.layer.addSublayer(ink)
         let w = paper.bounds.width, h = paper.bounds.height
         switch theme {
+        case .pearl:
+            parts = PearlParade.school(ink)
+        case .express:
+            parts = BerryExpress.viaduct(ink)
+        case .camp:
+            parts = StarCamp.sky(ink)
         case .party:
             let unit = h / 640
             for fraction: CGFloat in [0.24, 0.76] {
@@ -402,6 +432,12 @@ final class DeckRoute: UIView {
         for (i, part) in parts.enumerated() {
             let motion: CAAnimation
             switch theme {
+            case .pearl:
+                motion = PearlParade.reveal(part, index:i)
+            case .express:
+                motion = BerryExpress.reveal(part, index:i)
+            case .camp:
+                motion = StarCamp.reveal(part)
             case .party:
                 motion = PartyParade.reveal(part, index:i)
             case .ball:
@@ -450,8 +486,11 @@ final class DeckRoute: UIView {
                 glow.duration = 0.31
                 motion = glow
             }
-            motion.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            motion.beginTime = part.convertTime(CACurrentMediaTime(), from: nil) + Double(i) * (theme == .fair ? 0.055 : 0.075)
+            if motion.timingFunction == nil {
+                motion.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            }
+            let interval = theme == .express ? 0.12 : (theme == .fair ? 0.055 : 0.075)
+            motion.beginTime = part.convertTime(CACurrentMediaTime(), from: nil) + Double(i) * interval
             part.add(motion, forKey: "deal")
         }
     }

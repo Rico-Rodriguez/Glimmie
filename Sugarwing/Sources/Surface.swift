@@ -34,6 +34,9 @@ enum Pulp {
         case Sheet.tour.rawValue: tint=0xf6f3ff
         case Sheet.honey.rawValue: tint=0xfff9eb
         case Scrapbook.shellPage: tint=0xf2fff9
+        case Sheet.pearl.rawValue: tint=0xf2fcff
+        case Sheet.berry.rawValue: tint=0xfff8ef
+        case Sheet.star.rawValue: tint=0xf6f5ff
         case Sheet.party.rawValue: tint=0xfff9e9
         case Sheet.ballroom.rawValue: tint=0xfff6ef
         case Sheet.fair.rawValue: tint=0xfff8e9
@@ -142,6 +145,15 @@ enum Pulp {
         if index == Sheet.allCases.count {
             return UIImage(cgImage:DeckScene.remix.image("paper").cgImage!,scale:4,orientation:.up)
         }
+        if index == Sheet.pearl.rawValue {
+            return UIImage(cgImage:DeckScene.pearl.image("paper").cgImage!,scale:4,orientation:.up)
+        }
+        if index == Sheet.berry.rawValue {
+            return UIImage(cgImage:DeckScene.express.image("paper").cgImage!,scale:4,orientation:.up)
+        }
+        if index == Sheet.star.rawValue {
+            return UIImage(cgImage:DeckScene.camp.image("paper").cgImage!,scale:4,orientation:.up)
+        }
         if index == Sheet.party.rawValue {
             return UIImage(cgImage:DeckScene.party.image("paper").cgImage!,scale:4,orientation:.up)
         }
@@ -242,6 +254,12 @@ final class ReleasePaper:UIView {
             DeckScene.garden[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
         } else if design.page == Scrapbook.shellPage {
             DeckScene.reef[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
+        } else if design.page == Sheet.pearl.rawValue {
+            DeckScene.palace[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
+        } else if design.page == Sheet.berry.rawValue {
+            DeckScene.orchard[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
+        } else if design.page == Sheet.star.rawValue {
+            DeckScene.campsite[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
         } else if design.page == Sheet.party.rawValue {
             DeckScene.parade[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
         } else if design.page == Sheet.ballroom.rawValue {

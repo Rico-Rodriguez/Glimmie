@@ -298,7 +298,7 @@ final class WrapperTop:UIView {
         let pack=PackDesign(page)
         design=pack
         let scene=DeckScene(page:page)
-        if let scene, scene == .fair || scene == .remix || scene == .ball || scene == .party {
+        if let scene, scene != .tour && scene != .honey {
             mascot=UIImageView(image:scene.image("runner"))
         } else {
             mascot=UIImageView(image:Art.stickers[pack.art])
@@ -364,6 +364,12 @@ final class WrapperTop:UIView {
             DeckScene.fair.image("band").draw(in:bounds)
         } else if honey {
             DeckScene.honey.image("band").draw(in:bounds)
+        } else if design.page == Sheet.pearl.rawValue {
+            DeckScene.pearl.image("band").draw(in:bounds)
+        } else if design.page == Sheet.berry.rawValue {
+            DeckScene.express.image("band").draw(in:bounds)
+        } else if design.page == Sheet.star.rawValue {
+            DeckScene.camp.image("band").draw(in:bounds)
         } else if design.page == Sheet.party.rawValue {
             DeckScene.party.image("band").draw(in:bounds)
         } else if design.page == Sheet.ballroom.rawValue {

@@ -254,6 +254,8 @@ extension Game {
         let newBatch = !book.complete && Set(ids).isDisjoint(with:book.currentHand)
         book.save();lock=true;grabbed=nil
         let token=epoch
+        let scene = DeckScene(page:book.page)
+        let customLanding = scene == .camp || scene == .express || scene == .pearl
         let r=target(v.id)
         let dx=r.midX-v.center.x,dy=r.midY-v.center.y
         UIView.animate(withDuration:reduced ? 0:0.085,delay:0,options:.curveEaseOut){
@@ -273,11 +275,13 @@ extension Game {
                     TourMotion.press(piece)
                 } else if self.book.sheet == .tour,let piece=self.stuck[id] {
                     TourMotion.settle(piece,lead:id==v.id)
-                } else if self.book.sheet != .ballroom && self.book.sheet != .party {
+                } else if scene != .ball && scene != .party && !customLanding {
                     self.stuck[id]?.wash(success:true)
                 }
             }
-            if self.book.sheet == .party, let seat=self.stuck[v.id] {
+            if let scene, customLanding, let seat=self.stuck[v.id] {
+                DeckMotion.land(scene, on:self.board, at:seat.frame, placed:self.book.placed.count, landing:ids.count)
+            } else if self.book.sheet == .party, let seat=self.stuck[v.id] {
                 PartyParade.play(on:self.board, at:seat.frame, placed:self.book.placed.count, landing:ids.count)
             } else if self.book.sheet == .ballroom, let seat=self.stuck[v.id] {
                 FairyBall.dance(on:self.board, at:seat.frame, placed:self.book.placed.count, landing:ids.count)
