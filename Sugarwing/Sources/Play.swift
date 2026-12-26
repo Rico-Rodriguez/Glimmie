@@ -160,7 +160,7 @@ extension Game {
         if book.gilded?.contains(well.artID)==true {v.gild()}
         board.addSubview(v);stuck[id]=v
         if well.fitted != nil {lightPiece(v)}
-        if let cuts=cutLines {board.bringSubviewToFront(cuts)}
+        if let cuts=cutLines,well.fitted==nil {board.bringSubviewToFront(cuts)}
         if let layer=surface {board.bringSubviewToFront(layer);layer.setNeedsDisplay()}
         v.isAccessibilityElement=true;v.accessibilityLabel=Art.names[well.artID]+", on sheet"
     }

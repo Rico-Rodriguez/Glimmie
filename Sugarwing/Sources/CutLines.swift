@@ -42,6 +42,12 @@ enum DieEdges {
         }
         return seen
     }
+    // A bridge may run only along coincident, oppositely wound die segments.
+    static func shared(_ a:Well,_ b:Well)->UIBezierPath {
+        let path=UIBezierPath()
+        _=exposed([a,b],shared:path)
+        return path
+    }
     static func boundary(of wells:[Well])->UIBezierPath { lines(wells,includeShared:false) }
     static func allEdges(of wells:[Well])->UIBezierPath { lines(wells,includeShared:true) }
     private static func lines(_ wells:[Well],includeShared:Bool)->UIBezierPath {
@@ -58,12 +64,16 @@ enum DieEdges {
     // Honey also has tiny enclosed slivers from independently rounded
     // corners (all under one square sheet unit). Ignore those loops so
     // they cannot scatter paper or little shadows across the liner.
-    static func recess(of wells:[Well])->UIBezierPath {
+    static func recess(of wells:[Well],boundary:UIBezierPath?=nil)->UIBezierPath {
         let path=UIBezierPath()
         path.usesEvenOddFillRule=true
         guard let unit=wells.first?.unitPt else{return path}
         var exits=[Vertex:[Vertex]]()
-        for edge in exposed(wells) { exits[edge.start,default:[]].append(edge.end) }
+        for edge in exposed(wells) {
+            boundary?.move(to:edge.start.point)
+            boundary?.addLine(to:edge.end.point)
+            exits[edge.start,default:[]].append(edge.end)
+        }
         for start in exits.keys {
             while exits[start]?.isEmpty == false {
                 var current=start
@@ -87,10 +97,12 @@ enum DieEdges {
     static let ink=UIColor(hex:0x5d5362)
 }
 
-// A fine ink line inside the face travels with loose stickers. This one
-// pass reinforces the joins after seating, above both antialiased edges.
+// The fitted layer sits beneath the vinyl. One filled caster eliminates
+// seams in its own shadow. Only the faces themselves describe the join.
 final class CutLines:UIView {
-    private var edgePath=UIBezierPath()
+    private(set) var edgePath=UIBezierPath()
+    private var contact:UIBezierPath?
+    private var unit:CGFloat=1
     override init(frame:CGRect) {
         super.init(frame:frame)
         isOpaque=false;backgroundColor = .clear
@@ -99,14 +111,31 @@ final class CutLines:UIView {
     required init?(coder:NSCoder){fatalError()}
     func update(slots:[Int:Well],placed:Set<Int>) {
         let wells=placed.compactMap{slots[$0]}
-        edgePath=DieEdges.allEdges(of:wells)
-        edgePath.lineWidth=DieEdges.width(unit:wells.first?.unitPt ?? 1)
-        edgePath.lineCapStyle = .round
+        unit=wells.first?.unitPt ?? 1
+        if wells.allSatisfy({$0.fitted != nil}) {
+            edgePath=UIBezierPath()
+            contact=DieEdges.recess(of:wells,boundary:edgePath)
+        } else {
+            edgePath=DieEdges.allEdges(of:wells)
+            contact=nil
+        }
         setNeedsDisplay()
     }
     override func draw(_ rect:CGRect) {
-        guard !edgePath.isEmpty else{return}
-        DieEdges.ink.setStroke()
-        edgePath.stroke()
+        guard !edgePath.isEmpty,let c=UIGraphicsGetCurrentContext() else{return}
+        if let contact {
+            c.saveGState()
+            c.setShadow(offset:VinylRoll.shadowOffset(unit:unit),blur:VinylRoll.shadowBlur(unit:unit),
+                        color:UIColor(hex:VinylRoll.shadow).withAlphaComponent(VinylRoll.opacity).cgColor)
+            UIColor(hex:VinylRoll.backing).setFill()
+            contact.fill()
+            c.restoreGState()
+        } else {
+            let edge=edgePath
+            edge.lineWidth=DieEdges.width(unit:unit)
+            edge.lineCapStyle = .round
+            DieEdges.ink.setStroke()
+            edge.stroke()
+        }
     }
 }

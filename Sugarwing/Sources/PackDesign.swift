@@ -28,6 +28,7 @@ struct PackDesign {
     }
 
     func printPacket()->UIImage {
+        if page == Sheet.fair.rawValue {return DeckScene.fair.image("wrapper")}
         if page == Sheet.honey.rawValue {return DeckScene.honey.image("wrapper")}
         if page == Sheet.tour.rawValue {return Art.image("tour-wrapper","png")}
         let format=UIGraphicsImageRendererFormat()

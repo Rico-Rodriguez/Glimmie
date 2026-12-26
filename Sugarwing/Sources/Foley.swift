@@ -24,6 +24,7 @@ final class Foley {
         case nil: next="Daytrip"
         case .tour: next="NightService"
         case .honey: next="CloverWaltz"
+        case .fair: next="MidwaySwing"
         default: next="PaperTrail"
         }
         guard next != track else{return}

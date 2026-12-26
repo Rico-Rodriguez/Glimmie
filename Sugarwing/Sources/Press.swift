@@ -169,7 +169,24 @@ final class Well:UIView {
     let unitPt:CGFloat
     private let page:Int
     let die:UIBezierPath
+    // The authored die remains authoritative for placement and hit testing.
+    // Liner, backing and illuminated face all use the same visual boundary.
     let boardDie:UIBezierPath
+    let vinylDie:UIBezierPath
+    // Cache geometry once per immutable sheet, before orientation-specific
+    // screen transforms. New art on a cut needs no additional edge asset.
+    private static var contours=[Int:[Int:[CGFloat]]]()
+    private static func contour(_ sheet:Int,_ slot:Int,padded:Bool,wide:Bool)->[CGFloat] {
+        let key=2*sheet+(padded ? 1:0)
+        if let cached=contours[key] {return cached[slot]!}
+        let cuts=PrintFit.lines[sheet].mapValues { cell -> [CGFloat] in
+            let ring=cell.die[0]
+            return padded ? Rim.contour(ring,wide:wide,sheet:sheet):ring
+        }
+        let curves=VinylContour.sheet(cuts)
+        contours[key]=curves
+        return curves[slot]!
+    }
     let contacts:Set<Int>
     let printKey:Int
     let stickerBacked=true
@@ -178,20 +195,31 @@ final class Well:UIView {
 
     // Hold the print in its home coordinates even when this sticker is
     // travelling in the tray or parked elsewhere on the table.
-    lazy var face:UIImage = {
-        return renderer().image { render in
-            self.die.addClip()
+    private func stock()->UIImage {
+        renderer().image { render in
+            if self.fitted==nil {self.die.addClip()}
             let origin=CGPoint(x:self.printField.minX-self.frame.minX,
                                y:self.printField.minY-self.frame.minY)
-            Pulp.printPaper(in:render.cgContext,rect:self.bounds,origin:origin,
+            // Cover the fractional last pixel on the shorter axis.
+            let paper=self.fitted==nil ? self.bounds:self.bounds.insetBy(dx:-1,dy:-1)
+            Pulp.printPaper(in:render.cgContext,rect:paper,origin:origin,
                             unit:self.unitPt,page:self.page)
             self.drawPigment(in:render.cgContext,contact:true)
             let c=render.cgContext
+            if self.fitted != nil {return}
             c.setStrokeColor(DieEdges.ink.cgColor)
             c.setLineJoin(.round)
             c.setLineWidth(DieEdges.width(unit:self.unitPt))
             c.addPath(self.die.cgPath);c.strokePath()
         }
+    }
+
+    // One transient display cache per well. Reuse it through drag, foil,
+    // peel strips and reseating, without touching the print or its light maps.
+    lazy var face:UIImage = {
+        let paper=stock()
+        guard fitted != nil else{return paper}
+        return VinylRoll.present(paper,cut:vinylDie,bounds:bounds,unit:unitPt)
     }()
 
     let artRect:CGRect
@@ -209,20 +237,31 @@ final class Well:UIView {
         printKey=Mould.key(cell.art,wide:wide)
         let line=UIBezierPath()
         line.usesEvenOddFillRule=true
+        let padded=field.minX>0 && field.minY>0 && PrintFit.outlines[sheet]==nil
         for ring in cell.die {
-            let padded=field.minX>0 && field.minY>0 && PrintFit.outlines[sheet]==nil
             let points=padded ? Rim.contour(ring,wide:wide,sheet:sheet):ring
             line.append(DieBook.path(points,in:field,wide:wide,stage:true))
         }
-        boardDie=UIBezierPath(cgPath:line.cgPath)
+        fitted=FittedPrint(layout:sheet,slot:cut.id,art:cell.art)
+        // Unpadded rectangular previews omit the production rim. Preserve
+        // their exact authored opening, including the cut's extreme points.
+        if fitted != nil && (padded || PrintFit.outlines[sheet] != nil) {
+            let contour=Self.contour(sheet,cut.id,padded:padded,wide:wide)
+            boardDie=DieBook.path(contour,in:field,wide:wide,stage:true)
+        } else {
+            boardDie=UIBezierPath(cgPath:line.cgPath)
+        }
         boardDie.usesEvenOddFillRule=true
         let frame=line.bounds
-        line.apply(CGAffineTransform(translationX:-frame.minX,y:-frame.minY))
+        let local=CGAffineTransform(translationX:-frame.minX,y:-frame.minY)
+        vinylDie=UIBezierPath(cgPath:boardDie.cgPath)
+        vinylDie.usesEvenOddFillRule=true
+        vinylDie.apply(local)
+        line.apply(local)
         die=line
         let sx=field.width/(wide ? 976:640),sy=field.height/640
         sheetOffset=CGPoint(x:(frame.minX-field.minX)/sx,y:(frame.minY-field.minY)/sy)
         unitPt=sx
-        fitted=FittedPrint(layout:sheet,slot:cut.id,art:cell.art)
         let printBox:CGRect
         if fitted != nil {
             let side=max(frame.width,frame.height)
@@ -257,7 +296,7 @@ final class WrapperTop:UIView {
     init(_ rect:CGRect,page:Int) {
         let pack=PackDesign(page)
         design=pack
-        mascot=UIImageView(image:Art.stickers[pack.art])
+        mascot=UIImageView(image:page == Sheet.fair.rawValue ? DeckScene.fair.image("runner"):Art.stickers[pack.art])
         super.init(frame:rect)
         isOpaque=false
         backgroundColor = .clear
@@ -313,6 +352,8 @@ final class WrapperTop:UIView {
         // for the rest. Keep the brand, title and punched slot legible.
         if design.page == Sheet.tour.rawValue {
             Twilight.band.draw(in:bounds)
+        } else if design.page == Sheet.fair.rawValue {
+            DeckScene.fair.image("band").draw(in:bounds)
         } else if honey {
             DeckScene.honey.image("band").draw(in:bounds)
         } else if design.page == Sheet.treats.rawValue || design.page == Sheet.ballroom.rawValue {
@@ -325,7 +366,7 @@ final class WrapperTop:UIView {
             }
         }
         let palette=[ivory,design.spot,honey ? design.ground:design.accent,UIColor(hex:0x91e8ca)]
-        for i in 0..<54 where !honey && design.page != Sheet.tour.rawValue {
+        for i in 0..<54 where design.page != Sheet.fair.rawValue && !honey && design.page != Sheet.tour.rawValue {
             let x=CGFloat((i*37+design.index*5)%101)/100*w
             let y=CGFloat((i*43+design.index*7)%97)/96*h
             if x>w*0.24 && x<w*0.87 && y>h*0.15 && y<h*0.87 {continue}

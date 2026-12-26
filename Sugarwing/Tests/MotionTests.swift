@@ -62,6 +62,9 @@ final class MotionTests: XCTestCase {
             for page in Sheet.allCases.map(\.rawValue) + [Scrapbook.shellPage] {
                 let sheet=Sheet(rawValue:page) ?? .pearl
                 let layout=PlayLayout(screen:screen,safe:safe,wide:wide,mirror:false,honey:sheet == .honey)
+                // An inset based on the width on both axes used to crop
+                // fitted pigment against the shorter landscape cuts.
+                XCTAssertEqual(layout.field.width/(wide ? 976:640),layout.field.height/640,accuracy:1e-8)
                 let field=layout.viewport
                 let camera=SheetCamera(field:field,sheet:layout.paper,header:layout.header,screenWidth:screen.width)
                 let index=PrintFit.layout(page:page,wide:wide)
@@ -329,7 +332,7 @@ final class MotionTests: XCTestCase {
         }
     }
     func testSoundBankLevelsAndLoop() throws {
-        for track in ["Daytrip","PaperTrail","NightService","CloverWaltz"] {
+        for track in ["Daytrip","PaperTrail","NightService","CloverWaltz","MidwaySwing"] {
             let url=try XCTUnwrap(Bundle.main.url(forResource:track,withExtension:"wav",subdirectory:"Media"))
             let file=try Data(contentsOf:url)
             let rms=file.dropFirst(44).withUnsafeBytes{ bytes -> Double in

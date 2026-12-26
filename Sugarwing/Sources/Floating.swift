@@ -14,19 +14,58 @@ struct FloatingGroup: Codable {
 final class JoinedBacking: UIView {
     let ids: [Int]
     let frames:[Int:CGRect]
+    private(set) var bridges=[UIBezierPath]()
+    override func draw(_ rect:CGRect) {
+        // The saved contact can differ by a fraction of a point. Seal
+        // just those slits behind the faces before the one group shadow.
+        UIColor(hex:VinylRoll.bridge).setStroke()
+        for seam in bridges {seam.stroke()}
+    }
     init(_ ids:[Int], wells:[Int:Well], frames:[Int:CGRect], frame:CGRect, lifted:Bool) {
         self.frames=frames
         let box=frames.values.reduce(CGRect.null){$0.union($1)}
         self.ids=ids
         super.init(frame:frame)
         isUserInteractionEnabled=false
+        isOpaque=false
+        backgroundColor = .clear
         let sx=frame.width/box.width, sy=frame.height/box.height
+        let fitted=ids.allSatisfy {wells[$0]?.fitted != nil}
+        if fitted {
+            for id in ids {
+                guard let a=wells[id],let first=frames[id] else{continue}
+                let u=first.origin.offset(-a.frame.minX,-a.frame.minY)
+                for other in ids where other>id && a.contacts.contains(other) {
+                    guard let b=wells[other],let second=frames[other] else{continue}
+                    let v=second.origin.offset(-b.frame.minX,-b.frame.minY)
+                    let gap=u.distance(v)
+                    // A rotated or recovered group can have unrelated offsets.
+                    guard gap<=2 else{continue}
+                    let bridge=DieEdges.shared(a,b)
+                    guard !bridge.isEmpty else{continue}
+                    let mx=(u.x+v.x)*0.5-box.minX, my=(u.y+v.y)*0.5-box.minY
+                    bridge.apply(CGAffineTransform(a:sx,b:0,c:0,d:sy,tx:mx*sx,ty:my*sy))
+                    bridge.lineWidth=(gap+0.48)*max(sx,sy)
+                    bridge.lineCapStyle = .round
+                    bridges.append(bridge)
+                }
+            }
+        }
         for id in ids {
             guard let well=wells[id],let rect=frames[id] else{continue}
-            let ply=CALayer()
+            let ply=CAShapeLayer()
             ply.frame=CGRect(x:(rect.minX-box.minX)*sx,y:(rect.minY-box.minY)*sy,
                              width:rect.width*sx,height:rect.height*sy)
-            ply.contents=well.face.cgImage
+            if fitted {
+                // The moving vinyl above owns the art. Repeating that art
+                // below it would stamp the antialiased keyline twice.
+                var transform=CGAffineTransform(scaleX:sx,y:sy)
+                ply.path=well.vinylDie.cgPath.copy(using:&transform)
+                ply.fillRule = .evenOdd
+                ply.fillColor=UIColor(hex:VinylRoll.backing).cgColor
+            } else {
+                ply.contents=well.face.cgImage
+            }
             layer.addSublayer(ply)
         }
         // Cache only the static compound shadow while the group moves.

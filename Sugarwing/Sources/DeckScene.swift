@@ -2,12 +2,13 @@ import UIKit
 
 /// Illustrated stock, furniture and progress trim. No gameplay coordinates live here.
 enum DeckScene: String {
-    case tour, honey
+    case tour, honey, fair
 
     init?(_ sheet: Sheet) {
         switch sheet {
         case .tour: self = .tour
         case .honey: self = .honey
+        case .fair: self = .fair
         default: return nil
         }
     }
@@ -17,9 +18,13 @@ enum DeckScene: String {
         DeckScene.honey.image($0 == 0 ? "underlay" : "underlay-wide")
     }
 
-    var enamel: UIColor { UIColor(hex: self == .tour ? 0x433878 : 0x27645b) }
-    var edge: UIColor { UIColor(hex: self == .tour ? 0xffcd72 : 0xffac34) }
-    var porcelain: UIColor { UIColor(hex: self == .tour ? 0xfff4d9 : 0xfff7da) }
+    static let midway = IndexedAssets<UIImage>(2) {
+        DeckScene.fair.image($0 == 0 ? "underlay" : "underlay-wide")
+    }
+
+    var enamel: UIColor { UIColor(hex: self == .tour ? 0x433878 : (self == .fair ? 0x162a4d : 0x27645b)) }
+    var edge: UIColor { UIColor(hex: self == .tour ? 0xffcd72 : (self == .fair ? 0xffc353 : 0xffac34)) }
+    var porcelain: UIColor { UIColor(hex: self == .tour ? 0xfff4d9 : (self == .fair ? 0xfff2cd : 0xfff7da)) }
 
     @MainActor func table(in parent: UIView, wide: Bool, mirror: Bool) -> UIImageView {
         let w = parent.bounds.width, h = parent.bounds.height
@@ -73,6 +78,19 @@ enum DeckScene: String {
         let w = runner.bounds.width
         let travel = CAKeyframeAnimation(keyPath: "position")
         let p = runner.center
+        if self == .fair {
+            // The carousel horse clears the two rows of marquee lights.
+            travel.values = [p.offset(-1.75*w,0),p.offset(-1.32*w,-0.46*w),
+                             p.offset(-0.89*w,0),p.offset(-0.42*w,-0.29*w),p]
+            travel.calculationMode = .cubic
+            travel.duration = 0.78
+            runner.layer.add(travel, forKey: "gallop")
+            let rock = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+            rock.values = [0,-0.24,0.16,-0.19,0]
+            rock.duration = travel.duration
+            runner.layer.add(rock, forKey: "canter")
+            return
+        }
         let rise: CGFloat = self == .tour ? 0 : w * 0.22
         travel.values = [p.offset(-w * 0.93, 0), p.offset(-w * 0.55, -rise),
                          p.offset(-w * 0.1, rise * 0.18), p]
@@ -169,7 +187,10 @@ final class DeckRoute: UIView {
         guard animate else { return }
         let move = CAKeyframeAnimation(keyPath: "position")
         move.values = [start, CGPoint(x: (start.x+end.x)/2, y: theme == .tour ? 15.5 : 11), end]
-        move.duration = 0.29
+        if theme == .fair {
+            move.values = [start, CGPoint(x: (start.x+end.x)/2, y: 8), end, end.offset(0,-2), end]
+        }
+        move.duration = theme == .fair ? 0.36 : 0.29
         move.calculationMode = .cubic
         runner.layer.add(move, forKey: "hop")
         let tilt = CAKeyframeAnimation(keyPath: "transform.rotation.z")
@@ -196,6 +217,30 @@ final class DeckRoute: UIView {
         paper.layer.addSublayer(ink)
         let w = paper.bounds.width, h = paper.bounds.height
         switch theme {
+        case .fair:
+            // One bank per spoke for both wheels. Never draw across placed ink.
+            let unit = h/640
+            let wheels: [(CGFloat,CGFloat,CGFloat)] = [(0.32,251,114),(0.83,301,67)]
+            for index in 0..<12 {
+                let lamps = CAShapeLayer()
+                let bulbs = UIBezierPath()
+                let angle = CGFloat(index)*CGFloat.pi/6
+                for (x,y,radius) in wheels {
+                    for k in 1...4 {
+                        let r = radius * CGFloat(k) * 0.19 * unit
+                        let centre = CGPoint(x:x*w+sin(angle)*r, y:y*unit-cos(angle)*r)
+                        let size = unit * (k == 4 ? 3.4 : 2.35)
+                        bulbs.append(UIBezierPath(ovalIn:CGRect(x:centre.x-size,y:centre.y-size,
+                                                                width:size*2,height:size*2)))
+                    }
+                }
+                lamps.frame = ink.bounds
+                lamps.path = bulbs.cgPath
+                lamps.fillColor = UIColor(hex:0xfff8c7).cgColor
+                lamps.opacity = 0
+                ink.addSublayer(lamps)
+                parts.append(lamps)
+            }
         case .honey:
             let sails = theme.image("sails").cgImage
             let mills: [(CGFloat, CGFloat, CGFloat)] = [(0.31,408,1.3), (0.17,450,0.86), (0.81,429,1.16)]
@@ -241,6 +286,11 @@ final class DeckRoute: UIView {
         for (i, part) in parts.enumerated() {
             let motion: CAPropertyAnimation
             switch theme {
+            case .fair:
+                let chase = CAKeyframeAnimation(keyPath: "opacity")
+                chase.values = [0,1,0.7,0]
+                chase.duration = 0.34
+                motion = chase
             case .honey:
                 let turn = CABasicAnimation(keyPath: "transform.rotation.z")
                 turn.fromValue = 0
@@ -254,7 +304,7 @@ final class DeckRoute: UIView {
                 motion = glow
             }
             motion.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            motion.beginTime = part.convertTime(CACurrentMediaTime(), from: nil) + Double(i) * 0.075
+            motion.beginTime = part.convertTime(CACurrentMediaTime(), from: nil) + Double(i) * (theme == .fair ? 0.055 : 0.075)
             part.add(motion, forKey: "deal")
         }
     }

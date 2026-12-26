@@ -30,7 +30,7 @@ struct PlayLayout {
         paper=CGSize(width:w,height:w/aspect)
         header=paper.height*(0.08/0.92)
         let pad=honey ? 0:w*0.05
-        field=CGRect(origin:.zero,size:paper).insetBy(dx:pad,dy:pad)
+        field=CGRect(origin:.zero,size:paper).insetBy(dx:pad,dy:pad/aspect)
     }
 }
 

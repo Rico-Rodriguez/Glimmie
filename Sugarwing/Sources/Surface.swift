@@ -29,7 +29,14 @@ enum Pulp {
     // The motif, fibres and colour are registered to the same field origin
     // in every context, including cropped loose faces and the outer rim.
     static func printPaper(in c:CGContext,rect:CGRect,origin:CGPoint,unit:CGFloat,page:Int) {
-        UIColor(hex:page == Sheet.tour.rawValue ? 0xf6f3ff:(page == Sheet.honey.rawValue ? 0xfff9eb:paper)).setFill()
+        let tint:Int
+        switch page {
+        case Sheet.tour.rawValue: tint=0xf6f3ff
+        case Sheet.honey.rawValue: tint=0xfff9eb
+        case Sheet.fair.rawValue: tint=0xfff8e9
+        default: tint=paper
+        }
+        UIColor(hex:tint).setFill()
         c.fill(rect)
         tile(fibres,over:rect,origin:origin,unit:unit)
         tile(motifs[page == Scrapbook.shellPage ? Sheet.allCases.count:page],
@@ -129,6 +136,9 @@ enum Pulp {
         if index == Sheet.honey.rawValue {
             return UIImage(cgImage:DeckScene.honey.image("paper").cgImage!,scale:4,orientation:.up)
         }
+        if index == Sheet.fair.rawValue {
+            return UIImage(cgImage:DeckScene.fair.image("paper").cgImage!,scale:4,orientation:.up)
+        }
         let sets:[[Mark]]=[
             [.letter,.heart,.crown,.flower], [.cup,.flower,.candy,.heart],
             [.crown,.note,.star,.heart], [.balloon,.note,.candy,.star],
@@ -218,6 +228,8 @@ final class ReleasePaper:UIView {
             Twilight.underlays[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
         } else if design.page == Sheet.honey.rawValue {
             DeckScene.garden[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
+        } else if design.page == Sheet.fair.rawValue {
+            DeckScene.midway[PrintFit.wide(layout) ? 1:0].draw(in:bounds)
         } else {
             UIColor(hex:Pulp.backing).setFill()
             c.fill(bounds)
