@@ -147,7 +147,8 @@ final class Well:UIView {
             let size=CGSize(width:print.size.width*factor,height:print.size.height*factor)
             c.saveGState()
             if contact {
-                c.setShadow(offset:CGSize(width:0,height:longEdge*0.002),blur:longEdge*0.009,
+                let ink=VinylRoll.inkContact(edge:longEdge,unit:unitPt)
+                c.setShadow(offset:CGSize(width:0,height:ink.offset),blur:ink.blur,
                             color:UIColor(hex:0x693a48).withAlphaComponent(0.38).cgColor)
             }
             print.draw(in:CGRect(origin:.zero,size:size))

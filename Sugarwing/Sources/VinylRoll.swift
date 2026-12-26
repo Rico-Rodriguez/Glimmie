@@ -4,6 +4,12 @@ import Foundation
 // enters the shader. Distances and contact dimensions are in sheet units.
 enum VinylRoll {
     private static let radius:CGFloat=5
+    // Keep the print shadow local to the ink. Scaling it indefinitely
+    // with the artwork darkens even wide gutters on large cuts.
+    static func inkContact(edge:CGFloat,unit:CGFloat)->(offset:CGFloat,blur:CGFloat) {
+        let blur=min(edge*0.009,unit*0.8)
+        return (blur*2/9,blur)
+    }
     static let backing=0x685363
     static let bridge=0x786170
     static let shadow=0x372236
@@ -85,7 +91,9 @@ enum VinylRoll {
             for i in 0..<w {
                 let k=j*w+i,p=k*4
                 let distance=d[k]
-                if distance>=radius {continue}
+                // Retain the five-unit curvature through the reflection, then
+                // ease the dim shoulder to clear stock by 3.25 sheet units.
+                if distance>=radius*0.65 {continue}
                 if distance <= -0.75 {
                     emit(p,.outside)
                     continue
@@ -104,10 +112,11 @@ enum VinylRoll {
                 let roll=(1-t)*(1-t)
                 // Broad skylight, a reflected strip softbox and a weaker
                 // return from the board on the side facing away from it.
-                let shade=roll*(0.42-0.19*light)+0.12*n*n
+                let shoulder=1-smooth((t-0.45)/0.20)
+                let shade=(roll*(0.42-0.19*light)+0.12*n*n)*shoulder
                 let spec=1-smooth(abs(n-0.56)/0.235)
                 let bounce=1-smooth(abs(n-0.715)/0.145)
-                let gloss=(0.26+0.71*max(0,light))*spec + 0.42*bounce*max(0,-light)
+                let gloss=((0.26+0.71*max(0,light))*spec + 0.42*bounce*max(0,-light))*shoulder
                 let contact=0.72*foot
                 let tint=shade*(1-gloss)*(1-contact)
                 let base=(1-shade)*(1-gloss)*(1-contact)

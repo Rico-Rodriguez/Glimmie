@@ -30,6 +30,29 @@ final class FittedPrintTests:XCTestCase {
         XCTAssertEqual(b[60*4],230)
     }
 
+    func testRollLeavesClearStockBeyondTheShoulder() {
+        for scale:CGFloat in [2,3,4] {
+            let ink=VinylRoll.inkContact(edge:220*scale,unit:scale)
+            XCTAssertLessThanOrEqual(ink.blur,0.8*scale)
+            XCTAssertLessThan(ink.offset,0.2*scale)
+            let cut=[CGPoint(x:0,y:0),CGPoint(x:64,y:0),CGPoint(x:64,y:64),CGPoint(x:0,y:64)]
+            var bytes=[UInt8](repeating:0,count:64*64*4)
+            let token:[UInt8]=[237,212,170,255]
+            for p in stride(from:0,to:bytes.count,by:4) {
+                for c in token.indices {bytes[p+c]=token[c]}
+            }
+            bytes.withUnsafeMutableBufferPointer {
+                VinylRoll.render($0,width:64,height:64,points:cut,pixelsPerUnit:scale)
+            }
+            let row=32*64*4
+            XCTAssertNotEqual(Array(bytes[row..<row+4]),token)
+            for x in Int(ceil(3.25*scale-0.5))..<32 {
+                let p=row+x*4
+                XCTAssertEqual(Array(bytes[p..<p+4]),token)
+            }
+        }
+    }
+
     func testMaterialIsIndependentOfThePrint() {
         let cut=[CGPoint(x:5.2,y:1.1),CGPoint(x:70.3,y:6.6),CGPoint(x:57.4,y:65.5),
                  CGPoint(x:25.5,y:48.7),CGPoint(x:1.4,y:52.8)]
