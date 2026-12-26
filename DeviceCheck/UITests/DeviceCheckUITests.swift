@@ -67,7 +67,6 @@ final class DeviceCheckUITests: XCTestCase {
     }
 
     func test03ReduceMotionPearlSeats() {
-        // Host enables Reduce Motion before this test when possible.
         launch("pearl")
         saveShot("reduce-pearl-start")
         let buttons = app.buttons.allElementsBoundByIndex
