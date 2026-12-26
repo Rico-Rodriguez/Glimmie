@@ -165,7 +165,7 @@ jobs:
           set -euo pipefail
           tag="sugarwing-${SW_VERSION}-${SW_BUILD}"
           cp Sugarwing.ipa "Sugarwing-${SW_BUILD}.ipa"
-          gh release create "" "Sugarwing-${SW_BUILD}.ipa" --repo "" --title "Sugarwing  ()" --notes "Automated FlareStore feed build." || gh release upload "" "Sugarwing-${SW_BUILD}.ipa" --repo "" --clobber
+          gh release create "$tag" "Sugarwing-${SW_BUILD}.ipa" --repo "$GITHUB_REPOSITORY" --title "Sugarwing $SW_VERSION ($SW_BUILD)" --notes "Automated FlareStore feed build." || gh release upload "$tag" "Sugarwing-${SW_BUILD}.ipa" --repo "$GITHUB_REPOSITORY" --clobber
       - name: Commit and push the feed
         working-directory: feed
         run: |
