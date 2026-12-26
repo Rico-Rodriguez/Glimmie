@@ -41,7 +41,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
     weak var traySurface:PuffCanvas?
     weak var preview: UIView?
     var browsingCollection=false
-    var starsAtStart=0
     weak var previewSurface: PuffCanvas?
     weak var wrapper:Packet?
     weak var tally:Tally?
@@ -68,7 +67,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
     var liftedBacking:JoinedBacking?
     var friends=[Int:Vinyl]()
     var toolsBar=UIView()
-    weak var route:DeckRoute?
     weak var tableRunner:UIImageView?
     private var travel:CADisplayLink?
     private var depart:CFTimeInterval=0
@@ -239,20 +237,16 @@ final class Game:UIViewController,UIScrollViewDelegate {
         ambienceLayer=nil;beeGuide=nil;Ambience.current=nil
         backingByPiece=[:];liftedBacking=nil
         slots=[:];stuck=[:];loose=[:];trayOrder=[];parked=[:];friends=[:]
-        route=nil;tableRunner=nil
-        if !isAlbum,let theme=DeckScene(page:book.page) {
-            tableRunner=theme.table(in:view,wide:landscape,mirror:book.mirror)
-        } else {
-            let wood=UIImageView(image:Art.desk)
-            wood.contentMode = .scaleAspectFill
-            wood.frame=view.bounds
-            wood.transform=CGAffineTransform(scaleX:-1,y:1)
-            let stain=CALayer()
-            stain.backgroundColor=UIColor(hex:0x8c301f).withAlphaComponent(0.41).cgColor
-            stain.frame=wood.bounds
-            wood.layer.addSublayer(stain)
-            view.addSubview(wood)
-        }
+        tableRunner=nil
+        let wood=UIImageView(image:Art.desk)
+        wood.contentMode = .scaleAspectFill
+        wood.frame=view.bounds
+        wood.transform=CGAffineTransform(scaleX:-1,y:1)
+        let stain=CALayer()
+        stain.backgroundColor=UIColor(hex:0x8c301f).withAlphaComponent(0.41).cgColor
+        stain.frame=wood.bounds
+        wood.layer.addSublayer(stain)
+        view.addSubview(wood)
         foley.scene(isAlbum ? nil:book.page)
         if isAlbum {album();return}
         if !book.opened {
@@ -359,7 +353,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         packet.discard()
         if !book.complete {
             dealFromPacket(packet.center.offset(0,-h*0.365))
-            UIView.animate(withDuration:0.22,delay:0.12,options:.curveEaseOut){self.rail.alpha=1}
+            UIView.animate(withDuration:0.15,delay:0,options:.curveEaseOut){self.rail.alpha=1}
         }
         UIView.animateKeyframes(withDuration:0.73,delay:0,options:.calculationModeCubic,animations:{
             UIView.addKeyframe(withRelativeStartTime:0,relativeDuration:0.34) {
@@ -394,7 +388,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
         transition(deal:true)
     }
     func table(_ deal:Bool){
-        starsAtStart=book.stars
         let layout=PlayLayout(screen:size,safe:area,wide:landscape,mirror:book.mirror,
                               honey:book.sheet == .honey)
         let usable=layout.viewport
@@ -435,9 +428,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
         board.addSubview(header)
         let toolsFrame=CGRect(x:usable.minX,y:area.minY,width:usable.width,height:48)
         toolsBar=UIView(frame:toolsFrame);view.addSubview(toolsBar)
-        if let theme=DeckScene(page:book.page) {
-            route=DeckRoute(theme,bar:toolsBar,stage:layout.stage)
-        }
         counter()
         let back=button(toolsBar,"arrow.left","My sticker album",30,24){$0.goHome()}
         let bulb=button(toolsBar,"lightbulb.fill","Show a match",toolsFrame.width-30,24){$0.hint()}
@@ -475,11 +465,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         rail=UIView(frame:trayRect)
         let shade=CALayer()
         shade.frame=layout.plank.offsetBy(dx:-trayRect.minX,dy:-trayRect.minY)
-        if let theme=DeckScene(page:book.page) {
-            theme.lineTray(shade,wide:landscape,mirror:book.mirror)
-        } else {
-            shade.backgroundColor=UIColor(hex:0x271418).withAlphaComponent(0.49).cgColor
-        }
+        shade.backgroundColor=UIColor(hex:0x271418).withAlphaComponent(0.49).cgColor
         rail.layer.addSublayer(shade)
         view.addSubview(rail)
         trayContent=UIView(frame:rail.bounds)
@@ -523,7 +509,6 @@ final class Game:UIViewController,UIScrollViewDelegate {
     }
     func counter(){
         countLabel.text="\(book.placed.count)/\(book.sheet.places.count)"
-        route?.update(book.placed.count,total:book.sheet.places.count)
     }
     func scrollViewDidScroll(_ scrollView:UIScrollView) {
         guard !applyingPose,!reduced else{return}
@@ -721,7 +706,7 @@ extension Game {
         func finishDemo() {
             guard !self.lock else { later(0.12,finishDemo);return }
             if self.book.complete {
-                guard self.book.score?.total == 1634, self.book.score?.linkBonus == 50, self.tally?.superview === self.view,
+                guard self.book.score?.total == 1370, self.book.score?.linkBonus == 50, self.tally?.superview === self.view,
                       self.stuck.count == 12, self.book.stars == 1 else {return}
                 later(6.9) {
                     guard self.ceremony==nil,self.rail.isHidden else{return}

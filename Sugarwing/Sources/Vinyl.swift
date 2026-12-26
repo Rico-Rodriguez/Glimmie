@@ -39,19 +39,19 @@ enum Art {
     }
     static let desk=image("maple","jpg")
     static let names=["Princess Bun","Rose teapot","Magic kitten","Unicorn","Moon lamb","Fire dragon","Birthday cake","Balloon puppy","Cookie bear","Fairy pig","Butterfly","Jam jar","Flamingo","Hatching chick","Spoon fairy","Frog prince","Hedgehog","Heart key","Sundae","Swan","Teacup mouse","Mermaid","Shooting star","Chocolate strawberry","Castle","Snail","Flower fox","Macaron","Bow","Panda","Ballerina bunny","Croissant",
-        "Mermaid princess","Sea dragon","Seahorse","Pink pearl","Octopus captain","Seal pup","Whale","Treasure","Mermaid trumpeter","Goldfish","Sailor shark","Palace turtle",
+        "Mermaid princess","Sea dragon","Seahorse","Pearl in a shell","Octopus captain","Seal pup","Whale","Treasure","Mermaid trumpeter","Goldfish","Sailor shark","Palace turtle",
         "Moon kitten","Rocket rabbit","Sleepy planet","Star fairy","Telescope bear","Flying saucer","Sleepy unicorn","Star lantern","Satellite robot","Camping raccoon","Star tent","Comet",
         "Red panda conductor","Berry train","Apple carriage","Balloon bunny","Picnic","Hedgehog post","Berry pie","Melon snail","Bluebird","Berry squirrel","Honey bear","Boot mouse",
-        "Queen Bumble","Daisy tea","Bunny pilot","Honey nap","Bee mail","Ladybird","Sunflower cat","Honey dipper",
-        "Tutu bear","Pancake stack","Frog prince","Hive cottage","Puddle bunny","Love bug","Market mouse","Honeycomb kitten",
-        "Little courier","Bear cup","Dewdrop dragon","Chef Cub","Sunny daisy","Fairy fox","Puppy bee","Hedgehog picnic",
-        "Tuba badger","Twirling poodle","Party goose","Top hat tortoise","Dancing dachshund","Guitar raccoon","Juggling moose","Trumpet hare","Spinning peacock","Saxophone wolf","Drummer duck","Conga panda","Tambourine skunk","Crooning cat","Disco flamingo","Salsa squirrel","Boogie bear","Tap dancing frog","Concertina pig","Ballet hippo",
+        "Queen Bumble","Honey pot","Aviator bee","Bear in honey","Bee mail","Honeycomb","Sunflower bee","Honey dipper",
+        "Ballerina bee","Pancake stack","Beekeeper bee","Hive cottage","Raincoat bee","Hugging bees","Pollen mouse","Tabby bee",
+        "Bucket bee","Daisy nap","Skateboard bee","Chef bee","Sunny daisy","Waving bear","Puppy bee","Honey hedgehog",
+        "Tuba badger","Twirling poodle","Party goose","Top hat tortoise","Dancing dachshund","Guitar raccoon","Juggling moose","Trumpet hare","Spinning peacock","Saxophone wolf","Drummer duck","Conga panda","Tambourine skunk","Crooning cat","Disco flamingo","Saxophone squirrel","Boogie bear","Tap dancing frog","Concertina pig","Ballet hippo",
         "Ribboned invitation","Maraca dancer","Birthday candle","Snappy piano","Dancing shoe","Festive horn","Twirling record","Party hat","Bouncing music note","Spinning bow tie","Party balloon","Dancing cupcake","Steam locomotive","Sleepy passenger car","Punch ticket","Railway lantern","Compass","Railroad crossing","Luggage trunk","Conductor cap",
-        "Night owl conductor","Bat reading a map","Roller skating suitcase","Firefly in a lamp","Sleeping fawn","Moonlit pine tree","Yawning mountain","Sleepy cabin","Hiking possum","Puffin with binoculars","Wolf howling","Napping otter","Night bus","Skipping cricket","Pilot moth","Fox with scarf","Raincoat mushroom","Thermos","Travel guitar","Sleeping bag mouse",
-        "Backpack","Folded map","Lighthouse","Observatory","Night ferry","Hiking boot","Mug of cocoa","Retro camera","Teasing hermit crab","Diving pelican","Drowsy sunfish","Skateboarding prawn","Dancing coral","Ukulele walrus","Roller skate squid","Jellyfish umbrella","Tuba conch","Dashing hammerhead","Sailing nautilus","Singing anglerfish",
-        "Carousel zebra","Roller coaster car","Bumper car","Ferris wheel","Waving turnstile","Striped circus tent","Swing ride","Prize mallet","Ring toss bottle","Helter skelter slide","Fortune wheel","Claw machine","Rocket ride","Rubber duck prize","Strongman bell","Circus unicycle","Admission ticket","Calliope","Laughing mirror","Prize bullseye",
+        "Night owl conductor","Bat reading a map","Roller skating suitcase","Firefly in a lamp","Sleeping fawn","Moonlit pine tree","Yawning mountain","Sleepy cabin","Hiking possum","Puffin in goggles","Wolf howling","Napping otter","Night bus","Skipping cricket","Pilot moth","Fox with scarf","Raincoat mushroom","Thermos","Travel guitar","Sleeping bag mouse",
+        "Backpack","Folded map","Lighthouse","Observatory","Night ferry","Hiking boot","Mug of cocoa","Retro camera","Teasing hermit crab","Diving pelican","Drowsy sunfish","Skateboarding prawn","Branching coral","Ukulele walrus","Roller skate squid","Jellyfish umbrella","Tuba conch","Dashing hammerhead","Sailing nautilus","Singing anglerfish",
+        "Carousel horse","Roller coaster car","Bumper car","Ferris wheel","Waving turnstile","Striped circus tent","Swing ride","Prize mallet","Ring toss bottle","Helter skelter slide","Fortune wheel","Claw machine","Rocket ride","Rubber duck prize","Strongman bell","Circus unicycle","Admission ticket","Calliope","Laughing mirror","Prize bullseye",
         "Trapeze monkey","Balancing elephant","Stilt walking ibis","Cymbal chimp","Lion ringmaster","Cannonball hamster","Somersault tiger","Trumpeting seal","Bicycle ostrich","Magic hat dove","Weightlifting ant","Balancing dog","Hula hoop zebra","Tap dancing penguin","Clownfish clown","Juggling ferret","Dancing show horse","Contortionist snake","Marching band goose","Fortune telling cat",
-        "Running corn dog","Dizzy pretzel","Sprinting popcorn box","Ice cream acrobat","Giant lollipop","Pogo soda bottle","Spinning candy floss","Mustard hot dog","Dancing french fries","Pouting lemonade","Taffy twist","Toffee apple","Flexing churro","Snow cone","Waffle dancer","Donut gymnast","Spicy corn cob","Peanut juggler","Candy cane skipper","Funnel cake"]
+        "Running corn dog","Dizzy pretzel","Sprinting popcorn box","Ice cream acrobat","Swirled lollipop","Pogo soda bottle","Spinning candy floss","Mustard hot dog","Dancing french fries","Pouting lemonade","Taffy twist","Toffee apple","Flexing churro","Snow cone","Waffle dancer","Donut gymnast","Spicy corn cob","Peanut juggler","Candy cane skipper","Funnel cake"]
     struct Subject: Decodable {
         let atlas,x,y,side,seed:Int
     }
@@ -317,10 +317,10 @@ final class Vinyl:UIView {
     // Build strips across the direction of travel. Lift the contacted lip
     // first, hold the far side and ease the curve flat at separation.
     func peel(_ fraction:CGFloat,fromRight:Bool,vertical:Bool=false) {
-        guard !UIAccessibility.isReduceMotionEnabled else {return}
+        let fraction:CGFloat = UIAccessibility.isReduceMotionEnabled ? 1:fraction
+        if fraction>=1 && ribs.isEmpty {return}
         CATransaction.begin();CATransaction.setDisableActions(true)
         defer {CATransaction.commit()}
-        if fraction>=1 && ribs.isEmpty {return}
         foil?.isHidden=fraction>0 && fraction<1
         if fraction>=1 || fraction<=0 {
             ribs.forEach{$0.removeFromSuperlayer()};ribs=[]
@@ -338,7 +338,7 @@ final class Vinyl:UIView {
         let w=bounds.width,h=bounds.height
         let extent=vertical ? h:w
         let sign:CGFloat=fromRight ? 1:-1
-        let amplitude=sin(fraction * .pi)*fraction
+        let amplitude=sin(fraction * .pi)*fraction*0.55
         func lift(_ x:CGFloat)->CGFloat {
             let dist=fromRight ? 1-x:x
             let t=max(0,fraction-dist)/max(0.01,fraction)

@@ -7,9 +7,10 @@ final class Tally: UIView {
     private let score: SheetScore
     private let initialPoints: Int
     private let earnedPoints: Int
-    private let task: Scrapbook.PackTask
-    private let initialTask: Int
-    private let finalTask: Int
+    private let task: Scrapbook.TaskResult
+    private let noHintsLabel: String
+    private let rewardLabel: String
+    private let linksLabel: String
 
     let paper = UIButton(type: .custom)
     let reward = UIButton(type: .custom)
@@ -18,6 +19,8 @@ final class Tally: UIView {
     private let heading = UILabel()
     private let lifetime = UILabel()
     private let points = UILabel()
+    private let breakdown = UILabel()
+    private let unlocks = UILabel()
     private let rank = UILabel()
     private let ring = CAShapeLayer()
     private let collectionBar = Meter()
@@ -32,12 +35,11 @@ final class Tally: UIView {
         earnedPoints = min(book.albumScore, max(0, score.total - (score.priorBest ?? 0)))
         initialPoints = book.albumScore - earnedPoints
 
-        // Show the last check on this task before the shelf offers the next.
-        var earlier = book.ribbons
-        if book.score != nil && score.priorBest == nil { earlier.remove(book.page) }
-        task = book.task(for: earlier)
-        initialTask = task.progress(earlier)
-        finalTask = task.progress(book.ribbons)
+        task = score.task ?? book.taskResult(from: book.ribbons, packs: [])
+        noHintsLabel = score.usedHint ? "Hint used" : "No hints +10% (+\(score.discovery.formatted()))"
+        let reason = score.task == nil ? "Milestone" : "Task complete"
+        rewardLabel = score.reward == 0 ? "" : "\(reason) +20% (+\(score.reward.formatted()))"
+        linksLabel = score.linkBonus == 0 ? "" : "Linked +\(score.linkBonus.formatted())"
 
         super.init(frame: game.view.bounds)
         accessibilityViewIsModal = true
@@ -103,9 +105,11 @@ final class Tally: UIView {
         let w = paper.bounds.width, h = paper.bounds.height
         paper.setBackgroundImage(PaperSlip.image(paper.bounds.size), for: .normal)
         paper.shade(3, 0.4)
-        paper.accessibilityLabel = "\(score.total.formatted()) points. \(book.collection.count) stickers collected. \(book.rankTitle). \(book.albumScore.formatted()) album points."
+        let details = [noHintsLabel, rewardLabel, linksLabel].filter { !$0.isEmpty }
+        breakdown.text = details.joined(separator: "  ·  ")
+        paper.accessibilityLabel = "\(score.total.formatted()) points. Base \(score.base.formatted()). \(details.joined(separator: ". ")). \(book.collection.count) stickers collected. \(book.rankTitle). \(book.albumScore.formatted()) album points."
         paper.accessibilityHint = "Browse your collection"
-        for title in [heading, lifetime, points, rank] {
+        for title in [heading, lifetime, points, breakdown, rank] {
             title.textColor = Shelf.ink
             title.textAlignment = .center
             title.adjustsFontSizeToFitWidth = true
@@ -122,6 +126,8 @@ final class Tally: UIView {
         rule.isUserInteractionEnabled = false
         paper.addSubview(rule)
 
+        breakdown.frame = CGRect(x: w*0.05, y: h*0.21, width: w*0.90, height: h*0.125)
+        breakdown.font = Shelf.font(h*0.10, weight: .bold)
         points.frame = CGRect(x: w*0.21, y: h*0.35, width: w*0.58, height: h*0.35)
         points.font = Shelf.font(h*0.295)
         collectionBar.install(in: paper, frame: CGRect(x: w*0.245, y: h*0.70,
@@ -162,15 +168,25 @@ final class Tally: UIView {
         let w = taskPaper.bounds.width, h = taskPaper.bounds.height
         taskPaper.isUserInteractionEnabled = false
         taskPaper.isAccessibilityElement = true
-        taskPaper.accessibilityLabel = "\(task.title) \(finalTask) of \(task.goal)."
+        let names = task.packs.map { PackDesign($0).title }.joined(separator: " & ")
+        let message = names.isEmpty ? "" : "Unlocked \(names)"
+        taskPaper.accessibilityLabel = "\(task.title) \(task.after) of \(task.goal). \(message)"
         let slip = Shelf.slip(in: taskPaper, taskPaper.bounds)
+        let barY = h * (names.isEmpty ? 0.53 : 0.44)
         let title = Shelf.text(task.title, h*0.175, in: slip,
-                               CGRect(x: w*0.06, y: h*0.17, width: w*0.79, height: h*0.32))
+                               CGRect(x: w*0.06, y: barY - h*0.30, width: w*0.79, height: h*0.30))
         title.font = Shelf.font(h*0.175, weight: .bold)
-        Shelf.check(in: slip, CGRect(x: w*0.115, y: h*0.535, width: h*0.23, height: h*0.27),
-                    filled: finalTask == task.goal)
-        taskBar.install(in: slip, frame: CGRect(x: w*0.225, y: h*0.53, width: w*0.56, height: h*0.28),
+        Shelf.check(in: slip, CGRect(x: w*0.115, y: barY, width: h*0.23, height: h*0.27),
+                    filled: task.after == task.goal)
+        taskBar.install(in: slip, frame: CGRect(x: w*0.225, y: barY, width: w*0.56, height: h*0.26),
                         color: Shelf.mint)
+        unlocks.frame = CGRect(x: w*0.04, y: h*0.705, width: w*0.79, height: h*0.22)
+        unlocks.text = message
+        unlocks.textAlignment = .center
+        unlocks.adjustsFontSizeToFitWidth = true
+        unlocks.font = Shelf.font(h*0.15)
+        unlocks.textColor = Shelf.ink
+        slip.addSubview(unlocks)
         let icon = mystery(width: h*0.34)
         icon.center = CGPoint(x: w*0.89, y: h*0.60)
         icon.transform = CGAffineTransform(rotationAngle: 0.11)
@@ -226,21 +242,32 @@ final class Tally: UIView {
         return card
     }
 
-    func update(base: CGFloat, bonus: CGFloat, final: Bool, taskProgress: CGFloat) {
-        if heading.text == nil || final != lifetime.isHidden {
-            lifetime.isHidden = final
-            heading.text = final ? "Final Score:" : "Stickers collected:"
-            heading.font = Shelf.font(paper.bounds.height * (final ? 0.19 : 0.125))
-            heading.textAlignment = final ? .center : .left
+    func update(base: CGFloat, noHints: CGFloat, taskProgress: CGFloat,
+                taskBonus: CGFloat, links: CGFloat, final: Bool) {
+        let title: String
+        if final { title = "Final Score:" }
+        else if links > 0 && score.linkBonus > 0 { title = linksLabel }
+        else if taskBonus > 0 && score.reward > 0 { title = rewardLabel }
+        else if noHints > 0 { title = noHintsLabel }
+        else { title = "Stickers collected:" }
+        if heading.text != title {
+            lifetime.isHidden = base == 1
+            heading.text = title
+            heading.frame.size.height = paper.bounds.height * (final ? 0.16 : 0.29)
+            heading.font = Shelf.font(paper.bounds.height * (final ? 0.14 : 0.125))
+            heading.textAlignment = lifetime.isHidden ? .center : .left
         }
-        let total = CGFloat(score.base)*base + CGFloat(score.total - score.base)*bonus
+        breakdown.isHidden = !final
+        unlocks.isHidden = taskProgress < 1
+        let total = CGFloat(score.base)*base + CGFloat(score.discovery)*noHints
+            + CGFloat(score.reward)*taskBonus + CGFloat(score.linkBonus)*links
         points.text = Int(total.rounded()).formatted()
         let fraction = total / CGFloat(max(1, score.total))
         let rankValue = Scrapbook.Rank(points: initialPoints + Int((CGFloat(earnedPoints)*fraction).rounded()))
         collectionBar.show(CGFloat(rankValue.points), of: rankValue.goal)
         ring.strokeEnd = rankValue.fraction
         rank.text = rankValue.title
-        taskBar.show(CGFloat(initialTask) + CGFloat(finalTask - initialTask)*taskProgress, of: task.goal)
+        taskBar.show(CGFloat(task.before) + CGFloat(task.after - task.before)*taskProgress, of: task.goal)
     }
 
     func pose(slide: CGFloat, task: CGFloat, stamp: CGFloat, controls: CGFloat) {
@@ -258,7 +285,7 @@ final class Tally: UIView {
 
     func settle() {
         pose(slide: 1, task: 1, stamp: 1, controls: 1)
-        update(base: 1, bonus: 1, final: true, taskProgress: 1)
+        update(base: 1, noHints: 1, taskProgress: 1, taskBonus: 1, links: 1, final: true)
         skip.isHidden = true
     }
 

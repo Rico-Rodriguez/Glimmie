@@ -9,10 +9,8 @@ extension Game {
         if !celebrate { overview(false) }
         toolsBar.isHidden = true
         rail.isHidden = true
-        if celebrate, newlyScored, book.stars > starsAtStart {
-            pendingUnlock = Scrapbook.ladder.first {
-                Scrapbook.required($0) > starsAtStart && book.pendingPacks?.contains($0) == true
-            }
+        if celebrate, newlyScored {
+            pendingUnlock = book.score?.task?.packs.first { book.pendingPacks?.contains($0) == true }
         }
 
         let score = book.score ?? SheetScore(stickers: book.placed.count, usedHint: true, unlocked: nil)
@@ -67,7 +65,7 @@ extension Game {
 
     func begin() {
         card.pose(slide: 0, task: 0, stamp: 0, controls: 0)
-        card.update(base: 0, bonus: 0, final: false, taskProgress: 0)
+        card.update(base: 0, noHints: 0, taskProgress: 0, taskBonus: 0, links: 0, final: false)
         game?.foley.play(.celebrate, weight: 0.67)
         start = CACurrentMediaTime()
         let timer = CADisplayLink(target: self, selector: #selector(step(_:)))
@@ -84,19 +82,26 @@ extension Game {
         }
 
         let count = progress(0.46, 0.95)
-        let bonus = progress(1.64, 0.34)
+        let noHints = progress(1.50, 0.35)
         let task = progress(1.80, 0.31)
-        let stamp = progress(2.16, 0.54)
-        let controls = progress(2.79, 0.24)
+        let taskProgress = progress(1.98, 0.43)
+        // Show the completed task before applying 20% to the subtotal.
+        // A linked group is a flat addition, never part of that subtotal.
+        let taskBonus = progress(2.47, 0.43)
+        let linksStart = (game.book.score?.reward ?? 0) > 0 ? 3.18 : 2.47
+        let links = progress(linksStart, 0.34)
+        let finish = linksStart + ((game.book.score?.linkBonus ?? 0) > 0 ? 0.56 : 0)
+        let stamp = progress(finish - 0.26, 0.54)
+        let controls = progress(finish + 0.32, 0.24)
         card.pose(slide: progress(0.04, 0.32), task: task, stamp: stamp, controls: controls)
-        card.update(base: count, bonus: bonus, final: time >= 1.55,
-                    taskProgress: progress(1.98, 0.43))
+        card.update(base: count, noHints: noHints, taskProgress: taskProgress,
+                    taskBonus: taskBonus, links: links, final: time >= finish)
         let tick = Int(11 * count)
         if tick > lastTick {
             lastTick = tick
             game.foley.play(.count)
         }
-        if bonus == 1, !finalized {
+        if time >= finish, !finalized {
             finalized = true
             game.foley.success()
         }

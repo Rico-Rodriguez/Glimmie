@@ -156,12 +156,11 @@ final class ShelfPack:UIButton {
         page=id
         let locked = !book.available(id)
         let done=book.ribbons.contains(id)
-        let remaining=max(1,Scrapbook.required(id)-book.stars)
-        condition=locked ? "Complete \(remaining) more task\(remaining==1 ? "" : "s") to unlock!" : nil
+        condition=book.unlockCondition(id)
         super.init(frame:frame)
         let w=bounds.width,h=bounds.height
         let design=PackDesign(id)
-        var caption=design.title+", "+Scrapbook.taskDifficulty(id)
+        var caption=design.title+", size "+design.sizeMark+", "+design.difficulty
         if focused && !locked {
             peeks.frame=bounds
             peeks.isUserInteractionEnabled=false

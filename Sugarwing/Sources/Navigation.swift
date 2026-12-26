@@ -174,7 +174,7 @@ extension Game {
         shelfBack(in:view){$0.goHome()}
         shelfPlay(in:view){[weak packet] game in
             game.lock=true
-            packet?.autoTear()
+            packet?.offerPull()
         }
     }
 
@@ -191,8 +191,7 @@ extension Game {
             guard let packet=wrapper else{return}
             view.insertSubview(backdrop,belowSubview:packet)
             lock=true
-            packet.isUserInteractionEnabled=false
-            packet.autoTear()
+            packet.offerPull()
         } else {
             transition(deal:true)
         }
