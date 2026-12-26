@@ -2,7 +2,7 @@ import UIKit
 
 /// Illustrated stock, furniture and progress trim. No gameplay coordinates live here.
 enum DeckScene: String {
-    case tour, honey, fair, remix, ball
+    case tour, honey, fair, remix, ball, party
 
     // Pearl Parade and the bonus page share a Sheet, but have distinct art.
     init?(page: Int) {
@@ -12,6 +12,7 @@ enum DeckScene: String {
         case Sheet.honey.rawValue: self = .honey
         case Sheet.fair.rawValue: self = .fair
         case Sheet.ballroom.rawValue: self = .ball
+        case Sheet.party.rawValue: self = .party
         default: return nil
         }
     }
@@ -29,6 +30,10 @@ enum DeckScene: String {
         DeckScene.ball.image($0 == 0 ? "underlay" : "underlay-wide")
     }
 
+    static let parade = IndexedAssets<UIImage>(2) {
+        DeckScene.party.image($0 == 0 ? "underlay" : "underlay-wide")
+    }
+
     static let reef = IndexedAssets<UIImage>(2) {
         DeckScene.remix.image($0 == 0 ? "underlay" : "underlay-wide")
     }
@@ -38,6 +43,7 @@ enum DeckScene: String {
         case .tour: return (0x433878, 0xffcd72, 0xfff4d9)
         case .fair: return (0x162a4d, 0xffc353, 0xfff2cd)
         case .honey: return (0x27645b, 0xffac34, 0xfff7da)
+        case .party: return (0x123957, 0xffcf48, 0xfff8dd)
         case .ball: return (0x422052, 0xffcf5c, 0xfff6e1)
         case .remix: return (0x142046, 0x59e6ca, 0xfff2ce)
         }
@@ -95,6 +101,7 @@ enum DeckScene: String {
 
     @MainActor func arrive(_ runner: UIImageView?) {
         guard let runner, !UIAccessibility.isReduceMotionEnabled, UIView.areAnimationsEnabled else { return }
+        if self == .party { PartyParade.finish(runner); return }
         if self == .ball { FairyBall.finish(runner); return }
         let w = runner.bounds.width
         let travel = CAKeyframeAnimation(keyPath: "position")
@@ -223,7 +230,9 @@ final class DeckRoute: UIView {
         guard animate else { return }
         let move = CAKeyframeAnimation(keyPath: "position")
         move.values = [start, CGPoint(x: (start.x+end.x)/2, y: theme == .tour ? 15.5 : 11), end]
-        if theme == .ball {
+        if theme == .party {
+            move.values = [start, start.offset(0,-5), CGPoint(x:(start.x+end.x)/2,y:17), end.offset(0,-4), end]
+        } else if theme == .ball {
             move.values = [start,start.offset(0,2),CGPoint(x:(start.x+end.x)/2,y:9),end]
         } else if theme == .remix {
             move.values = [start, start.offset(0,2), CGPoint(x:(start.x+end.x)/2,y:7), end]
@@ -257,6 +266,25 @@ final class DeckRoute: UIView {
         paper.layer.addSublayer(ink)
         let w = paper.bounds.width, h = paper.bounds.height
         switch theme {
+        case .party:
+            let unit = h / 640
+            for fraction: CGFloat in [0.24, 0.76] {
+                let balloons = CALayer()
+                balloons.bounds.size = CGSize(width:100*unit, height:140*unit)
+                balloons.position = CGPoint(x:fraction*w, y:161*unit)
+                balloons.contents = theme.image("float").cgImage
+                ink.addSublayer(balloons)
+                parts.append(balloons)
+            }
+            for i in 0..<6 {
+                let note = CALayer()
+                note.bounds.size = CGSize(width:38*unit, height:38*unit)
+                note.position = CGPoint(x:w*(0.20+0.12*CGFloat(i)), y:535*unit)
+                note.contents = theme.image("note" + String(i%3)).cgImage
+                note.opacity = 0
+                ink.addSublayer(note)
+                parts.append(note)
+            }
         case .ball:
             let pendant = theme.image("pendant").cgImage
             let unit = h/640
@@ -374,6 +402,8 @@ final class DeckRoute: UIView {
         for (i, part) in parts.enumerated() {
             let motion: CAAnimation
             switch theme {
+            case .party:
+                motion = PartyParade.reveal(part, index:i)
             case .ball:
                 if i < 2 {
                     let swing = CAKeyframeAnimation(keyPath:"transform.rotation.z")

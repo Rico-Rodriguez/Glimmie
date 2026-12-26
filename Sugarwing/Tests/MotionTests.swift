@@ -2,6 +2,16 @@ import XCTest
 @testable import Sugarwing
 
 final class MotionTests: XCTestCase {
+    func testPartyParadeLandings() {
+        XCTAssertEqual(DeckScene(page:Sheet.party.rawValue), .party)
+        for count in 1...32 {
+            for size in 1...min(6,count) {
+                let crossed = [10,20,30].contains { count-size < $0 && $0 <= count }
+                XCTAssertEqual(PartyParade.crossesTenth(placed:count,landing:size), crossed)
+            }
+        }
+    }
+
     func testFairyBallMilestoneHandlesJoinedLandings() {
         XCTAssertEqual(DeckScene(page:Sheet.ballroom.rawValue), .ball)
         XCTAssertTrue(FairyBall.crossesTenth(placed:10,landing:1))
@@ -339,7 +349,7 @@ final class MotionTests: XCTestCase {
         }
     }
     func testSoundBankLevelsAndLoop() throws {
-        for track in ["Daytrip","PaperTrail","NightService","CloverWaltz","MidwaySwing","PearlGroove","RoseglassWaltz"] {
+        for track in ["Daytrip","PaperTrail","NightService","CloverWaltz","MidwaySwing","PearlGroove","RoseglassWaltz","SidewalkStrut"] {
             let url=try XCTUnwrap(Bundle.main.url(forResource:track,withExtension:"wav",subdirectory:"Media"))
             let file=try Data(contentsOf:url)
             let rms=file.dropFirst(44).withUnsafeBytes{ bytes -> Double in
