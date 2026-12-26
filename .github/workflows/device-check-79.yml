@@ -30,8 +30,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 DeviceCheck/ci/select_sims.py
-          xcrun simctl boot "$SIM_SMALL" || true
-          xcrun simctl boot "$SIM_LARGE" || true
 
       - name: Generate project with UI checks
         working-directory: Sugarwing

@@ -39,3 +39,5 @@ with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as handle:
     handle.write(f"SIM_SMALL_NAME={small[1]}\nSIM_LARGE_NAME={large[1]}\n")
 print("SMALL", small)
 print("LARGE", large)
+for udid in (small[2], large[2]):
+    subprocess.run(["xcrun", "simctl", "boot", udid], check=False)
