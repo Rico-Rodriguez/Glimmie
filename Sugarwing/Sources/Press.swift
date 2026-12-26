@@ -125,7 +125,45 @@ private enum Rim {
 final class Well:UIView {
     let id:Int
     let artID:Int
-    let printFace:UIImage
+    let fitted:FittedPrint?
+    private var pixelsPerPoint:CGFloat=1
+    private var longEdge:CGFloat {max(bounds.width,bounds.height)}
+    private var printTier:Int? {fitted?.tier(for:longEdge*pixelsPerPoint)}
+    func preparePrint(pixelsPerPoint:CGFloat) {
+        self.pixelsPerPoint=pixelsPerPoint
+    }
+    private func renderer()->UIGraphicsImageRenderer {
+        let format=UIGraphicsImageRendererFormat()
+        format.preferredRange = .standard
+        format.scale=printTier.map{CGFloat($0)/longEdge} ?? (470/longEdge).clamped(1.6,6)
+        return UIGraphicsImageRenderer(size:bounds.size,format:format)
+    }
+    private func drawPigment(in c:CGContext,contact:Bool) {
+        if let fitted,let tier=printTier {
+            let print=fitted.pigment(tier)
+            // The short edge rounds up at export. Use the same factor on
+            // both axes, preserving the subpixel transparent gutter.
+            let factor=longEdge/CGFloat(tier)
+            let size=CGSize(width:print.size.width*factor,height:print.size.height*factor)
+            c.saveGState()
+            if contact {
+                c.setShadow(offset:CGSize(width:0,height:longEdge*0.002),blur:longEdge*0.009,
+                            color:UIColor(hex:0x693a48).withAlphaComponent(0.38).cgColor)
+            }
+            print.draw(in:CGRect(origin:.zero,size:size))
+            c.restoreGState()
+        } else {
+            Mould.images[printKey].draw(in:artRect.applying(CGAffineTransform(scaleX:bounds.width,y:bounds.height)))
+        }
+    }
+    // Film and the print QA need isolated pigment. The game keeps just
+    // the composited face and never caches a second full-size print.
+    var printFace:UIImage {
+        renderer().image { context in
+            self.die.addClip()
+            self.drawPigment(in:context.cgContext,contact:false)
+        }
+    }
     let printField:CGRect
     let sheetOffset:CGPoint
     let unitPt:CGFloat
@@ -141,15 +179,13 @@ final class Well:UIView {
     // Hold the print in its home coordinates even when this sticker is
     // travelling in the tray or parked elsewhere on the table.
     lazy var face:UIImage = {
-        let format=UIGraphicsImageRendererFormat()
-        format.scale=printFace.scale
-        return UIGraphicsImageRenderer(size:bounds.size,format:format).image { render in
+        return renderer().image { render in
             self.die.addClip()
             let origin=CGPoint(x:self.printField.minX-self.frame.minX,
                                y:self.printField.minY-self.frame.minY)
             Pulp.printPaper(in:render.cgContext,rect:self.bounds,origin:origin,
                             unit:self.unitPt,page:self.page)
-            self.printFace.draw(in:self.bounds)
+            self.drawPigment(in:render.cgContext,contact:true)
             let c=render.cgContext
             c.setStrokeColor(DieEdges.ink.cgColor)
             c.setLineJoin(.round)
@@ -186,20 +222,20 @@ final class Well:UIView {
         let sx=field.width/(wide ? 976:640),sy=field.height/640
         sheetOffset=CGPoint(x:(frame.minX-field.minX)/sx,y:(frame.minY-field.minY)/sy)
         unitPt=sx
-        let box = page == Sheet.tour.rawValue ? Twilight.boxes[sheet]![cut.id]! : cell.box
-        let width=box[2],height=box.last!
-        let printBox=CGRect(x:field.minX+(box[0]-width/2)*sx-frame.minX,
+        fitted=FittedPrint(layout:sheet,slot:cut.id,art:cell.art)
+        let printBox:CGRect
+        if fitted != nil {
+            let side=max(frame.width,frame.height)
+            printBox=CGRect(x:0,y:0,width:side,height:side)
+        } else {
+            let box = page == Sheet.tour.rawValue ? Twilight.boxes[sheet]![cut.id]! : cell.box
+            let width=box[2],height=box.last!
+            printBox=CGRect(x:field.minX+(box[0]-width/2)*sx-frame.minX,
                             y:field.minY+(box[1]-height/2)*sy-frame.minY,
                             width:width*sx,height:height*sy)
+        }
         artRect=printBox.applying(CGAffineTransform(scaleX:1/frame.width,y:1/frame.height))
         rotation=0
-        let format=UIGraphicsImageRendererFormat()
-        format.scale=(470/max(frame.width,frame.height)).clamped(1.6,6)
-        let drawing=Mould.images[printKey]
-        printFace=UIGraphicsImageRenderer(size:frame.size,format:format).image { _ in
-            line.addClip()
-            drawing.draw(in:printBox)
-        }
         super.init(frame:frame)
         isUserInteractionEnabled=false
         highlight.path=die.cgPath;highlight.fillRule = .evenOdd;highlight.fillColor=UIColor(hex:0xffe799).cgColor

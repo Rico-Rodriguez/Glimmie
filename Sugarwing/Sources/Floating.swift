@@ -98,6 +98,7 @@ extension Game {
                 if pack.ids.count>1 {v.shade(0,0)} else {v.thickness=1.8;v.shade(5,0.54)}
                 hit.addSubview(v);board.addSubview(hit)
                 parked[id]=v
+                if well.fitted != nil {lightPiece(v)}
             }
             valid.append(pack);available.subtract(pack.ids)
         }
@@ -124,6 +125,7 @@ extension Game {
             let copy=well.makePiece(old.convert(old.bounds,to:view),foil:old.isGilded)
             copy.shade(0,0)
             friends[other]=copy;view.addSubview(copy)
+            if well.fitted != nil {lightPiece(copy)}
             old.isHidden=true
         }
     }

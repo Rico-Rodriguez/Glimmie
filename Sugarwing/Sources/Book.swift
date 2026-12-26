@@ -361,7 +361,7 @@ struct Scrapbook: Codable {
         }
         return true
     }
-    static let key="sugarwing.album.v1"
+    static let key=FittedPrint.handOnly ? "sugarwing.hand-proof.v1":"sugarwing.album.v1"
     func save(){
         if let data=try? JSONEncoder().encode(self) {UserDefaults.standard.set(data,forKey:Self.key)}
     }

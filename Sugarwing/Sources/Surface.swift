@@ -338,7 +338,7 @@ struct Relief {
 extension Well {
     func makePiece(_ frame:CGRect,foil:Bool=false,seated:Bool=false)->Vinyl {
         let v=Vinyl(id,frame,image:face,artID:artID,printKey:printKey)
-        v.fitEmboss(artRect,rotation:rotation)
+        v.fitEmboss(artRect,rotation:rotation,fitted:fitted)
         v.calmReflection()
         if foil {v.gild()}
         return v

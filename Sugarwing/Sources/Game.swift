@@ -9,6 +9,21 @@ import AVFoundation
         let w=UIWindow(frame:UIScreen.main.bounds)
         let game=Game()
         game.isAlbum=true
+        if FittedPrint.handOnly {
+            // A cold launch always deals the same connected hand. Keep the
+            // proof's preferences but never write into the player's album.
+            let honey=Sheet.honey.rawValue
+            game.book.enter(honey)
+            game.book.resetCurrent()
+            game.book.printing?[honey]=0
+            game.book.groups?[honey]=nil
+            game.book.prepare()
+            // Joining the hand earns foil. Start the next material check
+            // on the plain faces, without touching any other awards.
+            let proofArt=game.book.currentHand.map {game.book.art($0)}
+            game.book.gilded?.subtract(proofArt)
+            game.isAlbum=false
+        }
         w.rootViewController=game
         w.makeKeyAndVisible();window=w
         return true
@@ -182,12 +197,19 @@ final class Game:UIViewController,UIScrollViewDelegate {
             if !self.stuck.isEmpty {self.surface?.updateLighting(dx,self.zoom.zoomScale)}
             self.traySurface?.updateLighting(dx,1)
             for tile in self.parked.values { tile.cap?.updateLighting(dx,self.zoom.zoomScale) }
-            for tile in self.friends.values { tile.cap?.updateLighting(dx,1) }
-            if self.zoom.zoomScale>1.01 && self.grabbed==nil && !self.lock {self.scrollViewDidScroll(self.zoom)}
-            let flat:[Vinyl]=self.zoom.zoomScale>1.01 ? []:Array(self.stuck.values)
-            for piece in flat+Array(self.loose.values)+Array(self.parked.values) {
+            for tile in self.friends.values {
+                tile.cap?.updateLighting(dx,1)
+                if self.slots[tile.id]?.fitted != nil {self.lightPiece(tile)}
+            }
+            if let tile=self.grabbed,self.slots[tile.id]?.fitted != nil {self.lightPiece(tile)}
+            // A held sticker and its seated neighbours share the light,
+            // even while a drag prevents camera movement.
+            let lightAll=self.zoom.zoomScale<=1.01 || (self.grabbed==nil && !self.lock)
+            for piece in self.stuck.values where lightAll || self.slots[piece.id]?.fitted != nil {
                 self.lightPiece(piece)
             }
+            for piece in self.loose.values {self.lightPiece(piece)}
+            for piece in self.parked.values {self.lightPiece(piece)}
         }
     }
     // Parked faces live in separate pickup views. Use a common light
@@ -431,13 +453,16 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let cuts=CutLines(frame:paper.bounds)
         board.addSubview(cuts);cutLines=cuts
         let earned=book.placed
-        for cut in DieBook.shared.sheets[book.sheet.rawValue + (landscape ? Sheet.allCases.count:0)] {
-            let well=Well(cut,field:field,sheet:PrintFit.layout(page:book.page,wide:landscape),ink:ink)
+        let places=DieBook.shared.sheets[book.sheet.rawValue + (landscape ? Sheet.allCases.count:0)]
+        for cut in places {
+            let well=Well(cut,field:field,sheet:index,ink:ink)
             slots[cut.id]=well;board.addSubview(well)
-            if earned.contains(cut.id) {stick(cut.id)}
         }
-        // Only the flat, masked face and its gentle diagonal reflection are
-        // visible in play. No guide silhouettes or live art on the liner.
+        // Use the deal's actual locked zoom, including on a restored sheet
+        // that can be unpeeled from the completion overview.
+        let projection=handPose(book.printedDeal.first ?? []).scale * UIScreen.main.scale
+        for well in slots.values {well.preparePrint(pixelsPerPoint:projection)}
+        for cut in places where earned.contains(cut.id) {stick(cut.id)}
         Ambience.current=nil
         let tap=UITapGestureRecognizer(target:self,action:#selector(tapBoard(_:)))
         board.addGestureRecognizer(tap)
@@ -629,14 +654,16 @@ final class Game:UIViewController,UIScrollViewDelegate {
         zoom.minimumZoomScale=min(zoom.minimumZoomScale,fit.scale)
         pan(fit.scale,fit.offset,animated:animated,duration:0.64)
     }
-    func frameGroup(animated:Bool=true){
-        guard !book.complete,grabbed==nil else{return}
-        let hand=groupRect(book.currentHand)
-        guard !hand.isNull else{return}
+    private func handPose(_ ids:[Int])->SheetCamera.Pose {
+        let hand=groupRect(ids)
         let camera=SheetCamera(field:pageFrame,sheet:board.bounds.size,header:barHeight,screenWidth:view.bounds.width)
         let widths=slots.values.map{$0.bounds.width}.sorted()
-        let target=camera.frame(hand:hand,deal:book.printedDeal.map { groupRect($0) },
-                                typicalWidth:widths[widths.count/2])
+        return camera.frame(hand:hand,deal:book.printedDeal.map { groupRect($0) },
+                            typicalWidth:widths[widths.count/2])
+    }
+    func frameGroup(animated:Bool=true){
+        guard !book.complete,grabbed==nil,!groupRect(book.currentHand).isNull else{return}
+        let target=handPose(book.currentHand)
         zoom.minimumZoomScale=min(zoom.minimumZoomScale,target.scale)
         pan(target.scale,target.offset,animated:animated,curve:.hand)
     }

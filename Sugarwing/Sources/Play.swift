@@ -125,6 +125,7 @@ extension Game {
             let hit=Pickup(self,id,frame)
             hit.edge=well.die
             trayContent.addSubview(v);trayContent.addSubview(hit)
+            if well.fitted != nil {lightPiece(v)}
             // On hand changes the whole rail enters with the camera.
             if !reduced && !changingHands && (deal || used != nil) {
                 if let point=prior[id] {
@@ -158,6 +159,7 @@ extension Game {
         v.shade(0,0) // 1.25 spec R8: a placed sticker casts no paper shadow.
         if book.gilded?.contains(well.artID)==true {v.gild()}
         board.addSubview(v);stuck[id]=v
+        if well.fitted != nil {lightPiece(v)}
         if let cuts=cutLines {board.bringSubviewToFront(cuts)}
         if let layer=surface {board.bringSubviewToFront(layer);layer.setNeedsDisplay()}
         v.isAccessibilityElement=true;v.accessibilityLabel=Art.names[well.artID]+", on sheet"
@@ -200,6 +202,7 @@ extension Game {
         let source=v.convert(v.bounds,to:view)
         let copy=well.makePiece(source,foil:v.isGilded)
         v.isHidden=true;view.addSubview(copy);grabbed=copy
+        if well.fitted != nil {lightPiece(copy)}
         origin=copy.center
         if liftedBacking != nil {copy.shade(0,0)}
         else {copy.shade(7,0.38);copy.thickness=1.5}
@@ -345,6 +348,7 @@ extension Game {
         if let end=loose[v.id],let well=slots[v.id] {
             let lifted=well.makePiece(rect,foil:v.isGilded)
             view.addSubview(lifted)
+            if well.fitted != nil {lightPiece(lifted)}
             end.isHidden=true;lock=true
             let token=epoch
             UIView.animate(withDuration:reduced ? 0.1:0.32){

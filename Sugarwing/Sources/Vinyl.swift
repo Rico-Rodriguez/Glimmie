@@ -187,14 +187,22 @@ final class Vinyl:UIView {
     private(set) var angle:CGFloat=0
     var restingTransform=CGAffineTransform.identity
 
-    func fitEmboss(_ rect:CGRect,rotation:CGFloat){
+    private var fittedLight=false
+    func fitEmboss(_ rect:CGRect,rotation:CGFloat,fitted:FittedPrint?=nil){
         printRect=rect;angle=rotation
         let shape=CALayer();shape.contents=image.cgImage
         relief.mask=shape
         layer.insertSublayer(relief,above:face)
-        relief.opacity=0.12
-        let lights=Relief.all[printKey]
-        leftLight.contents=lights.left.cgImage;rightLight.contents=lights.right.cgImage
+        if let fitted {
+            fittedLight=true
+            let (left,right)=fitted.lights
+            leftLight.contents=left.cgImage;rightLight.contents=right.cgImage
+            relief.opacity=0.34
+        } else {
+            relief.opacity=0.12
+            let lights=Relief.all[printKey]
+            leftLight.contents=lights.left.cgImage;rightLight.contents=lights.right.cgImage
+        }
         relief.addSublayer(leftLight);relief.addSublayer(rightLight)
         layoutRelief()
         glint(0)
@@ -203,6 +211,7 @@ final class Vinyl:UIView {
         guard !printRect.isEmpty else{return}
         relief.frame=bounds;relief.mask?.frame=relief.bounds
         for light in [leftLight,rightLight] {
+            if fittedLight {light.frame=bounds;continue}
             light.bounds=CGRect(x:0,y:0,width:bounds.width*printRect.width,height:bounds.height*printRect.height)
             light.position=CGPoint(x:bounds.width*printRect.midX,y:bounds.height*printRect.midY)
             light.setAffineTransform(CGAffineTransform(rotationAngle:angle))
