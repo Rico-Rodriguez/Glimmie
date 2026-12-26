@@ -589,7 +589,7 @@ final class SugarwingTests:XCTestCase {
                 let tile=try XCTUnwrap(b.waiting.first)
                 XCTAssertTrue(b.choose(tile,center:CGPoint(x:25,y:25),slot:slot))
             }
-            if b.stars==1 {
+            if page == Sheet.pearl.rawValue {
                 XCTAssertTrue(b.pendingPacks?.contains(5)==true)
                 XCTAssertTrue(b.homePages.contains(5))
             }
@@ -626,14 +626,14 @@ final class SugarwingTests:XCTestCase {
         for id in [32,33] {
             XCTAssertTrue(b.choose(id,center:CGPoint(x:32,y:32),slot:slot,joining:[32,33]))
         }
-        XCTAssertEqual(b.score?.total,1634)
+        XCTAssertEqual(b.score?.total,1370)
         b.award([32,33])
         b=try JSONDecoder().decode(Scrapbook.self,from:JSONEncoder().encode(b))
         XCTAssertEqual(b.linkedThisRun?[4]?.count,2)
         XCTAssertEqual(b.score?.linkBonus,50)
         b.resetCurrent()
         XCTAssertNil(b.linkedThisRun?[4])
-        XCTAssertEqual(b.bestScores?[4],1634)
+        XCTAssertEqual(b.bestScores?[4],1370)
         XCTAssertEqual(b.gilded,[32,33])
     }
     func testScoringIsPerSheetAndSurvivesRestart() throws {
@@ -646,33 +646,34 @@ final class SugarwingTests:XCTestCase {
             }
             XCTAssertTrue(b.complete)
         }
-        book.enter(Sheet.pearl.rawValue)
+        book.enter(Sheet.treats.rawValue)
         book.markHint()
-        book.enter(Sheet.star.rawValue)
+        book.enter(Sheet.pearl.rawValue)
         solve(&book)
         let first = try XCTUnwrap(book.score)
         XCTAssertEqual(first.base,1200)
         XCTAssertEqual(first.discovery,120)
-        XCTAssertEqual(first.reward,264)
-        XCTAssertEqual(first.unlocked,Sheet.star.rawValue)
-        XCTAssertEqual(book.albumScore,1584)
-        book.lift(44);solve(&book)
-        XCTAssertEqual(book.albumScore,1584)
-        book.enter(Sheet.pearl.rawValue)
+        XCTAssertEqual(first.reward,0)
+        XCTAssertEqual(first.task?.after,1)
+        XCTAssertEqual(book.albumScore,1320)
+        book.lift(32);solve(&book)
+        XCTAssertEqual(book.albumScore,1320)
+        book.enter(Sheet.treats.rawValue)
         book = try JSONDecoder().decode(Scrapbook.self,from:JSONEncoder().encode(book))
         XCTAssertNil(book.score)
         solve(&book)
-        XCTAssertEqual(book.score?.total,1200)
-        XCTAssertEqual(book.albumScore,2784)
+        XCTAssertEqual(book.score?.reward,220)
+        XCTAssertEqual(book.score?.total,1320)
+        XCTAssertEqual(book.albumScore,2640)
         book.resetCurrent()
         XCTAssertNil(book.score)
-        XCTAssertEqual(book.albumScore,2784)
+        XCTAssertEqual(book.albumScore,2640)
         solve(&book)
-        XCTAssertEqual(book.score?.total,1320)
-        XCTAssertEqual(book.albumScore,2904)
-        book.enter(Sheet.berry.rawValue)
+        XCTAssertEqual(book.score?.total,1210)
+        XCTAssertEqual(book.albumScore,2640)
+        book.enter(Sheet.star.rawValue)
         book.markHint();solve(&book)
-        XCTAssertEqual(book.score?.unlocked,Sheet.berry.rawValue)
-        XCTAssertEqual(book.score?.total,1440)
+        XCTAssertEqual(book.score?.reward,0)
+        XCTAssertEqual(book.score?.total,1200)
     }
 }

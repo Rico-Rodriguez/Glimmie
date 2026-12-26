@@ -3,6 +3,7 @@ import UIKit
 // Only forward motion tears fresh foil. Pulling back slackens the
 // detached ribbon without resealing the opening.
 struct Tear {
+    static let idleDelay:TimeInterval=1.2
     private(set) var fraction:CGFloat=0
     private(set) var reverse=false
     private(set) var lift:CGFloat=0
@@ -23,12 +24,11 @@ struct Tear {
         fraction=max(fraction,min(1,baseline+d/(width*0.83)))
     }
     var shouldFinish: Bool {
-        fraction >= 0.78 || (baseline == 0 && distance < 5)
+        fraction >= 0.78 || distance < 5
     }
-    // Advance only the intact portion. Once the assist takes over,
-    // lifting a finger cannot cancel it, and a faster pull always wins.
+    // Advance only the intact portion. A faster pull always wins.
     mutating func assist(from start:CGFloat,elapsed:TimeInterval) {
-        let u=CGFloat((elapsed-1.2)/1.32).clamped(0,1)
+        let u=CGFloat((elapsed-Self.idleDelay)/1.32).clamped(0,1)
         fraction=max(fraction,start+(1-start)*u)
     }
     mutating func relax() { lift = 0 }
@@ -79,13 +79,13 @@ struct RibbonMotion {
 final class Packet:UIView {
     var ripped:((CGFloat)->Void)?
     var tearStarted:(()->Void)?
-    private var hold:DispatchWorkItem?
+    private var hold:Timer?
     private var assisted:CFTimeInterval?
     private var assistFrom:CGFloat=0
     var onGrip:(()->Void)?
     var opened:(()->Void)?
     let image:UIImage
-    private let illustrated:Bool
+    private let flutters:Bool
     private let pouch=UIView()
     private let body=CALayer()
     private let glossWindow=CALayer()
@@ -113,12 +113,14 @@ final class Packet:UIView {
     private var reduced:Bool {UIAccessibility.isReduceMotionEnabled}
     init(_ rect:CGRect,page:Int){
         let design=PackDesign(page)
-        illustrated=page == Sheet.tour.rawValue || page == Sheet.honey.rawValue
+        flutters=page == Sheet.tour.rawValue || page == Sheet.honey.rawValue
         image=Art.packets[design.index]
         super.init(frame:rect)
         isAccessibilityElement=true;accessibilityTraits = .button
         accessibilityLabel="Open "+design.title
-        accessibilityHint="Swipe across the top seam, or double tap."
+        accessibilityHint="Pull across the top seam, or double tap to open."
+        pouch.isUserInteractionEnabled=false
+        ribbon.isUserInteractionEnabled=false
         pouch.frame=bounds;ribbon.frame=bounds
         addSubview(pouch);addSubview(ribbon)
         let line=UIBezierPath()
@@ -174,7 +176,7 @@ final class Packet:UIView {
     required init?(coder:NSCoder){fatalError()}
     override func didMoveToWindow(){
         super.didMoveToWindow()
-        if window==nil {hold?.cancel();hold=nil;link?.invalidate();link=nil}
+        if window==nil {hold?.invalidate();hold=nil;link?.invalidate();link=nil}
     }
     func shine(_ angle:CGFloat){
         tilt=angle
@@ -204,7 +206,7 @@ final class Packet:UIView {
         }
         if fraction>0 && progress==0 {
             tearStarted?()
-            if !reduced && !illustrated {Sparkle.scatter(on:layer,around:CGRect(x:(tear.reverse ? width*0.95:width*0.05)-12,y:y-12,width:24,height:24),count:5)}
+            if !reduced {Sparkle.scatter(on:layer,around:CGRect(x:(tear.reverse ? width*0.95:width*0.05)-12,y:y-12,width:24,height:24),count:5)}
         }
         progress=fraction
         let root=width*(tear.reverse ? 1-fraction:fraction)
@@ -229,25 +231,45 @@ final class Packet:UIView {
         pullLight=sign*(fraction*0.46+lift*0.72)
         updateReflection()
     }
+    // PLAY leaves the seam in the player's hands. A tap can skip the
+    // pause, and an uninterrupted slow pull never races a countdown.
+    func offerPull() {
+        guard !reduced,window != nil,UIView.areAnimationsEnabled else {autoTear();return}
+        UIAccessibility.post(notification:.screenChanged,argument:self)
+        waitForPull()
+    }
+    private func waitForPull() {
+        guard !done,!finishing,window != nil else{return}
+        assisted=nil
+        let deadline=Date(timeIntervalSinceNow:Tear.idleDelay)
+        if let hold {
+            hold.fireDate=deadline
+            return
+        }
+        let timer=Timer(fire:deadline,interval:0,target:self,selector:#selector(idle(_:)),userInfo:nil,repeats:false)
+        hold=timer
+        RunLoop.main.add(timer,forMode:.common)
+    }
+    @objc private func idle(_ timer:Timer) {
+        guard timer === hold else{return}
+        hold=nil
+        guard !done,!finishing,window != nil else{return}
+        guard !reduced,UIView.areAnimationsEnabled else {finish();return}
+        assisted=CACurrentMediaTime()-Tear.idleDelay
+        assistFrom=tear.fraction
+        startLink()
+    }
     func begin(_ p:CGPoint){
         guard !done,!finishing else{return}
         onGrip?()
         tear.begin(p,width:bounds.width)
-        guard assisted==nil else{return}
-        hold?.cancel()
-        let began=CACurrentMediaTime()
-        let work=DispatchWorkItem{[weak self] in
-            guard let self,!self.finishing,!self.done,self.window != nil else{return}
-            self.assisted=began
-            self.assistFrom=self.tear.fraction
-            self.startLink()
-        }
-        hold=work
-        DispatchQueue.main.asyncAfter(deadline:.now()+1.2,execute:work)
+        waitForPull()
     }
     func pull(_ p:CGPoint){
         guard !done,!finishing else{return}
+        let before=tear.fraction
         tear.pull(p,width:bounds.width)
+        if tear.fraction>before {waitForPull()}
         if reduced || window==nil || !UIView.areAnimationsEnabled {
             drawTear(tear.fraction,force:0.4,lift:tear.lift)
             if progress>=0.985 {finish()}
@@ -272,14 +294,14 @@ final class Packet:UIView {
         slacken()
     }
     private func slacken() {
-        hold?.cancel();hold=nil
         guard !done,!finishing,assisted==nil else{return}
         tear.relax()
+        waitForPull()
         if !reduced && window != nil && UIView.areAnimationsEnabled { startLink() }
     }
     override func accessibilityActivate()->Bool {autoTear();return true}
     func autoTear(){
-        hold?.cancel();hold=nil
+        hold?.invalidate();hold=nil
         guard !done,!finishing else{return}
         if reduced || window == nil || !UIView.areAnimationsEnabled {finish();return}
         finishing=true
@@ -294,6 +316,7 @@ final class Packet:UIView {
         link=timer;timer.add(to:.main,forMode:.common)
     }
     @objc private func tick(_ timer:CADisplayLink){
+        guard !reduced,UIView.areAnimationsEnabled else {finish();return}
         let dt = CGFloat(timer.targetTimestamp - previousFrame)
         previousFrame = timer.targetTimestamp
         if !finishing {
@@ -318,7 +341,7 @@ final class Packet:UIView {
     }
     private func finish(){
         guard !done else{return}
-        hold?.cancel();hold=nil
+        hold?.invalidate();hold=nil
         done=true;link?.invalidate();link=nil
         if progress<1 {drawTear(1,force:0.62,lift:0.14)}
         opened?()
@@ -341,8 +364,8 @@ final class Packet:UIView {
         }
         star.close()
         let inks=[0xffdd57,0xfffdf3,0x76ecc2,0xc9a1ff,0xffb55d]
-        if illustrated {TourMotion.flutter(ribbon)}
-        for i in 0..<13 where !illustrated {
+        if flutters {TourMotion.flutter(ribbon)}
+        for i in 0..<13 {
             let f=CGFloat(i+1)/14
             let spark=CAShapeLayer()
             let radius=CGFloat(4+(i*7)%9)

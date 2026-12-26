@@ -142,13 +142,31 @@ extension Game {
         }
     }
     func dealFromPacket(_ mouth:CGPoint) {
-        // Reveal an already full strip as the sheet slides out.
-        for (index,id) in trayOrder.enumerated() {
-            guard let tile=loose[id] else{continue}
+        guard !reduced,UIView.areAnimationsEnabled else{return}
+        // Animate the real pieces in tray coordinates. The transparent pickups
+        // stay at their final positions until the opening lock is released.
+        let visible=trayOrder.compactMap { loose[$0] }.filter {
+            trayContent.convert($0.frame,to:view).intersects(view.bounds)
+        }
+        let start=trayContent.convert(mouth,from:view)
+        let span=CGFloat(max(1,visible.count-1))
+        for (index,tile) in visible.enumerated() {
             let end=tile.center
-            tile.center=end.offset(landscape ? 0:24,landscape ? 24:0)
-            UIView.animate(withDuration:0.28,delay:Double(index)*0.035,options:.curveEaseOut){
-                tile.center=end
+            let lane=CGFloat(index)/span
+            let fan=visible.count==1 ? 0:lane*2-1
+            let apex=trayContent.convert(mouth.offset(fan*min(view.bounds.width*0.22,105),
+                -min(64,mouth.y*0.40)),from:view)
+            tile.center=start
+            tile.transform=CGAffineTransform(rotationAngle:fan*0.32).scaledBy(x:0.35,y:0.35)
+            UIView.animateKeyframes(withDuration:0.54,delay:Double(lane)*0.14,options:.calculationModeCubic) {
+                UIView.addKeyframe(withRelativeStartTime:0,relativeDuration:0.29) {
+                    tile.center=apex
+                    tile.transform=CGAffineTransform(rotationAngle:fan*0.17).scaledBy(x:0.68,y:0.68)
+                }
+                UIView.addKeyframe(withRelativeStartTime:0.29,relativeDuration:0.71) {
+                    tile.center=end
+                    tile.transform = .identity
+                }
             }
         }
     }
@@ -212,8 +230,18 @@ extension Game {
         guard let v=grabbed else{return}
         if !dragStarted {
             guard directPlacement || p.distance(pressPoint)>4 else{return}
-            dragStarted=true;peelProgress=1
+            dragStarted=true
             foley.play(.peel,weight:0.22)
+        }
+        if peelProgress<1 && !directPlacement && parked[v.id]==nil && friends.isEmpty {
+            let reach=Grip.reach(from:pressPoint,field:pageFrame,width:v.bounds.width)
+            let next=Grip.peel(distance:p.distance(pressPoint),reach:reach,previous:peelProgress)
+            if next>peelProgress {
+                peelProgress=next
+                if !reduced && UIView.areAnimationsEnabled {
+                    v.peel(next,fromRight:landscape && book.mirror,vertical:!landscape)
+                }
+            }
         }
         let center=directPlacement ? p:origin.offset(p.x-pressPoint.x,p.y-pressPoint.y)
         if !directPlacement {foley.drag(center.distance(v.center))}
@@ -229,10 +257,12 @@ extension Game {
             lockPlayCamera();select(v.id);foley.play(.lift)
             return
         }
+        v.peel(1,fromRight:false)
         resolveDrop(v)
     }
     func putBack(){
         guard let v=grabbed else{return}
+        v.peel(1,fromRight:false)
         if let old=parked[v.id] {
             old.isHidden=false;clearGroup();v.removeFromSuperview()
             grabbed=nil;lockPlayCamera()
@@ -271,12 +301,11 @@ extension Game {
             for id in ids {
                 self.parked.removeValue(forKey:id)?.superview?.removeFromSuperview()
                 self.stick(id)
+                self.stuck[id]?.wash(success:true)
                 if self.book.sheet == .honey,let piece=self.stuck[id] {
                     TourMotion.press(piece)
                 } else if self.book.sheet == .tour,let piece=self.stuck[id] {
                     TourMotion.settle(piece,lead:id==v.id)
-                } else if scene != .ball && scene != .party && !customLanding {
-                    self.stuck[id]?.wash(success:true)
                 }
             }
             if let scene, customLanding, let seat=self.stuck[v.id] {
@@ -304,7 +333,10 @@ extension Game {
         let token=epoch
         let animate = !reduced && UIView.areAnimationsEnabled && view.window != nil
         overview(animate)
-        if animate { DeckScene(page:book.page)?.arrive(tableRunner) }
+        if animate,let scene=DeckScene(page:book.page) {
+            tableRunner=scene.completionRunner(in:view,behind:stage,wide:landscape,mirror:book.mirror)
+            scene.arrive(tableRunner)
+        }
         if book.sheet == .tour && animate {
             DispatchQueue.main.asyncAfter(deadline:.now()+0.52){[weak self] in
                 guard let self,self.epoch==token,self.book.complete else{return}
@@ -345,6 +377,7 @@ extension Game {
         guard let v=seatedPiece(at:hold) else{return}
         if book.complete {
             tally?.removeFromSuperview()
+            tableRunner?.removeFromSuperview()
             rail.alpha=1;toolsBar.alpha=1
             toolsBar.subviews.forEach { $0.isHidden = false }
         }

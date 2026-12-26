@@ -7,6 +7,16 @@ struct PackDesign {
     let ground,accent,spot:UIColor
     let art:Int
     let title:String
+    // Density is a property of the die sheet. Pearl Remix shares Pearl's
+    // cuts, and changing task tiers must not change the size on the foil.
+    var sizeMark:String {
+        switch (Sheet(rawValue:page) ?? .pearl).places.count {
+        case ..<12: return "XS"
+        case ..<24: return "S"
+        default: return "M"
+        }
+    }
+    var difficulty:String {Scrapbook.taskDifficulty(page)}
     private let ink=Shelf.ink
     private let cream=UIColor(hex:0xfff9e3)
     var index:Int {page == Scrapbook.shellPage ? Sheet.allCases.count:page}
@@ -33,7 +43,18 @@ struct PackDesign {
     }
 
     func printPacket()->UIImage {
-        if let scene=DeckScene(page:page) {return scene.image("wrapper")}
+        if let scene=DeckScene(page:page) {
+            let wrapper=scene.image("wrapper")
+            // Both of these illustrations already print M / HARD.
+            if scene == .tour || scene == .honey {return wrapper}
+            let format=UIGraphicsImageRendererFormat()
+            format.scale=wrapper.scale
+            return UIGraphicsImageRenderer(size:wrapper.size,format:format).image { renderer in
+                wrapper.draw(at:.zero)
+                renderer.cgContext.scaleBy(x:wrapper.size.width/600,y:wrapper.size.height/720)
+                printTabs()
+            }
+        }
         let format=UIGraphicsImageRendererFormat()
         format.scale=1;format.opaque=true
         return UIGraphicsImageRenderer(size:CGSize(width:600,height:720),format:format).image { renderer in
@@ -101,32 +122,6 @@ struct PackDesign {
             swoop.fill()
             c.restoreGState()
 
-            let difficulty=Scrapbook.taskDifficulty(page)
-            let size=difficulty=="Very Easy" ? "XS":(difficulty=="Easy" ? "S":"M")
-            let ribbon=size=="M" ? UIColor(hex:0xa084f4):(size=="S" ? Shelf.mint:UIColor(hex:0x98ddff))
-            func tab(_ y:CGFloat,_ width:CGFloat,_ height:CGFloat,_ color:UIColor) {
-                let pennant=UIBezierPath()
-                pennant.move(to:CGPoint(x:0,y:y))
-                pennant.addLine(to:CGPoint(x:width-height*0.35,y:y))
-                pennant.addLine(to:CGPoint(x:width,y:y+height/2))
-                pennant.addLine(to:CGPoint(x:width-height*0.35,y:y+height))
-                pennant.addLine(to:CGPoint(x:0,y:y+height))
-                pennant.close()
-                color.setFill()
-                pennant.fill()
-            }
-            tab(562,180,78,Shelf.mint)
-            tab(562,150,78,ink)
-            tab(637,260,54,ribbon)
-            func stamp(_ value:String,_ rect:CGRect,_ size:CGFloat,_ color:UIColor) {
-                let string=value as NSString
-                let font=Shelf.font(size)
-                let metric=string.size(withAttributes:[.font:font])
-                let point=CGPoint(x:rect.midX-metric.width/2,y:rect.midY-metric.height/2)
-                string.draw(at:point,withAttributes:[.font:font,.foregroundColor:color])
-            }
-            stamp(size,CGRect(x:0,y:562,width:125,height:76),74,.white)
-            stamp(difficulty.uppercased(),CGRect(x:0,y:637,width:242,height:52),size=="XS" ? 39:46,ink)
             for y:CGFloat in [0,691] {
                 c.setFillColor(ink.withAlphaComponent(0.25).cgColor)
                 c.fill(CGRect(x:0,y:y,width:600,height:29))
@@ -140,6 +135,40 @@ struct PackDesign {
             }
             let shine=CGGradient(colorsSpace:CGColorSpaceCreateDeviceRGB(),colors:foil as CFArray,locations:nil)!
             c.drawLinearGradient(shine,start:.zero,end:CGPoint(x:600,y:0),options:[])
+            printTabs()
         }
+    }
+
+    // The title plates extend almost to the bottom. Stack the marks over
+    // the left end of the crimp, clear of the signatures and right check.
+    private func printTabs() {
+        func pennant(_ y:CGFloat,_ width:CGFloat,_ color:UIColor) {
+            let path=UIBezierPath()
+            path.move(to:CGPoint(x:0,y:y))
+            path.addLine(to:CGPoint(x:width-20,y:y))
+            path.addLine(to:CGPoint(x:width,y:y+28))
+            path.addLine(to:CGPoint(x:width-20,y:y+56))
+            path.addLine(to:CGPoint(x:0,y:y+56))
+            path.close()
+            color.setFill()
+            path.fill()
+        }
+        func stamp(_ text:String,_ y:CGFloat,_ width:CGFloat,_ size:CGFloat,_ color:UIColor) {
+            let string=text as NSString
+            let measure=string.size(withAttributes:[.font:Shelf.font(size)])
+            let font=Shelf.font(size*min(1,(width-14)/measure.width))
+            let metric=string.size(withAttributes:[.font:font])
+            let point=CGPoint(x:(width-metric.width)/2,y:y+(56-metric.height)/2)
+            string.draw(at:point,withAttributes:[.font:font,.foregroundColor:color])
+        }
+        pennant(608,142,Shelf.mint)
+        pennant(608,116,ink)
+        stamp(sizeMark,608,100,56,.white)
+
+        let tier=difficulty
+        let width:CGFloat=tier=="Very Easy" ? 330:194
+        let color=tier=="Hard" ? UIColor(hex:0xc9afff):(tier=="Easy" ? Shelf.mint:UIColor(hex:0x98ddff))
+        pennant(663,width,color)
+        stamp(tier.uppercased(),663,width-20,48,ink)
     }
 }

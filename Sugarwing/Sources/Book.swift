@@ -83,10 +83,13 @@ struct SheetScore: Codable, Equatable {
     let unlocked: Int? // Legacy save key for the star milestone's featured pack.
     var joined: Int? = nil
     var priorBest: Int? = nil
+    var task: Scrapbook.TaskResult? = nil
     var linkBonus: Int { (joined ?? 0) * 25 }
     var base: Int { stickers * 100 }
     var discovery: Int { usedHint ? 0 : base / 10 }
-    var reward: Int { unlocked == nil ? 0 : (base + discovery) / 5 }
+    // Legacy scores keep the amount they paid. Linked stickers still
+    // contribute a separate flat award after the two percentage bonuses.
+    var reward: Int { (task?.completed ?? (unlocked != nil)) ? (base + discovery) / 5 : 0 }
     var total: Int { base + discovery + reward + linkBonus }
 }
 
@@ -98,24 +101,20 @@ struct Scrapbook: Codable {
         [[35,32,33,37],[34,36,39,40],[38,41,42,43]],
         [[42,43,39,40],[37,38,41,35],[32,33,34,36]]
     ]
-    // The bonus page unlocks at two stars but never consumes a star step.
     static var ladder:[Int] {
         var ids=Sheet.shelf.map(\.rawValue)
         ids.insert(shellPage,at:4)
         return ids
     }
-    static func required(_ id:Int)->Int {
-        max(0,(ladder.firstIndex(of:id) ?? 100)-2)
-    }
-    var shellUnlocked:Bool {stars>=2}
+    var shellUnlocked:Bool {available(Self.shellPage)}
     var pendingPacks:Set<Int>?
     private var inheritedPacks:Set<Int>?
+    private var taskEdition:Int? = 1
     private var newFoil:[Int:Set<Int>]?
     var foilPrize:Int? {newFoil?[page]?.min()}
     func available(_ id:Int)->Bool {
         guard Self.ladder.contains(id) else{return false}
-        if id==Self.shellPage {return shellUnlocked}
-        return stars>=Self.required(id) || ribbons.contains(id) || unsealed?.contains(id)==true
+        return remainingTasks(id) == 0 || ribbons.contains(id) || unsealed?.contains(id)==true
             || filled[id]?.isEmpty==false || inheritedPacks?.contains(id)==true
     }
     var unfinished:[Int] {
@@ -336,7 +335,7 @@ struct Scrapbook: Codable {
         filled[page,default:[]].insert(id)
         if joining.last == id { award(joining) }
         if complete {
-            let before = stars
+            let before = ribbons
             let locked=Self.ladder.filter{!available($0)}
             ribbons.insert(page)
             let prizes=locked.filter{$0 != page && available($0)}
@@ -344,14 +343,11 @@ struct Scrapbook: Codable {
             // A long press can lift a completed piece. Reseating it or
             // opening an old page must never award a second bonus.
             if score == nil {
-                // Preserve the original +20% milestones independently of
-                // the new one-board-per-star progression.
-                let milestone=stars>before && (stars==1 || stars==3)
-                let pack=milestone ? Self.ladder.first{Self.required($0)==stars}:nil
                 let result = SheetScore(stickers:placed.count, usedHint:hintedPages?.contains(page) == true,
-                                        unlocked:pack,
+                                        unlocked:nil,
                                         joined:linkedThisRun?[page]?.intersection(placed).count,
-                                        priorBest:bestScores?[page])
+                                        priorBest:bestScores?[page],
+                                        task:taskResult(from:before,packs:prizes))
                 if scores == nil { scores = [:] }
                 if bestScores == nil { bestScores = [:] }
                 scores?[page] = result
@@ -368,10 +364,17 @@ struct Scrapbook: Codable {
     static func restore() -> Scrapbook {
         let data=UserDefaults.standard.data(forKey:key) ?? Data()
         var b=(try? JSONDecoder().decode(Self.self,from:data)) ?? Scrapbook()
-        if Sheet(rawValue:b.page)==nil && !(b.isShell && b.shellUnlocked) {b.page=0}
         if b.inheritedPacks==nil {
             b.inheritedPacks=Set(b.scores?.values.compactMap{$0.unlocked} ?? [])
         }
+        if b.taskEdition == nil {
+            // Freeze the old star ladder once, including still-wrapped
+            // packs. New stars must never bypass the visible task rules.
+            let unlocked = Self.ladder.prefix(3 + b.stars)
+            b.inheritedPacks?.formUnion(unlocked)
+            b.taskEdition = 1
+        }
+        if Sheet(rawValue:b.page)==nil && !(b.isShell && b.shellUnlocked) {b.page=0}
         b.upgradeCollection()
         b.prepare()
         if b.unsealed==nil {b.unsealed=Set(b.filled.filter{!$0.value.isEmpty}.keys)}

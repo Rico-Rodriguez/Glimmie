@@ -12,6 +12,13 @@ import Metal
         }
         return !g.lock
     }
+    func testCollectionAndPickupNamesUseTheSameCast() {
+        XCTAssertEqual(Art.names.count,Art.subjects.count)
+        for (id,name) in [69:"Honey pot",73:"Honeycomb",78:"Beekeeper bee",164:"Branching coral"] {
+            XCTAssertEqual(Art.names[id],name)
+        }
+        XCTAssertEqual(PrintFit.art(36,page:Scrapbook.shellPage),164)
+    }
     func testFoilBothEdgesAndInterruptedPull(){
         for reverse in [true,false] {
             var tear=Tear()
@@ -39,17 +46,11 @@ import Metal
         XCTAssertTrue(Set(g.loose.keys).isDisjoint(with:g.parked.keys),file:file,line:line)
         XCTAssertEqual((g.board as? ReleasePaper)?.active,Set(g.book.waiting),file:file,line:line)
         XCTAssertTrue(g.book.placed.isDisjoint(with:g.loose.keys),file:file,line:line)
-        let themed = true
-        XCTAssertEqual(g.route != nil,themed,file:file,line:line)
-        XCTAssertEqual(g.tableRunner != nil,themed,file:file,line:line)
-        XCTAssertEqual((g.board as? ReleasePaper)?.linerPrint != nil,themed,file:file,line:line)
-        if let route=g.route {
-            XCTAssertFalse(route.isUserInteractionEnabled,file:file,line:line)
-            XCTAssertEqual(route.subviews.compactMap { ($0 as? UILabel)?.text }.first,g.countLabel.text,file:file,line:line)
-            for case let button as UIButton in g.toolsBar.subviews {
-                XCTAssertFalse(button.frame.intersects(route.frame),file:file,line:line)
-            }
-        }
+        XCTAssertNotNil((g.board as? ReleasePaper)?.linerPrint,file:file,line:line)
+        XCTAssertEqual(g.toolsBar.subviews.count,2,file:file,line:line)
+        XCTAssertTrue(g.toolsBar.subviews.allSatisfy { $0 is UIButton },file:file,line:line)
+        if !g.book.complete {XCTAssertNil(g.tableRunner,file:file,line:line)}
+        XCTAssertTrue(g.view.subviews.contains { ($0 as? UIImageView)?.image === Art.desk },file:file,line:line)
         XCTAssertEqual(g.countLabel.text,"\(g.book.placed.count)/\(g.book.sheet.places.count)",file:file,line:line)
     }
     func testResetAfterFirstGroupAndRelaunch() throws {
@@ -226,13 +227,25 @@ import Metal
         XCTAssertEqual(held.frame.width,loose.convert(loose.bounds,to:game.view).width,accuracy:0.001)
         XCTAssertTrue(loose.isHidden)
         game.move(origin.offset(0,-14))
+        let pull=game.peelProgress
+        XCTAssertGreaterThan(pull,0)
+        XCTAssertLessThan(pull,1)
+        XCTAssertEqual(held.curled,!game.reduced && UIView.areAnimationsEnabled)
+        game.move(origin.offset(0,-7))
+        XCTAssertEqual(game.peelProgress,pull)
+        game.putBack()
+        XCTAssertFalse(held.curled)
+        XCTAssertTrue(settle(game))
+        game.start(id,origin)
+        let next=try XCTUnwrap(game.grabbed)
         for distance:CGFloat in [14,7,74,10] {
             let touch=origin.offset(0,-distance)
             game.move(touch)
-            XCTAssertLessThan(held.center.distance(touch),0.01)
-            XCTAssertEqual(held.transform,.identity)
+            XCTAssertLessThan(next.center.distance(touch),0.01)
+            XCTAssertEqual(next.transform,.identity)
         }
         XCTAssertTrue(game.book.placed.isEmpty)
+        XCTAssertFalse(next.curled)
         game.drop(origin)
         XCTAssertTrue(settle(game))
         XCTAssertTrue(game.book.placed.isEmpty)
@@ -367,6 +380,7 @@ extension TableTests {
             let raised=try XCTUnwrap(g.liftedBacking)
             let grip=touch.y-raised.frame.maxY
             let carried=try XCTUnwrap(g.grabbed)
+            XCTAssertFalse(carried.curled)
             let neighbour=try XCTUnwrap(g.friends[second])
             let delta=carried.center.distance(neighbour.center)
             g.move(p.offset(4,6))
@@ -838,7 +852,7 @@ extension TableTests {
         b.ribbons=[5]
         b.enter(Scrapbook.shellPage)
         XCTAssertFalse(b.isShell)
-        b.ribbons.insert(8)
+        b.ribbons.insert(Sheet.treats.rawValue)
         b.enter(Scrapbook.shellPage)
         XCTAssertTrue(b.isShell)
         XCTAssertTrue(b.onTable.isEmpty)

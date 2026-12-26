@@ -1,6 +1,6 @@
 import UIKit
 
-/// Illustrated stock, furniture and progress trim. No gameplay coordinates live here.
+/// Illustrated liners, controls and completion art. No gameplay coordinates live here.
 enum DeckScene: String {
     case tour, honey, fair, remix, ball, party, camp, express, tea, invitations
     case pearl = "parade"
@@ -77,44 +77,15 @@ enum DeckScene: String {
     var edge: UIColor { UIColor(hex: palette.edge) }
     var porcelain: UIColor { UIColor(hex: palette.porcelain) }
 
-    @MainActor func table(in parent: UIView, wide: Bool, mirror: Bool) -> UIImageView {
+    @MainActor func completionRunner(in parent: UIView, behind stage: UIView, wide: Bool, mirror: Bool) -> UIImageView {
         let w = parent.bounds.width, h = parent.bounds.height
-        let stock = max(w,h)/min(w,h) < 1.65 ? "table-pad" : "table"
-        let table = UIImageView(image: image(stock + (wide ? "-wide" : "")))
-        table.frame = parent.bounds
-        if wide && mirror { table.transform = CGAffineTransform(scaleX: -1, y: 1) }
-        parent.addSubview(table)
         let runner = UIImageView(image: image("runner"))
         let d = min(84, min(w,h) * 0.17)
         runner.bounds.size = CGSize(width: d, height: d * 0.8)
-        runner.center = CGPoint(x: w * (wide ? 0.87 : 0.55),
+        runner.center = CGPoint(x: w * (wide ? (mirror ? 0.13 : 0.87) : 0.55),
                                 y: self == .tour ? h * 0.923 - d * 0.37 : h * 0.886)
-        table.addSubview(runner)
+        parent.insertSubview(runner, belowSubview: stage)
         return runner
-    }
-
-    // Install the print below the pickups, including when a parked group returns.
-    @MainActor func lineTray(_ plate: CALayer, wide: Bool, mirror: Bool) {
-        let panel = CALayer()
-        let size = plate.bounds.size
-        panel.bounds.size = wide ? CGSize(width: size.height, height: size.width) : size
-        panel.position = CGPoint(x: size.width/2, y: size.height/2)
-        if wide { panel.setAffineTransform(CGAffineTransform(rotationAngle: mirror ? .pi/2 : -.pi/2)) }
-        tile("fabric", on: panel)
-        let seam = CALayer()
-        seam.frame = CGRect(x: 0, y: 0, width: panel.bounds.width, height: 20)
-        tile("trim", on: seam)
-        panel.addSublayer(seam)
-        plate.addSublayer(panel)
-    }
-
-    @MainActor func tile(_ name: String, on layer: CALayer) {
-        let tile = UIImage(cgImage: image(name).cgImage!, scale: 3, orientation: .up)
-        let texture = UIGraphicsImageRenderer(size: layer.bounds.size).image { _ in
-            tile.drawAsPattern(in: layer.bounds)
-        }
-        layer.contentsScale = texture.scale
-        layer.contents = texture.cgImage
     }
 
     @MainActor func dress(_ button: UIButton) {
@@ -174,109 +145,6 @@ enum DeckScene: String {
         bounce.values = self == .tour ? [1, 0.97, 1, 0.94, 1] : [0, -0.15, 0.11, -0.05, 0]
         bounce.duration = travel.duration
         runner.layer.add(bounce, forKey: "brake")
-    }
-}
-
-/// The route belongs to the toolbar, so it fades and restores with the controls.
-final class DeckRoute: UIView {
-    private let theme: DeckScene
-    private let runner: UIImageView
-    private let number = UILabel()
-    private var stops = [UIImageView]()
-    private var last: Int?
-    private let span: CGFloat
-
-    init(_ theme: DeckScene, bar: UIView, stage: CGRect) {
-        self.theme = theme
-        runner = UIImageView(image: theme.image("runner"))
-        let width = min(272, bar.bounds.width - 122)
-        span = max(0, width - 97)
-        super.init(frame: CGRect(x: bar.bounds.midX - width/2, y: 7, width: width, height: 34))
-        isUserInteractionEnabled = false
-        let canopy = CALayer()
-        canopy.frame = CGRect(x: stage.minX - bar.frame.minX, y: -bar.frame.minY,
-                              width: stage.width, height: bar.frame.maxY + 1)
-        // Register the last row of the tile at the field edge on every device.
-        canopy.masksToBounds = true
-        let printLayer = CALayer()
-        let h = ceil(canopy.bounds.height / 110) * 110
-        printLayer.frame = CGRect(x: 0, y: canopy.bounds.height - h, width: stage.width, height: h)
-        theme.tile("canopy", on: printLayer)
-        canopy.addSublayer(printLayer)
-        bar.layer.addSublayer(canopy)
-        bar.addSubview(self)
-        backgroundColor = theme.enamel
-        layer.cornerRadius = 17
-        layer.borderColor = theme.edge.cgColor
-        layer.borderWidth = 2
-        shade(2, 0.32)
-        number.frame = CGRect(x: width - 53, y: 0, width: 47, height: 34)
-        number.font = .monospacedDigitSystemFont(ofSize: 14, weight: .heavy)
-        number.textColor = theme.porcelain
-        number.textAlignment = .center
-        number.adjustsFontSizeToFitWidth = true
-        addSubview(number)
-        guard span >= 50 else {
-            number.frame = bounds
-            return
-        }
-        let track = UIView(frame: CGRect(x: 21, y: 16, width: span, height: 2))
-        track.backgroundColor = theme.edge.withAlphaComponent(0.65)
-        addSubview(track)
-        let icon = theme.image("stop")
-        for i in 0...6 {
-            let stop = UIImageView(image: icon)
-            stop.bounds.size = CGSize(width: 13, height: 13)
-            stop.center = CGPoint(x: 21 + span * CGFloat(i)/6, y: 17)
-            addSubview(stop)
-            stops.append(stop)
-        }
-        runner.bounds.size = CGSize(width: 39, height: 31.2)
-        addSubview(runner)
-    }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    func update(_ count: Int, total: Int) {
-        let fraction = CGFloat(count)/CGFloat(total)
-        let animate = last.map { count > $0 } == true && UIView.areAnimationsEnabled && !UIAccessibility.isReduceMotionEnabled
-        last = count
-        number.text = "\(count)/\(total)"
-        number.accessibilityLabel = "\(count) of \(total) stickers placed"
-        for (i, stop) in stops.enumerated() {
-            let lit = count * 6 >= total * i
-            if animate && lit && stop.alpha < 1 {
-                let bloom = CAKeyframeAnimation(keyPath: "transform.scale")
-                bloom.values = [0.7, 1.42, 1]
-                bloom.duration = 0.32
-                stop.layer.add(bloom, forKey: "station")
-            }
-            stop.alpha = lit ? 1 : 0.44
-        }
-        let end = CGPoint(x: 21 + span * fraction, y: 17)
-        let start = runner.center
-        runner.center = end
-        guard animate else { return }
-        let move = CAKeyframeAnimation(keyPath: "position")
-        move.values = [start, CGPoint(x: (start.x+end.x)/2, y: theme == .tour ? 15.5 : 11), end]
-        if theme == .express {
-            move.values = [start,end.offset(1,0),end]
-        } else if theme == .party {
-            move.values = [start, start.offset(0,-5), CGPoint(x:(start.x+end.x)/2,y:17), end.offset(0,-4), end]
-        } else if theme == .ball {
-            move.values = [start,start.offset(0,2),CGPoint(x:(start.x+end.x)/2,y:9),end]
-        } else if theme == .remix {
-            move.values = [start, start.offset(0,2), CGPoint(x:(start.x+end.x)/2,y:7), end]
-        } else if theme == .fair {
-            move.values = [start, CGPoint(x: (start.x+end.x)/2, y: 8), end, end.offset(0,-2), end]
-        }
-        move.duration = theme == .fair ? 0.36 : 0.29
-        move.calculationMode = .cubic
-        runner.layer.add(move, forKey: "hop")
-        let tilt = CAKeyframeAnimation(keyPath: "transform.rotation.z")
-        tilt.values = (theme == .tour || theme == .express) ? [0, -0.075, 0.035, 0] : [0, -0.21, 0.12, 0]
-        tilt.duration = move.duration
-        runner.layer.add(tilt, forKey: "tip")
     }
 }
 
