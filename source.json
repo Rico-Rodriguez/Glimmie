@@ -10,12 +10,21 @@
       "developerName": "Glimmie",
       "localizedDescription": "An offline sticker puzzle. Tear the foil, find where each piece fits and watch the page come to life.",
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "version": "1.35",
+      "version": "1.36",
       "versionDate": "2026-12-25",
-      "versionDescription": "Sugarwing 1.35: Star Camp, Berry Express and Pearl Parade themes",
-      "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/sugarwing-1.35-75/Sugarwing-75.ipa",
-      "size": 181020200,
+      "versionDescription": "Sugarwing 1.36 fix: TableTests themed expectation now covers Tea for Two and The Invitations",
+      "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/sugarwing-1.36-77/Sugarwing-77.ipa",
+      "size": 185939387,
       "versions": [
+        {
+          "version": "1.36",
+          "buildVersion": "77",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/sugarwing-1.36-77/Sugarwing-77.ipa",
+          "date": "2026-12-25",
+          "size": 185939387,
+          "localizedDescription": "Sugarwing 1.36 fix: TableTests themed expectation now covers Tea for Two and The Invitations"
+        },
         {
           "version": "1.35",
           "buildVersion": "75",
