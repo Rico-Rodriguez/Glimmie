@@ -132,8 +132,6 @@ jobs:
           build = str(info["CFBundleVersion"])
           size = os.path.getsize("Sugarwing.ipa")
           digest = hashlib.sha256(open("Sugarwing.ipa", "rb").read()).hexdigest()
-          dest = f"feed/Sugarwing-{build}.ipa"
-          shutil.copyfile("Sugarwing.ipa", dest)
           with open("feed/SHA256SUMS", "a") as f:
               f.write(digest + "  Sugarwing-" + build + ".ipa" + chr(10))
           subject = (os.environ.get("HEAD_SUBJECT") or "").strip().splitlines()
@@ -143,7 +141,7 @@ jobs:
           from datetime import datetime
           from zoneinfo import ZoneInfo
           date = datetime.now(ZoneInfo("Pacific/Honolulu")).strftime("%Y-%m-%d")
-          url = f"https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/sugarwing-install/Sugarwing-{build}.ipa"
+          url = f"https://github.com/Rico-Rodriguez/Glimmie/releases/download/sugarwing-{version}-{build}/Sugarwing-{build}.ipa"
           with open("feed/source.json") as f:
               feed = json.load(f)
           app = feed["apps"][0]
@@ -160,6 +158,14 @@ jobs:
               f.write("SW_VERSION=" + version + chr(10) + "SW_BUILD=" + build + chr(10))
           print(f"Publishing Sugarwing {version} build {build}")
           PY
+      - name: Upload the IPA to a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="sugarwing-${SW_VERSION}-${SW_BUILD}"
+          cp Sugarwing.ipa "Sugarwing-${SW_BUILD}.ipa"
+          gh release create "" "Sugarwing-${SW_BUILD}.ipa" --repo "" --title "Sugarwing  ()" --notes "Automated FlareStore feed build." || gh release upload "" "Sugarwing-${SW_BUILD}.ipa" --repo "" --clobber
       - name: Commit and push the feed
         working-directory: feed
         run: |
