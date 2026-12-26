@@ -1,0 +1,284 @@
+name: Sugarwing 1.37 build 79 device check
+on:
+  push:
+    branches: [device-check-79]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - name: Record runner and Xcode
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          {
+            echo "commit=$(git rev-parse HEAD)"
+            echo "game_commit_expected=8f83510067dc8d1635d00955ee96ab86914adecd"
+            sw_vers
+            xcodebuild -version
+            xcrun simctl list devices available
+            echo "--- ui help ---"
+            xcrun simctl help ui || true
+          } | tee "$GITHUB_WORKSPACE/out/runner.txt"
+      - name: Select simulators
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, subprocess
+          raw = subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"])
+          data = json.loads(raw)["devices"]
+          phones = []
+          for runtime, devices in data.items():
+              if "iOS" not in runtime:
+                  continue
+              for d in devices:
+                  if d.get("isAvailable") and "iPhone" in d["name"]:
+                      phones.append((runtime, d["name"], d["udid"]))
+          print("PHONES")
+          for row in phones:
+              print(" ", row)
+          def pick(pred):
+              hits = [p for p in phones if pred(p[1])]
+              ios18 = [p for p in hits if "iOS-18" in p[0] or "18-" in p[0]]
+              pool = ios18 or hits
+              return pool[0] if pool else None
+          small = pick(lambda n: "SE" in n) or pick(lambda n: "iPhone 16e" in n) or (phones[0] if phones else None)
+          large = pick(lambda n: n == "iPhone 16 Pro") or pick(lambda n: "iPhone 16 Pro" in n and "Max" not in n) or pick(lambda n: "iPhone 16" in n) or small
+          if not small or not large:
+              raise SystemExit("no iPhone simulator available")
+          env = os.environ["GITHUB_ENV"]
+          with open(env, "a") as f:
+              f.write(f"SIM_SMALL={small[2]}\nSIM_LARGE={large[2]}\n")
+              f.write(f"SIM_SMALL_NAME={small[1]}\nSIM_LARGE_NAME={large[1]}\n")
+          print("SMALL", small)
+          print("LARGE", large)
+          PY
+          xcrun simctl boot "$SIM_SMALL" || true
+          xcrun simctl boot "$SIM_LARGE" || true
+      - name: Generate project with UI checks
+        working-directory: Sugarwing
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/xcodegen.zip"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("project.yml")
+          text = p.read_text()
+          extra = '''
+  SugarwingDeviceCheck:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [../DeviceCheck]
+    dependencies:
+      - target: Sugarwing
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.glimmie.sugarwing.uitests
+        TEST_TARGET_NAME: Sugarwing
+'''
+          if "SugarwingDeviceCheck" not in text:
+              text = text.replace("schemes:", extra + "schemes:")
+              text = text.replace("      targets: [SugarwingTests]", "      targets: [SugarwingTests, SugarwingDeviceCheck]")
+              p.write_text(text)
+          print(p.read_text())
+          PY
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
+      - name: Build simulator app and UI checks
+        working-directory: Sugarwing
+        run: |
+          set -eo pipefail
+          xcodebuild build-for-testing -project Sugarwing.xcodeproj -scheme Sugarwing -destination "id=$SIM_LARGE" -derivedDataPath sim CODE_SIGNING_ALLOWED=NO | tee "$GITHUB_WORKSPACE/out/build.log" | grep -E 'error:|warning:|SUCCEEDED|FAILED'
+      - name: Capture tray, badges, opening and mint on the large phone
+        working-directory: Sugarwing
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/out/large"
+          mkdir -p "$OUT"
+          SIM="$SIM_LARGE"
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl install "$SIM" sim/Build/Products/Debug-iphonesimulator/Sugarwing.app
+          APP=$(xcrun simctl get_app_container "$SIM" com.glimmie.sugarwing data)
+          for view in shelf sealed tear pearl guided honey reward fair; do
+            rm -f "$APP/Documents/ready.txt"
+            xcrun simctl launch --terminate-running-process "$SIM" com.glimmie.sugarwing -inspect "$view"
+            for i in {1..45}; do
+              if test -f "$APP/Documents/ready.txt" && test "$(cat "$APP/Documents/ready.txt")" = "$view"; then break; fi
+              sleep 1
+            done
+            sleep 1
+            xcrun simctl io "$SIM" screenshot "$OUT/$view.png"
+          done
+          xcrun simctl terminate "$SIM" com.glimmie.sugarwing || true
+          xcrun simctl io "$SIM" recordVideo --codec=h264 --force "$OUT/opening.mp4" &
+          REC=$!
+          sleep 2
+          rm -f "$APP/Documents/placement.ok"
+          xcrun simctl launch --terminate-running-process --stderr="$OUT/demo.log" "$SIM" com.glimmie.sugarwing -inspect demo
+          for i in {1..70}; do
+            if test -f "$APP/Documents/placement.ok"; then break; fi
+            sleep 1
+          done
+          sleep 1
+          kill -INT "$REC" || true
+          wait "$REC" || true
+          xcrun simctl terminate "$SIM" com.glimmie.sugarwing || true
+          test -f "$APP/Documents/placement.ok"
+      - name: Reduce Motion demo and resume flash check
+        working-directory: Sugarwing
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/out/reduce"
+          mkdir -p "$OUT"
+          SIM="$SIM_LARGE"
+          {
+            echo "before:"
+            xcrun simctl spawn "$SIM" defaults read com.apple.Accessibility ReduceMotionEnabled || true
+            xcrun simctl ui "$SIM" | cat || true
+          } | tee "$OUT/reduce-before.txt"
+          xcrun simctl spawn "$SIM" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
+          xcrun simctl spawn "$SIM" defaults write com.apple.Accessibility ReduceMotionEnabled -int 1 || true
+          xcrun simctl shutdown "$SIM" || true
+          xcrun simctl boot "$SIM"
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl install "$SIM" sim/Build/Products/Debug-iphonesimulator/Sugarwing.app
+          {
+            echo "after reboot:"
+            xcrun simctl spawn "$SIM" defaults read com.apple.Accessibility ReduceMotionEnabled || true
+          } | tee "$OUT/reduce-after.txt"
+          APP=$(xcrun simctl get_app_container "$SIM" com.glimmie.sugarwing data)
+          xcrun simctl io "$SIM" recordVideo --codec=h264 --force "$OUT/reduce-demo.mp4" &
+          REC=$!
+          sleep 2
+          rm -f "$APP/Documents/placement.ok" "$APP/Documents/ready.txt"
+          xcrun simctl launch --terminate-running-process --stderr="$OUT/reduce-demo.log" "$SIM" com.glimmie.sugarwing -inspect demo
+          for i in {1..40}; do
+            if test -f "$APP/Documents/placement.ok"; then break; fi
+            if test -f "$APP/Documents/ready.txt"; then echo "ready=$(cat "$APP/Documents/ready.txt")" >> "$OUT/reduce-demo.log"; fi
+            sleep 1
+          done
+          xcrun simctl io "$SIM" screenshot "$OUT/reduce-demo-end.png"
+          kill -INT "$REC" || true
+          wait "$REC" || true
+          xcrun simctl terminate "$SIM" com.glimmie.sugarwing || true
+          # Resume path: open an already started pearl board and screenshot.
+          xcrun simctl launch --terminate-running-process "$SIM" com.glimmie.sugarwing -inspect pearl
+          sleep 2
+          xcrun simctl io "$SIM" screenshot "$OUT/reduce-pearl-resume.png"
+          xcrun simctl terminate "$SIM" com.glimmie.sugarwing || true
+          # Restore motion for later checks.
+          xcrun simctl spawn "$SIM" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false || true
+          xcrun simctl shutdown "$SIM" || true
+          xcrun simctl boot "$SIM"
+          xcrun simctl bootstatus "$SIM" -b
+      - name: Small-phone portrait and landscape tallies
+        working-directory: Sugarwing
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/out/small"
+          mkdir -p "$OUT"
+          SIM="$SIM_SMALL"
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl install "$SIM" sim/Build/Products/Debug-iphonesimulator/Sugarwing.app
+          APP=$(xcrun simctl get_app_container "$SIM" com.glimmie.sugarwing data)
+          for view in honey shelf sealed fair reward pearl; do
+            rm -f "$APP/Documents/ready.txt"
+            xcrun simctl launch --terminate-running-process "$SIM" com.glimmie.sugarwing -inspect "$view"
+            for i in {1..45}; do
+              if test -f "$APP/Documents/ready.txt" && test "$(cat "$APP/Documents/ready.txt")" = "$view"; then break; fi
+              sleep 1
+            done
+            sleep 1
+            xcrun simctl io "$SIM" screenshot "$OUT/$view-portrait.png"
+          done
+          # Host-side rotation attempts; UI tests also rotate.
+          xcrun simctl launch --terminate-running-process "$SIM" com.glimmie.sugarwing -inspect fair
+          sleep 2
+          osascript -e 'tell application "Simulator" to activate' || true
+          osascript -e 'tell application "System Events" to tell process "Simulator" to keystroke (ASCII character 28) using {command down}' || true
+          sleep 2
+          xcrun simctl io "$SIM" screenshot "$OUT/fair-after-rotate-attempt.png"
+          python3 - <<PY
+          from pathlib import Path
+          try:
+              from PIL import Image
+          except Exception:
+              import subprocess, sys
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "pillow"])
+              from PIL import Image
+          p = Path("$OUT/fair-after-rotate-attempt.png")
+          im = Image.open(p)
+          Path("$OUT/rotate-size.txt").write_text(f"{im.size[0]}x{im.size[1]}\n")
+          print("rotate screenshot", im.size)
+          PY
+      - name: UI checks for landscape, pickup, VoiceOver order, Reduce Motion drag
+        working-directory: Sugarwing
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/out/ui"
+          mkdir -p "$OUT"
+          SIM="$SIM_SMALL"
+          xcrun simctl bootstatus "$SIM" -b
+          # Slow pickup recording while UI tests run.
+          xcrun simctl io "$SIM" recordVideo --codec=h264 --force "$OUT/ui-small.mp4" &
+          REC=$!
+          set +e
+          xcodebuild test-without-building -project Sugarwing.xcodeproj -scheme Sugarwing -destination "id=$SIM" -derivedDataPath sim -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO -only-testing:SugarwingDeviceCheck | tee "$OUT/ui-small.log" | grep -E 'error:|warning:|Test Case|Executed|TEST (SUCCEEDED|FAILED)|SHOT|no hittable|dragged'
+          UI_STATUS=${PIPESTATUS[0]}
+          set -e
+          kill -INT "$REC" || true
+          wait "$REC" || true
+          echo "ui_small_status=$UI_STATUS" | tee "$OUT/ui-small-status.txt"
+          # Copy UI-test artifacts out of the runner container if present.
+          xcrun simctl get_app_container "$SIM" com.glimmie.sugarwing.uitests.xctrunner data > "$OUT/uitest-container.txt" || true
+          CTR=$(cat "$OUT/uitest-container.txt" || true)
+          if test -n "$CTR"; then
+            find "$CTR" -name 'device-check' -o -name '*.png' -o -name '*.txt' | head -200 | tee "$OUT/uitest-files.txt" || true
+            mkdir -p "$OUT/from-runner"
+            find "$CTR" \( -name '*.png' -o -name '*.txt' \) -exec cp {} "$OUT/from-runner/" \; || true
+          fi
+          # Repeat landscape/AX/pickup on the large phone as well.
+          xcrun simctl boot "$SIM_LARGE" || true
+          xcrun simctl bootstatus "$SIM_LARGE" -b
+          set +e
+          xcodebuild test-without-building -project Sugarwing.xcodeproj -scheme Sugarwing -destination "id=$SIM_LARGE" -derivedDataPath sim -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO -only-testing:SugarwingDeviceCheck/DeviceCheckUITests/test04LandscapeTallySmallPhone -only-testing:SugarwingDeviceCheck/DeviceCheckUITests/test05SlowPickupUnderFinger -only-testing:SugarwingDeviceCheck/DeviceCheckUITests/test06AccessibilityOrder | tee "$GITHUB_WORKSPACE/out/ui/ui-large.log" | grep -E 'error:|warning:|Test Case|Executed|TEST (SUCCEEDED|FAILED)|SHOT'
+          echo "ui_large_status=${PIPESTATUS[0]}" | tee "$GITHUB_WORKSPACE/out/ui/ui-large-status.txt"
+          set -e
+      - name: Export XCTest screenshots
+        if: always()
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/out/xcresult"
+          mkdir -p "$OUT"
+          find Sugarwing/sim/Logs/Test -name '*.xcresult' -maxdepth 3 | tee "$OUT/xcresults.txt" || true
+          python3 - <<'PY'
+          import os, subprocess, pathlib, json
+          root = pathlib.Path("Sugarwing/sim/Logs/Test")
+          out = pathlib.Path(os.environ["GITHUB_WORKSPACE"]) / "out" / "xcresult"
+          results = list(root.glob("*.xcresult")) if root.exists() else []
+          (out / "found.txt").write_text("\n".join(str(p) for p in results))
+          for i, result in enumerate(results):
+              dest = out / f"attachments-{i}"
+              dest.mkdir(exist_ok=True)
+              for cmd in (
+                  ["xcrun", "xcresulttool", "export", "attachments", "--path", str(result), "--output-path", str(dest)],
+                  ["xcrun", "xcresulttool", "get", "--legacy", "--format", "json", "--path", str(result)],
+              ):
+                  try:
+                      proc = subprocess.run(cmd, capture_output=True, text=True)
+                      (dest / ("cmd-%d.txt" % cmd[2].__hash__() )).write_text(proc.stdout + "\n" + proc.stderr)
+                  except Exception as e:
+                      (dest / "error.txt").write_text(str(e))
+          PY
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: Sugarwing-device-check-79
+          path: out
+          if-no-files-found: warn
