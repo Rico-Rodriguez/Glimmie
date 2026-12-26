@@ -240,7 +240,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         backingByPiece=[:];liftedBacking=nil
         slots=[:];stuck=[:];loose=[:];trayOrder=[];parked=[:];friends=[:]
         route=nil;tableRunner=nil
-        if !isAlbum,let theme=DeckScene(book.sheet) {
+        if !isAlbum,let theme=DeckScene(page:book.page) {
             tableRunner=theme.table(in:view,wide:landscape,mirror:book.mirror)
         } else {
             let wood=UIImageView(image:Art.desk)
@@ -253,7 +253,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
             wood.layer.addSublayer(stain)
             view.addSubview(wood)
         }
-        foley.scene(isAlbum ? nil:book.sheet)
+        foley.scene(isAlbum ? nil:book.page)
         if isAlbum {album();return}
         if !book.opened {
             table(false)
@@ -422,7 +422,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         let paper = ReleasePaper(frame: CGRect(x:0,y:0,width:w,height:h))
         paper.design=PackDesign(book.page)
         paper.layout=index
-        if let theme=DeckScene(book.sheet) {paper.linerPrint=LinerPrint(theme,paper:paper)}
+        if let theme=DeckScene(page:book.page) {paper.linerPrint=LinerPrint(theme,paper:paper)}
         if book.sheet == .tour {TourMotion.printStars(paper)}
         let field = layout.field
         board = paper
@@ -435,7 +435,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         board.addSubview(header)
         let toolsFrame=CGRect(x:usable.minX,y:area.minY,width:usable.width,height:48)
         toolsBar=UIView(frame:toolsFrame);view.addSubview(toolsBar)
-        if let theme=DeckScene(book.sheet) {
+        if let theme=DeckScene(page:book.page) {
             route=DeckRoute(theme,bar:toolsBar,stage:layout.stage)
         }
         counter()
@@ -445,7 +445,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         bulb.layer.shadowColor=UIColor(hex:0x53f5ad).cgColor
         bulb.layer.shadowOffset = .zero
         bulb.layer.shadowRadius=9
-        DeckScene(book.sheet)?.dress(back)
+        DeckScene(page:book.page)?.dress(back)
         hintButton=bulb
         bulb.layer.cornerRadius=bulb.bounds.width/2
         refreshHint()
@@ -475,7 +475,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         rail=UIView(frame:trayRect)
         let shade=CALayer()
         shade.frame=layout.plank.offsetBy(dx:-trayRect.minX,dy:-trayRect.minY)
-        if let theme=DeckScene(book.sheet) {
+        if let theme=DeckScene(page:book.page) {
             theme.lineTray(shade,wide:landscape,mirror:book.mirror)
         } else {
             shade.backgroundColor=UIColor(hex:0x271418).withAlphaComponent(0.49).cgColor
@@ -620,7 +620,7 @@ final class Game:UIViewController,UIScrollViewDelegate {
         guard let b=hintButton else{return}
         b.isEnabled = !book.complete
         b.layer.shadowOpacity = b.isEnabled ? (active ? 1:0.75):0
-        if let theme=DeckScene(book.sheet) {
+        if let theme=DeckScene(page:book.page) {
             theme.dress(b)
             b.layer.shadowColor=theme.edge.cgColor
             if !active {return}

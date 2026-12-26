@@ -18,13 +18,14 @@ final class Foley {
         dragTravel=0;lastBrush=now
         play(.tack,speed:0.92+min(0.25,distance/90))
     }
-    func scene(_ page:Sheet?){
+    func scene(_ page:Int?){
         let next:String
         switch page {
         case nil: next="Daytrip"
-        case .tour: next="NightService"
-        case .honey: next="CloverWaltz"
-        case .fair: next="MidwaySwing"
+        case Scrapbook.shellPage: next="PearlGroove"
+        case Sheet.tour.rawValue: next="NightService"
+        case Sheet.honey.rawValue: next="CloverWaltz"
+        case Sheet.fair.rawValue: next="MidwaySwing"
         default: next="PaperTrail"
         }
         guard next != track else{return}

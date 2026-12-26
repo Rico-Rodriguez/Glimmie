@@ -295,7 +295,7 @@ extension Game {
         let token=epoch
         let animate = !reduced && UIView.areAnimationsEnabled && view.window != nil
         overview(animate)
-        if animate { DeckScene(book.sheet)?.arrive(tableRunner) }
+        if animate { DeckScene(page:book.page)?.arrive(tableRunner) }
         if book.sheet == .tour && animate {
             DispatchQueue.main.asyncAfter(deadline:.now()+0.52){[weak self] in
                 guard let self,self.epoch==token,self.book.complete else{return}

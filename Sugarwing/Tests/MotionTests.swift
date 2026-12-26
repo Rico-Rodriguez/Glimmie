@@ -332,7 +332,7 @@ final class MotionTests: XCTestCase {
         }
     }
     func testSoundBankLevelsAndLoop() throws {
-        for track in ["Daytrip","PaperTrail","NightService","CloverWaltz","MidwaySwing"] {
+        for track in ["Daytrip","PaperTrail","NightService","CloverWaltz","MidwaySwing","PearlGroove"] {
             let url=try XCTUnwrap(Bundle.main.url(forResource:track,withExtension:"wav",subdirectory:"Media"))
             let file=try Data(contentsOf:url)
             let rms=file.dropFirst(44).withUnsafeBytes{ bytes -> Double in

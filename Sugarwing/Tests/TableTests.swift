@@ -39,7 +39,7 @@ import Metal
         XCTAssertTrue(Set(g.loose.keys).isDisjoint(with:g.parked.keys),file:file,line:line)
         XCTAssertEqual((g.board as? ReleasePaper)?.active,Set(g.book.waiting),file:file,line:line)
         XCTAssertTrue(g.book.placed.isDisjoint(with:g.loose.keys),file:file,line:line)
-        let themed = g.book.sheet == .tour || g.book.sheet == .honey || g.book.sheet == .fair
+        let themed = g.book.isShell || g.book.sheet == .tour || g.book.sheet == .honey || g.book.sheet == .fair
         XCTAssertEqual(g.route != nil,themed,file:file,line:line)
         XCTAssertEqual(g.tableRunner != nil,themed,file:file,line:line)
         XCTAssertEqual((g.board as? ReleasePaper)?.linerPrint != nil,themed,file:file,line:line)
@@ -850,6 +850,8 @@ extension TableTests {
         g.loadViewIfNeeded();g.foley.quiet=true
         g.book=Scrapbook.restore()
         XCTAssertTrue(g.book.isShell)
+        XCTAssertEqual(DeckScene(page:g.book.page), .remix)
+        XCTAssertNil(DeckScene(page:Sheet.pearl.rawValue))
         for size in [CGSize(width:390,height:820),CGSize(width:820,height:390)] {
             g.view.frame=CGRect(origin:.zero,size:size)
             g.view.setNeedsLayout();g.view.layoutIfNeeded();g.rebuild()

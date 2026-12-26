@@ -2,13 +2,15 @@ import UIKit
 
 /// Illustrated stock, furniture and progress trim. No gameplay coordinates live here.
 enum DeckScene: String {
-    case tour, honey, fair
+    case tour, honey, fair, remix
 
-    init?(_ sheet: Sheet) {
-        switch sheet {
-        case .tour: self = .tour
-        case .honey: self = .honey
-        case .fair: self = .fair
+    // Pearl Parade and the bonus page share a Sheet, but have distinct art.
+    init?(page: Int) {
+        switch page {
+        case Scrapbook.shellPage: self = .remix
+        case Sheet.tour.rawValue: self = .tour
+        case Sheet.honey.rawValue: self = .honey
+        case Sheet.fair.rawValue: self = .fair
         default: return nil
         }
     }
@@ -22,9 +24,21 @@ enum DeckScene: String {
         DeckScene.fair.image($0 == 0 ? "underlay" : "underlay-wide")
     }
 
-    var enamel: UIColor { UIColor(hex: self == .tour ? 0x433878 : (self == .fair ? 0x162a4d : 0x27645b)) }
-    var edge: UIColor { UIColor(hex: self == .tour ? 0xffcd72 : (self == .fair ? 0xffc353 : 0xffac34)) }
-    var porcelain: UIColor { UIColor(hex: self == .tour ? 0xfff4d9 : (self == .fair ? 0xfff2cd : 0xfff7da)) }
+    static let reef = IndexedAssets<UIImage>(2) {
+        DeckScene.remix.image($0 == 0 ? "underlay" : "underlay-wide")
+    }
+
+    private var palette: (enamel: Int, edge: Int, porcelain: Int) {
+        switch self {
+        case .tour: return (0x433878, 0xffcd72, 0xfff4d9)
+        case .fair: return (0x162a4d, 0xffc353, 0xfff2cd)
+        case .honey: return (0x27645b, 0xffac34, 0xfff7da)
+        case .remix: return (0x142046, 0x59e6ca, 0xfff2ce)
+        }
+    }
+    var enamel: UIColor { UIColor(hex: palette.enamel) }
+    var edge: UIColor { UIColor(hex: palette.edge) }
+    var porcelain: UIColor { UIColor(hex: palette.porcelain) }
 
     @MainActor func table(in parent: UIView, wide: Bool, mirror: Bool) -> UIImageView {
         let w = parent.bounds.width, h = parent.bounds.height
@@ -78,6 +92,21 @@ enum DeckScene: String {
         let w = runner.bounds.width
         let travel = CAKeyframeAnimation(keyPath: "position")
         let p = runner.center
+        if self == .remix {
+            // Coast in, crouch, then land before the score appears.
+            travel.values = [p.offset(-2.4*w,0),p.offset(-1.55*w,0),p.offset(-0.86*w,-0.62*w),
+                             p.offset(-0.22*w,0),p]
+            travel.keyTimes = [0,0.32,0.59,0.88,1]
+            travel.calculationMode = .cubic
+            travel.duration = 0.82
+            runner.layer.add(travel, forKey: "ollie")
+            let pitch = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+            pitch.values = [0,0.09,-0.48,0.12,0]
+            pitch.keyTimes = travel.keyTimes
+            pitch.duration = travel.duration
+            runner.layer.add(pitch, forKey: "deck")
+            return
+        }
         if self == .fair {
             // The carousel horse clears the two rows of marquee lights.
             travel.values = [p.offset(-1.75*w,0),p.offset(-1.32*w,-0.46*w),
@@ -187,7 +216,9 @@ final class DeckRoute: UIView {
         guard animate else { return }
         let move = CAKeyframeAnimation(keyPath: "position")
         move.values = [start, CGPoint(x: (start.x+end.x)/2, y: theme == .tour ? 15.5 : 11), end]
-        if theme == .fair {
+        if theme == .remix {
+            move.values = [start, start.offset(0,2), CGPoint(x:(start.x+end.x)/2,y:7), end]
+        } else if theme == .fair {
             move.values = [start, CGPoint(x: (start.x+end.x)/2, y: 8), end, end.offset(0,-2), end]
         }
         move.duration = theme == .fair ? 0.36 : 0.29
@@ -217,6 +248,24 @@ final class DeckRoute: UIView {
         paper.layer.addSublayer(ink)
         let w = paper.bounds.width, h = paper.bounds.height
         switch theme {
+        case .remix:
+            // Three streams at different depths keep the motif visible as
+            // the centre of the record disappears beneath seated stickers.
+            let unit = h/640
+            let note = theme.image("chime").cgImage
+            for i in 0..<9 {
+                let column = i % 3
+                let x: CGFloat = [0.22,0.50,0.78][column]
+                let y: CGFloat = [407,280,447][column]
+                let bubble = CALayer()
+                let size = CGFloat(31 + 7*((i+column)%3))*unit
+                bubble.bounds.size = CGSize(width:size,height:size)
+                bubble.position = CGPoint(x:x*w + CGFloat(i/3-1)*34*unit, y:y*unit)
+                bubble.contents = note
+                bubble.opacity = 0
+                ink.addSublayer(bubble)
+                parts.append(bubble)
+            }
         case .fair:
             // One bank per spoke for both wheels. Never draw across placed ink.
             let unit = h/640
@@ -284,8 +333,23 @@ final class DeckRoute: UIView {
     func play() {
         guard !ink.isHidden, !UIAccessibility.isReduceMotionEnabled, UIView.areAnimationsEnabled else { return }
         for (i, part) in parts.enumerated() {
-            let motion: CAPropertyAnimation
+            let motion: CAAnimation
             switch theme {
+            case .remix:
+                let drift = CAKeyframeAnimation(keyPath:"position")
+                let p = part.position, r = part.bounds.width
+                let sway = i.isMultiple(of:2) ? r*0.38 : -r*0.38
+                drift.values = [p,p.offset(sway,-r),p.offset(-sway,-2*r),p.offset(0,-3*r)]
+                drift.calculationMode = .cubic
+                let glow = CAKeyframeAnimation(keyPath:"opacity")
+                glow.values = [0,1,1,0]
+                let size = CAKeyframeAnimation(keyPath:"transform.scale")
+                size.values = [0.35,0.92,1,1.24]
+                let rise = CAAnimationGroup()
+                rise.duration = 0.84
+                for step in [drift,glow,size] { step.duration = rise.duration }
+                rise.animations = [drift,glow,size]
+                motion = rise
             case .fair:
                 let chase = CAKeyframeAnimation(keyPath: "opacity")
                 chase.values = [0,1,0.7,0]

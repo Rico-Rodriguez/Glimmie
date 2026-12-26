@@ -297,7 +297,12 @@ final class WrapperTop:UIView {
     init(_ rect:CGRect,page:Int) {
         let pack=PackDesign(page)
         design=pack
-        mascot=UIImageView(image:page == Sheet.fair.rawValue ? DeckScene.fair.image("runner"):Art.stickers[pack.art])
+        let scene=DeckScene(page:page)
+        if let scene, scene == .fair || scene == .remix {
+            mascot=UIImageView(image:scene.image("runner"))
+        } else {
+            mascot=UIImageView(image:Art.stickers[pack.art])
+        }
         super.init(frame:rect)
         isOpaque=false
         backgroundColor = .clear
@@ -353,6 +358,8 @@ final class WrapperTop:UIView {
         // for the rest. Keep the brand, title and punched slot legible.
         if design.page == Sheet.tour.rawValue {
             Twilight.band.draw(in:bounds)
+        } else if design.page == Scrapbook.shellPage {
+            DeckScene.remix.image("band").draw(in:bounds)
         } else if design.page == Sheet.fair.rawValue {
             DeckScene.fair.image("band").draw(in:bounds)
         } else if honey {
@@ -367,7 +374,7 @@ final class WrapperTop:UIView {
             }
         }
         let palette=[ivory,design.spot,honey ? design.ground:design.accent,UIColor(hex:0x91e8ca)]
-        for i in 0..<54 where design.page != Sheet.fair.rawValue && !honey && design.page != Sheet.tour.rawValue {
+        for i in 0..<54 where DeckScene(page:design.page) == nil {
             let x=CGFloat((i*37+design.index*5)%101)/100*w
             let y=CGFloat((i*43+design.index*7)%97)/96*h
             if x>w*0.24 && x<w*0.87 && y>h*0.15 && y<h*0.87 {continue}
