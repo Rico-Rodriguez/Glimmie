@@ -10,12 +10,21 @@
       "developerName": "Glimmie",
       "localizedDescription": "An offline sticker puzzle. Tear the foil, find where each piece fits and watch the page come to life.",
       "iconURL": "https://raw.githubusercontent.com/Rico-Rodriguez/Glimmie/e0d631b2df9186e567eb41cd35fff4359654b83a/Sugarwing/Assets.xcassets/AppIcon.appiconset/icon.png",
-      "version": "1.33",
+      "version": "1.34",
       "versionDate": "2026-12-25",
-      "versionDescription": "Sugarwing 1.33: Fairy Ball theme and redraws",
-      "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/sugarwing-1.33-73/Sugarwing-73.ipa",
-      "size": 160770066,
+      "versionDescription": "Sugarwing 1.34: Everyones Invited theme and redraws",
+      "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/sugarwing-1.34-74/Sugarwing-74.ipa",
+      "size": 168120695,
       "versions": [
+        {
+          "version": "1.34",
+          "buildVersion": "74",
+          "minOSVersion": "16.0",
+          "downloadURL": "https://github.com/Rico-Rodriguez/Glimmie/releases/download/sugarwing-1.34-74/Sugarwing-74.ipa",
+          "date": "2026-12-25",
+          "size": 168120695,
+          "localizedDescription": "Sugarwing 1.34: Everyones Invited theme and redraws"
+        },
         {
           "version": "1.33",
           "buildVersion": "73",
